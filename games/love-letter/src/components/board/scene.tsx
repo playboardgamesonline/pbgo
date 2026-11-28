@@ -36,7 +36,7 @@ import {
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { publishFaces } from "../../lib/faces"
-import { holdHovered, holdPicked, releaseHovered, releaseHoveredUnless } from "../../lib/lens"
+import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
@@ -110,13 +110,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const placed = lines(ids, meId)
 
   const [hovered, setHovered] = useState<number | null>(null)
-  const pickedFace = view.me?.hand.find((face) => face.id === choice.card)
-  // a screen that cannot hover holds up the card that is picked (`Lens` of the screen)
-  useEffect(() => {
-    holdPicked(pickedFace ? { id: pickedFace.id, type: pickedFace.type, source: faces.source(pickedFace.type) } : null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the faces are painted once for the page: the card picked is what changes
-  }, [pickedFace?.id])
-  useEffect(() => () => holdPicked(null), [])
+  // a card zoomed to be read is laid back when the board goes
+  useEffect(() => () => closeZoom(), [])
+  /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
+  const zoom = (id: number, type: Face["type"]) => toggleZoom({ id, type, source: faces.source(type) })
   /** What the viewer pressed: a card held or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -141,9 +138,9 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   }
   // the cards of the hands come in from the deck once the table is dealing; none lies on the table while the start screen is up, so that the opening deal is seen
   const entering = deal && !onStartScreen ? dealt : undefined
-  // The cards the lens can hold up that are on the table now: the one it holds is let go when its card is not (a card that goes gets no pointer-out event)
+  // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
   const alive = useMemo(() => lensIds(view, !!reveal), [view, reveal])
-  useEffect(() => releaseHoveredUnless(alive), [alive])
+  useEffect(() => closeZoomUnless(alive), [alive])
 
   // The faces as the table painted them, for the row of the characters a Guard names, which is a page element at the foot of the screen (`GuessBar`)
   useEffect(() => publishFaces(Object.fromEntries(CHARACTER_KEYS.map((key) => [key, faces.source(key)]))))
@@ -157,7 +154,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     return effectiveState("interactive", touches[id] ?? NO_TOUCH)
   }
 
-  /** A card of the view as the table draws it: its face, the back it lies on, and the lens that holds it up for reading while the pointer is on it. A card of the hand held on the screen comes in from the deck in the frame of the screen (`toFrame`) */
+  /** A card of the view as the table draws it: its face, the back it lies on, and, when it has no state of its own (nothing to do with it), the zoom of a click that holds it up to be read. A card of the hand held on the screen comes in from the deck in the frame of the screen (`toFrame`) */
   const cardOf = (face: Face, extra: Partial<ZoneCard> = {}, toFrame?: (pose: Pose) => Pose): ZoneCard => {
     const arrival = entrances.get(face.id)
     const origin = arrival ? originOf(arrival.by, arrival.from) : undefined
@@ -167,7 +164,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       front: faces.face(face.type),
       back: faces.back,
       ...(origin && arrival ? { from: { ...(toFrame ? toFrame(origin) : origin), delay: arrival.delay } } : {}),
-      onHover: (over) => (over ? holdHovered({ id: face.id, type: face.type, source: faces.source(face.type) }) : releaseHovered(face.id)),
+      ...(extra.state ? {} : { onPress: () => zoom(face.id, face.type) }),
       ...extra,
     }
   }
@@ -203,31 +200,28 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     if (step.kind === "pick" || step.kind === "target" || step.kind === "name") return `${words.play} · ${names[face.type]}`
     return names[face.type]
   }
+  // a card of the hand with nothing to do (not the viewer's turn) has no state, so a click zooms it; one that can be played is played by the click
   const handCards = (cards: readonly Face[], toFrame: (pose: Pose) => Pose): ZoneCard[] =>
-    (onStartScreen ? [] : cards).map((face) => ({
-      ...cardOf(face, {}, toFrame),
-      state: handState(face),
-      onPress: () => {
-        // the card leaves the hand from under the pointer, and a card that goes gets no pointer-out event: the lens would stay up over the table
-        releaseHovered(face.id)
-        apply(pressCard(view, choice, face))
-      },
-      ariaLabel: handName(face),
-      onHover: (over) => {
-        setHovered((current) => (over ? face.id : current === face.id ? null : current))
-        if (over) holdHovered({ id: face.id, type: face.type, source: faces.source(face.type) })
-        else releaseHovered(face.id)
-      },
-    }))
+    (onStartScreen ? [] : cards).map((face) => {
+      const state = handState(face)
+      const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
+      if (state === "base") return { ...cardOf(face, {}, toFrame), onHover }
+      return {
+        ...cardOf(face, { state }, toFrame),
+        onPress: () => {
+          closeZoom()
+          apply(pressCard(view, choice, face))
+        },
+        ariaLabel: handName(face),
+        onHover,
+      }
+    })
 
   /** The card picked, laid in front of the viewer: it stands as picked, and pressed again it goes back to the hand */
   const laidCard = (face: Face): ZoneCard =>
     cardOf(face, {
       state: "selected",
-      onPress: () => {
-        releaseHovered(face.id)
-        apply(pressCard(view, choice, face))
-      },
+      onPress: () => apply(pressCard(view, choice, face)),
       ariaLabel: handName(face),
     })
 
@@ -337,7 +331,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} onHover={(id, type, over) => (over && type ? holdHovered({ id, type, source: faces.source(type) }) : releaseHovered(id))} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} />
       )}
     </>
   )

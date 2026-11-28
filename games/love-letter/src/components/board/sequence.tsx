@@ -30,15 +30,15 @@ export type RevealProps = {
   faces: Faces
   /** Where a card of a player's hand lies, for the faces that come out of a hand (the Priest's, the Baron's, the King's) */
   originOf: (playerId: string) => Pose
-  /** The lens of the screen reads the face under the pointer: told which one, or that the pointer left it */
-  onHover: (id: number, type: CharacterKey | null, over: boolean) => void
+  /** A face clicked is zoomed to be read (`Lens` of the screen); a back has nothing to read */
+  onZoom: (id: number, type: CharacterKey) => void
 }
 
 /**
  * A reveal on the table: the faces it is about (a back for a card the viewer was not told) side by side in the middle, over everything. A Priest's look and a Baron's comparison come out of the hands they are about. What happened is not written here: the history of the
  * ticker says it, as it says every move.
  */
-export function RevealView({ reveal, faces, originOf, onHover }: RevealProps) {
+export function RevealView({ reveal, faces, originOf, onZoom }: RevealProps) {
   const { cards, owners } = reveal
   return (
     <Zone
@@ -51,7 +51,7 @@ export function RevealView({ reveal, faces, originOf, onHover }: RevealProps) {
           back: faces.back,
           above: true,
           from: owners[i] ? { ...originOf(owners[i]!), delay: 0 } : undefined,
-          onHover: (over) => onHover(-100 - i, type, over),
+          ...(type ? { onPress: () => onZoom(-100 - i, type) } : {}),
         }),
       )}
     />

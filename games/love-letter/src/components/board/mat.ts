@@ -3,13 +3,16 @@ import { Color } from "three"
 
 /**
  * The mat of the table: a wine velvet with a damask woven into it, as the hangings of a court are, drawn by the game and not a photograph (nothing to license, nothing to load, and its colours are the settings'). The damask is a medallion of scrolls and a lily,
- * repeated on a half-drop grid, a hair lighter than the velvet and touched with the gold of the faces, low enough that the cards keep their contrast; a felt grain over it takes the flatness off; the pool of light of the kit lights the middle. The table bakes it
- * once into the picture that repeats over it.
+ * repeated on a half-drop grid, a hair lighter than the velvet and touched with the gold of the faces, low enough that the cards keep their contrast; a faint pool of light of the kit lights the middle. No grain (the owner's call, 2026-11-28: a grain showed as noise),
+ * and the velvet is the settings' dark colour taken further toward black, so the table stays dark. The table bakes it once into the picture that repeats over it.
  */
 
-/** Pixels across one repeat of the mat, and world units it covers: a medallion is a little taller than a card, so the pattern reads as a cloth and not as a print */
+/** Pixels across one repeat of the mat, and world units it covers: a medallion is about the size of a card, small enough that the pattern reads as a cloth and not as a print */
 const TILE_PIXELS = 512
-const TILE_WORLD = 7
+const TILE_WORLD = 4
+
+/** How far the velvet and the middle of the pool are taken toward black from the colours of the settings */
+const DARKER = 0.5
 
 const mixed = (from: string, to: string, share: number) => `#${new Color(from).lerp(new Color(to), share).getHexString()}`
 
@@ -132,12 +135,12 @@ function damaskOf(ink: string): HTMLCanvasElement {
 }
 
 /**
- * The mat, as data for the shared `Table`: the velvet is `surfaceDark` of the settings, the damask a little of the gold `accent` laid into it, a felt grain over both, and the pool of light the `surface` colour in the middle. Changing the colours in the gamemaster
- * changes the mat with them. In a page with no document (a test), the damask is left out and the mat is the velvet and its grain.
+ * The mat, as data for the shared `Table`: the velvet is `surfaceDark` of the settings taken toward black, the damask a little of the gold `accent` laid into it, and the pool of light the `surface` colour, darkened the same way, in the middle. Changing the colours in
+ * the gamemaster changes the mat with them. In a page with no document (a test), the damask is left out and the mat is the velvet alone.
  */
 export function matOf({ surface, surfaceDark, accent }: { surface: string; surfaceDark: string; accent: string }, radius: number): SurfaceProps {
+  const velvet = mixed(surfaceDark, "#000000", DARKER)
   const layers: MatLayer[] = []
-  if (typeof document !== "undefined") layers.push({ kind: "picture", picture: damaskOf(mixed(surfaceDark, accent, 0.32)), blend: "normal", opacity: 0.22 })
-  layers.push({ kind: "grain", strength: 0.45 })
-  return { color: surfaceDark, layers, resolution: TILE_PIXELS, tile: TILE_WORLD, light: { center: surface, radius } }
+  if (typeof document !== "undefined") layers.push({ kind: "picture", picture: damaskOf(mixed(velvet, accent, 0.3)), blend: "normal", opacity: 0.2 })
+  return { color: velvet, layers, resolution: TILE_PIXELS, tile: TILE_WORLD, light: { center: mixed(surface, "#000000", DARKER), radius } }
 }
