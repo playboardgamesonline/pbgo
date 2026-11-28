@@ -1,6 +1,7 @@
 "use client"
 
 import type { LoveLetterEvent, PlayerView } from "@love-letter/engine"
+import { CHARACTER_KEYS } from "@love-letter/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -169,7 +170,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     },
     [game.code],
   )
-  // The table rigged to reach a situation at once (the engine's own debug commands, which act on the turn that waits for a card): the Countess rule, a Princess, a Chancellor, the deck nearly out, every other player protected, a game nearly won
+  // The table rigged to reach a situation at once (the engine's own debug commands, which act on the turn that waits for a card): the Countess rule, a card of any character in hand, the deck nearly out, every other player protected, a game nearly won
   useDebugFolder(
     {
       folder: "Rig the table",
@@ -178,8 +179,8 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       closed: false,
       schema: ({ button }) => ({
         "Countess and King in hand": button(() => runDebugCommand("countessAndKing")),
-        "Princess in hand": button(() => runDebugCommand("princessInHand")),
-        "Chancellor in hand": button(() => runDebugCommand("chancellorInHand")),
+        // one card of each character in hand, to try what it does at once
+        ...Object.fromEntries(CHARACTER_KEYS.map((key) => [`${key[0]!.toUpperCase()}${key.slice(1)} in hand`, button(() => runDebugCommand(`${key}InHand`))])),
         "Deck down to two cards": button(() => runDebugCommand("twoCardsLeft")),
         "Deck down to one card": button(() => runDebugCommand("oneCardLeft")),
         "Every other player protected": button(() => runDebugCommand("allProtected")),

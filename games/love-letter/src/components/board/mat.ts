@@ -7,12 +7,12 @@ import { Color } from "three"
  * and the velvet is the settings' dark colour taken further toward black, so the table stays dark. The table bakes it once into the picture that repeats over it.
  */
 
-/** Pixels across one repeat of the mat, and world units it covers: a medallion is about the size of a card, small enough that the pattern reads as a cloth and not as a print */
+/** Pixels across one repeat of the mat, and world units it covers: a medallion is a little smaller than a card, small enough that the pattern reads as a cloth and not as a print */
 const TILE_PIXELS = 512
-const TILE_WORLD = 4
+const TILE_WORLD = 2
 
 /** How far the velvet and the middle of the pool are taken toward black from the colours of the settings */
-const DARKER = 0.5
+const DARKER = 0.7
 
 const mixed = (from: string, to: string, share: number) => `#${new Color(from).lerp(new Color(to), share).getHexString()}`
 
