@@ -148,7 +148,7 @@ export const GAMES = [
     name: "TimeBomb",
     tagline: "The bluffing and hidden-roles game, online.",
     players: { min: 4, max: 8 },
-    sanityProjectId: "dxlv9oe9",
+    sanityProjectId: "4rks8k3m",
     live: false,
     indexable: false,
   },
