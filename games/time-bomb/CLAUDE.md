@@ -39,6 +39,120 @@ The owner's art is in `~/Companies/PBGO/_ASSETS/catalog/games/timebomb/` (the fa
 - The wire cutters token (`tokens/TOKEN_PLIERS.png`, 367 by 245, cut out on a transparent ground) fills `game.wireCutters`. Not in this Studio: the round-counter tokens (`TOKEN_ROUND_1` to `TOKEN_ROUND_3`, three of the box's eight; an option the rules spec leaves out), the wire cutters card (the table uses the token), the box (placed in the catalog entry), the letterings of the team names and the gems of the frames (`brand/LETTERING_*`, `pictograms/PICTOGRAM_BALL_*`), the backgrounds, the decorations and the cover illustration: the board pass adds a field for any picture it draws
 - Fonts and colours (`DESIGN.md`): Romance Fatal Serif for the titles and the figures, Adobe Caslon Pro for the text; the Sherlock team in #006FA0, the Moriarty team in #AD1839, the headings in #933C27. The fonts go in the Gamemaster (Visual) with the board, once their licences are checked (Adobe Caslon Pro is a commercial typeface, and Romance Fatal Serif's licence is not checked either); a board takes its colours from the settings, never from a hex in its code
 
+## Glossary (booklet → code; the booklet is French, its word in brackets)
+role card (carte Rôle) → `roles[seat]`, the id of the role card dealt to a seat, a `RoleFace` `{ id, team, face }` in a view · Sherlock team, Moriarty team (équipe Sherlock, équipe Moriarty) → a `TeamKey`, `sherlock` or `moriarty` · the role card set aside at 4 and 7 players (mettre de côté) → `aside` · wire card (carte Câble) → a `WireKey`: safe wire (Câble Sécurisé) `safe`, defusing wire (Câble de Désamorçage) `defusing`, bomb (Bombe) `bomb`; a `WireFace` `{ id, type }` in a view · the wires face down in front of a player → `wires[seat]`, a row of places, each the id of a face-down wire or `null` once it was cut; a place is named by its index, `position` · cut (couper), reveal (révéler) → the action `cut`, and `cuts`, the wires cut, face up in the middle of the table, oldest first · defusing wires found (Câbles de Désamorçage trouvés) → `defusedOf` · wire cutters (Pince Coupante) → the holder, `holderOf`: the player whose wire was cut last, the first player before any cut · first player (premier joueur) → `first`, drawn at setup · round (manche) → `roundOf`, counted from the cuts · round-counter tokens (jetons Compte-tours) → none: the view says how many wires were cut in the round
+
+## Engine (GAM-90)
+Written from the validated rules spec (`docs/games/time-bomb/rules.md`, its eight open points validated on 2026-11-29) in `packages/engine/src`, with the files and the order of `docs/engine/04-build-a-game/03-writing-the-engine.md`. Love Letter's engine is the model for a game of secrets with private entries in its log. The owner asked for the pipeline to run on its own: the skill's batch of questions took the defaults below, grounded in the spec, and the owner's go for this plan and its slices was given beforehand (relayed by the orchestrator of `/add-game`). Time: none. Options: none. Aids: none. 4 to 8 players.
+
+### The skill's questions, and the defaults taken
+1. **Which rules**: IELLO's French edition of 2016 (Moriarty vs Sherlock), its 12-page rulebook, no version printed. The base game as the booklet plays it; the optional round-counter tokens are left out (an aid whose count the view gives anyway). No variant, no expansion, and no room kept for one in the code
+2. **The table**: 4 to 8 players, the booklet's (pp. 8-9), inside the platform's nine
+3. **Who sees what**: what a player could see at a real table, with the readings 4 and 8 below (see Who sees what)
+4. **Who is waited for**: one player at a time, the one who holds the wire cutters. Nothing is simultaneous: a player looks at their role and their wires the moment they are dealt, and no step waits for it
+5. **Time**: no clock
+6. **The end**: the booklet's three ways (p. 12); a team wins or loses as one, every member of it; no points, no places, never a draw
+7. **Where the booklet is silent**: the eight readings validated with the spec, and five more taken by default while planning (What the booklet leaves open, 9 to 13). None of them comes from a third-party rules site
+8. **Options and aids**: none
+
+### Rules as coded (booklet pages as printed, the cover being p. 1)
+- **The box** (p. 3): 8 role cards, 5 of the Sherlock team (faces 1 to 5) and 3 of the Moriarty team (faces 1 to 3); 40 wire cards, 31 safe wires, 8 defusing wires and the bomb. The keys are the Studio's, as they are, append only
+- **The roles** (p. 8): a table of 4 to 8 players takes 3 + 2, 3 + 2, 4 + 2, 5 + 3 and 5 + 3 role cards (Sherlock + Moriarty), the faces of a team drawn at random among the team's (reading 2). They are shuffled and one is dealt face down to each player, who looks at it; at 4 and 7 players the one left over is set aside face down, unseen. A role is for the whole game: a new round deals wires only (pp. 8, 11)
+- **The wires** (p. 9): as many defusing wires as players, the bomb, and 4n − 1 safe wires (15, 19, 23, 27, 31), 5n cards, shuffled; five are dealt face down to each player, who looks at them; the order they lie in is known to nobody, their owner included
+- **The first player** (p. 9): drawn from the seed (reading 3); they hold the wire cutters
+- **A turn** (pp. 10-11): the holder cuts one face-down wire of another player, never one of their own; a player with no face-down wire left cannot be chosen, but still cuts when the wire cutters come to them. The wire is revealed and lies face up in the middle of the table for the rest of the game, and the wire cutters go to the player whose wire it was, who cuts next. Every turn is a cut: there is no pass. Counted from the deal, the other players always hold at least three face-down wires between them when a cut is due, so there is always one to cut
+- **What a wire does** (pp. 6, 10-11): a safe wire, nothing; a defusing wire is set apart with those found so far, and when it is the last one in play the Sherlock team wins at once; the bomb makes the Moriarty team win at once. The defusing wires are counted over the whole game, not over a round
+- **The end of a round** (p. 11): once as many wires were cut in it as there are players, whatever they were. The wires still face down are gathered, shuffled unseen and dealt evenly, so a player starts the rounds with 5, 4, 3 and 2 wires; each player looks at their new wires; the player whose wire was cut last starts the new round (reading 7)
+- **The end of the game** (p. 12): the last defusing wire (the Sherlock team wins), the bomb (the Moriarty team), or the end of the fourth round with neither (the Moriarty team). A wire takes effect before its round ends, so the last defusing wire on the last cut of the fourth round wins for the Sherlock team; one wire is revealed at a time, so the two never win together
+- **The results**: every member of the winning team wins and every other player loses, whoever made the deciding cut (p. 12). No points: a total of 0 and no line of score; the winners rank 1 and the other team shares the next rank (1 + the number of winners), the way the platform tells a team (`docs/engine/01-the-game/06-victory.md`). Both teams always have a member at the table: at 4 players the set-aside card leaves at least one Moriarty card dealt, at 7 at least two
+
+### What the booklet leaves open
+Validated with the spec on 2026-11-29, coded as read:
+1. The wire cutters are the token; the card of the box is not used, and no rule depends on the form (the board's)
+2. The counts of p. 8 are the rule; the faces of each team are drawn at random among the team's, and a face has no effect
+3. The first player is drawn among the seats from the seed
+4. A player keeps in view, for the whole round, how many safe and defusing wires they were dealt and whether they were dealt the bomb, and which of their wires were cut, never which face-down card is which; the others see none of it
+5. Cutting is one action: the wire picked is cut and revealed at once, and the pick cannot be taken back
+6. The talk is the table's text chat, core's: the engine records nothing a player says, checks nothing, asks nobody to announce anything, and gives no way to show a role or a wire
+7. The player whose wire was cut last starts the new round: after every cut, the last one of a round included, the wire cutters go to the player whose wire was cut
+8. Everything is revealed to everyone when the game ends: every role, the role card set aside, every wire still face down
+
+Taken by default while planning (the booklet and the spec say nothing of them; for the owner to read at the hand-over):
+9. The next round is dealt in the step of the last cut of a round: no Deal button, nothing waits. The end of a round reveals nothing, and the board paces the new deal from the log
+10. A face-down wire is named by its place: its index in the row in front of its player, in the order the wires were dealt. The place is public and what lies in it is known to nobody; a cut leaves the place empty until the next deal. One shuffle at each deal stands for both the shuffle of the gathered wires and each player's own shuffle of step 5 (p. 9): a row is in a random order either way
+11. No points: every player's total is 0 and no line of score is given, so the end screen shows the places only. `scoreLines` is an empty list, and the engine names no text at all: no option and no line of score, so nothing of the engine goes in the game's `texts`
+12. The log: each player reads in full their own role (at setup) and what they were dealt (at each deal); the others read only that they looked
+13. An absent holder cuts the first face-down wire (the first place that holds one) of the first player after them clockwise who still has a wire
+
+### Who sees what
+- **Roles**: a player sees their own from the deal (`me.role`) and nobody else's until the end; the card set aside is seen by nobody until the end. How many role cards of each team the table uses and whether one is set aside are public (`roleCards`, `aside`), from the table of p. 8
+- **The wires in front of a player**: everybody sees the places of each row and which still hold a face-down wire; nobody, the owner included, sees which wire lies where. The id of a face-down wire never reaches a view or a log, so nobody can follow a card from one deal to the next. The owner sees what they were dealt this round and what of it still lies face down, by kind (`me.dealt`, `me.left`): what a player remembers at a table
+- **The wires in play**: their counts by kind, public (`inPlay`), from the table of p. 9
+- **The cuts**: every wire cut, face up, with who cut it, whose it was and in which round (`cuts`), and the defusing wires found (`defused`): public, as are the round and the number of wires cut in it
+- **The wire cutters**: who holds them, public (`holder`), and `waitingFor` is that player
+- **The end**: every role, the card set aside and the wires still face down (reading 8)
+- **The log**: each player's role and the counts of each deal are private entries, addressed to their player, with a masked version for the others (`docs/engine/01-the-game/10-views.md`, "Per-viewer log"); every cut is public
+
+### The blocks
+| Thing | Engine (the kit) | Table (`@pbgo/table`) | Standing |
+| --- | --- | --- | --- |
+| A secret role for each player, one card set aside unseen at 4 and 7 | `roles`, `aside`: ids of `issueIds`, `shuffle`; the view gives the owner their own and nobody anything else | A `Card` face down by each seat, the viewer's face up (`ScreenHand` or a `Zone` by the plate) | **Gap**: the kit has no block for roles and teams ("Roles, characters and teams", `docs/engine/03-not-built-yet.md`); what holds is what that page says, the game keeps them in its state and hides them in its view. Not blocking |
+| Two teams that win or lose as one | `results`: the winners are the members of the winning team, the others share the next rank; each result carries the player's `team` | The `GameOver` of core, its podium one step for each rank | **Gap** (core, board lane): see Gaps. Not blocking |
+| The wires dealt face down in front of each player, in places | `wires[seat]`; `shuffle`, `deal`, `issueIds` | A `Zone` over a `row`, framed on each seat, of `Card` backs | Built |
+| Cutting a wire: a blind pick among another player's | `cut { target, position }`; `cleanChoice` over the places that still hold a wire, `INVALID_TARGET` for a player who cannot be chosen | A back of another player's row pressed (`Card` states `interactive`), or `Hotspot` on the player | Built |
+| The wires cut, face up in the middle, the defusing ones apart | `cuts`, `faceOfId` | A `Zone` in the middle and one apart for the defusing wires | Built |
+| The wire cutters, which go to the player cut | Derived (`holderOf`) | A `Piece` with the token's picture (`game.wireCutters`) gliding to the holder | Built |
+| Four rounds of one cut per player, and the deal again | Counted from `cuts`; `shuffle`, `deal` | `TableText` or `Counter`; the cards fly back to the rows | Built |
+| What a player remembers of their own wires | `me.dealt`, `me.left`, counts by kind | Words or pictograms by the viewer's row | Built |
+| The talk | Nothing in the engine | The chat of the HUD (core) | Built |
+
+### State, lean: ids and numbers
+```ts
+type State = {
+  options: OptionValues        // none
+  seats: string[]              // player ids, clockwise
+  roleIds: number[]            // opaque ids, aligned with ROLE_CARDS (the box's 8)
+  wireIds: number[]            // opaque ids, aligned with WIRE_CARDS (the box's 40); one call to issueIds for both, so no id is twice
+  rng: number                  // saved stream: the first player, the faces, the shuffles of every deal
+  first: number                // the seat that took the wire cutters at setup
+  roles: number[]              // by seat: the role card dealt
+  aside: number | null         // at 4 and 7 players the role card set aside, unseen; null at the other tables
+  wires: (number | null)[][]   // by seat: the places of the round, in the order dealt: a face-down wire, null once cut
+  cuts: { seat: number; wire: number }[]  // the wires cut, oldest first: whose wire, and the wire
+}
+```
+Derived, never stored: the holder (the seat of the last cut, `first` before any), the round (from the count of the cuts and whether the game is over), the cuts of this round, the defusing wires found, how the game ended and who won, what each player was dealt this round (their face-down wires and this round's cuts of theirs), who can be chosen, `waitingFor`, `progress`. Every id in play is in one place (a seat's role, the card set aside, a place of a row, a cut); the cards the table does not use stay in the box, nowhere. No id ever changes: a face-down wire is never shown by its id, so it needs no new one. Every order comes from an array
+
+### How a game goes
+- `setup` seeds the streams, draws the first player, deals the roles (the faces of each team drawn first), then deals the first round (`setupStep`: the log opens with the roles, the round and what each player was dealt)
+- `cut { target, position }` is checked in this order: the game is not over (`GAME_OVER`), the action is well formed (`INVALID_ACTION`), the player holds the wire cutters (`NOT_YOUR_TURN`), the target can be chosen (`INVALID_TARGET`: at the table, not the player, with a face-down wire left) and the place holds a face-down wire (`INVALID_CHOICE`). The wire leaves its place for the middle, then: the game ends if it was the bomb, the last defusing wire or the last cut of the fourth round; else, after the last cut of a round, the next round is dealt
+- Who is waited for: the holder, one player at a time, nobody once the game is over. A game is at most 4n cuts, so it always ends
+
+### Actions and refusals
+`CLIENT_ACTIONS` = `cut` (`satisfies` the `Action` union). The engine refuses with shared codes only (`TIME_BOMB_ERROR_CODES`: `INVALID_PLAYERS`, `GAME_OVER`, `NOT_YOUR_TURN`, `NOT_WAITING`, `INVALID_ACTION`, `INVALID_TARGET`, `INVALID_CHOICE`), which the platform words: the binding's `ERROR_CODES` is empty and Sanity holds no message of the game's. An extra field of an action is ignored
+
+### Events and the view
+- Events, plain data (`TimeBombEvent`): `role` (private: the player's role card), `round` (a round dealt: its number, the wires each player holds, the holder), `look` (private: what the player was dealt, by kind), `cut` (who cut, whose wire, the place, the wire face up), `reveal` (the end: every role, the card set aside, every wire still face down), `over` (the winning team, how, the winners). Each private entry has a `masked` version with the fact and never what was seen
+- `PlayerView`: `me` (`null` for a spectator; else the role, `dealt` and `left`), `players` (by seat: the places of their row, `{ cut, wire }`, `wire` being the face of a face-down wire once the game is over only, and their role face up at the end), `holder`, `round`, `cutThisRound`, `cuts`, `defused`, `inPlay`, `roleCards`, `aside`, `phase` (`cut` with `targets`, the players who can be chosen, in seat order; or `over` with the winning team and how) and `results`. No `standings`: the game counts no points
+- `Results`: see Rules as coded; `team` is added to each player's result for the board
+
+### Absent player
+`autoPlayFor` plays the holder's cut (reading 13): the first place that holds a wire, in front of the first player after them clockwise who has one. Deterministic, no random number; `NOT_WAITING` for anybody else
+
+### Tests
+In the layers of `docs/engine/04-build-a-game/06-testing.md`, each rule with its booklet page in the sentence of the test: `catalogue`, `setup`, `cuts` (a turn), `rounds` (the end of a round, the deal again, the end of the game, the results), `view` (every viewer, `null` and a stranger included, and the log as each reads it), `autoplay`, `debug`, `game` (the definition, `progress`, the log), `simulation` (random games at every table size with players away, checked after every move against a small model of the booklet written again from the kinds of the wires), and `conformance` (the contract suite of the kit, which the binding takes over in `engine-board`). `content/parity/engine.test.ts` holds the Studio's teams, faces, wire keys and copies equal to the engine's, and the engine with no word of its own
+
+### Debug commands (`debug.ts`, for the board's panel)
+`turn` (the holder cuts, as an absent player would), `round` (to the deal of the next round), `over` (to the end), and the rigs, which move wires between places and never make one up: `bombNext` and `defusingNext` (the bomb, or a defusing wire, lies in the place the holder's next cut by `turn` would take), `roundEnd` (one cut is left in the round), `lastDefusing` (one defusing wire is left to find, and it lies in that place), `lastCut` (the next cut is the last of the fourth round, and a safe wire lies in that place)
+
+### Slices (each a commit on `gam-87-time-bomb-folder`, the game's one pull request #340, naming GAM-90)
+1. **The plan**: this section
+2. **The box**: the engine package gets its `@pbgo/engine-kit` dependency and a `test` script with no `--passWithNoTests`; `catalogue.ts` (the box, the tables of pp. 8-9), `options.ts`, `index.ts`, `catalogue.test.ts`; the binding gets `@time-bomb/engine` as a dev dependency and `tsc --noEmit -p content/parity` in `typecheck`; `content/parity/engine.test.ts` with its `tsconfig.json`; the lockfile
+3. **The skeleton**: `types`, `machine`, `setup`, `actions` (the cut), `round` (the deal again), `results`, `view`, `autoplay`, `game`: a whole game played by the engine itself, the wires doing nothing yet, so it ends at the end of the fourth round; `GAME` exported; the contract suite green from here
+4. **The wires and the ends**: the defusing wires found and the Sherlock team's win, the bomb and the Moriarty team's, the end revealed; `cuts`, `rounds`
+5. **Who sees what, the absent players and whole games**: `view`, `autoplay`, `simulation`
+6. **Hand over**: the debug commands, this plan brought up to what was built with its friction, `pnpm check:game time-bomb --stage engine` at 0
+
 ## Making it playable
 Follow `template/CLAUDE.md` ("Adapting to a new game"): write the engine, export it as `GAME` from `src/index.ts`, add the board (`Game` in `src/ui.tsx`, loaded lazily as in the template), then set `live` (and `indexable` once it is ready for search engines) in `packages/games/src/registry.ts`.
 
