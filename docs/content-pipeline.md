@@ -1,6 +1,6 @@
 # Content pipeline
 
-How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo and Love Letter; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
+How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter and Odin (GAM-106); the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
 
 The content is described in versioned TypeScript. A seed script writes it to the game's Sanity project as **drafts**. Running it again is safe: it never replaces what someone edited in the Studio, and nothing is published until a human publishes it there.
 
@@ -71,6 +71,7 @@ games/<slug>/content/
     card-types.ts edition.ts game.ts settings.ts                           Exploding Kittens
     cards.ts game.ts settings.ts                                           Flip 7
     characters.ts game.ts settings.ts                                      Love Letter
+    colors.ts cards.ts game.ts settings.ts                                 Odin
     art-manifest.ts    every image the content needs, and where it goes
     *.test.ts          the documents, against the Studio's types, through the runner
 ```
@@ -215,6 +216,20 @@ What the board needs from the faces (read from the owner's pictures for the boar
 - Fonts: the publisher's own, read from the fonts embedded in its card sheet and rulebook PDFs: Enchanted Land (the card names, `accentFontFile`) and EB Garamond (the card texts, `displayFontFile`), with Minion Pro, the rulebook's text, as `bodyFontFile` (the owner's choice); Cabazon, the values, is printed on the blank faces. EB Garamond is under the SIL Open Font License; Enchanted Land is free for personal use and asks its author for a commercial licence. The fonts go in the Gamemaster (Visual) and the board reads them with the kit's `useLettering`.
 - Not in this Studio: the box (placed in the catalog entry), the sprites sheet `visuals/VISUEL_SPRITES.webp` (one sheet of effect icons: a shield, a question bubble, a scales seal, a hooded figure and a crossed-out one, numeral discs; single files are wanted if the board draws any of them), and the reference card and the broken seal (the library has no picture of them).
 
+### Odin slots (58)
+
+One picture per card: the 54 cards are 54 different faces, one of each number in each colour. The files are the owner's (`_ASSETS/catalog/games/odin`): a face and the back are 338 by 676 (1:2, the cream margin of the printed card included), and the names the owner's files already have (`CARD_RED_3.png`, `CARD_BACK.png`, `LOGO_ODIN.png`, `FAVICON_ODIN.png`) fill their slots as they are. The logo comes as a PNG and an SVG of one name: put one of them in the folder, two files for one slot stop the run.
+
+| File name (without extension) | Count | Placed in | Proportions | Longest side |
+| --- | --- | --- | --- | --- |
+| `card-<colour>-<1..9>`, colour in black, blue, green, orange, pink, red | 54 | `card-<colour>-<n>` › `image` | 338:676 | 1400 |
+| `card-back` (`back` also accepted) | 1 | `game` › `cardBack` | 338:676 | 1400 |
+| `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
+| `logo` (`logo-odin` also accepted) | 1 | `settings` › `logo` | any | 1024 |
+| `favicon` (`favicon-odin` also accepted) | 1 | `settings` › `favicon` | 1:1 | 512 |
+
+Not in this Studio: the box and the cover (the catalog entry's), the two landscapes of `backgrounds/` and the clouds and the raven of `decorations/`, which are the decor of the screens (the shared Visual page, `interface`, set in the gamemaster) or a field the board adds to `game` when it uses one, and the cards of the expansions (Thor's Hammer, Grumpy Goat), which the base game does not have.
+
 ## What Hanabi gets
 
 50 documents. Ids are plain published ids; the writer adds `drafts.`.
@@ -285,6 +300,19 @@ The 22 cards come in three categories, the engine's kinds (79 number cards, 9 ac
 
 Two of them are singletons: `game` and `settings`. There is no category and no `rules` document: nothing on the table groups the ten characters, and the rules are the publisher's PDF. Nothing is added to `texts` or `audio`: the words of the options and the scores come after the engine, the words of the board with the board and the victory phrases at go-live, each a later pass of the skill `game-sanity-create`.
 
+## What Odin gets
+
+62 documents, for the base game (Helvetiq, 54 cards: `docs/games/odin/rules.md`).
+
+| Id | Type | Count | Holds |
+| --- | --- | --- | --- |
+| `color-<key>` | `color` | 6 | The colours, the category of the cards, listed first in the Studio (Colors): `black`, `blue`, `green`, `orange`, `pink`, `red`, the words of the owner's card files (the rulebook names no colour). The English game key (a dropdown) and the name: English from the card files, French a draft the content agent chose (Noir, Bleu, Vert, Orange, Rose, Rouge), for the owner to read; Spanish and German empty |
+| `card-<colour>-<n>` | `card` | 54 | One per card, `card-black-1` … `card-red-9`, the names of the owner's files. The fields, in the order of the Studio form: its number (1 to 9), its colour (a dropdown of the six keys) and, last, its visual, which the art fills. No name (a card is named by its number and its colour), no quantity (every card is the only one of its kind), no Effect or Rule field. The Viking each number shows has no effect on play and no field |
+| `game` | `game` | 1 | Empty: pictures only, in two tabs (Board: the optional mat, which the box has none of; Card backs: the back) |
+| `settings` | `settings` | 1 | Credits: a game by Gary Kim, Hope S. Hwang and Yohan Goh (English and French as each rulebook writes them; Spanish and German empty, the page reads the English), publisher Helvetiq with the website the rulebook prints. No illustrator line (`settings` has no field for one; the rulebooks name Crocotame) and no description (it comes with go-live). The draft that `pnpm game-rules` made, which holds the English and French rulebooks, only gets its gaps filled |
+
+Two of them are singletons: `game` and `settings`. A card picks its colour from a dropdown of the English keys, never by reference (`schemaTypes/constants.ts`, as Hanabi's card picks its suit). There is no `rules` document: the rules are the publisher's PDFs. Nothing is added to `texts` or `audio`: the words of the board and its sounds come with the board, the words of the options and the scores after the engine, each a later pass of the skill `game-sanity-create`.
+
 ## Courtisans
 
 Courtisans predates the pipeline: its families, roles, missions, courtiers and settings were typed in the Studio, in French, while the game showed its English, Spanish and German from texts kept in the code. The seed wrote those texts into Sanity as drafts, for the owner to read and publish in the Studio (GAM-20, then GAM-22 for the board's words), and the code's copy is gone. The seed itself was removed in GAM-23 (`games/courtisans/content`, its tests and its package scripts): Sanity is the record now, edited in the Studio and in the gamemaster, and no text of the game stays in the code, a text Sanity does not have reads `[missing: <key>]`. A game whose documents already exist in the Studio and only need translations has no model left here: start from Exploding Kittens' seed and give each document its existing id.
@@ -317,6 +345,7 @@ The seeds write short texts of their own: names, effects, ratings, credits. They
 - Exploding Kittens: the spec is in English, so the four languages were written side by side from it. FR, ES and DE are meant for a native read. The five cats keep their English names in every language; the other cards take the spec's glossary (a Defuse is a Kit de désamorçage, a Desactivación, an Entschärfung). One German word comes from that glossary and is worth a look: Pärchen for a pair, in the effect of the cats.
 - Courtisans: the game predates the pipeline, so its texts were not written by the content agent. They were copied word for word from what the code showed before they moved to Sanity, in the code's own wording, so the rules above do not apply to them (the straight apostrophes and the trailing `…` stay). The English, Spanish and German of `mission-dark-8`, `-9` and `-10` are the one exception: written from the Studio's French in GAM-23, as drafts for the owner's read. See "Courtisans".
 - Love Letter: the English names are the 2025 rulebook's (p. 2) and the French ones are the ten names printed on p. 2 of the publisher's French demo leaflet (© 2019 Z-Man Games, a document apart from the rulebook: names only, never rules). The ten English card texts were written from the rules spec (`docs/games/love-letter/rules.md`), in our own words and not the publisher's, to be displayed on blank card faces; the ten French card texts are drafts in our own wording, for the owner to read, with the leaflet's terms (manche, quitter la manche, en lice, pion Faveur). Spanish and German have no source and stay empty (40 gaps, which `schema.test.ts` states), and the board shows the English until someone fills them in the Studio. A card text only describes the card for a player: what it does is the engine's.
+- Odin: no rulebook names a colour, so the English colour names are the words of the owner's card files (`CARD_BLACK_1.png` is Black) and the French ones are a draft the content agent chose, the plain word for each (Noir, Bleu, Vert, Orange, Rose, Rouge), for the owner to read. The credits are each rulebook's own line, English and French. Spanish and German have no source and stay empty (the 12 gaps of the colour names, which `schema.test.ts` states, and the credits). A card has no text at all.
 - A text only describes the game as the spec defines it, variants and options included. What the engine does is a separate piece of work.
 
 ## Tests
@@ -341,6 +370,8 @@ In each game:
 Flip 7 has the same files as the list above, without `edition` and `rules`: its `data.test.ts` checks the 22 cards (the three categories and their keys, order, copies, which add up to the 94 cards of the box, a name on the action cards alone, no effect or rule text), the credits and the 27 art slots (a card also answers to the figure printed on it), its `schema.test.ts` also keeps the forms of the cards (no Effect or Rule field, no description under a field, an English game key, a name on the action cards alone, the copies second to last and the visual last), its `parity/engine.test.ts` the categories, keys, copies and the titles of the figure cards against the engine's `CARDS` and `DECK`.
 
 Love Letter has the same files as Skyjo's, with cases of its own: its `data.test.ts` checks the ten characters (the keys and values in order, the quantities that add up to the 21 cards, the English names of the rulebook and the French names of the leaflet, no field but the identity, the two texts and the quantity), the card texts (English and French for each, the budgets of the plates, the typography) and the 15 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 40 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the card text between the name and the quantity, the three tabs of `game`, the 3D model a file); its `run.test.ts` also checks that a language an editor adds later survives a new run.
+
+Odin has the same files as Love Letter's, without `parity` (it has no engine yet): its `data.test.ts` checks the six colours (their keys in order, the English names of the card files and the French draft, Spanish and German empty) and the 54 cards (one of each number in each colour, under the names of the owner's files, nothing but the number and the colour), the credits and the 58 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 12 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the number and the colour first and the visual last, no name, key or quantity on a card, an English key next to the name of a colour, the two tabs of `game`); its `run.test.ts` also checks that the rulebooks of the `settings` draft that `pnpm game-rules` made survive the seed.
 
 Each guarantee was checked by breaking it on purpose and watching a test fail.
 

@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: "odin-online",
   deployment: {
+    appId: "opsha00bo8m9o4uugtu0plpg",
     autoUpdates: true,
   },
   typegen: {
