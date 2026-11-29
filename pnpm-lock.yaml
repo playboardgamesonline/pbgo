@@ -1202,9 +1202,15 @@ importers:
         specifier: 'catalog:'
         version: 0.187.0
     devDependencies:
+      '@pbgo/content-kit':
+        specifier: workspace:*
+        version: link:../../packages/content-kit
       '@pbgo/engine-kit':
         specifier: workspace:*
         version: link:../../packages/engine-kit
+      '@pbgo/studio-kit':
+        specifier: workspace:*
+        version: link:../../packages/studio-kit
       '@pbgo/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
