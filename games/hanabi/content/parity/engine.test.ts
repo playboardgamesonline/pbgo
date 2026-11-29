@@ -1,4 +1,4 @@
-import { CATALOGUE, COLORS, FACES, OPTIONS, RATINGS, VALUES, copiesOf, partsOf } from "@hanabi/engine"
+import { CATALOGUE, CLUE_NOTES, COLORS, FACES, OPTIONS, RATINGS, VALUES, copiesOf, partsOf } from "@hanabi/engine"
 import type { Color as EngineColor, RatingKey as EngineRatingKey } from "@hanabi/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { RANKS, RATINGS as STUDIO_RATINGS, SUIT_EXTENSION, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -55,7 +55,8 @@ describe("the Studio and the seed against the engine", () => {
 })
 
 describe("the options", () => {
-  it("are none yet: the base game of the 2019 booklet", () => {
-    expect(OPTIONS).toEqual({})
+  it("are one aid, the notes of the cards in view, on by default: a helper of the lobby carries it under the same key", () => {
+    expect(OPTIONS).toEqual({ [CLUE_NOTES]: { type: "boolean", defaultValue: true } })
+    expect(CLUE_NOTES).toBe("clue-notes")
   })
 })

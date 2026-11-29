@@ -2,6 +2,7 @@ import type { GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { COLORS } from "./catalogue"
+import { debugCommands } from "./debug"
 import { isOver, progress, waitingFor } from "./machine"
 import { OPTIONS } from "./options"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
@@ -30,7 +31,9 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, HanabiEv
   progress,
   // The player of the turn, always one; nobody once the game is over
   waitingFor,
-  // Absent player: they play their whole turn
+  // Absent player: they play their whole turn, never a `move` or a `shift`
   autoPlayFor,
   autoPlayStep,
+  // For development: play a turn or the game out, and reach a situation of the board at once (the scenarios of the board's sandbox)
+  debug: debugCommands,
 }

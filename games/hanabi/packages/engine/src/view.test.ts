@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { GAME } from "./game"
 import type { HanabiLogEntry, PlayerView, State } from "./types"
-import { discardCard, layout, newState, playCard, randomAction, seedOf, viewOf } from "./test-utils"
+import { discardCard, giveClue, layout, newState, playCard, players, randomAction, seedOf, viewOf } from "./test-utils"
 
 /** Every `{ id, … }` object of a JSON value: the cards a view or a log shows, with what it says of each. */
 function cardsIn(value: unknown, found: Record<string, unknown>[] = []): Record<string, unknown>[] {
@@ -105,6 +105,29 @@ describe("who sees what (2019 rulebook, pp. 2–5)", () => {
     expect(viewOf(lost, "bob").standings.map((row) => row.score)).toEqual([0, 0, 0])
     expect(viewOf(lost, "bob").turn).toBeNull()
     expect(viewOf(lost, "bob").can).toEqual({ clue: false, discard: false })
+  })
+
+  it("shows every player the notes of every card, their own included, and the shifts (the reading validated for p. 3)", () => {
+    let s = layout({ players: 3, turn: "ana", hands: { bob: ["white-1", "red-1", "red-3", "blue-4", "white-5"] } })
+    s = giveClue(s, "ana", "bob", { color: "red" })
+    for (const viewer of ["ana", "bob", "cleo", null]) {
+      expect(viewOf(s, viewer).hands[1]!.cards.map((card) => card.notes)).toEqual([
+        { color: null, value: null, notColors: ["red"], notValues: [] },
+        { color: "red", value: null, notColors: [], notValues: [] },
+        { color: "red", value: null, notColors: [], notValues: [] },
+        { color: null, value: null, notColors: ["red"], notValues: [] },
+        { color: null, value: null, notColors: ["red"], notValues: [] },
+      ])
+    }
+  })
+
+  it("gives no notes when the table plays with them off, the option `clue-notes`, and the state keeps them: the log alone shows the information", () => {
+    const off = GAME.setup({ players: players(3), options: { "clue-notes": false }, seed: seedOf(2) })
+    expect(off.options).toEqual({ "clue-notes": false })
+    const told = giveClue({ ...layout({ players: 3, turn: "ana", hands: { bob: ["white-1", "red-1", "red-3", "blue-4", "white-5"] } }), options: off.options }, "ana", "bob", { color: "red" })
+    for (const viewer of ["ana", "bob", "cleo", null]) expect(viewOf(told, viewer).hands.flatMap((hand) => hand.cards.map((card) => card.notes))).toEqual(Array(15).fill(null))
+    expect(told.hands[1]!.map((card) => card.color)).toEqual([null, "red", "red", null, null])
+    expect(GAME.setup({ players: players(3), options: {}, seed: seedOf(2) }).options).toEqual({ "clue-notes": true })
   })
 
   it("carries the results once the game is over, the same for every viewer, and none before", () => {

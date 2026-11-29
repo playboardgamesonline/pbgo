@@ -1,4 +1,4 @@
-import { engineTextKeys, isSharedErrorCode, playOn, progressOf } from "@pbgo/engine-kit"
+import { defaultOptions, engineTextKeys, isSharedErrorCode, playOn, progressOf } from "@pbgo/engine-kit"
 import { reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
@@ -8,19 +8,22 @@ import { CLIENT_ACTIONS, HANABI_ERROR_CODES } from "./types"
 import { layout, newState, seedOf, turnOf } from "./test-utils"
 
 describe("the definition", () => {
-  it("is Hanabi, for 2 to 5 players, with no option", () => {
+  it("is Hanabi, for 2 to 5 players, with one option: the notes of the cards in view, on by default (the reading validated for p. 3)", () => {
     expect([GAME.id, GAME.name, GAME.minPlayers, GAME.maxPlayers]).toEqual(["hanabi", "Hanabi", 2, 5])
-    expect(GAME.options).toEqual({})
+    expect(GAME.options).toEqual({ "clue-notes": { type: "boolean", defaultValue: true } })
+    expect(defaultOptions(GAME.options)).toEqual({ "clue-notes": true })
+    // a helper of the lobby carries an option only under a key of lowercase words joined by dashes
+    expect(Object.keys(GAME.options).every((key) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key))).toBe(true)
   })
 
-  it("lets a client send the actions of a turn, typed against the union", () => {
+  it("lets a client send the actions of a turn and the two moves of a hand, typed against the union", () => {
     expect([...GAME.clientActions]).toEqual([...CLIENT_ACTIONS])
-    expect(GAME.clientActions).toEqual(["clue", "discard", "play"])
+    expect(GAME.clientActions).toEqual(["clue", "discard", "play", "move", "shift"])
   })
 
-  it("lists a line of score for each firework, whose words are the game's (`score.<colour>`), and no word of its own", () => {
+  it("names no word of its own: the option and a line of score for each firework are keys, their words the game's in its Sanity", () => {
     expect(GAME.scoreLines).toEqual([...COLORS])
-    expect(engineTextKeys(GAME)).toEqual({ required: COLORS.map((color) => `score.${color}`), optional: [] })
+    expect(engineTextKeys(GAME)).toEqual({ required: ["option.clue-notes.label", ...COLORS.map((color) => `score.${color}`)], optional: ["option.clue-notes.help"] })
   })
 
   it("refuses with the shared codes and with two of its own, the empty lid and the full lid, each listed once", () => {

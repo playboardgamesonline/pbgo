@@ -64,23 +64,30 @@ export type State = {
 }
 
 /**
- * What a player can do on their turn, one of the actions of p. 2.
+ * What a player can do. On their turn, one of the actions of p. 2, which ends it:
  * - `clue`: give information to `target`, another player, about one colour (`color`) or one value (`value`) of their hand, never both: a blue token is spent
  *   (p. 3).
  * - `discard`: the card of their hand that `card` names goes to the discard pile, and a blue token comes back (p. 4).
  * - `play`: the card goes on its firework, or to the discard pile with a red token (p. 4).
+ *
+ * At any moment of a game that runs, on their turn or not, on their own hand, which ends no turn and costs nothing (p. 7, the reading validated for the order
+ * of a hand):
+ * - `move`: the card `card` goes to the place `position` of the row, counted from its left end from 0; the other cards keep their order.
+ * - `shift`: the card is shifted slightly out of line (`shifted: true`) or put back in line (`false`).
  */
 export type Action =
   | { type: "clue"; playerId: string; target: string; color: Color }
   | { type: "clue"; playerId: string; target: string; value: Value }
   | { type: "discard"; playerId: string; card: number }
   | { type: "play"; playerId: string; card: number }
+  | { type: "move"; playerId: string; card: number; position: number }
+  | { type: "shift"; playerId: string; card: number; shifted: boolean }
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
-export const CLIENT_ACTIONS = ["clue", "discard", "play"] as const satisfies readonly Action["type"][]
+export const CLIENT_ACTIONS = ["clue", "discard", "play", "move", "shift"] as const satisfies readonly Action["type"][]
 
 /**
  * What the engine refuses with an `EngineError`, by code: the shared codes, which the platform words, and the game's own, which the binding lists in
@@ -96,6 +103,7 @@ export const HANABI_ERROR_CODES = [
   "UNKNOWN_CARD", // the card is not in the player's hand
   "INVALID_TARGET", // the player told is not another player of the table (p. 3)
   "INVALID_CHOICE", // the colour or the value told is none of the game's
+  "INVALID_NUMBER", // the place a card is moved to is not a place of the row
   "NO_CLUE_TOKEN", // no blue token is in the lid: no information can be given (p. 3)
   "CLUE_TOKENS_FULL", // the 8 blue tokens are in the lid: no card can be discarded (p. 4)
 ] as const
@@ -109,7 +117,8 @@ export type HandCard = {
   id: number
   /** The face, or `null` where the viewer may not see it: their own hand, every hand for a spectator, until the game is over. */
   face: Face | null
-  notes: Notes
+  /** What the information told about the card, in view of every player; `null` when the table plays with the notes off (the option `clue-notes`). */
+  notes: Notes | null
   shifted: boolean
 }
 

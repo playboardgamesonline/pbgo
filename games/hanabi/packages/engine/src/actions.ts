@@ -1,4 +1,4 @@
-import { EngineError, cleanChoice, faceOfId, noteEvent, seatOf } from "@pbgo/engine-kit"
+import { EngineError, cleanChoice, cleanNumber, faceOfId, noteEvent, seatOf } from "@pbgo/engine-kit"
 import { CATALOGUE, COLORS, type Color, TOP_VALUE, VALUES, type Value } from "./catalogue"
 import { type Ctx, canClue, canDiscard, close, colorOf, fits, handOf, isOver, noted, open, placeIn, seatIn, valueOf } from "./machine"
 import { drawCard, endTurn } from "./turn"
@@ -119,13 +119,42 @@ export function play(ctx: Ctx, by: string, fields: { card?: unknown }): void {
   endTurn(ctx, seat)
 }
 
+/**
+ * `seat` moves a card of their own hand to the place `position` of the row, counted from its left end from 0, the other cards keeping their order (p. 7: a
+ * player rearranges their hand to remember where the cards they were told about are). At any moment of a game that runs, on their turn or not: it is no
+ * action of a turn, costs nothing and ends no turn, and every player sees the row as it is now (the reading validated for the order of a hand). The notes and
+ * the shift of the card go with it. It says nothing in the log: the view shows the row.
+ */
+export function move(ctx: Ctx, seat: number, fields: { card?: unknown; position?: unknown }): void {
+  const card = cardField(fields.card)
+  const hand = handOf(ctx.s, seat)
+  const at = placeIn(hand, card)
+  if (at < 0) throw new EngineError("UNKNOWN_CARD", "That card is not in your hand")
+  if (fields.position === undefined) throw new EngineError("INVALID_ACTION", "A card is moved to a place of the row")
+  const position = cleanNumber(fields.position, { min: 0, max: hand.length - 1 })
+  const [held] = hand.splice(at, 1)
+  hand.splice(position, 0, held!)
+}
+
+/**
+ * `seat` shifts a card of their own hand slightly out of line, or puts it back in line (p. 7: "légèrement décalées", to remember something about it), at any
+ * moment of a game that runs, as `move` does. It says nothing in the log either.
+ */
+export function shift(ctx: Ctx, seat: number, fields: { card?: unknown; shifted?: unknown }): void {
+  const card = cardField(fields.card)
+  const held = handOf(ctx.s, seat).find((each) => each.id === card)
+  if (held === undefined) throw new EngineError("UNKNOWN_CARD", "That card is not in your hand")
+  if (typeof fields.shifted !== "boolean") throw new EngineError("INVALID_ACTION", "A card is shifted (true) or put back in line (false)")
+  held.shifted = fields.shifted
+}
+
 function isActionType(type: string): type is Action["type"] {
   return (CLIENT_ACTIONS as readonly string[]).includes(type)
 }
 
 /**
  * Checks, in this order: the game is not over; the action is well formed; the player sits at the table; an action of a turn is the action of the player
- * whose turn it is; then the action's own rules.
+ * whose turn it is (a `move` or a `shift` is anybody's, at any moment); then the action's own rules.
  */
 export function perform(ctx: Ctx, input: unknown): void {
   const { s } = ctx
@@ -135,6 +164,8 @@ export function perform(ctx: Ctx, input: unknown): void {
   const { playerId: by, type } = raw
   if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
   const seat = seatIn(s, by)
+  if (type === "move") return move(ctx, seat, raw)
+  if (type === "shift") return shift(ctx, seat, raw)
   if (seat !== s.turn) throw new EngineError("NOT_YOUR_TURN", "It is not your turn")
   switch (type) {
     case "clue":

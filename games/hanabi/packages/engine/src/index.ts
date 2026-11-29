@@ -23,9 +23,10 @@ export {
   partsOf,
   ratingOf,
 } from "./catalogue"
+export { debugCommands } from "./debug"
 export { GAME } from "./game"
 export { deckAtDeal, handSize, progress } from "./machine"
-export { OPTIONS } from "./options"
+export { CLUE_NOTES, OPTIONS, notesShown } from "./options"
 export { results } from "./results"
 export { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
 export { playerView } from "./view"
