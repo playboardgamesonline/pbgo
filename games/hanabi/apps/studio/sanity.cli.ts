@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: process.env.SANITY_STUDIO_HOST ?? "hanabi",
   deployment: {
+    appId: "y6ug6majo86da9gazow00kda",
     autoUpdates: true,
   },
   typegen: {

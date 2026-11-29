@@ -67,7 +67,7 @@ games/<slug>/content/
   parity/              optional: the seed against the game's engine (Exploding Kittens, Flip 7), with its own tsconfig.json
   data/                WHAT to write, specific to the game
     index.ts           buildSeedDocs(): every document of the game
-    suits.ts cards.ts bonus-tiles.ts game.ts settings.ts                   Hanabi
+    suits.ts cards.ts bonus-tiles.ts game.ts texts.ts settings.ts          Hanabi
     card-types.ts edition.ts game.ts settings.ts                           Exploding Kittens
     cards.ts game.ts settings.ts                                           Flip 7
     characters.ts game.ts settings.ts                                      Love Letter
@@ -75,7 +75,7 @@ games/<slug>/content/
     *.test.ts          the documents, against the Studio's types, through the runner
 ```
 
-The Studio types the documents follow are in `games/<slug>/apps/studio/schemaTypes/`. The lists shared by the Studio and the seed (Hanabi: suit keys, ranks, rating keys, bonus tile numbers; a game that files its cards by category: the categories and the keys of each; a game with editions: the edition keys) live in `schemaTypes/constants.ts`; the seed imports that file with its `.ts` extension, the Studio without.
+The Studio types the documents follow are in `games/<slug>/apps/studio/schemaTypes/`. The lists shared by the Studio and the seed (Hanabi: the colour keys and the box of each, ranks, rating keys and points, bonus tile numbers; a game that files its cards by category: the categories and the keys of each; a game with editions: the edition keys) live in `schemaTypes/constants.ts`; the seed imports that file with its `.ts` extension, the Studio without.
 
 ## Running it
 
@@ -142,18 +142,23 @@ Replacing an image that is already placed: a plain run uploads the new file but 
 
 The seed does not know where an image comes from. Publisher press visuals are not ours to publish: ask before uploading any, and write the art credit once the source is known.
 
-### Hanabi slots (66)
+### Hanabi slots (59)
+
+The files are the owner's (`~/Companies/PBGO/_ASSETS/catalog/games/hanabi`), and the names they have there fill their slots as they are: `CARD_RED_3.svg`, `CARD_BACK.svg`, `PICTOGRAM_SNOWFLAKE.svg`, `DECORATION_FIREWORK_RED.svg`, `BACKGROUND_HANABI.svg`, `TOKEN_CLUE_TOP.png`, `TOKEN_MISTAKES.jpg`. A face is 350 × 1000 (7:20). The slots of the three expansions of Hanabi Grands Feux (their 10 faces, their 2 pictograms, the 6 bonus tiles) are there for the day their art is placed: their files are in `_EXPANSIONS/`, with `tokens/TOKEN_MULTICOLOR.png` and `TOKEN_BLACK.png`.
 
 | File name (without extension) | Count | Placed in | Proportions | Longest side |
 | --- | --- | --- | --- | --- |
-| `suit-<key>`, key in white, red, blue, yellow, green, multi, black (`suit-rainbow` also accepted for multi) | 7 | `suit-<key>` › `symbolImage` | 1:1 | 512 |
-| `card-<key>-<1..5>` (`card-rainbow-<n>` also accepted) | 35 | `card-<key>-<n>` › `card` | 5:7 | 1400 |
-| `card-back` | 1 | `game` › `cardBack` | 5:7 | 1400 |
-| `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
-| `clue-token`, `clue-token-spent`, `fuse-token`, `fuse-token-exploded` | 4 | `game` › `clueToken`, `clueTokenSpent`, `fuseToken`, `fuseTokenExploded` | any | 512 |
-| `value-1` … `value-5` | 5 | `game` › `valueGlyphs` › glyph of that value | any | 256 |
-| `rating-<key>`, key in risible, mediocre, honorable, excellent, extraordinary, legendary, divine | 7 | `game` › `scoreScale` › badge of that rating | any | 512 |
-| `bonus-1` … `bonus-6` | 6 | `bonus-tile-<n>` › `icon` | any | 512 |
+| `pictogram-<key>`, key in white, red, blue, yellow, green, multi, black (also `pictogram-cloud`, `-dragonfly`, `-snowflake`, `-sakura`, `-fan`, and `token-multicolor`, `token-black` for the expansions) | 7 | `suit-<key>` › `pictogram` | any | 512 |
+| `firework-<key>`, key in white, red, blue, yellow, green (also `decoration-firework-<key>`) | 5 | `suit-<key>` › `firework` | any | 1024 |
+| `card-<key>-<1..5>` (`card-multicolor-<n>` and `card-rainbow-<n>` also accepted) | 35 | `card-<key>-<n>` › `card` | 7:20 | 1400 |
+| `card-back` | 1 | `game` › `cardBack` | 7:20 | 1400 |
+| `mat`, `mat-fireworks` (also `background-hanabi`, `background-hanabi-fireworks`) | 2 | `game` › `mat`, `matFireworks` | any | 2400 |
+| `torii` (also `decoration-torii`) | 1 | `game` › `torii` | any | 1024 |
+| `clue-token` (also `token-clue-top`) | 1 | `game` › `clueToken` | any | 1024 |
+| `mistakes` (also `token-mistakes`) | 1 | `game` › `mistakes` | any | 1400 |
+| `bonus-1` … `bonus-6` (also `card-bonus-clue`, `-mistake-clue`, `-color-info`, `-value-info`, `-discard-to-deck`, `-discard-to-play`) | 6 | `bonus-tile-<n>` › `icon` | any | 800 |
+
+The two 3D models of `game` (`support/CARD_SUPPORT.glb`, the card holder, and `tokens/TOKEN_CLUE.glb`, the clue token) are files, not images: no slot places them, they are dropped on their fields (Card holder 3D model, Clue token 3D model) in the Studio. Not placed: `tokens/TOKEN_<colour>.png` (the five pictograms again as 100 px PNGs) and `TOKEN_CLUE.png` (55 px), which match no slot; `box/` and `brand/` (the catalog entry's); the press kit of `ressources/`.
 
 ### Exploding Kittens slots (46)
 
@@ -217,17 +222,18 @@ What the board needs from the faces (read from the owner's pictures for the boar
 
 ## What Hanabi gets
 
-50 documents. Ids are plain published ids; the writer adds `drafts.`.
+51 documents. Ids are plain published ids; the writer adds `drafts.`. The base game of the rules spec is the five colours and their 25 faces (50 cards); the multicolor and black colours, their 10 faces, the 6 bonus tiles and the Divine rating are the expansions of Hanabi Grands Feux, kept and marked with their box, and not read by the engine for now (GAM-105).
 
 | Id | Type | Count | Holds |
 | --- | --- | --- | --- |
-| `suit-<key>` | `suit` | 7 | Name in four languages, colour, letter, symbol, pattern (so suits can be told apart without colour), extension, direction (black is built downwards) |
-| `card-<suit>-<rank>` | `card` | 35 | Suit, value, quantity. One document per suit and value: 70 cards in all, 50 / 60 / 70 depending on the extensions |
-| `bonus-tile-<n>` | `bonusTile` | 6 | Name and effect in four languages (Flamboyants extension) |
-| `game` | `game` | 1 | Value glyph list, the seven score ratings (from score, label and line in four languages). Its images come with the art |
-| `settings` | `settings` | 1 | Credits (author, publisher, link to the publisher) and the links to the publisher's rulebook PDFs: French (covers every extension) and English (base game). Spanish and German have none, the toolbar's Rules button then opens the English one |
+| `suit-<key>` | `suit` | 7 | Name in four languages, the box it comes from (`extension`: base, avalanche, blackPowder; read-only) and the hex code of the numbers printed on the owner's cards (none for multicolor, whose numbers are a gradient). Its pictures, the firework burst and the pictogram, come with the art |
+| `card-<suit>-<rank>` | `card` | 35 | Colour, value, quantity. One document per colour and value: 70 cards in all, 50 for the base game, 60 / 70 with the card expansions (the black ones counted the other way round: three 5s, one 1) |
+| `bonus-tile-<n>` | `bonusTile` | 6 | Key and name in four languages (5 Flamboyants); no effect text |
+| `game` | `game` | 1 | Empty: pictures and 3D models only, in three tabs (Board, Card backs, Tokens), which come with the art |
+| `texts` | `texts` | 1 | The Score ratings tab: the seven ratings, lowest first, each with its rating and its sentence in four languages (the points are the engine's; the titles of the form say them) |
+| `settings` | `settings` | 1 | Credits (author, publisher, link to the publisher) and the links to the publisher's rulebook PDFs of the base game: French (the 2019 booklet of the rules spec) and English. Spanish and German have none, the toolbar's Rules button then opens the English one |
 
-Two of them are singletons, addressed in the Studio by the name of their type: `game`, `settings`. There is no `rules` document, see Rules.
+Three of them are singletons, addressed in the Studio by the name of their type: `game`, `texts`, `settings`. There is no `rules` document, see Rules.
 
 ## What Exploding Kittens gets
 
@@ -313,7 +319,7 @@ The seeds write short texts of their own: names, effects, ratings, credits. They
 
 - Written in our own words from the game's spec and the rulebook read for understanding. Nothing is copied. The publisher's PDF is linked, not reproduced.
 - One register per language: FR "vous", EN "you", ES "tú", DE "du". Typographic apostrophe (’), never the straight one.
-- Hanabi: the French text is the reference. EN, ES and DE are written by the content agent and are meant for a native read before the game goes live: terms of the game (clue, fuse, firework, avalanche…) are the first thing to check.
+- Hanabi: the French text is the reference. The French names of the ratings are the rulebooks'; the colour names are the common words; the names of the bonus tiles and every sentence of the ratings are written by the content agent, and EN, ES and DE are meant for a native read before the game goes live: terms of the game (clue, firework, rating…) are the first thing to check.
 - Exploding Kittens: the spec is in English, so the four languages were written side by side from it. FR, ES and DE are meant for a native read. The five cats keep their English names in every language; the other cards take the spec's glossary (a Defuse is a Kit de désamorçage, a Desactivación, an Entschärfung). One German word comes from that glossary and is worth a look: Pärchen for a pair, in the effect of the cats.
 - Courtisans: the game predates the pipeline, so its texts were not written by the content agent. They were copied word for word from what the code showed before they moved to Sanity, in the code's own wording, so the rules above do not apply to them (the straight apostrophes and the trailing `…` stay). The English, Spanish and German of `mission-dark-8`, `-9` and `-10` are the one exception: written from the Studio's French in GAM-23, as drafts for the owner's read. See "Courtisans".
 - Love Letter: the English names are the 2025 rulebook's (p. 2) and the French ones are the ten names printed on p. 2 of the publisher's French demo leaflet (© 2019 Z-Man Games, a document apart from the rulebook: names only, never rules). The ten English card texts were written from the rules spec (`docs/games/love-letter/rules.md`), in our own words and not the publisher's, to be displayed on blank card faces; the ten French card texts are drafts in our own wording, for the owner to read, with the leaflet's terms (manche, quitter la manche, en lice, pion Faveur). Spanish and German have no source and stay empty (40 gaps, which `schema.test.ts` states), and the board shows the English until someone fills them in the Studio. A card text only describes the card for a player: what it does is the engine's.
@@ -332,7 +338,7 @@ They need no network and write nothing. A game's `typecheck` covers `content/` t
 In the kit (`packages/content-kit/src/*.test.ts`, 416 tests): the guarantees above, checked against an in-memory dataset that refuses what the real API refuses (`memory-store.ts`); the options, the token, the art folder, the report and the command.
 
 In each game:
-- `content/data/data.test.ts` checks the documents themselves, and every text in them: it exists in the four languages and is written in its own, no stray space or straight apostrophe, no placeholder, at most 4 000 characters. Hanabi: the deck is the one of the rulebook (50 / 60 / 70 cards, the black firework counted the other way round), the score scale covers 0 to 30 once. Exploding Kittens: the card types are the engine's thirteen keys, the Original Edition is the 56 cards of the box and deals as the rulebook says (35 / 29 / 23 / 16 cards in the pile for 2 to 5 players). Both also check that no `rules` document is seeded.
+- `content/data/data.test.ts` checks the documents themselves, and every text in them: it exists in the four languages and is written in its own, no stray space or straight apostrophe, no placeholder, at most 4 000 characters. Hanabi: the deck is the one of the rulebooks (50 cards for the base game, 60 / 70 with the card expansions, the black cards counted the other way round), the hex codes are the owner's cards', the score scale covers 0 to 25 once and Divine is 30, and the art slots answer to the names of the owner's files. Exploding Kittens: the card types are the engine's thirteen keys, the Original Edition is the 56 cards of the box and deals as the rulebook says (35 / 29 / 23 / 16 cards in the pile for 2 to 5 players). Both also check that no `rules` document is seeded.
 - `content/data/schema.test.ts` loads the real Studio configuration and checks every seed document against the Studio's own types (field names, option lists, validation rules), and every art slot against a real image field. A field renamed or a rule tightened in the Studio fails here, not in front of an editor. Exploding Kittens also keeps the forms of its cards there (no Effect or Rule field, no description under a field, the illustrations last with the visual closing each of them, an English game key beside the name): the rules every game's cards follow, see the skill `game-sanity-create`.
 - `content/data/run.test.ts` runs the game's seed and art slots through the kit's runner against an in-memory dataset: drafts only, nothing the second time, nothing after a publication, art placed by slot.
 - `content/seed.test.ts` runs the command itself for the paths that end before the token is read.

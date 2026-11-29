@@ -31,11 +31,11 @@
 | other | Box lid | 1 | The lid of the game's box, used in play: it holds the blue tokens that can be spent and the red tokens of the mistakes | 2 |
 | rulebook | Rulebook | 1 | The 8-page booklet of the rules | 1 |
 
-The 50 cards are five colors of ten cards, with the values 1, 1, 1, 2, 2, 3, 3, 4, 4 and 5 in each color (p. 1). In the pictures of pp. 1, 3 and 5, a card shows its value in its four corners, with a small pictogram of its color under each value: a cloud for white, a dragonfly for red, a snowflake for blue, a cherry blossom for yellow and a fan for green. The text of the booklet does not mention these pictograms, which tell the colors apart without the color (the game's Sanity content proposes symbols of its own for its suits). The booklet does not picture the back of the cards: a player holds their cards facing away and must not know them (p. 2), so one back serves for all fifty.
+The 50 cards are five colors of ten cards, with the values 1, 1, 1, 2, 2, 3, 3, 4, 4 and 5 in each color (p. 1). In the pictures of pp. 1, 3 and 5, a card shows its value in its four corners, with a small pictogram of its color under each value: a cloud for white, a dragonfly for red, a snowflake for blue, a cherry blossom for yellow and a fan for green. The text of the booklet does not mention these pictograms, which tell the colors apart without the color (the game's Sanity content holds them, one for each color, from the owner's files). The booklet does not picture the back of the cards: a player holds their cards facing away and must not know them (p. 2), so one back serves for all fifty.
 
 The box lid is the only thing used in play that is not in the list of p. 1 (pp. 2–4). Nothing else is needed to play.
 
-The game's Sanity content (`games/hanabi/content`) holds seven suits, 35 card faces and 6 bonus tiles. The base game plays five of the suits, white, red, blue, yellow and green, with their 25 faces (50 cards). The multicolor suit belongs to the Avalanche of Colors expansion, the black suit to Black Powder and the six bonus tiles to 5 Flamboyants, all three left out (see Not in this spec); so does the seventh rating of the content's scale, Divine at 30 points, which is Avalanche of Colors'. The content's clue token and fuse token are this booklet's blue token and red token.
+The game's Sanity content (`games/hanabi/content`) holds seven suits, 35 card faces and 6 bonus tiles. The base game plays five of the suits, white, red, blue, yellow and green, with their 25 faces (50 cards). The multicolor suit belongs to the Avalanche of Colors expansion, the black suit to Black Powder and the six bonus tiles to 5 Flamboyants, all three left out (see Not in this spec); so does the seventh rating of the content's scale, Divine at 30 points, which is Avalanche of Colors'. The content keeps them, each marked with the expansion it belongs to, and the engine does not read them. The content's clue token is this booklet's blue token, and its picture of the mistakes, the three Error tiles of Grands Feux, stands for its red tokens.
 
 ## Setup
 
@@ -264,7 +264,7 @@ The players share one score and one end: they win or lose together (pp. 1, 6). T
 | Mistake | A card played that can go on no firework: it is discarded and puts a red token into the lid; the 2019 booklet has no word for it, and the 2023 edition calls its marker an Error card (carte Erreur) (p. 4) |
 | Play a card (jouer une carte) | The action that lays a card of one's hand on the firework of its color, or makes it a mistake (p. 4) |
 | Rating (qualité de la prestation) | What the scale of the booklet calls a score, from Laughable to Legendary (pp. 6–7) |
-| Red token (jeton rouge) | One of the 3 tokens put into the lid, one for each mistake; the third ends the game (pp. 1, 4, 6). The game's Sanity content calls it the fuse token |
+| Red token (jeton rouge) | One of the 3 tokens put into the lid, one for each mistake; the third ends the game (pp. 1, 4, 6). The game's Sanity content shows the mistakes with the three Error tiles of Grands Feux (its Mistakes picture) |
 | Resounding victory (victoire éclatante) | The end of a game whose five fireworks are complete before the draw pile runs out, at 25 points (p. 6) |
 | Score | The sum of the highest card of each firework, 25 at most (p. 6) |
 | Teammate (coéquipier) | Any other player, since all the players play as one team (pp. 1, 3) |

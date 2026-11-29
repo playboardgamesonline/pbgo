@@ -9,6 +9,6 @@ export default createStudioConfig({
   collections: [
     { type: "suit", title: "Colors" },
     { type: "card", title: "Cards" },
-    { type: "bonusTile", title: "Bonus tiles" },
+    { type: "bonusTile", title: "Bonus tiles (5 Flamboyants)" },
   ],
 })

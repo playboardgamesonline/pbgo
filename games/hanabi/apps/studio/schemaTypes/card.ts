@@ -1,8 +1,8 @@
 import { StackIcon } from "@sanity/icons/Stack"
 import { defineField, defineType } from "sanity"
-import { RANKS, SUITS, titleOf } from "./constants"
+import { expansionNote, RANKS, SUIT_EXTENSION, SUITS, titleOf } from "./constants"
 
-// All the cards in one list: the value, the color, how many copies are in the deck, then the visual (the 70-card deck has 35 faces).
+// All the faces in one list: the value, the colour, how many copies are in the deck, then the visual. 25 faces for the 50 cards of the base game, and 10 more for the two card expansions (the list says which).
 // Studio form rules (skill `game-sanity-create`): no Effect or Rule field, no `description`, the visual is the last field and the quantity the one before it
 export const card = defineType({
   name: "card",
@@ -29,7 +29,7 @@ export const card = defineType({
     select: { suit: "suit", rank: "rank", quantity: "quantity", media: "card" },
     prepare: ({ suit, rank, quantity, media }) => ({
       title: `${titleOf(SUITS, suit) ?? "?"} ${rank ?? "?"}`,
-      subtitle: `× ${quantity ?? 1}`,
+      subtitle: [`× ${quantity ?? 1}`, expansionNote(SUIT_EXTENSION[suit as keyof typeof SUIT_EXTENSION])].filter(Boolean).join(" · "),
       media,
     }),
   },

@@ -5,9 +5,9 @@ import type { BonusTileKey, BonusTileNumber } from "../../apps/studio/schemaType
 
 export type TileSpec = { key: BonusTileKey; name: Localized }
 
-// The rulebook numbers the six tiles and describes their effects; it gives them no name. The names are a first proposal and the
-// English key is the stable id of a tile. A tile holds no effect text: the rules reach players as the rulebook's PDF links (`settings`).
-// Whether the two clue tiles (3 and 4) cost a clue token is not stated in the rulebook or the spec: the engine will have to settle it.
+// The six tiles of 5 Flamboyants, numbered in the order the Grands Feux rulebook describes their effects (p. 11): a clue token, an Error tile turned back with a clue token, a colour clue, a value clue,
+// a discarded card shuffled back into the deck, a discarded card put into play. The rulebook gives them no name: the names are PBGO's own, and the English key is the stable id of a tile.
+// A tile holds no effect text: the rules reach players as the rulebook's PDF links (`settings`), and what a tile does is the engine's, which does not play the expansion yet.
 // Exported so the tests can check the keys and the names by tile number.
 export const TILE_SPECS: Record<BonusTileNumber, TileSpec> = {
   1: { key: "extraClue", name: { fr: "Jeton en plus", en: "Extra clue", es: "Pista extra", de: "Extra-Hinweis" } },
@@ -20,7 +20,7 @@ export const TILE_SPECS: Record<BonusTileNumber, TileSpec> = {
 
 export const bonusTileId = (number: BonusTileNumber) => `bonus-tile-${number}`
 
-/** The six tiles of the 5 Flamboyants extension. */
+/** The six tiles of the 5 Flamboyants expansion. */
 export function buildBonusTiles(): SeedDoc[] {
   return BONUS_TILE_NUMBERS.map((number) => {
     const spec = TILE_SPECS[number]

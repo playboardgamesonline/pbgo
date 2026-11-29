@@ -5,20 +5,18 @@ import type { LanguageId } from "@pbgo/content-kit"
 import { imagesOf, imageValue } from "@pbgo/content-kit/testing"
 import type { Doc } from "@pbgo/content-kit/testing"
 import { describe, expect, it } from "vitest"
-import { BONUS_TILE_KEYS, BONUS_TILE_NUMBERS, BONUS_TILES, DIRECTION_KEYS, EXTENSION_KEYS, PATTERN_KEYS, RANKS, RATING_KEYS, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
+import { BONUS_TILE_KEYS, BONUS_TILE_NUMBERS, BONUS_TILES, EXTENSION_KEYS, RANKS, RATING_KEYS, RATINGS, ratingField, SUIT_EXTENSION, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
 import { CONTENT_DIR, DATASET, ENV_FILE, GAME_DIR, PROJECT_ID, REPO_ROOT, SLUG } from "../config.ts"
 import { ART_SLOTS } from "./art-manifest.ts"
 import { bonusTileId, buildBonusTiles, TILE_SPECS } from "./bonus-tiles.ts"
 import { buildCards, cardId, quantityOf } from "./cards.ts"
-import { buildGame, GAME_ID, ratingItemKey, ratingScale, valueGlyphKey } from "./game.ts"
+import { buildGame, GAME_ID } from "./game.ts"
 import { buildSettings, RULES_PDF, SETTINGS_ID } from "./settings.ts"
-import { buildSuits, directionOf, extensionOf, suitId } from "./suits.ts"
+import { buildSuits, colorOf, extensionOf, suitId } from "./suits.ts"
 import { seedDocs } from "./test-fixtures.ts"
+import { buildTexts, RATING_WORDS, TEXTS_ID } from "./texts.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Record<LanguageId, string>
-// The tests read documents of every shape without a type for each of them
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Item = { _key: string; _type: string } & Record<string, any>
 
 const docs = seedDocs
 
@@ -38,18 +36,20 @@ const allLocaleObjects = () => docs().flatMap((doc) => localeObjects(doc, doc._i
 /** Every single text, with the document, field and language it belongs to. */
 const allTexts = () => allLocaleObjects().flatMap(({ path, value }) => LANGUAGE_IDS.map((language) => ({ where: `${path}.${language}`, language, kind: value._type, text: value[language] })))
 
-const ASCENDING = { 1: 3, 2: 2, 3: 2, 4: 2, 5: 1 }
+const COPIES = { 1: 3, 2: 2, 3: 2, 4: 2, 5: 1 }
+const BASE_SUITS = ["white", "red", "blue", "yellow", "green"]
 
 describe("the seed documents", () => {
-  it("are 50: 7 suits, 35 cards, 6 bonus tiles, and the game and settings singletons", () => {
+  it("are 51: 7 colours, 35 card faces, 6 bonus tiles, and the game, texts and settings singletons", () => {
     const all = docs()
-    expect(all).toHaveLength(50)
+    expect(all).toHaveLength(51)
     const count = (type: string) => all.filter((doc) => doc._type === type).length
-    expect({ suit: count("suit"), card: count("card"), bonusTile: count("bonusTile"), game: count("game"), settings: count("settings") }).toEqual({
+    expect({ suit: count("suit"), card: count("card"), bonusTile: count("bonusTile"), game: count("game"), texts: count("texts"), settings: count("settings") }).toEqual({
       suit: 7,
       card: 35,
       bonusTile: 6,
       game: 1,
+      texts: 1,
       settings: 1,
     })
   })
@@ -66,9 +66,9 @@ describe("the seed documents", () => {
     }
   })
 
-  it("keep the two singletons under the name of their type, which is how the Studio addresses them", () => {
-    expect({ [GAME_ID]: "game", [SETTINGS_ID]: "settings" }).toEqual({ game: "game", settings: "settings" })
-    for (const type of ["game", "settings"]) expect(docs().find((doc) => doc._type === type)?._id).toBe(type)
+  it("keep the three singletons under the name of their type, which is how the Studio addresses them", () => {
+    expect({ [GAME_ID]: "game", [TEXTS_ID]: "texts", [SETTINGS_ID]: "settings" }).toEqual({ game: "game", texts: "texts", settings: "settings" })
+    for (const type of ["game", "texts", "settings"]) expect(docs().find((doc) => doc._type === type)?._id).toBe(type)
   })
 
   it("seed no rules document: the rules are a link to the publisher's PDF, in the settings", () => {
@@ -91,82 +91,65 @@ describe("the seed documents", () => {
     const first = docs()
     const second = docs()
     expect(second).toStrictEqual(first)
-    const game = first.find((doc) => doc._type === "game") as Doc
-    ;(game.scoreScale as Item[])[0]!.label.fr = "changed"
-    game.extra = true
-    expect((second.find((doc) => doc._type === "game") as Doc).scoreScale[0].label.fr).toBe("Risible")
-    expect(second.find((doc) => doc._type === "game")).not.toHaveProperty("extra")
-    expect(docs().find((doc) => doc._type === "game")).not.toHaveProperty("extra")
+    const texts = first.find((doc) => doc._type === "texts") as Doc
+    texts.ratingRisible.label.fr = "changed"
+    texts.extra = true
+    expect((second.find((doc) => doc._type === "texts") as Doc).ratingRisible.label.fr).toBe("Risible")
+    expect(second.find((doc) => doc._type === "texts")).not.toHaveProperty("extra")
+    expect(docs().find((doc) => doc._type === "texts")).not.toHaveProperty("extra")
   })
 
-  it("give every array item a stable key and a type, unique in its array", () => {
-    for (const doc of docs()) {
-      for (const [field, value] of Object.entries(doc)) {
-        if (!Array.isArray(value)) continue
-        const keys = (value as Item[]).map((item) => item._key)
-        expect(keys.every((key) => typeof key === "string" && key.length > 0), `${doc._id}.${field} keys`).toBe(true)
-        expect(new Set(keys).size, `${doc._id}.${field} unique keys`).toBe(keys.length)
-        expect((value as Item[]).every((item) => typeof item._type === "string"), `${doc._id}.${field} types`).toBe(true)
-      }
-    }
+  it("hold no list: every value is a field of its own, so nothing needs a key", () => {
+    for (const doc of docs()) for (const [field, value] of Object.entries(doc)) expect(Array.isArray(value), `${doc._id}.${field}`).toBe(false)
   })
 })
 
-describe("the suits", () => {
+describe("the colours", () => {
   const suits = () => buildSuits() as Doc[]
+  const by = (key: string) => suits().find((suit) => suit.key === key) as Doc
 
-  it("are the seven of the schema, in its order", () => {
+  it("are the seven of the schema, in its order: the five of the base game, then the two of the card expansions", () => {
     expect(suits().map((suit) => suit.key)).toEqual([...SUIT_KEYS])
     expect(suits().map((suit) => suit._id)).toEqual(SUIT_KEYS.map(suitId))
     expect(SUIT_KEYS.map(suitId)).toEqual(["suit-white", "suit-red", "suit-blue", "suit-yellow", "suit-green", "suit-multi", "suit-black"])
   })
 
-  it("are five basic colors, the multicolor one of Avalanche and the black one of Black Powder", () => {
-    const by = (key: string) => suits().find((suit) => suit.key === key) as Doc
-    for (const key of ["white", "red", "blue", "yellow", "green"]) expect([by(key).extension, by(key).direction]).toEqual(["base", "ascending"])
-    expect([by("multi").extension, by("multi").direction]).toEqual(["avalanche", "ascending"])
-    expect([by("black").extension, by("black").direction]).toEqual(["blackPowder", "descending"])
-    expect(suits().filter((suit) => suit.extension === "base")).toHaveLength(5)
-  })
-
-  it("only use the extensions, directions and patterns the schema lists", () => {
+  it("say the box they come from: the base game, Avalanche of Colors for the multicolor cards, Black Powder for the black ones", () => {
+    for (const key of BASE_SUITS) expect(by(key).extension, key).toBe("base")
+    expect(by("multi").extension).toBe("avalanche")
+    expect(by("black").extension).toBe("blackPowder")
     for (const suit of suits()) {
       expect(EXTENSION_KEYS).toContain(suit.extension)
-      expect(DIRECTION_KEYS).toContain(suit.direction)
-      expect(PATTERN_KEYS).toContain(suit.pattern)
+      expect(extensionOf(suit.key), suit.key).toBe(suit.extension)
+      expect(SUIT_EXTENSION[suit.key as keyof typeof SUIT_EXTENSION], suit.key).toBe(suit.extension)
     }
   })
 
-  it("can be told apart without color: own symbol, own letter, own pattern", () => {
-    const distinct = (field: string) => new Set(suits().map((suit) => suit[field])).size
-    expect(distinct("color")).toBe(7)
-    expect(distinct("symbol")).toBe(7)
-    expect(distinct("letter")).toBe(7)
-    expect(distinct("pattern")).toBe(7)
+  it("take their hex code from the numbers printed on the owner's cards, and the multicolor one has none: its numbers are a gradient", () => {
+    expect(Object.fromEntries(suits().map((suit) => [suit.key, suit.color ?? null]))).toEqual({
+      white: "#FFFFFF",
+      red: "#E40137",
+      blue: "#1AABE3",
+      yellow: "#F9F06B",
+      green: "#28B886",
+      multi: null,
+      black: "#000000",
+    })
+    expect(by("multi")).not.toHaveProperty("color")
+    for (const suit of suits()) expect(colorOf(suit.key), suit.key).toBe(suit.color)
   })
 
-  it("write the color as a six digit hex value and the letter as one capital", () => {
+  it("hold their identity, their name, their box and their colour, and nothing PBGO made up: no shape, letter, pattern or order of the firework", () => {
     for (const suit of suits()) {
-      expect(suit.color, suit.key).toMatch(/^#[0-9A-Fa-f]{6}$/)
-      expect(suit.letter, suit.key).toMatch(/^[A-Z]$/)
+      const expected = suit.key === "multi" ? ["_id", "_type", "extension", "key", "name"] : ["_id", "_type", "color", "extension", "key", "name"]
+      expect(Object.keys(suit).sort(), suit.key).toEqual(expected)
     }
   })
 
-  it("keep the no-pattern value for the white suit only", () => {
-    expect(suits().filter((suit) => suit.pattern === "none").map((suit) => suit.key)).toEqual(["white"])
-  })
-
-  it("have a name in each language, different from one suit to the next", () => {
+  it("have a name in each language, different from one colour to the next", () => {
     for (const language of LANGUAGE_IDS) {
       const names = suits().map((suit) => suit.name[language])
       expect(new Set(names).size, language).toBe(7)
-    }
-  })
-
-  it("answer directionOf and extensionOf as their document says", () => {
-    for (const suit of suits()) {
-      expect(directionOf(suit.key)).toBe(suit.direction)
-      expect(extensionOf(suit.key)).toBe(suit.extension)
     }
   })
 })
@@ -175,29 +158,29 @@ describe("the cards", () => {
   const cards = () => buildCards() as Doc[]
   const copies = (suit: string) => cards().filter((card) => card.suit === suit).reduce((total, card) => total + card.quantity, 0)
 
-  it("are one document per suit and value: 7 × 5", () => {
+  it("are one document per colour and value: 7 × 5", () => {
     expect(cards().map((card) => [card.suit, card.rank])).toEqual(SUIT_KEYS.flatMap((suit) => RANKS.map((rank) => [suit, rank])))
     expect(cards().map((card) => card._id)).toEqual(SUIT_KEYS.flatMap((suit) => RANKS.map((rank) => cardId(suit, rank))))
     expect(cardId("red", 3)).toBe("card-red-3")
   })
 
-  it("count three 1s, two 2s, 3s and 4s and one 5 in a firework built upwards", () => {
-    for (const suit of SUIT_KEYS.filter((key) => directionOf(key) === "ascending")) {
-      expect(Object.fromEntries(cards().filter((card) => card.suit === suit).map((card) => [card.rank, card.quantity])), suit).toEqual(ASCENDING)
+  it("count three 1s, two 2s, 3s and 4s and one 5 in each colour but black", () => {
+    for (const suit of SUIT_KEYS.filter((key) => key !== "black")) {
+      expect(Object.fromEntries(cards().filter((card) => card.suit === suit).map((card) => [card.rank, card.quantity])), suit).toEqual(COPIES)
     }
   })
 
-  it("count the black firework the other way round: the 5 is the common card and the 1 the scarce one", () => {
+  it("count the black cards the other way round, as their firework is built from 5 down to 1: the 5 is the common card and the 1 the scarce one", () => {
     expect(Object.fromEntries(cards().filter((card) => card.suit === "black").map((card) => [card.rank, card.quantity]))).toEqual({ 1: 1, 2: 2, 3: 2, 4: 2, 5: 3 })
-    for (const rank of RANKS) expect(quantityOf("black", rank)).toBe(ASCENDING[(6 - rank) as 1 | 2 | 3 | 4 | 5])
+    for (const rank of RANKS) expect(quantityOf("black", rank)).toBe(COPIES[(6 - rank) as 1 | 2 | 3 | 4 | 5])
   })
 
-  it("make ten cards a suit", () => {
+  it("make ten cards a colour", () => {
     for (const suit of SUIT_KEYS) expect(copies(suit), suit).toBe(10)
   })
 
-  it("make the decks of the rulebook: 50 cards, 60 with either extension, 70 with both", () => {
-    const base = ["white", "red", "blue", "yellow", "green"].reduce((total, suit) => total + copies(suit), 0)
+  it("make the decks of the rulebooks: the 50 cards of the base game, 60 with either card expansion, 70 with both", () => {
+    const base = BASE_SUITS.reduce((total, suit) => total + copies(suit), 0)
     expect(base).toBe(50)
     expect(base + copies("multi")).toBe(60)
     expect(base + copies("black")).toBe(60)
@@ -212,12 +195,16 @@ describe("the cards", () => {
   it("answer quantityOf as their document says", () => {
     for (const card of cards()) expect(quantityOf(card.suit, card.rank)).toBe(card.quantity)
   })
+
+  it("hold no name, no effect and no rule: a card is its value and its colour", () => {
+    for (const card of cards()) expect(Object.keys(card).sort(), card._id).toEqual(["_id", "_type", "quantity", "rank", "suit"])
+  })
 })
 
 describe("the bonus tiles", () => {
   const tiles = () => buildBonusTiles() as Doc[]
 
-  it("are the six of the 5 Flamboyants extension, numbered from 1", () => {
+  it("are the six of the 5 Flamboyants expansion, numbered from 1", () => {
     expect(tiles().map((tile) => tile.number)).toEqual([...BONUS_TILE_NUMBERS])
     expect(tiles().map((tile) => tile._id)).toEqual(BONUS_TILE_NUMBERS.map(bonusTileId))
     expect(BONUS_TILE_NUMBERS).toEqual([1, 2, 3, 4, 5, 6])
@@ -252,56 +239,48 @@ describe("the bonus tiles", () => {
 })
 
 describe("the game", () => {
-  const game = () => buildGame() as Doc
+  it("is the singleton, empty: it holds pictures and 3D models only, which the art brings", () => {
+    expect(buildGame()).toEqual({ _id: "game", _type: "game" })
+  })
+})
 
-  it("is the singleton, without any image: the art step brings the mat, the tokens, the glyphs and the badges", () => {
-    expect(game()._id).toBe("game")
-    expect(game()._type).toBe("game")
-    expect(Object.keys(game()).sort()).toEqual(["_id", "_type", "scoreScale", "valueGlyphs"])
+describe("the score ratings", () => {
+  const texts = () => buildTexts() as Doc
+
+  it("are the seven of the schema, lowest first, one field of texts each", () => {
+    expect(RATINGS.map((rating) => rating.value)).toEqual([...RATING_KEYS])
+    expect(Object.keys(RATING_WORDS)).toEqual([...RATING_KEYS])
+    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", ...RATING_KEYS.map(ratingField)].sort())
+    expect(ratingField("risible")).toBe("ratingRisible")
+    expect(ratingField("extraordinary")).toBe("ratingExtraordinary")
   })
 
-  it("lists one glyph per value, keyed so that the art can find it", () => {
-    expect((game().valueGlyphs as Item[]).map((glyph) => [glyph._key, glyph._type, glyph.rank])).toEqual(RANKS.map((rank) => [valueGlyphKey(rank), "valueGlyph", rank]))
-    expect(valueGlyphKey(3)).toBe("v3")
-  })
-
-  it("lists the seven ratings, from the lowest score to the highest", () => {
-    const scale = game().scoreScale as Item[]
-    expect(scale.map((rating) => rating.key)).toEqual([...RATING_KEYS])
-    expect(scale.map((rating) => rating._key)).toEqual(RATING_KEYS.map(ratingItemKey))
-    expect(scale.map((rating) => rating._type)).toEqual(RATING_KEYS.map(() => "rating"))
-    expect(scale.map((rating) => rating.minScore)).toEqual([0, 6, 11, 16, 21, 25, 30])
-  })
-
-  it("gives each rating a label and a line in each language", () => {
-    for (const rating of game().scoreScale as Item[]) {
+  it("give each rating a label and a sentence in each language", () => {
+    for (const key of RATING_KEYS) {
+      const rating = texts()[ratingField(key)]
+      expect(Object.keys(rating).sort(), key).toEqual(["label", "line"])
       expect(rating.label._type).toBe("localeString")
       expect(rating.line._type).toBe("localeString")
       for (const language of LANGUAGE_IDS) {
-        expect(rating.label[language].length, `${rating.key} label ${language}`).toBeGreaterThan(3)
-        expect(rating.line[language].length, `${rating.key} line ${language}`).toBeGreaterThan(15)
+        expect(rating.label[language].length, `${key} label ${language}`).toBeGreaterThan(3)
+        expect(rating.line[language].length, `${key} line ${language}`).toBeGreaterThan(15)
       }
     }
   })
 
-  it("covers every score from 0 to 30 once, with 30 the top: six suits of five", () => {
-    const steps = ratingScale()
-    expect(steps[0]?.from).toBe(0)
-    expect(steps.at(-1)).toMatchObject({ from: 30, to: 30 })
-    steps.forEach((step, index) => {
-      expect(step.to).toBeGreaterThanOrEqual(step.from)
-      if (index > 0) expect(step.from).toBe((steps[index - 1] as (typeof steps)[number]).to + 1)
+  it("follow the scale of the 2019 booklet, every score from 0 to 25 once, and Divine for the 30 of Avalanche of Colors", () => {
+    const base = RATINGS.filter((rating) => !rating.extension)
+    expect(base.map((rating) => [rating.from, rating.to])).toEqual([[0, 5], [6, 10], [11, 15], [16, 20], [21, 24], [25, 25]])
+    base.forEach((rating, index) => {
+      expect(rating.to).toBeGreaterThanOrEqual(rating.from)
+      if (index > 0) expect(rating.from).toBe((base[index - 1] as (typeof base)[number]).to + 1)
     })
-    expect(steps.map((step) => [step.from, step.to])).toEqual([[0, 5], [6, 10], [11, 15], [16, 20], [21, 24], [25, 29], [30, 30]])
+    expect(RATINGS.filter((rating) => rating.extension)).toEqual([{ value: "divine", title: "Divine", from: 30, to: 30, extension: "avalanche" }])
   })
 
-  it("agrees with the scale that ratingScale derives", () => {
-    const scale = game().scoreScale as Item[]
-    ratingScale().forEach((step, index) => {
-      expect(scale[index]?.key).toBe(step.key)
-      expect(scale[index]?.minScore).toBe(step.from)
-      expect(scale[index]?.label).toEqual(step.label ? expect.objectContaining(step.label) : undefined)
-    })
+  it("keep the rulebooks' French names of the ratings, and the English titles of the Studio as the English labels", () => {
+    expect(RATING_KEYS.map((key) => RATING_WORDS[key].label.fr)).toEqual(["Risible", "Médiocre", "Honorable", "Excellente", "Extraordinaire", "Légendaire", "Divine"])
+    for (const rating of RATINGS) expect(RATING_WORDS[rating.value].label.en, rating.value).toBe(rating.title)
   })
 })
 
@@ -327,9 +306,11 @@ describe("the settings", () => {
     expect(url.hostname).toBe("www.cocktailgames.com")
   })
 
-  it("link the French and English rulebooks, and no other language", () => {
+  it("link the French and English rulebooks of the base game, and no other language", () => {
     expect(settings().rulesPdfFr).toBe(RULES_PDF.fr)
     expect(settings().rulesPdfEn).toBe(RULES_PDF.en)
+    // the 2019 booklet of the rules spec, the edition the engine plays
+    expect(basename(new URL(RULES_PDF.fr).pathname)).toBe("Hanabi_regles_0519_BD.pdf")
     expect(Object.keys(RULES_PDF).sort()).toEqual(["en", "fr"])
     expect(settings()).not.toHaveProperty("rulesPdfEs")
     expect(settings()).not.toHaveProperty("rulesPdfDe")
@@ -348,7 +329,7 @@ describe("the settings", () => {
 describe("every text", () => {
   it("is in the four languages, for every localeString and localeText of every document", () => {
     const objects = allLocaleObjects()
-    // 7 color names, 6 tile names, 7 ratings (label, line) and the credits
+    // 7 colour names, 6 tile names, 7 ratings (label, line) and the credits
     expect(objects).toHaveLength(28)
     for (const { path, value } of objects) {
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...LANGUAGE_IDS].sort())
@@ -431,20 +412,23 @@ describe("the art slots", () => {
     return result
   }
   const image = imageValue
+  const slotNamed = (name: string) => {
+    const slot = ART_SLOTS.find((candidate) => candidate.name === name)
+    if (!slot) throw new Error(`no slot ${name}`)
+    return slot
+  }
 
-  it("are 66: 7 suit symbols, 35 card faces, 6 game images, 5 value glyphs, 7 rating badges, 6 bonus tile icons", () => {
-    expect(ART_SLOTS).toHaveLength(66)
-    // the game slots (card back, mat and the tokens) share the first word with the card faces: "card-back" is a "card"
-    expect(counts()).toEqual({ suit: 7, card: 36, mat: 1, clue: 2, fuse: 2, value: 5, rating: 7, bonus: 6 })
+  it("are 59: 7 pictograms, 5 firework bursts, 35 card faces, 6 game pictures, 6 bonus tiles", () => {
+    expect(ART_SLOTS).toHaveLength(59)
+    // the card back shares the first word with the card faces: "card-back" is a "card"
+    expect(counts()).toEqual({ pictogram: 7, firework: 5, card: 36, mat: 2, torii: 1, clue: 1, mistakes: 1, bonus: 6 })
   })
 
   it("are named after what they hold, in lower case with dashes", () => {
     for (const slot of ART_SLOTS) {
       for (const name of [slot.name, ...(slot.aliases ?? [])]) expect(name, name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
     }
-    expect(ART_SLOTS.map((slot) => slot.name)).toContain("card-red-3")
-    expect(ART_SLOTS.map((slot) => slot.name)).toContain("card-back")
-    expect(ART_SLOTS.map((slot) => slot.name)).toContain("rating-legendary")
+    for (const name of ["card-red-3", "card-back", "pictogram-blue", "firework-green", "mat", "mat-fireworks", "torii", "clue-token", "mistakes"]) expect(ART_SLOTS.map((slot) => slot.name)).toContain(name)
   })
 
   it("never share a name, aliases included: a file would fill two slots", () => {
@@ -452,10 +436,56 @@ describe("the art slots", () => {
     expect(new Set(names).size).toBe(names.length)
   })
 
-  it("accept rainbow for the multicolor suit, and nothing else under another name", () => {
-    const aliased = ART_SLOTS.filter((slot) => slot.aliases?.length)
-    expect(aliased.map((slot) => slot.name)).toEqual(["suit-multi", ...RANKS.map((rank) => `card-multi-${rank}`)])
-    expect(aliased.flatMap((slot) => slot.aliases)).toEqual(["suit-rainbow", ...RANKS.map((rank) => `card-rainbow-${rank}`)])
+  it("answer to the names of the owner's own files, so that they are copied as they are", () => {
+    const owner = (file: string) => file.toLowerCase().replace(/[\s_]+/g, "-").replace(/\.[a-z]+$/, "")
+    const fills = (file: string) => ART_SLOTS.find((slot) => [slot.name, ...(slot.aliases ?? [])].includes(owner(file)))?.name
+    expect(
+      Object.fromEntries(
+        [
+          "CARD_RED_3.svg",
+          "CARD_BACK.svg",
+          "PICTOGRAM_CLOUD.svg",
+          "PICTOGRAM_DRAGONFLY.svg",
+          "PICTOGRAM_SNOWFLAKE.svg",
+          "PICTOGRAM_SAKURA.svg",
+          "PICTOGRAM_FAN.svg",
+          "DECORATION_FIREWORK_YELLOW.svg",
+          "DECORATION_TORII.svg",
+          "BACKGROUND_HANABI.svg",
+          "BACKGROUND_HANABI_FIREWORKS.svg",
+          "TOKEN_CLUE_TOP.png",
+          "TOKEN_MISTAKES.jpg",
+          "CARD_MULTICOLOR_2.svg",
+          "CARD_BLACK_5.svg",
+          "TOKEN_MULTICOLOR.png",
+          "TOKEN_BLACK.png",
+          "CARD_BONUS_MISTAKE_CLUE.svg",
+          "CARD_BONUS_DISCARD_TO_PLAY.png",
+        ].map((file) => [file, fills(file)]),
+      ),
+    ).toEqual({
+      "CARD_RED_3.svg": "card-red-3",
+      "CARD_BACK.svg": "card-back",
+      "PICTOGRAM_CLOUD.svg": "pictogram-white",
+      "PICTOGRAM_DRAGONFLY.svg": "pictogram-red",
+      "PICTOGRAM_SNOWFLAKE.svg": "pictogram-blue",
+      "PICTOGRAM_SAKURA.svg": "pictogram-yellow",
+      "PICTOGRAM_FAN.svg": "pictogram-green",
+      "DECORATION_FIREWORK_YELLOW.svg": "firework-yellow",
+      "DECORATION_TORII.svg": "torii",
+      "BACKGROUND_HANABI.svg": "mat",
+      "BACKGROUND_HANABI_FIREWORKS.svg": "mat-fireworks",
+      "TOKEN_CLUE_TOP.png": "clue-token",
+      "TOKEN_MISTAKES.jpg": "mistakes",
+      "CARD_MULTICOLOR_2.svg": "card-multi-2",
+      "CARD_BLACK_5.svg": "card-black-5",
+      "TOKEN_MULTICOLOR.png": "pictogram-multi",
+      "TOKEN_BLACK.png": "pictogram-black",
+      "CARD_BONUS_MISTAKE_CLUE.svg": "bonus-2",
+      "CARD_BONUS_DISCARD_TO_PLAY.png": "bonus-6",
+    })
+    // the small copies of the owner's material fill nothing: the pictograms as 100 px PNGs, the clue token at 55 px
+    for (const file of ["TOKEN_RED.png", "TOKEN_WHITE.png", "TOKEN_CLUE.png"]) expect(fills(file), file).toBeUndefined()
   })
 
   it("have a label and a size limit", () => {
@@ -467,12 +497,21 @@ describe("the art slots", () => {
     expect(new Set(ART_SLOTS.map((slot) => slot.label)).size).toBe(ART_SLOTS.length)
   })
 
-  it("expect a card face in the proportions of the printed cards, and a square symbol", () => {
+  it("expect a card in the proportions of the owner's faces, 350 by 1000, and leave the other pictures free", () => {
     for (const slot of ART_SLOTS) {
-      if (slot.name === "card-back" || /^card-(white|red|blue|yellow|green|multi|black)-\d$/.test(slot.name)) expect(slot.ratio, slot.name).toEqual([5, 7])
-      else if (slot.name.startsWith("suit-")) expect(slot.ratio, slot.name).toEqual([1, 1])
+      if (slot.name === "card-back" || /^card-(white|red|blue|yellow|green|multi|black)-\d$/.test(slot.name)) expect(slot.ratio, slot.name).toEqual([7, 20])
       else expect(slot.ratio, slot.name).toBeUndefined()
     }
+  })
+
+  it("keep every picture the owner's material gives at its size: the clue token's 1024 px and the mistakes' 1248 px are not reduced", () => {
+    expect(slotNamed("clue-token").maxSize).toBeGreaterThanOrEqual(1024)
+    expect(slotNamed("mistakes").maxSize).toBeGreaterThanOrEqual(1248)
+    for (const number of BONUS_TILE_NUMBERS) expect(slotNamed(`bonus-${number}`).maxSize, `bonus-${number}`).toBeGreaterThanOrEqual(712)
+  })
+
+  it("give a firework burst to the colours of the base game only: the owner's material has none for the expansions", () => {
+    expect(ART_SLOTS.filter((slot) => family(slot) === "firework").map((slot) => slot.docId)).toEqual(BASE_SUITS.map((suit) => suitId(suit as (typeof SUIT_KEYS)[number])))
   })
 
   it("belong to a document of the seed", () => {
@@ -492,36 +531,29 @@ describe("the art slots", () => {
       expect(placed[0]?.image, slot.name).toEqual(image(slot.name))
       // taking the image out gives the document back as it was
       const copy = JSON.parse(JSON.stringify(doc))
-      const target = placed[0]?.path.replace(/^\$\.?/, "") as string
-      const segments = target.split(/\.|\[|\]\.?/).filter(Boolean)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let holder: any = copy
-      for (const segment of segments.slice(0, -1)) holder = holder[segment]
-      delete holder[segments.at(-1) as string]
+      delete copy[(placed[0]?.path as string).replace(/^\$\./, "")]
       expect(copy, slot.name).toEqual(before)
     }
   })
 
   it("put each family where the Studio schema keeps its image", () => {
     const where = (name: string) => {
-      const slot = ART_SLOTS.find((candidate) => candidate.name === name)
-      if (!slot) throw new Error(`no slot ${name}`)
+      const slot = slotNamed(name)
       const doc = docs().find((candidate) => candidate._id === slot.docId) as Doc
       slot.place(doc, image(name))
-      return `${doc._type}:${imagesOf(doc)[0]?.path}`
+      return `${doc._type}:${doc._id}:${imagesOf(doc)[0]?.path}`
     }
-    expect(where("suit-red")).toBe("suit:$.symbolImage")
-    expect(where("card-red-3")).toBe("card:$.card")
-    expect(where("card-black-1")).toBe("card:$.card")
-    expect(where("card-back")).toBe("game:$.cardBack")
-    expect(where("mat")).toBe("game:$.mat")
-    expect(where("clue-token")).toBe("game:$.clueToken")
-    expect(where("clue-token-spent")).toBe("game:$.clueTokenSpent")
-    expect(where("fuse-token")).toBe("game:$.fuseToken")
-    expect(where("fuse-token-exploded")).toBe("game:$.fuseTokenExploded")
-    expect(where("value-4")).toBe("game:$.valueGlyphs[3].glyph")
-    expect(where("rating-legendary")).toBe("game:$.scoreScale[5].badge")
-    expect(where("bonus-2")).toBe("bonusTile:$.icon")
+    expect(where("pictogram-red")).toBe("suit:suit-red:$.pictogram")
+    expect(where("firework-red")).toBe("suit:suit-red:$.firework")
+    expect(where("card-red-3")).toBe("card:card-red-3:$.card")
+    expect(where("card-black-1")).toBe("card:card-black-1:$.card")
+    expect(where("card-back")).toBe("game:game:$.cardBack")
+    expect(where("mat")).toBe("game:game:$.mat")
+    expect(where("mat-fireworks")).toBe("game:game:$.matFireworks")
+    expect(where("torii")).toBe("game:game:$.torii")
+    expect(where("clue-token")).toBe("game:game:$.clueToken")
+    expect(where("mistakes")).toBe("game:game:$.mistakes")
+    expect(where("bonus-2")).toBe(`bonusTile:${bonusTileId(2)}:$.icon`)
   })
 
   it("never aim two slots at the same field", () => {
@@ -531,13 +563,5 @@ describe("the art slots", () => {
       return `${doc._id}${imagesOf(doc)[0]?.path}`
     })
     expect(new Set(targets).size).toBe(targets.length)
-  })
-
-  it("say which item is missing when a list has lost it", () => {
-    const glyph = ART_SLOTS.find((slot) => slot.name === "value-1") as (typeof ART_SLOTS)[number]
-    expect(() => glyph.place({ _id: "game", _type: "game", valueGlyphs: [] }, image("x"))).toThrow('"game" has no item "v1" in "valueGlyphs"')
-    expect(() => glyph.place({ _id: "game", _type: "game" }, image("x"))).toThrow('"game" has no item "v1" in "valueGlyphs"')
-    const badge = ART_SLOTS.find((slot) => slot.name === "rating-divine") as (typeof ART_SLOTS)[number]
-    expect(() => badge.place({ _id: "game", _type: "game", scoreScale: [{ _key: "legendary" }] }, image("x"))).toThrow('"game" has no item "divine" in "scoreScale"')
   })
 })
