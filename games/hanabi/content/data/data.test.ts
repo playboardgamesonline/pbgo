@@ -14,7 +14,7 @@ import { buildGame, GAME_ID } from "./game.ts"
 import { buildSettings, RULES_PDF, SETTINGS_ID } from "./settings.ts"
 import { buildSuits, colorOf, extensionOf, suitId } from "./suits.ts"
 import { seedDocs } from "./test-fixtures.ts"
-import { buildTexts, RATING_WORDS, TEXTS_ID } from "./texts.ts"
+import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, RATING_WORDS, TEXTS_ID } from "./texts.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Record<LanguageId, string>
 
@@ -99,8 +99,16 @@ describe("the seed documents", () => {
     expect(docs().find((doc) => doc._type === "texts")).not.toHaveProperty("extra")
   })
 
-  it("hold no list: every value is a field of its own, so nothing needs a key", () => {
-    for (const doc of docs()) for (const [field, value] of Object.entries(doc)) expect(Array.isArray(value), `${doc._id}.${field}`).toBe(false)
+  it("hold no list but the two of the shared texts, the engine's words and the messages of the error codes, whose items are keyed: every other value is a field of its own", () => {
+    for (const doc of docs())
+      for (const [field, value] of Object.entries(doc)) {
+        const where = `${doc._id}.${field}`
+        if (doc._id === TEXTS_ID && (field === "engineTexts" || field === "errorMessages")) {
+          const items = value as { _key: string }[]
+          expect(Array.isArray(items), where).toBe(true)
+          expect(new Set(items.map((item) => item._key)).size, where).toBe(items.length)
+        } else expect(Array.isArray(value), where).toBe(false)
+      }
   })
 })
 
@@ -250,7 +258,8 @@ describe("the score ratings", () => {
   it("are the seven of the schema, lowest first, one field of texts each", () => {
     expect(RATINGS.map((rating) => rating.value)).toEqual([...RATING_KEYS])
     expect(Object.keys(RATING_WORDS)).toEqual([...RATING_KEYS])
-    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", ...RATING_KEYS.map(ratingField)].sort())
+    expect(Object.keys(texts()).filter((key) => key.startsWith("rating"))).toEqual(RATING_KEYS.map(ratingField))
+    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", ...RATING_KEYS.map(ratingField), "engineTexts", "errorMessages", ...BOARD_WORDS.map((word) => word.key)].sort())
     expect(ratingField("risible")).toBe("ratingRisible")
     expect(ratingField("extraordinary")).toBe("ratingExtraordinary")
   })
@@ -329,8 +338,8 @@ describe("the settings", () => {
 describe("every text", () => {
   it("is in the four languages, for every localeString and localeText of every document", () => {
     const objects = allLocaleObjects()
-    // 7 colour names, 6 tile names, 7 ratings (label, line) and the credits
-    expect(objects).toHaveLength(28)
+    // 7 colour names, 6 tile names, 7 ratings (label, line), the credits, the engine's words (the label and the help of the aid, the five lines of the score), the two messages of the error codes and the words of the board
+    expect(objects).toHaveLength(28 + ENGINE_TEXTS.length + ERROR_MESSAGES.length + BOARD_WORDS.length)
     for (const { path, value } of objects) {
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...LANGUAGE_IDS].sort())
     }
