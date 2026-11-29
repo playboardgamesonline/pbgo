@@ -48,7 +48,7 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressPlayer, type Press, type Step } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 22
+const POOL_RADIUS = 15
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -348,7 +348,7 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A card picked that picks a player lies in front of the viewer: a press on the empty table puts it back in the hand, as pressing it again or pressing another card does (the Prince's own area answers a press, so it is the way back when the Prince is the card)
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
-  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it and a felt grain, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
+  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
     <Table camera={camera} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
