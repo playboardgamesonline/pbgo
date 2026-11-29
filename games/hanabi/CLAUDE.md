@@ -2,13 +2,19 @@
 
 Hanabi, served by `apps/web` at `/hanabi`. Not playable yet: without an engine (`GAME`), its home page says "coming soon" and its table pages answer 404. Listed nowhere until `live` is set in the registry. The rules spec is `docs/games/hanabi/rules.md` (validated 2026-11-29): the base game of the 2019 booklet, 2 to 5 players, 50 cards of five colours; the three expansions of Hanabi Grands Feux are out of it.
 
+## Status
+- Rules spec: validated on 2026-11-29, with its eight open points (`docs/games/hanabi/rules.md`)
+- Studio forms and seed: written (GAM-105, pull request #343); the art is uploaded as drafts in the project `ho5ap9a6`, nothing published
+- Engine (GAM-109): planned below on 2026-11-29 and approved by the owner the same day with every default the plan proposed (the two new readings 9 and 10, the table's score in the list of the players), written in three slices, one commit each on the one branch `gam-109-hanabi-engine`, stacked on #343, with one pull request at the end
+- Binding, board (`engine-board`) and going live (`game-go-live`): to come
+
 ## Structure
 - `package.json` — `@pbgo-game/hanabi`, the binding package that `@pbgo/games` loads on demand
   - `src/lib/site.ts` — `SLUG`, name, keywords, genres, author, contact (no tagline, no description: a game's texts live in Sanity only)
   - `src/index.ts` — the binding shared by the server and the client: site constants and the default look (logo, icon, share image and colors), replaced by what is set in `/gamemaster/hanabi`
   - `src/ui.tsx` — `Logo` · `src/runtime.tsx` — client runtime (styles, `BindingProvider`) · `src/server.ts` — server side (`SEO`)
   - `src/sanity/types.ts` — the types of the Studio's schema, written by `pnpm --filter hanabi-studio typegen` (generated, no query yet)
-- `packages/engine` — `@hanabi/engine`, the engine to write (pure TypeScript, Vitest)
+- `packages/engine` — `@hanabi/engine`, the engine to write (pure TypeScript, Vitest), from the plan under "Engine"
 - `apps/studio` — `hanabi-studio`, Sanity Studio of the project `ho5ap9a6` (https://hanabi.sanity.studio). Its own document types (`suit`, listed as "Colors", then `card` and `bonusTile`, the `game` singleton and its own `texts`) are in `schemaTypes/`, the lists they share with the seed (colour keys and the box of each, ranks, rating keys and points, bonus tile numbers and keys) in `schemaTypes/constants.ts`, and the guard of the forms is `studio-forms.test.ts` (`pnpm --filter hanabi-studio test`)
 - `content/` — the Sanity content as versioned code (Hanabi's data and config) and the seed script, run by the shared `@pbgo/content-kit` (see below); `vitest.config.ts` runs its tests
 
@@ -29,6 +35,137 @@ Hanabi, served by `apps/web` at `/hanabi`. Not playable yet: without an engine (
 - Art (59 slots) lives outside the repo, in `~/Companies/PBGO/assets/hanabi`, and is placed with an absolute `--art-dir`; the seed only reads that folder. A file fills a slot by the slot's name (`card-red-3.svg`, `pictogram-blue.svg`, `mat.svg`…) or by the name it has in the owner's material, `~/Companies/PBGO/_ASSETS/catalog/games/hanabi` (`CARD_RED_3.svg`, `PICTOGRAM_SNOWFLAKE.svg`, `BACKGROUND_HANABI.svg`, `TOKEN_CLUE_TOP.png`…), so the files are copied as they are. The faces are 350 × 1000 (7:20). The slots of the expansions (10 faces, 2 pictograms, 6 tiles) wait for their own step: their files are in `_EXPANSIONS/` and `tokens/TOKEN_MULTICOLOR.png`, `TOKEN_BLACK.png`
 - `pnpm --filter @pbgo-game/hanabi test` and `typecheck` cover `content/` (no network, nothing written); the pipeline's own tests are `pnpm --filter @pbgo/content-kit test`
 - The whole process, the options and the art naming: `docs/content-pipeline.md` at the root
+
+## Glossary (booklet → code; the booklet's French in brackets)
+fireworks maker (artificier) → a player, `seats` · blue token (jeton bleu; the clue token of Grands Feux and of the Sanity content) → `clues`, the blue tokens in the box lid, 0 to 8 · red token (jeton rouge; the Error card of the 2023 edition) → `mistakes`, the red tokens in the lid, 0 to 3 · box lid (couvercle) → no state of its own: the two counters are what it holds · colour (couleur) → `Color`, `white`, `red`, `blue`, `yellow`, `green` (the Studio's five base suit keys, in its order) · value (valeur) → `Value`, 1 to 5 (the Studio's `rank`) · a card → an opaque id; its face is `<color>-<value>` (`red-3`), the Studio's card `card-red-3` less its prefix · draw pile (pioche) → `deck` · discard pile (cartes défaussées) → `discard` · firework (feu d'artifice) → `fireworks[colour]` · complete firework (feu complet) → a firework that holds its 5 · hand (main) → `hands[seat]` · teammate (coéquipier) → the `target` of a clue · give information (donner une information) → `clue` · discard a card (défausser une carte) → `discard` · play a card (jouer une carte) → `play` · a card played that fits no firework (no word in 2019) → a `mistake` · what the information told about a card → its `notes` · rearrange one's hand (réorganiser sa main) → `move`, and shift a card slightly (légèrement décalée) → `shift` · last round (dernier tour de jeu) → `turnsLeft` · score → the sum of the heights of the fireworks · rating (qualité de la prestation) → a rating key of the Studio, `risible` to `legendary` · resounding victory (victoire éclatante) → the ending `fireworks`
+
+## Engine (GAM-109)
+The plan, written from the validated spec on 2026-11-29 and approved by the owner the same day with every default it proposed. The files and their order are those of `docs/engine/04-build-a-game/03-writing-the-engine.md`; Love Letter's engine is the model for a game of turns with hidden hands and a private line in the log, Flip 7's for the machinery of a step. Time: none. Options: one aid. 2 to 5 players. Turn by turn, one player at a time and nothing simultaneous; rearranging one's own hand is open to every player at any moment and is never waited for. The base game only: the expert variant and the three expansions of Grands Feux are each a later work, and no room is kept for them in the code.
+
+### Rules as coded (booklet pages as printed)
+- **The box** (p. 1): 50 cards of five colours, white, red, blue, yellow and green, each 1, 1, 1, 2, 2, 3, 3, 4, 4 and 5; 8 blue tokens and 3 red tokens. A card is its colour and its value and the copies are alike: the catalogue is the 50 cards in that order, colour by colour, and a card in the state is the opaque id its index holds
+- **Setup** (p. 2): the 8 blue tokens in the lid and no red one; the 50 cards shuffled into a face-down draw pile; 5 cards to each player at 2 or 3 players, 4 at 4 or 5, so the draw pile then holds 40, 35, 34 or 30 cards. No firework, an empty discard pile. The first player is a seat drawn from the seed (open point 1); play goes clockwise, which is the order of the seats
+- **A turn** (p. 2): the player of the turn takes one, and only one, of three actions, give information, discard a card or play a card, and may not pass
+- **Give information** (p. 3): a blue token leaves the lid, and with none in it the action is refused. The player names one teammate, any other player, and one colour or one value, never both and never two; every card of that hand with that colour or that value is pointed at, all at once, and it may be none ("Tu n'as pas de cartes blanches"): the token is spent all the same. The information is complete, so it also tells the other cards of that hand that they are not of that colour or value; both go into the notes of the cards (open point 3)
+- **Discard a card** (p. 4): only while the lid holds fewer than 8 blue tokens. A card of the player's hand, of their choice, goes face up on the discard pile and a blue token comes back into the lid; then the player draws the top card of the draw pile without looking, when there is one
+- **Play a card** (pp. 4–5): a card of the player's hand goes on the firework of its colour when it is the next value of that firework, a 1 for a colour with none; any other card goes to the discard pile and a red token into the lid. A 5 completes its firework and a blue token comes back for free, lost when the 8 are in the lid. Then the player draws, as after a discard, unless the game has just ended
+- **The fireworks** (p. 5): one per colour, common to all the players, laid from 1 up, one card of each value
+- **The last round** (p. 6): the player who draws the last card of the draw pile begins it: every player takes one more turn, the next player first and the one who drew it last, with no card drawn; a discard still brings a blue token back
+- **The end** (p. 6): at once with the third red token, lost, 0 points and no rating (open points 6 and 7); at once with the fifth complete firework, won at 25, in the last round too (open point 5); else once the last round is played, won, with the score. The score is the sum of the highest card of each firework, which is its number of cards. It is rated on the scale of pp. 6–7 with the Studio's keys: `risible` up to 5, `mediocre` 6 to 10, `honorable` 11 to 15, `excellent` 16 to 20, `extraordinary` 21 to 24, `legendary` 25 (`divine` is Avalanche of Colors' and is not read)
+- **The hands** (pp. 2, 4, 7): a hand is a row that every player sees in the same order (open point 2). A drawn card is taken without looking and goes to the left end of the row (open point 9). Its holder may move a card of their own hand to another place of the row, or shift it slightly out of line and back, at any moment, on their turn or not: it is no action of a turn, it costs nothing and every player sees it
+- **Talking** (pp. 2, 8): nothing in the engine (open point 4): the chat of the table is the platform's
+
+### What the booklet leaves open
+Validated with the spec on 2026-11-29, coded as read:
+1. The first player is a seat drawn from the seed, then play goes in seat order
+2. A hand is one row for everybody; a drawn card always goes to the same end, the others keeping their order; its holder moves a card or shifts it at any moment, for nothing, in view of all
+3. Every clue is a line of the log, and each card in a hand keeps, in view of every player, the colour and the value it was pointed at for and the colours and values a clue told it it is not, until it leaves the hand. The table may switch these notes off (the option `clue-notes`), and the log alone keeps the information then
+4. The engine does not limit what the players say
+5. The fifth firework completed in the last round ends the game at once, at 25
+6. A game lost to the third red token scores 0, with no rating
+7. A game that ends after the last round is won, with its score and its rating: the only loss is the third red token. Every player has the same outcome and the same score
+8. The Error cards of the 2023 edition count the same mistakes, 0 to 3: the engine holds a number, the picture is the board's
+
+Validated with the plan on 2026-11-29 (the spec does not settle them; the owner took the default of each):
+
+9. **The end of the row a drawn card goes to**: the left end, the first place of the row as every player sees it, the other cards moving one place to the right. The deal fills a hand the same way, so the first card dealt ends at the right. The booklet names no end (p. 4); the left one is the usual one of the online tables (hanab.live, a third-party site, not the booklet)
+10. **What a spectator sees**: no face of any hand (each hand as its holder sees it, with its notes), and once the game is over every hand face up for everybody. The platform serves the view of a spectator to anybody who asks, a seated player without their cookie included, so a face shown to a spectator would be shown to its holder; the booklet has no spectator. The rest is public to a spectator as to a player
+
+### Who sees what
+- A player's own hand: the ids of its cards, in the order of the row, with their notes and which ones are shifted; never a face, in the view or in the log (the card they draw is told to them without its face)
+- The other players' hands: every face, in the order of the row, with the notes and the shifts, and the card each of them draws
+- Every clue: who told whom, the colour or the value, and the ids of the cards pointed at, for everybody (p. 3)
+- The fireworks, the discard pile in the order it was made, the blue and the red tokens, the count of the draw pile, whose turn it is and the turns left in the last round: public
+- The cards of the draw pile and their order: nobody, ever, not even once the game is over
+- A spectator, and a stranger to the table: every hand without its faces, as above (open point 10); once the game is over, every hand face up for everybody
+- The one private line of the log is a draw: `step` gives it in full (`to`) to every player but the one who draws, and the others (the drawer and the spectators) read its `masked` version, the id of the card without its face (`docs/engine/01-the-game/10-views.md`, "Per-viewer log")
+
+### The blocks
+| Thing | Engine (the kit) | Table (`@pbgo/table`) | Standing |
+| --- | --- | --- | --- |
+| The 50 cards and their faces | `CATALOGUE`, `issueIds`, `keyOfId`, `faceOfId`, `facesOfIds`, the type `CardFace` | `Card`, painted with the faces of the Studio (`card-<color>-<value>`) | Built |
+| The draw pile, hidden, its count public | `deck`, top first; `shuffle`, `deal`, `draw` | `Pile`, its count written on its top card | Built |
+| The discard pile, face up, overlapping, looked through at any time | `discard`, oldest first | A `Zone` over a `row` or a `grid` whose `step` is under 1 (overlapping), perhaps a row for each colour | Built |
+| The five fireworks, in the middle | `fireworks[colour]`, the ids laid | Five `Zone`s over a `pile` or a short `row`, on the game mat (`Playmat`, the Studio's mat with fireworks) | Built |
+| The viewer's own hand, face down to them, with its notes | `hands[seat]`; the view gives the holder ids and notes, no face | A `ScreenHand` over a `Zone` of backs; the notes as `Picture`s (the colours' pictograms) and `TableText` (the values) in the `children` of each `Card` | Built: the case is written in `docs/engine/02-components/07-zones.md` ("A hand hidden from its owner (Hanabi)") |
+| The other hands, face up to the viewer, with their notes | `hands[seat]` with faces | A `Zone` over a `row` in the frame of each seat, with the faces (`HeldHand` draws backs only), the plate of the `PlayerSeat` beside it | Built |
+| Giving information: a teammate, then a colour or a value | `clue` with `target` and `color` or `value`, checked with `cleanChoice` | The teammate's cards or plate pressed (`Hotspot`, the states of `Card`), then the colour or the value chosen (`askChoice`, or a row of the colours' pictograms and of the five values as the game's own pieces) | Built |
+| The 8 blue tokens and the 3 red ones | `clues` and `mistakes`, numbers held between their ends | `Piece` and `Stack`, or a `Counter`; the Studio's clue token picture and its Mistakes picture in its four states | Built; **gap**: no piece made from a glTF file (the clue token's 3D model): a flat token meanwhile |
+| Rearranging a hand | `move { card, position }` and `shift { card, shifted }`, from any seated player at any moment | Presses on the viewer's own cards: one place to the left or to the right, shift and back; the shift a small offset of the card's pose | Built; **gap**: dragging a card between two others of a hand (`docs/engine/02-components/19-dragging.md`, "Not built"): presses meanwhile |
+| Whose turn it is, the last round | `turn`, `turnsLeft`, `waitingFor` | `PlayerSeat` and its crown, the HUD's ticker, an announcement of the kind `round` for the last round | Built |
+| The score and its rating, a table that wins or loses together | the score, the rating and `coop` in the results | `TableText` or a `Counter` on the table; the end screen of core, which says "Defeat" for a table that lost (`coop: "lost"`) | Built |
+| What was told, turn after turn | the events of `step` | the history of the HUD (`useGameLog`, `groupTurns`) | Built |
+| The card holder (Grands Feux) | nothing | the Studio's 3D model | **Gap**: no piece made from a glTF file; the board may do without it |
+
+### State, lean: ids and numbers
+```ts
+type State = {
+  options: OptionValues      // the one aid, resolved: `clue-notes`
+  seats: string[]            // player ids, clockwise
+  ids: number[]              // opaque ids, aligned with CATALOGUE (50); none is reissued, since no card goes back into hiding
+  rng: number                // saved stream: the shuffle and the first seat
+  deck: number[]             // the draw pile, top first, hidden from everybody
+  hands: HeldCard[][]        // by seat: the row as every player sees it, the left end first (where a drawn card goes)
+  fireworks: number[][]      // by colour, in the order of COLORS: the ids laid, the 1 first
+  discard: number[]          // oldest first: the cards discarded and the mistakes, face up
+  clues: number              // blue tokens in the lid, 0 to 8
+  mistakes: number           // red tokens in the lid, 0 to 3
+  turn: number               // the seat whose turn it is (the last one that played, once the game is over)
+  turnsLeft: number | null   // null until the last card is drawn, then the turns of the last round still to play
+}
+type HeldCard = {
+  id: number
+  color: Color | null        // the colour a clue pointed it out for
+  value: Value | null        // the value a clue pointed it out for
+  notColors: Color[]         // the colours a clue told it it is not, in the order of COLORS
+  notValues: Value[]         // the values a clue told it it is not, lowest first
+  shifted: boolean           // shifted slightly out of line by its holder
+}
+```
+Derived, never stored: the height of a firework and the score, whether the game is over and how it ended, the rating, who is waited for, `progress`, the count of the draw pile, whether the player of the turn may give information or discard. Every id is in exactly one place (the draw pile, a hand, a firework or the discard pile), and the notes and the shift of a card leave the state with it when it leaves the hand. The shuffle and the first seat come from `rng`, carried from step to step; the ids come from a side stream of the seed (`sideSeed`), used once at setup. Every order comes from an array
+
+### Actions and refusals
+`CLIENT_ACTIONS` = `clue`, `discard`, `play`, `move`, `shift` (`satisfies` the `Action` union):
+- `clue { target, color }` or `clue { target, value }`, `discard { card }`, `play { card }`: the player of the turn; each ends the turn
+- `move { card, position }` (the card to that place of the row, the others keeping their order) and `shift { card, shifted }`: any seated player, on a card of their own hand, at any moment of a game that runs; neither ends a turn nor touches a token
+
+Checked in this order: the game is not over (`GAME_OVER`), the player sits at the table (`UNKNOWN_PLAYER`), the action is well formed (`INVALID_ACTION`: a missing field, or a clue that names both a colour and a value, or neither), the game waits for the player for an action of the turn (`NOT_YOUR_TURN`), then the card (`UNKNOWN_CARD`: not in their hand), the teammate (`INVALID_TARGET`: themselves, or nobody of the table), the colour or the value (`INVALID_CHOICE`: none of the game's), the place (`INVALID_NUMBER`: not a place of the row), then the tokens (`NO_CLUE_TOKEN`: no blue token in the lid to give information; `CLUE_TOKENS_FULL`: the 8 are in the lid, so no discard). `HANABI_ERROR_CODES` lists them all, a comment for each; the two of the game's own (`NO_CLUE_TOKEN`, `CLUE_TOKENS_FULL`) are what the binding lists in `ERROR_CODES`, their messages written in Sanity. An extra field of an action is ignored
+
+### Events and the view
+- Events (`HanabiEvent`, plain data, ids and keys, no word): `start` (who plays first, drawn from the seed: `setupStep` opens the log with it), `clue` (who told whom, the colour or the value, the ids pointed at), `discard` (who, the card), `play` (who, the card laid), `complete` (the colour, and whether its blue token came back), `mistake` (who, the card, the red tokens now in the lid), `draw` (who, the card: private, see Who sees what), `lastRound` (who drew the last card), `end` (how it ended, the score, the rating). A `move` or a `shift` says nothing: the view shows the row, and a line for each would bury the clues in the history
+- `PlayerView`: `me` (the viewer, `null` for a spectator), `turn` (the player of the turn, `null` once the game is over), `can` (what the player of the turn may do besides playing a card: give information, discard; the same for every viewer), `hands` (by seat, `{ playerId, cards }`, each card `{ id, face, notes, shifted }`: `face` is `null` where the viewer may not see it, `notes` is `null` when the aid is off), `fireworks` (by colour, `{ color, cards }`, the 1 first), `discard` (oldest first, as faces), `deck` (its count), `clues`, `mistakes`, `turnsLeft`, `score`, `standings` (the table's score beside every player, the same for each: the owner's choice), `options` and `results`
+- `Results`, played together (`coop`): every player at rank 1 with the table's score as `total`. Won: every player among the winners, and `detail` has a line for each colour (`scoreLines`: `white`, `red`, `blue`, `yellow`, `green`, the points of each the height of its firework). Lost: no winner, a total of 0 and no line. The results add `score`, `rating` (`null` when lost) and `ending` (`mistakes`, `fireworks` or `lastRound`) for the board
+- `progress`: the share of the draw pile drawn since the deal, the turns of the last round counted as cards: 0 at the deal, 100 once the last round is played (`progressOf` keeps it under 100 before the end, which a third red token or a fifth firework can bring early)
+
+### Absent player
+`autoPlayFor` plays the turn of a player who is away, never a mistake, deterministic, with no random number: it plays the leftmost card of their hand that the notes prove playable (every face the notes still allow is the next card of its firework); else, while the lid has room, it discards the rightmost card of their hand that no clue pointed at, else the rightmost card; else (the 8 tokens are in the lid) it tells the next player the value of the rightmost card of their hand. `NOT_WAITING` for anybody the game does not wait for. A `move` or a `shift` is never played for anybody. The notes are read whether the aid is on or not: they are what the table was told
+
+### Options and aids
+- One option, the aid of open point 3: `clue-notes`, a boolean, on by default (a rule of the game as validated, so a `parameter`). Off, the view gives no notes; the state keeps them all the same, for the absent player and for the day the table looks back. Its words are the game's Sanity (`option.clue-notes.label`, `option.clue-notes.help`)
+- A table switches it only through a helper of the same key in Hanabi's game of the platform's Sanity project (`helpers` of `game-hanabi`, which has none yet): until that helper exists every table plays with the notes on, which is the validated default. Adding it is a draft in the platform's project, published by the owner: a later step's (`engine-board` or `game-go-live`)
+- Nothing else: no expert variant, no expansion, no hint (the spec's Not in this spec)
+
+### Tests
+`pnpm --filter @hanabi/engine test` and `typecheck`, in the layers of `docs/engine/04-build-a-game/06-testing.md`, each rule with its page of the booklet in the sentence of the test: `catalogue` (p. 1: the 50 cards, the face keys, the scale of the ratings), `setup` (p. 2: the tokens, the hands of 5 or 4, the draw pile of 40, 35, 34 or 30, the first seat from the seed, `INVALID_PLAYERS`), `turns` (p. 2: one action a turn, clockwise, the refusals by code, a frozen state never written to), `plays` (pp. 4–5: a discard and its token, the lid full, a card that fits and one that does not, a 5 and its token, lost with the lid full, the draw), `clues` (p. 3: a colour or a value, every card pointed at, a clue that points at none, the token, the notes and what they deny, the refusals), `hands` (p. 7 and open points 2 and 9: the drawn card at the left, `move` and `shift` at any moment and by whom, the notes going with a card and leaving with it), `end` (p. 6: the third red token, the fifth firework in and out of the last round, the last round with the drawer last, the score, the rating, the results played together), `view` (every seat, a spectator and a stranger: no viewer given a face of their own hand, in the view or in the lines of the log they read through `viewLog`; every hand face up once over; the notes gone with the aid off; `standings`), `autoplay`, `debug`, `game` (the definition, the list of the codes, `step` against `apply`, `progress`) and `simulation` (2 to 5 players to the end, with random legal moves and with `move` and `shift` sent out of turn, half of the seats away a third of the time: after every move, each of the 50 ids in one place, the tokens between their ends, the fireworks in order, the size of the hands, a stored copy of the state that plays the same, and the score written again from the names of the faces). The contract suite runs from the engine package (`conformance.test.ts`, `secretsFor`: the draw pile) until `engine-board` moves it to the binding. `test-utils.ts` rigs a table from the names of the faces (`layout`), checks the invariants of a state (`problems`) and plays at random. `content/parity/engine.test.ts` of the binding keeps the Studio's five base colours, their values and copies and the points of the six ratings equal to the engine's
+
+### Debug commands (`debug.ts`, for the board's panel and its sandbox, `/hanabi/preview/play?scenario=<name>`)
+Each moves cards or plays moves by the rules, never makes a card up, and leaves a state the rules could have reached; a rig acts on a game that runs, for the player whose turn it is. `turn` (the player of the turn is played for), `over` (the game played to its end), `clued` (information given by the rules, turn after turn, until every hand carries notes: the aid to look at), `noClues` (information given until the lid is empty: giving information is refused), `oneMistakeLeft` (two cards that fit no firework played: one more mistake loses), `lastCard` (the draw pile cut down to one card, the cards cut laid face up on the discard pile: the next draw begins the last round), `lastRound` (the last card drawn: the last round under way, with its turns left), `fiveToPlay` (four fireworks complete and the fifth up to its 4, its 5 in the hand of the player of the turn: one play wins at 25), `defeat` (cards that fit no firework played until the third red token: the end of a lost game), `perfect` (the five fireworks completed: the end of a game won at 25), `rearranged` (the hand of the player of the turn moved about and one card shifted)
+
+### Slices (three commits on the one branch `gam-109-hanabi-engine`, each with its tests green, and one pull request at the end against `gam-105-hanabi-studio-forms`, which GitHub turns to `main` once #343 merges: the owner's choice)
+1. **The box and the skeleton**: the engine package gets its `@pbgo/engine-kit` dependency and a `test` script without `--passWithNoTests`; the binding gets `@hanabi/engine` as a dev dependency, for `content/parity/engine.test.ts` and its `tsconfig.json`; `pnpm install` for the lockfile. `catalogue`, `options`, `types`, `machine`, `setup`, `actions` with `discard` and `play` (the fireworks, the tokens, the mistakes, the draw, the last round, the three ends), `results`, `view`, `autoplay` (discard the rightmost card, else play the leftmost), `game` (with `step`, `progress`, `scoreLines`, `standings` in the view), `index`, and their tests, the simulation and the contract suite. A whole game is played by the engine itself, without clues; `pnpm check:game hanabi --stage engine` passes from here and the contract suite stays green
+2. **Giving information**: `clue` and its refusals, the notes it leaves on the cards (the colour and the value pointed at, the colours and the values denied), its line of the log, the absent player's proven play and its clue when the lid is full; `clues.test.ts` and the simulation over clues
+3. **The hands and the aid**: `move` and `shift` at any moment, the notes in the view and the option that hides them, the debug commands for the board's sandbox, and this plan brought up to what was built (what was coded and decided, the friction, the gaps, the next step); `pnpm check:game hanabi --stage engine` exits 0 with `up to date` at ok
+- The pull request says what was checked and, since there is no board to play yet, gives as the preview of this stage a few whole games played by the engine (how each ended, its score and its rating). The playable preview, `/hanabi/preview/play` with the scenarios above, comes with `engine-board`
+
+### Friction (found while planning)
+- A hand hidden from its holder and the contract suite: `secretsFor` looks for values in a view, and what is secret here is a pairing, the face of an id that its holder is meant to see. So `secretsFor` is the draw pile, and `view.test.ts` proves by hand that no viewer is given a face of their own hand, in the view and in the lines of the log they read
+- Acting out of turn: the kit has no kind of step for "any player at any moment" (`docs/engine/01-the-game/03-turns.md`, "Without turns": not built), but `apply` checks the turn itself, so `move` and `shift` are accepted from any seated player while `waitingFor` stays the player of the turn. Each of them is a write of the table: it moves the version, so it drops the votes to play for an absent player and restarts the delay before one (a player who keeps rearranging holds the vote back)
+- The first helper of the platform: no published game of the platform's project has `helpers` yet, so Hanabi is the first table whose lobby would send a helper to an engine option (`engineOptionsOf` of core): the step that adds it checks it once on a real table
+- The lobby and the expansions: the platform's catalog lists the three expansions of Grands Feux under Hanabi (`hanabi-5-flamboyants`, `hanabi-avalanche-of-colors`, `hanabi-black-powder`) and the engine has no option for them, so a host could tick one and play the base game: `game-go-live` looks at what the lobby offers
+- The junk the contract suite sends uses fixed field names (`card`, `position`, `target`, `value`…): `move` takes `position` and `clue` takes `target` and `value` so that it reaches them, and `simulation.test.ts` sends its own junk in `color` and `shifted`
+
+### The next step needs (`engine-board`)
+`GAME` exported by the binding and the three tests of `src` (the contract suite moved from the engine package), `ERROR_CODES` with the game's two codes and their messages in the seed; the texts of the five score lines and of the option (`score.white` to `score.green`, `option.clue-notes.label`, `option.clue-notes.help`) in the game's Sanity; the helper `clue-notes` in Hanabi's game of the platform's project; then the board, with the debug commands above for its sandbox
 
 ## Making it playable
 Follow `template/CLAUDE.md` ("Adapting to a new game"): write the engine, export it as `GAME` from `src/index.ts`, add the board (`Game` in `src/ui.tsx`, loaded lazily as in the template), then set `live` (and `indexable` once it is ready for search engines) in `packages/games/src/registry.ts`.
