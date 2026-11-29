@@ -1,8 +1,9 @@
-import { CARDS, CATALOGUE, COLORS, engineTextKeys, GAME, NUMBERS, OPTIONS } from "@odin/engine"
+import { CARDS, CATALOGUE, COLORS, engineTextKeys, GAME, isSharedErrorCode, NUMBERS, ODIN_ERROR_CODES, OPTIONS } from "@odin/engine"
 import type { CardNumber as EngineNumber, ColorKey as EngineColor } from "@odin/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { COLOR_KEYS, NUMBERS as STUDIO_NUMBERS } from "../../apps/studio/schemaTypes/constants.ts"
 import type { CardNumber as StudioNumber, ColorKey as StudioColor } from "../../apps/studio/schemaTypes/constants.ts"
+import { ERROR_CODES } from "../../src/lib/site.ts"
 import { CARD_LIST } from "../data/cards.ts"
 import { seedDocs } from "../data/test-fixtures.ts"
 
@@ -80,5 +81,25 @@ describe("the seed's words of the engine", () => {
     expect(Object.keys(OPTIONS)).toEqual([])
     const finished = GAME.view(GAME.debug!.over!(GAME.setup({ players: [{ id: "a", nickname: "A" }, { id: "b", nickname: "B" }], options: {}, seed: 7 })), null)
     for (const line of finished.results!.players.flatMap((player) => player.detail)) expect(line).not.toHaveProperty("label")
+  })
+})
+
+describe("the seed's messages of the game's own error codes", () => {
+  const messages = () => (docsById().get("texts")?.errorMessages ?? []) as { _key: string; code: string }[]
+
+  it("word the codes the binding lists in `ERROR_CODES`, no more and no fewer", () => {
+    expect(messages().map((message) => message.code).sort()).toEqual([...ERROR_CODES].sort())
+  })
+
+  it("are the codes the engine refuses with that are its own: what it throws, but the shared ones", () => {
+    expect([...ERROR_CODES].sort()).toEqual(ODIN_ERROR_CODES.filter((code) => !isSharedErrorCode(code)).sort())
+  })
+
+  it("leave the shared codes to the platform, which words them", () => {
+    for (const { code } of messages()) expect(isSharedErrorCode(code), code).toBe(false)
+  })
+
+  it("are keyed by their code, as the Copy page keys them", () => {
+    for (const message of messages()) expect(message._key, message.code).toBe(message.code)
   })
 })

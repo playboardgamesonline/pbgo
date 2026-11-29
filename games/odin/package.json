@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Odin for apps/web: site constants, logo and default look. No engine yet, so its home page says \"coming soon\".",
+  "description": "Odin for apps/web: site constants, logo, default look and the engine (GAME). The board is still to come, so a started table never loads.",
   "exports": {
     ".": "./src/index.ts",
     "./ui": "./src/ui.tsx",
@@ -19,6 +19,7 @@
     "deploy:studio": "pnpm --filter odin-studio run deploy"
   },
   "dependencies": {
+    "@odin/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/ui": "workspace:*",
     "server-only": "catalog:"
@@ -29,8 +30,8 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@odin/engine": "workspace:*",
     "@pbgo/content-kit": "workspace:*",
+    "@pbgo/engine-kit": "workspace:*",
     "@pbgo/studio-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
     "@types/node": "catalog:",

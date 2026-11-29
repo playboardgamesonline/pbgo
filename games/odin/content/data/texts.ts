@@ -22,17 +22,36 @@ export const ENGINE_TEXTS: (Said & { key: string })[] = [
   { key: "score.ended", fr: "Manches terminées en premier", en: "Hands finished first" },
 ]
 
-/** A `localeText` of the shared Studio schema with the languages that have a text. The content kit's builders refuse an empty language; here Spanish and German stay empty on purpose, as in the colours. */
+/**
+ * The messages of the codes the binding lists in `ERROR_CODES` (`src/lib/site.ts`): the refusals only Odin can explain, the others being worded by the platform. `parity/engine.test.ts` keeps this list equal to `ERROR_CODES`. A player only meets them
+ * through a screen that is out of date, since the board offers no play the engine would refuse (`playRefusal` of the engine, before it sends). English follows the English rulebook's words (the middle of the table, a set of the same number or the same
+ * colour, the value), French the French rulebook's (le centre de la table, un tour, la même valeur ou la même couleur) with the platform's "vous": both are written for the platform, for the owner to read. Spanish and German have no source and stay empty.
+ */
+export const ERROR_MESSAGES: (Said & { code: string })[] = [
+  {
+    code: "LEAD_ONE_CARD",
+    fr: "Commencez le tour avec une seule carte, ou avec toute votre main si elle est d’une seule valeur ou d’une seule couleur.",
+    en: "Start the round with one card, or with your whole hand if it is all of one number or of one colour.",
+  },
+  { code: "CANNOT_PASS", fr: "Vous commencez ce tour : posez une carte, vous ne pouvez pas passer.", en: "You start this round: play a card, you cannot pass." },
+  { code: "WRONG_COUNT", fr: "Jouez autant de cartes qu’il y en a au centre de la table, ou une de plus.", en: "Play as many cards as there are in the middle of the table, or one more." },
+  { code: "NOT_A_SET", fr: "Plusieurs cartes doivent être de la même valeur ou de la même couleur.", en: "Several cards must all be of the same number or of the same colour." },
+  { code: "TOO_LOW", fr: "La valeur de vos cartes doit être supérieure à celle du centre de la table.", en: "The value of your cards must be higher than the value in the middle of the table." },
+]
+
+/** A `localeString` and a `localeText` of the shared Studio schema with the languages that have a text. The content kit's builders refuse an empty language; here Spanish and German stay empty on purpose, as in the colours. */
+const localeStringOf = ({ fr, en }: Said) => ({ _type: "localeString" as const, fr, en })
 const localeTextOf = ({ fr, en }: Said) => ({ _type: "localeText" as const, fr, en })
 
 /**
- * The part of the shared `texts` document that the seed fills: the engine's words, one keyed item each (the `_key` the Copy page writes), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of
- * Copy (the interface labels, the messages of the error codes, the victory phrases, the words of the board) is set in the Studio or comes with the board, and is left alone.
+ * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), so that the seed adds the ones Sanity lacks and keeps the ones
+ * edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
+    errorMessages: ERROR_MESSAGES.map(({ code, ...words }) => ({ _key: code, _type: "errorMessage", code, message: localeStringOf(words) })),
     engineTexts: ENGINE_TEXTS.map(({ key, ...words }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeTextOf(words) })),
   }
 }

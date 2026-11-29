@@ -10,7 +10,7 @@ import { CARD_LIST, buildCards, cardId } from "./cards.ts"
 import { buildColors, colorId } from "./colors.ts"
 import { buildSeedDocs } from "./index.ts"
 import { AUTHORS, buildSettings } from "./settings.ts"
-import { buildTexts, ENGINE_TEXTS } from "./texts.ts"
+import { buildTexts, ENGINE_TEXTS, ERROR_MESSAGES } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 describe("the seed", () => {
@@ -162,9 +162,29 @@ describe("the art slots", () => {
 describe("the texts", () => {
   const texts = () => buildTexts() as Doc
 
-  it("are the one `texts` document of the Studio, with the engine's words and nothing else", () => {
+  it("are the one `texts` document of the Studio, with the messages of the game's own refusals and the engine's words", () => {
     expect(texts()._id).toBe("texts")
-    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts"])
+    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages"])
+  })
+
+  it("word the five refusals of the rules of a play once each, keyed by their code, in English and in French", () => {
+    expect(ERROR_MESSAGES.map(({ code }) => code)).toEqual(["LEAD_ONE_CARD", "CANNOT_PASS", "WRONG_COUNT", "NOT_A_SET", "TOO_LOW"])
+    const items = texts().errorMessages as { _key: string; _type: string; code: string; message: object }[]
+    expect(items.map((item) => [item._key, item._type, item.code])).toEqual(ERROR_MESSAGES.map(({ code }) => [code, "errorMessage", code]))
+    for (const item of items) expect(Object.keys(item.message).sort(), item.code).toEqual(["_type", "en", "fr"])
+  })
+
+  it("write the messages as sentences of the rulebooks: trimmed, one line, the typographic apostrophe, a full stop, French and English apart", () => {
+    for (const { code, ...said } of ERROR_MESSAGES) {
+      for (const [language, text] of Object.entries(said)) {
+        expect(text, `${code}.${language}`).toBe(text.trim())
+        expect(text, `${code}.${language}`).not.toMatch(/ {2}|\t|[\r\n]|'/)
+        expect(text, `${code}.${language}`).toMatch(/\.$/)
+        expect(text.length, `${code}.${language}`).toBeLessThanOrEqual(140)
+        expect(text, `${code}.${language}`).not.toMatch(/\bTODO\b|\b(tbd|fixme|lorem|ipsum|placeholder|xxx)\b|\?\?|<\/?[a-z]|https?:\/\/|[{}]/i)
+      }
+      expect(said.fr, code).not.toBe(said.en)
+    }
   })
 
   it("name the two lines of the score once each: the hands played and the hands finished first", () => {
