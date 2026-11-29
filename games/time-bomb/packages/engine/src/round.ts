@@ -1,5 +1,5 @@
 import { deal, noteEvent, playerAt, shuffle } from "@pbgo/engine-kit"
-import { type Ctx, countKinds, endingOf, faceDownOf, holderOf, roundOf, teamOf, winnerOf } from "./machine"
+import { type Ctx, countKinds, endingOf, faceDownOf, holderOf, roleFace, roundOf, teamOf, winnerOf, wireFace } from "./machine"
 
 /** How a round is dealt, and how the game ends. */
 
@@ -31,11 +31,20 @@ export function nextRound(ctx: Ctx): void {
   dealRound(ctx, s.seats.flatMap((_, seat) => faceDownOf(s, seat)))
 }
 
-/** The game is over (p. 12): the team that won, how, and its players, who all win whoever made the deciding cut. */
+/**
+ * The game is over (p. 12): everything is turned face up for everybody, every player's role, the role card set aside and every wire still face down (the reading validated for p. 12), then the team that
+ * won, how, and its players, who all win whoever made the deciding cut.
+ */
 export function endGame(ctx: Ctx): void {
   const { s } = ctx
   const how = endingOf(s)
   const winner = winnerOf(s)
   if (how === null || winner === null) throw new RangeError("The game ends with a winning team")
+  noteEvent(ctx, {
+    kind: "reveal",
+    roles: s.roles.map((role, seat) => ({ player: playerAt(s.seats, seat), role: roleFace(s, role) })),
+    aside: s.aside === null ? null : roleFace(s, s.aside),
+    wires: s.wires.map((row, seat) => ({ player: playerAt(s.seats, seat), places: row.map((wire) => (wire === null ? null : wireFace(s, wire))) })),
+  })
   noteEvent(ctx, { kind: "over", winner, how, winners: s.seats.filter((_, seat) => teamOf(s, seat) === winner) })
 }

@@ -235,8 +235,7 @@ export function problems(state: State): string[] {
   if (state.wires.length !== n) found.push(`${state.wires.length} rows for ${n} seats`)
   const c = state.cuts.length
   if (c > ROUNDS * n) found.push(`${c} cuts: more than four rounds`)
-  // the skeleton plays the wires with no effect: the game ends at the end of the fourth round only
-  const ended = c === ROUNDS * n
+  const ended = c === ROUNDS * n || (c > 0 && endsTheGame(state, c - 1))
   const round = ended ? Math.ceil(c / n) : 1 + Math.floor(c / n)
   const size = WIRES_PER_PLAYER - (round - 1)
   state.wires.forEach((row, seat) => {
@@ -245,14 +244,22 @@ export function problems(state: State): string[] {
     if (row.filter((id) => id === null).length !== cutHere) found.push(`seat ${seat} has an empty place for each of its wires cut this round no more`)
   })
 
-  // the cuts: never a wire of the player who holds the wire cutters (p. 10)
+  // the cuts: never a wire of the player who holds the wire cutters (p. 10), and nothing after the cut that ends the game (p. 12)
   if (state.first < 0 || state.first >= n) found.push("the first player is not a seat")
   state.cuts.forEach((cut, i) => {
     const cutter = i === 0 ? state.first : state.cuts[i - 1]!.seat
     if (cut.seat < 0 || cut.seat >= n) found.push(`cut ${i} is from no seat`)
     if (cut.seat === cutter) found.push(`cut ${i}: a player cut one of their own wires`)
+    if (i < c - 1 && endsTheGame(state, i)) found.push(`cut ${i} ended the game, and the game went on`)
   })
   return found
+}
+
+/** Whether the cut `i` of a state ends the game, written again from p. 12: the bomb (p. 11), or the last defusing wire in play (p. 10). */
+export function endsTheGame(state: State, i: number): boolean {
+  const kind = kindOf(state, state.cuts[i]!.wire)
+  if (kind === "bomb") return true
+  return kind === "defusing" && state.cuts.slice(0, i + 1).filter((cut) => kindOf(state, cut.wire) === "defusing").length === wiresAt(state.seats.length).defusing
 }
 
 // --- Random play

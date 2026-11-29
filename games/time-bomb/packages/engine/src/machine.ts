@@ -80,9 +80,16 @@ export function holderOf(s: State): number {
   return s.cuts.at(-1)?.seat ?? s.first
 }
 
-/** How the game ended, or `null` while it goes on (rulebook, p. 12). For now the fourth round only: the wires take no effect yet. */
+/**
+ * How the game ended, or `null` while it goes on (rulebook, p. 12): the bomb was cut (pp. 6, 11), every defusing wire in play was found (pp. 6, 10), or the fourth round ended with neither. A wire takes
+ * effect the moment it is cut, before its round ends, so the last defusing wire on the last cut of the fourth round is a win for the Sherlock team. One wire is cut at a time, so the game ends on the
+ * first of the three: nothing is cut after it.
+ */
 export function endingOf(s: State): Ending | null {
-  return s.cuts.length >= ROUNDS * s.seats.length ? "time" : null
+  const n = s.seats.length
+  if (s.cuts.some((cut) => wireKind(s, cut.wire) === "bomb")) return "exploded"
+  if (defusedOf(s) >= wiresAt(n).defusing) return "defused"
+  return s.cuts.length >= ROUNDS * n ? "time" : null
 }
 
 export function isOver(s: State): boolean {
