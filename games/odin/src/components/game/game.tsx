@@ -1,0 +1,165 @@
+"use client"
+
+import type { PlayerView } from "@odin/engine"
+import dynamic from "next/dynamic"
+import { useEffect, useRef } from "react"
+import { toast } from "sonner"
+import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
+import { GameProvider, useGame } from "@pbgo/core/components/game/context"
+import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
+import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
+import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
+import { GameHud, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
+import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import type { ClientDebugCommand } from "@pbgo/core/lib/api"
+import { useApi } from "@pbgo/core/lib/binding-context"
+import type { PublicGame } from "@pbgo/core/lib/game-types"
+import { seatsOf } from "@pbgo/core/lib/seat-avatar"
+import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
+import { fill } from "../../lib/words"
+
+const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
+
+/** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
+type Props = {
+  game: PublicGame<PlayerView>
+  /** What `loadGameData` of the server binding gave: the faces and the back of the cards, the mat, the names of the colours and the words of the board, from Sanity */
+  data?: unknown
+  onUpdate: (p: PublicGame) => void
+  onLeave: () => void
+  held?: boolean
+  onLoaded?: () => void
+}
+
+export function Game(props: Props) {
+  const view = props.game.view
+  if (!view) return null
+  return (
+    <GameProvider game={props.game} view={view}>
+      <Board {...props} />
+    </GameProvider>
+  )
+}
+
+/** The names of colours in a list, in the order of the view: the colours out of the game at two players */
+const namesOf = (keys: readonly string[], catalog: ClientCatalog) => keys.map((key) => catalog.colors[key as keyof ClientCatalog["colors"]]).join(", ")
+
+/** Under the main line of the ticker: the hand going on and the points that end the game, and at two players the two colours out of the game. */
+function DealStatus({ catalog }: { catalog: ClientCatalog }) {
+  const { view } = useGame<PlayerView>()
+  const { words } = catalog
+  return (
+    <>
+      {fill(words.dealNumber, { number: view.deal })} · {fill(words.target, { count: view.target })}
+      {view.out.length > 0 && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/60">{fill(words.colorsOut, { colors: namesOf(view.out, catalog) })}</div>}
+    </>
+  )
+}
+
+function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+  const t = useText()
+  const api = useApi()
+  const { victoryPhrases, playerColors } = useSkin()
+  const { game, view } = useGame<PlayerView>()
+  // What the server sends is the catalog of Sanity; a board shown with none (the admin's preview) reads every word as missing
+  const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
+  const { words } = catalog
+  const settings = useAnnouncementSettings()
+  const { announce, element: announcement, current } = useAnnouncements(settings)
+  const previous = useRef<{ deal: number; turn: string | null; phase: string } | null>(null)
+
+  const meId = view.me?.id ?? null
+  const phase = view.phase
+  // The player the game waits for: who leads or plays on the set in the middle, or deals once a hand is counted; nobody once the game is over
+  const turn = phase.kind === "lead" || phase.kind === "follow" ? phase.player : phase.kind === "between" ? phase.next : null
+  const myTurn = !!meId && (phase.kind === "lead" || phase.kind === "follow") && phase.player === meId
+  const ended = phase.kind === "over"
+  // The players shown with an announcement: the viewer for "your turn", the winners for the victory
+  const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
+
+  useEffect(() => {
+    // The start screen holds the start of the game: its announcement comes when the screen goes
+    if (held) return
+    const before = previous.current
+    previous.current = { deal: view.deal, turn, phase: phase.kind }
+    if (phase.kind === "over") {
+      if (before?.phase !== "over") {
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, (points) => t("pointsShort", { points }), t("defeatTitle"))
+        announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
+      }
+      return
+    }
+    if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.target, { count: view.target }) })
+    else if (before.deal !== view.deal) announce(fill(words.dealNumber, { number: view.deal }), "round")
+    if (myTurn && (before?.turn !== turn || before?.deal !== view.deal || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, hand or turn, so it runs on those and on the start screen going, never on every new view
+  }, [phase.kind, view.deal, turn, held])
+
+  function runDebugCommand(command: ClientDebugCommand) {
+    api
+      .debug(game.code, command)
+      .then(onUpdate)
+      .catch((e: Error) => toast.error(e.message))
+  }
+
+  // The commands of the game: a folder of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there
+  useDebugFolder(
+    {
+      folder: "Phases",
+      tab: "GAME",
+      closed: false,
+      schema: ({ button }) => ({
+        "START · new game": button(() => runDebugCommand("start")),
+        "NEXT TURN · auto play": button(() => runDebugCommand("turn")),
+        "ROUND · play it out": button(() => runDebugCommand("round")),
+        "HAND · play it to its points": button(() => runDebugCommand("hand")),
+        "END · play to the end": button(() => runDebugCommand("over")),
+      }),
+    },
+    [game.code],
+  )
+  // The table rigged to reach a situation at once (the engine's own debug commands, which act on the player of the turn): a hand all of one colour to lead at once, a last card that ends the hand
+  useDebugFolder(
+    {
+      folder: "Rig the table",
+      tab: "GAME",
+      order: 1,
+      closed: false,
+      schema: ({ button }) => ({
+        "Whole hand of one colour (on a lead)": button(() => runDebugCommand("wholeHand")),
+        "One card left": button(() => runDebugCommand("lastCard")),
+      }),
+    },
+    [game.code],
+  )
+  useDebugFolder({
+    folder: "Replay",
+    tab: "TRANSITION",
+    order: 1,
+    closed: false,
+    schema: ({ button }) => ({
+      "Start announcement": button(() => announce(words.start, "start", { subtitle: fill(words.target, { count: view.target }) })),
+      "Hand announcement": button(() => announce(fill(words.dealNumber, { number: 2 }), "round")),
+      "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { seats: seatsFor(meId ? [meId] : []) })),
+      "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: t("pointsShort", { points: 16 }) })),
+    }),
+  })
+
+  return (
+    <GameHud
+      onLeave={onLeave}
+      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={null} status={!ended && <DealStatus catalog={catalog} />} history={[]} />}
+      overlay={
+        <>
+          {announcement}
+          <StalledTurn onUpdate={onUpdate} />
+          {ended && !current && <GameOver onUpdate={onUpdate} />}
+          <DebugSlot />
+        </>
+      }
+    >
+      <Scene view={view} catalog={catalog} pointsText={(points) => t("pointsShort", { points })} held={held} onLoaded={onLoaded} />
+    </GameHud>
+  )
+}

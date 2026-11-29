@@ -73,44 +73,6 @@ export type LocaleString = {
   de?: string;
 };
 
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  mat?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  cardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
 export type Texts = {
   _id: string;
   _type: "texts";
@@ -254,6 +216,51 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  start?: LocaleString;
+  dealNumber?: LocaleString;
+  target?: LocaleString;
+  colorsOut?: LocaleString;
+  passed?: LocaleString;
+  dealPoints?: LocaleString;
+  dealEnded?: LocaleString;
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  mat?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  cardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -594,10 +601,10 @@ export type AllSanitySchemaTypes =
   | SanityImageHotspot
   | Color
   | LocaleString
-  | Game
-  | LocaleStringList
-  | LocaleText
   | Texts
+  | LocaleText
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -611,3 +618,76 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+        mat: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        mat: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        start: null;
+        dealNumber: null;
+        target: null;
+        colorsOut: null;
+        passed: null;
+        dealPoints: null;
+        dealEnded: null;
+      }
+    | {
+        start: LocaleString | null;
+        dealNumber: LocaleString | null;
+        target: LocaleString | null;
+        colorsOut: LocaleString | null;
+        passed: LocaleString | null;
+        dealPoints: LocaleString | null;
+        dealEnded: LocaleString | null;
+      }
+    | null;
+  colors: Array<{
+    key: "black" | "blue" | "green" | "orange" | "pink" | "red" | null;
+    name: LocaleString | null;
+  }>;
+  cards: Array<{
+    key: string;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

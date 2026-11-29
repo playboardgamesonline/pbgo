@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Odin for apps/web: site constants, logo, default look and the engine (GAME). The board is still to come, so a started table never loads.",
+  "description": "Odin for apps/web: site constants, logo, default look, the engine (GAME) and its board, a 3D table on @pbgo/table loaded on demand.",
   "exports": {
     ".": "./src/index.ts",
     "./ui": "./src/ui.tsx",
@@ -21,8 +21,13 @@
   "dependencies": {
     "@odin/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
+    "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",
-    "server-only": "catalog:"
+    "@sanity/client": "catalog:",
+    "next-sanity": "catalog:",
+    "server-only": "catalog:",
+    "sonner": "catalog:",
+    "three": "catalog:"
   },
   "peerDependencies": {
     "next": "catalog:",
@@ -37,6 +42,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

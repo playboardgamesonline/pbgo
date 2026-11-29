@@ -10,7 +10,7 @@ import { CARD_LIST, buildCards, cardId } from "./cards.ts"
 import { buildColors, colorId } from "./colors.ts"
 import { buildSeedDocs } from "./index.ts"
 import { AUTHORS, buildSettings } from "./settings.ts"
-import { buildTexts, ENGINE_TEXTS, ERROR_MESSAGES } from "./texts.ts"
+import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 describe("the seed", () => {
@@ -162,9 +162,9 @@ describe("the art slots", () => {
 describe("the texts", () => {
   const texts = () => buildTexts() as Doc
 
-  it("are the one `texts` document of the Studio, with the messages of the game's own refusals and the engine's words", () => {
+  it("are the one `texts` document of the Studio, with the messages of the game's own refusals, the engine's words and the words of the board", () => {
     expect(texts()._id).toBe("texts")
-    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages"])
+    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", ...BOARD_WORDS.map(({ key }) => key)].sort())
   })
 
   it("word the five refusals of the rules of a play once each, keyed by their code, in English and in French", () => {

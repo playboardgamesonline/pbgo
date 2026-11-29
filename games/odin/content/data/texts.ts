@@ -39,13 +39,28 @@ export const ERROR_MESSAGES: (Said & { code: string })[] = [
   { code: "TOO_LOW", fr: "La valeur de vos cartes doit être supérieure à celle du centre de la table.", en: "The value of your cards must be higher than the value in the middle of the table." },
 ]
 
+/**
+ * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{number}` is the hand, `{count}` the
+ * points that end the game, `{points}` the points of a hand and `{colors}` the names of colours. English is the base every language falls back to and follows the English rulebook's words (a hand, the middle of the table); French follows the French rulebook's
+ * (une manche, le centre de la table). Both are written for the platform, for the owner to read; Spanish and German have no source and stay empty.
+ */
+export const BOARD_WORDS: (Said & { key: string })[] = [
+  { key: "start", fr: "Videz votre main en premier !", en: "Empty your hand first!" },
+  { key: "dealNumber", fr: "Manche {number}", en: "Hand {number}" },
+  { key: "target", fr: "La partie s’arrête à {count} points", en: "The game ends at {count} points" },
+  { key: "colorsOut", fr: "Hors jeu : {colors}", en: "Out of the game: {colors}" },
+  { key: "passed", fr: "A passé", en: "Passed" },
+  { key: "dealPoints", fr: "+{points} cette manche", en: "+{points} this hand" },
+  { key: "dealEnded", fr: "Main vidée", en: "Hand emptied" },
+]
+
 /** A `localeString` and a `localeText` of the shared Studio schema with the languages that have a text. The content kit's builders refuse an empty language; here Spanish and German stay empty on purpose, as in the colours. */
 const localeStringOf = ({ fr, en }: Said) => ({ _type: "localeString" as const, fr, en })
 const localeTextOf = ({ fr, en }: Said) => ({ _type: "localeText" as const, fr, en })
 
 /**
- * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), so that the seed adds the ones Sanity lacks and keeps the ones
- * edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and left alone.
+ * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), and the words of the board, one `localeString` each under the name of
+ * its field, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
@@ -53,5 +68,6 @@ export function buildTexts(): SeedDoc {
     _type: "texts",
     errorMessages: ERROR_MESSAGES.map(({ code, ...words }) => ({ _key: code, _type: "errorMessage", code, message: localeStringOf(words) })),
     engineTexts: ENGINE_TEXTS.map(({ key, ...words }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeTextOf(words) })),
+    ...Object.fromEntries(BOARD_WORDS.map(({ key, ...words }) => [key, localeStringOf(words)])),
   }
 }
