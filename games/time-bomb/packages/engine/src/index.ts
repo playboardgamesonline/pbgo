@@ -1,4 +1,7 @@
 export * from "@pbgo/engine-kit"
+export * from "./types"
+export { step } from "./actions"
+export { autoPlayFor, autoPlayStep } from "./autoplay"
 export {
   FACES,
   MAX_PLAYERS,
@@ -20,4 +23,8 @@ export {
   wiresAt,
   wiresInPlay,
 } from "./catalogue"
+export { GAME } from "./game"
 export { OPTIONS } from "./options"
+export { results } from "./results"
+export { setupGame, setupStep } from "./setup"
+export { playerView } from "./view"

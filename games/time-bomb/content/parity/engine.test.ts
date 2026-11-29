@@ -1,4 +1,4 @@
-import { FACES, OPTIONS, ROLE_CARDS, TEAM_KEYS as ENGINE_TEAMS, WIRE_CARDS, WIRE_KEYS as ENGINE_WIRES, WIRES } from "@time-bomb/engine"
+import { engineTextKeys, FACES, GAME, isSharedErrorCode, OPTIONS, ROLE_CARDS, TEAM_KEYS as ENGINE_TEAMS, TIME_BOMB_ERROR_CODES, WIRE_CARDS, WIRE_KEYS as ENGINE_WIRES, WIRES } from "@time-bomb/engine"
 import type { TeamKey as EngineTeam, WireKey as EngineWire } from "@time-bomb/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { FACE_NUMBERS, FACES_PER_TEAM, TEAM_KEYS, WIRE_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -62,5 +62,23 @@ describe("the wire cards", () => {
 describe("the options", () => {
   it("are none: the role cards and the wire cards of a table are the tables of pp. 8 and 9, which no setting moves", () => {
     expect(OPTIONS).toEqual({})
+  })
+})
+
+describe("the words of the engine", () => {
+  const keysInSeed = () => ((seedDocs().find((doc) => doc._type === "texts")?.engineTexts as { key: string }[] | undefined) ?? []).map((item) => item.key)
+
+  it("are none: no option, and no line of score since the game counts no points (p. 12)", () => {
+    expect(GAME.scoreLines).toEqual([])
+    expect(engineTextKeys(GAME)).toEqual({ required: [], optional: [] })
+  })
+
+  it("are the keys the engine asks of the game's Sanity in the seed, no more and no fewer: none", () => {
+    const { required, optional } = engineTextKeys(GAME)
+    expect([...keysInSeed()].sort()).toEqual([...required, ...optional].sort())
+  })
+
+  it("leave no message to write in Sanity: the engine refuses with the codes the platform words, and with none of its own", () => {
+    expect(TIME_BOMB_ERROR_CODES.filter((code) => !isSharedErrorCode(code))).toEqual([])
   })
 })
