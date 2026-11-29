@@ -15,8 +15,8 @@ const MOTIFS = 8
 const MOTIF_PIXELS = TILE_PIXELS / MOTIFS
 
 /** How far the velvet (the edge of the table) and the middle of the pool are taken toward black from the colours of the settings: the edge much further, so that the middle of the table is lit and its edges fall into the dark */
-const EDGE_DARKER = 0.75
-const MIDDLE_DARKER = 0.35
+const EDGE_DARKER = 0.82
+const MIDDLE_DARKER = 0.45
 
 const mixed = (from: string, to: string, share: number) => `#${new Color(from).lerp(new Color(to), share).getHexString()}`
 
@@ -202,7 +202,7 @@ export function matOf({ surface, surfaceDark, accent }: { surface: string; surfa
   if (typeof document !== "undefined")
     layers.push(
       { kind: "picture", picture: velvetOf(), blend: "normal" },
-      { kind: "picture", picture: damaskOf(mixed(cloth, accent, 0.35)), repeat: MOTIFS, blend: "normal", opacity: 0.22 },
+      { kind: "picture", picture: damaskOf(mixed(cloth, accent, 0.35)), repeat: MOTIFS, blend: "normal", opacity: 0.12 },
     )
   return { color: cloth, layers, resolution: TILE_PIXELS, tile: TILE_WORLD, light: { center: mixed(surface, "#000000", MIDDLE_DARKER), radius } }
 }
