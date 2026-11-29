@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: process.env.SANITY_STUDIO_HOST ?? "flip-7-vengeance",
   deployment: {
+    appId: "b3qsqnckai39x0gf02fhiecb",
     autoUpdates: true,
   },
   typegen: {
