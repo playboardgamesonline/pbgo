@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { assertSeedId } from "@pbgo/content-kit"
-import { imagesOf } from "@pbgo/content-kit/testing"
+import { type Doc, imagesOf } from "@pbgo/content-kit/testing"
 import { describe, expect, it } from "vitest"
 import { COLOR_KEYS, COLORS, NUMBERS } from "../../apps/studio/schemaTypes/constants.ts"
 import { DATASET, PROJECT_ID, REPO_ROOT, SLUG } from "../config.ts"
@@ -10,6 +10,7 @@ import { CARD_LIST, buildCards, cardId } from "./cards.ts"
 import { buildColors, colorId } from "./colors.ts"
 import { buildSeedDocs } from "./index.ts"
 import { AUTHORS, buildSettings } from "./settings.ts"
+import { buildTexts, ENGINE_TEXTS } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 describe("the seed", () => {
@@ -20,17 +21,17 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes the six colours, the 54 cards, the game and the settings, each with an id of its own", () => {
+  it("writes the six colours, the 54 cards, the game, the settings and the texts, each with an id of its own", () => {
     const docs = buildSeedDocs()
-    expect(docs).toHaveLength(6 + 54 + 2)
+    expect(docs).toHaveLength(6 + 54 + 3)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
     for (const doc of docs) assertSeedId(doc._id)
     const count = (type: string) => docs.filter((doc) => doc._type === type).length
-    expect({ color: count("color"), card: count("card"), game: count("game"), settings: count("settings") }).toEqual({ color: 6, card: 54, game: 1, settings: 1 })
+    expect({ color: count("color"), card: count("card"), game: count("game"), settings: count("settings"), texts: count("texts") }).toEqual({ color: 6, card: 54, game: 1, settings: 1, texts: 1 })
   })
 
-  it("keeps the two singletons under the name of their type, which is how the Studio addresses them", () => {
-    for (const type of ["game", "settings"]) expect(seedDocs().find((doc) => doc._type === type)?._id).toBe(type)
+  it("keeps the three singletons under the name of their type, which is how the Studio addresses them", () => {
+    for (const type of ["game", "settings", "texts"]) expect(seedDocs().find((doc) => doc._type === type)?._id).toBe(type)
   })
 
   it("gives fresh objects on every build, so a run that completes them changes nothing for the next", () => {
@@ -155,5 +156,46 @@ describe("the art slots", () => {
   it("aim at documents of the seed", () => {
     const ids = new Set(seedDocs().map((doc) => doc._id))
     for (const slot of ART_SLOTS) expect(ids.has(slot.docId), slot.name).toBe(true)
+  })
+})
+
+describe("the texts", () => {
+  const texts = () => buildTexts() as Doc
+
+  it("are the one `texts` document of the Studio, with the engine's words and nothing else", () => {
+    expect(texts()._id).toBe("texts")
+    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts"])
+  })
+
+  it("name the two lines of the score once each: the hands played and the hands finished first", () => {
+    expect(ENGINE_TEXTS.map(({ key }) => key)).toEqual(["score.hands", "score.ended"])
+    expect((texts().engineTexts as { _type: string; key: string }[]).map((item) => [item._type, item.key])).toEqual([
+      ["engineText", "score.hands"],
+      ["engineText", "score.ended"],
+    ])
+  })
+
+  it("use the words of each rulebook: a hand in English, une manche in French", () => {
+    for (const { key, en, fr } of ENGINE_TEXTS) {
+      expect(en, key).toMatch(/^Hands /)
+      expect(fr, key).toMatch(/^Manches /)
+    }
+  })
+
+  it("are written in English and in French, and leave Spanish and German empty: nothing is translated that has no source, and the board shows the English", () => {
+    for (const item of texts().engineTexts as { key: string; text: object }[]) expect(Object.keys(item.text).sort(), item.key).toEqual(["_type", "en", "fr"])
+  })
+
+  it("follow the typography of the other texts: trimmed, one line, one space at a time, no straight apostrophe, no marker, short enough for a chip of the end screen", () => {
+    for (const { key, ...said } of ENGINE_TEXTS) {
+      for (const [language, text] of Object.entries(said)) {
+        expect(text, `${key}.${language}`).toBe(text.trim())
+        expect(text.length, `${key}.${language}`).toBeGreaterThan(0)
+        expect(text.length, `${key}.${language}`).toBeLessThanOrEqual(32)
+        expect(text, `${key}.${language}`).not.toMatch(/ {2}|\t|[\r\n]|'/)
+        expect(text, `${key}.${language}`).not.toMatch(/\bTODO\b|\b(tbd|fixme|lorem|ipsum|placeholder|xxx)\b|\?\?|<\/?[a-z]|https?:\/\/|[{}]/i)
+      }
+      expect(said.fr, key).not.toBe(said.en)
+    }
   })
 })

@@ -1,4 +1,4 @@
-import { CARDS, CATALOGUE, COLORS, NUMBERS, OPTIONS } from "@odin/engine"
+import { CARDS, CATALOGUE, COLORS, engineTextKeys, GAME, NUMBERS, OPTIONS } from "@odin/engine"
 import type { CardNumber as EngineNumber, ColorKey as EngineColor } from "@odin/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { COLOR_KEYS, NUMBERS as STUDIO_NUMBERS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -50,5 +50,35 @@ describe("the Studio and the seed against the engine", () => {
 describe("the options", () => {
   it("are none: the 15 points that end a game are the rules', and no setting moves them", () => {
     expect(OPTIONS).toEqual({})
+  })
+})
+
+describe("the seed's words of the engine", () => {
+  const items = () => (docsById().get("texts")?.engineTexts ?? []) as { _key: string; key: string }[]
+
+  it("hold the keys the engine asks of the game's Sanity, no more and no fewer", () => {
+    const { required, optional } = engineTextKeys(GAME)
+    expect(items().map((item) => item.key).sort()).toEqual([...required, ...optional].sort())
+  })
+
+  it("are the lines of the score the engine lists, in its order: the hands played and the hands finished first", () => {
+    expect(GAME.scoreLines).toEqual(["hands", "ended"])
+    expect(items().map((item) => item.key)).toEqual(GAME.scoreLines!.map((line) => `score.${line}`))
+  })
+
+  it("name each text once, with a key of its own to merge by", () => {
+    expect(new Set(items().map((item) => item._key)).size).toBe(items().length)
+    expect(new Set(items().map((item) => item.key)).size).toBe(items().length)
+  })
+
+  it("are keyed as the Copy page of the gamemaster keys them, so that a text edited there is not added a second time", () => {
+    // Every character outside letters, digits, `_` and `-` becomes `_` (`core/server/settings.ts`): the items are paired by `_key` when the seed merges
+    for (const item of items()) expect(item._key, item.key).toBe(item.key.replace(/[^A-Za-z0-9_-]/g, "_"))
+  })
+
+  it("leave the engine with no word of its own: no option, and a line of the score is a key", () => {
+    expect(Object.keys(OPTIONS)).toEqual([])
+    const finished = GAME.view(GAME.debug!.over!(GAME.setup({ players: [{ id: "a", nickname: "A" }, { id: "b", nickname: "B" }], options: {}, seed: 7 })), null)
+    for (const line of finished.results!.players.flatMap((player) => player.detail)) expect(line).not.toHaveProperty("label")
   })
 })

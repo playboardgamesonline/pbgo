@@ -64,14 +64,14 @@ games/<slug>/content/
   config.ts            slug, Sanity project id, dataset (fixed), env file
   tsconfig.json        typechecks content/ on its own (tsc -p content)
   seed.test.ts         the paths of the command that end before the token is read
-  parity/              optional: the seed against the game's engine (Exploding Kittens, Flip 7), with its own tsconfig.json
+  parity/              optional: the seed against the game's engine (Exploding Kittens, Flip 7, Odin), with its own tsconfig.json
   data/                WHAT to write, specific to the game
     index.ts           buildSeedDocs(): every document of the game
     suits.ts cards.ts bonus-tiles.ts game.ts settings.ts                   Hanabi
     card-types.ts edition.ts game.ts settings.ts                           Exploding Kittens
     cards.ts game.ts settings.ts                                           Flip 7
     characters.ts game.ts settings.ts                                      Love Letter
-    colors.ts cards.ts game.ts settings.ts                                 Odin
+    colors.ts cards.ts game.ts settings.ts texts.ts                        Odin
     art-manifest.ts    every image the content needs, and where it goes
     *.test.ts          the documents, against the Studio's types, through the runner
 ```
@@ -302,7 +302,7 @@ Two of them are singletons: `game` and `settings`. There is no category and no `
 
 ## What Odin gets
 
-62 documents, for the base game (Helvetiq, 54 cards: `docs/games/odin/rules.md`).
+63 documents, for the base game (Helvetiq, 54 cards: `docs/games/odin/rules.md`).
 
 | Id | Type | Count | Holds |
 | --- | --- | --- | --- |
@@ -310,8 +310,9 @@ Two of them are singletons: `game` and `settings`. There is no category and no `
 | `card-<colour>-<n>` | `card` | 54 | One per card, `card-black-1` … `card-red-9`, the names of the owner's files. The fields, in the order of the Studio form: its number (1 to 9), its colour (a dropdown of the six keys) and, last, its visual, which the art fills. No name (a card is named by its number and its colour), no quantity (every card is the only one of its kind), no Effect or Rule field. The Viking each number shows has no effect on play and no field |
 | `game` | `game` | 1 | Empty: pictures only, in two tabs (Board: the optional mat, which the box has none of; Card backs: the back) |
 | `settings` | `settings` | 1 | Credits: a game by Gary Kim, Hope S. Hwang and Yohan Goh (English and French as each rulebook writes them; Spanish and German empty, the page reads the English), publisher Helvetiq with the website the rulebook prints. No illustrator line (`settings` has no field for one; the rulebooks name Crocotame) and no description (it comes with go-live). The draft that `pnpm game-rules` made, which holds the English and French rulebooks, only gets its gaps filled |
+| `texts` | `texts` | 1 | The words of the engine (GAM-110): the two lines of the score that `scoreLines` of the engine lists, `score.hands` (Hands played, Manches jouées) and `score.ended` (Hands finished first, Manches terminées en premier), English with the English rulebook's word (a hand) and French with the French one's (une manche), written for the owner to read; Spanish and German empty. `content/parity/engine.test.ts` holds them equal to what `engineTextKeys` asks of the engine, and the Studio's and the seed's colours, numbers and cards equal to the engine's catalogue |
 
-Two of them are singletons: `game` and `settings`. A card picks its colour from a dropdown of the English keys, never by reference (`schemaTypes/constants.ts`, as Hanabi's card picks its suit). There is no `rules` document: the rules are the publisher's PDFs. Nothing is added to `texts` or `audio`: the words of the board and its sounds come with the board, the words of the options and the scores after the engine, each a later pass of the skill `game-sanity-create`.
+Three of them are singletons: `game`, `settings` and `texts`. A card picks its colour from a dropdown of the English keys, never by reference (`schemaTypes/constants.ts`, as Hanabi's card picks its suit). There is no `rules` document: the rules are the publisher's PDFs. `texts` holds the engine's words only, and nothing is added to `audio`: the words of the board, the messages of the game's own error codes and its sounds come with the board, a later pass of the skill `game-sanity-create`.
 
 ## Courtisans
 
