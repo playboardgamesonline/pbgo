@@ -255,6 +255,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
         const flat = !viewer && player.hand !== null
         const middle = pointInFrame(line.seat, centreOf(line.play))
+        const pressMiddle = pointInFrame(line.seat, centreOf(line.press))
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads: the avatar and the name, the status and the favor tokens beside the name */}
@@ -264,7 +265,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               above={line.cards}
               status={statusOf(player, view, words)}
               font={lettering.display}
-              nameStyle={{ weight: lettering.weight }}
+              nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
               trailing={<Tokens id={player.id} count={player.tokens} color={theme.accent} />}
             />
@@ -291,9 +292,18 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
                   {...(lit ? { state: lit } : {})}
                 />
               ))}
+            {/* A player who can be chosen lies in a pool of light over all of their place, their plate and their cards, brighter under the pointer and brightest once chosen, so that who can be chosen and who is chosen read at a glance (the owner asked, 2026-11-29) */}
+            {lit && (
+              <LightPool
+                size={{ width: line.press.maxX - line.press.minX, height: line.press.maxZ - line.press.minZ }}
+                state={lit}
+                position={[pressMiddle.x, 0.012, pressMiddle.z]}
+                yaw={line.seat.yaw}
+              />
+            )}
             {/* A player with no card to light is chosen too: a pool of light lies where their cards would */}
             {lit && inFront.length === 0 && (player.cards === 0 || viewer) && (
-              <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.012, middle.z]} yaw={line.seat.yaw} />
+              <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.013, middle.z]} yaw={line.seat.yaw} />
             )}
             {choosable.includes(player.id) && hotspot(player.id, line)}
           </group>

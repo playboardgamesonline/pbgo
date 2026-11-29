@@ -3,6 +3,7 @@
 import { CARDS, type CharacterKey, GUESSES } from "@love-letter/engine"
 import { Button } from "@pbgo/ui/game/button"
 import { cn } from "@pbgo/ui/utils"
+import { isMissing } from "@pbgo/core/lib/missing"
 import { useLayoutEffect, useRef } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { useFaceSources } from "../../lib/faces"
@@ -34,8 +35,8 @@ type Props = {
 }
 
 /**
- * What a Guard names, at the foot of the screen in the place of the hand: the nine characters other than the Guard in one row, from the Spy (0) to the Princess (9), each a face of the game with its value and its name under it, and the button that plays the Guard
- * under the row. Pressing a character names it (pressed again, it is put back); the player is pressed on the table. The row is a page element in the layer of the HUD, above the room of the cookie banner, and keeps clear of the chat at the bottom right.
+ * What a Guard names, at the foot of the screen in the place of the hand: the nine characters other than the Guard in one row, from the Spy (0) to the Princess (9), each a face of the game (its value and its name are printed on it, so nothing is written under
+ * it), and the button that plays the Guard under the row, Guess (Play until the word is in the game's Sanity). Pressing a character names it (pressed again, it is put back); the player is pressed on the table. The row is a page element in the layer of the HUD, above the room of the cookie banner, and keeps clear of the chat at the bottom right.
  */
 export function GuessBar({ catalog, guess, ready, disabled, onGuess, onConfirm }: Props) {
   const sources = useFaceSources()
@@ -69,15 +70,12 @@ export function GuessBar({ catalog, guess, ready, disabled, onGuess, onConfirm }
                 >
                   <Face source={sources[type]} />
                 </span>
-                <span className={cn("max-w-full truncate font-display text-sm tracking-wide text-foreground/80", chosen && "text-foreground")}>
-                  {CARDS[type].value} · {catalog.names[type]}
-                </span>
               </button>
             )
           })}
         </div>
         <Button data-guess-confirm size="lg" disabled={!ready} onClick={onConfirm} className="min-w-48 font-display text-base tracking-wide">
-          {guess ? `${catalog.words.play} · ${catalog.names.guard} → ${catalog.names[guess]}` : catalog.words.play}
+          {isMissing(catalog.words.guess) ? catalog.words.play : catalog.words.guess}
         </Button>
       </div>
     </div>

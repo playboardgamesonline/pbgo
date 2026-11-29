@@ -44,7 +44,7 @@ const NO_REVEALS: readonly Reveal[] = []
  */
 const ANNOUNCEMENTS = {
   start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.6 },
-  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 2.8 },
+  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 3.4 },
   turn: { ...ANNOUNCEMENT_PRESETS.turn, duration: 2.6 },
 }
 
@@ -128,6 +128,15 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
+    }
+    // The end of a round is said, with who won the favor token and the card they won it with (the hands left are face up between two rounds), so that it is read before the next round is dealt (the owner asked, 2026-11-29: the next deal came too fast to see who had won)
+    if (phase.kind === "between" && before && before.phase !== "between") {
+      const cards = phase.winners.flatMap((id) => view.players.find((player) => player.id === id)?.hand ?? []).map((face) => catalog.names[face.type])
+      const spy = phase.spy === null ? null : fill(words.eventSpy, { player: nickname(phase.spy) })
+      announce(fill(words.eventEnd, { winners: phase.winners.map(nickname).join(", ") }), "round", {
+        subtitle: [cards.join(", "), spy].filter(Boolean).join(" · ") || undefined,
+        seats: seatsFor(phase.winners),
+      })
     }
     if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.tokensToWin, { count: view.target }) })
     else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
