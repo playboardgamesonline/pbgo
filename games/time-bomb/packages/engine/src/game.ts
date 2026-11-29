@@ -2,6 +2,7 @@ import type { GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { MAX_PLAYERS, MIN_PLAYERS } from "./catalogue"
+import { debugCommands } from "./debug"
 import { isOver, progress, waitingFor } from "./machine"
 import { OPTIONS } from "./options"
 import { setupGame, setupStep } from "./setup"
@@ -33,4 +34,6 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, TimeBomb
   // Absent player: they cut a wire as the plainest choice has it
   autoPlayFor,
   autoPlayStep,
+  // For development: play a cut, a round or the game out, and rig the table to reach a situation of the board at once
+  debug: debugCommands,
 }

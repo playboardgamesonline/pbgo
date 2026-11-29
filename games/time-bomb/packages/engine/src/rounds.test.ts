@@ -52,6 +52,18 @@ describe("the end of a round (p. 11)", () => {
     }
   })
 
+  it("shuffles the wires it gathers before it deals them, so that nobody can follow one (p. 11)", () => {
+    for (let i = 0; i < 20; i++) {
+      // the fifth cut of the round, a safe wire in ana's first place: the wires still face down are gathered in seat order, then dealt
+      const state = layout({ players: 5, seed: seedOf(i), cuts: roundOf(FIVE).slice(0, 4) })
+      const gathered = state.wires.flatMap((row, seat) => row.filter((wire, place): wire is number => wire !== null && !(seat === 0 && place === 0)))
+      const dealt = cutAt(state, "ana", 0)
+      expect(viewOf(dealt, null).round, `seed ${i}`).toBe(2)
+      expect([...dealt.wires.flat()].sort(), `seed ${i}`).toEqual([...gathered].sort())
+      expect(dealt.wires.flat(), `seed ${i}`).not.toEqual(gathered)
+    }
+  })
+
   it("keeps every wire cut face up in the middle of the table for the rest of the game: only the wires face down are dealt again", () => {
     const before = after(0, 4)
     const dealt = cutAt(before, "ana", 0)
