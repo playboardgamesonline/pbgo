@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: "time-bomb",
   deployment: {
+    appId: "zlhoks7ylw06r02b7v66n7r5",
     autoUpdates: true,
   },
   typegen: {
