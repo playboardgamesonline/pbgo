@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "TimeBomb for apps/web: site constants, logo and default look. No engine yet, so its home page says \"coming soon\".",
+  "description": "TimeBomb for apps/web: site constants, logo, default look and the engine (GAME). Its board is still to come.",
   "exports": {
     ".": "./src/index.ts",
     "./ui": "./src/ui.tsx",
@@ -21,6 +21,7 @@
   "dependencies": {
     "@pbgo/core": "workspace:*",
     "@pbgo/ui": "workspace:*",
+    "@time-bomb/engine": "workspace:*",
     "server-only": "catalog:"
   },
   "peerDependencies": {
@@ -30,9 +31,9 @@
   },
   "devDependencies": {
     "@pbgo/content-kit": "workspace:*",
+    "@pbgo/engine-kit": "workspace:*",
     "@pbgo/studio-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
-    "@time-bomb/engine": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

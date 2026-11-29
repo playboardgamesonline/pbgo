@@ -1,6 +1,7 @@
 import { engineTextKeys, FACES, GAME, isSharedErrorCode, OPTIONS, ROLE_CARDS, TEAM_KEYS as ENGINE_TEAMS, TIME_BOMB_ERROR_CODES, WIRE_CARDS, WIRE_KEYS as ENGINE_WIRES, WIRES } from "@time-bomb/engine"
 import type { TeamKey as EngineTeam, WireKey as EngineWire } from "@time-bomb/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
+import { ERROR_CODES } from "../../src/lib/site.ts"
 import { FACE_NUMBERS, FACES_PER_TEAM, TEAM_KEYS, WIRE_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
 import type { TeamKey as StudioTeam, WireKey as StudioWire } from "../../apps/studio/schemaTypes/constants.ts"
 import { ROLE_CARD_LIST } from "../data/role-cards.ts"
@@ -80,5 +81,14 @@ describe("the words of the engine", () => {
 
   it("leave no message to write in Sanity: the engine refuses with the codes the platform words, and with none of its own", () => {
     expect(TIME_BOMB_ERROR_CODES.filter((code) => !isSharedErrorCode(code))).toEqual([])
+  })
+})
+
+describe("the messages of the game's own refusals", () => {
+  const messages = () => ((seedDocs().find((doc) => doc._type === "texts")?.errorMessages as { code: string }[] | undefined) ?? []).map((message) => message.code)
+
+  it("word the codes the binding lists in `ERROR_CODES`, no more and no fewer: none, since the engine throws none of its own", () => {
+    expect(ERROR_CODES).toEqual(TIME_BOMB_ERROR_CODES.filter((code) => !isSharedErrorCode(code)))
+    expect([...messages()].sort()).toEqual([...ERROR_CODES].sort())
   })
 })

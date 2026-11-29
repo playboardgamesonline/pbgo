@@ -1,6 +1,10 @@
 import type { SettingsDefaults } from "@pbgo/core/lib/binding"
 
-/** The game for @pbgo/core, shared by the server and the client: site constants. No engine (`GAME`) yet, so its home page says "coming soon". */
+/**
+ * The game for @pbgo/core, shared by the server and the client: the engine (`GAME`) and the site constants. No board yet (`Game` of `ui.tsx`): outside production a table can be opened and started through the API, and its page stays on
+ * "Loading the table" until the board comes.
+ */
+export { GAME } from "@time-bomb/engine"
 export * from "./lib/site"
 
 /** Colors of the game until they are set in /gamemaster/<slug>. */
