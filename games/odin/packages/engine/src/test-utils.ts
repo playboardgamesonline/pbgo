@@ -211,9 +211,10 @@ export function totals(state: State): number[] {
 
 /**
  * What must hold for any state of the game, in a deal or between two. Gives what does not, one sentence each: `[]` is a sound state. The tests call it after every
- * move.
+ * move. `rigged`: the state was made by `layout`, whose hands are as short as the test says and whose other cards are all set aside, so the count of the cards set
+ * aside is not the deal's.
  */
-export function problems(state: State): string[] {
+export function problems(state: State, options: { rigged?: boolean } = {}): string[] {
   const found: string[] = []
   const n = state.seats.length
   const keyOf = (id: number) => keyOfId(state.ids, CATALOGUE, id)
@@ -252,7 +253,7 @@ export function problems(state: State): string[] {
     if (state.middle.length === 0 && state.passes !== 0) found.push("passes are counted with no set in the middle")
     if (over) found.push("a deal is played while a total has reached 15")
     const setAside = colors.size * 9 - HAND_SIZE * n
-    if (state.aside.length !== setAside) found.push(`${state.aside.length} cards are set aside, ${setAside} expected`)
+    if (!options.rigged && state.aside.length !== setAside) found.push(`${state.aside.length} cards are set aside, ${setAside} expected`)
   } else {
     // between two deals: the next starter is the left of the last one
     if (state.turn !== (state.starter + 1) % n) found.push("the next deal is not dealt by the left of the last starter")
