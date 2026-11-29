@@ -18,12 +18,21 @@ function scoreFromFaces(s: State): number {
 /** Actions a client could send that are no move of the game, in the fields the actions of the game have. */
 function junkFor(s: State, rng: Rng): Record<string, unknown>[] {
   const someone = s.seats[Math.floor(rng() * s.seats.length)]!
+  const mover = s.seats[s.turn]!
+  const other = s.seats[(s.turn + 1) % s.seats.length]!
   return [
     { type: "play", playerId: someone, card: "1" },
     { type: "discard", playerId: someone, card: -1 },
     { type: "play", playerId: "stranger", card: s.hands[0]![0]!.id },
     { type: "pass", playerId: someone },
     { type: "discard", playerId: someone, card: s.deck[0] ?? 0 },
+    { type: "clue", playerId: mover, target: mover, color: "red" },
+    { type: "clue", playerId: mover, target: "stranger", value: 1 },
+    { type: "clue", playerId: mover, target: other, color: "multi" },
+    { type: "clue", playerId: mover, target: other, value: "3" },
+    { type: "clue", playerId: mover, target: other, color: "red", value: 3 },
+    { type: "clue", playerId: mover, target: other },
+    { type: "clue", playerId: mover, target: null, color: "red" },
   ]
 }
 
@@ -36,9 +45,7 @@ type Seen = { endings: Set<string>; lastRounds: number; mistakesLost: number }
 function playGame(n: number, game: number, seen: Seen): void {
   const rng = createRng(seedOf(game) + n)
   const away = new Set(Array.from({ length: n }, (_, seat) => seat).filter((seat) => seat % 2 === 1 && game % 2 === 1))
-  const dealt = GAME.setup({ players: Array.from({ length: n }, (_, i) => ({ id: `seat-${i}-${"x".repeat(i)}`, nickname: `Player ${i}` })), options: {}, seed: seedOf(game + 100) })
-  // Until a player can give information, the 8 blue tokens stay in the lid and no card can be discarded: half the games start as a table that spent them
-  let s: State = game % 2 === 0 ? dealt : { ...dealt, clues: 0 }
+  let s: State = GAME.setup({ players: Array.from({ length: n }, (_, i) => ({ id: `seat-${i}-${"x".repeat(i)}`, nickname: `Player ${i}` })), options: {}, seed: seedOf(game + 100) })
   let lastRoundTurns: number | null = null
   for (let move = 0; ; move++) {
     expect(move, "a game ends within 200 moves").toBeLessThan(200)
@@ -99,9 +106,9 @@ describe("whole games (2019 rulebook, pp. 2–6)", () => {
     const seen: Seen = { endings: new Set(), lastRounds: 0, mistakesLost: 0 }
     for (let n = 2; n <= 5; n++) for (let game = 0; game < 12; game++) playGame(n, game, seen)
     expect(random).not.toHaveBeenCalled()
-    // Without information to give, a lid that is full again holds every player to playing a card: the games end on the third red token. The two other ends
-    // are held by `end.test.ts`, and the simulation reaches them once information can be given
-    expect(seen.endings.has("mistakes")).toBe(true)
+    // the random players lose to their mistakes, the players who see their cards reach the last round, and some of them complete the five fireworks
+    expect([...seen.endings].sort()).toEqual(["fireworks", "lastRound", "mistakes"])
     expect(seen.mistakesLost).toBeGreaterThan(0)
-  })
+    expect(seen.lastRounds).toBeGreaterThan(0)
+  }, 120_000)
 })

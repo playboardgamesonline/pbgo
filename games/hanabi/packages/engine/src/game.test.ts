@@ -15,7 +15,7 @@ describe("the definition", () => {
 
   it("lets a client send the actions of a turn, typed against the union", () => {
     expect([...GAME.clientActions]).toEqual([...CLIENT_ACTIONS])
-    expect(GAME.clientActions).toEqual(["discard", "play"])
+    expect(GAME.clientActions).toEqual(["clue", "discard", "play"])
   })
 
   it("lists a line of score for each firework, whose words are the game's (`score.<colour>`), and no word of its own", () => {
@@ -23,9 +23,9 @@ describe("the definition", () => {
     expect(engineTextKeys(GAME)).toEqual({ required: COLORS.map((color) => `score.${color}`), optional: [] })
   })
 
-  it("refuses with the shared codes and with two of its own at most, each listed once", () => {
+  it("refuses with the shared codes and with two of its own, the empty lid and the full lid, each listed once", () => {
     expect(new Set(HANABI_ERROR_CODES).size).toBe(HANABI_ERROR_CODES.length)
-    expect(HANABI_ERROR_CODES.filter((code) => !isSharedErrorCode(code))).toEqual(["CLUE_TOKENS_FULL"])
+    expect(HANABI_ERROR_CODES.filter((code) => !isSharedErrorCode(code))).toEqual(["NO_CLUE_TOKEN", "CLUE_TOKENS_FULL"])
   })
 
   it("says what each move did: `step` gives the state `apply` gives", () => {

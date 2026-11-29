@@ -1,6 +1,6 @@
 import { facesOfIds, playerAt, seatOf } from "@pbgo/engine-kit"
 import { CATALOGUE, COLORS } from "./catalogue"
-import { canDiscard, faceOf, handOf, isOver, scoreOf } from "./machine"
+import { canClue, canDiscard, faceOf, handOf, isOver, scoreOf } from "./machine"
 import { results } from "./results"
 import type { HandCard, HeldCard, PlayerView, PublicHand, State } from "./types"
 
@@ -35,7 +35,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     options: { ...s.options },
     me: seat >= 0 ? viewer : null,
     turn: over ? null : playerAt(s.seats, s.turn),
-    can: { discard: !over && canDiscard(s) },
+    can: { clue: !over && canClue(s), discard: !over && canDiscard(s) },
     hands,
     fireworks: COLORS.map((color, i) => ({ color, cards: facesOfIds(s.ids, CATALOGUE, s.fireworks[i] ?? []) })),
     discard: facesOfIds(s.ids, CATALOGUE, s.discard),

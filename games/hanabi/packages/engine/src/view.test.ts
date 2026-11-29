@@ -87,7 +87,7 @@ describe("who sees what (2019 rulebook, pp. 2–5)", () => {
       ])
       expect(view.discard.map((card) => card.type)).toEqual(["white-5", "blue-1", "blue-2"])
       expect([view.clues, view.mistakes, view.deck, view.turn, view.turnsLeft]).toEqual([6, 1, after.deck.length, "cleo", null])
-      expect(view.can).toEqual({ discard: true })
+      expect(view.can).toEqual({ clue: true, discard: true })
     }
   })
 
@@ -104,7 +104,7 @@ describe("who sees what (2019 rulebook, pp. 2–5)", () => {
     const lost = playCard(s, "ana", "blue-3")
     expect(viewOf(lost, "bob").standings.map((row) => row.score)).toEqual([0, 0, 0])
     expect(viewOf(lost, "bob").turn).toBeNull()
-    expect(viewOf(lost, "bob").can).toEqual({ discard: false })
+    expect(viewOf(lost, "bob").can).toEqual({ clue: false, discard: false })
   })
 
   it("carries the results once the game is over, the same for every viewer, and none before", () => {

@@ -65,16 +65,22 @@ export type State = {
 
 /**
  * What a player can do on their turn, one of the actions of p. 2.
+ * - `clue`: give information to `target`, another player, about one colour (`color`) or one value (`value`) of their hand, never both: a blue token is spent
+ *   (p. 3).
  * - `discard`: the card of their hand that `card` names goes to the discard pile, and a blue token comes back (p. 4).
  * - `play`: the card goes on its firework, or to the discard pile with a red token (p. 4).
  */
-export type Action = { type: "discard"; playerId: string; card: number } | { type: "play"; playerId: string; card: number }
+export type Action =
+  | { type: "clue"; playerId: string; target: string; color: Color }
+  | { type: "clue"; playerId: string; target: string; value: Value }
+  | { type: "discard"; playerId: string; card: number }
+  | { type: "play"; playerId: string; card: number }
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
-export const CLIENT_ACTIONS = ["discard", "play"] as const satisfies readonly Action["type"][]
+export const CLIENT_ACTIONS = ["clue", "discard", "play"] as const satisfies readonly Action["type"][]
 
 /**
  * What the engine refuses with an `EngineError`, by code: the shared codes, which the platform words, and the game's own, which the binding lists in
@@ -88,6 +94,9 @@ export const HANABI_ERROR_CODES = [
   "NOT_YOUR_TURN", // an action of a turn sent by a player whose turn it is not
   "NOT_WAITING", // the game does not wait for this player (a takeover asked for somebody it does not wait for)
   "UNKNOWN_CARD", // the card is not in the player's hand
+  "INVALID_TARGET", // the player told is not another player of the table (p. 3)
+  "INVALID_CHOICE", // the colour or the value told is none of the game's
+  "NO_CLUE_TOKEN", // no blue token is in the lid: no information can be given (p. 3)
   "CLUE_TOKENS_FULL", // the 8 blue tokens are in the lid: no card can be discarded (p. 4)
 ] as const
 export type HanabiErrorCode = (typeof HANABI_ERROR_CODES)[number]
@@ -125,8 +134,8 @@ export type PlayerView = {
   me: string | null
   /** Whose turn it is, `null` once the game is over. */
   turn: string | null
-  /** What the player of the turn may do besides playing a card, the same for every viewer: `discard` while the lid has room. */
-  can: { discard: boolean }
+  /** What the player of the turn may do besides playing a card, the same for every viewer: `clue` while a blue token is in the lid, `discard` while the lid has room. */
+  can: { clue: boolean; discard: boolean }
   /** In seat order. */
   hands: PublicHand[]
   /** In the order of `COLORS`. */
@@ -151,6 +160,7 @@ export type PlayerView = {
 /**
  * What happened, as plain data: the client turns it into sentences and animations. Everything is public but a draw, which its drawer may not see (p. 4).
  * - `start`: `first` plays the first turn, drawn from the seed.
+ * - `clue`: `by` tells `to` about one colour or one value of their hand, pointing at `cards`, the ids of every card of it (none, maybe): a blue token is spent.
  * - `discard`: `by` discards `card`, and a blue token comes back.
  * - `play`: `by` lays `card` on its firework.
  * - `complete`: the firework of `color` holds its 5; `bonus` says whether a blue token came back (lost when the 8 are in the lid).
@@ -161,6 +171,7 @@ export type PlayerView = {
  */
 export type HanabiEvent =
   | { kind: "start"; first: string }
+  | ClueEvent
   | { kind: "discard"; by: string; card: CardFace<Face> }
   | { kind: "play"; by: string; card: CardFace<Face> }
   | { kind: "complete"; color: Color; bonus: boolean }
@@ -168,6 +179,9 @@ export type HanabiEvent =
   | { kind: "draw"; by: string; card: number; face?: Face }
   | { kind: "lastRound"; by: string }
   | { kind: "end"; ending: Ending; score: number; rating: RatingKey | null }
+
+/** A piece of information given, as the log keeps it: about one colour or one value, never both. */
+export type ClueEvent = { kind: "clue"; by: string; to: string; cards: number[] } & ({ color: Color } | { value: Value })
 
 export type HanabiLogEntry = LogEntry<HanabiEvent>
 

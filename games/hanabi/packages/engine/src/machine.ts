@@ -1,5 +1,5 @@
 import { EngineError, type StepContext, closeStep, keyOfId, openStep, playerAt, seatOf } from "@pbgo/engine-kit"
-import { CATALOGUE, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, type Value, partsOf } from "./catalogue"
+import { CATALOGUE, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, partsOf } from "./catalogue"
 import type { Ending, HanabiEvent, HeldCard, State } from "./types"
 
 /**
@@ -35,6 +35,26 @@ export function valueOf(s: Pick<State, "ids">, id: number): Value {
 /** A card that comes into a hand: nothing is known of it yet, and it lies in line (pp. 2, 4). */
 export function newHeld(id: number): HeldCard {
   return { id, color: null, value: null, notColors: [], notValues: [], shifted: false }
+}
+
+/** Whether a piece of information pointed a card out, for its colour or for its value. */
+export function isTouched(card: HeldCard): boolean {
+  return card.color !== null || card.value !== null
+}
+
+/** The colours a card can still be, from what the information told of it, in the order of `COLORS`: its own is always among them, the notes being true. */
+export function colorsLeft(card: HeldCard): Color[] {
+  return card.color !== null ? [card.color] : COLORS.filter((color) => !card.notColors.includes(color))
+}
+
+/** The values a card can still be, from what the information told of it, lowest first. */
+export function valuesLeft(card: HeldCard): Value[] {
+  return card.value !== null ? [card.value] : VALUES.filter((value) => !card.notValues.includes(value))
+}
+
+/** `item` added to a list of the notes, which keeps the order of `order` and holds each once. */
+export function noted<T>(list: readonly T[], item: T, order: readonly T[]): T[] {
+  return order.filter((each) => each === item || list.includes(each))
 }
 
 // --- Players and their hands
@@ -88,6 +108,16 @@ export function allComplete(s: State): boolean {
 /** Whether a card may be discarded: only while the lid holds fewer than the 8 blue tokens (p. 4). */
 export function canDiscard(s: State): boolean {
   return s.clues < CLUE_TOKENS
+}
+
+/** Whether information may be given: only while a blue token is in the lid (p. 3). */
+export function canClue(s: State): boolean {
+  return s.clues > 0
+}
+
+/** Whether what the information told of a card proves that it fits its firework now: every face it can still be is the next card of its firework (p. 5). */
+export function provenPlayable(s: State, card: HeldCard): boolean {
+  return colorsLeft(card).every((color) => valuesLeft(card).every((value) => value === heightOf(s, color) + 1))
 }
 
 // --- The end

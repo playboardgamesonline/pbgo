@@ -1,6 +1,6 @@
-import { EngineError, faceOfId, noteEvent } from "@pbgo/engine-kit"
-import { CATALOGUE, COLORS, TOP_VALUE } from "./catalogue"
-import { type Ctx, canDiscard, close, colorOf, fits, handOf, isOver, open, placeIn, seatIn, valueOf } from "./machine"
+import { EngineError, cleanChoice, faceOfId, noteEvent, seatOf } from "@pbgo/engine-kit"
+import { CATALOGUE, COLORS, type Color, TOP_VALUE, VALUES, type Value } from "./catalogue"
+import { type Ctx, canClue, canDiscard, close, colorOf, fits, handOf, isOver, noted, open, placeIn, seatIn, valueOf } from "./machine"
 import { drawCard, endTurn } from "./turn"
 import { type Action, CLIENT_ACTIONS, type HanabiStep, type State } from "./types"
 
@@ -29,6 +29,49 @@ function takeFromHand(ctx: Ctx, seat: number, raw: unknown): number {
 function checkHeld(ctx: Ctx, seat: number, raw: unknown): void {
   const card = cardField(raw)
   if (placeIn(handOf(ctx.s, seat), card) < 0) throw new EngineError("UNKNOWN_CARD", "That card is not in your hand")
+}
+
+/**
+ * What a piece of information tells, from the fields of the action: one colour or one value, never both and never none (`INVALID_ACTION`), and one of the
+ * game's (`INVALID_CHOICE`). A field that is not sent is not given; one that is sent empty is given wrong.
+ */
+function toldOf(fields: { color?: unknown; value?: unknown }): { color: Color } | { value: Value } {
+  const hasColor = fields.color !== undefined
+  const hasValue = fields.value !== undefined
+  if (hasColor === hasValue) throw new EngineError("INVALID_ACTION", "Tell one colour or one value, never both")
+  return hasColor ? { color: cleanChoice(fields.color, COLORS) } : { value: cleanChoice(fields.value, VALUES) }
+}
+
+/**
+ * `by` gives information to a teammate (2019 rulebook, p. 3): a blue token leaves the lid, and with none in it the action is refused. The teammate is any
+ * other player; the information is one colour or one value, and it points at every card of that hand that has it, all at once. It may point at none
+ * ("Tu n'as pas de cartes blanches"): the token is spent all the same. Being complete, it also tells the other cards of the hand that they are not of that
+ * colour or value: both go into the notes of the cards, in view of every player (the reading validated for p. 3).
+ */
+export function clue(ctx: Ctx, by: string, fields: { target?: unknown; color?: unknown; value?: unknown }): void {
+  const { s } = ctx
+  const seat = seatIn(s, by)
+  const { target } = fields
+  if (typeof target !== "string") throw new EngineError("INVALID_ACTION", "Information is given to a player, named by their id")
+  const to = seatOf(s.seats, target)
+  if (to < 0 || to === seat) throw new EngineError("INVALID_TARGET", "Information is given to another player of the table")
+  const told = toldOf(fields)
+  if (!canClue(s)) throw new EngineError("NO_CLUE_TOKEN", "No blue token is in the lid: you cannot give information")
+  s.clues -= 1
+  const cards: number[] = []
+  for (const card of handOf(s, to)) {
+    if ("color" in told) {
+      if (colorOf(s, card.id) === told.color) {
+        card.color = told.color
+        cards.push(card.id)
+      } else card.notColors = noted(card.notColors, told.color, COLORS)
+    } else if (valueOf(s, card.id) === told.value) {
+      card.value = told.value
+      cards.push(card.id)
+    } else card.notValues = noted(card.notValues, told.value, VALUES)
+  }
+  noteEvent(ctx, { kind: "clue", by, to: target, ...told, cards })
+  endTurn(ctx, seat)
 }
 
 /**
@@ -94,6 +137,8 @@ export function perform(ctx: Ctx, input: unknown): void {
   const seat = seatIn(s, by)
   if (seat !== s.turn) throw new EngineError("NOT_YOUR_TURN", "It is not your turn")
   switch (type) {
+    case "clue":
+      return clue(ctx, by, raw)
     case "discard":
       return discard(ctx, by, raw)
     case "play":

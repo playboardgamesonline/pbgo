@@ -1,6 +1,6 @@
 import { type PlayerInfo, type Rng, keyOfId, seatOf } from "@pbgo/engine-kit"
 import { step } from "./actions"
-import { CATALOGUE, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, faceKey, partsOf } from "./catalogue"
+import { CATALOGUE, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, faceKey, partsOf } from "./catalogue"
 import { GAME } from "./game"
 import { handSize, newHeld } from "./machine"
 import { setupGame } from "./setup"
@@ -192,6 +192,15 @@ export function discardCard(state: State, playerId: string, face: Face): State {
   return discardStep(state, playerId, face).state
 }
 
+/** `by` tells `to` about one colour or one value of their hand. */
+export function clueStep(state: State, by: string, to: string, told: { color: Color } | { value: Value }): HanabiStep {
+  return step(state, { type: "clue", playerId: by, target: to, ...told })
+}
+
+export function giveClue(state: State, by: string, to: string, told: { color: Color } | { value: Value }): State {
+  return clueStep(state, by, to, told).state
+}
+
 /** The kinds of the events of a step, in order. */
 export function kinds(result: { events: readonly HanabiLogEntry[] }): string[] {
   return result.events.map(({ event }) => event.kind)
@@ -269,14 +278,23 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
 
 // --- Random play
 
+/** A piece of information to a random teammate of `playerId`: a random colour or value, which their hand may not hold (p. 3 allows it). */
+function randomClue(state: State, playerId: string, rng: Rng): Action {
+  const others = state.seats.filter((id) => id !== playerId)
+  const target = others[Math.floor(rng() * others.length)]!
+  return rng() < 0.5 ? { type: "clue", playerId, target, color: COLORS[Math.floor(rng() * COLORS.length)]! } : { type: "clue", playerId, target, value: VALUES[Math.floor(rng() * VALUES.length)]! }
+}
+
 /** A legal action of a turn for the player the game waits for, at random: the choices a table makes. */
 export function randomAction(state: State, rng: Rng): Action {
   const [playerId] = waiting(state)
   if (playerId === undefined) throw new Error("The game waits for nobody")
   const hand = handOf(state, playerId)
   const card = hand[Math.floor(rng() * hand.length)]!.id
-  const canDiscard = state.clues < CLUE_TOKENS
-  return canDiscard && rng() < 0.5 ? { type: "discard", playerId, card } : { type: "play", playerId, card }
+  const roll = rng()
+  if (state.clues > 0 && roll < 0.4) return randomClue(state, playerId, rng)
+  if (state.clues < CLUE_TOKENS && roll < 0.7) return { type: "discard", playerId, card }
+  return { type: "play", playerId, card }
 }
 
 /** Whether a card of the state fits its firework now, read from its face: written again from p. 5. */
@@ -285,9 +303,16 @@ function fitsNow(state: State, id: number): boolean {
   return state.fireworks[COLORS.indexOf(color)]!.length === value - 1
 }
 
+/** Whether a card of the state is of no more use, read from its face: its firework already holds its value. */
+function deadNow(state: State, id: number): boolean {
+  const { color, value } = partsOf(keyOfId(state.ids, CATALOGUE, id))
+  return state.fireworks[COLORS.indexOf(color)]!.length >= value
+}
+
 /**
- * A legal action of a turn for a player who sees their own cards, which a test can: they play a card that fits, most of the time, else discard while the lid
- * has room, else play at random. It reaches the last round and, now and then, the five fireworks, where a random player loses to their mistakes.
+ * A legal action of a turn for a player who sees their own cards, which a test can: they play a card that fits, most of the time; else, with the lid full,
+ * they give information at random; else they give some now and then, or discard a card of no more use, else one that is not a 5. They make no mistake, so
+ * they reach the last round and, now and then, the five fireworks, where a random player loses to their mistakes.
  */
 export function knowingAction(state: State, rng: Rng): Action {
   const [playerId] = waiting(state)
@@ -295,6 +320,9 @@ export function knowingAction(state: State, rng: Rng): Action {
   const hand = handOf(state, playerId).map((card) => card.id)
   const fitting = hand.filter((id) => fitsNow(state, id))
   if (fitting.length > 0 && rng() < 0.95) return { type: "play", playerId, card: fitting[Math.floor(rng() * fitting.length)]! }
-  const card = hand[Math.floor(rng() * hand.length)]!
-  return state.clues < CLUE_TOKENS ? { type: "discard", playerId, card } : { type: "play", playerId, card }
+  if (state.clues === CLUE_TOKENS || (state.clues > 0 && rng() < 0.25)) return randomClue(state, playerId, rng)
+  const dead = hand.filter((id) => deadNow(state, id))
+  const spare = hand.filter((id) => partsOf(keyOfId(state.ids, CATALOGUE, id)).value !== TOP_VALUE)
+  const pool = dead.length > 0 ? dead : spare.length > 0 ? spare : hand
+  return { type: "discard", playerId, card: pool[Math.floor(rng() * pool.length)]! }
 }
