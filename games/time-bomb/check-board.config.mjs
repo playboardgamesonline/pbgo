@@ -1,0 +1,79 @@
+// What only TimeBomb knows about its board, for `pnpm check:board time-bomb` (`docs/scripts.md`): how its seats play, the situations the windows are photographed in, and what the viewer presses and where.
+// The tool does the rest (seats, windows, frames, reload, the start, an absent player). Plain JavaScript, read by Node: no import of the game's code, since the board's files are TypeScript for the bundler.
+
+/** The state is the view the viewer reads; `who` is the seat the game waits for (-1: nobody). The game waits for the holder of the wire cutters, who cuts */
+const viewerCuts = (state, who) => who === 0 && state.view.phase.kind === "cut"
+/** Lets the announcement of a round or of the viewer's turn (about three seconds, over the board) go before the window is photographed */
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * What a seat does when it holds the wire cutters: it cuts a wire of the viewer when it can, so that the wire cutters come to the viewer (p. 11) and the checks reach the viewer's cut soon, else the last player it can choose; the last face-down wire of
+ * their row, which is not the engine's own pick for an absent player (the first wire of the first player after it), so that the rows empty from both ends
+ */
+function player({ state, table }) {
+  const { phase, players } = state.view
+  if (phase.kind !== "cut") return null
+  const viewer = table.ids[0]
+  const target = phase.targets.includes(viewer) ? viewer : phase.targets.at(-1)
+  const row = players.find((seat) => seat.id === target).wires
+  return { type: "cut", target, position: row.findLastIndex((place) => !place.cut) }
+}
+
+const config = {
+  bot: player,
+  // the platform logs `[missing: <key>]` for every word and picture the game's Sanity does not publish yet (the seed's drafts are not published)
+  ignoreConsole: [/\[missing/],
+
+  // The situations the windows are photographed in: the viewer holds the wire cutters in the first round (every row full, the middle empty), and later in the game, a round or two in, with wires cut in the middle and defusing wires found
+  scenes: {
+    async turn(table) {
+      await table.advance({ until: viewerCuts, label: "the viewer holds the wire cutters" })
+    },
+    async later(table) {
+      // two defusing wires come to cuts of the others while the game goes on, so that the row of those found has some, and never the last one, which would end the game
+      for (let tries = 0; tries < 2; tries++) {
+        const state = await table.advance({ until: (now, who) => who !== 0 && who >= 0, label: "another player holds the wire cutters" })
+        if (state.view.defused >= state.view.inPlay.defusing - 2) break
+        await table.rig("defusingNext")
+        await table.rig("turn")
+      }
+      // the end of the first round is played out (safe wires only, `roundEnd`), so that the rows hold one wire fewer
+      await table.rig("roundEnd")
+      await table.advance({ until: viewerCuts, max: 80, label: "the viewer holds the wire cutters, a round in" })
+      await pause(3000)
+    },
+  },
+
+  // What the viewer presses: a face-down wire of another player, when they hold the wire cutters. Every cut is one press; everything else the viewer does is played through the API
+  presses: {
+    expect: ["cut"],
+    max: 8,
+    plan({ state, me }) {
+      const { phase, holder } = state.view
+      if (phase.kind === "cut" && holder === me) return { label: "cut" }
+      return null
+    },
+    // Where the controls lie, from what the board offers: the face-down wires of the players the viewer can cut, which lie on the table (y under 0.1). The viewer's own row is never a control, nor is anything of the middle. One the pointer reaches
+    // is pressed, once the wires have stopped coming in (a deal sends them from the middle)
+    find({ label, pressables }) {
+      if (label !== "cut") return undefined
+      const wires = pressables.filter((pressable) => pressable.world && pressable.world[1] < 0.1)
+      if (!still(wires)) return undefined
+      return wires.find((pressable) => pressable.reachable)
+    },
+  },
+
+}
+
+/** Where the controls lay at the last look of `find`, as a line of text (see `still`) */
+let looked = ""
+
+/** Whether the controls have not moved since the last look, to the nearest twentieth of a unit of the table; the look is kept for the next one: a wire still coming in from the deal is pressed where it no longer is */
+function still(list) {
+  const look = list.map((pressable) => pressable.world.map((value) => Math.round(value * 20)).join(",")).join(";")
+  const quiet = look === looked
+  looked = look
+  return quiet
+}
+
+export default config

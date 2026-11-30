@@ -18,6 +18,8 @@ export const texts = createTexts(
     word("cutsLeft", "Ticker · the cuts left in the round ({count})"),
     word("yourWires", "Ticker · the viewer's own wires, a label"),
     word("wireCounts", "Ticker and history · how many wires of each kind ({safe}, {defusing}, {bomb})"),
+    word("cutPrompt", "Ticker · the holder of the wire cutters cuts a wire"),
+    word("cutWire", "A wire that can be cut, spoken ({number}, {target})"),
   ],
   [{ name: "board", title: "Board" }],
 )

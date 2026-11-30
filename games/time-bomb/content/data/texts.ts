@@ -17,6 +17,8 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "cutsLeft", fr: "Coupes restantes : {count}", en: "Cuts left: {count}" },
   { key: "yourWires", fr: "Tes Câbles", en: "Your wires" },
   { key: "wireCounts", fr: "Sécurisés {safe} · Désamorçage {defusing} · Bombe {bomb}", en: "Safe {safe} · Defusing {defusing} · Bomb {bomb}" },
+  { key: "cutPrompt", fr: "Coupe un Câble chez un autre joueur", en: "Cut a wire of another player" },
+  { key: "cutWire", fr: "Couper le Câble {number} de {target}", en: "Cut wire {number} of {target}" },
 ]
 
 /**

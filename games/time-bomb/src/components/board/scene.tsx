@@ -1,6 +1,7 @@
 "use client"
 
 import type { PlayerView, WireKey } from "@time-bomb/engine"
+import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   Counter,
@@ -24,6 +25,7 @@ import {
 } from "@pbgo/table"
 import { useDeferredValue, useMemo } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
+import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
   chairsOf,
@@ -53,13 +55,17 @@ export type SceneProps = {
   view: PlayerView
   /** The faces and the backs of the cards, the wire cutters token, the mat, the names of the teams and of the wire cards and the words of the board, from Sanity */
   catalog: ClientCatalog
+  /** The viewer, who holds the wire cutters, cuts the wire in place `position` of the row of `target` */
+  onCut: (target: string, position: number) => void
+  /** A move is on its way to the server: nothing can be pressed until the answer comes */
+  sending: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
   onLoaded?: () => void
 }
 
-function World({ view, catalog, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, onCut, sending, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The role cards the others hold are a hand of one that stands, and the viewer's own is held on the screen: the kit's
   // Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -69,6 +75,8 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
   // The lettering on the table is the kit's (`useLettering`): the fonts the game uploads to its Sanity project, the display font for the names on the plates and the count, else the kit's own
   const lettering = useLettering()
   const faces = useFaces(catalog)
+  const { words } = catalog
+  const { nickname } = useGame()
   const me = view.me
   const meId = me?.id ?? null
   const ids = view.players.map((player) => player.id)
@@ -78,6 +86,9 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
   const chairs = chairsOf(ids.length, meId !== null)
   const middle = useMemo(() => middleOf(ids.length, chairs), [ids.length, chairs])
   const holder = placed.get(view.holder)
+  // The viewer cuts while they hold the wire cutters and nothing is on its way: a face-down wire of each player who can be chosen can be pressed (pp. 10-11)
+  const cutting = !sending && meId !== null && view.phase.kind === "cut" && view.holder === meId
+  const targets = view.phase.kind === "cut" ? view.phase.targets : []
 
   /** A wire that lies face up in the middle */
   const cutCard = (id: number, type: WireKey): ZoneCard => ({ key: `cut-${id}`, id, front: faces.wire(type), back: faces.wireBack })
@@ -92,16 +103,22 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
       {view.players.map((player) => {
         const line = placed.get(player.id)!
         const viewer = player.id === meId
+        const pressable = cutting && targets.includes(player.id)
         const places = player.wires
         // the places that still hold a wire, face down; a place whose wire was cut is empty until the next deal
         const kept = places.flatMap((place, position) => (place.cut ? [] : [{ position }]))
         const poses = rowPoses(places.length, line)
-        const row: ZoneCard[] = (onStartScreen ? [] : kept).map(({ position }) => ({ key: `${view.round}:${player.id}:${position}`, front: faces.wireBack, back: faces.wireBack }))
+        const row: ZoneCard[] = (onStartScreen ? [] : kept).map(({ position }) => ({
+          key: `${view.round}:${player.id}:${position}`,
+          front: faces.wireBack,
+          back: faces.wireBack,
+          ...(pressable ? { state: "interactive" as const, onPress: () => onCut(player.id, position), ariaLabel: fill(words.cutWire, { number: position + 1, target: nickname(player.id) }) } : {}),
+        }))
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads */}
             <PlayerSeat id={player.id} frame={line.seat} above={line.cards} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
-            {/* The row of the player's wires, face down in the places they were dealt to, in the frame of the seat */}
+            {/* The row of the player's wires, face down in the places they were dealt to, in the frame of the seat: the holder of the wire cutters presses one of another player's to cut it */}
             <Zone frame={line.seat} layout={kept.map(({ position }) => poses[position]!)} size={CARD_SIZE} cards={row} />
             {/* The role card an opponent holds, a hand of one back that stands. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={onStartScreen ? 0 : 1} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.roleBack} shadow={heldShadowOf(chairs)} />}

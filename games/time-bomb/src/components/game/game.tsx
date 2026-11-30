@@ -2,6 +2,7 @@
 
 import { type PlayerView, ROUNDS } from "@time-bomb/engine"
 import dynamic from "next/dynamic"
+import { useState } from "react"
 import { toast } from "sonner"
 import { GameProvider, useGame } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
@@ -60,7 +61,13 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const { game, view } = useGame<PlayerView>()
   // What the server sends is the catalog of Sanity; a board shown with none (the admin's preview) reads every word as missing
   const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
+  const { words } = catalog
+  const [sending, setSending] = useState(false)
+  const meId = view.me?.id ?? null
   const ended = view.phase.kind === "over"
+  const myTurn = !!meId && view.phase.kind === "cut" && view.holder === meId
+  // What the viewer has to do, said in the ticker under whose turn it is, since the table writes no sentence: the holder of the wire cutters cuts a wire of another player
+  const prompt = myTurn && !sending ? words.cutPrompt : null
 
   function runDebugCommand(command: ClientDebugCommand) {
     api
@@ -102,10 +109,23 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     [game.code],
   )
 
+  /** What the viewer does: a wire cut. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
+  async function send(action: { type: string } & Record<string, unknown>) {
+    if (sending) return
+    setSending(true)
+    try {
+      onUpdate(await api.action(game.code, action))
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setSending(false)
+    }
+  }
+
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : view.holder} waitingFor={ended ? undefined : game.waitingFor} status={!ended && <RoundStatus catalog={catalog} />} history={[]} />}
+      ticker={<Ticker activePlayerId={ended ? null : view.holder} waitingFor={ended ? undefined : game.waitingFor} prompt={ended ? null : prompt} status={!ended && <RoundStatus catalog={catalog} />} history={[]} />}
       overlay={
         <>
           <StalledTurn onUpdate={onUpdate} />
@@ -114,7 +134,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         </>
       }
     >
-      <Scene view={view} catalog={catalog} held={held} onLoaded={onLoaded} />
+      <Scene view={view} catalog={catalog} onCut={(target, position) => void send({ type: "cut", target, position })} sending={sending} held={held} onLoaded={onLoaded} />
     </GameHud>
   )
 }

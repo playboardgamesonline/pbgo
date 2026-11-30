@@ -10,6 +10,8 @@ export const WORD_FIELDS = [
   "cutsLeft",
   "yourWires",
   "wireCounts",
+  "cutPrompt",
+  "cutWire",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]
