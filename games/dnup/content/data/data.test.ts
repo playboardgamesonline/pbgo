@@ -11,6 +11,7 @@ import { CARD_LIST, TWICE, buildCards, cardId } from "./cards.ts"
 import { buildSeedDocs } from "./index.ts"
 import { buildSettings } from "./settings.ts"
 import { seedDocs } from "./test-fixtures.ts"
+import { ENGINE_TEXTS, ERROR_MESSAGES, buildTexts } from "./texts.ts"
 
 /** The 36 rows of the components of the rules spec (docs/games/dnup/rules.md), in its order, which is the order of the owner's card sheet: the values as the sheet draws them, the setup symbol, the ★. */
 const SPEC_ROWS = [
@@ -107,12 +108,12 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes the 36 cards, the game and the settings, each with an id of its own", () => {
+  it("writes the 36 cards, the game, the settings and the texts, each with an id of its own", () => {
     const docs = buildSeedDocs()
-    expect(docs).toHaveLength(36 + 2)
+    expect(docs).toHaveLength(36 + 3)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
     for (const doc of docs) assertSeedId(doc._id)
-    expect(docs.map((doc) => doc._type).sort()).toEqual([...Array(36).fill("card"), "game", "settings"].sort())
+    expect(docs.map((doc) => doc._type).sort()).toEqual([...Array(36).fill("card"), "game", "settings", "texts"].sort())
   })
 
   it("gives fresh objects on every build, so a run that completes them changes nothing for the next", () => {
@@ -126,8 +127,9 @@ describe("the seed", () => {
     for (const doc of seedDocs()) expect(doc._id.startsWith("drafts.")).toBe(false)
   })
 
-  it("writes no texts and no sounds: the words of the board come with the board", () => {
-    expect(seedDocs().map((doc) => doc._type)).not.toContain("texts")
+  it("writes the engine's words and the messages of its own codes in the texts, and nothing else there; no sounds: the words of the board come with the board", () => {
+    const texts = seedDocs().find((doc) => doc._type === "texts")
+    expect(Object.keys(texts ?? {}).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages"])
     expect(seedDocs().map((doc) => doc._type)).not.toContain("audio")
   })
 })
@@ -253,5 +255,32 @@ describe("the art slots", () => {
   it("aim at documents of the seed", () => {
     const ids = new Set(seedDocs().map((doc) => doc._id))
     for (const slot of ART_SLOTS) expect(ids.has(slot.docId), slot.name).toBe(true)
+  })
+})
+
+describe("the texts", () => {
+  const languages = ["en", "fr", "es", "de"] as const
+
+  it("say every word of the engine and every message in the four languages of the game, from the four rulebooks: no gap", () => {
+    for (const item of [...ENGINE_TEXTS, ...ERROR_MESSAGES]) for (const language of languages) expect(item[language].trim().length, `${"key" in item ? item.key : item.code} ${language}`).toBeGreaterThan(0)
+  })
+
+  it("give each message as a sentence of its rulebook: a capital first, a full stop last", () => {
+    for (const message of ERROR_MESSAGES) {
+      for (const language of languages) {
+        const text = message[language]
+        expect(text[0], `${message.code} ${language}`).toBe(text[0]!.toLocaleUpperCase(language))
+        expect(text.endsWith("."), `${message.code} ${language}`).toBe(true)
+      }
+    }
+  })
+
+  it("name the two lines of the score in a few words, as a label reads", () => {
+    for (const item of ENGINE_TEXTS) for (const language of languages) expect(item[language].split(" ").length, `${item.key} ${language}`).toBeLessThanOrEqual(3)
+  })
+
+  it("are the texts singleton, as the Studio opens it", () => {
+    expect(buildTexts()._id).toBe("texts")
+    expect(buildTexts()._type).toBe("texts")
   })
 })

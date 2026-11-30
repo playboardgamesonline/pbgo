@@ -1,8 +1,9 @@
-import { CARDS, CATALOGUE, DECK, OPTIONS, cardsInPlay } from "@dnup/engine"
+import { CARDS, CATALOGUE, DECK, DNUP_ERROR_CODES, GAME, OPTIONS, cardsInPlay, engineTextKeys, isSharedErrorCode } from "@dnup/engine"
 import type { CardKey as EngineKey } from "@dnup/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { CARD_KEYS, faceOf } from "../../apps/studio/schemaTypes/constants.ts"
 import type { CardKey as StudioKey } from "../../apps/studio/schemaTypes/constants.ts"
+import { ERROR_CODES } from "../../src/lib/site.ts"
 import { CARD_LIST } from "../data/cards.ts"
 import { seedDocs } from "../data/test-fixtures.ts"
 
@@ -55,5 +56,37 @@ describe("the Studio and the seed against the engine", () => {
 describe("the options", () => {
   it("are none: what wins is the rules' and no setting moves it", () => {
     expect(OPTIONS).toEqual({})
+  })
+})
+
+describe("the seed's words of the engine", () => {
+  const items = () => (docsById().get("texts")?.engineTexts ?? []) as { _key: string; key: string }[]
+
+  it("hold the keys the engine asks of the game's Sanity, no more and no fewer, in the order of its score lines", () => {
+    const { required, optional } = engineTextKeys(GAME)
+    expect(items().map((item) => item.key)).toEqual([...required, ...optional])
+  })
+
+  it("are keyed as the Copy page of the gamemaster keys them, so that a text edited there is not added a second time", () => {
+    // Every character outside letters, digits, `_` and `-` becomes `_` (`core/server/settings.ts`): the items are paired by `_key` when the seed merges
+    for (const item of items()) expect(item._key, item.key).toBe(item.key.replace(/[^A-Za-z0-9_-]/g, "_"))
+    expect(new Set(items().map((item) => item._key)).size).toBe(items().length)
+  })
+})
+
+describe("the seed's messages of the game's own error codes", () => {
+  const messages = () => (docsById().get("texts")?.errorMessages ?? []) as { _key: string; code: string }[]
+
+  it("word the codes the binding lists in `ERROR_CODES`, no more and no fewer", () => {
+    expect(messages().map((message) => message.code).sort()).toEqual([...ERROR_CODES].sort())
+  })
+
+  it("leave the shared codes to the platform, which words them, and word every own code the engine refuses with", () => {
+    for (const { code } of messages()) expect(isSharedErrorCode(code), code).toBe(false)
+    expect([...ERROR_CODES].sort()).toEqual(DNUP_ERROR_CODES.filter((code) => !isSharedErrorCode(code)).sort())
+  })
+
+  it("are keyed by their code, as the Copy page keys them", () => {
+    for (const message of messages()) expect(message._key, message.code).toBe(message.code)
   })
 })

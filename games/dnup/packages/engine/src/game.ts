@@ -1,6 +1,7 @@
 import type { GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { debugCommands } from "./debug"
 import { isOver, progress, waitingFor } from "./machine"
 import { OPTIONS } from "./options"
 import { SCORE_LINES } from "./results"
@@ -30,7 +31,8 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, DnupEven
   progress,
   // The player of the turn, or between two rounds the winner of the round, who deals: always one player
   waitingFor,
-  // Absent player: they play the set that sheds the most cards, else rotate their hand, or deal the next round
+  // Absent player: they play the set that sheds the most cards, else add a card to an opponent's set, else rotate their hand; between two rounds they deal
   autoPlayFor,
   autoPlayStep,
+  debug: debugCommands,
 }
