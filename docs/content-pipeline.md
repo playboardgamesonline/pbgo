@@ -1,6 +1,6 @@
 # Content pipeline
 
-How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter and Odin (GAM-106); the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
+How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter, TimeBomb and Odin (GAM-106); the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
 
 The content is described in versioned TypeScript. A seed script writes it to the game's Sanity project as **drafts**. Running it again is safe: it never replaces what someone edited in the Studio, and nothing is published until a human publishes it there.
 
@@ -71,6 +71,7 @@ games/<slug>/content/
     card-types.ts edition.ts game.ts settings.ts                           Exploding Kittens
     cards.ts game.ts settings.ts                                           Flip 7
     characters.ts game.ts settings.ts                                      Love Letter
+    teams.ts role-cards.ts wire-cards.ts said.ts game.ts settings.ts       TimeBomb
     colors.ts cards.ts game.ts settings.ts texts.ts                        Odin
     art-manifest.ts    every image the content needs, and where it goes
     *.test.ts          the documents, against the Studio's types, through the runner
@@ -216,6 +217,22 @@ What the board needs from the faces (read from the owner's pictures for the boar
 - Fonts: the publisher's own, read from the fonts embedded in its card sheet and rulebook PDFs: Enchanted Land (the card names, `accentFontFile`) and EB Garamond (the card texts, `displayFontFile`), with Minion Pro, the rulebook's text, as `bodyFontFile` (the owner's choice); Cabazon, the values, is printed on the blank faces. EB Garamond is under the SIL Open Font License; Enchanted Land is free for personal use and asks its author for a commercial licence. The fonts go in the Gamemaster (Visual) and the board reads them with the kit's `useLettering`.
 - Not in this Studio: the box (placed in the catalog entry), the sprites sheet `visuals/VISUEL_SPRITES.webp` (one sheet of effect icons: a shield, a question bubble, a scales seal, a hooded figure and a crossed-out one, numeral discs; single files are wanted if the board draws any of them), and the reference card and the broken seal (the library has no picture of them).
 
+### TimeBomb slots (16)
+
+One picture per face of the Studio, not per card of the box: the 8 role cards are 8 faces (one card each), the 40 wire cards are 3 (every copy of a kind looks alike), and each deck has a back of its own. The files are the owner's (`~/Companies/PBGO/_ASSETS/catalog/games/timebomb/`): a card is 330 by 600 (11:20), its rounded corners cut out, and the names the owner's files already have (`CARD_SHERLOCK_1.png`, `CARD_ROLE_BACK.png`, `TOKEN_PLIERS.png`, `LOGO_TIME_BOMB.png`…) fill their slots as they are, but for two (below).
+
+| File name (without extension) | Count | Placed in | Proportions | Longest side |
+| --- | --- | --- | --- | --- |
+| `sherlock-1` … `sherlock-5`, `moriarty-1` … `moriarty-3` (`card-<team>-<n>` also accepted) | 8 | `role-card-<team>-<n>` › `image` | 330:600 | 1400 |
+| `wire-safe`, `wire-defusing` (`card-wire-defuse` also accepted), `wire-bomb` (`card-bomb` also accepted) | 3 | `wire-card-<key>` › `image` | 330:600 | 1400 |
+| `role-card-back` (`card-role-back` also accepted) | 1 | `game` › `roleCardBack` | 330:600 | 1400 |
+| `wire-card-back` | 1 | `game` › `wireCardBack` | 330:600 | 1400 |
+| `wire-cutters` (`token-pliers` also accepted) | 1 | `game` › `wireCutters` | any | 1024 |
+| `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
+| `logo` (`logo-time-bomb` also accepted) | 1 | `settings` › `logo` | any | 1024 |
+
+Two of the owner's names fill no slot, on purpose: the rulebook shows the back of the wire cards as a brown card crossed by a green wire and the safe wire as the bomb's clock in grey (pp. 3 and 6), while the owner's `CARD_WIRE_BACK.png` is the clock in grey and `CARD_WIRE_SAFE.png` the green wire. The art step names the two files `wire-card-back` and `wire-safe` once the owner has said which is which. The round-counter tokens (`TOKEN_ROUND_1` to `TOKEN_ROUND_3`) have no slot: they are an option the rules spec leaves out.
+
 ### Odin slots (58)
 
 One picture per card: the 54 cards are 54 different faces, one of each number in each colour. The files are the owner's (`_ASSETS/catalog/games/odin`): a face and the back are 338 by 676 (1:2, the cream margin of the printed card included), and the names the owner's files already have (`CARD_RED_3.png`, `CARD_BACK.png`, `LOGO_ODIN.png`, `FAVICON_ODIN.png`) fill their slots as they are. The logo comes as a PNG and an SVG of one name: put one of them in the folder, two files for one slot stop the run.
@@ -300,6 +317,20 @@ The 22 cards come in three categories, the engine's kinds (79 number cards, 9 ac
 
 Two of them are singletons: `game` and `settings`. There is no category and no `rules` document: nothing on the table groups the ten characters, and the rules are the publisher's PDF. Nothing is added to `texts` or `audio`: the words of the options and the scores come after the engine, the words of the board with the board and the victory phrases at go-live, each a later pass of the skill `game-sanity-create`.
 
+## What TimeBomb gets
+
+15 documents, for IELLO's French edition of 2016 (8 role cards, 40 wire cards).
+
+| Id | Type | Count | Holds |
+| --- | --- | --- | --- |
+| `team-<key>` | `team` | 2 | `team-sherlock`, `team-moriarty`: the category of the role cards, listed first in the Studio. The English game key and the name (French and English; Spanish and German empty) |
+| `role-card-<team>-<n>` | `roleCard` | 8 | One per face, one card each: `role-card-sherlock-1` … `-5`, `role-card-moriarty-1` … `-3`. The fields, in the order of the Studio form: the team (a dropdown of the team keys), the face (1 to 5, the number of the owner's file) and, last, the visual, which the art fills. No name (the rulebook names none of the characters, and the team carries the name) and no quantity |
+| `wire-card-<key>` | `wireCard` | 3 | `wire-card-safe`, `wire-card-defusing`, `wire-card-bomb`, in the order of the rulebook. The English game key, the name (French and English), the copies in the box (31, 8 and 1: the 40 wire cards, all of them dealt at eight players) and, last, the visual. No Effect or Rule field: what a wire does when it is cut is the engine's |
+| `game` | `game` | 1 | Empty: pictures only, in three tabs (Board: the optional mat; Card backs: the back of the role cards and the back of the wire cards; Tokens: the wire cutters token) |
+| `settings` | `settings` | 1 | Credits: a game by Yusuke Sato, publisher IELLO with the link the platform's catalog gives it (the booklet prints the address of 2016). No illustrator line (`settings` has no field for one; the booklet names Biboun) and no description (it comes with go-live). The draft that `pnpm game-rules` made, which holds the French rulebook, only gets its gaps filled |
+
+Two of them are singletons: `game` and `settings`. There is no `rules` document: the rules are the publisher's PDF. A role card picks its team by key, never by reference (see Known limits). Nothing is added to `texts` or `audio`: the words and the sounds of the board come with the board and the victory phrases at go-live, each a later pass of the skill `game-sanity-create`.
+
 ## What Odin gets
 
 63 documents, for the base game (Helvetiq, 54 cards: `docs/games/odin/rules.md`).
@@ -346,6 +377,7 @@ The seeds write short texts of their own: names, effects, ratings, credits. They
 - Exploding Kittens: the spec is in English, so the four languages were written side by side from it. FR, ES and DE are meant for a native read. The five cats keep their English names in every language; the other cards take the spec's glossary (a Defuse is a Kit de désamorçage, a Desactivación, an Entschärfung). One German word comes from that glossary and is worth a look: Pärchen for a pair, in the effect of the cats.
 - Courtisans: the game predates the pipeline, so its texts were not written by the content agent. They were copied word for word from what the code showed before they moved to Sanity, in the code's own wording, so the rules above do not apply to them (the straight apostrophes and the trailing `…` stay). The English, Spanish and German of `mission-dark-8`, `-9` and `-10` are the one exception: written from the Studio's French in GAM-23, as drafts for the owner's read. See "Courtisans".
 - Love Letter: the English names are the 2025 rulebook's (p. 2) and the French ones are the ten names printed on p. 2 of the publisher's French demo leaflet (© 2019 Z-Man Games, a document apart from the rulebook: names only, never rules). The ten English card texts were written from the rules spec (`docs/games/love-letter/rules.md`), in our own words and not the publisher's, to be displayed on blank card faces; the ten French card texts are drafts in our own wording, for the owner to read, with the leaflet's terms (manche, quitter la manche, en lice, pion Faveur). Spanish and German have no source and stay empty (40 gaps, which `schema.test.ts` states), and the board shows the English until someone fills them in the Studio. A card text only describes the card for a player: what it does is the engine's.
+- TimeBomb: names only, no other text. The French names are the rulebook's own words (IELLO, 2016, pp. 3 to 6: Câble Sécurisé, Câble de Désamorçage, Bombe, équipe Sherlock, équipe Moriarty), a team's with the capital a label takes; the English names are the words of the rules spec (`docs/games/time-bomb/rules.md`, Glossary), which translates the French rulebook, since IELLO's English rulebook was not read: ours, for the owner to read. Spanish and German have no source and stay empty (10 gaps, which `schema.test.ts` states).
 - Odin: no rulebook names a colour, so the English colour names are the words of the owner's card files (`CARD_BLACK_1.png` is Black) and the French ones are a draft the content agent chose, the plain word for each (Noir, Bleu, Vert, Orange, Rose, Rouge), for the owner to read. The credits are each rulebook's own line, English and French. Spanish and German have no source and stay empty (the 12 gaps of the colour names, which `schema.test.ts` states, and the credits). A card has no text at all.
 - A text only describes the game as the spec defines it, variants and options included. What the engine does is a separate piece of work.
 
@@ -372,6 +404,7 @@ Flip 7 has the same files as the list above, without `edition` and `rules`: its 
 
 Love Letter has the same files as Skyjo's, with cases of its own: its `data.test.ts` checks the ten characters (the keys and values in order, the quantities that add up to the 21 cards, the English names of the rulebook and the French names of the leaflet, no field but the identity, the two texts and the quantity), the card texts (English and French for each, the budgets of the plates, the typography) and the 15 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 40 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the card text between the name and the quantity, the three tabs of `game`, the 3D model a file); its `run.test.ts` also checks that a language an editor adds later survives a new run.
 
+TimeBomb has the four files of the list above (no parity yet, since it has no engine), with cases of its own: its `data.test.ts` checks the two teams, the eight role cards (five faces and three, the team and the face alone) and the three wire cards (the keys in the order of the rulebook, and 31, 8 and 1 copies that make the 40 cards, all of them dealt at eight players), the names of the rulebook and of the spec, the credits and the 16 art slots (the owner's file names fill them as they are, but for the two wire pictures the rulebook names the other way round); its `schema.test.ts` states the 10 Spanish and German gaps as an exact list and keeps the forms (three lists and no kind field, the team then the face of a role card, the quantity then the visual of a wire card, the three tabs of `game`); its `run.test.ts` also checks that the draft of `settings` that holds the rulebook only gets its gaps filled.
 Odin has the same files as Love Letter's, without `parity` (it has no engine yet): its `data.test.ts` checks the six colours (their keys in order, the English names of the card files and the French draft, Spanish and German empty) and the 54 cards (one of each number in each colour, under the names of the owner's files, nothing but the number and the colour), the credits and the 58 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 12 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the number and the colour first and the visual last, no name, key or quantity on a card, an English key next to the name of a colour, the two tabs of `game`); its `run.test.ts` also checks that the rulebooks of the `settings` draft that `pnpm game-rules` made survive the seed.
 
 Each guarantee was checked by breaking it on purpose and watching a test fail.

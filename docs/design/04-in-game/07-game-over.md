@@ -14,14 +14,14 @@ game-over
 - The fonts are the game's: its title font for the numbers, the head and the tabs, its body font for the names.
 - The crown is the host icon of the skin, or a plain crown. The faint pattern behind the card is the skin's.
 - The buttons are the game's main button: Continue is solid, Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
-- A game never restyles the card. What it asks for is a field of `UI_THEME`, and what it adds is `renderDetail`, for score lines that are more than chips, its `history`, and the ranks and names it gives its players and teams.
+- A game never restyles the card. What it asks for is a field of `UI_THEME`, and what it adds is `renderDetail`, for score lines that are more than chips, its `history`, and the ranks and names it gives its players and teams: a game played in teams names each place with `labelOf` of `GameOver` (its team's name, from the game's Sanity).
 
 ## What it says
 
-- How the game ended for the visitor is at the very top of the card: a win, a draw, a place or a loss, and for a table that plays together a victory or a defeat.
+- How the game ended for the visitor is at the very top of the card: a win, a draw, a place or a loss, and for a table that plays together a victory or a defeat. A place is told at a table of more than two, but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
 - What the game gave the visitor is under the title, each in a small box, once the game is written down: the ranked mark with the rank points it gave or took, for a game that counted for the rank, and the experience, "+N XP", for a member in any mode. A guest earns neither and sees neither.
 - The row of the rewards opens when there is something to say, so that the card grows without a jump.
-- A score is written only for a game that counts points.
+- A score is written only for a game that counts points, and so is it in the announcement of the end (`winnerAnnouncement`): a game that counts none has the names of its winners alone.
 - The share is an icon in the corner.
 
 ## The podium

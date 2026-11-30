@@ -63,7 +63,7 @@ describe("the Guard (p. 12)", () => {
   it("ends the round at once when it leaves one player (p. 6)", () => {
     const state = layout({ players: 2, hands: { ana: ["guard", "spy"], bob: ["priest"] }, deck: ["handmaid"] })
     const { state: after, events } = playStep(state, "ana", "guard", { target: "bob", guess: "priest" })
-    expect(after.stage).toMatchObject({ kind: "between", revealed: false, winners: [0] })
+    expect(after.stage).toMatchObject({ kind: "between", revealed: true, winners: [0] })
     expect(kinds({ events })).toEqual(["play", "guess", "out", "end"])
   })
 })
@@ -413,7 +413,7 @@ describe("the Princess (p. 8)", () => {
   it("ends the round at once when it leaves one player, who wins it (p. 6)", () => {
     const state = layout({ players: 2, hands: { ana: ["princess", "guard"], bob: ["priest"] }, deck: ["spy"] })
     const { state: after, events } = playStep(state, "ana", "princess")
-    expect(after.stage).toMatchObject({ kind: "between", revealed: false, winners: [1] })
+    expect(after.stage).toMatchObject({ kind: "between", revealed: true, winners: [1] })
     expect(kinds({ events })).toEqual(["play", "out", "end"])
     expect(after.won).toEqual([0, 1])
   })

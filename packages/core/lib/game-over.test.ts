@@ -1,7 +1,7 @@
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import type { CoreView } from "./binding"
-import { activityOf, barsOf, endingOf, ordinal, placesOf, pointsLine, rankedResults, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, winnerAnnouncement } from "./game-over"
+import { activityOf, barsOf, endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement } from "./game-over"
 import type { PublicGame } from "./game-types"
 import { REDUCED_FADE } from "./motion-preference"
 import { DEFAULT_SKIN } from "./skin"
@@ -63,6 +63,14 @@ describe("winnerAnnouncement", () => {
     const view = viewOf({ winners: [], players: [result("a", 7, 1)], coop: "lost" })
     expect(winnerAnnouncement(game, view).phrase).toBe(DEFAULT_SKIN.texts.defeatTitle)
     expect(winnerAnnouncement(game, view).detail).toBe("7 pts")
+  })
+
+  it("writes no points for a game that counts none: the names of the winners alone, and nothing under a defeat", () => {
+    const teams = viewOf({ winners: ["a", "b"], players: [result("a", 0, 1), result("b", 0, 1), result("c", 0, 3)] })
+    const three = { ...game, players: [...game.players, { id: "c", nickname: "Cleo" }] } as PublicGame
+    expect(winnerAnnouncement(three, teams, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Ada & Bob", winners: ["a", "b"] })
+    const lost = viewOf({ winners: [], players: [result("a", 0, 1), result("b", 0, 1)], coop: "lost" })
+    expect(winnerAnnouncement(game, lost, phrases, pts, "Defeat")).toEqual({ kind: "defeat", phrase: "Defeat", detail: "", winners: [] })
   })
 
   it("announces nothing before the game has results", () => {
@@ -157,6 +165,37 @@ describe("scoredOf", () => {
   })
 })
 
+describe("twoSided", () => {
+  it("is a game that counts no points and whose losers all share one place, as the members of a team that lost do", () => {
+    expect(twoSided({ winners: ["a", "b"], players: [result("a", 0, 1), result("b", 0, 1), result("c", 0, 3), result("d", 0, 3)] })).toBe(true)
+    expect(twoSided({ winners: ["a"], players: [result("a", 0, 1), result("b", 0, 2), result("c", 0, 2)] })).toBe(true)
+  })
+
+  it("is not a game that counts points, one that ranks its losers, or one with nobody who lost", () => {
+    expect(twoSided({ winners: ["a"], players: [result("a", 9, 1), result("b", 4, 2), result("c", 4, 2)] })).toBe(false)
+    expect(twoSided({ winners: ["a"], players: [result("a", 0, 1), result("b", 0, 2), result("c", 0, 3)] })).toBe(false)
+    expect(twoSided({ winners: ["a", "b"], players: [result("a", 0, 1), result("b", 0, 1)] })).toBe(false)
+  })
+})
+
+describe("labelledPlacesOf", () => {
+  const teams: Results = { winners: ["a", "c"], players: [result("a", 0, 1), result("b", 0, 3), result("c", 0, 1), result("d", 0, 3)] }
+
+  it("names each place as the game says, the team of a game played in teams", () => {
+    const team: Record<string, string> = { a: "Sherlock team", c: "Sherlock team", b: "Moriarty team", d: "Moriarty team" }
+    const places = labelledPlacesOf(teams, (place) => team[place.results[0]!.playerId])
+    expect(places.map((place) => [place.rank, place.label, place.results.map((r) => r.playerId)])).toEqual([
+      [1, "Sherlock team", ["a", "c"]],
+      [3, "Moriarty team", ["b", "d"]],
+    ])
+  })
+
+  it("names none when the game names none, and keeps the places as they are", () => {
+    expect(labelledPlacesOf(teams)).toEqual(placesOf(teams))
+    expect(labelledPlacesOf(teams, () => undefined)).toEqual(placesOf(teams))
+  })
+})
+
 describe("summaryOf", () => {
   const four: Results = { winners: ["b"], players: [result("a", 4, 3), result("b", 9, 1), result("c", 6, 2), result("d", 1, 4)] }
 
@@ -186,6 +225,19 @@ describe("summaryOf", () => {
     const lost: Results = { winners: [], players: [result("a", 7, 1), result("b", 7, 1)], coop: "lost" }
     expect(summaryOf(won, "a")).toEqual({ title: "Victory", outcome: "win", place: null, of: 2, points: 12 })
     expect(summaryOf(lost, "b")).toEqual({ title: "Defeat", outcome: "loss", place: null, of: 2, points: 7 })
+  })
+
+  it("tells a player who lost with their team, in a game that counts no points, that they lost, and keeps the place of a game that ranks its losers", () => {
+    // three winners at five players, the two others share the next rank: a team game won by an event (TimeBomb)
+    const teams: Results = { winners: ["a", "c", "e"], players: [result("a", 0, 1), result("c", 0, 1), result("e", 0, 1), result("b", 0, 4), result("d", 0, 4)] }
+    expect(summaryOf(teams, "b")).toEqual({ title: "You lost", outcome: "loss", place: 4, of: 5, points: null })
+    expect(summaryOf(teams, "c")).toEqual({ title: "You won", outcome: "win", place: 1, of: 5, points: null })
+    // no points, but places the game gives the losers (the order they left in): a place is told
+    const race: Results = { winners: ["a"], players: [result("a", 0, 1), result("b", 0, 2), result("c", 0, 3)] }
+    expect(summaryOf(race, "c")).toMatchObject({ title: "3rd place", place: 3 })
+    // points, and the losers tied: a place is told, as before
+    const tied: Results = { winners: ["a"], players: [result("a", 9, 1), result("b", 4, 2), result("c", 4, 2)] }
+    expect(summaryOf(tied, "b")).toMatchObject({ title: "2nd place", place: 2 })
   })
 
   it("has no score for a game that does not count points", () => {
