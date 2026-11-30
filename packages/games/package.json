@@ -21,6 +21,7 @@
     "@pbgo-game/7-wonders": "workspace:*",
     "@pbgo-game/courtisans": "workspace:*",
     "@pbgo-game/cry-baby": "workspace:*",
+    "@pbgo-game/dnup": "workspace:*",
     "@pbgo-game/dracula-vs-van-helsing": "workspace:*",
     "@pbgo-game/exploding-kittens": "workspace:*",
     "@pbgo-game/flip-7": "workspace:*",
