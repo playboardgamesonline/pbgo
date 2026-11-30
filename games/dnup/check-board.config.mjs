@@ -31,10 +31,54 @@ const viewerTurn = (state, who) => who === 0 && state.view.phase.kind === "turn"
 /** Whether a set lies in front of a player other than the viewer */
 const setsOnTable = (state) => state.view.players.some((seat, i) => i !== 0 && seat.sets.some((set) => set.length > 0))
 
+/** The other value of a card, at its bottom as it is held: the board holds the viewer's hand by active value, then by this one, then by id (`handOrder` of `turn.ts`) */
+const inactive = (card) => {
+  const [top, bottom] = card.type.split("-").map(Number)
+  return card.turned ? top : bottom
+}
+const handOrder = (hand) => [...hand].sort((a, b) => a.value - b.value || inactive(a) - inactive(b) || a.id - b.id)
+
+/** The cards of the viewer's hand that the board lets them press, as it holds them: those of a value of which a set can be played, and those that can be added to a set (`stepOf` of `turn.ts`); the others lie dark and take no press */
+function pickable(view) {
+  const moves = view.me?.moves
+  if (!moves) return []
+  const values = new Set(moves.play.map((option) => option.value))
+  const added = new Set(moves.add.flatMap((option) => option.cards))
+  return handOrder(view.me.hand).filter((card) => values.has(card.value) || added.has(card.id))
+}
+
+/** The place among the cards the viewer can press of the first one they may play alone now (a set of one), or -1 */
+function aloneAt(view) {
+  const moves = view.me?.moves
+  if (!moves) return -1
+  return pickable(view).findIndex((card) => moves.play.some((option) => option.value === card.value && option.sizes.includes(1)))
+}
+
+/** The version of the table at which the viewer's card was picked (a press that changes only what the board offers), so that the next look presses Play */
+let pickedAt = null
+
 /** Plays the table on until it is the turn of `seat`, and reads that seat's own view */
 async function turnOf(table, seat) {
   await table.advance({ until: (state, who) => who === seat && state.view.phase.kind === "turn", label: `the turn of ${table.names[seat]}` })
   return (await table.state(seat)).view
+}
+
+/**
+ * Leaves `seat` one card on its turn (`lastCard`), one it may play alone now when there is one, and plays the table on until it may: a card it cannot play alone (a set of one of a value as high on the table) is rotated, and the next turn of that seat
+ * tries again. Gives the move that plays it, for the case to record
+ */
+async function lastCardOf(table, seat, tries = 12) {
+  await turnOf(table, seat)
+  for (let i = 0; i < tries; i++) {
+    // a round that ended meanwhile dealt the seat a new hand: it is left one card again
+    if ((await table.state(seat)).view.me.hand.length > 1) await table.rig("lastCard")
+    const view = (await table.state(seat)).view
+    const [card] = view.me.hand
+    if (view.me.hand.length === 1 && view.me.moves.play.some((option) => option.value === card.value && option.sizes.includes(1))) return { type: "play", cards: [card.id] }
+    await table.act(seat, { type: "rotate" })
+    await turnOf(table, seat)
+  }
+  throw new Error(`${table.names[seat]} could never play their last card`)
 }
 
 /** Plays the table on until it is the turn of `seat` with a set of an opponent it may add a card to, `tries` turns of it at the most */
@@ -65,8 +109,9 @@ const config = {
     },
   },
 
-  // What the viewer presses: the Rotate pad (D), a set of an opponent to take (C, a set of one is laid first so that there is one: `beatable`), a card of the hand picked and the Play pad that plays it (A, the viewer is left one card they may play:
-  // `lastCard`, which also brings the round to its end sooner) and, once the round is over and the viewer won it, the pad that deals. Everything else the viewer does is played through the API, to come to the next of these
+  // What the viewer presses: the Rotate pad (D), a set of an opponent to take (C, a set of one is laid first so that there is one: `beatable`), a card of the hand that may be played alone, picked, and the Play pad that plays it (A) and, once the
+  // round is over and the viewer won it, the pad that deals. To win it, the viewer is left one card (`lastCard`), which they rotate, then play alone as soon as the table lets them. Everything else the viewer does is played through the API, to come
+  // to the next of these
   presses: {
     expect: ["rotate", "take", "pick", "play", "deal"],
     max: 40,
@@ -75,25 +120,34 @@ const config = {
       const { phase } = state.view
       if (phase.kind === "between") return phase.dealer === me && !exercised.has("deal") ? { label: "deal" } : null
       if (phase.kind !== "turn" || phase.player !== me) return null
+      if (pickedAt === state.version) {
+        pickedAt = null
+        return { label: "play" }
+      }
       if (!exercised.has("rotate")) return { label: "rotate" }
       if (!exercised.has("take")) return { label: "take", prepare: (table) => table.rig("beatable") }
-      if (!exercised.has("pick")) return { label: "pick", local: true, prepare: (table) => table.rig("lastCard") }
-      if (!exercised.has("play")) return { label: "play" }
-      return null
+      if (exercised.has("play") && exercised.has("deal")) return null
+      if (aloneAt(state.view) >= 0 && (!exercised.has("play") || state.view.me.hand.length === 1)) {
+        pickedAt = state.version
+        return { label: "pick", local: true }
+      }
+      return { label: "rotate", ...(exercised.has("play") && state.view.me.hand.length > 1 ? { prepare: (table) => table.rig("lastCard") } : {}) }
     },
     // Where the controls lie, from what the board offers. The pads lie flat on the table (y under 0.1) below the mat, in a row toward the viewer (z about 1.68): Play on the left (under the pictogram of A), Rotate on the right (under D), the pad that
     // deals in the middle. A set of an opponent is pressed through the invisible area over it, whose plane lies a card's height over the table (y about 0.35); the word over it is a pressable too, higher. The cards of the hand are held in front of
     // the camera, far above the table (y over 2)
-    find({ label, pressables }) {
+    find({ label, pressables, state }) {
       const pad = (low, high) => pressables.find((p) => p.world && p.world[1] < 0.1 && Math.abs(p.world[2] - 1.68) < 0.5 && p.world[0] > low && p.world[0] < high)
       if (label === "rotate") return pad(1, 5)
       if (label === "play") return pad(-5, -1)
       if (label === "deal") return pad(-1, 1)
       if (label === "take") return pressables.find((p) => p.world && p.world[1] > 0.2 && p.world[1] < 0.5 && p.reachable)
-      // a card of the hand, once the hand has stopped moving: the cards that leave it (`lastCard` sends them to the discard pile) glide the others to their new places
+      // the card of the hand that may be played alone, once the hand has stopped moving: the cards are held by value, from the left of the screen, so the card is the one at its place in that order among the cards that can be pressed, sorted by
+      // where they are pressed
       if (label === "pick") {
-        const cards = pressables.filter((p) => p.world && p.world[1] > 2)
-        return still(cards) ? cards.find((p) => p.reachable) : undefined
+        const cards = pressables.filter((p) => p.world && p.world[1] > 2 && p.pixel).sort((a, b) => a.pixel[0] - b.pixel[0])
+        const at = aloneAt(state.view)
+        return still(cards) && at >= 0 && cards.length === pickable(state.view).length ? cards[at] : undefined
       }
       return undefined
     },
@@ -127,22 +181,27 @@ const config = {
     },
     // the next player plays a set of one higher than a set of one in front of another player (a set of one is laid first: `beatable`): the lower set goes back into its player's hand (pp. 1–2)
     async beaten({ table, record, settle }) {
-      await turnOf(table, 1)
-      await table.rig("beatable")
-      const view = (await table.state(1)).view
-      const highest = [...view.me.hand].sort((a, b) => b.value - a.value)[0]
-      if (!view.me.moves.play.some((option) => option.value === highest.value && option.sizes.includes(1))) throw new Error("the highest card cannot be played alone")
-      await settle()
-      return record(() => table.act(1, { type: "play", cards: [highest.id] }), { seconds: 6 })
+      // a set of one lies on the table (laid by `beatable` when there is none) and the next player may play a card alone: it is higher than that set, or the table would refuse it, so it beats it. Played on until both hold, a few turns at the most
+      for (let tries = 0; tries < 12; tries++) {
+        await turnOf(table, 1)
+        await table.rig("beatable")
+        const view = (await table.state(1)).view
+        const lone = view.players.some((seat) => seat.sets.some((set) => set.length === 1))
+        const option = view.me.moves.play.find((candidate) => candidate.sizes.includes(1))
+        const card = option && view.me.hand.find((held) => held.value === option.value)
+        if (lone && card) {
+          await settle()
+          return record(() => table.act(1, { type: "play", cards: [card.id] }), { seconds: 6 })
+        }
+        await table.act(1, player({ state: { view }, me: table.ids[1] }))
+      }
+      throw new Error("no set of one was ever there to beat")
     },
     // the next player is left one card they may play, and plays it: they are out of cards and win their letter tokens, or the round at two players (p. 2)
     async finish({ table, record, settle }) {
-      await turnOf(table, 1)
-      await table.rig("lastCard")
-      const view = (await table.state(1)).view
-      const [card] = view.me.hand
+      const move = await lastCardOf(table, 1)
       await settle()
-      return record(() => table.act(1, { type: "play", cards: [card.id] }), { seconds: 6 })
+      return record(() => table.act(1, move), { seconds: 6 })
     },
     // the round is played to its end, and its winner deals the next one: the cards are dealt round the table from the middle (p. 1)
     async deal({ table, record, settle }) {
@@ -162,13 +221,10 @@ const config = {
     },
     // a player one letter token short of winning (one round at two players) plays their last card: the game is won at once, the end is announced and the end screen comes (a frame every second and a half, to reach it)
     async over({ table, record, settle }) {
-      await turnOf(table, 0)
       await table.rig("nearWin")
-      await table.rig("lastCard")
-      const view = (await table.state(0)).view
-      const [card] = view.me.hand
+      const move = await lastCardOf(table, 0)
       await settle()
-      return record(() => table.act(0, { type: "play", cards: [card.id] }), { seconds: 14, step: 1.5 })
+      return record(() => table.act(0, move), { seconds: 14, step: 1.5 })
     },
   },
 }

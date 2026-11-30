@@ -207,9 +207,9 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 /**
  * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, with a fan that opens less and sinks less at its ends, since it holds eight to thirteen cards and more where the kit's holds a few, a
  * little smaller and lower, the bottom of the cards cut off by the edge of the screen and their tops, where the values are printed, in sight, so that it lies under the viewer's own Play Areas and not over them, and packed closer when it is big, never
- * closer than shows the tab of every card, with its value, which is a fifth of the width of a card
+ * closer than shows the tab of every card, with its value, which is a fifth of the width of a card. The first card stands a little in from the left edge, so that its strip is not under the round button in the corner of the window
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.44, y: 0.12, step: 0.6, fan: 0.028, curve: 0.012, room: 0.5, packed: 0.26 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.44, x: 0.08, y: 0.12, step: 0.6, fan: 0.028, curve: 0.012, room: 0.5, packed: 0.26 }
 
 /** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their Play Area and their name stand where an opponent's do */
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }
