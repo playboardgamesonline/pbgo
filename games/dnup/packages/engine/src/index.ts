@@ -1,3 +1,5 @@
 export * from "@pbgo/engine-kit"
 export * from "./demo/types"
 export { demo as GAME, DEMO_OPTIONS, results } from "./demo/game"
+export { CARDS, CATALOGUE, DECK, STAR, type CardKey, type CardType, type DeckEntry, type SetupSymbol, activeValue, cardType, cardsInPlay, symbolsOut } from "./catalogue"
+export { FIRST_TOKENS, OPTIONS, ROUNDS_TO_WIN, SECOND_TOKENS, TOKENS_TO_WIN, targetOf } from "./options"
