@@ -1,6 +1,7 @@
 "use client"
 
 import type { LoveLetterEvent, PlayerView } from "@love-letter/engine"
+import { CHARACTER_KEYS } from "@love-letter/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -43,7 +44,7 @@ const NO_REVEALS: readonly Reveal[] = []
  */
 const ANNOUNCEMENTS = {
   start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.6 },
-  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 2.8 },
+  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 3.4 },
   turn: { ...ANNOUNCEMENT_PRESETS.turn, duration: 2.6 },
 }
 
@@ -128,6 +129,15 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       }
       return
     }
+    // The end of a round is said, with who won the favor token and the card they won it with (the hands left are face up between two rounds), so that it is read before the next round is dealt (the owner asked, 2026-11-29: the next deal came too fast to see who had won)
+    if (phase.kind === "between" && before && before.phase !== "between") {
+      const cards = phase.winners.flatMap((id) => view.players.find((player) => player.id === id)?.hand ?? []).map((face) => catalog.names[face.type])
+      const spy = phase.spy === null ? null : fill(words.eventSpy, { player: nickname(phase.spy) })
+      announce(fill(words.eventEnd, { winners: phase.winners.map(nickname).join(", ") }), "round", {
+        subtitle: [cards.join(", "), spy].filter(Boolean).join(" · ") || undefined,
+        seats: seatsFor(phase.winners),
+      })
+    }
     if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.tokensToWin, { count: view.target }) })
     else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
@@ -169,7 +179,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     },
     [game.code],
   )
-  // The table rigged to reach a situation at once (the engine's own debug commands, which act on the turn that waits for a card): the Countess rule, a Princess, a Chancellor, the deck nearly out, every other player protected, a game nearly won
+  // The table rigged to reach a situation at once (the engine's own debug commands, which act on the turn that waits for a card): the Countess rule, a card of any character in hand, the deck nearly out, every other player protected, a game nearly won
   useDebugFolder(
     {
       folder: "Rig the table",
@@ -178,8 +188,8 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       closed: false,
       schema: ({ button }) => ({
         "Countess and King in hand": button(() => runDebugCommand("countessAndKing")),
-        "Princess in hand": button(() => runDebugCommand("princessInHand")),
-        "Chancellor in hand": button(() => runDebugCommand("chancellorInHand")),
+        // one card of each character in hand, to try what it does at once
+        ...Object.fromEntries(CHARACTER_KEYS.map((key) => [`${key[0]!.toUpperCase()}${key.slice(1)} in hand`, button(() => runDebugCommand(`${key}InHand`))])),
         "Deck down to two cards": button(() => runDebugCommand("twoCardsLeft")),
         "Deck down to one card": button(() => runDebugCommand("oneCardLeft")),
         "Every other player protected": button(() => runDebugCommand("allProtected")),

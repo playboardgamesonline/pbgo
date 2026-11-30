@@ -61,7 +61,7 @@ export function endTurn(ctx: Ctx): void {
 }
 
 /**
- * The round is over (rulebook, p. 6). `last`: one player is left, they win and nothing is revealed. `deck`: the deck ran out, the players still in lay their hands
+ * The round is over (rulebook, p. 6). `last`: one player is left, they win and lay their card face up (the booklet reveals nothing, the owner asked to see the card that won). `deck`: the deck ran out, the players still in lay their hands
  * face up, the highest value wins and a tie gives every tied player the win. Each winner gains a favor token; the only player still in the round who played or
  * discarded a Spy gains one more, and it is not a win (p. 13: the cards of the players who are out count for nothing, a Spy in a hand was neither played nor
  * discarded). The winner takes the first turn of the next round, one of the tied winners drawn by the stream when there are several (p. 7).
@@ -79,7 +79,9 @@ export function endRound(ctx: Ctx, how: "deck" | "last"): void {
   const first = winners.length === 1 ? winners[0] : winners[Math.floor(ctx.rng() * winners.length)]
   if (first === undefined) throw new RangeError("A round has a winner")
   s.turn = first
-  s.stage = { kind: "between", revealed: how === "deck", winners, spy }
+  // the hands left are face up between two rounds whichever way the round ended, so that everybody sees the card that won it (the owner's call, 2026-11-29: the booklet keeps the card of the last player standing hidden, which made a round end too hard to follow
+  // on a screen); only the deck running out is said in the log, by the reveal
+  s.stage = { kind: "between", revealed: true, winners, spy }
   noteEvent(ctx, { kind: "end", how, winners: winners.map((seat) => playerAt(s.seats, seat)), spy: spy === null ? null : playerAt(s.seats, spy) })
   if (isOver(s)) noteEvent(ctx, { kind: "over", winners: winnersOf(s) })
 }

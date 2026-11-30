@@ -54,6 +54,7 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "keepOne", fr: "Garde une carte", en: "Keep one card" },
   { key: "putBack", fr: "Touche la carte qui passe sous la pioche en premier", en: "Press the card that goes under the deck first" },
   { key: "play", fr: "Jouer", en: "Play" },
+  { key: "guess", fr: "Deviner", en: "Guess" },
   { key: "keep", fr: "Garder", en: "Keep" },
   { key: "deal", fr: "Distribuer", en: "Deal" },
   { key: "targetPlayer", fr: "Choisir {target}", en: "Choose {target}" },

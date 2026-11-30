@@ -1,6 +1,6 @@
 import { keyOfId } from "@pbgo/engine-kit"
 import { autoPlayFor } from "./autoplay"
-import { CATALOGUE, type CharacterKey } from "./catalogue"
+import { CATALOGUE, CHARACTER_KEYS, type CharacterKey } from "./catalogue"
 import { type Ctx, areaOf, close, handOf, inRound, isOver, open, waitingFor } from "./machine"
 import { tokensToWin } from "./options"
 import type { State } from "./types"
@@ -101,10 +101,8 @@ export const debugCommands: Record<string, (state: State) => State> = {
     edit(state, (ctx, seat) => {
       if (holdOne(ctx, seat, "countess", ["king"])) holdOne(ctx, seat, "king", ["countess"])
     }),
-  /** The player whose turn it is holds the Princess. */
-  princessInHand: (state) => edit(state, (ctx, seat) => void holdOne(ctx, seat, "princess")),
-  /** The player whose turn it is holds a Chancellor. */
-  chancellorInHand: (state) => edit(state, (ctx, seat) => void holdOne(ctx, seat, "chancellor")),
+  /** The player whose turn it is holds a card of each character, one command each (`guardInHand`, `baronInHand`, `princeInHand`…): to try what a card does at once */
+  ...Object.fromEntries(CHARACTER_KEYS.map((key) => [`${key}InHand`, (state: State) => edit(state, (ctx, seat) => void holdOne(ctx, seat, key))])),
   /** Two cards are left in the deck: a Chancellor draws both and the deck is empty while the player chooses. */
   twoCardsLeft: (state) => edit(state, (ctx) => cutDeck(ctx, 2)),
   /** One card is left in the deck: a Chancellor draws it and returns one card, and the round goes on. */

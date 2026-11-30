@@ -19,6 +19,7 @@ export const WORD_FIELDS = [
   "keepOne",
   "putBack",
   "play",
+  "guess",
   "keep",
   "deal",
   "targetPlayer",

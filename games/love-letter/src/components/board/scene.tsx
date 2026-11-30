@@ -48,7 +48,7 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressPlayer, type Press, type Step } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 22
+const POOL_RADIUS = 15
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -255,6 +255,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
         const flat = !viewer && player.hand !== null
         const middle = pointInFrame(line.seat, centreOf(line.play))
+        const pressMiddle = pointInFrame(line.seat, centreOf(line.press))
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads: the avatar and the name, the status and the favor tokens beside the name */}
@@ -264,7 +265,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               above={line.cards}
               status={statusOf(player, view, words)}
               font={lettering.display}
-              nameStyle={{ weight: lettering.weight }}
+              nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
               trailing={<Tokens id={player.id} count={player.tokens} color={theme.accent} />}
             />
@@ -291,9 +292,18 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
                   {...(lit ? { state: lit } : {})}
                 />
               ))}
+            {/* A player who can be chosen lies in a pool of light over all of their place, their plate and their cards, brighter under the pointer and brightest once chosen, so that who can be chosen and who is chosen read at a glance (the owner asked, 2026-11-29) */}
+            {lit && (
+              <LightPool
+                size={{ width: line.press.maxX - line.press.minX, height: line.press.maxZ - line.press.minZ }}
+                state={lit}
+                position={[pressMiddle.x, 0.012, pressMiddle.z]}
+                yaw={line.seat.yaw}
+              />
+            )}
             {/* A player with no card to light is chosen too: a pool of light lies where their cards would */}
             {lit && inFront.length === 0 && (player.cards === 0 || viewer) && (
-              <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.012, middle.z]} yaw={line.seat.yaw} />
+              <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.013, middle.z]} yaw={line.seat.yaw} />
             )}
             {choosable.includes(player.id) && hotspot(player.id, line)}
           </group>
@@ -348,7 +358,7 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A card picked that picks a player lies in front of the viewer: a press on the empty table puts it back in the hand, as pressing it again or pressing another card does (the Prince's own area answers a press, so it is the way back when the Prince is the card)
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
-  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it and a felt grain, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
+  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
     <Table camera={camera} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>

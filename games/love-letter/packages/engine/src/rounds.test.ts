@@ -57,20 +57,20 @@ describe("the end of a round on the deck (p. 6)", () => {
 })
 
 describe("the end of a round with one player left (p. 6)", () => {
-  it("ends at once, with the deck still full: the player left wins and nothing is revealed", () => {
+  it("ends at once, with the deck still full: the player left wins and lays their card face up", () => {
     const state = layout({ turn: "ana", hands: { ana: ["countess", "guard"] }, out: ["bob", "cleo"] })
     expect(state.deck.length).toBeGreaterThan(0)
     const { state: after, events } = GAME.step!(state, { type: "play", playerId: "ana", card: cardIn(state, "ana", "countess") })
-    expect(after.stage).toMatchObject({ kind: "between", revealed: false, winners: [0] })
+    expect(after.stage).toMatchObject({ kind: "between", revealed: true, winners: [0] })
     expect(tokens(after)).toEqual([1, 0, 0])
     expect(kinds({ events })).toEqual(["play", "end"])
     expect(events[1]!.event).toEqual({ kind: "end", how: "last", winners: ["ana"], spy: null })
   })
 
-  it("does not lay the hand of the player left face up (p. 6 asks for no reveal)", () => {
+  it("lays the hand of the player left face up for everybody, so that the card that won is seen (the owner's call, 2026-11-29; p. 6 asks for no reveal)", () => {
     const state = layout({ turn: "ana", hands: { ana: ["countess", "guard"] }, out: ["bob", "cleo"] })
     const after = step(state, { type: "play", playerId: "ana", card: cardIn(state, "ana", "countess") }).state
-    for (const viewer of ["ana", "bob", null]) expect(viewOf(after, viewer).players[0]!.hand).toBeNull()
+    for (const viewer of ["ana", "bob", null]) expect(viewOf(after, viewer).players[0]!.hand?.map((face) => face.type)).toEqual(["guard"])
   })
 })
 
