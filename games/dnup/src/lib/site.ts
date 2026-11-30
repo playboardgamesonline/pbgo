@@ -13,4 +13,7 @@ export const CONTACT = "hey@playboardgamesonline.app"
  * The codes of the game's own refusals: the ones the engine throws that are not shared by every game (`SHARED_ERROR_CODES` of `@pbgo/engine-kit`, which the platform words: not your turn,
  * unknown card, wrong phase…). Their messages are written in Sanity (Gamemaster › Copy › Errors). `error-codes.test.ts` keeps this list and the engine in step.
  */
-export const ERROR_CODES = ["INVALID_BID"]
+export const ERROR_CODES = [
+  "MIXED_VALUES", // the cards played do not share one active value: they are not a set (p. 1)
+  "SET_TOO_LOW", // a set of the same size and a value as high or higher is on the table (p. 1, action A)
+]
