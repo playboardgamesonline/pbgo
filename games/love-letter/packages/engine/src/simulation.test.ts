@@ -325,9 +325,9 @@ function checkMove({ at, before, action, after, events }: Move): void {
     })
     ok("a round that ended on a comparison held the deck back", end.how === "last" || after.deck.length === 0)
     ok("a round ended on the deck without laying the hands face up", end.how === "last" || kinds.includes("reveal"))
-    ok("a round ended on one player left laid hands face up", end.how === "deck" || !kinds.includes("reveal"))
+    ok("a round ended on one player left was said as a reveal", end.how === "deck" || !kinds.includes("reveal"))
     ok("the first turn of the next round is not a winner's", expected.winners.includes(after.turn))
-    ok("the hands were not laid face up", after.stage.kind === "between" && after.stage.revealed === (end.how === "deck"))
+    ok("the hands were not laid face up", after.stage.kind === "between" && after.stage.revealed)
     if (GAME.isOver(after)) {
       tally.overs++
       ok("the game ended without telling who won", kinds.at(-1) === "over")
