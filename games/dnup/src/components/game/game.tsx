@@ -1,35 +1,46 @@
 "use client"
 
-import type { GameEvent, PlayerView } from "@dnup/engine"
+import type { DnupEvent, PlayerView } from "@dnup/engine"
 import dynamic from "next/dynamic"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, PlayerName, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { ANNOUNCEMENT_PRESETS } from "@pbgo/core/lib/announcement-settings"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
-import { Button } from "@pbgo/ui/game/button"
+import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
+import { actorsOf, sentenceOf } from "../../lib/history"
+import { fill, type Vocabulary } from "../../lib/words"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
+
+/**
+ * The announcements stay up a little longer than the platform's defaults at the start: the round and the goal of the game are read before the table moves on. The presets are the platform's, only their time is the game's, and the TRANSITION tab of the
+ * debug panel edits them.
+ */
+const ANNOUNCEMENTS = {
+  start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.2 },
+  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 2.4 },
+}
 
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
+  /** What `loadGameData` of the server binding gave: the faces and the back of the cards, the mat, the pictograms of the four actions and the words of the board, from Sanity */
   data?: unknown
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
   onLoaded?: () => void
-  /** Where the clock of the step ends, on the page's clock: the platform counts it, the board draws it (`BoardProps.deadlineAt`) */
-  deadlineAt?: number | null
 }
 
 export function Game(props: Props) {
@@ -37,111 +48,72 @@ export function Game(props: Props) {
   if (!view) return null
   return (
     <GameProvider game={props.game} view={view}>
-      <Table {...props} />
+      <Board {...props} />
     </GameProvider>
   )
 }
 
-function eventText(e: GameEvent) {
-  if (e.type === "cardPlayed") return `joue ${e.card.value}`
-  if (e.type === "trickWon") return "remporte le pli"
-  return null
-}
+/** What wins, in the game's words: 4 letter tokens or more at three to five players, 2 rounds at two (p. 2) */
+const goalOf = (view: PlayerView, words: Vocabulary) => fill(view.areas === 2 ? words.roundsToWin : words.tokensToWin, { count: view.target })
 
-/**
- * The simultaneous step: everybody announces their number of tricks at the same time, in any order. A player who has bid
- * can still change their mind until the last one has, so the buttons stay on. Who has bid and who is still to is not shown here:
- * the ticker lists every seat for a step the game waits several players for (`game.waitingFor`).
- *
- * The bid is asked on the table, with the bid cards (`board/bids.tsx`), which is the way for a pointer. This panel is the way with the keyboard and a screen reader, which cannot press a card of a canvas: it stays out of
- * sight until it is reached with the Tab key, and then it is drawn over the table as it always was.
- */
-function BidPanel({ sending, onBid }: { sending: boolean; onBid: (amount: number) => void }) {
+/** Under the main line of the ticker: the round and what wins, and at two players the Play Area the turn is for (p. 2). */
+function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  const me = view.me
-  if (view.phase !== "bidding" || !me) return null
-  return (
-    <div className="sr-only focus-within:not-sr-only">
-      <div className="pointer-events-none absolute inset-x-0 top-[32%] z-30 flex justify-center px-4">
-        <div className="pointer-events-auto flex max-w-full flex-col items-center gap-3 rounded-2xl bg-black/60 px-6 py-4 text-center text-foreground shadow-lg backdrop-blur">
-          <p className="font-display text-lg tracking-[0.14em] uppercase">Combien de plis allez-vous remporter ?</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {Array.from({ length: me.hand.length + 1 }, (_, amount) => (
-              <Button key={amount} size="icon-lg" variant={me.bid === amount ? "default" : "secondary"} aria-pressed={me.bid === amount} disabled={sending} onClick={() => onBid(amount)}>
-                {amount}
-              </Button>
-            ))}
-          </div>
-          {me.bid !== null && <p className="text-xs text-foreground/60">Vous pouvez encore changer votre annonce.</p>}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** Under the main line of the ticker: the round, and once the bids are revealed what each player won out of what they announced. */
-function RoundStatus() {
-  const { view } = useGame<PlayerView>()
-  const revealed = view.phase === "playing" && view.players.some((p) => p.bid !== null)
+  const { words } = catalog
+  const phase = view.phase
   return (
     <>
-      {`Manche ${view.round}/${view.options.rounds}${view.options.inverse ? " · la plus basse gagne" : ""}`}
-      {revealed && (
-        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs tracking-[0.12em]">
-          <span className="text-foreground/50">Plis / annonces</span>
-          {view.players.map((p) => (
-            <span key={p.id} className="inline-flex items-baseline gap-1.5">
-              <PlayerName id={p.id} />
-              <span>
-                {p.pointsPerRound.at(-1) ?? 0}/{p.bid}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
+      {fill(words.round, { number: view.round })} · {goalOf(view, words)}
+      {view.areas === 2 && phase.kind === "turn" && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/70">{fill(words.playArea, { number: phase.area + 1 })}</div>}
     </>
   )
 }
 
-function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }: Props) {
+function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
-  const { game, view } = useGame<PlayerView>()
+  const { game, view, nickname } = useGame<PlayerView>()
+  // What the server sends is the catalog of Sanity; a board shown with none (the admin's preview) reads every word as missing
+  const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
+  const { words } = catalog
   // What happened, as the platform keeps it for the table and sends it to this player: the state and the view hold no log
-  const log = useGameLog<GameEvent>()
-  const settings = useAnnouncementSettings()
+  const log = useGameLog<DnupEvent>()
+  const settings = useAnnouncementSettings(ANNOUNCEMENTS)
   const { announce, element: announcement, current } = useAnnouncements(settings)
-  const [sending, setSending] = useState(false)
-  const previous = useRef<{ round: number; active: string | null; phase: string } | null>(null)
+  const previous = useRef<{ round: number; turn: string | null; area: number; phase: string } | null>(null)
 
   const meId = view.me?.id ?? null
-  const myTurn = view.phase === "playing" && !!meId && view.activePlayerId === meId
-  const ended = view.phase === "over"
-  // What the viewer has to do now: the table writes no sentence, the ticker says it. The demo's words are written here; a game's live in its Sanity
-  const prompt = !meId || ended ? null : view.phase === "bidding" ? (view.me?.bid == null ? "Combien de plis allez-vous remporter ?" : "Vous pouvez encore changer votre annonce.") : myTurn ? "Jouez une carte." : null
-  // The players shown with an announcement: the viewer for "your turn", the winners for the victory
+  const phase = view.phase
+  // The player the game waits for: who takes an action, or deals once a round is over; nobody once the game is over
+  const turn = phase.kind === "turn" ? phase.player : phase.kind === "between" ? phase.dealer : null
+  const area = phase.kind === "turn" ? phase.area : 0
+  const myTurn = !!meId && phase.kind === "turn" && phase.player === meId
+  const ended = phase.kind === "over"
+  // The players shown with an announcement: the viewer for "your turn", the winner for the end
   const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
+  // The score of a player as the announcement of the end writes it: letter tokens, or rounds at two players
+  const scoreText = (count: number) => fill(view.areas === 2 ? words.roundsToWin : words.tokens, { count })
 
   useEffect(() => {
     // The start screen holds the start of the game: its announcement comes when the screen goes
     if (held) return
     const before = previous.current
-    previous.current = { round: view.round, active: view.activePlayerId, phase: view.phase }
-    if (view.phase === "over") {
+    previous.current = { round: view.round, turn, area, phase: phase.kind }
+    if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        // `kind` is "defeat" for a table that lost together (a game whose players play on one side); this demo always ends in a victory
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, scoreText, t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
     }
-    if (!before || before.phase === "over") announce("C'est parti !", "start", { subtitle: `${view.options.rounds} manche${view.options.rounds > 1 ? "s" : ""}` })
-    else if (before.round !== view.round) announce(`Manche ${view.round}`, "round")
-    if (myTurn && (before?.active !== view.activePlayerId || before?.round !== view.round))
-      announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.phase, view.round, view.activePlayerId, held])
+    if (!before || before.phase === "over") announce(fill(words.round, { number: view.round }), "start", { subtitle: words.goal })
+    else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
+    // the turn that comes to the viewer, and at two players each of their two turns, for the Play Area it is for (p. 2)
+    if (myTurn && (before?.turn !== turn || before?.area !== area || before?.round !== view.round || before?.phase !== phase.kind))
+      announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], subtitle: view.areas === 2 ? fill(words.playArea, { number: area + 1 }) : undefined, seats: seatsFor(meId ? [meId] : []) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round, turn or area, so it runs on those and on the start screen going, never on every new view
+  }, [phase.kind, view.round, turn, area, held])
 
   function runDebugCommand(command: ClientDebugCommand) {
     api
@@ -150,7 +122,7 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       .catch((e: Error) => toast.error(e.message))
   }
 
-  // The commands of the game and the replay of its announcements: folders of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there
+  // The commands of the game: a folder of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there
   useDebugFolder(
     {
       folder: "Phases",
@@ -159,7 +131,24 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       schema: ({ button }) => ({
         "START · new game": button(() => runDebugCommand("start")),
         "NEXT TURN · auto play": button(() => runDebugCommand("turn")),
+        "ROUND · play to its end": button(() => runDebugCommand("round")),
+        "FIRST OUT · a player out of cards": button(() => runDebugCommand("firstOut")),
         "END · play to the end": button(() => runDebugCommand("over")),
+      }),
+    },
+    [game.code],
+  )
+  // The table rigged to reach a situation at once (the engine's own debug commands, which act on the turn going on and move cards without making one up): the last card in the hand, a set of one that can be beaten, a game one token short of its end
+  useDebugFolder(
+    {
+      folder: "Rig the table",
+      tab: "GAME",
+      order: 1,
+      closed: false,
+      schema: ({ button }) => ({
+        "Last card in hand": button(() => runDebugCommand("lastCard")),
+        "A set of one to beat": button(() => runDebugCommand("beatable")),
+        "One token short of winning": button(() => runDebugCommand("nearWin")),
       }),
     },
     [game.code],
@@ -170,69 +159,38 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
     order: 1,
     closed: false,
     schema: ({ button }) => ({
-      "Start announcement": button(() => announce("C'est parti !", "start", { subtitle: "3 manches" })),
-      "Round announcement": button(() => announce("Manche 2", "round")),
-      "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { seats: seatsFor(meId ? [meId] : []) })),
-      "Victory announcement": button(() => announce("Victoire de", "victory", { subtitle: "Oré · 9 pts", seats: seatsFor(game.players.slice(0, 1).map((p) => p.id)) })),
-      "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: t("pointsShort", { points: 12 }) })),
+      "Start announcement": button(() => announce(fill(words.round, { number: 1 }), "start", { subtitle: words.goal })),
+      "Round announcement": button(() => announce(fill(words.round, { number: 2 }), "round")),
+      "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { subtitle: view.areas === 2 ? fill(words.playArea, { number: 2 }) : undefined, seats: seatsFor(meId ? [meId] : []) })),
+      "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: scoreText(2) })),
     }),
   })
 
-  async function send(action: { type: string } & Record<string, unknown>) {
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
-
-  async function play(cardId: string) {
-    if (myTurn && !sending) await send({ type: "playCard", cardId })
-  }
-
-  async function bid(amount: number) {
-    if (view.phase === "bidding" && meId && !sending) await send({ type: "bid", amount })
-  }
-
-  const history = useMemo(
-    () =>
-      groupTurns(
-        log.map((line) => line.event),
-        {
-          actor: (e) => (e.type === "newRound" ? null : e.playerId),
-          closes: (e) => e.type === "trickWon",
-          render: eventText,
-        },
-      ),
-    [log],
-  )
+  const history = useMemo(() => {
+    const events = log.map((line) => line.event)
+    const actors = actorsOf(events)
+    const context = { words: catalog.words, nickname, twoPlayers: view.areas === 2 }
+    return groupTurns(
+      events.map((event, i) => ({ event, actor: actors[i] ?? null })),
+      { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
+  }, [log, catalog, view.areas])
 
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={
-        <Ticker
-          activePlayerId={ended ? null : view.activePlayerId}
-          waitingFor={ended ? undefined : game.waitingFor}
-          prompt={prompt}
-          status={!ended && <RoundStatus />}
-          history={history}
-        />
-      }
+      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={null} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
       overlay={
         <>
           {announcement}
-          <BidPanel sending={sending} onBid={bid} />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
         </>
       }
     >
-      <Scene view={view} pointsText={(points) => t("pointsShort", { points })} myTurn={myTurn && !sending} onPlay={play} canBid={view.phase === "bidding" && !!meId && !sending} onBid={bid} deadlineAt={deadlineAt} held={held} onLoaded={onLoaded} />
+      <Scene view={view} catalog={catalog} held={held} onLoaded={onLoaded} />
     </GameHud>
   )
 }

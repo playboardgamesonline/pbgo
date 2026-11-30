@@ -11,7 +11,7 @@ import { CARD_LIST, TWICE, buildCards, cardId } from "./cards.ts"
 import { buildSeedDocs } from "./index.ts"
 import { buildSettings } from "./settings.ts"
 import { seedDocs } from "./test-fixtures.ts"
-import { ENGINE_TEXTS, ERROR_MESSAGES, buildTexts } from "./texts.ts"
+import { BOARD_WORDS, ENGINE_TEXTS, ERROR_MESSAGES, buildTexts } from "./texts.ts"
 
 /** The 36 rows of the components of the rules spec (docs/games/dnup/rules.md), in its order, which is the order of the owner's card sheet: the values as the sheet draws them, the setup symbol, the ★. */
 const SPEC_ROWS = [
@@ -127,9 +127,9 @@ describe("the seed", () => {
     for (const doc of seedDocs()) expect(doc._id.startsWith("drafts.")).toBe(false)
   })
 
-  it("writes the engine's words and the messages of its own codes in the texts, and nothing else there; no sounds: the words of the board come with the board", () => {
+  it("writes the engine's words, the messages of its own codes and the words of the board in the texts, and nothing else there; no sounds", () => {
     const texts = seedDocs().find((doc) => doc._type === "texts")
-    expect(Object.keys(texts ?? {}).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages"])
+    expect(Object.keys(texts ?? {}).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", ...BOARD_WORDS.map((word) => word.key)].sort())
     expect(seedDocs().map((doc) => doc._type)).not.toContain("audio")
   })
 })

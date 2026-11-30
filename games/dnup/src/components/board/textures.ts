@@ -1,119 +1,116 @@
 "use client"
 
-import type { Card, CardColor } from "@dnup/engine"
-import { type CardSize, type MatLayer, paintFace } from "@pbgo/table"
-import type { Texture } from "three"
+import type { CardKey } from "@dnup/engine"
+import { missing } from "@pbgo/core/lib/missing"
+import { type CardSize, faceResolution, standIn } from "@pbgo/table"
+import { use } from "react"
+import { CanvasTexture, SRGBColorSpace, type Texture } from "three"
+import { ACTION_FIELDS, ACTIONS, type ActionKey, CARD_KEYS, type ClientCatalog } from "../../lib/catalog"
+import { CARD } from "./layout"
 
-/** Width and height of a card in world units: the same for every card of the game */
-export const CARD_SIZE: CardSize = { width: 1.3, height: 1.9 }
+/** Width and height of a card in world units: the same for every card of the game (the faces and the back of Sanity are 192 by 296) */
+export const CARD_SIZE: CardSize = CARD
 
-export const CARD_STYLES: Record<CardColor, { bg: string; ink: string; symbol: string }> = {
-  sun: { bg: "#f4c542", ink: "#5a3b00", symbol: "☀" },
-  moon: { bg: "#8fb3e8", ink: "#16305a", symbol: "☾" },
-  star: { bg: "#e88fb3", ink: "#5a1633", symbol: "★" },
-  comet: { bg: "#8fe8c2", ink: "#0f4a36", symbol: "✦" },
+/** Pixels across a face. The faces are SVG files that hold a picture of 192 by 296, drawn at twice that, so that a card is as sharp as its picture on a big screen and costs no more memory than it needs */
+const ACROSS = 384
+
+/** The proportions of a pictogram of an action, the owner's files: 152 by 65 */
+export const ACTION_ASPECT = 152 / 65
+
+/** A picture of Sanity decoded, null when it cannot be loaded: the table then shows a stand-in with the key of what is missing, never a blank. */
+async function decode(url: string): Promise<HTMLImageElement | null> {
+  try {
+    const image = new Image()
+    image.crossOrigin = "anonymous"
+    image.src = url
+    await image.decode()
+    return image
+  } catch (error) {
+    console.error(`[textures] ${url} could not be loaded`, error)
+    return null
+  }
 }
 
-const FONT = 'ui-rounded, "Avenir Next", "Nunito", system-ui, sans-serif'
-
-function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, r: number) {
-  ctx.beginPath()
-  ctx.roundRect(x, y, l, h, r)
+/** A texture of the colours of a canvas */
+function textureOf(canvas: HTMLCanvasElement): Texture {
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
 }
 
-export function faceTexture(card: Card): Texture {
-  const { bg, ink, symbol } = CARD_STYLES[card.color]
-  return paintFace(card.id, CARD_SIZE, (ctx, w, h) => {
-    ctx.fillStyle = "#fbf8f1"
-    ctx.fillRect(0, 0, w, h)
-    rounded(ctx, 18, 18, w - 36, h - 36, 22)
-    ctx.fillStyle = bg
-    ctx.fill()
-    ctx.fillStyle = ink
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.font = `900 190px ${FONT}`
-    ctx.fillText(String(card.value), w / 2, h / 2 + 8)
-    ctx.font = `700 54px ${FONT}`
-    ctx.fillText(String(card.value), 58, 66)
-    ctx.fillText(symbol, 58, 124)
-    ctx.save()
-    ctx.translate(w - 58, h - 66)
-    ctx.rotate(Math.PI)
-    ctx.fillText(String(card.value), 0, 0)
-    ctx.fillText(symbol, 0, -58)
-    ctx.restore()
-    ctx.globalAlpha = 0.18
-    ctx.font = `400 300px ${FONT}`
-    ctx.fillText(symbol, w / 2, h / 2 + 10)
-  })
+/** A card's picture painted at the size of a face: the picture over the whole rectangle (the card's shape cuts the corners, which the owner's files leave transparent), as the sheet draws the card, its top value at the top */
+async function paintCard(url: string): Promise<Texture | null> {
+  const image = await decode(url)
+  if (!image) return null
+  const { width, height } = faceResolution(CARD_SIZE, ACROSS)
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext("2d")!.drawImage(image, 0, 0, width, height)
+  return textureOf(canvas)
 }
 
-export function backTexture(accent = "#e8b43a", bg = "#1b2c4a"): Texture {
-  return paintFace(`back:${accent}:${bg}`, CARD_SIZE, (ctx, w, h) => {
-    ctx.fillStyle = "#fbf8f1"
-    ctx.fillRect(0, 0, w, h)
-    rounded(ctx, 18, 18, w - 36, h - 36, 22)
-    ctx.fillStyle = bg
-    ctx.fill()
-    ctx.save()
-    ctx.clip()
-    ctx.strokeStyle = accent
-    ctx.globalAlpha = 0.35
-    ctx.lineWidth = 3
-    for (let d = -h; d < w + h; d += 28) {
-      ctx.beginPath()
-      ctx.moveTo(d, 0)
-      ctx.lineTo(d + h, h)
-      ctx.moveTo(d, h)
-      ctx.lineTo(d + h, 0)
-      ctx.stroke()
-    }
-    ctx.restore()
-    ctx.globalAlpha = 1
-    ctx.strokeStyle = accent
-    ctx.lineWidth = 6
-    rounded(ctx, 42, 42, w - 84, h - 84, 14)
-    ctx.stroke()
-  })
+/** A picture that is no card, painted at its own proportions with nothing behind it: a pictogram of an action, the mat. `aspect` is its width over its height */
+export type FlatPicture = { texture: Texture; aspect: number }
+
+/** A flat picture of Sanity at its own proportions, `across` pixels wide at the most (an SVG, which has no pixels of its own, at `across`), null when it cannot be loaded */
+async function paintFlat(url: string, across: number): Promise<FlatPicture | null> {
+  const image = await decode(url)
+  if (!image || image.naturalWidth <= 0 || image.naturalHeight <= 0) return null
+  const aspect = image.naturalWidth / image.naturalHeight
+  const canvas = document.createElement("canvas")
+  canvas.width = url.split("?")[0]!.endsWith(".svg") ? across : Math.min(across, image.naturalWidth)
+  canvas.height = Math.round(canvas.width / aspect)
+  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return { texture: textureOf(canvas), aspect }
 }
 
-/** The bid cards: a numeral in gold on a dark panel, a vermilion back. They are of the game's own look, drawn like the rest of its cards */
-export function bidFaceTexture(amount: number): Texture {
-  return paintFace(`bid:${amount}`, CARD_SIZE, (ctx, w, h) => {
-    ctx.fillStyle = "#fbf8f1"
-    ctx.fillRect(0, 0, w, h)
-    rounded(ctx, 18, 18, w - 36, h - 36, 22)
-    ctx.fillStyle = "#2b1d1a"
-    ctx.fill()
-    ctx.strokeStyle = "#e0613a"
-    ctx.lineWidth = 6
-    rounded(ctx, 40, 40, w - 80, h - 80, 14)
-    ctx.stroke()
-    ctx.fillStyle = "#f2c14e"
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.font = `900 ${amount > 9 ? 170 : 230}px ${FONT}`
-    ctx.fillText(String(amount), w / 2, h / 2 + 8)
-    ctx.font = `700 46px ${FONT}`
-    ctx.fillText(String(amount), 78, 92)
-    ctx.save()
-    ctx.translate(w - 78, h - 92)
-    ctx.rotate(Math.PI)
-    ctx.fillText(String(amount), 0, 0)
-    ctx.restore()
-  })
+type Pictures = { faces: Partial<Record<CardKey, Texture | null>>; back: Texture | null; mat: FlatPicture | null; actions: Partial<Record<ActionKey, FlatPicture | null>> }
+
+const loading = new Map<string, Promise<Pictures>>()
+
+/** The pictures of a catalog, loaded once for the page: the same catalog asked for again gets the promise it had. */
+function load({ faces, backUrl, matUrl, actions }: ClientCatalog): Promise<Pictures> {
+  const key = JSON.stringify([faces, backUrl, matUrl, actions])
+  let promise = loading.get(key)
+  if (!promise) {
+    promise = (async () => {
+      const [cardFaces, back, mat, pictograms] = await Promise.all([
+        Promise.all(CARD_KEYS.map(async (card) => [card, faces[card] ? await paintCard(faces[card]) : null] as const)),
+        backUrl ? paintCard(backUrl) : null,
+        // the mat is seen whole and big: its picture is kept at a size a big screen shows sharp
+        matUrl ? paintFlat(matUrl, 2400) : null,
+        Promise.all(ACTIONS.map(async (action) => [action, actions[action] ? await paintFlat(actions[action], 456) : null] as const)),
+      ])
+      return { faces: Object.fromEntries(cardFaces), back, mat, actions: Object.fromEntries(pictograms) }
+    })()
+    loading.set(key, promise)
+  }
+  return promise
 }
 
-export const bidBackTexture = (): Texture => backTexture("#e0613a", "#2b1d1a")
+export type Faces = {
+  /** The face of a card, by its key in the engine's catalogue: its picture from Sanity, drawn as the sheet draws it (a card held the other way up is turned by its pose), or a stand-in that says `[missing: cards.<key>.image]` */
+  face: (key: CardKey) => Texture
+  /** The back of every card: the picture of the `game` document, or a stand-in that says `[missing: game.cardBack]` */
+  back: Texture
+  /** The pictogram of each action, A to D: the picture of the `game` document, or a stand-in of its proportions that says `[missing: game.<field>]` */
+  action: (key: ActionKey) => FlatPicture
+  /** The mat, null while the `game` document has none: a plain mat of the settings' colours is laid then */
+  mat: FlatPicture | null
+}
 
-/** The mat the table lies on: a very dark grey with a diamond lattice a hair lighter, as a printed playing mat has, with no grain; and a pool of light on its middle, so that it is lit there and falls away to black toward its edges, as the table of Courtisans does */
-export const MAT_COLOR = "#0c0c0e"
-export const MAT_LINE = "#17171b"
-export const MAT_LIGHT = { color: "#2c2c31", radius: 20 }
-
-/** What lies on the colour of the mat, from the bottom up: the lattice, which the table bakes once into the picture that repeats over it */
-export const MAT_LAYERS: MatLayer[] = [{ kind: "lattice", line: MAT_LINE, diamonds: 3, width: 2.5 }]
-
-/** Pixels across the baked picture of the mat: the width of a line is given in them, so a larger one would make the lines finer */
-export const MAT_RESOLUTION = 256
+/**
+ * The faces and the back of the cards, the pictograms of the actions and the mat, from the pictures of the catalog. It suspends until they are all in, so the `Table` reports itself loaded (`onLoaded`) once the cards can be drawn: nothing shows a card half
+ * drawn. Every picture Sanity does not have shows as a stand-in with its key on it, so the gap stays in sight; the game reads what is published, so a picture that is still a draft is missing too.
+ */
+export function useFaces(catalog: ClientCatalog): Faces {
+  const pictures = use(load(catalog))
+  return {
+    face: (key) => pictures.faces[key] ?? standIn(`card-${key}`, CARD_SIZE, { label: missing(`cards.${key}.image`) }),
+    back: pictures.back ?? standIn("card-back", CARD_SIZE, { label: missing("game.cardBack") }),
+    action: (key) => pictures.actions[key] ?? { texture: standIn(`action-${key}`, { width: ACTION_ASPECT, height: 1 }, { label: missing(`game.${ACTION_FIELDS[key]}`) }), aspect: ACTION_ASPECT },
+    mat: pictures.mat,
+  }
+}

@@ -25,7 +25,8 @@
     "@pbgo/ui": "workspace:*",
     "@react-three/drei": "catalog:",
     "@react-three/fiber": "catalog:",
-    "maath": "catalog:",
+    "@sanity/client": "catalog:",
+    "next-sanity": "catalog:",
     "server-only": "catalog:",
     "sonner": "catalog:",
     "three": "catalog:"

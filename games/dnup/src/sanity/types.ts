@@ -92,80 +92,6 @@ export type SanityImageHotspot = {
   width?: number;
 };
 
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  mat?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  cardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  actionPlay?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  actionAdd?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  actionTake?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  actionRotate?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
-export type LocaleString = {
-  _type: "localeString";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
 export type Texts = {
   _id: string;
   _type: "texts";
@@ -309,6 +235,108 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  play?: LocaleString;
+  add?: LocaleString;
+  take?: LocaleString;
+  rotate?: LocaleString;
+  deal?: LocaleString;
+  round?: LocaleString;
+  tokensToWin?: LocaleString;
+  roundsToWin?: LocaleString;
+  playArea?: LocaleString;
+  goal?: LocaleString;
+  prompt?: LocaleString;
+  card?: LocaleString;
+  addTo?: LocaleString;
+  takeFrom?: LocaleString;
+  tokens?: LocaleString;
+  eventRound?: LocaleString;
+  eventDiscard?: LocaleString;
+  eventPlay?: LocaleString;
+  eventAdd?: LocaleString;
+  eventTake?: LocaleString;
+  eventRotate?: LocaleString;
+  eventBack?: LocaleString;
+  eventBeaten?: LocaleString;
+  eventFirst?: LocaleString;
+  eventSecond?: LocaleString;
+  eventRoundWon?: LocaleString;
+  eventEnd?: LocaleString;
+  eventOver?: LocaleString;
+};
+
+export type LocaleString = {
+  _type: "localeString";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  mat?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  cardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  actionPlay?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  actionAdd?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  actionTake?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  actionRotate?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -647,11 +675,11 @@ export type AllSanitySchemaTypes =
   | Card
   | SanityImageCrop
   | SanityImageHotspot
-  | Game
-  | LocaleStringList
-  | LocaleText
-  | LocaleString
   | Texts
+  | LocaleString
+  | LocaleText
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -665,3 +693,183 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat, actionPlay, actionAdd, actionTake, actionRotate },  "texts": *[_id == "texts"][0]{    play, add, take, rotate, deal, round, tokensToWin, roundsToWin, playArea, goal, prompt, card, addTo, takeFrom, tokens,    eventRound, eventDiscard, eventPlay, eventAdd, eventTake, eventRotate, eventBack, eventBeaten, eventFirst, eventSecond, eventRoundWon, eventEnd, eventOver  },  "cards": *[_type == "card"]{ key, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+        mat: null;
+        actionPlay: null;
+        actionAdd: null;
+        actionTake: null;
+        actionRotate: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        mat: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        actionPlay: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        actionAdd: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        actionTake: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        actionRotate: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        play: null;
+        add: null;
+        take: null;
+        rotate: null;
+        deal: null;
+        round: null;
+        tokensToWin: null;
+        roundsToWin: null;
+        playArea: null;
+        goal: null;
+        prompt: null;
+        card: null;
+        addTo: null;
+        takeFrom: null;
+        tokens: null;
+        eventRound: null;
+        eventDiscard: null;
+        eventPlay: null;
+        eventAdd: null;
+        eventTake: null;
+        eventRotate: null;
+        eventBack: null;
+        eventBeaten: null;
+        eventFirst: null;
+        eventSecond: null;
+        eventRoundWon: null;
+        eventEnd: null;
+        eventOver: null;
+      }
+    | {
+        play: LocaleString | null;
+        add: LocaleString | null;
+        take: LocaleString | null;
+        rotate: LocaleString | null;
+        deal: LocaleString | null;
+        round: LocaleString | null;
+        tokensToWin: LocaleString | null;
+        roundsToWin: LocaleString | null;
+        playArea: LocaleString | null;
+        goal: LocaleString | null;
+        prompt: LocaleString | null;
+        card: LocaleString | null;
+        addTo: LocaleString | null;
+        takeFrom: LocaleString | null;
+        tokens: LocaleString | null;
+        eventRound: LocaleString | null;
+        eventDiscard: LocaleString | null;
+        eventPlay: LocaleString | null;
+        eventAdd: LocaleString | null;
+        eventTake: LocaleString | null;
+        eventRotate: LocaleString | null;
+        eventBack: LocaleString | null;
+        eventBeaten: LocaleString | null;
+        eventFirst: LocaleString | null;
+        eventSecond: LocaleString | null;
+        eventRoundWon: LocaleString | null;
+        eventEnd: LocaleString | null;
+        eventOver: LocaleString | null;
+      }
+    | null;
+  cards: Array<{
+    key:
+      | "1-10-d2"
+      | "1-5-star"
+      | "1-6"
+      | "1-7"
+      | "1-8-d4"
+      | "1-8"
+      | "1-9-d4"
+      | "1-9"
+      | "2-10"
+      | "2-4"
+      | "2-5"
+      | "2-6-d4"
+      | "2-6"
+      | "2-7-d4"
+      | "2-8-d2"
+      | "2-9"
+      | "3-10-d5"
+      | "3-4-d4"
+      | "3-4"
+      | "3-5-d4"
+      | "3-5"
+      | "3-6-d2"
+      | "3-6"
+      | "3-7"
+      | "3-8"
+      | "3-9"
+      | "4-5-d2"
+      | "4-6"
+      | "4-7"
+      | "4-8"
+      | "4-9-d5"
+      | "5-7"
+      | "5-8-d5"
+      | "5-8"
+      | "7-6-d5"
+      | "7-6"
+      | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat, actionPlay, actionAdd, actionTake, actionRotate },\n  "texts": *[_id == "texts"][0]{\n    play, add, take, rotate, deal, round, tokensToWin, roundsToWin, playArea, goal, prompt, card, addTo, takeFrom, tokens,\n    eventRound, eventDiscard, eventPlay, eventAdd, eventTake, eventRotate, eventBack, eventBeaten, eventFirst, eventSecond, eventRoundWon, eventEnd, eventOver\n  },\n  "cards": *[_type == "card"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

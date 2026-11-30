@@ -3,6 +3,5 @@
   "compilerOptions": {
     "types": ["node", "next"]
   },
-  "include": ["src"],
-  "exclude": ["src/components/board", "src/components/game"]
+  "include": ["src"]
 }

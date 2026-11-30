@@ -1,139 +1,194 @@
 "use client"
 
-import type { PlayedCard, PlayerView } from "@dnup/engine"
-import { useEffect, useMemo, useState } from "react"
-import { Bids } from "./bids"
-import { CAMERA, PHOTO } from "./camera"
-import { HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, Table, Timer, useSettings, Zone, type Pose, type ZoneCard } from "@pbgo/table"
-import { CLOCK, DECK_POSE, collectedPose, HAND_SETTINGS, heldFrom, heldLayout, HELD_SHADOW, LAYOUT_SETTINGS, seatBox, seatFrame, seats, trickPose } from "./layout"
-import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, backTexture, faceTexture } from "./textures"
+import type { Face, PlayerView, PublicSeat } from "@dnup/engine"
+import { useSiteSettings } from "@pbgo/core/components/settings-provider"
+import {
+  Aura,
+  HELD_FAN_FIELDS,
+  HeldHand,
+  Picture,
+  Pile,
+  Playmat,
+  PlayerSeat,
+  pointInFrame,
+  centreOf,
+  SCREEN_HAND_FIELDS,
+  ScreenHand,
+  screenHandLayout,
+  Stack,
+  Table,
+  type TableBox,
+  useLettering,
+  useSettings,
+  useViewport,
+  Zone,
+  type ZoneCard,
+} from "@pbgo/table"
+import { useDeferredValue, useMemo, useState } from "react"
+import { ACTIONS, type ClientCatalog } from "../../lib/catalog"
+import { cameraFor, PHOTO } from "./camera"
+import {
+  actionPlaces,
+  CARD,
+  cardScaleOf,
+  chairsOf,
+  HAND_SETTINGS,
+  HELD_SETTINGS,
+  heldLayout,
+  heldShadowOf,
+  LAYOUT_FIELDS,
+  LAYOUT_SETTINGS,
+  type Line,
+  lines,
+  MIDDLE,
+  matSize,
+  setPoses,
+  turnedPose,
+} from "./layout"
+import { CARD_SIZE, useFaces } from "./textures"
+import { handOrder } from "./turn"
 
-function useCollect(view: PlayerView) {
-  const key = view.lastTrick ? view.lastTrick.cards.map((c) => c.card.id).join("|") : null
-  const [state, setState] = useState<{ key: string | null; phase: "rest" | "flight" | "done" }>({ key, phase: "done" })
-  if (state.key !== key) setState({ key, phase: key ? "rest" : "done" })
-  useEffect(() => {
-    if (state.phase === "done") return
-    const t = setTimeout(() => setState((e) => ({ ...e, phase: e.phase === "rest" ? "flight" : "done" })), state.phase === "rest" ? 1300 : 1100)
-    return () => clearTimeout(t)
-  }, [state.phase, state.key])
-  return state.phase
-}
+/** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
+const POOL_RADIUS = 24
 
-function World({ view, pointsText, onPlay, myTurn, canBid, onBid, deadlineAt }: SceneProps) {
-  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout
-  useSettings("Layout", LAYOUT_SETTINGS, {
-    radiusX: ["seat ring radius x", 3, 14, 0.1],
-    radiusZ: ["seat ring radius z", 2, 10, 0.1],
-    reachX: ["seat line reach x", 0.8, 1.6, 0.01],
-    reachZ: ["seat line reach z", 0.8, 1.6, 0.01],
-    trickGap: ["trick spread", 0, 1, 0.01],
-  }, { order: 1 })
-  // The cards the others hold are a small fan of backs that stands, in the frame of its seat like the name: the Held hands folder tunes it
-  useSettings("Held hands", HELD_FAN_SETTINGS, HELD_FAN_FIELDS, { order: 3 })
-  // The viewer's hand is held at the bottom left of the screen, as Courtisans does: the Hand folder tunes it
-  useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 2 })
-  const meId = view.me?.id ?? null
-  const slots = useMemo(() => seats(view.players.map((j) => j.id), meId), [view.players, meId])
-  const [hovered, setHovered] = useState<string | null>(null)
-  const collecting = useCollect(view)
-  const back = useMemo(() => backTexture(), [])
+/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
+const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
-  const hand = view.me?.hand ?? []
-  const raised = myTurn ? hand.findIndex((c) => c.id === hovered) : -1
-  // The cards are in the state the game says (they can be chosen on the viewer's turn) and the table draws the rest: the bloom, the lift under the pointer, the shine
-  const handCards: ZoneCard[] = hand.map((c) => ({
-    key: c.id,
-    id: c.id,
-    front: faceTexture(c),
-    back,
-    state: myTurn ? "interactive" : "base",
-    onHover: (over) => setHovered((v) => (over ? c.id : v === c.id ? null : v)),
-    onPress: myTurn
-      ? () => {
-          setHovered(null)
-          onPlay(c.id)
-        }
-      : undefined,
-    // The demo's words are written here, as the ticker's are: a game's live in its Sanity
-    ariaLabel: myTurn ? `Play the ${c.color} ${c.value}` : undefined,
-  }))
-  // Where a card an opponent has just played flies from: the left end of their hand, which still held one card more
-  const playedFrom = (playerId: string) => heldFrom(slots.get(playerId)!, (view.players.find((j) => j.id === playerId)?.cardCount ?? 0) + 1)
-  const trickCards: { p: PlayedCard; pose: Pose; from?: Pose }[] = view.trick.map((p, rank) => {
-    const seat = slots.get(p.playerId)!
-    return { p, pose: trickPose(seat, rank), from: p.playerId === meId ? undefined : playedFrom(p.playerId) }
-  })
-  const last = view.lastTrick
-  const collectedCards =
-    last && collecting !== "done"
-      ? last.cards.map((p, rank) => ({
-          p,
-          pose: collecting === "rest" ? trickPose(slots.get(p.playerId)!, rank) : collectedPose(slots.get(last.winnerId)!),
-          from: p.playerId === meId ? undefined : playedFrom(p.playerId),
-        }))
-      : []
-  const middle = [...collectedCards, ...trickCards]
+/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, and another player's, a little less */
+const TURN_GLOW = { mine: 0.9, theirs: 0.5 }
 
-  return (
-    <>
-      {/* Every player is a line along the axis of their seat, turned as their name is, and in this order from the middle of the table: the plate (the name, the info line under it), the play area (the bid) and the hand. The hands of the others are a small fan of backs that stands, with a small
-          round shadow under it: a card played leaves from the left end, a card drawn comes in at the right */}
-      {view.players
-        .filter((j) => j.id !== meId)
-        .map((j) => {
-          const s = slots.get(j.id)!
-          return (
-            <group key={j.id}>
-              <PlayerSeat id={j.id} frame={seatFrame(s)} above={seatBox(s)} line={pointsText(j.points)} />
-              <HeldHand count={j.cardCount} frame={seatFrame(s)} layout={(n) => heldLayout(n, s)} size={CARD_SIZE} back={back} enter={DECK_POSE} shadow={HELD_SHADOW} />
-            </group>
-          )
-        })}
-      {/* The viewer is the same line at the front of the table: the plate, then the play area, then their hand, which is held at the bottom left of the screen, as in Courtisans, whatever the window */}
-      {meId && (
-        <>
-          <PlayerSeat id={meId} frame={seatFrame(slots.get(meId)!)} above={seatBox(slots.get(meId)!)} line={pointsText(view.players.find((j) => j.id === meId)?.points ?? 0)} />
-          <ScreenHand settings={HAND_SETTINGS}>
-            {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} enter={screen.local(DECK_POSE)} cards={handCards} />}
-          </ScreenHand>
-        </>
-      )}
-      {/* The bids of the simultaneous step, asked and shown with cards of the game's own on the table */}
-      <Bids view={view} slots={slots} canBid={canBid} onBid={onBid} />
-      {/* The clock of the step, for a game with the option `turnSeconds`: the game says how long a step lasts (the view), the platform when it ends (`deadlineAt`) */}
-      {view.timer && <Timer endsAt={deadlineAt} seconds={view.timer.seconds} at={CLOCK.at} size={CLOCK.size} />}
-      {/* The middle of the table: the trick being played, and the last one on its way to its winner. Each card lies by its player's seat, so the layout is the game's own */}
-      <Zone
-        layout={middle.map(({ pose }) => pose)}
-        size={CARD_SIZE}
-        cards={middle.map(({ p, from }) => ({ key: p.card.id, id: p.card.id, front: faceTexture(p.card), back, from }))}
-      />
-    </>
-  )
-}
-
-type SceneProps = {
+export type SceneProps = {
   view: PlayerView
-  /** A player's score as the line under their name, in the visitor's language (`pointsShort` of the skin) */
-  pointsText: (points: number) => string
-  myTurn: boolean
-  onPlay: (cardId: string) => void
-  /** The viewer may bid now: the players are bidding and no bid is waiting for the server */
-  canBid: boolean
-  /** The viewer pressed the bid card of this many tricks */
-  onBid: (amount: number) => void
-  /** Where the clock of the step ends, on the page's own clock (`deadlineAt` of the board props), null when none runs */
-  deadlineAt: number | null
+  /** The faces and the back of the cards, the mat, the pictograms of the four actions and the words of the board, from Sanity */
+  catalog: ClientCatalog
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
   onLoaded?: () => void
 }
 
-export function Scene(props: SceneProps) {
+/** The letter tokens of a player (the rounds they won at two players): a stack of discs at the right of the plate, in the `PLATE_TRAILING` the layout keeps for them. A player who has none has no stack: the discs are the count, and the list of the players says it in figures */
+function Tokens({ id, count, color }: { id: string; count: number; color: string }) {
+  return <Stack id={`tokens-${id}`} count={count} cap={8} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
+}
+
+/** Where a box of the frame of a seat lies on the table, for a light laid flat over it: its middle, turned as the seat is */
+const frameOfBox = (line: Line, box: TableBox) => ({ ...pointInFrame(line.seat, centreOf(box)), yaw: line.seat.yaw })
+
+function World({ view, catalog, held: onStartScreen }: SceneProps) {
+  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the
+  // kit's Held hands and Hand folders, bound to this game's numbers
+  useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
+  useSettings("Held hands", HELD_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
+  useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
+  const { theme } = useSiteSettings()
+  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploads to its Sanity project, the display font for the names on the plates and the counts, else the kit's own
+  const lettering = useLettering()
+  const faces = useFaces(catalog)
+  const meId = view.me?.id ?? null
+  const ids = view.players.map((player) => player.id)
+  const key = ids.join("|")
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the ids
+  const placed = useMemo(() => lines(ids, meId, view.areas), [key, meId, view.areas])
+  const chairs = chairsOf(ids.length, meId !== null)
+  const cardScale = cardScaleOf(chairs)
+  const [hovered, setHovered] = useState<number | null>(null)
+  const phase = view.phase
+
+  /** A card of the view as the table draws it: its face as the sheet draws it, the back it lies on */
+  const cardOf = (face: Face, extra: Partial<ZoneCard> = {}): ZoneCard => ({ key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra })
+
+  // The viewer's hand, in the order the board holds it in (by value), and the card under the pointer brought forward
+  const hand = onStartScreen ? [] : handOrder(view.me?.hand ?? [])
+  const raised = hand.findIndex((face) => face.id === hovered)
+  const handCards = hand.map((face) => cardOf(face, { onHover: (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current)) }))
+  const mat = matSize()
+
   return (
-    <Table camera={CAMERA} photo={PHOTO} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
+    <>
+      {/* The mat in the middle of the table: the owner's picture, or a plain mat of the settings' colours until there is one */}
+      <Playmat frame={{ x: 0, z: MIDDLE.mat.z }} size={mat} picture={faces.mat?.texture ?? null} color={theme.surface} />
+
+      {/* The discard pile, face down: only its size is known, which the pile writes under itself (p. 1) */}
+      <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} />
+
+      {/* The pictograms of the four actions of a turn, A to D, in the order of the rulebook, lit while the turn is the viewer's */}
+      {actionPlaces().map((place, i) => {
+        const picture = faces.action(ACTIONS[i]!)
+        const lit = phase.kind === "turn" && phase.player === meId
+        return <Picture key={ACTIONS[i]} texture={picture.texture} aspect={picture.aspect} width={place.width} at={{ x: place.x, z: place.z }} lift={0.03} opacity={lit ? 1 : 0.45} />
+      })}
+
+      {view.players.map((player) => {
+        const line = placed.get(player.id)!
+        const viewer = player.id === meId
+        return (
+          <group key={player.id}>
+            {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads: the avatar and the name, and the letter tokens beside the name */}
+            <PlayerSeat
+              id={player.id}
+              frame={line.seat}
+              above={line.cards}
+              font={lettering.display}
+              nameStyle={{ weight: lettering.weight }}
+              lineStyle={{ weight: lettering.weight }}
+              trailing={player.won > 0 ? <Tokens id={player.id} count={player.won} color={theme.accent} /> : undefined}
+            />
+            <Areas player={player} line={line} view={view} cardOf={cardOf} accent={theme.accent} bright={theme.foreground} turnMine={meId !== null && phase.kind === "turn" && phase.player === meId} />
+            {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it, which says how many cards they hold and nothing more. The viewer's own is held on the screen */}
+            {!viewer && <HeldHand count={onStartScreen ? 0 : player.hand} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} shadow={heldShadowOf(chairs)} />}
+          </group>
+        )
+      })}
+
+      {/* The viewer's hand, held at the bottom left of the screen, face up, each card with its active value at the top (a card held the other way up is turned half a turn) */}
+      {view.me && (
+        <ScreenHand settings={HAND_SETTINGS}>
+          {(screen) => (
+            <Zone
+              layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised).map((pose, i) => turnedPose(pose, hand[i]!.turned))}
+              size={CARD_SIZE}
+              cards={handCards}
+            />
+          )}
+        </ScreenHand>
+      )}
+    </>
+  )
+}
+
+/** The Play Areas of a player, in the frame of their seat: the set in front of them in each (one at three to five players, two at two), face up, each card the way up it was held (p. 1), and the area of the turn lit */
+function Areas({ player, line, view, cardOf, accent, bright, turnMine }: { player: PublicSeat; line: Line; view: PlayerView; cardOf: (face: Face, extra?: Partial<ZoneCard>) => ZoneCard; accent: string; bright: string; turnMine: boolean }) {
+  const phase = view.phase
+  return (
+    <>
+      {line.areas.map((box, area) => {
+        const set = player.sets[area] ?? []
+        const ofTurn = phase.kind === "turn" && phase.player === player.id && phase.area === area
+        return (
+          <group key={area}>
+            {/* The Play Area of the turn: where the set played now goes, at two players the area the turn is for (p. 2) */}
+            <Aura frame={frameOfBox(line, box)} size={{ width: box.maxX - box.minX, depth: CARD.height * line.area.scale }} strength={ofTurn ? (turnMine ? TURN_GLOW.mine : TURN_GLOW.theirs) : 0} color={accent} bright={bright} />
+            <Zone frame={line.seat} layout={setPoses(set.length, line.area, box).map((pose, i) => turnedPose(pose, set[i]!.turned))} size={CARD_SIZE} cards={set.map((face) => cardOf(face))} />
+          </group>
+        )
+      })}
+    </>
+  )
+}
+
+export function Scene(props: SceneProps) {
+  const { theme } = useSiteSettings()
+  const players = props.view.players.length
+  // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel
+  // edits this object: it is made again when the window or the number of players changes
+  const viewport = useDeferredValue(useViewport())
+  const seated = props.view.me !== null
+  const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // The table is the settings' black of the box at its edge, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
+  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
+  return (
+    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )
