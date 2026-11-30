@@ -56,6 +56,27 @@ export function ordinal(n: number): string {
 /** Whether the game counts points: some player has a score or a line of detail. A game won by an event, with nothing to add up, has none to show. */
 export const scoredOf = (results: Results): boolean => results.players.some((player) => player.total !== 0 || player.detail.length > 0)
 
+/**
+ * Whether the game ends with a side that won and a side that lost and nothing to tell the losers apart: it counts no points, and everybody who did not win shares one place. The members of a team that lost are so (TimeBomb, a game of secret teams won by
+ * an event), and so is every player but the winner of a game won by an event with no ranking of the others. A place would tell such a player nothing ("4th place" to a member of a team of two that lost): they lost.
+ */
+export function twoSided(results: Results): boolean {
+  if (scoredOf(results)) return false
+  const losers = results.players.filter((player) => !results.winners.includes(player.playerId))
+  return losers.length > 0 && new Set(losers.map((player) => player.rank)).size === 1
+}
+
+/** A place of the end screen with what the game calls it besides the names of its players: the team of a game played in teams. A game that names no place gives none */
+export type LabelledPlace = Place & { label?: string }
+
+/** The places of a finished game, each with the name the game gives it (`labelOf`: a team's name, for a game played in teams), or none */
+export function labelledPlacesOf(results: Results, labelOf?: (place: Place) => string | undefined): LabelledPlace[] {
+  return placesOf(results).map((place) => {
+    const label = labelOf?.(place)
+    return label ? { ...place, label } : place
+  })
+}
+
 /** How the game ended for the visitor, for the head of the end screen. */
 export type Summary = {
   /** What the screen says first: "You won", "Draw", "2nd place" (at a table of more than two, "You lost" at one of two), "Victory" or "Defeat" for a table that plays together. */
@@ -87,7 +108,8 @@ export function summaryOf(results: Results, playerId: string | null): Summary {
     case "draw":
       return { title: "Draw", outcome: "draw", place: mine.rank, of, points }
     default:
-      return { title: of > 2 ? `${ordinal(mine.rank)} place` : "You lost", outcome: "loss", place: mine.rank, of, points }
+      // a place at a table of more than two, but for a game whose losers all lost together, with no points to rank them (a team): they lost
+      return { title: of > 2 && !twoSided(results) ? `${ordinal(mine.rank)} place` : "You lost", outcome: "loss", place: mine.rank, of, points }
   }
 }
 
@@ -102,7 +124,7 @@ const defaultPointsText = (points: number) => fill(DEFAULT_SKIN.texts.pointsShor
 /**
  * What a board announces when the game is over, and with which kind of announcement (`kind`: `"victory"`, or `"defeat"` for a table that lost together, `endingOf`).
  * A victory: a sentence picked from the skin's phrases with a deterministic hash (everyone sees the same one). Template `{pseudo}` / `{points}`: the announcement keeps what comes
- * before `{pseudo}`, the names and points go in the subtitle. A defeat: `defeatText` (the skin's `defeatTitle`) and the table's points, with nobody to show.
+ * before `{pseudo}`, the names and points go in the subtitle. A defeat: `defeatText` (the skin's `defeatTitle`) and the table's points, with nobody to show. A game that counts no points (`scoredOf`) writes none: the names alone, and nothing under a defeat.
  * `pointsText` writes the points in that subtitle: pass `(points) => t("pointsShort", { points })` for the visitor's language (default: English).
  * `winners`: their player ids, in ranking order (for the medallions of the victory announcement, `seatsOf`).
  */
@@ -115,13 +137,14 @@ export function winnerAnnouncement(
 ): { phrase: string; detail: string; winners: string[]; kind: "victory" | "defeat" } {
   const results = view.results
   if (!results) return { phrase: "", detail: "", winners: [], kind: "victory" }
-  if (endingOf(results) === "defeat") return { phrase: defeatText, detail: pointsText(results.players[0]?.total ?? 0), winners: [], kind: "defeat" }
+  const scored = scoredOf(results)
+  if (endingOf(results) === "defeat") return { phrase: defeatText, detail: scored ? pointsText(results.players[0]?.total ?? 0) : "", winners: [], kind: "defeat" }
   const winners = results.players.filter((j) => results.winners.includes(j.playerId))
   // Varies from one game of a table to the next: the length of the view's own log, or, for a game that keeps its history in the log of the table, the version of its last move
   const template = phrases[hash(game.code + (view.log?.length ?? game.log?.at(-1)?.v ?? 0)) % phrases.length] ?? ""
   const phrase = template.split("{pseudo}")[0]!.replace("{points}", String(winners[0]?.total ?? 0)).replace(/[\s:,–-]+$/, "").trim()
   const names = winners.map((v) => game.players.find((j) => j.id === v.playerId)?.nickname).join(" & ")
-  return { phrase, detail: `${names} · ${pointsText(winners[0]?.total ?? 0)}`, winners: winners.map((v) => v.playerId), kind: "victory" }
+  return { phrase, detail: scored ? `${names} · ${pointsText(winners[0]?.total ?? 0)}` : names, winners: winners.map((v) => v.playerId), kind: "victory" }
 }
 
 /** What a player did in a finished game: the turns they took and the moves they made in them. */

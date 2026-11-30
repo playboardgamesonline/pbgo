@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
-import { endingOf, placesOf, summaryOf, type GameOverEntry } from "../../lib/game-over"
+import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { rematchOf } from "../../lib/rematch"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -32,9 +32,22 @@ export { winnerAnnouncement } from "../../lib/game-over"
  * the visitor, and has the two buttons that go on from it. "Continue" leaves the finished table and goes on to the platform (`useContinue`: `GameClient` owns where). "Rematch" votes for another game at the same table (`POST …/replay`) and says how many of the
  * players still there agreed; when somebody else asks first, a toast of the game has the button that agrees (`useRematchToasts`). A member sees the experience the game gave them (+N XP, one point for each action they played, whatever the mode) and, for a table that counted for the rank, the rank points it gave or took (`useRankChange`). The share thumbnail is the share button's, drawn in the background.
  * `renderDetail`: the game's own rendering of a player's score breakdown (default: `label +n` chips). The table that lost together has no winner: the card says "Defeat".
- * `history`: the history of the game as the board gives its ticker (`groupTurns`); with it the card has its Stats and History tabs, and without it only the table of the scores.
+ * `history`: the history of the game as the board gives its ticker (`groupTurns`); with it the card has its Stats and History tabs, and without it only the table of the scores. `labelOf`: what a game played in teams calls a place, its team's name, written
+ * on its step of the podium and after the names of its players in the table of the scores.
  */
-export function GameOver({ onUpdate, renderDetail, history, sentences }: { onUpdate: (p: PublicGame) => void; renderDetail?: ResultDetailRenderer; history?: readonly HistoryTurn[]; sentences?: boolean }) {
+export function GameOver({
+  onUpdate,
+  renderDetail,
+  history,
+  sentences,
+  labelOf,
+}: {
+  onUpdate: (p: PublicGame) => void
+  renderDetail?: ResultDetailRenderer
+  history?: readonly HistoryTurn[]
+  sentences?: boolean
+  labelOf?: (place: Place) => string | undefined
+}) {
   const t = useText()
   const { GAME, SLUG, UI_THEME } = useBinding()
   const api = useApi()
@@ -97,8 +110,8 @@ export function GameOver({ onUpdate, renderDetail, history, sentences }: { onUpd
 
   if (!results) return null
   const entry = (result: PlayerResult): GameOverEntry => ({ result, nickname: nickname(result.playerId), color: color(result.playerId), imageUrl: avatarUrl(result.playerId) })
-  // Players who share a rank share a place on the podium (a tie, the members of a team); a table that plays together has one place
-  const places = placesOf(results).map((place) => ({ rank: place.rank, entries: place.results.map(entry) }))
+  // Players who share a rank share a place on the podium (a tie, the members of a team, named by the game when it gives `labelOf`); a table that plays together has one place
+  const places = labelledPlacesOf(results, labelOf).map((place) => ({ rank: place.rank, entries: place.results.map(entry), ...(place.label ? { label: place.label } : {}) }))
   // A table that lost together has no winner to name: the text names the whole table
   const names = (lost ? results.players : results.players.filter((v) => results.winners.includes(v.playerId))).map((v) => nickname(v.playerId)).join(" & ")
   const points = (lost ? results.players[0]?.total : results.players.find((v) => results.winners.includes(v.playerId))?.total) ?? 0
