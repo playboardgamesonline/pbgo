@@ -55,10 +55,10 @@ export const HAND_MAX = 13
  */
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the opponents start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
-  radiusX2: 6.2,
-  radiusX5: 8.4,
-  radiusZ2: 5.2,
-  radiusZ5: 6.4,
+  radiusX2: 5.6,
+  radiusX5: 7.6,
+  radiusZ2: 4.8,
+  radiusZ5: 5.9,
   /**
    * Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the
    * first and the last opponent keep: the viewer's own line needs the room. The other opponents are spread evenly between the first and the last
@@ -67,14 +67,14 @@ export const LAYOUT_SETTINGS = {
   first4: 82,
   first5: 72,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
-  viewerZ: 5.4,
+  viewerZ: 4.7,
   /** The size of every card on the table, a share of the card of the kit, for a table of two and for a table of five: the sets, the discard pile and the hands the opponents hold are all of one size, as at a real table */
-  cardScale2: 0.62,
-  cardScale5: 0.52,
+  cardScale2: 0.78,
+  cardScale5: 0.64,
   /** The width a set may spread over, for a table of two and for a table of five, and the viewer's: a longer set packs its cards closer */
-  areaWidth2: 2.7,
-  areaWidth5: 2.4,
-  viewerAreaWidth: 3,
+  areaWidth2: 2.6,
+  areaWidth5: 2.2,
+  viewerAreaWidth: 2.9,
   /** The clear space between the two Play Areas of a player at two players, and between the Play Area and the hand of a line, in world units. The plate stands `plateGap` of the kit beyond the two */
   areasGap: 0.4,
   blockGap: 0.16,
@@ -83,6 +83,8 @@ export const LAYOUT_SETTINGS = {
   closest: 0.3,
   /** The room round a set that a press counts in, in world units */
   pressPadding: 0.12,
+  /** The size of the cards an opponent holds, a share of the size of every card of the table: a hand is only counted, so it stands smaller than the sets, which are read */
+  heldScale: 0.72,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -104,6 +106,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   gap: ["gap (cards)", 0.6, 1.4, 0.01],
   closest: ["closest (cards)", 0.15, 0.8, 0.01],
   pressPadding: ["press room round a set", 0, 1, 0.01],
+  heldScale: ["held hand size (cards)", 0.3, 1.2, 0.01],
 }
 
 /** The chairs of a table: its players, and one more for a spectator, who has none in front (the ring of `seats` is that of the table with one more player) */
@@ -177,13 +180,14 @@ export function setPoses(n: number, area: Area, box: TableBox): Pose[] {
  */
 export const HELD_SETTINGS = { ...HELD_FAN_SETTINGS, gap: 0.085, roll: 0.03, arc: 0.012, stack: 0.06, shadowPerCard: 0.03 }
 
-/** The settings of the hands of a table of `chairs` chairs: `HELD_SETTINGS`, with the size of every card of the table in place of its own, and the reach of the shadow under the hand following the size of the cards */
+/** The settings of the hands of a table of `chairs` chairs: `HELD_SETTINGS`, with a share of the size of every card of the table in place of its own (`heldScale`), and the reach of the shadow under the hand following the size of the cards */
 const heldSettings = (chairs: number): typeof HELD_SETTINGS =>
   new Proxy(HELD_SETTINGS, {
     get: (target, key) => {
       const value = target[key as keyof typeof HELD_SETTINGS]
-      if (key === "scale") return cardScaleOf(chairs)
-      return key === "shadowBase" || key === "shadowPerCard" ? value * (cardScaleOf(chairs) / target.scale) : value
+      const scale = cardScaleOf(chairs) * LAYOUT_SETTINGS.heldScale
+      if (key === "scale") return scale
+      return key === "shadowBase" || key === "shadowPerCard" ? value * (scale / target.scale) : value
     },
   })
 
@@ -202,9 +206,10 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 
 /**
  * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, with a fan that opens less and sinks less at its ends, since it holds eight to thirteen cards and more where the kit's holds a few, a
- * little smaller, and packed closer when it is big, never closer than shows the tab of every card, with its value, which is a fifth of the width of a card
+ * little smaller and lower, the bottom of the cards cut off by the edge of the screen and their tops, where the values are printed, in sight, so that it lies under the viewer's own Play Areas and not over them, and packed closer when it is big, never
+ * closer than shows the tab of every card, with its value, which is a fifth of the width of a card
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.58, step: 0.62, fan: 0.028, curve: 0.012, room: 0.58, packed: 0.26 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.44, y: 0.12, step: 0.6, fan: 0.028, curve: 0.012, room: 0.5, packed: 0.26 }
 
 /** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their Play Area and their name stand where an opponent's do */
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }
@@ -279,13 +284,13 @@ export const pressBox = (box: TableBox): TableBox => padBox(box, Array(4).fill(L
  */
 export const MIDDLE = {
   /** The mat: its middle along z, and its width; its depth is the picture's (16:9) */
-  mat: { z: -0.55, width: 5.6 },
+  mat: { z: -0.45, width: 4.6 },
   /** The discard pile, on the mat: where it lies, and how many cards it draws at the most (the count under it is the real one) */
-  pile: { x: 0, z: -1.25, limit: 14 },
+  pile: { x: 0, z: -1.05, limit: 14 },
   /** The pictograms of the four actions, on the mat, in a row: the middle of the row along z, how wide each is (152 by 65, the owner's files) and the gap between two */
-  actions: { z: 0.55, width: 1.12, gap: 0.2 },
+  actions: { z: 0.4, width: 0.95, gap: 0.16 },
   /** The pads, below the mat: their middle along z, their size, and the pad that deals, which is wider */
-  pads: { z: 1.95, width: 2.05, depth: 0.72, deal: 3.2 },
+  pads: { z: 1.55, width: 1.75, depth: 0.62, deal: 2.8 },
 }
 
 /** The depth of the mat: the width over the proportions of the owner's picture, 3840 by 2160 */
@@ -354,6 +359,9 @@ const REACH_MARGIN = 0.1
  */
 const HAND_RISE = 1.4
 
+/** How much farther out the camera sees the top of a hand at a seat on a side of the table, in world units: the cards stand straight up, and a camera that looks down on the table sees their tops slant outward there, away from the middle of the window */
+const HAND_OUT = 0.8
+
 /**
  * What the camera has to have in the window too, without it weighing on the centre: the areas that the viewer presses to aim at a set of an opponent, which must never lie under a box of the platform, and the hands of the opponents where the camera sees
  * them, which is higher than they lie (`HAND_RISE`)
@@ -361,7 +369,7 @@ const HAND_RISE = 1.4
 export const reachQuads = (n: number, seated = true): Place[][] =>
   tableLines(n, seated).flatMap((line) => {
     const presses = line.viewer ? [] : line.areas.map((box) => quadOf(padBox(pressBox(box), [REACH_MARGIN, REACH_MARGIN, REACH_MARGIN, REACH_MARGIN]), line.seat))
-    return line.viewer ? [] : [...presses, quadOf(line.hand, line.seat).map(({ x, z }) => ({ x, z: z - HAND_RISE }))]
+    return line.viewer ? [] : [...presses, quadOf(padBox(line.hand, [0, 0, 0, HAND_OUT]), line.seat).map(({ x, z }) => ({ x, z: z - HAND_RISE }))]
   })
 
 /** Where the cards are dealt from: above the discard pile, where every card of the table is gathered before a round (p. 1), face down, the size of every card of a table of `chairs` chairs */

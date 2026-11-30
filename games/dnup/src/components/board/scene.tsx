@@ -1,11 +1,20 @@
 "use client"
 
 import type { Face, PlayerView, PublicSeat } from "@dnup/engine"
+import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  ActionLabel,
   Aura,
+  type CardState,
+  cardRise,
+  effectiveState,
+  FloorButton,
   HELD_FAN_FIELDS,
   HeldHand,
+  Hotspot,
+  hotspotOf,
+  NO_TOUCH,
   Picture,
   Pile,
   Playmat,
@@ -18,6 +27,7 @@ import {
   Stack,
   Table,
   type TableBox,
+  type Touch,
   useLettering,
   useSettings,
   useViewport,
@@ -26,6 +36,7 @@ import {
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import { ACTIONS, type ClientCatalog } from "../../lib/catalog"
+import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
   actionPlaces,
@@ -42,11 +53,13 @@ import {
   lines,
   MIDDLE,
   matSize,
+  padPlaces,
+  pressBox,
   setPoses,
   turnedPose,
 } from "./layout"
 import { CARD_SIZE, useFaces } from "./textures"
-import { handOrder } from "./turn"
+import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 24
@@ -61,6 +74,14 @@ export type SceneProps = {
   view: PlayerView
   /** The faces and the back of the cards, the mat, the pictograms of the four actions and the words of the board, from Sanity */
   catalog: ClientCatalog
+  /** What the viewer sends: a set played, a card added, a set taken, the hand rotated, the next round dealt. The platform puts the player in */
+  onAction: (action: ClientAction) => void
+  /** A move is on its way to the server: nothing can be pressed until the answer comes */
+  busy: boolean
+  /** What the viewer has picked in their hand and what the board offers for it (`turn.ts`), which the screen around the table holds too, since the ticker says what to do: the table draws the cards in the state that fits and `onPick` holds what is pressed */
+  pick: Pick
+  step: Step
+  onPick: (pick: Pick) => void
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
@@ -72,10 +93,13 @@ function Tokens({ id, count, color }: { id: string; count: number; color: string
   return <Stack id={`tokens-${id}`} count={count} cap={8} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
 }
 
+/** What the visitor does to a set and to the word over it, as one: the set lights as the word does, and the word as the set does */
+const joined = (a: Touch = NO_TOUCH, b: Touch = NO_TOUCH): Touch => ({ hovered: a.hovered || b.hovered, focused: a.focused || b.focused, pressed: a.pressed || b.pressed })
+
 /** Where a box of the frame of a seat lies on the table, for a light laid flat over it: its middle, turned as the seat is */
 const frameOfBox = (line: Line, box: TableBox) => ({ ...pointInFrame(line.seat, centreOf(box)), yaw: line.seat.yaw })
 
-function World({ view, catalog, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the
   // kit's Held hands and Hand folders, bound to this game's numbers
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -85,6 +109,8 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
   // The lettering on the table is the kit's (`useLettering`): the fonts the game uploads to its Sanity project, the display font for the names on the plates and the counts, else the kit's own
   const lettering = useLettering()
   const faces = useFaces(catalog)
+  const { words } = catalog
+  const { nickname } = useGame()
   const meId = view.me?.id ?? null
   const ids = view.players.map((player) => player.id)
   const key = ids.join("|")
@@ -101,8 +127,25 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
   // The viewer's hand, in the order the board holds it in (by value), and the card under the pointer brought forward
   const hand = onStartScreen ? [] : handOrder(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
-  const handCards = hand.map((face) => cardOf(face, { onHover: (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current)) }))
+  const myTurn = step.kind === "turn" && !busy
+  /** How a card of the viewer's hand stands on their turn: picked, or one that can be picked (a set of its value can be played, or it can be added to a set), or dark when it can do neither; with no state between turns */
+  const handState = (face: Face): CardState | undefined => {
+    if (!myTurn) return undefined
+    if (pick.includes(face.id)) return "selected"
+    return step.pickable.has(face.id) ? "interactive" : "disabled"
+  }
+  const handCards = hand.map((face) => {
+    const state = handState(face)
+    const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
+    if (!state) return cardOf(face, { onHover })
+    return cardOf(face, { state, onHover, onPress: () => onPick(pressCard(view, pick, face)), ariaLabel: fill(words.card, { value: `${face.value}/${inactiveValue(face)}` }) })
+  })
   const mat = matSize()
+  const pads = padPlaces()
+  /** A move sent, once: a press while the last one is on its way is not one */
+  const send = (action: ClientAction | null) => {
+    if (action && !busy) onAction(action)
+  }
 
   return (
     <>
@@ -119,6 +162,16 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
         return <Picture key={ACTIONS[i]} texture={picture.texture} aspect={picture.aspect} width={place.width} at={{ x: place.x, z: place.z }} lift={0.03} opacity={lit ? 1 : 0.45} />
       })}
 
+      {/* The two actions that have no object on the table, under their pictograms: A plays the cards picked in the hand once they make a set the table takes, D rotates the whole hand (p. 1). They lie dim while the turn is another player's */}
+      {meId && phase.kind === "turn" && (
+        <>
+          <FloorButton at={pads.play} width={pads.play.width} depth={pads.play.depth} tone="primary" label={words.play} disabled={!myTurn || step.kind !== "turn" || !step.playable} onPress={() => send(pressPlay(step, pick))} />
+          <FloorButton at={pads.rotate} width={pads.rotate.width} depth={pads.rotate.depth} tone="neutral" label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />
+        </>
+      )}
+      {/* Between two rounds the winner of the round deals the next one: every card of the table is gathered, shuffled and dealt again (p. 1) */}
+      {step.kind === "deal" && <FloorButton at={pads.deal} width={pads.deal.width} depth={pads.deal.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => send({ type: "deal" })} />}
+
       {view.players.map((player) => {
         const line = placed.get(player.id)!
         const viewer = player.id === meId
@@ -134,7 +187,19 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
               lineStyle={{ weight: lettering.weight }}
               trailing={player.won > 0 ? <Tokens id={player.id} count={player.won} color={theme.accent} /> : undefined}
             />
-            <Areas player={player} line={line} view={view} cardOf={cardOf} accent={theme.accent} bright={theme.foreground} turnMine={meId !== null && phase.kind === "turn" && phase.player === meId} />
+            <Areas
+              player={player}
+              line={line}
+              view={view}
+              cardOf={cardOf}
+              accent={theme.accent}
+              bright={theme.foreground}
+              turnMine={meId !== null && phase.kind === "turn" && phase.player === meId}
+              step={myTurn ? step : NO_STEP}
+              words={words}
+              targetName={nickname(player.id)}
+              onPress={(area) => send(pressSet(step, pick, { target: player.id, area }))}
+            />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it, which says how many cards they hold and nothing more. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={onStartScreen ? 0 : player.hand} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} shadow={heldShadowOf(chairs)} />}
           </group>
@@ -157,19 +222,65 @@ function World({ view, catalog, held: onStartScreen }: SceneProps) {
   )
 }
 
-/** The Play Areas of a player, in the frame of their seat: the set in front of them in each (one at three to five players, two at two), face up, each card the way up it was held (p. 1), and the area of the turn lit */
-function Areas({ player, line, view, cardOf, accent, bright, turnMine }: { player: PublicSeat; line: Line; view: PlayerView; cardOf: (face: Face, extra?: Partial<ZoneCard>) => ZoneCard; accent: string; bright: string; turnMine: boolean }) {
+/** Nothing to offer: the step of a viewer whose turn it is not, or whose move is on its way */
+const NO_STEP: Step = { kind: "none" }
+
+type AreasProps = {
+  player: PublicSeat
+  line: Line
+  view: PlayerView
+  cardOf: (face: Face, extra?: Partial<ZoneCard>) => ZoneCard
+  accent: string
+  bright: string
+  turnMine: boolean
+  step: Step
+  words: Vocabulary
+  targetName: string
+  onPress: (area: number) => void
+}
+
+/**
+ * The Play Areas of a player, in the frame of their seat: the set in front of them in each (one at three to five players, two at two), face up, each card the way up it was held (p. 1), and the area of the turn lit. On the viewer's turn a set in front of an
+ * opponent is pressed (an invisible area over it, `Hotspot`): the card picked is added to it when it takes it (B), else the set is taken (C), and the word over it says which; its cards light as the pointer comes onto the set or onto the word
+ */
+function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress }: AreasProps) {
   const phase = view.phase
+  const [touches, setTouches] = useState<Record<number, Touch>>({})
+  const [labels, setLabels] = useState<Record<number, Touch>>({})
   return (
     <>
       {line.areas.map((box, area) => {
         const set = player.sets[area] ?? []
         const ofTurn = phase.kind === "turn" && phase.player === player.id && phase.area === area
+        const offer = set.length > 0 ? offerOf(step, { target: player.id, area }) : "none"
+        const touch = joined(touches[area], labels[area])
+        const state: CardState | undefined = offer === "none" ? undefined : effectiveState("interactive", touch)
+        const middle = pointInFrame(line.seat, centreOf(box))
+        const depth = CARD.height * line.area.scale
         return (
           <group key={area}>
             {/* The Play Area of the turn: where the set played now goes, at two players the area the turn is for (p. 2) */}
-            <Aura frame={frameOfBox(line, box)} size={{ width: box.maxX - box.minX, depth: CARD.height * line.area.scale }} strength={ofTurn ? (turnMine ? TURN_GLOW.mine : TURN_GLOW.theirs) : 0} color={accent} bright={bright} />
-            <Zone frame={line.seat} layout={setPoses(set.length, line.area, box).map((pose, i) => turnedPose(pose, set[i]!.turned))} size={CARD_SIZE} cards={set.map((face) => cardOf(face))} />
+            <Aura frame={frameOfBox(line, box)} size={{ width: box.maxX - box.minX, depth }} strength={ofTurn ? (turnMine ? TURN_GLOW.mine : TURN_GLOW.theirs) : 0} color={accent} bright={bright} />
+            <Zone frame={line.seat} layout={setPoses(set.length, line.area, box).map((pose, i) => turnedPose(pose, set[i]!.turned))} size={CARD_SIZE} cards={set.map((face) => cardOf(face, state ? { state } : {}))} />
+            {offer !== "none" && (
+              <>
+                <Hotspot
+                  {...hotspotOf({ frame: line.seat, box: pressBox(box) })}
+                  ariaLabel={fill(offer === "add" ? words.addTo : words.takeFrom, { target: targetName })}
+                  onPress={() => onPress(area)}
+                  onTouch={(now) => setTouches((all) => ({ ...all, [area]: now }))}
+                />
+                <ActionLabel
+                  at={{ x: middle.x, y: 0.05, z: middle.z }}
+                  over={{ width: box.maxX - box.minX, depth, yaw: line.seat.yaw }}
+                  label={offer === "add" ? words.add : words.take}
+                  onPress={() => onPress(area)}
+                  touch={touches[area] ?? NO_TOUCH}
+                  onTouch={(now) => setLabels((all) => ({ ...all, [area]: now }))}
+                  rise={cardRise(CARD_SIZE, line.area.scale)}
+                />
+              </>
+            )}
           </group>
         )
       })}
@@ -187,8 +298,10 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the settings' black of the box at its edge, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
   const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
+  // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
+  const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <World {...props} />
     </Table>
   )

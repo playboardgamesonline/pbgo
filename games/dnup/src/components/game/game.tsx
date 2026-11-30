@@ -2,7 +2,7 @@
 
 import type { DnupEvent, PlayerView } from "@dnup/engine"
 import dynamic from "next/dynamic"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
@@ -20,6 +20,7 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { fill, type Vocabulary } from "../../lib/words"
+import { type ClientAction, NO_PICK, type Pick, stepOf, validPick } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -82,6 +83,13 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const settings = useAnnouncementSettings(ANNOUNCEMENTS)
   const { announce, element: announcement, current } = useAnnouncements(settings)
   const previous = useRef<{ round: number; turn: string | null; area: number; phase: string } | null>(null)
+  const [sending, setSending] = useState(false)
+  // What the viewer has picked in their hand this turn (`turn.ts`): the table draws the cards for it and the pads and the sets offer what it allows, so it is held here, above the table. A pick that no longer fits the view (a card left the hand, the
+  // hand was rotated, the turn passed) is dropped
+  const [picked, setPicked] = useState<Pick>(NO_PICK)
+  const pick = validPick(view, picked)
+  if (pick !== picked) setPicked(pick)
+  const step = stepOf(view, pick)
 
   const meId = view.me?.id ?? null
   const phase = view.phase
@@ -114,6 +122,20 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], subtitle: view.areas === 2 ? fill(words.playArea, { number: area + 1 }) : undefined, seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round, turn or area, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, area, held])
+
+  /** What the viewer does: a set played, a card added, a set taken, the hand rotated, the next round dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
+  async function send(action: ClientAction) {
+    if (sending) return
+    setSending(true)
+    try {
+      onUpdate(await api.action(game.code, action))
+      setPicked(NO_PICK)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setSending(false)
+    }
+  }
 
   function runDebugCommand(command: ClientDebugCommand) {
     api
@@ -180,7 +202,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={null} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
+      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={step.kind === "turn" && !sending ? words.prompt : null} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
       overlay={
         <>
           {announcement}
@@ -190,7 +212,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         </>
       }
     >
-      <Scene view={view} catalog={catalog} held={held} onLoaded={onLoaded} />
+      <Scene view={view} catalog={catalog} onAction={(action) => void send(action)} busy={sending} pick={pick} step={step} onPick={setPicked} held={held} onLoaded={onLoaded} />
     </GameHud>
   )
 }
