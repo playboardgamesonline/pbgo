@@ -1,4 +1,4 @@
-import { aspectScale, boxesOverlap, frameBoxOfPoses, placeCamera, pointInFrame, polygonsOverlap, SCREEN_HAND_SETTINGS, screenHandLayout, screenViewOf, type Pose } from "@pbgo/table"
+import { aspectScale, boxesOverlap, frameBoxOfPoses, placeCamera, pointInFrame, polygonsOverlap, screenHandFit, screenHandLayout, screenViewOf, type Pose } from "@pbgo/table"
 import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
@@ -290,14 +290,20 @@ describe("the viewer's hand on the screen", () => {
         }
       }
     }
-    expect(HAND_SETTINGS.room).toBeLessThanOrEqual(SCREEN_HAND_SETTINGS.room)
+  })
+
+  it("shows three quarters of the width of every card of a hand of nine, in every window: a card between two picked ones, which lie over it, still shows its middle", () => {
+    for (const aspect of [0.75, 1, ...ASPECTS]) {
+      const { scale, step } = screenHandFit(HAND_MAX, viewOf(cameraOf(2, aspect, true)), CARD, HAND_SETTINGS)
+      expect(step / (CARD.width * scale), `aspect ${aspect}`).toBeGreaterThanOrEqual(0.75 - 1e-9)
+    }
   })
 
   it("never covers the viewer's plate, an opponent's plate or hand, nor the middle of the table, in any window, whatever the hand holds", () => {
     const over: string[] = []
     for (const { count } of TABLES.filter((table) => table.seated)) {
       const chairs = chairsOf(count)
-      for (const aspect of ASPECTS) {
+      for (const aspect of [0.75, 1, ...ASPECTS]) {
         const camera = cameraOf(count, aspect, true)
         const shapes = [
           ...tableLines(count).flatMap((line, k) => [

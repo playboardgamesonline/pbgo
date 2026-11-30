@@ -66,7 +66,7 @@ export type SceneProps = {
   departures: readonly Departure[]
   /** The last move dealt a hand, and this board watched it come: the cards of the hands come in from where they are dealt (the opening deal, drawn when the start screen goes, and every hand dealt after it), but not those of a table that was just opened in the middle of a hand, which are where they lie */
   dealing: boolean
-  /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
+  /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`), and so do the cards of the opening deal */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
   onLoaded?: () => void
@@ -109,8 +109,10 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   // the chairs of the table, and the size every card of its surface has
   const chairs = chairsOf(view.players.length, view.me !== null)
   const cardScale = cardScaleOf(chairs)
-  // the cards of the hands come in from above the middle of the mat when a hand is dealt; none lies on the table while the start screen is up, so that the opening deal is seen
+  // the cards of the hands come in from above the middle of the mat when a hand is dealt. None lies on the table while the start screen is up before the opening deal, so that the deal is seen; a table reloaded in a game under way is drawn as it is behind
+  // the screen, and nothing comes in when it goes
   const dealt = dealtFrom(chairs)
+  const beforeDeal = dealing && onStartScreen
   const entering = dealing && !onStartScreen ? dealt : undefined
   /** The right end of a player's hand of `count` cards, as the viewer sees it, on the table: where a card taken back comes into it */
   const heldRight = (seat: SeatSpot, count: number): Pose => {
@@ -142,7 +144,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
 
   // The card under the pointer is brought forward in the hand, over its neighbours
   const [hovered, setHovered] = useState<number | null>(null)
-  const hand = onStartScreen ? [] : sortedHand(view.me?.hand ?? [])
+  const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
   /** A card of the viewer's hand: on their turn it can be picked, is picked, or is dark when no play holds it (`handState`); a press picks it or puts it back */
   const handCard = (face: Face): ZoneCard => {
@@ -196,7 +198,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
             {/* The plate stands on the middle's side of the hand, in the frame of the seat, turned as the name reads: the avatar and the name, the points and whether the player passed */}
             <PlayerSeat id={player.id} frame={line.seat} above={line.hand} line={pointsText(player.total)} status={statusOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
-            {!viewer && <HeldHand count={onStartScreen ? 0 : player.cards - coming(player.id)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
+            {!viewer && <HeldHand count={beforeDeal ? 0 : player.cards - coming(player.id)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>
         )
       })}
@@ -218,7 +220,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
       <Zone layout={leavingPoses} size={CARD_SIZE} cards={leaving.map(({ face }) => ({ key: `leaving-${face.id}`, id: face.id, front: faces.face(face.type), back: faces.back }))} />
 
       {/* The cards set aside at the deal, face down on the left of the mat, and the discard on its right, face down too: piles the game only counts, each writing its count under it */}
-      <Pile frame={piles.aside} count={onStartScreen ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} {...(entering ? { enter: entering } : {})} />
+      <Pile frame={piles.aside} count={beforeDeal ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} {...(entering ? { enter: entering } : {})} />
       <Pile frame={piles.discard} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} />
 
       {/* Where the set will lie on a lead, lit while the cards picked can be led, and the area over the mat that a press plays them in: on a lead, and on a set whose one card is taken back, or when the play empties the hand */}

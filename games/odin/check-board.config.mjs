@@ -1,10 +1,14 @@
 // What only Odin knows about its board, for `pnpm check:board odin` (`docs/scripts.md`): the situations the windows are photographed in, what the viewer presses and where, and the cases the engine's debug commands rig. The tool does the rest (seats, windows,
-// frames, reload, the start, an absent player). Plain JavaScript, read by Node: no import of the game's code, since the board's files are TypeScript for the bundler. The seats play by the engine's own `turn` command (the plainest legal play), so no `bot`.
+// frames, reload, the start, an absent player). Plain JavaScript, read by Node: no import of the game's code, since the board's files are TypeScript for the bundler. The seats play through the API (`bot`), as the engine plays for an absent player, so that every move is written in the log of the table and the board plays it: a debug command writes nothing to the log.
 
 /** The state is the view the viewer reads; `who` is the seat the game waits for (-1: nobody) */
 const viewerLead = (state, who) => who === 0 && state.view.phase.kind === "lead"
 const viewerFollow = (state, who) => who === 0 && state.view.phase.kind === "follow"
-const viewerDeals = (state, who) => who === 0 && state.view.phase.kind === "between"
+/**
+ * Between two hands: with the viewer to deal when the deal comes round to them while the next hand cannot end the game, else with whoever deals. A hand gives a player 9 points at most and the game ends at 15, so once a total is 6 or more the next hand may end
+ * it; the deal goes round the table one seat a hand, and at a big table the game may end before it comes to the viewer
+ */
+const betweenHands = (state, who) => state.view.phase.kind === "between" && (who === 0 || Math.max(...state.view.players.map((player) => player.total)) >= 15 - 9)
 
 // --- The rules of a play, written again from the rulebook (p. 1), to know which cards the board offers: the engine's are TypeScript
 
@@ -36,14 +40,36 @@ function playsOf(hand, middle) {
 const handOf = (state) => (state.view.me?.hand ?? []).map(cardOf)
 const middleOf = (state) => (state.view.middle?.cards ?? []).map(cardOf)
 
+/**
+ * How a seat plays, through the API: as the engine plays for an absent player (`autoplay.ts`). Between two hands it deals; on a lead it plays the whole hand when it is one set, else the card of the lowest number; on a set it plays the set of the most cards
+ * the rules allow, the lowest worth among them, and takes back the first card of the set in the middle (the highest number), unless the play empties the hand; it passes when nothing beats the middle
+ */
+function bot({ state }) {
+  const phase = state.view.phase
+  if (phase.kind === "between") return { type: "deal" }
+  const hand = handOf(state)
+  if (phase.kind === "lead") {
+    if (hand.length > 1 && isSet(hand)) return { type: "play", cards: hand.map((card) => card.id) }
+    const lowest = hand.reduce((best, card) => (card.number < best.number ? card : best))
+    return { type: "play", cards: [lowest.id] }
+  }
+  if (phase.kind !== "follow") return null
+  const middle = middleOf(state)
+  const plays = playsOf(hand, middle)
+  if (plays.length === 0) return { type: "pass" }
+  const best = plays.reduce((chosen, cards) => (cards.length > chosen.length || (cards.length === chosen.length && valueOf(cards) < valueOf(chosen)) ? cards : chosen))
+  return { type: "play", cards: best.map((card) => card.id), ...(best.length === hand.length ? {} : { pick: middle[0].id }) }
+}
+
 /** Lets the announcement of a hand or of the viewer's turn (about three seconds, over the board) go before the window is photographed */
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const config = {
   // The platform logs `[missing: <key>]` for every word and picture the game's Sanity does not hold yet (the seed's drafts are not published)
   ignoreConsole: [/\[missing/],
+  bot,
 
-  // The situations the windows are photographed in: the viewer's lead in the empty middle, the viewer's turn on a set of two cards or more (the one a card taken back is chosen from), and between two hands with the viewer to deal
+  // The situations the windows are photographed in: the viewer's lead in the empty middle, the viewer's turn on a set of two cards or more (the one a card taken back is chosen from), and between two hands (the viewer to deal when the deal comes to them in time)
   scenes: {
     async lead(table) {
       await table.advance({ until: viewerLead, label: "the viewer's lead" })
@@ -53,7 +79,7 @@ const config = {
       await pause(2500)
     },
     async between(table) {
-      await table.advance({ until: viewerDeals, max: 1500, label: "between two hands, the viewer to deal" })
+      await table.advance({ until: betweenHands, max: 1500, label: "between two hands" })
       await pause(2500)
     },
   },
@@ -149,17 +175,28 @@ const config = {
 
   // The cases of the Rig the table folder of the debug panel, and the moves that tell something, each recorded as frames, closer together than the tool's half a second, since a card flies in under one
   scenarios: {
-    // the next seat plays on the set in the middle and takes a card back, the rest discarded: the engine's own `turn`, which plays the most cards it can
+    // the next seat plays on a set of two cards or more and takes a card back, the rest discarded: the cards fly from their hand to the middle, then the set they beat leaves it, a card to their hand and the rest to the discard
     async play({ table, record, settle }) {
-      await table.advance({ until: (state, who) => who === 1 && state.view.phase.kind === "follow" && middleOf(state).length >= 1, max: 600, label: "seat 1 on a set" })
+      for (let tries = 0; tries < 40; tries++) {
+        await table.advance({ until: (state, who) => who === 1 && state.view.phase.kind === "follow" && middleOf(state).length >= 2, max: 600, label: "seat 1 on a set of two cards or more" })
+        const seat = await table.state(1)
+        if (playsOf(handOf(seat), middleOf(seat)).length > 0) break
+        await table.play(1)
+      }
       await settle()
-      return record(() => table.rig("turn", 1), { seconds: 6, step: 0.2, lead: 0.2 })
+      return record(() => table.play(1), { seconds: 6, step: 0.2, lead: 0.2 })
     },
-    // the round is played out: the passes, and the set in the middle discarded when all but one have passed in a row
+    // the round is over: everybody passes but the last one through the API, and the last pass, which leaves only the player who placed the set, sends the set in the middle to the discard
     async round({ table, record, settle }) {
       await table.advance({ until: (state) => state.view.phase.kind === "follow", max: 600, label: "a round going on" })
+      for (let passes = 0; passes < 20; passes++) {
+        const state = await table.state(0)
+        if (state.view.phase.kind !== "follow" || state.view.players.filter((player) => !player.passed).length <= 2) break
+        await table.act(table.waitedFor(state), { type: "pass" })
+      }
       await settle()
-      return record(() => table.rig("round"), { seconds: 8, step: 0.3, lead: 0.2 })
+      const state = await table.state(0)
+      return record(() => table.act(table.waitedFor(state), { type: "pass" }), { seconds: 7, step: 0.25, lead: 0.2 })
     },
     // the viewer leads a hand all of one colour, at once: the hand ends and every other card left is a point
     async whole({ table, record, settle }) {
@@ -174,7 +211,8 @@ const config = {
       await table.advance({ until: (state) => state.view.phase.kind === "lead", max: 600, label: "a lead" })
       await table.rig("lastCard")
       await settle()
-      return record(() => table.rig("turn"), { seconds: 7, step: 0.25, lead: 0.2 })
+      const state = await table.state(0)
+      return record(() => table.play(table.waitedFor(state)), { seconds: 7, step: 0.25, lead: 0.2 })
     },
   },
 }

@@ -132,11 +132,12 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 }
 
 /**
- * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but for the room it may take, which stops short of the viewer's plate in the middle of the front of the table, so that a hand of nine
- * packs its cards closer instead of covering the name; cards a little smaller and lower, since the cards of Odin are tall (1:2) and a hand of nine would reach the hand of the seat on the viewer's left in a wide window; and a fan a little tighter, since nine
- * cards open wide. `layout.test.ts` holds a hand of every size clear of every plate, every opponent's hand and the middle of the table, in every window
+ * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but cards smaller and held a little higher, since the cards of Odin are tall (1:2) and a hand holds nine; a fan a little tighter,
+ * since nine cards open wide; room up to a little over half the width of the window, short of the platform's message box at the bottom right; and cards that never overlap by more than a quarter of their width (`packed`), the hand shrinking instead.
+ * A card picked lifts, grows and lies over its neighbours, and the cards of a set of one colour lie side by side in the sorted hand: a card between two picked ones must still show its middle to be picked in turn. `layout.test.ts` holds a hand of every
+ * size clear of every plate, every opponent's hand and the middle of the table, and three quarters of every card of a hand of nine shown, in every window from an upright one to an ultra-wide one
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.5, y: 0.3, room: 0.45, fan: 0.05, curve: 0.015 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, y: 0.3, room: 0.55, packed: 0.75, fan: 0.05, curve: 0.015 }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their plate stands above it where an opponent's does. It reaches `VIEWER_ROOM` toward the

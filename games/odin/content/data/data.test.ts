@@ -10,7 +10,7 @@ import { CARD_LIST, buildCards, cardId } from "./cards.ts"
 import { buildColors, colorId } from "./colors.ts"
 import { buildSeedDocs } from "./index.ts"
 import { AUTHORS, buildSettings } from "./settings.ts"
-import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES } from "./texts.ts"
+import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, VICTORY_PHRASES } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 describe("the seed", () => {
@@ -162,9 +162,9 @@ describe("the art slots", () => {
 describe("the texts", () => {
   const texts = () => buildTexts() as Doc
 
-  it("are the one `texts` document of the Studio, with the messages of the game's own refusals, the engine's words and the words of the board", () => {
+  it("are the one `texts` document of the Studio, with the messages of the game's own refusals, the engine's words, the words of the board and the victory phrase", () => {
     expect(texts()._id).toBe("texts")
-    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", ...BOARD_WORDS.map(({ key }) => key)].sort())
+    expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", "victoryPhrases", ...BOARD_WORDS.map(({ key }) => key)].sort())
   })
 
   it("word the five refusals of the rules of a play once each, keyed by their code, in English and in French", () => {
@@ -217,5 +217,40 @@ describe("the texts", () => {
       }
       expect(said.fr, key).not.toBe(said.en)
     }
+  })
+})
+
+describe("the victory phrase", () => {
+  const phrases = () => (buildTexts() as Doc).victoryPhrases as { _type: string } & Record<string, string[]>
+
+  it("is a localeStringList in English and in French, and leaves Spanish and German empty: the English is shown", () => {
+    expect(phrases()._type).toBe("localeStringList")
+    expect(Object.keys(phrases()).sort()).toEqual(["_type", "en", "fr"])
+  })
+
+  it("is one phrase in each language: the game over reads the same sentence", () => {
+    expect(VICTORY_PHRASES.en).toHaveLength(1)
+    expect(VICTORY_PHRASES.fr).toHaveLength(1)
+  })
+
+  it("names the winner and their points once each, the winner after the words the announcement shows, and holds no other braces", () => {
+    for (const [language, list] of Object.entries(VICTORY_PHRASES)) {
+      for (const phrase of list) {
+        expect(phrase.match(/\{pseudo\}/g), language).toHaveLength(1)
+        expect(phrase.match(/\{points\}/g), language).toHaveLength(1)
+        expect(phrase.replace(/\{pseudo\}|\{points\}/g, ""), language).not.toMatch(/[{}]/)
+        expect(phrase.split("{pseudo}")[0]!.trim().length, language).toBeGreaterThan(10)
+      }
+    }
+  })
+
+  it("follows the typography of the other texts: trimmed, one line, one space at a time, no straight apostrophe, French and English apart", () => {
+    for (const [language, list] of Object.entries(VICTORY_PHRASES)) {
+      for (const phrase of list) {
+        expect(phrase, language).toBe(phrase.trim())
+        expect(phrase, language).not.toMatch(/ {2}|\t|[\r\n]|'/)
+      }
+    }
+    expect(VICTORY_PHRASES.fr[0]).not.toBe(VICTORY_PHRASES.en[0])
   })
 })

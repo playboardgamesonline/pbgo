@@ -78,10 +78,12 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   // What happened, as the platform keeps it for the table and sends it to this player: the state and the view hold no log
   const log = useGameLog<OdinEvent>()
   // How long the last move takes to play out (`timelineOf`). The board draws the view at once; what it holds back waits for that time: the cards that fly in and out of the middle, the announcements and the end screen. A table that is opened, or reloaded, is
-  // drawn as it is and plays nothing (`playing`), but for the opening deal, which is drawn when the start screen goes
+  // drawn as it is and plays nothing (`playing`), but for the opening deal, which is drawn when the start screen goes. The platform puts the same screen over a game under way that is opened or reloaded, until its board is loaded: only a table opened while
+  // it is starting holds its opening behind it, so the clock is told of the screen only then (`opening`), and a reload plays nothing of the last move again
+  const [opening] = useState(() => game.status === "starting")
   const motion = useMotion()
   const timeline = useMemo(() => timelineOf(log, motion === "reduced"), [log, motion])
-  const { busy, playing } = useMoveClock(timeline, held)
+  const { busy, playing } = useMoveClock(timeline, held && opening)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ deal: number; turn: string | null; phase: string } | null>(null)
@@ -112,8 +114,9 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       }
       return
     }
-    if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.target, { count: view.target }) })
-    else if (before.deal !== view.deal) announce(fill(words.dealNumber, { number: view.deal }), "round")
+    // the start of a game: the opening of a table opened while it was starting, or a rematch. A game under way that is opened or reloaded is not started again
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.target, { count: view.target }) })
+    else if (before && before.deal !== view.deal) announce(fill(words.dealNumber, { number: view.deal }), "round")
     if (myTurn && (before?.turn !== turn || before?.deal !== view.deal || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, hand or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.deal, turn, held])

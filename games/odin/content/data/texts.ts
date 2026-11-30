@@ -80,18 +80,30 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "eventOver", fr: "Partie gagnée par {winners}", en: "Game won by {winners}" },
 ]
 
+/**
+ * The sentence that crowns the winner of a table, read when a game ends: the shared `victoryPhrases` of `texts` (a `localeStringList`), one in English and one in French, which is all the game needs: more can be added in the Studio. `{pseudo}` is the
+ * winner and `{points}` their total, the way the Copy page names them. The announcement of the end of the game shows what comes before `{pseudo}` and puts the winner and their points in its subtitle, so the sentence leads to the name. It says what the
+ * rules say, the fewest points win (rulebook, p. 1). Written for the platform, for the owner to read; Spanish and German stay empty (the English is shown).
+ */
+export const VICTORY_PHRASES: Record<keyof Said, string[]> = {
+  fr: ["Le moins de points l’emporte, et cette fois c’est {pseudo} ({points} pts)"],
+  en: ["The fewest points win, and this time it’s {pseudo} ({points} pts)"],
+}
+
 /** A `localeString` and a `localeText` of the shared Studio schema with the languages that have a text. The content kit's builders refuse an empty language; here Spanish and German stay empty on purpose, as in the colours. */
 const localeStringOf = ({ fr, en }: Said) => ({ _type: "localeString" as const, fr, en })
 const localeTextOf = ({ fr, en }: Said) => ({ _type: "localeText" as const, fr, en })
 
 /**
- * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), and the words of the board, one `localeString` each under the name of
- * its field, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and left alone.
+ * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), the words of the board, one `localeString` each under the name of
+ * its field, and the victory phrase, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and
+ * left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
+    victoryPhrases: { _type: "localeStringList", fr: [...VICTORY_PHRASES.fr], en: [...VICTORY_PHRASES.en] },
     errorMessages: ERROR_MESSAGES.map(({ code, ...words }) => ({ _key: code, _type: "errorMessage", code, message: localeStringOf(words) })),
     engineTexts: ENGINE_TEXTS.map(({ key, ...words }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeTextOf(words) })),
     ...Object.fromEntries(BOARD_WORDS.map(({ key, ...words }) => [key, localeStringOf(words)])),
