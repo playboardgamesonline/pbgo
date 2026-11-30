@@ -63,7 +63,7 @@ export const LAYOUT_SETTINGS = {
   first5: 84,
   first6: 84,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
-  viewerZ: 4.5,
+  viewerZ: 3.6,
   /**
    * The size of every card on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle, the two piles and the hands that the opponents hold are all of one size, as at a real table. A small table has bigger cards,
    * a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own
@@ -136,10 +136,14 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * packs its cards closer instead of covering the name; cards a little smaller and lower, since the cards of Odin are tall (1:2) and a hand of nine would reach the hand of the seat on the viewer's left in a wide window; and a fan a little tighter, since nine
  * cards open wide. `layout.test.ts` holds a hand of every size clear of every plate, every opponent's hand and the middle of the table, in every window
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.6, y: 0.18, room: 0.34, fan: 0.05, curve: 0.03 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.5, y: 0.3, room: 0.45, fan: 0.05, curve: 0.015 }
 
-/** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their plate stands where an opponent's does */
-const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }
+/**
+ * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their plate stands above it where an opponent's does. It reaches `VIEWER_ROOM` toward the
+ * viewer: the camera is given it to see (`seenQuads`), so that the band at the foot of the window where the hand is held is kept for it and the plate stands above the hand, not beside it
+ */
+const VIEWER_ROOM = 1.1
+const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: VIEWER_ROOM }
 
 /** Everything of one player on the table, in the frame of their seat (x to the right of the player who sits there, the least z toward the middle of the table): the boxes of their hand and of their plate */
 export type Line = {
@@ -180,7 +184,7 @@ export function tableLines(n: number, seated = true): Line[] {
  */
 export const MIDDLE = {
   /** The mat: its width, its depth in the proportions of the landscape (1980 by 1114), and z of its middle */
-  mat: { width: 5.4, depth: (5.4 * 1114) / 1980, z: -0.55 },
+  mat: { width: 5.4, depth: (5.4 * 1114) / 1980, z: -0.9 },
   /** The row of the set in the middle: the most width it spreads over, and the widest and closest gaps between two of its cards, as shares of the width of a card (a card shows its number in the diamond of its top corners, so the closest keeps that diamond in sight) */
   row: { room: 4.3, gap: 1.08, closest: 0.42 },
   /** The value of the set, written under the row: the gap under the cards and the height of its lettering */
@@ -263,10 +267,11 @@ function mirrorPoints(shapes: readonly (readonly Place[])[]): Place[][] {
 }
 
 /**
- * What the camera centres the window on (`fitCamera`): the plate of every seat, the hands of the opponents, the middle of the table, and the mirror image of the corners of all of it (`mirrorPoints`), so that the scene stays in the middle of the window and across it.
+ * What the camera centres the window on (`fitCamera`): the plate and the hand of every seat (the viewer's, held on the screen, as the band at the foot of the line that it is held over), the middle of the table, and the mirror image of the corners of all of it
+ * (`mirrorPoints`), so that the scene stays in the middle of the window and across it.
  */
 export function seenQuads(n: number, seated = true): Place[][] {
-  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, ...(line.viewer ? [] : [line.hand])].map((box) => quadOf(box, line.seat))), ...middleBoxes(chairsOf(n, seated)).map(worldQuad)]
+  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, line.hand].map((box) => quadOf(box, line.seat))), ...middleBoxes(chairsOf(n, seated)).map(worldQuad)]
   return [...shapes, ...mirrorPoints(shapes)]
 }
 

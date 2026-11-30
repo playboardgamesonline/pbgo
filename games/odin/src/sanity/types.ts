@@ -223,6 +223,23 @@ export type Texts = {
   passed?: LocaleString;
   dealPoints?: LocaleString;
   dealEnded?: LocaleString;
+  pickLead?: LocaleString;
+  pickLeadWhole?: LocaleString;
+  leadWhole?: LocaleString;
+  playLead?: LocaleString;
+  pickFollow?: LocaleString;
+  cannotPlay?: LocaleString;
+  wrongCount?: LocaleString;
+  tooLow?: LocaleString;
+  takeOne?: LocaleString;
+  takeChoose?: LocaleString;
+  playLast?: LocaleString;
+  pass?: LocaleString;
+  deal?: LocaleString;
+  cardName?: LocaleString;
+  pickCard?: LocaleString;
+  takeBack?: LocaleString;
+  playHere?: LocaleString;
 };
 
 export type LocaleText = {
@@ -621,7 +638,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, deal, cardName, pickCard, takeBack, playHere },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -654,6 +671,23 @@ export type CATALOG_QUERY_RESULT = {
         passed: null;
         dealPoints: null;
         dealEnded: null;
+        pickLead: null;
+        pickLeadWhole: null;
+        leadWhole: null;
+        playLead: null;
+        pickFollow: null;
+        cannotPlay: null;
+        wrongCount: null;
+        tooLow: null;
+        takeOne: null;
+        takeChoose: null;
+        playLast: null;
+        pass: null;
+        deal: null;
+        cardName: null;
+        pickCard: null;
+        takeBack: null;
+        playHere: null;
       }
     | {
         start: LocaleString | null;
@@ -663,6 +697,23 @@ export type CATALOG_QUERY_RESULT = {
         passed: LocaleString | null;
         dealPoints: LocaleString | null;
         dealEnded: LocaleString | null;
+        pickLead: LocaleString | null;
+        pickLeadWhole: LocaleString | null;
+        leadWhole: LocaleString | null;
+        playLead: LocaleString | null;
+        pickFollow: LocaleString | null;
+        cannotPlay: LocaleString | null;
+        wrongCount: LocaleString | null;
+        tooLow: LocaleString | null;
+        takeOne: LocaleString | null;
+        takeChoose: LocaleString | null;
+        playLast: LocaleString | null;
+        pass: LocaleString | null;
+        deal: LocaleString | null;
+        cardName: LocaleString | null;
+        pickCard: LocaleString | null;
+        takeBack: LocaleString | null;
+        playHere: LocaleString | null;
       }
     | null;
   colors: Array<{
@@ -684,7 +735,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, deal, cardName, pickCard, takeBack, playHere },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

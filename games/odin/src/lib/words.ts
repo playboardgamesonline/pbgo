@@ -1,8 +1,8 @@
 // The words of Odin's board, plain data and the Studio kit's `fill` (a module with no import, which Node resolves as the browser does): read by the board (through the catalog), and by the tests that keep it equal to the Studio's `texts` and to the seed.
 
 /**
- * The fields of the "Board" tab of the `texts` document in Sanity, under the same names: the announcement that is the game's own, the hand and the points that end the game for the ticker, the colours out at two players, and the status of a player on their
- * plate. Every one is written in Sanity, in every language that has it; a word it does not have in the language asked reads in English, and one that English does not have either reads `[missing: <key>]`.
+ * The fields of the "Board" tab of the `texts` document in Sanity, under the same names: the announcement that is the game's own, the hand and the points that end the game for the ticker, the colours out at two players, the status of a player on their
+ * plate, what the ticker says to do (pick the cards, press the middle, the card to take back, why the cards picked cannot be played yet), the two buttons, and the spoken names of a card, of what pressing it does and of the middle of the table. Every one is written in Sanity, in every language that has it; a word it does not have in the language asked reads in English, and one that English does not have either reads `[missing: <key>]`.
  */
 export const WORD_FIELDS = [
   "start",
@@ -12,6 +12,23 @@ export const WORD_FIELDS = [
   "passed",
   "dealPoints",
   "dealEnded",
+  "pickLead",
+  "pickLeadWhole",
+  "leadWhole",
+  "playLead",
+  "pickFollow",
+  "cannotPlay",
+  "wrongCount",
+  "tooLow",
+  "takeOne",
+  "takeChoose",
+  "playLast",
+  "pass",
+  "deal",
+  "cardName",
+  "pickCard",
+  "takeBack",
+  "playHere",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

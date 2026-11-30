@@ -40,8 +40,8 @@ export const ERROR_MESSAGES: (Said & { code: string })[] = [
 ]
 
 /**
- * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{number}` is the hand, `{count}` the
- * points that end the game, `{points}` the points of a hand and `{colors}` the names of colours. English is the base every language falls back to and follows the English rulebook's words (a hand, the middle of the table); French follows the French rulebook's
+ * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{number}` is the hand or the number of a card,
+ * `{count}` the points that end the game, `{points}` the points of a hand, `{colors}` and `{color}` the names of colours and `{card}` the name of a card. The board speaks to a player as "tu", like the prompts of the other games. English is the base every language falls back to and follows the English rulebook's words (a hand, the middle of the table); French follows the French rulebook's
  * (une manche, le centre de la table). Both are written for the platform, for the owner to read; Spanish and German have no source and stay empty.
  */
 export const BOARD_WORDS: (Said & { key: string })[] = [
@@ -52,6 +52,23 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "passed", fr: "A passé", en: "Passed" },
   { key: "dealPoints", fr: "+{points} cette manche", en: "+{points} this hand" },
   { key: "dealEnded", fr: "Main vidée", en: "Hand emptied" },
+  { key: "pickLead", fr: "Choisis une carte pour commencer le tour", en: "Choose a card to start the round" },
+  { key: "pickLeadWhole", fr: "Choisis une carte, ou toute ta main", en: "Choose a card, or your whole hand" },
+  { key: "leadWhole", fr: "Une seule carte, ou toute ta main", en: "One card, or your whole hand" },
+  { key: "playLead", fr: "Touche le centre de la table pour poser", en: "Press the middle of the table to play" },
+  { key: "pickFollow", fr: "Choisis des cartes à poser au centre, ou passe", en: "Choose cards to play on the middle, or pass" },
+  { key: "cannotPlay", fr: "Rien ne bat le centre : passe", en: "Nothing beats the middle: pass" },
+  { key: "wrongCount", fr: "Autant de cartes qu’au centre, ou une de plus", en: "As many cards as the middle, or one more" },
+  { key: "tooLow", fr: "Pas assez pour battre le centre", en: "Not enough to beat the middle" },
+  { key: "takeOne", fr: "Touche la carte du centre pour poser et la récupérer", en: "Press the card in the middle to play and take it back" },
+  { key: "takeChoose", fr: "Touche la carte du centre à récupérer", en: "Press the card of the middle to take back" },
+  { key: "playLast", fr: "Touche le centre pour poser tes dernières cartes", en: "Press the middle to play your last cards" },
+  { key: "pass", fr: "Passer", en: "Pass" },
+  { key: "deal", fr: "Distribuer", en: "Deal" },
+  { key: "cardName", fr: "{number} {color}", en: "{color} {number}" },
+  { key: "pickCard", fr: "Choisir {card}", en: "Pick {card}" },
+  { key: "takeBack", fr: "Récupérer {card}", en: "Take back {card}" },
+  { key: "playHere", fr: "Poser au centre", en: "Play on the middle" },
 ]
 
 /** A `localeString` and a `localeText` of the shared Studio schema with the languages that have a text. The content kit's builders refuse an empty language; here Spanish and German stay empty on purpose, as in the colours. */

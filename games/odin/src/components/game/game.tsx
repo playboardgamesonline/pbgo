@@ -2,7 +2,7 @@
 
 import type { PlayerView } from "@odin/engine"
 import dynamic from "next/dynamic"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
 import { GameProvider, useGame } from "@pbgo/core/components/game/context"
@@ -18,6 +18,7 @@ import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { fill } from "../../lib/words"
+import { type Choice, type ClientAction, NO_CHOICE, promptOf, stepOf, validChoice } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -68,6 +69,11 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings)
   const previous = useRef<{ deal: number; turn: string | null; phase: string } | null>(null)
+  const [sending, setSending] = useState(false)
+  // What the viewer has picked this turn (`turn.ts`): the table draws the cards for it and the ticker says what to do next, so it is held here, above both. A pick that no longer fits the view (a card left the hand, the turn passed) is dropped
+  const [picked, setPicked] = useState<Choice>(NO_CHOICE)
+  const choice = validChoice(view, picked)
+  if (choice !== picked) setPicked(choice)
 
   const meId = view.me?.id ?? null
   const phase = view.phase
@@ -95,6 +101,20 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     if (myTurn && (before?.turn !== turn || before?.deal !== view.deal || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, hand or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.deal, turn, held])
+
+  /** What the viewer does: a play, a pass, the next hand dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
+  async function send(action: ClientAction) {
+    if (sending) return
+    setSending(true)
+    try {
+      onUpdate(await api.action(game.code, action))
+      setPicked(NO_CHOICE)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setSending(false)
+    }
+  }
 
   function runDebugCommand(command: ClientDebugCommand) {
     api
@@ -146,10 +166,14 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }),
   })
 
+  // What the viewer has to do is said by the ticker, the table writes no sentence
+  const step = stepOf(view, choice)
+  const prompt = sending || ended ? null : promptOf(step, words)
+
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={null} status={!ended && <DealStatus catalog={catalog} />} history={[]} />}
+      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <DealStatus catalog={catalog} />} history={[]} />}
       overlay={
         <>
           {announcement}
@@ -159,7 +183,18 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         </>
       }
     >
-      <Scene view={view} catalog={catalog} pointsText={(points) => t("pointsShort", { points })} held={held} onLoaded={onLoaded} />
+      <Scene
+        view={view}
+        catalog={catalog}
+        pointsText={(points) => t("pointsShort", { points })}
+        onAction={(action) => void send(action)}
+        busy={sending}
+        choice={choice}
+        step={step}
+        onChoice={setPicked}
+        held={held}
+        onLoaded={onLoaded}
+      />
     </GameHud>
   )
 }

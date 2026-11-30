@@ -319,9 +319,9 @@ describe("the viewer's hand on the screen", () => {
 })
 
 describe("what the camera is given", () => {
-  it("is the plate of every seat, the hand of every opponent and the middle, and a point for the mirror image of each of their corners", () => {
+  it("is the plate and the hand of every seat (the viewer's the band their hand is held over) and the middle, and a point for the mirror image of each of their corners", () => {
     for (const table of TABLES) {
-      const shapes = tableLines(table.count, table.seated).length + tableLines(table.count, table.seated).filter((line) => !line.viewer).length + middleBoxes().length
+      const shapes = tableLines(table.count, table.seated).length * 2 + middleBoxes().length
       const seen = seenQuads(table.count, table.seated)
       expect(seen.filter((quad) => quad.length === 4), where(table)).toHaveLength(shapes)
       expect(seen.filter((quad) => quad.length === 1), where(table)).toHaveLength(shapes * 4)
