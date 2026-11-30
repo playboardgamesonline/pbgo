@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: process.env.SANITY_STUDIO_HOST ?? "dnup",
   deployment: {
+    appId: "ymesu4c36r5rybqhqw5xykcm",
     autoUpdates: true,
   },
   typegen: {

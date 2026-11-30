@@ -1,6 +1,6 @@
 # Content pipeline
 
-How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo and Love Letter; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
+How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter and dnup; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
 
 The content is described in versioned TypeScript. A seed script writes it to the game's Sanity project as **drafts**. Running it again is safe: it never replaces what someone edited in the Studio, and nothing is published until a human publishes it there.
 
@@ -71,6 +71,7 @@ games/<slug>/content/
     card-types.ts edition.ts game.ts settings.ts                           Exploding Kittens
     cards.ts game.ts settings.ts                                           Flip 7
     characters.ts game.ts settings.ts                                      Love Letter
+    cards.ts game.ts settings.ts                                           dnup
     art-manifest.ts    every image the content needs, and where it goes
     *.test.ts          the documents, against the Studio's types, through the runner
 ```
@@ -215,6 +216,21 @@ What the board needs from the faces (read from the owner's pictures for the boar
 - Fonts: the publisher's own, read from the fonts embedded in its card sheet and rulebook PDFs: Enchanted Land (the card names, `accentFontFile`) and EB Garamond (the card texts, `displayFontFile`), with Minion Pro, the rulebook's text, as `bodyFontFile` (the owner's choice); Cabazon, the values, is printed on the blank faces. EB Garamond is under the SIL Open Font License; Enchanted Land is free for personal use and asks its author for a commercial licence. The fonts go in the Gamemaster (Visual) and the board reads them with the kit's `useLettering`.
 - Not in this Studio: the box (placed in the catalog entry), the sprites sheet `visuals/VISUEL_SPRITES.webp` (one sheet of effect icons: a shield, a question bubble, a scales seal, a hooded figure and a crossed-out one, numeral discs; single files are wanted if the board draws any of them), and the reference card and the broken seal (the library has no picture of them).
 
+### dnup slots (44)
+
+One picture per different card, not per card of the box: the 40 cards are 36 different cards, and both copies of 2/4, 2/5, 1/6 and 1/7 share their face. The files are the owner's (`~/Companies/PBGO/_ASSETS/catalog/games/dnup/`), SVGs that hold a picture of 192 by 296, and their names fill the slots as they are: `CARD_3_4_D4.svg` is `card-3-4-d4`, `ICON_ACTION_A.svg` is `action-play`.
+
+| File name (without extension) | Count | Placed in | Proportions | Longest side |
+| --- | --- | --- | --- | --- |
+| `card-<key>`, key in the 36 of the card sheet (`card-2-4`, `card-3-4-d4`, `card-1-5-star` … `card-3-10-d5`; the owner's `CARD_2_4` …) | 36 | `card-<key>` › `image` | 192:296 | 1400 |
+| `card-back` (`back` also accepted) | 1 | `game` › `cardBack` | 192:296 | 1400 |
+| `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
+| `action-play`, `action-add`, `action-take`, `action-rotate` (`action-a` … `action-d` and the owner's `icon-action-a` … `icon-action-d` also accepted) | 4 | `game` › `actionPlay`, `actionAdd`, `actionTake`, `actionRotate` | 152:65 | 512 |
+| `logo` (`logo-dnup`, `logo-dnup-1080` also accepted) | 1 | `settings` › `logo` | any | 1024 |
+| `favicon` (`icon`, `icon-01` also accepted) | 1 | `settings` › `favicon` | 1:1 | 512 |
+
+The faces print both values of a card, its setup symbol and its star, so the board draws none of them and turns a face 180° when its bottom value is the active one. Not in this Studio: the box, the cover and the backgrounds (the catalog entry's pictures), the card sheet `visuals/DN_cards.webp` and the icon sheet `visuals/dn_icons.png`; the Player Aid cards and the letter tokens have no picture in the owner's folders.
+
 ## What Hanabi gets
 
 50 documents. Ids are plain published ids; the writer adds `drafts.`.
@@ -285,6 +301,18 @@ The 22 cards come in three categories, the engine's kinds (79 number cards, 9 ac
 
 Two of them are singletons: `game` and `settings`. There is no category and no `rules` document: nothing on the table groups the ten characters, and the rules are the publisher's PDF. Nothing is added to `texts` or `audio`: the words of the options and the scores come after the engine, the words of the board with the board and the victory phrases at go-live, each a later pass of the skill `game-sanity-create`.
 
+## What dnup gets
+
+38 documents, for the 2026 edition (Asmodee, 40 cards, GAM-125).
+
+| Id | Type | Count | Holds |
+| --- | --- | --- | --- |
+| `card-<key>` | `card` | 36 | One per different card, `card-2-4` … `card-3-10-d5`, in the order of the owner's card sheet (the rules spec, Components). The fields, in the order of the Studio form: the English game key (a dropdown of the 36 keys, listed as the sheet draws the card: `3/4 · 4 dots`, `1/5 ★`), its place in the sheet (`order`, read-only, which sorts the list), its copies (2 for 2/4, 2/5, 1/6 and 1/7, 1 for the others: 40 cards) and, last, its visual, which the art fills. The key is the card: its two values as the sheet draws them, the top one first, then `d2`, `d4` or `d5` for the setup symbol of 2, 4 or 5 dots, or `star` (`3-4-d4`, `1-5-star`). A card has no name (it is named by its values) and no field for what its key says |
+| `game` | `game` | 1 | Empty: pictures only, in three tabs (Board: the optional mat; Card backs: the back; Actions: the pictograms of the four actions of a turn, A to D) |
+| `settings` | `settings` | 1 | Credits: a game by Kei Kajino, publisher Asmodee with its link, as the four rulebooks print them. No illustrator line (`settings` has no field for one; the rulebooks name Gilles-Romain Fonteny) and no description (go-live). The draft that `pnpm game-rules` made, which holds the four rulebooks, only gets its gaps filled |
+
+Two of them are singletons: `game` and `settings`. There is no category (the setup symbols are not named on the table) and no `rules` document, no list for the Player Aid cards and the letter tokens (alike, and with no picture of their own), and nothing in `texts` or `audio`: the words of the board come with the board, from the four rulebooks, a later pass of the skill `game-sanity-create`.
+
 ## Courtisans
 
 Courtisans predates the pipeline: its families, roles, missions, courtiers and settings were typed in the Studio, in French, while the game showed its English, Spanish and German from texts kept in the code. The seed wrote those texts into Sanity as drafts, for the owner to read and publish in the Studio (GAM-20, then GAM-22 for the board's words), and the code's copy is gone. The seed itself was removed in GAM-23 (`games/courtisans/content`, its tests and its package scripts): Sanity is the record now, edited in the Studio and in the gamemaster, and no text of the game stays in the code, a text Sanity does not have reads `[missing: <key>]`. A game whose documents already exist in the Studio and only need translations has no model left here: start from Exploding Kittens' seed and give each document its existing id.
@@ -341,6 +369,8 @@ In each game:
 Flip 7 has the same files as the list above, without `edition` and `rules`: its `data.test.ts` checks the 22 cards (the three categories and their keys, order, copies, which add up to the 94 cards of the box, a name on the action cards alone, no effect or rule text), the credits and the 27 art slots (a card also answers to the figure printed on it), its `schema.test.ts` also keeps the forms of the cards (no Effect or Rule field, no description under a field, an English game key, a name on the action cards alone, the copies second to last and the visual last), its `parity/engine.test.ts` the categories, keys, copies and the titles of the figure cards against the engine's `CARDS` and `DECK`.
 
 Love Letter has the same files as Skyjo's, with cases of its own: its `data.test.ts` checks the ten characters (the keys and values in order, the quantities that add up to the 21 cards, the English names of the rulebook and the French names of the leaflet, no field but the identity, the two texts and the quantity), the card texts (English and French for each, the budgets of the plates, the typography) and the 15 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 40 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the card text between the name and the quantity, the three tabs of `game`, the 3D model a file); its `run.test.ts` also checks that a language an editor adds later survives a new run.
+
+dnup has the same files as Skyjo's, without `texts`: its `data.test.ts` checks the 36 cards against the rows of the rules spec (their keys read back as the values, the setup symbol and the star, the four cards that come twice, the 26, 30, 36 and 40 cards of two to five players), the credits and the 44 art slots (the owner's file names fill them as they are); its `schema.test.ts` keeps the forms of the cards (no name and no Effect or Rule field, the key first, the copies second to last and the visual last, the three tabs of `game`, pictures only); its `run.test.ts` also checks that the draft of the settings that holds the rulebooks only gets its gaps filled. No parity test yet: the engine is still the template's.
 
 Each guarantee was checked by breaking it on purpose and watching a test fail.
 

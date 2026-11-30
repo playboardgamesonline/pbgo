@@ -13,7 +13,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
+    "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts",
     "dev:studio": "pnpm --filter dnup-studio dev",
     "deploy:studio": "pnpm --filter dnup-studio run deploy"
   },
@@ -35,7 +36,9 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@pbgo/content-kit": "workspace:*",
     "@pbgo/engine-kit": "workspace:*",
+    "@pbgo/studio-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
