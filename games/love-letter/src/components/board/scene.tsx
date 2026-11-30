@@ -36,7 +36,7 @@ import {
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { publishFaces } from "../../lib/faces"
-import { holdHovered, holdPicked, releaseHovered, releaseHoveredUnless } from "../../lib/lens"
+import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
@@ -48,7 +48,7 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressPlayer, type Press, type Step } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 22
+const POOL_RADIUS = 15
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -99,9 +99,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const { theme } = useSiteSettings()
-  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploaded to its Sanity project, the display font for names, buttons and counts, the body font for the card texts, else the kit's own
+  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploaded to its Sanity project, as the publisher's cards set them: the accent font (Enchanted Land) for the names on the faces, the body font (Minion Pro) for
+  // the card texts, and the display font (EB Garamond, bold) for the names of the players, the buttons and the counts; else the kit's own
   const lettering = useLettering()
-  const faces = useFaces(catalog, { nameFont: lettering.display, textFont: lettering.body, ink: theme.surfaceDark })
+  const faces = useFaces(catalog, { nameFont: lettering.accent, textFont: lettering.body, ink: theme.surfaceDark })
   const { words, names } = catalog
   const { nickname } = useGame()
   const meId = view.me?.id ?? null
@@ -110,13 +111,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const placed = lines(ids, meId)
 
   const [hovered, setHovered] = useState<number | null>(null)
-  const pickedFace = view.me?.hand.find((face) => face.id === choice.card)
-  // a screen that cannot hover holds up the card that is picked (`Lens` of the screen)
-  useEffect(() => {
-    holdPicked(pickedFace ? { id: pickedFace.id, type: pickedFace.type, source: faces.source(pickedFace.type) } : null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the faces are painted once for the page: the card picked is what changes
-  }, [pickedFace?.id])
-  useEffect(() => () => holdPicked(null), [])
+  // a card zoomed to be read is laid back when the board goes
+  useEffect(() => () => closeZoom(), [])
+  /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
+  const zoom = (id: number, type: Face["type"]) => toggleZoom({ id, type, source: faces.source(type) })
   /** What the viewer pressed: a card held or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -141,9 +139,9 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   }
   // the cards of the hands come in from the deck once the table is dealing; none lies on the table while the start screen is up, so that the opening deal is seen
   const entering = deal && !onStartScreen ? dealt : undefined
-  // The cards the lens can hold up that are on the table now: the one it holds is let go when its card is not (a card that goes gets no pointer-out event)
+  // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
   const alive = useMemo(() => lensIds(view, !!reveal), [view, reveal])
-  useEffect(() => releaseHoveredUnless(alive), [alive])
+  useEffect(() => closeZoomUnless(alive), [alive])
 
   // The faces as the table painted them, for the row of the characters a Guard names, which is a page element at the foot of the screen (`GuessBar`)
   useEffect(() => publishFaces(Object.fromEntries(CHARACTER_KEYS.map((key) => [key, faces.source(key)]))))
@@ -157,7 +155,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     return effectiveState("interactive", touches[id] ?? NO_TOUCH)
   }
 
-  /** A card of the view as the table draws it: its face, the back it lies on, and the lens that holds it up for reading while the pointer is on it. A card of the hand held on the screen comes in from the deck in the frame of the screen (`toFrame`) */
+  /** A card of the view as the table draws it: its face, the back it lies on, and, when it has no state of its own (nothing to do with it), the zoom of a click that holds it up to be read. A card of the hand held on the screen comes in from the deck in the frame of the screen (`toFrame`) */
   const cardOf = (face: Face, extra: Partial<ZoneCard> = {}, toFrame?: (pose: Pose) => Pose): ZoneCard => {
     const arrival = entrances.get(face.id)
     const origin = arrival ? originOf(arrival.by, arrival.from) : undefined
@@ -167,7 +165,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       front: faces.face(face.type),
       back: faces.back,
       ...(origin && arrival ? { from: { ...(toFrame ? toFrame(origin) : origin), delay: arrival.delay } } : {}),
-      onHover: (over) => (over ? holdHovered({ id: face.id, type: face.type, source: faces.source(face.type) }) : releaseHovered(face.id)),
+      ...(extra.state ? {} : { onPress: () => zoom(face.id, face.type) }),
       ...extra,
     }
   }
@@ -203,31 +201,28 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     if (step.kind === "pick" || step.kind === "target" || step.kind === "name") return `${words.play} · ${names[face.type]}`
     return names[face.type]
   }
+  // a card of the hand with nothing to do (not the viewer's turn) has no state, so a click zooms it; one that can be played is played by the click
   const handCards = (cards: readonly Face[], toFrame: (pose: Pose) => Pose): ZoneCard[] =>
-    (onStartScreen ? [] : cards).map((face) => ({
-      ...cardOf(face, {}, toFrame),
-      state: handState(face),
-      onPress: () => {
-        // the card leaves the hand from under the pointer, and a card that goes gets no pointer-out event: the lens would stay up over the table
-        releaseHovered(face.id)
-        apply(pressCard(view, choice, face))
-      },
-      ariaLabel: handName(face),
-      onHover: (over) => {
-        setHovered((current) => (over ? face.id : current === face.id ? null : current))
-        if (over) holdHovered({ id: face.id, type: face.type, source: faces.source(face.type) })
-        else releaseHovered(face.id)
-      },
-    }))
+    (onStartScreen ? [] : cards).map((face) => {
+      const state = handState(face)
+      const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
+      if (state === "base") return { ...cardOf(face, {}, toFrame), onHover }
+      return {
+        ...cardOf(face, { state }, toFrame),
+        onPress: () => {
+          closeZoom()
+          apply(pressCard(view, choice, face))
+        },
+        ariaLabel: handName(face),
+        onHover,
+      }
+    })
 
   /** The card picked, laid in front of the viewer: it stands as picked, and pressed again it goes back to the hand */
   const laidCard = (face: Face): ZoneCard =>
     cardOf(face, {
       state: "selected",
-      onPress: () => {
-        releaseHovered(face.id)
-        apply(pressCard(view, choice, face))
-      },
+      onPress: () => apply(pressCard(view, choice, face)),
       ariaLabel: handName(face),
     })
 
@@ -260,6 +255,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
         const flat = !viewer && player.hand !== null
         const middle = pointInFrame(line.seat, centreOf(line.play))
+        const pressMiddle = pointInFrame(line.seat, centreOf(line.press))
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads: the avatar and the name, the status and the favor tokens beside the name */}
@@ -269,7 +265,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               above={line.cards}
               status={statusOf(player, view, words)}
               font={lettering.display}
-              nameStyle={{ weight: lettering.weight }}
+              nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
               trailing={<Tokens id={player.id} count={player.tokens} color={theme.accent} />}
             />
@@ -296,9 +292,18 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
                   {...(lit ? { state: lit } : {})}
                 />
               ))}
+            {/* A player who can be chosen lies in a pool of light over all of their place, their plate and their cards, brighter under the pointer and brightest once chosen, so that who can be chosen and who is chosen read at a glance (the owner asked, 2026-11-29) */}
+            {lit && (
+              <LightPool
+                size={{ width: line.press.maxX - line.press.minX, height: line.press.maxZ - line.press.minZ }}
+                state={lit}
+                position={[pressMiddle.x, 0.012, pressMiddle.z]}
+                yaw={line.seat.yaw}
+              />
+            )}
             {/* A player with no card to light is chosen too: a pool of light lies where their cards would */}
             {lit && inFront.length === 0 && (player.cards === 0 || viewer) && (
-              <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.012, middle.z]} yaw={line.seat.yaw} />
+              <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.013, middle.z]} yaw={line.seat.yaw} />
             )}
             {choosable.includes(player.id) && hotspot(player.id, line)}
           </group>
@@ -337,7 +342,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} onHover={(id, type, over) => (over && type ? holdHovered({ id, type, source: faces.source(type) }) : releaseHovered(id))} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} />
       )}
     </>
   )
@@ -353,7 +358,7 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A card picked that picks a player lies in front of the viewer: a press on the empty table puts it back in the hand, as pressing it again or pressing another card does (the Prince's own area answers a press, so it is the way back when the Prince is the card)
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
-  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it and a felt grain, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
+  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
     <Table camera={camera} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>

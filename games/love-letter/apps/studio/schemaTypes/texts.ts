@@ -24,6 +24,7 @@ export const texts = createTexts(
     word("keepOne", "Ticker · keep one card (the Chancellor)"),
     word("putBack", "Ticker · press the card that goes under the deck first (the Chancellor)"),
     word("play", "Card · play, spoken"),
+    word("guess", "Guard · the button that names the character picked"),
     word("keep", "Card · keep, spoken"),
     word("deal", "Button · deal the next round"),
     word("targetPlayer", "Zone of a player, spoken ({target})"),

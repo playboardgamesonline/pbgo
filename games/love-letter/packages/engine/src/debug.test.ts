@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CATALOGUE } from "./catalogue"
+import { CATALOGUE, CHARACTER_KEYS } from "./catalogue"
 import { debugCommands } from "./debug"
 import { GAME } from "./game"
 import { tokensToWin } from "./options"
@@ -82,6 +82,14 @@ describe("the commands that rig a hand", () => {
     const after = run("princessInHand", table())
     expect(handNames(after, after.seats[after.turn]!)).toContain("princess")
     sound(after)
+  })
+
+  it("`<character>InHand` gives the player whose turn it is a card of that character, for every character", () => {
+    for (const key of CHARACTER_KEYS) {
+      const after = run(`${key}InHand`, table())
+      expect(handNames(after, after.seats[after.turn]!), key).toContain(key)
+      sound(after)
+    }
   })
 
   it("`chancellorInHand` gives the player whose turn it is a Chancellor", () => {
@@ -200,7 +208,9 @@ describe("every command", () => {
   })
 
   it("is listed in the definition for the platform", () => {
-    expect(Object.keys(GAME.debug!).sort()).toEqual(["allProtected", "chancellorInHand", "countessAndKing", "nearTarget", "oneCardLeft", "over", "princessInHand", "round", "turn", "twoCardsLeft"])
+    expect(Object.keys(GAME.debug!).sort()).toEqual(
+      ["allProtected", ...CHARACTER_KEYS.map((key) => `${key}InHand`), "countessAndKing", "nearTarget", "oneCardLeft", "over", "round", "turn", "twoCardsLeft"].sort(),
+    )
   })
 
   it("never uses a clock or a dice of the machine: the same seed rigs the same table", () => {
