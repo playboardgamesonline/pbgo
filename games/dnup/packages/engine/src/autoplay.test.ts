@@ -32,6 +32,13 @@ describe("playing for an absent player", () => {
     expect(waiting(after)).toBe("bob")
   })
 
+  it("adds a card to an opponent's set when no set of its own can be played, and never takes one", () => {
+    const state = layout({ players: 3, hands: { ana: ["3/9", "2/8"], bob: ["2/4"], cleo: ["2/4"] }, sets: { bob: ["10/1"], cleo: ["2/6", "2/5"] }, turn: { player: "ana" } })
+    const after = autoPlayFor(state, "ana")
+    expect(setNames(after, "cleo")).toEqual(["2/6", "2/5", "2/8"])
+    expect(handNames(after, "ana")).toEqual(["3/9"])
+  })
+
   it("at two players, never plays a set that only sends its own set back into its hand", () => {
     const state = layout({ players: 2, hands: { ana: ["9/1", "3/7"], bob: ["2/4"] }, sets2: { ana: ["5/7"] }, turn: { player: "ana", area: 0 } })
     // the 9 alone sends her own 5 back (it sheds nothing) and the 3 alone is blocked by that 5: she rotates

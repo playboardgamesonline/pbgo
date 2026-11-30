@@ -75,7 +75,18 @@ type Move = { at: string; before: State; action: Action; after: State; events: D
 const eventsOf = <K extends DnupEvent["kind"]>(events: readonly DnupEvent[], kind: K): Extract<DnupEvent, { kind: K }>[] =>
   events.filter((event): event is Extract<DnupEvent, { kind: K }> => event.kind === kind)
 
-const tally = { games: 0, moves: 0, fallbacks: 0, kinds: new Map<string, number>(), phases: new Set<string>(), players: new Set<number>(), beatenTo: new Set<string>(), ownBeats: 0, lingering: 0 }
+const tally = {
+  games: 0,
+  moves: 0,
+  fallbacks: 0,
+  kinds: new Map<string, number>(),
+  phases: new Set<string>(),
+  players: new Set<number>(),
+  beatenTo: new Set<string>(),
+  ownBeats: 0,
+  lingering: 0,
+  finishersTargeted: 0,
+}
 
 function checkMove(move: Move): void {
   const { at, before, action, after, events } = move
@@ -117,52 +128,86 @@ function checkMove(move: Move): void {
   const by = before.seats[seat]!
   const hand = before.hands[seat]!
   ok("the action is not the player's of the turn", action.playerId === by)
-  let left = [...hand]
-  let returned: number[] = []
+  let kept = [...hand]
+  let gained: number[] = []
+  /** What lies at each place once the action is done, before the turn passes: the sets of before, less what left, plus what came. */
+  const lying = before.areas.map((areas) => areas.map((set) => [...set]))
+  const lyingAt = (place: Place) => lying[place.seat]![place.area]!
+
+  /** A set of `size` cards and value `v` comes to lie at `place`: the set of its size elsewhere must be lower, and leaves the table as the rulebook says (pp. 1–2). */
+  const meets = (place: Place, size: number, v: number) => {
+    const rival = placesOf(before).find((other) => !(other.seat === place.seat && other.area === place.area) && lyingAt(other).length === size)
+    const beaten = eventsOf(events, "beaten")[0]
+    if (rival === undefined) return ok("a set that met no set beat one", beaten === undefined)
+    const old = lyingAt(rival)
+    ok("a set beats a set that is not lower", value(before, old[0]!) < v, () => `${v} against ${value(before, old[0]!)}`)
+    ok("a beaten set is not said", beaten !== undefined && beaten.owner === before.seats[rival.seat] && beaten.area === rival.area)
+    lying[rival.seat]![rival.area] = []
+    if (before.finishers.includes(rival.seat)) {
+      tally.lingering++
+      tally.beatenTo.add("discard")
+      ok("the beaten set of a player out of cards is not discarded", old.every((id) => after.discard.includes(id)) && beaten?.to === "discard")
+      return
+    }
+    tally.beatenTo.add("hand")
+    const fresh = beaten?.fresh ?? []
+    ok("a beaten set does not go back into its owner's hand", beaten?.to === "hand" && fresh.length === old.length && fresh.every((id) => after.hands[rival.seat]!.includes(id)))
+    ok("the cards of a beaten set are not rotated as they go back", fresh.every((id, i) => nameOf(after, id) === flipped(nameOf(before, old[i]!))))
+    ok("the old ids of a beaten set stay in the state", old.every((id) => !after.ids.includes(id)))
+    if (rival.seat === seat) {
+      tally.ownBeats++
+      gained = fresh
+    }
+  }
 
   // what each action does to the hand and the table
   if (action.type === "rotate") {
-    ok("a rotated hand is not the same cards", isDeepStrictEqual(after.hands[seat], hand) || after.finishers.includes(seat))
+    ok("a rotated hand is not the same cards", isDeepStrictEqual(after.hands[seat], hand))
     for (const id of hand) ok("a card of a rotated hand did not turn", nameOf(after, id) === flipped(nameOf(before, id)), () => nameOf(before, id))
-    ok("a rotation changes ids", isDeepStrictEqual(before.ids, after.ids))
   }
   if (action.type === "play") {
     const cards = action.cards
     const v = value(before, cards[0]!)
     ok("a set mixes values", cards.every((id) => value(before, id) === v))
     ok("a set is not from the hand", cards.every((id) => hand.includes(id)))
-    left = hand.filter((id) => !cards.includes(id))
+    kept = hand.filter((id) => !cards.includes(id))
     ok("the set does not lie in the area of the turn", isDeepStrictEqual(setAt(after, { seat, area }), cards))
-    // the set of its size on the table before, other than the area of the turn (discarded as the turn began)
-    const rival = placesOf(before).find((place) => !(place.seat === seat && place.area === area) && setAt(before, place).length === cards.length)
-    if (rival !== undefined) {
-      const old = setAt(before, rival)
-      ok("a set beats a set that is not lower", value(before, old[0]!) < v, () => `${v} against ${value(before, old[0]!)}`)
-      const beaten = eventsOf(events, "beaten")[0]
-      ok("a beaten set is not said", beaten !== undefined && beaten.owner === before.seats[rival.seat] && beaten.area === rival.area)
-      if (before.finishers.includes(rival.seat)) {
-        tally.lingering++
-        tally.beatenTo.add("discard")
-        ok("the beaten set of a player out of cards is not discarded", old.every((id) => after.discard.includes(id)) && beaten?.to === "discard")
-      } else {
-        tally.beatenTo.add("hand")
-        const fresh = beaten?.fresh ?? []
-        ok("a beaten set does not go back into its owner's hand", beaten?.to === "hand" && fresh.length === old.length && fresh.every((id) => after.hands[rival.seat]!.includes(id)))
-        ok("the cards of a beaten set are not rotated as they go back", fresh.every((id, i) => nameOf(after, id) === flipped(nameOf(before, old[i]!))))
-        ok("the old ids of a beaten set stay in the state", old.every((id) => !after.ids.includes(id)))
-        if (rival.seat === seat) {
-          tally.ownBeats++
-          returned = fresh
-        }
-      }
-    } else ok("a set that met no set beat one", eventsOf(events, "beaten").length === 0)
-    // only the cards that went from the table into a hand changed ids
-    const changed = before.ids.filter((id) => !after.ids.includes(id)).length
-    ok("ids changed that went into no hand", changed === eventsOf(events, "beaten").reduce((sum, event) => sum + (event.fresh?.length ?? 0), 0))
+    meets({ seat, area }, cards.length, v)
+    lyingAt({ seat, area }).push(...cards)
+  }
+  if (action.type === "add") {
+    const place = { seat: before.seats.indexOf(action.target), area: action.area ?? 0 }
+    const set = lyingAt(place)
+    const v = value(before, set[0]!)
+    ok("a card is added to the player's own set", place.seat !== seat)
+    ok("a card added has another value than the set", value(before, action.card) === v)
+    ok("a card added is not from the hand", hand.includes(action.card))
+    kept = hand.filter((id) => id !== action.card)
+    if (before.finishers.includes(place.seat)) tally.finishersTargeted++
+    meets(place, set.length + 1, v)
+    lyingAt(place).push(action.card)
+  }
+  if (action.type === "take") {
+    const place = { seat: before.seats.indexOf(action.target), area: action.area ?? 0 }
+    const set = lyingAt(place)
+    ok("a set taken is not an opponent's", place.seat !== seat && set.length > 0)
+    const taken = eventsOf(events, "take")[0]
+    const fresh = taken?.fresh ?? []
+    ok("the cards taken do not go into the taker's hand", fresh.length === set.length && fresh.every((id) => after.hands[seat]!.includes(id)))
+    ok("the cards taken are not rotated as they go in (the golden rule)", fresh.every((id, i) => nameOf(after, id) === flipped(nameOf(before, set[i]!))))
+    ok("the old ids of a set taken stay in the state", set.every((id) => !after.ids.includes(id)))
+    ok("a set taken stays on the table", setAt(after, place).length === 0)
+    if (before.finishers.includes(place.seat)) tally.finishersTargeted++
+    lying[place.seat]![place.area] = []
+    gained = fresh
   }
 
+  // only the cards that went from the table into a hand changed ids
+  const fresh = [...eventsOf(events, "beaten"), ...eventsOf(events, "take")].reduce((sum, event) => sum + (event.fresh?.length ?? 0), 0)
+  ok("ids changed that went into no hand", before.ids.filter((id) => !after.ids.includes(id)).length === fresh)
+
   // the hand once the action is done, and whether its player played their last cards (p. 2; the FAQ: the hand is judged once the action is done)
-  const handAfter = [...left, ...returned]
+  const handAfter = [...kept, ...gained]
   ok("the hand of the player of the turn is not what the action left", isDeepStrictEqual([...after.hands[seat]!].sort(), [...handAfter].sort()))
   const finished = handAfter.length === 0
   ok("a player who played their last cards did not finish, or one who holds cards did", finished === (after.finishers.length === before.finishers.length + 1 && after.finishers.at(-1) === seat))
@@ -170,19 +215,23 @@ function checkMove(move: Move): void {
     const place = before.finishers.length + 1
     const won = n === 2 ? 1 : place === 1 ? 2 : 1
     ok("a finisher did not win what the rulebook gives", after.won[seat] === before.won[seat]! + won, () => `${before.won[seat]} → ${after.won[seat]}`)
-  } else ok("the tokens changed without a finisher", isDeepStrictEqual(before.won, after.won))
-  if (!finished) ok("the round changed without a finisher", after.round === before.round && after.finishers.length === before.finishers.length)
+    ok("only A and B play the last cards of a hand", action.type === "play" || action.type === "add")
+  } else {
+    ok("the tokens changed without a finisher", isDeepStrictEqual(before.won, after.won))
+    ok("the round changed without a finisher", after.round === before.round && after.finishers.length === before.finishers.length)
+  }
 
-  // the turn passes, and the set of the next turn is discarded as it begins
+  // the turn passes, and the sets it passes go to the discard pile: the one of the next turn as it begins, and at three to five players those of the players out of cards it goes by
   if (!over && !between) {
     const next = nextTurn(after, before.turn, after.finishers)
     ok("the turn does not pass as the rulebook says", isDeepStrictEqual(after.turn, next), () => `${JSON.stringify(after.turn)} instead of ${JSON.stringify(next)}`)
-    const waitingSet = setAt(before, next).filter((id) => !eventsOf(events, "beaten").some((event) => event.cards.some((card) => card.id === id)))
-    ok("the set of the turn was not discarded as it began", waitingSet.every((id) => after.discard.includes(id)))
-    // at three to five players, a finisher passed on the way loses their set to the discard pile
-    if (n > 2) {
-      for (let s = (seat + 1) % n; s !== next.seat; s = (s + 1) % n) ok("the set of a finisher passed by the turn stays", setAt(after, { seat: s, area: 0 }).length === 0)
+    const passed = n === 2 ? [] : Array.from({ length: (next.seat - seat - 1 + n) % n }, (_, i) => ({ seat: (seat + 1 + i) % n, area: 0 }))
+    for (const place of [...passed, next]) {
+      ok("a set the turn passes is not discarded", lyingAt(place).every((id) => after.discard.includes(id)) && setAt(after, place).length === 0, () => JSON.stringify(place))
     }
+  } else {
+    // nobody plays on: every set lies where the action left it
+    for (const place of placesOf(after)) ok("a set moved after the last move of a round", isDeepStrictEqual(setAt(after, place), lyingAt(place)), () => JSON.stringify(place))
   }
   if (kinds.includes("over")) ok("over without the game being over", GAME.isOver(after) && isDeepStrictEqual(eventsOf(events, "over")[0]!.winners, viewOf(after, null).results?.winners))
   else ok("the game is over without saying so", !GAME.isOver(after))
@@ -247,8 +296,10 @@ function play(plan: Plan): State {
         autoPlay(ctx, who!)
         result = close(ctx)
         const played = result.events[0]?.event
-        action =
-          played?.kind === "play" && played.by === who ? { type: "play", playerId: who!, cards: played.cards.map((card) => card.id) } : played?.kind === "round" ? { type: "deal", playerId: who! } : { type: "rotate", playerId: who! }
+        if (played?.kind === "play") action = { type: "play", playerId: who!, cards: played.cards.map((card) => card.id) }
+        else if (played?.kind === "add") action = { type: "add", playerId: who!, card: played.card.id, target: played.target, area: played.area }
+        else if (played?.kind === "round") action = { type: "deal", playerId: who! }
+        else action = { type: "rotate", playerId: who! }
         if (!isDeepStrictEqual(playFor(GAME, state, who!), result.state)) flag("playFor differs from autoPlayFor", at)
         tally.fallbacks++
       } else {
@@ -302,12 +353,13 @@ describe("whole games, checked move by move", () => {
     expect(finished.every((state) => GAME.isOver(state))).toBe(true)
   })
 
-  it("went through everything the game has: every phase, every kind of event, a set beaten back into a hand and into the discard pile, a player's own set at two players", () => {
+  it("went through everything the game has: every phase, every kind of event, a set beaten back into a hand and into the discard pile, a player's own set at two players, the set of a player out of cards reached", () => {
     expect([...tally.phases].sort()).toEqual(["between", "over", "turn"])
-    for (const kind of ["round", "discard", "play", "rotate", "beaten", "finish", "end", "over"]) expect(tally.kinds.get(kind) ?? 0, `${kind} events`).toBeGreaterThan(0)
+    for (const kind of ["round", "discard", "play", "add", "take", "rotate", "beaten", "finish", "end", "over"]) expect(tally.kinds.get(kind) ?? 0, `${kind} events`).toBeGreaterThan(0)
     expect([...tally.beatenTo].sort()).toEqual(["discard", "hand"])
     expect(tally.ownBeats).toBeGreaterThan(0)
     expect(tally.lingering).toBeGreaterThan(0)
+    expect(tally.finishersTargeted).toBeGreaterThan(0)
   })
 
   it("keeps the rules of the rulebook on every move", () => {
@@ -333,7 +385,43 @@ describe("what the view offers", () => {
           }
         }
       }
-      // and nothing it leaves out is accepted: a size it does not offer for a value of the hand
+      for (const { target, area, cards } of me!.moves!.add) {
+        for (const card of cards) {
+          tried++
+          try {
+            step(sample, { type: "add", playerId: phase.player, card, target, area })
+          } catch (error) {
+            flag("offer · a card the view offers to add is refused", `${target} ${area}: ${String(error)}`)
+          }
+        }
+      }
+      for (const { target, area } of me!.moves!.take) {
+        tried++
+        try {
+          step(sample, { type: "take", playerId: phase.player, target, area })
+        } catch (error) {
+          flag("offer · a set the view offers to take is refused", `${target} ${area}: ${String(error)}`)
+        }
+      }
+      // and nothing it leaves out is accepted: a size it does not offer for a value of the hand, a card it does not offer for a set of an opponent
+      for (const [seat, areas] of sample.areas.entries()) {
+        for (const [area, set] of areas.entries()) {
+          if (set.length === 0) continue
+          const target = sample.seats[seat]!
+          const offeredCards = me!.moves!.add.find((entry) => entry.target === target && entry.area === area)?.cards ?? []
+          for (const face of me!.hand) {
+            if (offeredCards.includes(face.id)) continue
+            try {
+              step(sample, { type: "add", playerId: phase.player, card: face.id, target, area })
+              flag("offer · a card the view does not offer to add is accepted", `${face.value} to ${target} ${area}`)
+            } catch {
+              // refused, as it must be
+            }
+          }
+          const offeredTake = me!.moves!.take.some((entry) => entry.target === target && entry.area === area)
+          if (offeredTake !== (target !== phase.player)) flag("offer · the sets the view offers to take are not every set of an opponent", `${target} ${area}`)
+        }
+      }
       for (const face of me!.hand) {
         const offeredSizes = me!.moves!.play.find((entry) => entry.value === face.value)?.sizes ?? []
         const held = me!.hand.filter((other) => other.value === face.value)
@@ -359,14 +447,15 @@ describe("what the view offers", () => {
 function junk(state: State, rng: Rng): unknown {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!
   const players = [...state.seats, "stranger", "", "__proto__", "constructor"]
-  const types = [...CLIENT_ACTIONS, "take", "add", "fold", "", "toString", "__proto__", 7, null, undefined]
+  const types = [...CLIENT_ACTIONS, "fold", "", "toString", "__proto__", 7, null, undefined]
   const anyCard = () => pick([...state.hands.flat(), ...state.discard, ...state.areas.flat(2), -1, 1.5, 2 ** 40, "3", null])
   const action: Record<string, unknown> = {}
   if (rng() < 0.9) action.type = pick(types)
   if (rng() < 0.9) action.playerId = pick([...players, 3, null, undefined])
   if (rng() < 0.7) action.cards = pick([[], [anyCard()], [anyCard(), anyCard()], "1,2", null, {}, [[1]]])
   if (rng() < 0.3) action.card = anyCard()
-  if (rng() < 0.3) action.target = pick([...state.seats, "stranger", 3, null])
+  if (rng() < 0.5) action.target = pick([...state.seats, "stranger", "", 3, null, ["ana"]])
+  if (rng() < 0.4) action.area = pick([0, 1, 2, -1, 0.5, "1", null])
   return rng() < 0.05 ? pick([null, undefined, "play", 7, [], () => 1]) : action
 }
 

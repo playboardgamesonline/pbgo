@@ -267,10 +267,11 @@ export function problems(state: State): string[] {
 // --- Fuzz
 
 /**
- * A legal move for the player the game waits for, drawn from what the view offers them, at random: a set (A) more often than not, else the hand rotated (D).
- * `appetite` is how often a set is played when one can be.
+ * A legal move for the player the game waits for, drawn from what the view offers them, at random: a set (A) more often than not, else a card added to a set
+ * (B), a set taken (C) now and then, or the hand rotated (D). `appetite` is how often a set is played when one can be, `greed` how often a set is taken when
+ * nothing is played.
  */
-export function randomAction(state: State, rng: Rng, appetite = 0.75): Action {
+export function randomAction(state: State, rng: Rng, appetite = 0.75, greed = 0.12): Action {
   const playerId = waiting(state)
   if (playerId === undefined) throw new Error("The game waits for nobody")
   const { me, phase } = playerView(state, playerId)
@@ -284,6 +285,15 @@ export function randomAction(state: State, rng: Rng, appetite = 0.75): Action {
     // any `size` of the cards of that value, not only the first ones
     const chosen = shuffle(cards, rng).slice(0, size)
     return { type: "play", playerId, cards: chosen.map((face) => face.id) }
+  }
+  const roll = rng()
+  if (moves.add.length > 0 && roll < 0.5) {
+    const { target, area, cards } = pick(moves.add)
+    return { type: "add", playerId, card: pick(cards), target, area }
+  }
+  if (moves.take.length > 0 && roll > 1 - greed) {
+    const { target, area } = pick(moves.take)
+    return { type: "take", playerId, target, area }
   }
   return { type: "rotate", playerId }
 }

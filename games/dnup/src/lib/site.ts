@@ -16,4 +16,6 @@ export const CONTACT = "hey@playboardgamesonline.app"
 export const ERROR_CODES = [
   "MIXED_VALUES", // the cards played do not share one active value: they are not a set (p. 1)
   "SET_TOO_LOW", // a set of the same size and a value as high or higher is on the table (p. 1, action A)
+  "VALUE_MISMATCH", // the card added does not have the value of the set (p. 2, action B)
+  "ADD_TOO_LOW", // the set a card is added to meets a set of its new size and a value as high or higher (p. 2, action B)
 ]

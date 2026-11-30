@@ -55,18 +55,25 @@ export type State = {
 }
 
 /**
- * What a player can do.
+ * What a player can do. A set on the table is aimed at by the player it lies in front of (`target`, their id) and its area (`area`, 0 when left out).
  * - `play` (A): put a set of `cards` of their hand, all of one active value, in front of them, in the area of the turn.
+ * - `add` (B): add `card` of their hand to the set in front of an opponent, `target`, in `area`.
+ * - `take` (C): take the set in front of an opponent, `target`, in `area`, into their hand.
  * - `rotate` (D): turn every card of their hand.
  * - `deal`: between two rounds, the winner of the round deals the next one.
  */
-export type Action = { type: "play"; playerId: string; cards: number[] } | { type: "rotate"; playerId: string } | { type: "deal"; playerId: string }
+export type Action =
+  | { type: "play"; playerId: string; cards: number[] }
+  | { type: "add"; playerId: string; card: number; target: string; area?: number }
+  | { type: "take"; playerId: string; target: string; area?: number }
+  | { type: "rotate"; playerId: string }
+  | { type: "deal"; playerId: string }
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
-export const CLIENT_ACTIONS = ["play", "rotate", "deal"] as const satisfies readonly Action["type"][]
+export const CLIENT_ACTIONS = ["play", "add", "take", "rotate", "deal"] as const satisfies readonly Action["type"][]
 
 /**
  * What the engine refuses with an `EngineError`, by code: the shared ones, which the platform words, and the game's own, which the binding lists in
@@ -80,20 +87,28 @@ export const DNUP_ERROR_CODES = [
   "INVALID_ACTION", // malformed: not an action of the game, or a field missing or of the wrong type
   "INVALID_PHASE", // a turn's action between two rounds, or a deal while a round goes on
   "UNKNOWN_CARD", // a card that is not in the player's hand
+  "INVALID_TARGET", // no set of an opponent lies at the place aimed at: the player's own, an empty area, a player or an area that is not at the table
   "MIXED_VALUES", // the cards played do not share one active value: they are not a set (p. 1)
   "SET_TOO_LOW", // a set of the same size and a value as high or higher is on the table (p. 1, action A)
+  "VALUE_MISMATCH", // the card added does not have the value of the set (p. 2, action B)
+  "ADD_TOO_LOW", // the set a card is added to meets a set of its new size and a value as high or higher (p. 2, action B)
 ] as const
 export type DnupErrorCode = (typeof DNUP_ERROR_CODES)[number]
 
 /** A card as a viewer who may see it sees it: its id, its key, the way up it is held and the value that gives it (its active value). */
 export type Face = CardFace<CardKey> & { turned: boolean; value: number }
 
+/** A set on the table, as an action aims at it: the player it lies in front of and its area. */
+export type SetRef = { target: string; area: number }
+
 /**
  * What a player may do on their turn, as the board offers it: what `apply` accepts, from the hand and the table as they are.
- * - `play`: for each active value of the hand, in increasing order, the sizes of a set of that value that may be played now (a value with none is left out).
- * Rotating the hand (D) is always possible.
+ * - `play` (A): for each active value of the hand, in increasing order, the sizes of a set of that value that may be played now (a value with none is left out).
+ * - `add` (B): each set in front of an opponent that a card of the hand may be added to, with the cards that may (those of its value).
+ * - `take` (C): the sets in front of an opponent, which may always be taken.
+ * Rotating the hand (D) is always possible. The sets come seat after seat in seat order, then area after area.
  */
-export type Moves = { play: { value: number; sizes: number[] }[] }
+export type Moves = { play: { value: number; sizes: number[] }[]; add: (SetRef & { cards: number[] })[]; take: SetRef[] }
 
 /**
  * What a viewer sees of the moment.
@@ -142,6 +157,8 @@ export type PlayerView = {
  * - `round`: round `number` is dealt; `first` holds the star card and begins.
  * - `discard`: the set in front of `by`, in `area`, goes to the discard pile: at the start of their turn, or, for the first player out of cards, when their turn would have come.
  * - `play` (A): `by` puts `cards` in front of them, in `area`.
+ * - `add` (B): `by` adds `card` to the set in front of `target`, in `area`.
+ * - `take` (C): `by` takes the set in front of `target`, in `area`, into their hand, each card rotated: `cards` as they lay, `fresh` their new ids, for `by` alone.
  * - `rotate` (D): `by` turns every card of their hand.
  * - `beaten`: a higher set of the same size sends the set in front of `owner`, in `area`, off the table: back into their hand, each card rotated (`to: "hand"`; `fresh`, their new ids, for `owner` alone), or to the discard pile when `owner` has played their last cards (`to: "discard"`).
  * - `finish`: `by` has played the last cards from their hand, the `place`th this round, and wins `won` (2 or 1 letter tokens, or the round at two players: 1).
@@ -152,6 +169,8 @@ export type DnupEvent =
   | { kind: "round"; number: number; first: string }
   | { kind: "discard"; by: string; area: number; cards: Face[] }
   | { kind: "play"; by: string; area: number; cards: Face[] }
+  | { kind: "add"; by: string; target: string; area: number; card: Face }
+  | { kind: "take"; by: string; target: string; area: number; cards: Face[]; fresh?: number[] }
   | { kind: "rotate"; by: string }
   | { kind: "beaten"; owner: string; area: number; cards: Face[]; to: "hand" | "discard"; fresh?: number[] }
   | { kind: "finish"; by: string; place: number; won: number }

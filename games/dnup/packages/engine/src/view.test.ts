@@ -79,7 +79,7 @@ describe("the table", () => {
 describe("what the player of the turn may do", () => {
   it("is offered to them alone, on their turn", () => {
     const state = layout({ players: 3, hands: { ana: ["9/1"], bob: ["2/4"], cleo: ["2/4"] }, turn: { player: "ana" } })
-    expect(viewOf(state, "ana").me?.moves).toEqual({ play: [{ value: 9, sizes: [1] }] })
+    expect(viewOf(state, "ana").me?.moves).toEqual({ play: [{ value: 9, sizes: [1] }], add: [], take: [] })
     expect(viewOf(state, "bob").me?.moves).toBeNull()
   })
 

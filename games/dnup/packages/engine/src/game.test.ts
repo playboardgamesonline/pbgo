@@ -27,7 +27,7 @@ describe("the definition", () => {
 
   it("lists every code it refuses with once, the shared ones and the game's own", () => {
     expect(new Set(DNUP_ERROR_CODES).size).toBe(DNUP_ERROR_CODES.length)
-    expect(DNUP_ERROR_CODES.filter((code) => !isSharedErrorCode(code))).toEqual(["MIXED_VALUES", "SET_TOO_LOW"])
+    expect(DNUP_ERROR_CODES.filter((code) => !isSharedErrorCode(code))).toEqual(["MIXED_VALUES", "SET_TOO_LOW", "VALUE_MISMATCH", "ADD_TOO_LOW"])
   })
 
   it("can play for an absent player and says what each move did", () => {
