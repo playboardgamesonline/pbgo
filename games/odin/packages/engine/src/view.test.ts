@@ -36,7 +36,8 @@ describe("what a viewer is shown", () => {
         }
       }
     }
-  })
+    // nine whole games played and every view of them read: about 5 s on a busy CI runner, past vitest's default of 5 s
+  }, 60_000)
 
   it("shows a player their own hand face up, and every hand as a count (p. 1)", () => {
     const state = layout({ hands: { ana: "r2 b5 g9", bob: "k1 k2", cleo: "o7" } })
