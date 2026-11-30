@@ -22,17 +22,55 @@ async function holderCuts(table) {
   throw new Error("nobody has a wire to cut")
 }
 
+/** What still lies face down in front of a player, by kind: each player knows how many wires of each kind they hold, never where (their own view, `me.left`) */
+const leftOf = async (table, id) => (await table.state(table.ids.indexOf(id))).view.me.left
+
+/** Whether a cut in a row that holds `left` could end the game: the bomb, or the last defusing wire to find (p. 12) */
+const risky = (view, left) => left.bomb > 0 || (left.defusing > 0 && view.defused + 1 >= view.inPlay.defusing)
+
+/**
+ * A cut of the holder that cannot end the game, so that the cases recorded after it still have a game to play: the first face-down wire of the first player after the holder clockwise whose row holds neither the bomb nor the last defusing wire
+ * to find, as their own view counts it; the engine's own pick when every row could end it
+ */
+async function harmlessCut(table) {
+  const { view } = await table.state(0)
+  const seats = view.players.map((player) => player.id)
+  const holder = seats.indexOf(view.holder)
+  for (let step = 1; step < seats.length; step++) {
+    const seat = (holder + step) % seats.length
+    const position = view.players[seat].wires.findIndex((place) => !place.cut)
+    if (position >= 0 && !risky(view, await leftOf(table, seats[seat]))) return table.act(table.ids.indexOf(view.holder), { type: "cut", target: seats[seat], position })
+  }
+  return holderCuts(table)
+}
+
 /**
  * What a seat does when it holds the wire cutters: it cuts a wire of the viewer when it can, so that the wire cutters come to the viewer (p. 11) and the checks reach the viewer's cut soon, else the last player it can choose; the last face-down wire of
- * their row, which is not the engine's own pick for an absent player (the first wire of the first player after it), so that the rows empty from both ends
+ * their row, which is not the engine's own pick for an absent player (the first wire of the first player after it), so that the rows empty from both ends. A cut of the bot never ends the game, so that a scene is reached every time: when that row
+ * holds the bomb, `bombNext` sends it to the place the engine would cut next (the first face-down place of a row, never the last of a row of two wires or more), and a row of one wire that could end the game is left for another
  */
-function player({ state, table }) {
-  const { phase, players } = state.view
+async function player({ state, table }) {
+  const { view } = state
+  const { phase, players } = view
   if (phase.kind !== "cut") return null
   const viewer = table.ids[0]
-  const target = phase.targets.includes(viewer) ? viewer : phase.targets.at(-1)
-  const row = players.find((seat) => seat.id === target).wires
-  return { type: "cut", target, position: row.findLastIndex((place) => !place.cut) }
+  const rowOf = (id) => players.find((seat) => seat.id === id).wires
+  const faceDown = (id) => rowOf(id).filter((place) => !place.cut).length
+  let target = phase.targets.includes(viewer) ? viewer : phase.targets.at(-1)
+  const left = await leftOf(table, target)
+  if (risky(view, left)) {
+    const lastDefusing = left.defusing > 0 && view.defused + 1 >= view.inPlay.defusing
+    if (!lastDefusing && faceDown(target) >= 2) await table.rig("bombNext")
+    else {
+      for (const other of [...phase.targets].reverse()) {
+        if (!risky(view, await leftOf(table, other))) {
+          target = other
+          break
+        }
+      }
+    }
+  }
+  return { type: "cut", target, position: rowOf(target).findLastIndex((place) => !place.cut) }
 }
 
 const config = {
@@ -88,16 +126,16 @@ const config = {
       await settle()
       return record(() => holderCuts(table), { seconds: 5 })
     },
-    // the last cut of a round: the wire flies to the middle, then the wires still face down are dealt again, one fewer each (p. 11)
+    // the last cut of a round: the wire flies to the middle, then the wires still face down are dealt again, one fewer each (p. 11); a cut that cannot end the game, so that the next round is dealt
     async roundend({ table, record, settle }) {
       await table.rig("roundEnd")
       await settle()
-      return record(() => holderCuts(table), { seconds: 9 })
+      return record(() => harmlessCut(table), { seconds: 9 })
     },
-    // one cut of the holder, the one the engine plays for an absent holder
+    // one cut of the holder, of a row that holds neither the bomb nor the last defusing wire to find: the engine's own pick could end the game, and `over` comes after it
     async turn({ table, record, settle }) {
       await settle()
-      return record(() => holderCuts(table), { seconds: 5 })
+      return record(() => harmlessCut(table), { seconds: 5 })
     },
     // the bomb is cut: the Moriarty team wins at once, everything is turned face up, the end is announced and the end screen comes (a frame every second and a half, to reach it)
     async over({ table, record, settle }) {

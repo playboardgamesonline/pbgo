@@ -99,6 +99,10 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const motion = useMotion()
   const timeline = useMemo(() => timelineOf(log, motion === "reduced"), [log, motion])
   const { busy, playing, openedAt } = useMoveClock(timeline, held)
+  // A board that comes back to a game under way (a reload) waits behind the platform's loading screen as the opening waits behind the start screen, and the clock counts both as the opening (`openedAt` 0): the moves that were there when it
+  // mounted are not played again, so that the last cut does not fly and the last deal is not dealt a second time. Only a board that mounted while the table was in its ready check plays the opening deal
+  const [mountedAt] = useState(() => (game.status === "starting" ? 0 : timeline.v))
+  const watching = playing && timeline.v > mountedAt
   const settings = useAnnouncementSettings(ANNOUNCEMENTS)
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const [sending, setSending] = useState(false)
@@ -226,12 +230,12 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         onCut={(target, position) => void send({ type: "cut", target, position })}
         sending={sending}
         busy={busy}
-        cuts={playing ? timeline.cuts : NO_CUTS}
-        roles={playing ? timeline.roles : NO_DELAYS}
-        dealt={playing ? timeline.dealt : NO_DELAYS}
+        cuts={watching ? timeline.cuts : NO_CUTS}
+        roles={watching ? timeline.roles : NO_DELAYS}
+        dealt={watching ? timeline.dealt : NO_DELAYS}
         v={timeline.v}
-        revealAt={playing ? timeline.revealAt : null}
-        deal={openedAt === 0 || playing}
+        revealAt={watching ? timeline.revealAt : null}
+        deal={(openedAt === 0 && mountedAt === 0) || watching}
         held={held}
         onLoaded={onLoaded}
       />
