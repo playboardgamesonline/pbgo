@@ -1,0 +1,33 @@
+import type { SeedDoc } from "@pbgo/content-kit"
+import { localeStringOf, type Said } from "./said.ts"
+
+export const TEXTS_ID = "texts"
+
+/**
+ * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{number}` and `{rounds}`
+ * are a round and the rounds of a game, `{count}` a number of cuts or of wires, `{safe}`, `{defusing}` and `{bomb}` how many wires of each kind, `{wires}` the wires each player is dealt, `{target}` the name of a player, `{wire}` the name of a wire card
+ * (the `name` of its document) and `{team}` the name of a team (the `name` of its document).
+ *
+ * English is the base every language falls back to and follows the words of the rules spec (`docs/games/time-bomb/rules.md`, which translates the French rulebook); French follows the owner's French rulebook (IELLO, 2016): manche, couper un Câble chez
+ * un autre joueur, Câble Sécurisé, Câble de Désamorçage, carte Bombe, carte Rôle, révéler, and pp. 10 to 12 for the ends. The board speaks to a player as "tu", like the prompts of the other games. Both are for the owner to read; Spanish and German have
+ * no source and stay empty (the board shows the English). A sentence of the history says what the player did and leaves out who, since the ticker heads each turn with the name.
+ */
+export const BOARD_WORDS: (Said & { key: string })[] = [
+  { key: "round", fr: "Manche {number} sur {rounds}", en: "Round {number} of {rounds}" },
+  { key: "cutsLeft", fr: "Coupes restantes : {count}", en: "Cuts left: {count}" },
+  { key: "yourWires", fr: "Tes Câbles", en: "Your wires" },
+  { key: "wireCounts", fr: "Sécurisés {safe} · Désamorçage {defusing} · Bombe {bomb}", en: "Safe {safe} · Defusing {defusing} · Bomb {bomb}" },
+]
+
+/**
+ * The part of the shared `texts` document that the seed fills: the words of the board, one `localeString` each under the name of its field, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. The engine names no text
+ * (no option, no line of score: `content/parity/engine.test.ts`) and refuses with the codes the platform words, so `engineTexts` and `errorMessages` get nothing; the victory phrases come with go-live. Everything else of Copy is set in the Studio and
+ * left alone.
+ */
+export function buildTexts(): SeedDoc {
+  return {
+    _id: TEXTS_ID,
+    _type: "texts",
+    ...Object.fromEntries(BOARD_WORDS.map(({ key, ...words }) => [key, localeStringOf(words)])),
+  }
+}

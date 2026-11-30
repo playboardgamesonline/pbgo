@@ -1,0 +1,164 @@
+"use client"
+
+import type { PlayerView, WireKey } from "@time-bomb/engine"
+import { useSiteSettings } from "@pbgo/core/components/settings-provider"
+import {
+  Counter,
+  Glide,
+  HELD_FAN_FIELDS,
+  HELD_FAN_SETTINGS,
+  HeldHand,
+  Picture,
+  Piece,
+  Playmat,
+  PlayerSeat,
+  SCREEN_HAND_FIELDS,
+  ScreenHand,
+  screenHandLayout,
+  Table,
+  useLettering,
+  useSettings,
+  useViewport,
+  Zone,
+  type ZoneCard,
+} from "@pbgo/table"
+import { useDeferredValue, useMemo } from "react"
+import type { ClientCatalog } from "../../lib/catalog"
+import { cameraFor, PHOTO } from "./camera"
+import {
+  chairsOf,
+  cuttersAt,
+  cuttersWidthOf,
+  HAND_SETTINGS,
+  heldLayout,
+  heldShadowOf,
+  LAYOUT_FIELDS,
+  LAYOUT_SETTINGS,
+  lines,
+  MIDDLE,
+  middleOf,
+  overMat,
+  rowPoses,
+  spreadPoses,
+} from "./layout"
+import { CARD_SIZE, useFaces } from "./textures"
+
+/** How far the pool of light of the table reaches, in world units: past the far seats of a table of eight. Past it the table is the plain colour it fades into */
+const POOL_RADIUS = 22
+
+/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
+const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+
+export type SceneProps = {
+  view: PlayerView
+  /** The faces and the backs of the cards, the wire cutters token, the mat, the names of the teams and of the wire cards and the words of the board, from Sanity */
+  catalog: ClientCatalog
+  /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
+  held?: boolean
+  /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
+  onLoaded?: () => void
+}
+
+function World({ view, catalog, held: onStartScreen }: SceneProps) {
+  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The role cards the others hold are a hand of one that stands, and the viewer's own is held on the screen: the kit's
+  // Held hands and Hand folders
+  useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
+  useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
+  useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
+  const { theme } = useSiteSettings()
+  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploads to its Sanity project, the display font for the names on the plates and the count, else the kit's own
+  const lettering = useLettering()
+  const faces = useFaces(catalog)
+  const me = view.me
+  const meId = me?.id ?? null
+  const ids = view.players.map((player) => player.id)
+  const key = ids.join("|")
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the ids
+  const placed = useMemo(() => lines(ids, meId), [key, meId])
+  const chairs = chairsOf(ids.length, meId !== null)
+  const middle = useMemo(() => middleOf(ids.length, chairs), [ids.length, chairs])
+  const holder = placed.get(view.holder)
+
+  /** A wire that lies face up in the middle */
+  const cutCard = (id: number, type: WireKey): ZoneCard => ({ key: `cut-${id}`, id, front: faces.wire(type), back: faces.wireBack })
+  const defused = view.cuts.filter((cut) => cut.wire.type === "defusing")
+  const others = view.cuts.filter((cut) => cut.wire.type !== "defusing")
+
+  return (
+    <>
+      {/* The mat in the middle of the table: the rulebook's double page, the owner's picture, or a plain mat of the settings' colours until there is one */}
+      <Playmat frame={{ x: middle.mat.x, z: middle.mat.z }} size={{ width: middle.mat.width, depth: middle.mat.depth }} picture={faces.mat?.texture ?? null} color={theme.surface} />
+
+      {view.players.map((player) => {
+        const line = placed.get(player.id)!
+        const viewer = player.id === meId
+        const places = player.wires
+        // the places that still hold a wire, face down; a place whose wire was cut is empty until the next deal
+        const kept = places.flatMap((place, position) => (place.cut ? [] : [{ position }]))
+        const poses = rowPoses(places.length, line)
+        const row: ZoneCard[] = (onStartScreen ? [] : kept).map(({ position }) => ({ key: `${view.round}:${player.id}:${position}`, front: faces.wireBack, back: faces.wireBack }))
+        return (
+          <group key={player.id}>
+            {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads */}
+            <PlayerSeat id={player.id} frame={line.seat} above={line.cards} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            {/* The row of the player's wires, face down in the places they were dealt to, in the frame of the seat */}
+            <Zone frame={line.seat} layout={kept.map(({ position }) => poses[position]!)} size={CARD_SIZE} cards={row} />
+            {/* The role card an opponent holds, a hand of one back that stands. The viewer's own is held on the screen */}
+            {!viewer && <HeldHand count={onStartScreen ? 0 : 1} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.roleBack} shadow={heldShadowOf(chairs)} />}
+          </group>
+        )
+      })}
+
+      {/* The viewer's role card, held at the bottom left of the screen, face up: they looked at it when it was dealt (p. 8) */}
+      {me && (
+        <ScreenHand settings={HAND_SETTINGS}>
+          {(screen) => (
+            <Zone
+              layout={screenHandLayout(onStartScreen ? 0 : 1, screen, CARD_SIZE, HAND_SETTINGS)}
+              size={CARD_SIZE}
+              cards={onStartScreen ? [] : [{ key: `role-${me.role.id}`, id: me.role.id, front: faces.role(me.role.team, me.role.face), back: faces.roleBack }]}
+            />
+          )}
+        </ScreenHand>
+      )}
+
+      {/* The wire cutters, at the right of the role card of the player who holds them, gliding to the next. The owner's token, or a plain disc of the accent until there is one */}
+      {!onStartScreen && view.phase.kind === "cut" && holder && (
+        <Glide at={cuttersAt(holder)}>
+          {faces.cutters ? (
+            <Picture texture={faces.cutters.texture} aspect={faces.cutters.aspect} width={cuttersWidthOf(middle.scale)} lift={0.02} />
+          ) : (
+            <Piece id="wire-cutters" model="disc" size={cuttersWidthOf(middle.scale) * 0.62} color={theme.accent} at={{ x: 0, z: 0 }} />
+          )}
+        </Glide>
+      )}
+
+      {/* The defusing wires found, set apart in a row of their own, one slot for each defusing wire in play, and how many of them were found against that number (p. 10) */}
+      <Zone layout={middle.defusing.slice(0, defused.length).map(overMat)} size={CARD_SIZE} cards={defused.map((cut) => cutCard(cut.wire.id, "defusing"))} />
+      <Counter value={view.defused} at={middle.count} y={0.03} height={MIDDLE.countHeight} format={(found) => `${found} / ${view.inPlay.defusing}`} />
+
+      {/* The role card set aside at 4 and 7 players, face down, unseen (p. 8) */}
+      {view.aside && !onStartScreen && <Zone layout={[overMat(middle.aside)]} size={CARD_SIZE} cards={[{ key: "aside", front: faces.roleBack, back: faces.roleBack }]} />}
+
+      {/* The other wires cut, the safe wires and the bomb, face up in the middle, oldest first (pp. 10-11) */}
+      <Zone layout={spreadPoses(others.length, middle)} size={CARD_SIZE} cards={others.map((cut) => cutCard(cut.wire.id, cut.wire.type))} />
+    </>
+  )
+}
+
+export function Scene(props: SceneProps) {
+  const { theme } = useSiteSettings()
+  const players = props.view.players.length
+  // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel
+  // edits this object: it is made again when the window or the number of players changes
+  const viewport = useDeferredValue(useViewport())
+  const seated = props.view.me !== null
+  const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // The table is the settings' dark edge colour, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
+  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
+  return (
+    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+      <World {...props} />
+    </Table>
+  )
+}

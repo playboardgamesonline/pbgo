@@ -91,58 +91,6 @@ export type Team = {
   name?: LocaleString;
 };
 
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  mat?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  roleCardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  wireCardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  wireCutters?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
 export type Texts = {
   _id: string;
   _type: "texts";
@@ -286,6 +234,62 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  round?: LocaleString;
+  cutsLeft?: LocaleString;
+  yourWires?: LocaleString;
+  wireCounts?: LocaleString;
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  mat?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  roleCardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  wireCardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  wireCutters?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -627,10 +631,10 @@ export type AllSanitySchemaTypes =
   | LocaleString
   | RoleCard
   | Team
-  | Game
-  | LocaleStringList
-  | LocaleText
   | Texts
+  | LocaleText
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -644,3 +648,98 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ roleCardBack, wireCardBack, wireCutters, mat },  "texts": *[_id == "texts"][0]{ round, cutsLeft, yourWires, wireCounts },  "teams": *[_type == "team"]{ key, name },  "roleCards": *[_type == "roleCard"]{ team, face, image },  "wireCards": *[_type == "wireCard"]{ key, name, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        roleCardBack: null;
+        wireCardBack: null;
+        wireCutters: null;
+        mat: null;
+      }
+    | {
+        roleCardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        wireCardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        wireCutters: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        mat: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        round: null;
+        cutsLeft: null;
+        yourWires: null;
+        wireCounts: null;
+      }
+    | {
+        round: LocaleString | null;
+        cutsLeft: LocaleString | null;
+        yourWires: LocaleString | null;
+        wireCounts: LocaleString | null;
+      }
+    | null;
+  teams: Array<{
+    key: "moriarty" | "sherlock" | null;
+    name: LocaleString | null;
+  }>;
+  roleCards: Array<{
+    team: "moriarty" | "sherlock" | null;
+    face: 1 | 2 | 3 | 4 | 5 | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  wireCards: Array<{
+    key: "bomb" | "defusing" | "safe" | null;
+    name: LocaleString | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ roleCardBack, wireCardBack, wireCutters, mat },\n  "texts": *[_id == "texts"][0]{ round, cutsLeft, yourWires, wireCounts },\n  "teams": *[_type == "team"]{ key, name },\n  "roleCards": *[_type == "roleCard"]{ team, face, image },\n  "wireCards": *[_type == "wireCard"]{ key, name, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

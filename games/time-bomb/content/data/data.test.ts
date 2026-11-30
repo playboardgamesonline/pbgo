@@ -29,12 +29,12 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes the two teams, the eight role cards, the three wire cards, the game and the settings, each with an id of its own", () => {
+  it("writes the two teams, the eight role cards, the three wire cards, the game, the settings and the words of the board, each with an id of its own", () => {
     const docs = buildSeedDocs()
-    expect(docs).toHaveLength(2 + 8 + 3 + 2)
+    expect(docs).toHaveLength(2 + 8 + 3 + 3)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
     for (const doc of docs) assertSeedId(doc._id)
-    expect(docs.map((doc) => doc._type).sort()).toEqual([...Array(2).fill("team"), ...Array(8).fill("roleCard"), ...Array(3).fill("wireCard"), "game", "settings"].sort())
+    expect(docs.map((doc) => doc._type).sort()).toEqual([...Array(2).fill("team"), ...Array(8).fill("roleCard"), ...Array(3).fill("wireCard"), "game", "settings", "texts"].sort())
   })
 
   it("gives fresh objects on every build, so a run that completes them changes nothing for the next", () => {

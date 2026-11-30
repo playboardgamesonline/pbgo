@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "TimeBomb for apps/web: site constants, logo, default look and the engine (GAME). Its board is still to come.",
+  "description": "TimeBomb for apps/web: site constants, logo, default look, the engine (GAME) and its board, a 3D table on @pbgo/table loaded on demand.",
   "exports": {
     ".": "./src/index.ts",
     "./ui": "./src/ui.tsx",
@@ -20,9 +20,15 @@
   },
   "dependencies": {
     "@pbgo/core": "workspace:*",
+    "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",
+    "@react-three/fiber": "catalog:",
+    "@sanity/client": "catalog:",
     "@time-bomb/engine": "workspace:*",
-    "server-only": "catalog:"
+    "next-sanity": "catalog:",
+    "server-only": "catalog:",
+    "sonner": "catalog:",
+    "three": "catalog:"
   },
   "peerDependencies": {
     "next": "catalog:",
@@ -37,6 +43,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
