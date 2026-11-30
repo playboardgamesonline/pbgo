@@ -8,6 +8,7 @@ import { type Vocabulary, WORD_FIELDS } from "./words"
 const words = Object.fromEntries(WORD_FIELDS.map((field) => [field, `<${field}>`])) as Vocabulary
 words.eventCut = "cuts a wire of {target}: {wire}"
 words.eventRound = "round {number}: {wires} each"
+words.teamWins = "victory for the {team}"
 const context = {
   words,
   teams: { sherlock: "Sherlock team", moriarty: "Moriarty team" },
@@ -31,9 +32,11 @@ describe("the sentence of each event", () => {
     expect(sentenceOf({ kind: "look", player: "b" }, context)).toBeNull()
   })
 
-  it("leaves the end to its announcement and its end screen", () => {
-    expect(sentenceOf({ kind: "reveal", roles: [], aside: null, wires: [] }, context)).toBeNull()
-    expect(sentenceOf({ kind: "over", winner: "sherlock", how: "defused", winners: ["a"] }, context)).toBeNull()
+  it("tells the end: everything turned face up, the team that won and how", () => {
+    expect(sentenceOf({ kind: "reveal", roles: [], aside: null, wires: [] }, context)).toBe("<eventReveal>")
+    expect(sentenceOf({ kind: "over", winner: "sherlock", how: "defused", winners: ["a"] }, context)).toBe("victory for the Sherlock team · <endDefused>")
+    expect(sentenceOf({ kind: "over", winner: "moriarty", how: "exploded", winners: ["b"] }, context)).toBe("victory for the Moriarty team · <endExploded>")
+    expect(sentenceOf({ kind: "over", winner: "moriarty", how: "time", winners: ["b"] }, context)).toBe("victory for the Moriarty team · <endTime>")
   })
 
   it("reads [missing: <key>] for a word Sanity does not have, never a word of the code", () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { type PlayerView, ROUNDS, type TimeBombEvent } from "@time-bomb/engine"
+import { type PlayerView, ROUNDS, type TimeBombEvent, type TimeBombPlayerResult } from "@time-bomb/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -20,7 +20,8 @@ import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
-import { actorsOf, sentenceOf } from "../../lib/history"
+import { actorsOf, endingText, sentenceOf, winText } from "../../lib/history"
+import { TEAM_COLORS } from "../../lib/teams"
 import { fill } from "../../lib/words"
 import { type CutFlight, timelineOf } from "../board/pacing"
 
@@ -77,6 +78,12 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   )
 }
 
+/** The name of the team of the players of a place of the end screen: the members of a team share their team's rank (the engine's results carry each player's team) */
+function teamOfPlace(results: readonly { playerId: string }[], catalog: ClientCatalog): string | undefined {
+  const team = (results[0] as TimeBombPlayerResult | undefined)?.team
+  return team ? catalog.teams[team] : undefined
+}
+
 function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
@@ -111,7 +118,11 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     if (held) return
     const before = previous.current
     previous.current = { round: view.round, holder: view.holder, phase: phase.kind }
-    if (phase.kind === "over") return
+    if (phase.kind === "over") {
+      // The team that won and how (p. 12), with its members, in the game's own words: a team game has no points to say
+      if (before?.phase !== "over") announce(winText(catalog, phase.winner), "victory", { subtitle: endingText(words, phase.how), seats: seatsFor(view.results?.winners ?? []) })
+      return
+    }
     if (!before || before.phase === "over") announce(fill(words.round, { number: view.round, rounds: ROUNDS }), "start", { subtitle: fill(words.defusingToFind, { count: view.inPlay.defusing }) })
     else if (before.round !== view.round) announce(fill(words.round, { number: view.round, rounds: ROUNDS }), "round")
     if (myTurn && (before?.holder !== view.holder || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
@@ -166,6 +177,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       "Start announcement": button(() => announce(fill(words.round, { number: 1, rounds: ROUNDS }), "start", { subtitle: fill(words.defusingToFind, { count: view.inPlay.defusing }) })),
       "Round announcement": button(() => announce(fill(words.round, { number: 2, rounds: ROUNDS }), "round")),
       "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { seats: seatsFor(meId ? [meId] : []) })),
+      "End announcement": button(() => announce(winText(catalog, "sherlock"), "victory", { subtitle: words.endDefused, seats: seatsFor(game.players.slice(0, 2).map((player) => player.id)) })),
     }),
   })
 
@@ -201,7 +213,8 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         <>
           {announcement}
           <StalledTurn onUpdate={onUpdate} />
-          {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
+          {/* The end screen is core's: the winning team on the first step and the other team on the next, each step named by its team (`labelOf`), and "You lost" to a member of the losing team */}
+          {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} labelOf={(place) => teamOfPlace(place.results, catalog)} />}
           <DebugSlot />
         </>
       }
@@ -209,12 +222,15 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       <Scene
         view={view}
         catalog={catalog}
+        teamColors={TEAM_COLORS}
         onCut={(target, position) => void send({ type: "cut", target, position })}
         sending={sending}
         busy={busy}
         cuts={playing ? timeline.cuts : NO_CUTS}
         roles={playing ? timeline.roles : NO_DELAYS}
         dealt={playing ? timeline.dealt : NO_DELAYS}
+        v={timeline.v}
+        revealAt={playing ? timeline.revealAt : null}
         deal={openedAt === 0 || playing}
         held={held}
         onLoaded={onLoaded}

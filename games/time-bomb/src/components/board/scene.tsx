@@ -1,6 +1,6 @@
 "use client"
 
-import { type PlayerView, type WireKey, WIRES_PER_PLAYER } from "@time-bomb/engine"
+import { type PlayerView, type TeamKey, type WireKey, WIRES_PER_PLAYER } from "@time-bomb/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
@@ -17,8 +17,10 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type SequenceStep,
   Table,
   useLettering,
+  useSequence,
   useSettings,
   useViewport,
   Zone,
@@ -38,12 +40,15 @@ import {
   heldShadowOf,
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
+  type Line,
   lines,
   MIDDLE,
   middleOf,
   overMat,
   placePose,
+  roleFacePose,
   rolesFrom,
+  rowFaces,
   rowPoses,
   spreadPoses,
 } from "./layout"
@@ -60,6 +65,8 @@ export type SceneProps = {
   view: PlayerView
   /** The faces and the backs of the cards, the wire cutters token, the mat, the names of the teams and of the wire cards and the words of the board, from Sanity */
   catalog: ClientCatalog
+  /** The colour of each team, which the plates write a player's team in once everything is turned face up */
+  teamColors: Readonly<Record<TeamKey, string>>
   /** The viewer, who holds the wire cutters, cuts the wire in place `position` of the row of `target` */
   onCut: (target: string, position: number) => void
   /** A move is on its way to the server: nothing can be pressed until the answer comes */
@@ -71,6 +78,9 @@ export type SceneProps = {
   /** When each role card and each wire of the last move's deal sets out (`timelineOf`) */
   roles: ReadonlyMap<string, number>
   dealt: ReadonlyMap<string, number>
+  /** The version of the last move and, when it ends the game, the second of it everything is turned face up at */
+  v: number
+  revealAt: number | null
   /** The cards of the opening deal come in from the middle: the start screen has gone, or the table opened with nothing played */
   deal: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
@@ -79,7 +89,15 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
-function World({ view, catalog, onCut, sending, busy, cuts, roles, dealt, deal, held: onStartScreen }: SceneProps) {
+/** Whether everything is turned face up: once the game is over, and, for a table that watched the last move, from the moment of it that turns it over (a short film of the table kit, started again when the move changes) */
+function useRevealed(view: PlayerView, v: number, revealAt: number | null): boolean {
+  const over = view.phase.kind === "over"
+  const steps: SequenceStep<{ shown: boolean }>[] = revealAt === null ? [] : [[revealAt * 1000, { shown: true }]]
+  const { state } = useSequence({ active: over && revealAt !== null, start: { shown: false }, final: { shown: true }, steps, key: v })
+  return over && (revealAt === null || state?.shown !== false)
+}
+
+function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, dealt, v, revealAt, deal, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace. The role cards the others hold are a hand of one that stands, and the viewer's own is held on the
   // screen: the kit's Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -90,7 +108,7 @@ function World({ view, catalog, onCut, sending, busy, cuts, roles, dealt, deal, 
   // The lettering on the table is the kit's (`useLettering`): the fonts the game uploads to its Sanity project, the display font for the names on the plates and the count, else the kit's own
   const lettering = useLettering()
   const faces = useFaces(catalog)
-  const { words } = catalog
+  const { words, teams } = catalog
   const { nickname } = useGame()
   const me = view.me
   const meId = me?.id ?? null
@@ -100,6 +118,7 @@ function World({ view, catalog, onCut, sending, busy, cuts, roles, dealt, deal, 
   const placed = useMemo(() => lines(ids, meId), [key, meId])
   const chairs = chairsOf(ids.length, meId !== null)
   const middle = useMemo(() => middleOf(ids.length, chairs), [ids.length, chairs])
+  const revealed = useRevealed(view, v, revealAt)
   // Who holds the wire cutters is what the table said before the last move until the move has played out: the token goes to the player whose wire was cut once the wire has landed in the middle (p. 11)
   const [settled, setSettled] = useState(view.holder)
   if (!busy && settled !== view.holder) setSettled(view.holder)
@@ -134,38 +153,37 @@ function World({ view, catalog, onCut, sending, busy, cuts, roles, dealt, deal, 
         const viewer = player.id === meId
         const pressable = cutting && targets.includes(player.id)
         const places = player.wires
-        // the places that still hold a wire, face down; a place whose wire was cut is empty until the next deal
-        const kept = places.flatMap((place, position) => (place.cut ? [] : [{ position }]))
-        const poses = rowPoses(places.length, line)
-        const row: ZoneCard[] = (onStartScreen ? [] : kept).map(({ position }) => {
+        // the places that still hold a wire, face down until the end, when what lies there is shown; a place whose wire was cut is empty until the next deal
+        const kept = places.flatMap((place, position) => (place.cut ? [] : [{ place, position }]))
+        const poses = (revealed ? rowFaces : rowPoses)(places.length, line)
+        const row: ZoneCard[] = (onStartScreen ? [] : kept).map(({ place, position }) => {
           const key = placeKey(view.round, player.id, position)
           const entrance = dealing ? dealt.get(key) : undefined
           return {
             key,
-            front: faces.wireBack,
+            front: revealed && place.wire ? faces.wire(place.wire.type) : faces.wireBack,
             back: faces.wireBack,
             ...(entrance === undefined ? {} : { from: { ...dealPose, delay: entrance } }),
             ...(pressable ? { state: "interactive" as const, onPress: () => onCut(player.id, position), ariaLabel: fill(words.cutWire, { number: position + 1, target: nickname(player.id) }) } : {}),
           }
         })
+        const team = revealed ? (player.role?.team ?? (viewer ? view.me?.role.team : undefined)) : undefined
         return (
           <group key={player.id}>
-            {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads */}
-            <PlayerSeat id={player.id} frame={line.seat} above={line.cards} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads; once everything is turned face up it says the player's team, in the team's colour */}
+            <PlayerSeat
+              id={player.id}
+              frame={line.seat}
+              above={line.cards}
+              status={team ? teams[team] : undefined}
+              font={lettering.display}
+              nameStyle={{ weight: lettering.weight }}
+              lineStyle={{ weight: lettering.weight, ...(team ? { color: teamColors[team] } : {}) }}
+            />
             {/* The row of the player's wires, face down in the places they were dealt to, in the frame of the seat: the holder of the wire cutters presses one of another player's to cut it */}
             <Zone frame={line.seat} layout={kept.map(({ position }) => poses[position]!)} size={CARD_SIZE} cards={row} />
-            {/* The role card an opponent holds, a hand of one back that stands, which comes in from the middle with the opening deal. The viewer's own is held on the screen */}
-            {!viewer && (
-              <HeldHand
-                count={onStartScreen ? 0 : 1}
-                frame={line.seat}
-                layout={(n) => heldLayout(n, line.seat, chairs)}
-                size={CARD_SIZE}
-                back={faces.roleBack}
-                {...(dealing ? { enter: { ...rolesFrom(chairs), delay: roles.get(player.id) ?? 0 } } : {})}
-                shadow={heldShadowOf(chairs)}
-              />
-            )}
+            {/* The role card an opponent holds, a hand of one back that stands, turned face up where it stood once the game is over. The viewer's own is held on the screen */}
+            {!viewer && <RoleOf view={view} line={line} chairs={chairs} faces={faces} revealed={revealed} dealing={dealing} entrance={roles.get(player.id)} onStartScreen={!!onStartScreen} playerId={player.id} />}
           </group>
         )
       })}
@@ -199,12 +217,55 @@ function World({ view, catalog, onCut, sending, busy, cuts, roles, dealt, deal, 
       <Zone layout={middle.defusing.slice(0, defused.length).map(overMat)} size={CARD_SIZE} cards={defused.map((cut) => cutCard(cut.wire.id, "defusing"))} />
       <Counter value={view.defused} at={middle.count} y={0.03} height={MIDDLE.countHeight} format={(found) => `${found} / ${view.inPlay.defusing}`} />
 
-      {/* The role card set aside at 4 and 7 players, face down, unseen (p. 8) */}
-      {view.aside && !onStartScreen && <Zone layout={[overMat(middle.aside)]} size={CARD_SIZE} cards={[{ key: "aside", front: faces.roleBack, back: faces.roleBack }]} />}
+      {/* The role card set aside at 4 and 7 players, face down, unseen until the end (p. 8) */}
+      {view.aside && !onStartScreen && (
+        <Zone
+          layout={[overMat(revealed && view.aside.role ? middle.asideUp : middle.aside)]}
+          size={CARD_SIZE}
+          cards={[{ key: "aside", front: revealed && view.aside.role ? faces.role(view.aside.role.team, view.aside.role.face) : faces.roleBack, back: faces.roleBack }]}
+        />
+      )}
 
       {/* The other wires cut, the safe wires and the bomb, face up in the middle, oldest first (pp. 10-11) */}
       <Zone layout={spreadPoses(others.length, middle)} size={CARD_SIZE} cards={others.map((cut) => cutCard(cut.wire.id, cut.wire.type))} />
     </>
+  )
+}
+
+/** The role card of an opponent: a hand of one back that stands at the foot of their line, which comes in from the middle with the opening deal, and is laid face up where it stood once everything is turned over */
+function RoleOf({
+  view,
+  line,
+  chairs,
+  faces,
+  revealed,
+  dealing,
+  entrance,
+  onStartScreen,
+  playerId,
+}: {
+  view: PlayerView
+  line: Line
+  chairs: number
+  faces: ReturnType<typeof useFaces>
+  revealed: boolean
+  dealing: boolean
+  entrance: number | undefined
+  onStartScreen: boolean
+  playerId: string
+}) {
+  const role = view.players.find((player) => player.id === playerId)?.role ?? null
+  if (revealed && role) return <Zone frame={line.seat} layout={[roleFacePose(line)]} size={CARD_SIZE} cards={[{ key: `role-${role.id}`, id: role.id, front: faces.role(role.team, role.face), back: faces.roleBack }]} />
+  return (
+    <HeldHand
+      count={onStartScreen ? 0 : 1}
+      frame={line.seat}
+      layout={(n) => heldLayout(n, line.seat, chairs)}
+      size={CARD_SIZE}
+      back={faces.roleBack}
+      {...(dealing ? { enter: { ...rolesFrom(chairs), delay: entrance ?? 0 } } : {})}
+      shadow={heldShadowOf(chairs)}
+    />
   )
 }
 

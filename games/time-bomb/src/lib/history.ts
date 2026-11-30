@@ -1,9 +1,15 @@
-import type { TimeBombEvent, WireKey } from "@time-bomb/engine"
+import type { TeamKey, TimeBombEvent, WireKey } from "@time-bomb/engine"
 import type { ClientCatalog } from "./catalog"
 import { fill } from "./words"
 
 /** What the history needs of the table: the words, the names of the teams and of the wire cards of the catalog, and a player's nickname. */
 export type HistoryContext = Pick<ClientCatalog, "words" | "teams" | "wireNames"> & { nickname: (playerId: string) => string }
+
+/** How a game ended, in the words of the board */
+export const endingText = (words: ClientCatalog["words"], how: "defused" | "exploded" | "time") => (how === "defused" ? words.endDefused : how === "exploded" ? words.endExploded : words.endTime)
+
+/** The team that won, in the words of the board */
+export const winText = (catalog: Pick<ClientCatalog, "words" | "teams">, team: TeamKey) => fill(catalog.words.teamWins, { team: catalog.teams[team] })
 
 /** The name of a kind of wire card */
 const wireName = (names: Record<WireKey, string>, kind: WireKey) => names[kind]
@@ -14,7 +20,7 @@ const wireName = (names: Record<WireKey, string>, kind: WireKey) => names[kind]
  * are left out of the history (`null`), and the viewer's own is told without what they saw, which the screen keeps in view anyway (the role card held at the bottom left, the counts under the round in the ticker): a line of the history stays short, and
  * the box of the log that the platform lays over the table stays narrow. Every kind of event has its sentence or its `null`: the switch is exhaustive, so a new kind of event does not compile until it has one.
  */
-export function sentenceOf(event: TimeBombEvent, { words, wireNames, nickname }: HistoryContext): string | null {
+export function sentenceOf(event: TimeBombEvent, { words, teams, wireNames, nickname }: HistoryContext): string | null {
   switch (event.kind) {
     case "role":
       return event.role ? words.eventRole : null
@@ -24,10 +30,10 @@ export function sentenceOf(event: TimeBombEvent, { words, wireNames, nickname }:
       return fill(words.eventRound, { number: event.number, wires: event.wires })
     case "cut":
       return fill(words.eventCut, { target: nickname(event.from), wire: wireName(wireNames, event.wire.type) })
-    // the end of the game is told by its announcement and its end screen
     case "reveal":
+      return words.eventReveal
     case "over":
-      return null
+      return `${fill(words.teamWins, { team: teams[event.winner] })} · ${endingText(words, event.how)}`
   }
 }
 

@@ -79,8 +79,8 @@ const config = {
     },
   },
 
-  // The cases of the Rig the table folder of the debug panel, each recorded as frames, on one table in this order: a defusing wire cut (it joins the row of those found), the end of a round and the deal of the next, and a plain cut by the engine (the
-  // tool's own `turn`, given here in its place); the tool's `over` comes last
+  // The cases of the Rig the table folder of the debug panel, each recorded as frames, on one table in this order: a defusing wire cut (it joins the row of those found), the end of a round and the deal of the next, a plain cut by the engine, and the end
+  // of the game by the bomb, with everything turned face up (p. 12). `turn` and `over` are the tool's own cases, given here so that the game ends last and the way the case says
   scenarios: {
     // the holder cuts a defusing wire: it flies to the row of those found, the count goes up, and the wire cutters go to its player
     async defusing({ table, record, settle }) {
@@ -98,6 +98,12 @@ const config = {
     async turn({ table, record, settle }) {
       await settle()
       return record(() => holderCuts(table), { seconds: 5 })
+    },
+    // the bomb is cut: the Moriarty team wins at once, everything is turned face up, the end is announced and the end screen comes (a frame every second and a half, to reach it)
+    async over({ table, record, settle }) {
+      await table.rig("bombNext")
+      await settle()
+      return record(() => holderCuts(table), { seconds: 14, step: 1.5 })
     },
   },
 }

@@ -19,11 +19,16 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "wireCounts", fr: "Sécurisés {safe} · Désamorçage {defusing} · Bombe {bomb}", en: "Safe {safe} · Defusing {defusing} · Bomb {bomb}" },
   { key: "cutPrompt", fr: "Coupe un Câble chez un autre joueur", en: "Cut a wire of another player" },
   { key: "defusingToFind", fr: "{count} Câbles de Désamorçage à trouver", en: "{count} defusing wires to find" },
+  { key: "teamWins", fr: "Victoire de l’{team}", en: "Victory for the {team}" },
+  { key: "endDefused", fr: "Tous les Câbles de Désamorçage sont révélés", en: "Every defusing wire in play has been revealed" },
+  { key: "endExploded", fr: "La carte Bombe est révélée", en: "The bomb has been revealed" },
+  { key: "endTime", fr: "Les quatre manches sont terminées", en: "The fourth round has ended" },
   { key: "cutWire", fr: "Couper le Câble {number} de {target}", en: "Cut wire {number} of {target}" },
   { key: "eventRole", fr: "Regarde sa carte Rôle", en: "Looks at their role card" },
   { key: "eventRound", fr: "Manche {number} : {wires} Câbles chacun", en: "Round {number}: {wires} wires each" },
   { key: "eventLook", fr: "Regarde ses Câbles", en: "Looks at their wires" },
   { key: "eventCut", fr: "Coupe un Câble de {target} : {wire}", en: "Cuts a wire of {target}: {wire}" },
+  { key: "eventReveal", fr: "Les rôles et les Câbles sont révélés", en: "Every role and wire is turned face up" },
 ]
 
 /**
