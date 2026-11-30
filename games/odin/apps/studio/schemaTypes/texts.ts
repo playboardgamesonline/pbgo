@@ -1,7 +1,7 @@
 import { createTexts } from "@pbgo/studio-kit"
 import { defineField } from "sanity"
 
-/** A word of the board, one per language. The `title` names the placeholders that the board fills in: `{number}` (the hand, a number of a card), `{count}` (the points that end the game), `{points}` (the points of a hand), `{colors}` and `{color}` (the names of colours) and `{card}` (the name of a card). */
+/** A word of the board, one per language. The `title` names the placeholders that the board fills in: `{number}` (the hand, a number of a card), `{count}` (the points that end the game), `{points}` (the points of a hand), `{colors}` and `{color}` (the names of colours), `{card}` and `{cards}` (the names of cards), `{value}` and `{over}` (the value of a set and of the set it beats), `{player}` and `{winners}` (the names of players) and `{scores}` (the points of the others). */
 const word = (name: string, title: string) => defineField({ name, title, type: "localeString", group: "board" })
 
 /**
@@ -34,6 +34,15 @@ export const texts = createTexts(
     word("pickCard", "A card of the hand, spoken ({card})"),
     word("takeBack", "A card of the middle, spoken ({card})"),
     word("playHere", "The middle of the table, spoken"),
+    word("eventOut", "History · the two colours out of the game, at two players ({colors})"),
+    word("eventDeal", "History · a hand is dealt ({number})"),
+    word("eventLead", "History · a round is started ({cards}, {value})"),
+    word("eventPlay", "History · a set is played on the middle, a card taken back ({cards}, {value}, {over}, {card})"),
+    word("eventPlayLast", "History · the last cards of a hand are played on the middle ({cards}, {value}, {over})"),
+    word("eventPass", "History · a player passes"),
+    word("eventCleared", "History · every player but one passed: the round is over ({player})"),
+    word("eventEnd", "History · a hand is over, the points of the others ({scores})"),
+    word("eventOver", "History · the game is won ({winners})"),
   ],
   [{ name: "board", title: "Board" }],
 )

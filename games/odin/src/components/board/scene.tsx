@@ -10,8 +10,11 @@ import {
   HELD_FAN_SETTINGS,
   HeldHand,
   Hotspot,
+  inFrame,
+  leftEndIsFirst,
   LightPool,
   NO_TOUCH,
+  onTable,
   Pile,
   Playmat,
   PlayerSeat,
@@ -20,6 +23,7 @@ import {
   screenHandLayout,
   Table,
   TableText,
+  type Pose,
   type Touch,
   useLettering,
   useSettings,
@@ -31,7 +35,8 @@ import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
-import { buttonPlace, CARD, cardScaleOf, chairsOf, dealtFrom, HAND_SETTINGS, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, valuePlace } from "./layout"
+import { buttonPlace, CARD, cardScaleOf, chairsOf, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot, valuePlace } from "./layout"
+import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
@@ -55,6 +60,12 @@ export type SceneProps = {
   choice: Choice
   step: Step
   onChoice: (choice: Choice) => void
+  /** Where each card that came into the middle with the last move comes from, and when, from the log (`timelineOf`) */
+  entrances: ReadonlyMap<number, Arrival>
+  /** The cards that left the middle with the last move, while it plays out: to the discard, to the hand of the player who took one back, or back to be dealt again */
+  departures: readonly Departure[]
+  /** The last move dealt a hand, and this board watched it come: the cards of the hands come in from where they are dealt (the opening deal, drawn when the start screen goes, and every hand dealt after it), but not those of a table that was just opened in the middle of a hand, which are where they lie */
+  dealing: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
@@ -80,9 +91,10 @@ function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["wo
   return player.passed && view.phase.kind === "follow" ? words.passed : undefined
 }
 
-function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoice, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoice, entrances, departures, dealing, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the kit's Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
+  useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const { theme } = useSiteSettings()
@@ -97,11 +109,29 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   // the chairs of the table, and the size every card of its surface has
   const chairs = chairsOf(view.players.length, view.me !== null)
   const cardScale = cardScaleOf(chairs)
-  // none of the cards of the hands lies on the table while the start screen is up, so that the opening deal is seen
+  // the cards of the hands come in from above the middle of the mat when a hand is dealt; none lies on the table while the start screen is up, so that the opening deal is seen
   const dealt = dealtFrom(chairs)
+  const entering = dealing && !onStartScreen ? dealt : undefined
+  /** The right end of a player's hand of `count` cards, as the viewer sees it, on the table: where a card taken back comes into it */
+  const heldRight = (seat: SeatSpot, count: number): Pose => {
+    const layout = (n: number) => heldLayout(n, seat, chairs)
+    const slots = layout(Math.max(1, count))
+    return inFrame(seat, slots[leftEndIsFirst(seat, layout) ? slots.length - 1 : 0]!)
+  }
 
-  /** A card of the view as the table draws it: its face and the back it lies on */
-  const cardOf = (face: Face, extra: Partial<ZoneCard> = {}): ZoneCard => ({ key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra })
+  /** Where a card that came into the middle with the last move comes from: the left end of the hand of the player who played it, which still held it (the viewer's own come out of the hand held on the screen, which the card remembers) */
+  const originOf = (face: Face): Pose | undefined => {
+    const arrival = entrances.get(face.id)
+    if (!arrival || arrival.by === meId) return undefined
+    const line = placed.get(arrival.by)
+    const held = view.players.find((player) => player.id === arrival.by)?.cards ?? 0
+    return line ? { ...heldFrom(line.seat, held + 1, chairs), delay: arrival.delay } : undefined
+  }
+  /** A card of the view as the table draws it: its face and the back it lies on, and where it comes from when it came with the last move */
+  const cardOf = (face: Face, extra: Partial<ZoneCard> = {}): ZoneCard => {
+    const origin = originOf(face)
+    return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...(origin ? { from: origin } : {}), ...extra }
+  }
   /** What the viewer pressed: a card picked or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -142,6 +172,17 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const value = valuePlace(chairs)
   const piles = pilePlaces(chairs)
   const button = buttonPlace()
+  // The cards that left the middle with the last move, while it plays out: each flies from where it lay to where it goes, and goes when the move is over. The one an opponent took back flies to the right end of their hand, which waits for it; one that is in the
+  // viewer's hand now (taken back, or dealt to them again) flies there by itself, the hand on the screen remembering it
+  const holding = new Set(hand.map((face) => face.id))
+  const leaving = departures.filter((departure) => departure.to !== meId && !holding.has(departure.face.id))
+  const coming = (id: string) => leaving.filter((departure) => departure.to === id).length
+  const leavingPoses = leaving.map(({ to }) => {
+    if (to === "discard") return onTable(piles.discard.x, piles.discard.z, { face: "down", y: 0.2, scale: cardScale })
+    if (to === "deal") return dealt
+    const line = placed.get(to)
+    return line ? heldRight(line.seat, view.players.find((player) => player.id === to)?.cards ?? 1) : dealt
+  })
   return (
     <>
       {/* The mat of the middle of the table: the landscape of the rulebook, laid flat, the set in the middle on it. Its colour, the surface of the settings, while Sanity has no picture */}
@@ -155,7 +196,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
             {/* The plate stands on the middle's side of the hand, in the frame of the seat, turned as the name reads: the avatar and the name, the points and whether the player passed */}
             <PlayerSeat id={player.id} frame={line.seat} above={line.hand} line={pointsText(player.total)} status={statusOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
-            {!viewer && <HeldHand count={onStartScreen ? 0 : player.cards} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} enter={dealt} shadow={heldShadowOf(chairs)} />}
+            {!viewer && <HeldHand count={onStartScreen ? 0 : player.cards - coming(player.id)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>
         )
       })}
@@ -163,7 +204,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
       {/* The viewer's hand, held at the bottom left of the screen: nine cards when a hand is dealt, sorted by colour */}
       {meId && (
         <ScreenHand settings={HAND_SETTINGS}>
-          {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} enter={screen.local(dealt)} cards={hand.map(handCard)} />}
+          {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />}
         </ScreenHand>
       )}
 
@@ -173,8 +214,11 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         <TableText text={String(view.middle.value)} style={{ color: theme.foreground, weight: lettering.weight, shadow: `${theme.background}|12|4` }} height={MIDDLE.value.height} position={[value.x, 0.04, value.z]} font={lettering.display} />
       )}
 
+      {/* The cards that leave the middle with the last move, while it plays out: the set beaten to the discard, the card taken back to the hand of the opponent who took it, the set left on the table back to be dealt again */}
+      <Zone layout={leavingPoses} size={CARD_SIZE} cards={leaving.map(({ face }) => ({ key: `leaving-${face.id}`, id: face.id, front: faces.face(face.type), back: faces.back }))} />
+
       {/* The cards set aside at the deal, face down on the left of the mat, and the discard on its right, face down too: piles the game only counts, each writing its count under it */}
-      <Pile frame={piles.aside} count={view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} />
+      <Pile frame={piles.aside} count={onStartScreen ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} {...(entering ? { enter: entering } : {})} />
       <Pile frame={piles.discard} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} />
 
       {/* Where the set will lie on a lead, lit while the cards picked can be led, and the area over the mat that a press plays them in: on a lead, and on a set whose one card is taken back, or when the play empties the hand */}

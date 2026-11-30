@@ -68,8 +68,8 @@ export const LAYOUT_SETTINGS = {
    * The size of every card on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle, the two piles and the hands that the opponents hold are all of one size, as at a real table. A small table has bigger cards,
    * a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own
    */
-  cardScale2: 0.6,
-  cardScale6: 0.5,
+  cardScale2: 0.72,
+  cardScale6: 0.6,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {

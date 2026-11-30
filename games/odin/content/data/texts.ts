@@ -41,7 +41,7 @@ export const ERROR_MESSAGES: (Said & { code: string })[] = [
 
 /**
  * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{number}` is the hand or the number of a card,
- * `{count}` the points that end the game, `{points}` the points of a hand, `{colors}` and `{color}` the names of colours and `{card}` the name of a card. The board speaks to a player as "tu", like the prompts of the other games. English is the base every language falls back to and follows the English rulebook's words (a hand, the middle of the table); French follows the French rulebook's
+ * `{count}` the points that end the game, `{points}` the points of a hand, `{colors}` and `{color}` the names of colours, `{card}` and `{cards}` the names of cards, `{value}` and `{over}` the value of a set and of the set it beats, `{player}` and `{winners}` the names of players and `{scores}` the points of the others at the end of a hand. The board speaks to a player as "tu", like the prompts of the other games. English is the base every language falls back to and follows the English rulebook's words (a hand, the middle of the table); French follows the French rulebook's
  * (une manche, le centre de la table). Both are written for the platform, for the owner to read; Spanish and German have no source and stay empty.
  */
 export const BOARD_WORDS: (Said & { key: string })[] = [
@@ -69,6 +69,15 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "pickCard", fr: "Choisir {card}", en: "Pick {card}" },
   { key: "takeBack", fr: "Récupérer {card}", en: "Take back {card}" },
   { key: "playHere", fr: "Poser au centre", en: "Play on the middle" },
+  { key: "eventOut", fr: "Deux couleurs hors jeu : {colors}", en: "Two colours out: {colors}" },
+  { key: "eventDeal", fr: "Distribue la manche {number}", en: "Deals hand {number}" },
+  { key: "eventLead", fr: "Commence le tour avec {cards} ({value})", en: "Leads {cards} ({value})" },
+  { key: "eventPlay", fr: "Pose {cards} ({value}) sur {over}, récupère {card}", en: "Plays {cards} ({value}) on {over}, takes back {card}" },
+  { key: "eventPlayLast", fr: "Pose {cards} ({value}) sur {over} et vide sa main", en: "Plays {cards} ({value}) on {over} and empties their hand" },
+  { key: "eventPass", fr: "Passe", en: "Passes" },
+  { key: "eventCleared", fr: "Tout le monde passe : {player} commence le tour suivant", en: "All passed: {player} starts the next round" },
+  { key: "eventEnd", fr: "Termine la manche : {scores}", en: "Ends the hand: {scores}" },
+  { key: "eventOver", fr: "Partie gagnée par {winners}", en: "Game won by {winners}" },
 ]
 
 /** A `localeString` and a `localeText` of the shared Studio schema with the languages that have a text. The content kit's builders refuse an empty language; here Spanish and German stay empty on purpose, as in the colours. */

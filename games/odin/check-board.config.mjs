@@ -147,19 +147,19 @@ const config = {
     },
   },
 
-  // The cases of the Rig the table folder of the debug panel, and the moves that tell something, each recorded as frames
+  // The cases of the Rig the table folder of the debug panel, and the moves that tell something, each recorded as frames, closer together than the tool's half a second, since a card flies in under one
   scenarios: {
     // the next seat plays on the set in the middle and takes a card back, the rest discarded: the engine's own `turn`, which plays the most cards it can
     async play({ table, record, settle }) {
       await table.advance({ until: (state, who) => who === 1 && state.view.phase.kind === "follow" && middleOf(state).length >= 1, max: 600, label: "seat 1 on a set" })
       await settle()
-      return record(() => table.rig("turn", 1), { seconds: 6 })
+      return record(() => table.rig("turn", 1), { seconds: 6, step: 0.2, lead: 0.2 })
     },
     // the round is played out: the passes, and the set in the middle discarded when all but one have passed in a row
     async round({ table, record, settle }) {
       await table.advance({ until: (state) => state.view.phase.kind === "follow", max: 600, label: "a round going on" })
       await settle()
-      return record(() => table.rig("round"), { seconds: 8 })
+      return record(() => table.rig("round"), { seconds: 8, step: 0.3, lead: 0.2 })
     },
     // the viewer leads a hand all of one colour, at once: the hand ends and every other card left is a point
     async whole({ table, record, settle }) {
@@ -167,14 +167,14 @@ const config = {
       await table.rig("wholeHand")
       await settle()
       const hand = (await table.state(0)).view.me.hand
-      return record(() => table.act(0, { type: "play", cards: hand.map((card) => card.id) }), { seconds: 7 })
+      return record(() => table.act(0, { type: "play", cards: hand.map((card) => card.id) }), { seconds: 7, step: 0.25, lead: 0.2 })
     },
     // the player of the turn holds one card and plays it: the hand ends on a set, with its points
     async last({ table, record, settle }) {
       await table.advance({ until: (state) => state.view.phase.kind === "lead", max: 600, label: "a lead" })
       await table.rig("lastCard")
       await settle()
-      return record(() => table.rig("turn"), { seconds: 7 })
+      return record(() => table.rig("turn"), { seconds: 7, step: 0.25, lead: 0.2 })
     },
   },
 }
