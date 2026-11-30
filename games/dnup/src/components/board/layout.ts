@@ -288,9 +288,9 @@ export const MIDDLE = {
   /** The discard pile, on the mat: where it lies, and how many cards it draws at the most (the count under it is the real one) */
   pile: { x: 0, z: -1.05, limit: 14 },
   /** The pictograms of the four actions, on the mat, in a row: the middle of the row along z, how wide each is (152 by 65, the owner's files) and the gap between two */
-  actions: { z: 0.4, width: 0.95, gap: 0.16 },
+  actions: { z: 0.62, width: 0.95, gap: 0.16 },
   /** The pads, below the mat: their middle along z, their size, and the pad that deals, which is wider */
-  pads: { z: 1.55, width: 1.75, depth: 0.62, deal: 2.8 },
+  pads: { z: 1.68, width: 1.75, depth: 0.62, deal: 2.8 },
 }
 
 /** The depth of the mat: the width over the proportions of the owner's picture, 3840 by 2160 */

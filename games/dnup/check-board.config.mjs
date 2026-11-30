@@ -81,11 +81,11 @@ const config = {
       if (!exercised.has("play")) return { label: "play" }
       return null
     },
-    // Where the controls lie, from what the board offers. The pads lie flat on the table (y under 0.1) below the mat, in a row toward the viewer (z about 1.55): Play on the left (under the pictogram of A), Rotate on the right (under D), the pad that
+    // Where the controls lie, from what the board offers. The pads lie flat on the table (y under 0.1) below the mat, in a row toward the viewer (z about 1.68): Play on the left (under the pictogram of A), Rotate on the right (under D), the pad that
     // deals in the middle. A set of an opponent is pressed through the invisible area over it, whose plane lies a card's height over the table (y about 0.35); the word over it is a pressable too, higher. The cards of the hand are held in front of
     // the camera, far above the table (y over 2)
     find({ label, pressables }) {
-      const pad = (low, high) => pressables.find((p) => p.world && p.world[1] < 0.1 && Math.abs(p.world[2] - 1.55) < 0.5 && p.world[0] > low && p.world[0] < high)
+      const pad = (low, high) => pressables.find((p) => p.world && p.world[1] < 0.1 && Math.abs(p.world[2] - 1.68) < 0.5 && p.world[0] > low && p.world[0] < high)
       if (label === "rotate") return pad(1, 5)
       if (label === "play") return pad(-5, -1)
       if (label === "deal") return pad(-1, 1)

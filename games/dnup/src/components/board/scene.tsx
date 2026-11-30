@@ -17,6 +17,7 @@ import {
   NO_TOUCH,
   Picture,
   Pile,
+  type Pose,
   Playmat,
   PlayerSeat,
   pointInFrame,
@@ -43,6 +44,9 @@ import {
   CARD,
   cardScaleOf,
   chairsOf,
+  dealtFrom,
+  discardPose,
+  heldFrom,
   HAND_SETTINGS,
   HELD_SETTINGS,
   heldLayout,
@@ -57,7 +61,9 @@ import {
   pressBox,
   setPoses,
   turnedPose,
+  worldPose,
 } from "./layout"
+import { type From, type FromSet, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step } from "./turn"
 
@@ -82,6 +88,13 @@ export type SceneProps = {
   pick: Pick
   step: Step
   onPick: (pick: Pick) => void
+  /** What the last move brought, from the log (`timelineOf`): where each card that came comes from and when, the cards that went to the discard pile, the hands that grew with cards of the table, the round it dealt. Empty for a table that was opened
+   * or reloaded, which plays nothing */
+  timeline: Omit<Timeline, "v" | "settle">
+  /** The last move is still playing out: the cards it sent to the discard pile are still on their way */
+  moving: boolean
+  /** The cards of the opening deal come in from the middle: the start screen has gone, or the table opened with nothing played */
+  deal: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
@@ -99,10 +112,11 @@ const joined = (a: Touch = NO_TOUCH, b: Touch = NO_TOUCH): Touch => ({ hovered: 
 /** Where a box of the frame of a seat lies on the table, for a light laid flat over it: its middle, turned as the seat is */
 const frameOfBox = (line: Line, box: TableBox) => ({ ...pointInFrame(line.seat, centreOf(box)), yaw: line.seat.yaw })
 
-function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, moving, deal, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the
   // kit's Held hands and Hand folders, bound to this game's numbers
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
+  useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const { theme } = useSiteSettings()
@@ -121,8 +135,33 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStar
   const [hovered, setHovered] = useState<number | null>(null)
   const phase = view.phase
 
-  /** A card of the view as the table draws it: its face as the sheet draws it, the back it lies on */
-  const cardOf = (face: Face, extra: Partial<ZoneCard> = {}): ZoneCard => ({ key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra })
+  /** The number of cards a player holds now */
+  const holds = (id: string) => view.players.find((player) => player.id === id)?.hand ?? 0
+  /** Where a card that lay in a set lay, in the world, the way up it lay */
+  const setPoseOf = (from: FromSet): Pose | undefined => {
+    const line = placed.get(from.owner)
+    const box = line?.areas[from.area]
+    if (!line || !box) return undefined
+    return turnedPose(worldPose(line.seat, setPoses(from.size, line.area, box)[from.index]!), from.turned)
+  }
+  /**
+   * Where a card that came with the last move comes in from, in the world, and when it sets out: out of the hand of the player who played it (the left end of the hand they held, as the viewer sees it), from where it lay on the table, or from above the
+   * pile, dealt. The viewer's own cards come out of the hand held on the screen, which the card remembers
+   */
+  const originOf = (from: From | undefined): Pose | undefined => {
+    if (!from) return undefined
+    let pose: Pose | undefined
+    if (from.kind === "hand") {
+      const line = placed.get(from.by)
+      pose = line && from.by !== meId ? heldFrom(line.seat, holds(from.by) + from.played, chairs) : undefined
+    } else pose = from.kind === "set" ? setPoseOf(from) : dealtFrom(chairs)
+    return pose && { ...pose, delay: from.delay }
+  }
+  /** A card of the view as the table draws it: its face as the sheet draws it, the back it lies on, and where it comes in from when it came with the last move */
+  const cardOf = (face: Face, extra: Partial<ZoneCard> = {}): ZoneCard => {
+    const from = originOf(timeline.entrances.get(face.id))
+    return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...(from ? { from } : {}), ...extra }
+  }
 
   // The viewer's hand, in the order the board holds it in (by value), and the card under the pointer brought forward
   const hand = onStartScreen ? [] : handOrder(view.me?.hand ?? [])
@@ -134,12 +173,30 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStar
     if (pick.includes(face.id)) return "selected"
     return step.pickable.has(face.id) ? "interactive" : "disabled"
   }
-  const handCards = hand.map((face) => {
-    const state = handState(face)
-    const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
-    if (!state) return cardOf(face, { onHover })
-    return cardOf(face, { state, onHover, onPress: () => onPick(pressCard(view, pick, face)), ariaLabel: fill(words.card, { value: `${face.value}/${inactiveValue(face)}` }) })
-  })
+  /** The cards of the viewer's hand, in the frame of the screen: a card that came from the table (a set taken, a set sent back) or with a deal comes in from where it was, taken into the frame of the screen (`toFrame`) */
+  const handCards = (toFrame: (pose: Pose) => Pose): ZoneCard[] =>
+    hand.map((face, i) => {
+      const state = handState(face)
+      const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
+      const came = timeline.entrances.get(face.id) ?? (timeline.dealAt === null ? undefined : ({ kind: "deal", delay: timeline.dealAt + i * PACE_SETTINGS.dealCard } as const))
+      const from = originOf(came)
+      const extra: Partial<ZoneCard> = { onHover, ...(from ? { from: { ...toFrame(from), delay: from.delay } } : {}) }
+      if (!state) return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra }
+      return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra, state, onPress: () => onPick(pressCard(view, pick, face)), ariaLabel: fill(words.card, { value: `${face.value}/${inactiveValue(face)}` }) }
+    })
+  // the cards of the hands come in from above the pile once the table is dealing; none lies on the table while the start screen is up, so that the opening deal is seen
+  const opening = deal && !onStartScreen ? dealtFrom(chairs) : undefined
+  /** Where the backs that join the hand of another player come in from, and when: from the set they lay in (a set taken, a set sent back), dealt round the table from above the pile in the order of the seats, or dealt at the opening */
+  const backsOf = (id: string, rank: number): { enter: Pose; stagger: number } | undefined => {
+    const from = timeline.backs.get(id)
+    const pose = from ? originOf(from) : undefined
+    if (pose) return { enter: pose, stagger: 0.06 }
+    if (timeline.dealAt !== null) return { enter: { ...dealtFrom(chairs), delay: timeline.dealAt + rank * PACE_SETTINGS.dealSeat }, stagger: PACE_SETTINGS.dealCard }
+    return opening ? { enter: opening, stagger: PACE_SETTINGS.dealCard } : undefined
+  }
+  // The cards the last move sent to the discard pile fly to it from where they lay, face down, while the move plays out; the pile counts them once they are on it
+  const falling = moving ? timeline.discards : []
+  const piled = view.discard - falling.length
   const mat = matSize()
   const pads = padPlaces()
   /** A move sent, once: a press while the last one is on its way is not one */
@@ -153,7 +210,17 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStar
       <Playmat frame={{ x: 0, z: MIDDLE.mat.z }} size={mat} picture={faces.mat?.texture ?? null} color={theme.surface} />
 
       {/* The discard pile, face down: only its size is known, which the pile writes under itself (p. 1) */}
-      <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} />
+      <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={piled} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} />
+      {falling.length > 0 && (
+        <Zone
+          layout={falling.map((_, i) => discardPose(chairs, Math.min(piled, MIDDLE.pile.limit) + i))}
+          size={CARD_SIZE}
+          cards={falling.map(({ face, from }) => {
+            const pose = setPoseOf(from)
+            return { key: `gone-${face.id}`, id: face.id, front: faces.face(face.type), back: faces.back, ...(pose ? { from: { ...pose, delay: from.delay } } : {}) }
+          })}
+        />
+      )}
 
       {/* The pictograms of the four actions of a turn, A to D, in the order of the rulebook, lit while the turn is the viewer's */}
       {actionPlaces().map((place, i) => {
@@ -162,8 +229,8 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStar
         return <Picture key={ACTIONS[i]} texture={picture.texture} aspect={picture.aspect} width={place.width} at={{ x: place.x, z: place.z }} lift={0.03} opacity={lit ? 1 : 0.45} />
       })}
 
-      {/* The two actions that have no object on the table, under their pictograms: A plays the cards picked in the hand once they make a set the table takes, D rotates the whole hand (p. 1). They lie dim while the turn is another player's */}
-      {meId && phase.kind === "turn" && (
+      {/* The two actions that have no object on the table, under their pictograms, on the viewer's turn: A plays the cards picked in the hand once they make a set the table takes, D rotates the whole hand (p. 1) */}
+      {step.kind === "turn" && (
         <>
           <FloorButton at={pads.play} width={pads.play.width} depth={pads.play.depth} tone="primary" label={words.play} disabled={!myTurn || step.kind !== "turn" || !step.playable} onPress={() => send(pressPlay(step, pick))} />
           <FloorButton at={pads.rotate} width={pads.rotate.width} depth={pads.rotate.depth} tone="neutral" label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />
@@ -201,7 +268,17 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStar
               onPress={(area) => send(pressSet(step, pick, { target: player.id, area }))}
             />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it, which says how many cards they hold and nothing more. The viewer's own is held on the screen */}
-            {!viewer && <HeldHand count={onStartScreen ? 0 : player.hand} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} shadow={heldShadowOf(chairs)} />}
+            {!viewer && (
+              <HeldHand
+                count={onStartScreen ? 0 : player.hand}
+                frame={line.seat}
+                layout={(n) => heldLayout(n, line.seat, chairs)}
+                size={CARD_SIZE}
+                back={faces.back}
+                shadow={heldShadowOf(chairs)}
+                {...backsOf(player.id, ids.indexOf(player.id))}
+              />
+            )}
           </group>
         )
       })}
@@ -213,7 +290,8 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, held: onStar
             <Zone
               layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised).map((pose, i) => turnedPose(pose, hand[i]!.turned))}
               size={CARD_SIZE}
-              cards={handCards}
+              {...(opening ? { enter: screen.local(opening), stagger: PACE_SETTINGS.dealCard } : {})}
+              cards={handCards(screen.local)}
             />
           )}
         </ScreenHand>

@@ -11,18 +11,24 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
+import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import { ANNOUNCEMENT_PRESETS } from "@pbgo/core/lib/announcement-settings"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
+import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { fill, type Vocabulary } from "../../lib/words"
+import { type Timeline, timelineOf } from "../board/pacing"
 import { type ClientAction, NO_PICK, type Pick, stepOf, validPick } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
+
+/** Nothing comes in and nothing goes: the cards of a table that was just opened, or reloaded, are where they lie */
+const STILL: Omit<Timeline, "v" | "settle"> = { entrances: new Map(), discards: [], backs: new Map(), dealAt: null }
 
 /**
  * The announcements stay up a little longer than the platform's defaults at the start: the round and the goal of the game are read before the table moves on. The presets are the platform's, only their time is the game's, and the TRANSITION tab of the
@@ -80,8 +86,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const { words } = catalog
   // What happened, as the platform keeps it for the table and sends it to this player: the state and the view hold no log
   const log = useGameLog<DnupEvent>()
+  // How long the last move takes to play out (`timelineOf`). The board draws the view at once; what it holds back waits for that time: the cards that fly one after the other, the announcements and the end screen. A table that is opened, or reloaded,
+  // is drawn as it is and plays nothing (`playing`), but for the opening deal, which is drawn when the start screen goes
+  const motion = useMotion()
+  const timeline = useMemo(() => timelineOf(log, motion === "reduced"), [log, motion])
+  const { busy, playing, openedAt } = useMoveClock(timeline, held)
+  // A board that comes back to a game under way (a reload) waits behind the platform's loading screen as the opening waits behind the start screen, and the clock counts both as the opening (`openedAt` 0): the moves that were there when it mounted are
+  // not played again, so that the last set does not fly in a second time. Only a board that mounted while the table was in its ready check plays the opening deal
+  const [mountedAt] = useState(() => (game.status === "starting" ? 0 : timeline.v))
+  const watching = playing && timeline.v > mountedAt
   const settings = useAnnouncementSettings(ANNOUNCEMENTS)
-  const { announce, element: announcement, current } = useAnnouncements(settings)
+  const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ round: number; turn: string | null; area: number; phase: string } | null>(null)
   const [sending, setSending] = useState(false)
   // What the viewer has picked in their hand this turn (`turn.ts`): the table draws the cards for it and the pads and the sets offer what it allows, so it is held here, above the table. A pick that no longer fits the view (a card left the hand, the
@@ -115,8 +130,9 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       }
       return
     }
-    if (!before || before.phase === "over") announce(fill(words.round, { number: view.round }), "start", { subtitle: words.goal })
-    else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
+    // the start of the game, for a board that saw it (a table opened or reloaded in the middle of a game is not told it starts) and for a new game after one that ended; a new round
+    if (!before ? mountedAt === 0 : before.phase === "over") announce(fill(words.round, { number: view.round }), "start", { subtitle: words.goal })
+    else if (before && before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
     // the turn that comes to the viewer, and at two players each of their two turns, for the Play Area it is for (p. 2)
     if (myTurn && (before?.turn !== turn || before?.area !== area || before?.round !== view.round || before?.phase !== phase.kind))
       announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], subtitle: view.areas === 2 ? fill(words.playArea, { number: area + 1 }) : undefined, seats: seatsFor(meId ? [meId] : []) })
@@ -207,12 +223,25 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         <>
           {announcement}
           <StalledTurn onUpdate={onUpdate} />
-          {ended && !current && <GameOver onUpdate={onUpdate} history={history} />}
+          {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
         </>
       }
     >
-      <Scene view={view} catalog={catalog} onAction={(action) => void send(action)} busy={sending} pick={pick} step={step} onPick={setPicked} held={held} onLoaded={onLoaded} />
+      <Scene
+        view={view}
+        catalog={catalog}
+        onAction={(action) => void send(action)}
+        busy={sending}
+        pick={pick}
+        step={step}
+        onPick={setPicked}
+        timeline={watching ? timeline : STILL}
+        moving={watching && busy}
+        deal={(openedAt === 0 && mountedAt === 0) || watching}
+        held={held}
+        onLoaded={onLoaded}
+      />
     </GameHud>
   )
 }
