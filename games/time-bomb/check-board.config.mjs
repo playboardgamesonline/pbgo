@@ -1,10 +1,26 @@
-// What only TimeBomb knows about its board, for `pnpm check:board time-bomb` (`docs/scripts.md`): how its seats play, the situations the windows are photographed in, and what the viewer presses and where.
+// What only TimeBomb knows about its board, for `pnpm check:board time-bomb` (`docs/scripts.md`): how its seats play, the situations the windows are photographed in, what the viewer presses and where, and the cases the engine's debug commands rig.
 // The tool does the rest (seats, windows, frames, reload, the start, an absent player). Plain JavaScript, read by Node: no import of the game's code, since the board's files are TypeScript for the bundler.
 
 /** The state is the view the viewer reads; `who` is the seat the game waits for (-1: nobody). The game waits for the holder of the wire cutters, who cuts */
 const viewerCuts = (state, who) => who === 0 && state.view.phase.kind === "cut"
 /** Lets the announcement of a round or of the viewer's turn (about three seconds, over the board) go before the window is photographed */
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * The cut the engine plays for an absent holder, as a move of the holder through the API: the first face-down wire of the first player after them clockwise who still has one. It is where the rigs of the debug panel put the wire they bring (the
+ * bomb, a defusing wire), and a move posted by its player says what happened in the log, which the board paces (a wire that flies, a round dealt, the end turned over), where the engine's debug `turn` gives a state and no line
+ */
+async function holderCuts(table) {
+  const { view } = await table.state(0)
+  const seats = view.players.map((player) => player.id)
+  const holder = seats.indexOf(view.holder)
+  for (let step = 1; step < seats.length; step++) {
+    const seat = (holder + step) % seats.length
+    const position = view.players[seat].wires.findIndex((place) => !place.cut)
+    if (position >= 0) return table.act(table.ids.indexOf(view.holder), { type: "cut", target: seats[seat], position })
+  }
+  throw new Error("nobody has a wire to cut")
+}
 
 /**
  * What a seat does when it holds the wire cutters: it cuts a wire of the viewer when it can, so that the wire cutters come to the viewer (p. 11) and the checks reach the viewer's cut soon, else the last player it can choose; the last face-down wire of
@@ -63,6 +79,27 @@ const config = {
     },
   },
 
+  // The cases of the Rig the table folder of the debug panel, each recorded as frames, on one table in this order: a defusing wire cut (it joins the row of those found), the end of a round and the deal of the next, and a plain cut by the engine (the
+  // tool's own `turn`, given here in its place); the tool's `over` comes last
+  scenarios: {
+    // the holder cuts a defusing wire: it flies to the row of those found, the count goes up, and the wire cutters go to its player
+    async defusing({ table, record, settle }) {
+      await table.rig("defusingNext")
+      await settle()
+      return record(() => holderCuts(table), { seconds: 5 })
+    },
+    // the last cut of a round: the wire flies to the middle, then the wires still face down are dealt again, one fewer each (p. 11)
+    async roundend({ table, record, settle }) {
+      await table.rig("roundEnd")
+      await settle()
+      return record(() => holderCuts(table), { seconds: 9 })
+    },
+    // one cut of the holder, the one the engine plays for an absent holder
+    async turn({ table, record, settle }) {
+      await settle()
+      return record(() => holderCuts(table), { seconds: 5 })
+    },
+  },
 }
 
 /** Where the controls lay at the last look of `find`, as a line of text (see `still`) */

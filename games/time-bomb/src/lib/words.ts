@@ -11,7 +11,12 @@ export const WORD_FIELDS = [
   "yourWires",
   "wireCounts",
   "cutPrompt",
+  "defusingToFind",
   "cutWire",
+  "eventRole",
+  "eventRound",
+  "eventLook",
+  "eventCut",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

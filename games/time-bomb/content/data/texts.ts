@@ -18,7 +18,12 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "yourWires", fr: "Tes Câbles", en: "Your wires" },
   { key: "wireCounts", fr: "Sécurisés {safe} · Désamorçage {defusing} · Bombe {bomb}", en: "Safe {safe} · Defusing {defusing} · Bomb {bomb}" },
   { key: "cutPrompt", fr: "Coupe un Câble chez un autre joueur", en: "Cut a wire of another player" },
+  { key: "defusingToFind", fr: "{count} Câbles de Désamorçage à trouver", en: "{count} defusing wires to find" },
   { key: "cutWire", fr: "Couper le Câble {number} de {target}", en: "Cut wire {number} of {target}" },
+  { key: "eventRole", fr: "Regarde sa carte Rôle", en: "Looks at their role card" },
+  { key: "eventRound", fr: "Manche {number} : {wires} Câbles chacun", en: "Round {number}: {wires} wires each" },
+  { key: "eventLook", fr: "Regarde ses Câbles", en: "Looks at their wires" },
+  { key: "eventCut", fr: "Coupe un Câble de {target} : {wire}", en: "Cuts a wire of {target}: {wire}" },
 ]
 
 /**

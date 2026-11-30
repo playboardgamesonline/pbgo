@@ -19,7 +19,12 @@ export const texts = createTexts(
     word("yourWires", "Ticker · the viewer's own wires, a label"),
     word("wireCounts", "Ticker and history · how many wires of each kind ({safe}, {defusing}, {bomb})"),
     word("cutPrompt", "Ticker · the holder of the wire cutters cuts a wire"),
+    word("defusingToFind", "Announcement · the defusing wires to find ({count})"),
     word("cutWire", "A wire that can be cut, spoken ({number}, {target})"),
+    word("eventRole", "History · a player looks at their role card"),
+    word("eventRound", "History · a round is dealt ({number}, {wires})"),
+    word("eventLook", "History · a player looks at their wires"),
+    word("eventCut", "History · a wire is cut ({target}, {wire})"),
   ],
   [{ name: "board", title: "Board" }],
 )
