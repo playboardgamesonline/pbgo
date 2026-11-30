@@ -1,6 +1,6 @@
 # Content pipeline
 
-How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter and TimeBomb; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
+How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter, TimeBomb and Flip 7: With a Vengeance; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
 
 The content is described in versioned TypeScript. A seed script writes it to the game's Sanity project as **drafts**. Running it again is safe: it never replaces what someone edited in the Studio, and nothing is published until a human publishes it there.
 
@@ -70,6 +70,7 @@ games/<slug>/content/
     suits.ts cards.ts bonus-tiles.ts game.ts settings.ts                   Hanabi
     card-types.ts edition.ts game.ts settings.ts                           Exploding Kittens
     cards.ts game.ts settings.ts                                           Flip 7
+    cards.ts game.ts settings.ts texts.ts                                  Flip 7: With a Vengeance
     characters.ts game.ts settings.ts                                      Love Letter
     teams.ts role-cards.ts wire-cards.ts said.ts game.ts settings.ts       TimeBomb
     art-manifest.ts    every image the content needs, and where it goes
@@ -188,6 +189,24 @@ One picture per card of the Studio, not per card of the box: the 94 cards of the
 | `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
 | `logo` | 1 | `settings` › `logo` | any | 1024 |
 
+### Flip 7: With a Vengeance slots (34)
+
+Flip 7's slots, with the faces of this deck: one picture per card of the Studio, not per card of the box (the 108 cards are 27 different cards). The file is named after the key of the engine's catalogue, which is not the key of the Studio for a number (`number-7.svg` fills the card listed as `7`); a number also answers to its figure (`7.png`), and every face to the name of the owner's file, as it is in `_ASSETS/catalog/games/flip-7/_EXPANSIONS/flip-7-vengeance/cards/fr` (`CARD_NUMBER_07.svg`, `CARD_SPECIAL_LUCKY_THIRTEEN.svg`, `CARD_ACTION_STEAL.svg`, `CARD_MODIFIER_DIVIDE_2.svg`). Those faces are SVGs of 652 by 1024, as Flip 7's are, and the seed reads no proportions from an SVG.
+
+| File name (without extension) | Count | Placed in | Proportions | Longest side |
+| --- | --- | --- | --- | --- |
+| `number-1` … `number-13` (`1` … `13` and `card-number-01` … `card-number-13` also accepted) | 13 | `number-card-<n>` › `image` | 5:7 | 1400 |
+| `zero`, `unlucky-7`, `lucky-13` (`card-special-zero`, `card-special-unlucky-seven`, `card-special-lucky-thirteen` also accepted) | 3 | `special-card-<key>` › `image` | 5:7 | 1400 |
+| `just-one-more`, `flip-four`, `swap`, `steal`, `discard` (`card-action-<key>` also accepted) | 5 | `action-card-<key>` › `image` | 5:7 | 1400 |
+| `minus-2`, `minus-4`, `minus-6`, `minus-8`, `minus-10`, `divide-2` (`card-modifier-<key>` also accepted) | 6 | `modifier-card-<key>` › `image` | 5:7 | 1400 |
+| `card-back` (`back` also accepted) | 1 | `game` › `cardBack` | 5:7 | 1400 |
+| `bust` | 1 | `game` › `bust` | any | 1200 |
+| `bonus` | 1 | `game` › `bonus` | any | 1200 |
+| `box-front` | 1 | `game` › `boxFront` | any | 2000 |
+| `box-back` (optional) | 1 | `game` › `boxBack` | any | 2000 |
+| `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
+| `logo` | 1 | `settings` › `logo` | any | 1024 |
+
 ### Love Letter slots (13)
 
 One picture per character of the Studio, not per card of the box: the 21 cards are 10 different faces, and every copy of a character looks alike. The files are the owner's: a face is 760 by 1060 (38:53, within 0.4 % of 5:7), and the names the owner's files already have (`CARD_SPY.png` to `CARD_PRINCESS.png`, `CARD_BACK.png`, `LOGO_LOVE_LETTER.png`) fill their slots as they are.
@@ -290,6 +309,22 @@ The seed holds the Original Edition only. Each of the others would be one more `
 
 The 22 cards come in three categories, the engine's kinds (79 number cards, 9 action cards and 6 modifiers in the box, 94 in all), and each category is a document type of its own, so the Studio lists them apart (Number cards, Action cards, Modifier cards) and an editor looks for a 7 among the 13 numbers. A card has no `kind` field: its category says it. Two of the documents are singletons: `game` and `settings`. There is no `rules` document: the rules are links to PDFs, set in `settings`.
 
+## What Flip 7: With a Vengeance gets
+
+30 documents, Flip 7's model with one more list (GAM-77).
+
+| Id | Type | Count | Holds |
+| --- | --- | --- | --- |
+| `number-card-<n>` | `numberCard` | 13 | One per figure, `number-card-1` … `number-card-13`, listed under the figure itself as its key (`1` … `13`; the engine calls the card `number-<n>`). The fields, in the order of the Studio form: the English game key (a dropdown), its place in the category (`order`, read-only, which the Studio sorts on), its quantity (as many as the figure, but six 7s and twelve 13s: the Unlucky 7 and the Lucky 13 are the seventh 7 and the thirteenth 13) and, last, the visual. No name: the figure printed on it is its key |
+| `special-card-<key>` | `specialCard` | 3 | `zero`, `unlucky-7`, `lucky-13`, one each: the Special Number cards, the only number cards named by words, so a list of their own. The same fields, plus a name: English from the English booklet (The Zero, Unlucky 7, Lucky 13), French from the French booklet (Le Zéro, 7 Porte-malheur, 13 Porte-bonheur), Spanish and German empty |
+| `action-card-<key>` | `actionCard` | 5 | `just-one-more`, `flip-four`, `swap`, `steal`, `discard`, two each, with their names as the faces print them (Just One More, Flip Four, Swap, Steal, Discard; Juste une dernière, Quatre à la suite, Échange, Vol, Défausse), Spanish and German empty |
+| `modifier-card-<key>` | `modifierCard` | 6 | `minus-2` … `minus-10`, `divide-2`, one each. No name: the figure printed on the card (−4, ÷2) is its key |
+| `game` | `game` | 1 | Empty: the card back, the BUST! sticker and the +15 badge, the box and the mat come with the art, in Flip 7's three tabs (Board, Card backs, Box) |
+| `settings` | `settings` | 1 | The catalog's description word for word in the four languages, the credits (Eric Olsen and Alyssa Swatek, each language with its own "and"), the publisher of the English edition (The Op Games, https://theop.games/). The draft that `pnpm game-rules` made, which holds the two rulebooks, only gets its gaps filled |
+| `texts` | `texts` | 1 | The Board tab only: Flip 7's words of the board that this game keeps, 22 of its 28, word for word in the four languages (its six of the Freeze, the Flip Three and the Second Chance left out, and nothing for the new cards, which get their words with the board) |
+
+The keys are the contract the engine takes on (append only, never rename), as Flip 7's are. The 16 gaps (the Spanish and the German of the eight names) are listed by `schema.test.ts`, and the board reads the English meanwhile. The words of the engine come after the engine, the victory phrases at go-live, each a later pass of the skill `game-sanity-create`.
+
 ## What Love Letter gets
 
 12 documents, for the 2025 edition (Z-Man Games, 21 character cards).
@@ -371,6 +406,8 @@ In each game:
 - Exploding Kittens also has `content/parity/engine.test.ts`, which reads the engine's own `CARDS`, `DECKS` and `OPTIONS` (`@exploding-kittens/engine`, a dev dependency that only Vitest loads: the seed never imports the engine) and checks the seed against them: the card type keys and their order, the category each is filed in (the engine's `kind`, so the document type) and its place there, the categories the Studio lists (also at compile time, so a kind added to the engine's `CardKind` is a type error until the Studio has a category for it), the lines of each edition against the deck of the same key, and the five-different option on by default. The folder has its own `tsconfig.json` and the game's `typecheck` runs a third `tsc -p content/parity`: the engine loads `@pbgo/engine-kit`, whose `EngineError` has a parameter property, which the `erasableSyntaxOnly` of `content/` refuses. Another game can do the same once it has an engine.
 
 Flip 7 has the same files as the list above, without `edition` and `rules`: its `data.test.ts` checks the 22 cards (the three categories and their keys, order, copies, which add up to the 94 cards of the box, a name on the action cards alone, no effect or rule text), the credits and the 27 art slots (a card also answers to the figure printed on it), its `schema.test.ts` also keeps the forms of the cards (no Effect or Rule field, no description under a field, an English game key, a name on the action cards alone, the copies second to last and the visual last), its `parity/engine.test.ts` the categories, keys, copies and the titles of the figure cards against the engine's `CARDS` and `DECK`.
+
+Flip 7: With a Vengeance has Flip 7's files, without `parity/` until its engine exists: its `data.test.ts` checks the 27 cards (the four categories and their keys, order and quantities, which add up to the 108 cards of the box and count thirteen 13s down to one 1 with the special numbers, the names on the special numbers and the action cards alone, English and French), the settings and the 34 art slots (the owner's file names included); its `schema.test.ts` the forms of the cards and the 16 Spanish and German gaps; `board-words.test.ts`, in the seed and in the Studio, the 22 words of the board against `WORD_FIELDS` of the binding.
 
 Love Letter has the same files as Skyjo's, with cases of its own: its `data.test.ts` checks the ten characters (the keys and values in order, the quantities that add up to the 21 cards, the English names of the rulebook and the French names of the leaflet, no field but the identity, the two texts and the quantity), the card texts (English and French for each, the budgets of the plates, the typography) and the 15 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 40 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the card text between the name and the quantity, the three tabs of `game`, the 3D model a file); its `run.test.ts` also checks that a language an editor adds later survives a new run.
 

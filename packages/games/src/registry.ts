@@ -170,6 +170,14 @@ export const GAMES = [
     live: false,
     indexable: false,
   },
+  {
+    slug: "flip-7-vengeance",
+    name: "Flip 7: With a Vengeance",
+    tagline: "Flip 7: With a Vengeance, online with friends.",
+    sanityProjectId: "ztuwgkfd",
+    live: false,
+    indexable: false,
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
