@@ -95,8 +95,8 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
 
   const meId = view.me?.id ?? null
   const phase = view.phase
-  // The player the game waits for: who leads or plays on the set in the middle, or deals once a hand is counted; nobody once the game is over
-  const turn = phase.kind === "lead" || phase.kind === "follow" ? phase.player : phase.kind === "between" ? phase.next : null
+  // The player the game waits for: who leads or plays on the set in the middle; nobody once the game is over
+  const turn = phase.kind === "lead" || phase.kind === "follow" ? phase.player : null
   const myTurn = !!meId && (phase.kind === "lead" || phase.kind === "follow") && phase.player === meId
   const ended = phase.kind === "over"
   // The players shown with an announcement: the viewer for "your turn", the winners for the victory

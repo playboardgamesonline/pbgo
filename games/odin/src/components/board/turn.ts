@@ -5,7 +5,7 @@ import { fill, type Vocabulary } from "../../lib/words"
 /**
  * What the viewer does with the mouse, as plain data, so that the rules of it are tested without a browser. The engine decides and the board offers: `legalPlays` and `playRefusal` of the engine say which cards may be played together, and the board never sends a
  * play the engine would refuse. A choice between objects is made by pressing the objects: the cards of the hand are picked one by one (several at a time, rulebook p. 1), then the set is played by pressing the middle of the table, where it goes, and when the set
- * in the middle has several cards, by pressing the card of it that is taken back. A button is for the actions with no object: passing, and dealing the next hand.
+ * in the middle has several cards, by pressing the card of it that is taken back. A button is for the one action with no object: passing. Nobody deals: the engine deals the next hand in the move that ends one.
  */
 
 /** What the viewer has picked so far: the cards of their hand they mean to play, by id, in the order they were picked */
@@ -27,13 +27,11 @@ export type Take = "one" | "choose" | "none"
  * - `none`: nothing to do (not the viewer's move, a spectator).
  * - `lead`: the viewer starts a round, in the empty middle: one card, or the whole hand when it is all of one number or one colour (`whole`). `play` is the play the cards picked make, ready to send by pressing the middle; `refusal` why the cards picked are not one yet.
  * - `follow`: the viewer plays on the set in the middle or passes. `canPlay` is false when nothing they hold beats it. `play`, `refusal` and how the middle is pressed (`take`) as above.
- * - `deal`: the hand is counted and the viewer deals the next one: a Deal button.
  */
 export type Step =
   | { kind: "none" }
   | { kind: "lead"; whole: boolean; play: Play | null; refusal: PlayRefusal | null }
   | { kind: "follow"; canPlay: boolean; play: Play | null; refusal: PlayRefusal | null; take: Take }
-  | { kind: "deal" }
 
 /** The keys of the faces, in the order given */
 const keysOf = (faces: readonly Face[]): CardKey[] => faces.map((face) => face.type)
@@ -65,7 +63,6 @@ export function validChoice(view: PlayerView, choice: Choice): Choice {
 export function stepOf(view: PlayerView, choice: Choice): Step {
   const { me, phase } = view
   if (!me) return { kind: "none" }
-  if (phase.kind === "between") return phase.next === me.id ? { kind: "deal" } : { kind: "none" }
   if (!playing(view)) return { kind: "none" }
   const hand = keysOf(me.hand)
   const middle = keysOf(view.middle?.cards ?? [])
@@ -88,7 +85,7 @@ export function handState(view: PlayerView, choice: Choice, face: Face, busy = f
 }
 
 /** What the viewer sends, by the engine's actions, the id of the player left out (the platform puts the player in) */
-export type ClientAction = { type: "play"; cards: number[]; pick?: number } | { type: "pass" } | { type: "deal" }
+export type ClientAction = { type: "play"; cards: number[]; pick?: number } | { type: "pass" }
 
 /** What pressing something does: it changes what is picked (`choose`), or it sends a move (`send`) */
 export type Press = { kind: "choose"; choice: Choice } | { kind: "send"; action: ClientAction }
@@ -116,7 +113,7 @@ export function pressMiddle(step: Step, pressed?: Face): Press | null {
   return { kind: "send", action: { type: "play", cards } }
 }
 
-/** What the viewer is told to do, in the game's words, for the ticker: nothing when there is nothing to press but a button that says it itself (Deal) */
+/** What the viewer is told to do, in the game's words, for the ticker: nothing when there is nothing to do */
 export function promptOf(step: Step, words: Vocabulary): string | null {
   switch (step.kind) {
     case "lead":

@@ -1,5 +1,5 @@
 import { playerAt, seatOf } from "@pbgo/engine-kit"
-import { colorsOut, dealNumber, enderOf, facesOf, handOf, keysOf, passedSeats, phaseOf, placerOf, totalsOf } from "./machine"
+import { colorsOut, dealNumber, facesOf, handOf, keysOf, passedSeats, phaseOf, placerOf, totalsOf } from "./machine"
 import { TARGET_SCORE } from "./options"
 import { results } from "./results"
 import { canLeadWhole, legalPlays, setValue } from "./sets"
@@ -13,8 +13,6 @@ function publicPhase(s: State): PublicPhase {
       return { kind: "lead", player }
     case "follow":
       return { kind: "follow", player, passes: s.passes }
-    case "between":
-      return { kind: "between", ended: playerAt(s.seats, enderOf(s)!), next: player }
     case "over":
       return { kind: "over" }
   }

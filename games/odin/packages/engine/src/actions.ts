@@ -1,5 +1,5 @@
 import { EngineError, cleanChoice, noteEvent, removeFrom } from "@pbgo/engine-kit"
-import { clearRound, endDeal, startDeal } from "./deal"
+import { clearRound, endDeal } from "./deal"
 import { type Ctx, close, facesOf, handOf, inReadingOrder, keyOf, keysOf, leftOf, open, phaseOf, refuse, waitingFor } from "./machine"
 import { playRefusal, setValue } from "./sets"
 import { type Action, CLIENT_ACTIONS, type OdinStep, type State } from "./types"
@@ -88,13 +88,6 @@ export function pass(ctx: Ctx, by: string): void {
   if (s.passes === s.seats.length - 1) clearRound(ctx)
 }
 
-/** Between two deals, the player on the left of the one who started the last deal deals the next one and starts it (p. 1). */
-export function dealNext(ctx: Ctx): void {
-  const { s } = ctx
-  if (phaseOf(s) !== "between") throw refuse("deal")
-  startDeal(ctx, s.turn)
-}
-
 function isActionType(type: string): type is Action["type"] {
   return (CLIENT_ACTIONS as readonly string[]).includes(type)
 }
@@ -116,8 +109,6 @@ export function perform(ctx: Ctx, input: unknown): void {
       return play(ctx, by, raw)
     case "pass":
       return pass(ctx, by)
-    case "deal":
-      return dealNext(ctx)
   }
 }
 

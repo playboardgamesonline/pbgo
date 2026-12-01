@@ -1,4 +1,4 @@
-import { deal, noteEvent, playerAt, shuffle } from "@pbgo/engine-kit"
+import { deal, issueIds, noteEvent, playerAt, shuffle } from "@pbgo/engine-kit"
 import { HAND_SIZE } from "./catalogue"
 import { type Ctx, cardsInPlay, dealNumber, isOver, keysOf, leftOf, placerOf, winnersOf } from "./machine"
 import { handPoints } from "./scoring"
@@ -9,10 +9,20 @@ import { handPoints } from "./scoring"
  * A deal is dealt: every card in play is gathered (the cards set aside and the discard included, the colours out at two players left out), shuffled, and nine are
  * dealt to each player; the rest is set aside face down, out of play until the next deal (27 at three players, 18 at four, 9 at five, none at six, 18 at two). The
  * cards are shuffled from the order of the catalogue, so where they lay before tells nothing. `starter` starts the deal: they lead its first round.
+ *
+ * Every deal after the first gives every card a new id: the move that ends a deal deals the next one too, and the log of that move names by their ids the cards just
+ * played, which the new deal puts in hidden hands. With new ids, what the log said of a card tells nothing of where it lies now.
  */
 export function startDeal(ctx: Ctx, starter: number): void {
   const { s } = ctx
-  const { hands, pile } = deal(shuffle(cardsInPlay(s), ctx.rng), s.seats.length, HAND_SIZE)
+  let cards = cardsInPlay(s)
+  if (s.scores.length > 0) {
+    const fresh = issueIds(s.ids.length, ctx.rng)
+    const renamed = new Map(s.ids.map((id, i) => [id, fresh[i]!]))
+    cards = cards.map((id) => renamed.get(id)!)
+    s.ids = fresh
+  }
+  const { hands, pile } = deal(shuffle(cards, ctx.rng), s.seats.length, HAND_SIZE)
   s.hands = hands
   s.aside = pile
   s.middle = []
@@ -40,8 +50,8 @@ export function clearRound(ctx: Ctx): void {
 
 /**
  * The deal is over: `ender` has no card left (p. 1). Each player scores a point for each card left in their hand, so `ender` scores none; nothing is shown of the
- * hands, the points being their counts. The player on the left of the one who started this deal deals the next one and starts it, unless a total has reached 15:
- * the game is over.
+ * hands, the points being their counts. Unless a total has reached 15 (the game is over), the next deal is dealt at once: the player on the left of the one who
+ * started this deal starts it. Nobody presses anything between two deals: the board lets the points be read while the new hands come in.
  */
 export function endDeal(ctx: Ctx, ender: number): void {
   const { s } = ctx
@@ -51,4 +61,5 @@ export function endDeal(ctx: Ctx, ender: number): void {
   s.turn = leftOf(s, s.starter)
   noteEvent(ctx, { kind: "end", by: playerAt(s.seats, ender), scores: [...points] })
   if (isOver(s)) noteEvent(ctx, { kind: "over", winners: winnersOf(s) })
+  else startDeal(ctx, s.turn)
 }

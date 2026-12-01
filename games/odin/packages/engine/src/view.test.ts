@@ -87,11 +87,9 @@ describe("what a viewer is shown", () => {
     expect(viewOf(played, null).players.every((player) => !player.passed)).toBe(true)
   })
 
-  it("says whose turn it is and what they do: lead, play on the middle, deal, or nothing once it is over", () => {
+  it("says whose turn it is and what they do: lead, play on the middle, or nothing once it is over", () => {
     expect(viewOf(layout(), null).phase).toEqual({ kind: "lead", player: "ana" })
     expect(viewOf(layout({ middle: "r5", turn: "bob" }), null).phase).toEqual({ kind: "follow", player: "bob", passes: 0 })
-    const between = layout({ hands: { ana: "", bob: "b1", cleo: "g1 g2" }, middle: "r9", turn: "bob", starter: "ana", scores: [[0, 1, 2]] })
-    expect(viewOf(between, null).phase).toEqual({ kind: "between", ended: "ana", next: "bob" })
     const over = layout({ hands: { ana: "", bob: "b1", cleo: "g1 g2" }, middle: "r9", turn: "bob", starter: "ana", scores: [[0, 9, 9], [0, 9, 9]] })
     expect(viewOf(over, null).phase).toEqual({ kind: "over" })
   })
@@ -133,6 +131,6 @@ describe("what a viewer is shown", () => {
     const state = layout({ hands: { ana: "r5", bob: "b1 b2", cleo: "g1" }, middle: "k4" })
     const ended = playCards(state, "ana", "r5")
     for (const viewer of ["bob", null]) expect(JSON.stringify(viewOf(ended, viewer).players)).not.toContain("card-")
-    expect(viewOf(ended, null).players.map((player) => player.cards)).toEqual([0, 2, 1])
+    expect(viewOf(ended, null).scores).toEqual([[0, 2, 1]])
   })
 })

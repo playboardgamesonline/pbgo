@@ -1,7 +1,7 @@
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
-import { c, deal, handOf, idOf, idsOf, kinds, layout, passTurn, playCards, playStep, problems, refusal, shorts, viewOf, waiting } from "./test-utils"
+import { c, handOf, idOf, idsOf, kinds, layout, passTurn, playCards, playStep, problems, refusal, shorts, viewOf, waiting } from "./test-utils"
 import type { State } from "./types"
 
 // A turn (rulebook, p. 1): the first player of a round plays one card in the empty middle, or their whole hand when it is all of one number or one colour; then each
@@ -30,14 +30,14 @@ describe("starting a round (p. 1)", () => {
   it("is the whole hand at once when it is all of one colour: the deal ends at once, and the player scores nothing", () => {
     const state = layout({ hands: { ana: "r2 r5 r9", bob: "b1 b2", cleo: "g1 g2 g3 g4" } })
     const led = playStep(state, "ana", "r2 r5 r9")
-    expect(kinds(led)).toEqual(["lead", "end"])
-    expect(table(led.state).middle).toBe("r9 r5 r2")
+    expect(kinds(led)).toEqual(["lead", "end", "deal"])
+    expect(led.events[0]!.event).toMatchObject({ kind: "lead", value: 952 })
     expect(led.state.scores).toEqual([[0, 2, 4]])
   })
 
   it("is the whole hand at once when it is all of one number", () => {
     const state = layout({ hands: { ana: "r7 b7 k7" } })
-    expect(kinds(playStep(state, "ana", "r7 b7 k7"))).toEqual(["lead", "end"])
+    expect(kinds(playStep(state, "ana", "r7 b7 k7"))).toEqual(["lead", "end", "deal"])
   })
 
   it("may still be one card when the whole hand could go: playing it all is a choice", () => {
@@ -55,14 +55,14 @@ describe("starting a round (p. 1)", () => {
   it("is the last card of a player who holds one: it empties the hand and ends the deal", () => {
     const state = layout({ hands: { ana: "g4", bob: "b1 b2", cleo: "k1" } })
     const led = playStep(state, "ana", "g4")
-    expect(kinds(led)).toEqual(["lead", "end"])
+    expect(kinds(led)).toEqual(["lead", "end", "deal"])
     expect(led.state.scores).toEqual([[0, 2, 1]])
   })
 
   it("follows the same rule at the first play of a deal: nine cards of one colour may all go (the reading validated)", () => {
     const state = layout({ hands: { ana: "p1 p2 p3 p4 p5 p6 p7 p8 p9" }, size: 9 })
     const led = playStep(state, "ana", "p1 p2 p3 p4 p5 p6 p7 p8 p9")
-    expect(kinds(led)).toEqual(["lead", "end"])
+    expect(kinds(led)).toEqual(["lead", "end", "deal"])
     expect(led.events[0]!.event).toMatchObject({ kind: "lead", value: 987654321 })
     expect(led.state.scores).toEqual([[0, 9, 9]])
   })
@@ -146,9 +146,9 @@ describe("taking a card back (p. 1)", () => {
   it("takes nothing back when the play empties the hand: the deal ends at once", () => {
     const state = layout({ hands: { ana: "k1 k2", bob: "r9 b9", cleo: "g1" }, middle: "p2 p3", turn: "bob" })
     const played = playStep(state, "bob", "r9 b9")
-    expect(kinds(played)).toEqual(["play", "end"])
+    expect(kinds(played)).toEqual(["play", "end", "deal"])
     expect(played.events[0]!.event).toMatchObject({ picked: null })
-    expect(handOf(played.state, "bob")).toBe("")
+    expect(played.events[1]!.event).toMatchObject({ kind: "end", by: "bob" })
     expect(played.state.scores).toEqual([[2, 0, 1]])
     expect(refusal(() => playCards(state, "bob", "r9 b9", "p2"))).toBe("INVALID_CHOICE")
   })
@@ -217,16 +217,13 @@ describe("what an action must be", () => {
     expect(refusal(() => step(state, null as never))).toBe("INVALID_ACTION")
   })
 
-  it("is the right one for the moment: no deal in the middle of a deal, no play or pass between two deals", () => {
-    expect(refusal(() => deal(state, "ana"))).toBe("INVALID_PHASE")
-    const between = layout({ hands: { ana: "", bob: "b1", cleo: "g1 g2" }, middle: "r9", turn: "bob", starter: "ana", scores: [[0, 1, 2]] })
-    expect(refusal(() => playCards(between, "bob", "b1"))).toBe("INVALID_PHASE")
-    expect(refusal(() => passTurn(between, "bob"))).toBe("INVALID_PHASE")
+  it("never deals: the next deal is dealt by the engine in the move that ends a deal, so no player sends one", () => {
+    expect(refusal(() => step(state, { type: "deal", playerId: "ana" } as never))).toBe("INVALID_ACTION")
   })
 
   it("is refused to everybody once the game is over", () => {
     const over = layout({ hands: { ana: "", bob: "b1", cleo: "g1 g2" }, middle: "r9", turn: "bob", starter: "ana", scores: [[0, 9, 9], [0, 9, 9]] })
-    expect(refusal(() => deal(over, "bob"))).toBe("GAME_OVER")
+    expect(refusal(() => playCards(over, "bob", "b1"))).toBe("GAME_OVER")
     expect(refusal(() => passTurn(over, "ana"))).toBe("GAME_OVER")
   })
 

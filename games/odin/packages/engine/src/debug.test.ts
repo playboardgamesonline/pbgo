@@ -26,14 +26,14 @@ describe("the debug commands", () => {
 
   it("play a round out: the middle is cleared, or the deal ends", () => {
     const after = run("round", newState(4, seedOf(3)))
-    expect(["lead", "between", "over"]).toContain(phaseOf(after))
+    expect(["lead", "over"]).toContain(phaseOf(after))
     if (phaseOf(after) === "lead") expect(after.discard.length).toBeGreaterThan(0)
     expect(problems(after)).toEqual([])
   })
 
-  it("play a deal out to its points, and deal the next one first between two deals", () => {
+  it("play a deal out to its points, the next one dealt in the same move", () => {
     const ended = run("hand", newState(3, seedOf(4)))
-    expect(["between", "over"]).toContain(phaseOf(ended))
+    expect(["lead", "over"]).toContain(phaseOf(ended))
     expect(ended.scores).toHaveLength(1)
     const next = run("hand", ended)
     expect(next.scores.length).toBe(GAME.isOver(ended) ? 1 : 2)
@@ -60,7 +60,7 @@ describe("the debug commands", () => {
       expect(problems(rigged)).toEqual([])
       expect(GAME.view(rigged, rigged.seats[leader]!).me?.wholeHand).toBe(true)
       const led = step(rigged, { type: "play", playerId: rigged.seats[leader]!, cards: [...rigged.hands[leader]!] })
-      expect(phaseOf(led.state)).not.toBe("lead")
+      expect(led.state.scores).toHaveLength(state.scores.length + 1)
       expect(led.state.scores.at(-1)![leader]).toBe(0)
     }
   })
@@ -72,15 +72,13 @@ describe("the debug commands", () => {
     expect(rigged.discard).toHaveLength(8)
     expect(problems(rigged)).toEqual([])
     const led = step(rigged, { type: "play", playerId: rigged.seats[rigged.turn]!, cards: [...rigged.hands[rigged.turn]!] })
-    expect(phaseOf(led.state)).toBe("between")
+    expect(led.state.scores).toHaveLength(1)
+    expect(led.events.map(({ event }) => event.kind)).toEqual(["lead", "end", "deal"])
   })
 
   it("rig only at the moment they name: a hand of one colour on a lead, a last card in a deal", () => {
     const follow = layout({ hands: { bob: "r1 b2 g3" }, middle: "k9", turn: "bob" })
     expect(run("wholeHand", follow)).toEqual(follow)
-    const between = layout({ hands: { ana: "", bob: "b1", cleo: "g1 g2" }, middle: "r9", turn: "bob", starter: "ana", scores: [[0, 1, 2]] })
-    expect(run("lastCard", between)).toEqual(between)
-    expect(run("wholeHand", between)).toEqual(between)
   })
 
   it("leave a game that is over as it is", () => {

@@ -8,18 +8,10 @@ import { handOf, kinds, layout, newState, problems, refusal, seedOf, shorts } fr
 // Playing for an absent player (docs/engine/01-the-game/03-turns.md): the whole turn, legal and deterministic, and `NOT_WAITING` for anybody the game does not wait for.
 
 describe("playing for an absent player", () => {
-  it("deals the next deal between two deals", () => {
-    const between = layout({ hands: { ana: "", bob: "b1", cleo: "g1 g2" }, middle: "r9", turn: "bob", starter: "ana", scores: [[0, 1, 2]] })
-    const dealt = autoPlayStep(between, "bob")
-    expect(kinds(dealt)).toEqual(["deal"])
-    expect(dealt.state.starter).toBe(1)
-    expect(problems(dealt.state)).toEqual([])
-  })
-
   it("leads the whole hand when it is all of one colour or one number: the deal ends and the player scores nothing", () => {
     const state = layout({ hands: { ana: "r2 r5 r9" } })
     const played = autoPlayStep(state, "ana")
-    expect(kinds(played)).toEqual(["lead", "end"])
+    expect(kinds(played)).toEqual(["lead", "end", "deal"])
     expect(played.state.scores).toEqual([[0, 3, 3]])
   })
 
@@ -44,7 +36,7 @@ describe("playing for an absent player", () => {
 
   it("takes nothing back when the play empties the hand", () => {
     const state = layout({ hands: { bob: "r9" }, middle: "k4", turn: "bob" })
-    expect(kinds(autoPlayStep(state, "bob"))).toEqual(["play", "end"])
+    expect(kinds(autoPlayStep(state, "bob"))).toEqual(["play", "end", "deal"])
   })
 
   it("refuses anybody the game does not wait for, and anybody at all once the game is over", () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { CardSize } from "../card/geometry"
 import { inFrame, seats } from "../layout"
 import { aspectScale, type CameraSettings, placeCamera } from "../table/camera"
-import { HELD_FAN_SETTINGS, heldFan, heldShadow } from "./held-fan"
+import { HELD_CARD_RATIO, HELD_FAN_SETTINGS, heldFan, heldFanFor, heldShadow } from "./held-fan"
 import { leftEndIsFirst } from "./held-hand-keys"
 
 const CARD: CardSize = { width: 1.3, height: 1.9 }
@@ -165,5 +165,16 @@ describe("the shadow under a hand", () => {
     expect(shadow.radius(1)).toBeLessThan(shadow.radius(8))
     expect(shadow.radius(8)).toBeLessThan(1.3)
     expect(shadow.opacity).toBeGreaterThan(0)
+  })
+})
+
+describe("heldFanFor", () => {
+  it("holds the cards at 0.8 of the cards on the table, the shadow following, every other number the settings'", () => {
+    const S = heldFanFor(0.9)
+    expect(HELD_CARD_RATIO).toBe(0.8)
+    expect(S.scale).toBeCloseTo(0.72, 9)
+    expect(S.shadowBase).toBeCloseTo(HELD_FAN_SETTINGS.shadowBase * (0.72 / HELD_FAN_SETTINGS.scale), 9)
+    expect(S.gap).toBe(HELD_FAN_SETTINGS.gap)
+    expect(S.shadowOpacity).toBe(HELD_FAN_SETTINGS.shadowOpacity)
   })
 })

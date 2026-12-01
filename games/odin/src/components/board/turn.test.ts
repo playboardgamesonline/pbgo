@@ -51,11 +51,6 @@ describe("what the board offers", () => {
     expect(stepOf(viewOf({ hand: "r3 b4", middle: "g2", turn: "ben" }), NO_CHOICE)).toEqual({ kind: "none" })
   })
 
-  it("is the Deal button between two hands for the player who deals the next one, and nothing for the others", () => {
-    expect(stepOf(viewOf({ hand: "r3", phase: { kind: "between", ended: "ben", next: "me" } }), NO_CHOICE)).toEqual({ kind: "deal" })
-    expect(stepOf(viewOf({ hand: "r3", phase: { kind: "between", ended: "me", next: "ben" } }), NO_CHOICE)).toEqual({ kind: "none" })
-  })
-
   it("is a lead in the empty middle, with the whole hand when it is all of one colour or one number (p. 1)", () => {
     expect(stepOf(viewOf({ hand: "r3 b4 g9" }), NO_CHOICE)).toMatchObject({ kind: "lead", whole: false, play: null })
     expect(stepOf(viewOf({ hand: "r3 r4 r9" }), NO_CHOICE)).toMatchObject({ kind: "lead", whole: true })
@@ -162,7 +157,6 @@ describe("what the ticker says", () => {
     expect(promptOf(stepOf(viewOf({ hand: "b9 r1", middle: "p8" }), choose("b9")), words)).toBe(words.takeOne)
     expect(promptOf(stepOf(viewOf({ hand: "b9 b3", middle: "p8 p2" }), choose("b9 b3")), words)).toBe(words.playLast)
     expect(promptOf(stepOf(viewOf({ hand: "r1 b2", middle: "p8" }), NO_CHOICE), words)).toBe(words.cannotPlay)
-    expect(promptOf({ kind: "deal" }, words)).toBeNull()
     expect(promptOf({ kind: "none" }, words)).toBeNull()
   })
 
