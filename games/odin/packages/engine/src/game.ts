@@ -28,9 +28,9 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, OdinEven
   isOver,
   // The highest total over the 15 points that end the game: the platform shows it as how far the game has come
   progress,
-  // The player of the turn; between two deals the player who deals the next one; nobody once the game is over
+  // The player of the turn; nobody once the game is over
   waitingFor,
-  // Absent player: they play their whole turn, or deal the next deal
+  // Absent player: they play their whole turn
   autoPlayFor,
   autoPlayStep,
   // For development: play a turn, a round, a deal or the game out, and rig the table to reach a situation of the board at once

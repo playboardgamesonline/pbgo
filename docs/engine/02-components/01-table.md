@@ -75,6 +75,7 @@ scene-mat
 | `resolution` | Pixels across the baked picture, a power of two (`MAT_SIZE`, 512, when not given): more for a picture with detail that is seen up close |
 | `tile` | How many world units one repeat of the picture covers (`SURFACE_TILE` in `surface.tsx`, 2, when not given) |
 | `light` | A pool of light on the table, as a vignette is ([A pool of light](#a-pool-of-light)): `{ color or center, radius, at, glow }` |
+| `matcap` | The table drawn as a material lit in a matcap, with the relief of a cloth ([A matcap](#a-matcap)): `{ picture, shade, sheen, tightness, light, relief, weave, soft, seed }`, `{}` being a felt of the table's own colour |
 
 - Without layers, the surface is the colour the canvas is cleared to, not a shape in the scene. There is no edge to reach and no size to outgrow, so no camera sees an end of it: tilted to the horizon or pulled back (try both in [Camera](02-camera.md)), in the entrance or in the share photo.
 - With layers, the picture covers a plane `REACH` times wider than the camera's `far` and fades into `color` with distance, from `FOG_START` of `far` to `far`. The fade is the scene's fog: keep `far` well past the cards, or they fade too.
@@ -114,6 +115,29 @@ A table that is lit at its middle and darker toward its edges, as a vignette mak
 | `glow` | A faint wheel of colours that turns through the pool, `{ colors, strength }`: the colours go round once, the first given again at the end so that the circle closes, and `strength` (0.14 when not given) is how bright it is where it is brightest, low so that the cards stay the brightest colours of the table |
 
 The falloff is smooth to nothing at the edge of the plane (`poolFalloff`), so the plane has no edge to see, and each level of the gradient is dithered by one level (`dithered`, `poolPixels`) so that its 8 bits do not band: a dark pool over a dark table is where the bands show, and where the eye looks. All of it is in `mat-field.ts`, tested in `mat-field.test.ts`.
+
+### A matcap
+
+A table that has a texture of its own and no picture is `matcap` of the `Surface`: the plane of the table drawn with three.js's `MeshMatcapMaterial`, which looks lit with no light in the scene, the same on every board and in the share photo. A matcap is a picture of a sphere: how the material looks for every way its surface faces the eye. Seen in perspective, the far side of the table and the near side face the eye a little differently, so the table falls away from the light gently from one to the other. Its relief is a normal map, a felt of fine fibres, that catches the light fibre by fibre: the texture is the light, not a pattern painted on the colour, so it reads as a material and not as a grain laid over it.
+
+Both are painted in code from the table's own `color`, so the colours stay the game's settings: the sphere is the colour where the light falls square, darker by `shade` where it turns away, with a faint white `sheen` (`matcapPixels`), and the relief is the kit's grain softened over `soft` pixels (`reliefHeights`), turned into a normal map that wraps (`normalPixels`), repeating every `weave` world units. All three are pure, in `matcap-field.ts`, tested in `matcap-field.test.ts`; the textures are made in `matcap.ts`.
+
+| Field of `SurfaceMatcap` | Role |
+| --- | --- |
+| `picture` | A matcap of the game's own, a square picture of a lit sphere (a texture or an image), from its Sanity project like any picture of the game. Without one the sphere is painted from `color` |
+| `shade` | How much darker the cloth turns where it faces away from the light, 0 to 1 (0.5) |
+| `sheen` | How strong its white sheen is, 0 to 1 (0.03): low, or the table outshines the cards and turns lighter than the settings' colour |
+| `tightness` | How tight the sheen is (4): high for a varnish, low for a felt |
+| `light` | Where the light comes from, in the frame of the screen, x to the right, y up and z toward the eye (`{ x: -0.35, y: 0.95, z: 0.2 }`: from the far side of the table, a little to the left) |
+| `relief` | How deep the relief is, 0 (flat) to about 2 (0.6): the material's `normalScale` |
+| `weave` | World units one repeat of the relief covers (1.5) |
+| `soft` | Pixels a fibre is softened over (1): 0 is a fine sand, 2 or 3 a thick felt |
+| `seed` | Another seed is another cloth of the same kind (11) |
+
+- The defaults are `MATCAP_DEFAULTS` of `matcap.ts`. The Floor folder of the debug panel has a knob for each number but the light and the seed while a table has a matcap (`MATCAP_OVERRIDE`).
+- A matcap multiplies: the material's colour is white, so the table is the sphere's colours, and the layers, if any, are laid over it as its `map` and darken it. Give light layers to a table in a matcap.
+- It goes with a pool of light: the pool is added over it as over a flat table. Odin has both, the settings' `surface` in the pool and `surfaceDark` in the matcap.
+- The plane fades into `color` with distance as a table with layers does, so the far side has no edge.
 
 ## Playmat
 

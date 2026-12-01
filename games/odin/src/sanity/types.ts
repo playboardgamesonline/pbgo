@@ -235,7 +235,6 @@ export type Texts = {
   takeChoose?: LocaleString;
   playLast?: LocaleString;
   pass?: LocaleString;
-  deal?: LocaleString;
   cardName?: LocaleString;
   pickCard?: LocaleString;
   takeBack?: LocaleString;
@@ -647,7 +646,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, deal, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -692,7 +691,6 @@ export type CATALOG_QUERY_RESULT = {
         takeChoose: null;
         playLast: null;
         pass: null;
-        deal: null;
         cardName: null;
         pickCard: null;
         takeBack: null;
@@ -727,7 +725,6 @@ export type CATALOG_QUERY_RESULT = {
         takeChoose: LocaleString | null;
         playLast: LocaleString | null;
         pass: LocaleString | null;
-        deal: LocaleString | null;
         cardName: LocaleString | null;
         pickCard: LocaleString | null;
         takeBack: LocaleString | null;
@@ -762,7 +759,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, deal, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

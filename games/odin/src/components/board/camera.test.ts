@@ -81,12 +81,12 @@ describe("the camera fitted to a window", () => {
     }
   })
 
-  it("keeps the platform's boxes off the table in a window a desktop has, and lets them cover the edge of a plate in a window a laptop has, rather than making the table small", () => {
+  it("keeps the platform's boxes off most of the table in a window a desktop has (the camera comes close: a tenth of a fan may lie under one), and lets them cover more in a window a laptop has, rather than making the table small", () => {
     for (const viewport of DESKTOP) {
       for (const players of PLAYERS) {
         const { covered } = fitFor(players, viewport)
         // the share of the worst-covered thing that is seen: the log of the turns and the list of the players lie over the far corners of a table in a small window
-        const most = viewport.height >= 1000 ? 0.04 : viewport.height >= 860 ? 0.1 : 0.45
+        const most = viewport.height >= 1000 ? 0.1 : viewport.height >= 860 ? 0.2 : 0.5
         expect(covered, `${players} players in ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(most + 1e-9)
       }
     }

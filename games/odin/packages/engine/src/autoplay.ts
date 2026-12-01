@@ -1,13 +1,12 @@
 import { EngineError } from "@pbgo/engine-kit"
-import { dealNext, pass, play } from "./actions"
+import { pass, play } from "./actions"
 import { cardType } from "./catalogue"
 import { type Ctx, close, handOf, keyOf, keysOf, open, phaseOf, waitingFor } from "./machine"
 import { canLeadWhole, legalPlays, setValue } from "./sets"
 import type { OdinStep, State } from "./types"
 
 /**
- * Playing for an absent player: legal, deterministic and complete (the whole turn, not one click), with the plainest play that keeps the table moving. Between two
- * deals it deals. On a lead it plays the whole hand when it is all of one number or one colour (the deal ends and the player scores nothing), else the card of the
+ * Playing for an absent player: legal, deterministic and complete (the whole turn, not one click), with the plainest play that keeps the table moving. On a lead it plays the whole hand when it is all of one number or one colour (the deal ends and the player scores nothing), else the card of the
  * lowest number, the first in hand when two share it. On the set in the middle it plays the set of the most cards that the rules allow, the lowest worth among them,
  * and takes back the card of the highest number; it passes when nothing beats the middle. No random number.
  */
@@ -26,7 +25,6 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
   if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const phase = phaseOf(s)
-  if (phase === "between") return dealNext(ctx)
   const hand = [...handOf(s, s.turn)]
   const keys = keysOf(s, hand)
   if (phase === "lead") return play(ctx, playerId, { cards: canLeadWhole(keys) ? hand : [lowestOf(ctx, hand)] })

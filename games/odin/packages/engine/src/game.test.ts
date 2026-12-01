@@ -42,7 +42,7 @@ describe("the game definition", () => {
   })
 
   it("accepts the actions of its clients", () => {
-    expect([...GAME.clientActions]).toEqual(["play", "pass", "deal"])
+    expect([...GAME.clientActions]).toEqual(["play", "pass"])
     expect(GAME.clientActions).toBe(CLIENT_ACTIONS)
   })
 

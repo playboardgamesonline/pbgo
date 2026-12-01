@@ -41,6 +41,21 @@ A `FloorButton` is shared: `packages/table/src/floor/floor-button.tsx`. The prop
 - **Spacing.** A board lays its pads out with one gap, the same between a pad and a pile, between two pads and between a pad and the next thing: `FLOOR.gap` in Flip 7's `layout.ts`. Check them with a pure test (the boxes, not a screenshot): `floorPlan` and its tests are the model.
 - **Words.** Nothing is written in the block. The label and the accessible name come from the game's words ([Words and names](00-words-and-names.md)), so a pad whose word is missing reads `[missing: <key>]` on the table, as every text does.
 
+## Beside the hand on the screen
+
+An action that is the viewer's own and has no object (pass, stay) can be held with their hand rather than laid on the table: `HandAction` stands a floor button up in the frame of the `ScreenHand`, just right of the hand's last card, and keeps it there as the hand grows and shrinks and the camera moves. It takes what a floor button takes (`label`, `tone`, `onPress`, `disabled`, `ariaLabel`) and what places it: the `view` the `ScreenHand` gives its children, the `count` of cards, the `card` size and the `hand` settings the hand is laid out with, and `index` for several buttons stacked upward. Its size and gaps are shares of the height a card of the hand is drawn at (`HAND_ACTION_SETTINGS`), and `handActionPlace` is the pure rule.
+
+```tsx
+<ScreenHand settings={HAND}>
+  {(screen) => (
+    <>
+      <Zone layout={screenHandLayout(hand.length, screen, CARD, HAND)} size={CARD} cards={cards} />
+      {myTurn && <HandAction view={screen} count={hand.length} card={CARD} hand={HAND} tone="neutral" label={words.pass} onPress={pass} />}
+    </>
+  )}
+</ScreenHand>
+```
+
 ## Tones
 
 A button has one of two tones, and the game's theme gives each its colour: `primary` for the action that goes on (Deal, Play) and `neutral` for the quieter ones (Stay, Keep, Swap). By default `primary` is the accent of the game's theme and `neutral` its text colour, which the settings change in the gamemaster, so a button follows the colours of the game without a board typing one. A game that wants others says it once, in its `UI_THEME`:

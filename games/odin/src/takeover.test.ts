@@ -20,14 +20,12 @@ const PLAYERS = [
 ]
 
 /**
- * What a human does on this board when the game waits for them: deals the next deal when it is theirs; starts a round with the first card of their hand; and on the set in the middle passes, which is always allowed there. (Odin waits for one player at a
+ * What a human does on this board when the game waits for them: starts a round with the first card of their hand; and on the set in the middle passes, which is always allowed there. (Odin waits for one player at a
  * time, whatever the step.)
  */
 function humanMove(state: State, playerId: string): Action {
   const { me, phase } = GAME.view(state, playerId)
   switch (phase.kind) {
-    case "between":
-      return { type: "deal", playerId }
     case "lead":
       return { type: "play", playerId, cards: [me!.hand[0]!.id] }
     case "follow":

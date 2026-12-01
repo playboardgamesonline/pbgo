@@ -64,7 +64,6 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "takeChoose", fr: "Touche la carte du centre à récupérer", en: "Press the card of the middle to take back" },
   { key: "playLast", fr: "Touche le centre pour poser tes dernières cartes", en: "Press the middle to play your last cards" },
   { key: "pass", fr: "Passer", en: "Pass" },
-  { key: "deal", fr: "Distribuer", en: "Deal" },
   { key: "cardName", fr: "{number} {color}", en: "{color} {number}" },
   { key: "pickCard", fr: "Choisir {card}", en: "Pick {card}" },
   { key: "takeBack", fr: "Récupérer {card}", en: "Take back {card}" },

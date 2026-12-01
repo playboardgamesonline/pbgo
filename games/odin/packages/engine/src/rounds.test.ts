@@ -3,7 +3,7 @@ import { step } from "./actions"
 import { GAME } from "./game"
 import { colorsOut } from "./machine"
 import { results } from "./results"
-import { deal, handOf, kinds, layout, newState, passTurn, playCards, playRandomly, playStep, problems, refusal, seedOf, shorts, waiting } from "./test-utils"
+import { handOf, kinds, layout, newState, passTurn, playCards, playRandomly, playStep, problems, refusal, seedOf, shorts, waiting } from "./test-utils"
 
 // Rounds, deals and the end (rulebook, p. 1): a round ends when all players but one pass in a row, and the player who placed the last set starts the next one; a deal
 // ends the moment a player has no card left, every card left in a hand is a point, and the player on the left of the last starter deals the next deal; the game ends
@@ -62,28 +62,26 @@ describe("the end of a deal (p. 1)", () => {
   it("comes at once when a play empties a hand, and every player scores a point for each card left in their hand", () => {
     const state = layout({ players: 4, hands: { ana: "k1 k2 k3", bob: "b9", cleo: "g1 g2 g3 g4 g5", dan: "o1" }, middle: "r4", turn: "bob", starter: "dan" })
     const ended = playStep(state, "bob", "b9")
-    expect(kinds(ended)).toEqual(["play", "end"])
+    expect(kinds(ended)).toEqual(["play", "end", "deal"])
     expect(ended.events[1]!.event).toEqual({ kind: "end", by: "bob", scores: [3, 0, 5, 1] })
     expect(ended.state.scores).toEqual([[3, 0, 5, 1]])
-    expect(GAME.view(ended.state, null).phase).toEqual({ kind: "between", ended: "bob", next: "ana" })
+    expect(ended.events[2]!.event).toMatchObject({ kind: "deal", number: 2 })
   })
 
-  it("leaves the table as it was: the cards in the hands are counted, not shown, and the set that ended it lies in the middle", () => {
+  it("shows no hand: the points are the counts, and the play that ended it is told with the cards", () => {
     const state = layout({ hands: { ana: "k1 k2", bob: "b9", cleo: "g1" }, middle: "r4", turn: "bob", starter: "ana" })
-    const ended = playCards(state, "bob", "b9")
-    expect(GAME.view(ended, "cleo").players.map((player) => player.cards)).toEqual([2, 0, 1])
-    expect(GAME.view(ended, null).middle?.cards.map((face) => face.type)).toEqual(["card-blue-9"])
+    const ended = playStep(state, "bob", "b9")
+    expect(ended.events[0]!.event).toMatchObject({ kind: "play" })
+    expect(JSON.stringify(ended.events)).not.toMatch(/card-black-1|card-green-1/)
+    expect(GAME.view(ended.state, "cleo").scores).toEqual([[2, 0, 1]])
   })
 
   it("is dealt again by the player on the left of the one who started it, and nobody else (p. 1)", () => {
     const state = layout({ hands: { ana: "k1 k2", bob: "b9", cleo: "g1" }, middle: "r4", turn: "bob", starter: "cleo" })
-    const ended = playCards(state, "bob", "b9")
-    // Cleo started this deal: Ana, on her left, deals the next and starts it
-    expect(waiting(ended)).toEqual(["ana"])
-    expect(refusal(() => deal(ended, "bob"))).toBe("NOT_YOUR_TURN")
-    const next = step(ended, { type: "deal", playerId: "ana" })
-    expect(kinds(next)).toEqual(["deal"])
-    expect(next.events[0]!.event).toEqual({ kind: "deal", number: 2, starter: "ana", aside: 27 })
+    // Cleo started this deal: Ana, on her left, starts the next, which is dealt in the same move
+    const next = playStep(state, "bob", "b9")
+    expect(kinds(next)).toEqual(["play", "end", "deal"])
+    expect(next.events[2]!.event).toEqual({ kind: "deal", number: 2, starter: "ana", aside: 27 })
     expect(next.state.starter).toBe(0)
     expect(waiting(next.state)).toEqual(["ana"])
     expect(GAME.view(next.state, null).phase).toEqual({ kind: "lead", player: "ana" })
@@ -91,7 +89,7 @@ describe("the end of a deal (p. 1)", () => {
 
   it("gathers every card in play for the next deal, the cards set aside, the discard and the middle included, and deals nine to each player", () => {
     const state = layout({ players: 5, hands: { ana: "k1 k2", bob: "b9", cleo: "g1", dan: "o1 o2 o3", eva: "p1" }, middle: "r4", discard: "r5 r6 r7", turn: "bob", starter: "ana" })
-    const next = deal(playCards(state, "bob", "b9"), "bob")
+    const next = playCards(state, "bob", "b9")
     expect(next.hands.map((hand) => hand.length)).toEqual([9, 9, 9, 9, 9])
     expect(next.aside).toHaveLength(9)
     expect(next.middle).toEqual([])
@@ -130,7 +128,7 @@ describe("the end of the game (p. 1)", () => {
     expect(last.events[2]!.event).toEqual({ kind: "over", winners: ["ana"] })
     expect(GAME.isOver(last.state)).toBe(true)
     expect(waiting(last.state)).toEqual([])
-    expect(refusal(() => deal(last.state, "cleo"))).toBe("GAME_OVER")
+    expect(refusal(() => passTurn(last.state, "cleo"))).toBe("GAME_OVER")
   })
 
   it("goes on while every total is under 15, whatever the points", () => {

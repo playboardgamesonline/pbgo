@@ -6,7 +6,7 @@ import type { CardKey, ColorKey } from "./catalogue"
  *
  * A card is a number in the state: the opaque id it holds (`ids` of the engine-kit). What it is (its colour and its number) comes from the catalogue of the game
  * (`catalogue.ts`), which is constant and never stored (lean state). A view shows a card as a `Face` (its id and its key) only to a viewer who may see it; a hand
- * the viewer may not see is a count. No id ever changes: an id is only ever shown with its face, so there is nothing to follow it by.
+ * the viewer may not see is a count. An id changes only when a new deal is dealt, every card at once: an id is only ever shown with its face, so there is nothing to follow it by.
  *
  * Hidden: the hands of the other players and the cards set aside at the deal. Public: the set in the middle, the counts of the discard and of the cards set aside,
  * the colours out of the game at two players, the points.
@@ -56,15 +56,16 @@ export type State = {
  *   set in the middle, a set of as many cards or one more that is worth more. `pick` is the card of the set in the middle you take back (its id): needed when that
  *   set has several cards, left out when it has one (you take it) and never given when nothing is taken (a lead, or a play that empties your hand).
  * - `pass`: on your turn, play nothing. Not when you start a round.
- * - `deal`: between two deals, the player who starts the next one deals it.
+ *
+ * Nobody deals: the next deal is dealt by the engine in the move that ends a deal.
  */
-export type Action = { type: "play"; playerId: string; cards: number[]; pick?: number } | { type: "pass"; playerId: string } | { type: "deal"; playerId: string }
+export type Action = { type: "play"; playerId: string; cards: number[]; pick?: number } | { type: "pass"; playerId: string }
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
-export const CLIENT_ACTIONS = ["play", "pass", "deal"] as const satisfies readonly Action["type"][]
+export const CLIENT_ACTIONS = ["play", "pass"] as const satisfies readonly Action["type"][]
 
 /**
  * What the engine refuses with an `EngineError`, by code. The platform words the shared ones; the game's own are listed in `ERROR_CODES` of the binding and worded
@@ -116,13 +117,11 @@ export type PublicMiddle = { cards: Face[]; value: number; by: string }
  * Where the game stands, as everybody sees it.
  * - `lead`: `player` starts a round, in the empty middle: one card, or the whole hand when it is all of one number or one colour.
  * - `follow`: `player` plays on the set in the middle or passes; `passes` have passed in a row since it was placed.
- * - `between`: the deal is over, `ended` played their last card; `next` deals the next one and starts it.
  * - `over`: the game is over.
  */
 export type PublicPhase =
   | { kind: "lead"; player: string }
   | { kind: "follow"; player: string; passes: number }
-  | { kind: "between"; ended: string; next: string }
   | { kind: "over" }
 
 export type PlayerView = {

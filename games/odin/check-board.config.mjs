@@ -4,11 +4,8 @@
 /** The state is the view the viewer reads; `who` is the seat the game waits for (-1: nobody) */
 const viewerLead = (state, who) => who === 0 && state.view.phase.kind === "lead"
 const viewerFollow = (state, who) => who === 0 && state.view.phase.kind === "follow"
-/**
- * Between two hands: with the viewer to deal when the deal comes round to them while the next hand cannot end the game, else with whoever deals. A hand gives a player 9 points at most and the game ends at 15, so once a total is 6 or more the next hand may end
- * it; the deal goes round the table one seat a hand, and at a big table the game may end before it comes to the viewer
- */
-const betweenHands = (state, who) => state.view.phase.kind === "between" && (who === 0 || Math.max(...state.view.players.map((player) => player.total)) >= 15 - 9)
+/** A hand was just dealt, with the hand before it counted in the same move (the engine deals at once): nobody has played from it yet */
+const freshHand = (state) => state.view.phase.kind === "lead" && state.view.scores.length > 0 && state.view.discard === 0 && state.view.players.every((player) => player.cards === 9)
 
 // --- The rules of a play, written again from the rulebook (p. 1), to know which cards the board offers: the engine's are TypeScript
 
@@ -41,12 +38,11 @@ const handOf = (state) => (state.view.me?.hand ?? []).map(cardOf)
 const middleOf = (state) => (state.view.middle?.cards ?? []).map(cardOf)
 
 /**
- * How a seat plays, through the API: as the engine plays for an absent player (`autoplay.ts`). Between two hands it deals; on a lead it plays the whole hand when it is one set, else the card of the lowest number; on a set it plays the set of the most cards
+ * How a seat plays, through the API: as the engine plays for an absent player (`autoplay.ts`). On a lead it plays the whole hand when it is one set, else the card of the lowest number; on a set it plays the set of the most cards
  * the rules allow, the lowest worth among them, and takes back the first card of the set in the middle (the highest number), unless the play empties the hand; it passes when nothing beats the middle
  */
 function bot({ state }) {
   const phase = state.view.phase
-  if (phase.kind === "between") return { type: "deal" }
   const hand = handOf(state)
   if (phase.kind === "lead") {
     if (hand.length > 1 && isSet(hand)) return { type: "play", cards: hand.map((card) => card.id) }
@@ -69,7 +65,7 @@ const config = {
   ignoreConsole: [/\[missing/],
   bot,
 
-  // The situations the windows are photographed in: the viewer's lead in the empty middle, the viewer's turn on a set of two cards or more (the one a card taken back is chosen from), and between two hands (the viewer to deal when the deal comes to them in time)
+  // The situations the windows are photographed in: the viewer's lead in the empty middle, the viewer's turn on a set of two cards or more (the one a card taken back is chosen from), and a hand just dealt (the plates say what the hand before gave each player)
   scenes: {
     async lead(table) {
       await table.advance({ until: viewerLead, label: "the viewer's lead" })
@@ -78,17 +74,17 @@ const config = {
       await table.advance({ until: (state, who) => viewerFollow(state, who) && middleOf(state).length >= 2, max: 600, label: "the viewer's turn on a set of two cards" })
       await pause(2500)
     },
-    async between(table) {
-      await table.advance({ until: betweenHands, max: 1500, label: "between two hands" })
+    async dealt(table) {
+      await table.advance({ until: freshHand, max: 1500, label: "a hand just dealt" })
       await pause(2500)
     },
   },
 
   // What the viewer presses, in the order the game offers it. Objects are pressed, so a move is a few presses: the cards of the hand are picked one by one (`card` on a lead, `pick` on a set: `local` presses, the table does not move), then the middle is pressed to
-  // play them: the empty middle on a lead (`lead`), the card taken back on a set of several, or the set itself when its one card is taken back or the play empties the hand (`take`). Pass and Deal are the buttons below the mat. Everything else is played
+  // play them: the empty middle on a lead (`lead`), the card taken back on a set of several, or the set itself when its one card is taken back or the play empties the hand (`take`). Pass is the button held right of the hand on the screen; nobody deals. Everything else is played
   // through the API.
   presses: {
-    expect: ["card", "lead", "pick", "take", "pass", "deal"],
+    expect: ["card", "lead", "pick", "take", "pass"],
     max: 80,
     budgetSeconds: 420,
     plan({ state, me, exercised }) {
@@ -99,12 +95,6 @@ const config = {
       }
       if (move?.final) move = null
       const { phase } = state.view
-      if (phase.kind === "between" && phase.next === me) {
-        move = null
-        if (exercised.has("deal")) return null
-        move = { final: true }
-        return { label: "deal" }
-      }
       if ((phase.kind !== "lead" && phase.kind !== "follow") || phase.player !== me) {
         move = null
         return null
@@ -145,14 +135,16 @@ const config = {
       return { label: move.kind === "lead" ? "lead" : "take" }
     },
     // Where the controls lie, from what the board offers: the cards of the hand, held at the bottom left of the screen in the frame of the camera (so far above the table, y beyond 3, and told apart by their place across the screen); the cards of the set in
-    // the middle, lying on the mat (|x| within 2.5, z about -0.55, low); the area over the mat that plays the cards picked, a large invisible plane at a card's height (y about 0.35, wider than 4); and the button below the mat (x within 0.5, z between 1.2 and 2.6)
+    // the middle, lying on the mat (|x| within 2.5, z about -0.55, low); the area over the middle that plays the cards picked, a large invisible plane at a card's height (y about 0.35, wider than 4); and Pass, held in the frame of the hand too, right of its last card: on the viewer's turn on a set, the rightmost control of the hand
     find({ label, pressables, state }) {
       const world = (pressable) => pressable.world
       const inHand = (pressable) => world(pressable) && world(pressable)[1] > 3
       const onMat = (pressable) => world(pressable) && world(pressable)[1] < 0.3 && Math.abs(world(pressable)[0]) < 2.5 && Math.abs(world(pressable)[2] + 0.55) < 1.2 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) < 2
       const area = (pressable) => world(pressable) && world(pressable)[1] > 0.25 && world(pressable)[1] < 0.45 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) > 4
-      const button = (pressable) => world(pressable) && world(pressable)[1] < 0.1 && Math.abs(world(pressable)[0]) < 0.5 && world(pressable)[2] > 1.2 && world(pressable)[2] < 2.6
-      if (label === "pass" || label === "deal") return pressables.find(button)
+      const held = pressables.filter(inHand).sort((a, b) => (a.center?.[0] ?? 0) - (b.center?.[0] ?? 0))
+      // on the viewer's turn on a set, Pass stands right of the hand: the last of what the hand's frame holds
+      const passing = state.view.phase.kind === "follow" && state.view.phase.player === state.view.me?.id
+      if (label === "pass") return passing ? held.at(-1) : undefined
       if (label === "lead") return pressables.find(area)
       if (label === "take") {
         // a set of several cards: the card taken back is pressed, the first of the row; else the set is pressed whole, through the area over the mat
@@ -162,7 +154,7 @@ const config = {
         return cards.length === move.middle.length ? cards[0] : undefined
       }
       // a card of the hand: the controls are the cards that can be pressed (picked, or part of a play), in the order the board holds them, once every one of them is at rest
-      const cards = pressables.filter(inHand).sort((a, b) => (a.center?.[0] ?? 0) - (b.center?.[0] ?? 0))
+      const cards = passing ? held.slice(0, -1) : held
       if (!still(cards) || !move) return undefined
       const hand = boardOrder(state.view.me?.hand ?? [])
       const plays = playsOf(handOf(state), middleOf(state))
