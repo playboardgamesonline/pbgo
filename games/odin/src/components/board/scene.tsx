@@ -17,6 +17,7 @@ import {
   onTable,
   CardLook,
   type SurfaceMatcap,
+  TABLE_ICONS,
   type CardLookProps,
   Pile,
   PlayerSeat,
@@ -36,7 +37,7 @@ import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
-import { CARD, cardScaleOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot } from "./layout"
+import { CARD, cardScaleOf, plateSettingsOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot } from "./layout"
 import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
@@ -63,8 +64,8 @@ const ODIN_CARDS: CardLookProps["states"] = {
   selectedLift: 0.42,
   selectedScale: 1,
   pressedScale: 0.97,
-  liftSettle: 0.18,
-  liftBounce: 0.35,
+  liftSettle: 0.12,
+  liftBounce: 0.28,
 }
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
@@ -135,6 +136,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   // the chairs of the table, and the size every card of its surface has
   const chairs = chairsOf(view.players.length, view.me !== null)
   const cardScale = cardScaleOf(chairs)
+  const plates = plateSettingsOf(chairs)
   // the cards of the hands come in from above the middle of the mat when a hand is dealt. None lies on the table while the start screen is up before the opening deal, so that the deal is seen; a table reloaded in a game under way is drawn as it is behind
   // the screen, and nothing comes in when it goes
   const dealt = dealtFrom(chairs)
@@ -217,7 +219,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the hand, in the frame of the seat, turned as the name reads: the avatar and the name, the points and whether the player passed */}
-            <PlayerSeat id={player.id} frame={line.seat} above={line.hand} line={pointsText(player.total)} status={statusOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={player.id} frame={line.seat} above={line.hand} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={beforeDeal ? 0 : player.cards - coming(player.id)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>
@@ -231,7 +233,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
             <>
               <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />
               {/* Pass, just right of the hand, on the viewer's turn on a set (they may pass whether or not they could play): the one action with no object, held with the hand and not on the table. Nobody deals: the next hand is dealt with the move that ends one */}
-              {step.kind === "follow" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.pass} disabled={busy} onPress={() => onAction({ type: "pass" })} />}
+              {step.kind === "follow" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" icon={TABLE_ICONS.pass} label={words.pass} disabled={busy} onPress={() => onAction({ type: "pass" })} />}
             </>
           )}
         </ScreenHand>

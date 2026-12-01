@@ -54,7 +54,7 @@ export const CARD_STATE_SETTINGS = {
   /** Seconds the bloom takes to settle on a new state */
   bloomSettle: 0.12,
   /** Seconds the lift and the growth of a state take to settle: the card moves as a mechanism does when it is short, and drifts when it is long */
-  liftSettle: 0.12,
+  liftSettle: 0.08,
   /** How far the card overshoots its lift and its growth before it settles, 0 to 1: 0 glides there, a little springs there as a card that is snapped up */
   liftBounce: 0,
 }

@@ -1,0 +1,133 @@
+"use client"
+
+import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
+import { useCursor } from "@react-three/drei"
+import { useFrame } from "@react-three/fiber"
+import { type ReactElement, useEffect, useMemo, useRef, useState } from "react"
+import { CanvasTexture, type Group, type MeshBasicMaterial, SRGBColorSpace } from "three"
+import { liftTarget, mix, stepLift } from "./lift"
+import { useStandIn } from "./stand-in"
+import { type FloorTone, toneColour, useFloorTones } from "./tones"
+
+/** Icons drawn by an `IconButton`: the path data of a 24 by 24 grid, stroked, in the style of the platform's icons (Lucide). A game may give its own the same way */
+export const TABLE_ICONS = {
+  /** A turn of the cards: an arrow going round, clockwise */
+  rotate: ["M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", "M21 3v5h-5"],
+  /** Passing one's turn: a cross */
+  pass: ["M18 6 6 18", "m6 6 12 12"],
+} as const satisfies Record<string, readonly string[]>
+
+export type IconButtonProps = {
+  /** Where its middle lies, in the plane it is put in (it lies flat, facing up, like a floor button) */
+  at: { x: number; z: number }
+  /** Its diameter, in world units */
+  size: number
+  /** The icon: the path data of a 24 by 24 grid, stroked (`TABLE_ICONS`) */
+  icon: readonly string[]
+  /** What a screen reader says and what the keyboard focus lands on: the icon has no words */
+  ariaLabel: string
+  onPress?: () => void
+  disabled?: boolean
+  /** The colour of the icon, from the game's theme (`neutral`, the default, or `primary`) */
+  tone?: FloorTone
+}
+
+/** The icon's picture: white strokes on a clear square, tinted by the material */
+function iconTexture(paths: readonly string[]): CanvasTexture | null {
+  if (typeof document === "undefined") return null
+  const px = 128
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = px
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  ctx.scale(px / 24, px / 24)
+  ctx.strokeStyle = "#ffffff"
+  ctx.lineWidth = 1.6
+  ctx.lineCap = "round"
+  ctx.lineJoin = "round"
+  for (const d of paths) ctx.stroke(new Path2D(d))
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 4
+  return texture
+}
+
+/**
+ * A round button with an icon and no words, for an action with no object that a glyph says better than a label (turn the hand). At rest it is the icon alone over a faint disc; under the pointer or the keyboard focus the disc and the icon brighten and the
+ * button grows a little; pressed, it sinks. No rim and no glow: a quiet control beside the hand. Like a `FloorButton` it lies flat in its plane and has a hidden keyboard stand-in that says `ariaLabel`.
+ */
+export function IconButton({ at, size, icon, ariaLabel, onPress, disabled = false, tone = "neutral" }: IconButtonProps): ReactElement {
+  const tones = useFloorTones()
+  const reduced = usePrefersReducedMotion()
+  const pressable = !!onPress && !disabled
+  const [hovered, setHovered] = useState(false)
+  const [pressed, setPressed] = useState(false)
+  const root = useRef<Group>(null)
+  const focused = useStandIn({ pressable, name: ariaLabel, onPress, anchor: root, onTable: true })
+  useCursor(hovered && pressable)
+  const target = liftTarget({ hovered: pressable && hovered, focused: pressable && focused, pressed: false, disabled })
+  const texture = useMemo(() => iconTexture(icon), [icon])
+  useEffect(() => () => texture?.dispose(), [texture])
+
+  const colour = toneColour(tone, tones)
+  const glyph = mix(colour, "#ffffff", 0.85)
+  const lift = useRef(0)
+  const scale = useRef<Group>(null)
+  const disc = useRef<MeshBasicMaterial>(null)
+  const mark = useRef<MeshBasicMaterial>(null)
+  const dim = disabled ? 0.4 : 1
+  const paint = (value: number) => {
+    if (disc.current) disc.current.opacity = (0.14 + 0.14 * value) * dim
+    if (mark.current) mark.current.opacity = (0.72 + 0.28 * value) * dim
+    if (scale.current) scale.current.scale.setScalar((1 + 0.06 * value) * (pressable && pressed ? 0.94 : 1))
+  }
+  useFrame((_, dt) => {
+    const next = stepLift(lift.current, target, dt, reduced)
+    lift.current = next
+    paint(next)
+  })
+  useEffect(() => paint(lift.current))
+
+  return (
+    <group ref={root} position={[at.x, 0, at.z]}>
+      <group ref={scale}>
+        <mesh rotation-x={-Math.PI / 2} position-y={0.008} renderOrder={-0.5} raycast={() => null}>
+          <circleGeometry args={[size / 2, 48]} />
+          <meshBasicMaterial ref={disc} color={mix(colour, "#000000", 0.8)} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+        {texture && (
+          <mesh rotation-x={-Math.PI / 2} position-y={0.03} renderOrder={6} raycast={() => null}>
+            <planeGeometry args={[size * 0.56, size * 0.56]} />
+            <meshBasicMaterial ref={mark} map={texture} color={glyph} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+        )}
+      </group>
+      {pressable && (
+        <mesh
+          rotation-x={-Math.PI / 2}
+          position-y={0.02}
+          onClick={(e) => {
+            e.stopPropagation()
+            onPress()
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation()
+            setHovered(true)
+          }}
+          onPointerOut={() => {
+            setHovered(false)
+            setPressed(false)
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation()
+            setPressed(true)
+          }}
+          onPointerUp={() => setPressed(false)}
+        >
+          <circleGeometry args={[size / 2, 24]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
+    </group>
+  )
+}
