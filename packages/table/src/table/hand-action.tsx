@@ -2,6 +2,7 @@
 
 import type { CardSize } from "../card/geometry"
 import { FloorButton, type FloorButtonProps } from "../floor/floor-button"
+import { IconButton } from "../floor/icon-button"
 import { HAND_ACTION_SETTINGS, type HandActionSettings, handActionPlace } from "./hand-action-layout"
 import type { ScreenHandView } from "./screen-hand"
 import { SCREEN_HAND_SETTINGS, type ScreenHandSettings } from "./screen-hand-layout"
@@ -16,6 +17,8 @@ export type HandActionProps = Omit<FloorButtonProps, "at" | "width" | "depth" | 
   /** Which button it is, from the lowest (0), when there are several */
   index?: number
   settings?: HandActionSettings
+  /** An icon in place of the words (`TABLE_ICONS`, or path data of a 24 by 24 grid): the button is then a quiet round `IconButton`, and `label` is only what a screen reader says */
+  icon?: readonly string[]
 }
 
 /**
@@ -23,8 +26,17 @@ export type HandActionProps = Omit<FloorButtonProps, "at" | "width" | "depth" | 
  * table for what lies on it. It is a `FloorButton` stood up to face the camera, with everything a floor button has: the tone of the game's theme, the lift under the pointer, the keyboard stand-in. Several stack upward with `index`. Drawn inside the children of a
  * `ScreenHand`.
  */
-export function HandAction({ view, count, card, hand = SCREEN_HAND_SETTINGS, index = 0, settings = HAND_ACTION_SETTINGS, ...button }: HandActionProps) {
+export function HandAction({ view, count, card, hand = SCREEN_HAND_SETTINGS, index = 0, settings = HAND_ACTION_SETTINGS, icon, ...button }: HandActionProps) {
   const place = handActionPlace(index, count, view, card, hand, settings)
+  if (icon) {
+    // A round button as tall as a little more than a button with words, standing where that one starts, beside the last card
+    const size = place.depth * 1.5
+    return (
+      <group position={[place.x - place.width / 2 + size / 2, place.y + (size - place.depth) / 2, place.z]} rotation-x={Math.PI / 2}>
+        <IconButton at={{ x: 0, z: 0 }} size={size} icon={icon} ariaLabel={button.ariaLabel ?? button.label} onPress={button.onPress} disabled={button.disabled} tone={button.tone} />
+      </group>
+    )
+  }
   // A floor button lies in its own x-z plane, facing up: a quarter turn about x stands it up to face the camera, its foot toward the bottom of the screen
   return (
     <group position={[place.x, place.y, place.z]} rotation-x={Math.PI / 2}>
