@@ -20,6 +20,7 @@ import { usePoseMemory } from "../table/memory-context"
 import { type Flight, startFlight, stepFlight } from "./flight"
 import { applyFold, foldable } from "./fold"
 import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
+import { springStep, useCardLook } from "./look"
 import { CARD_SETTINGS } from "./settings"
 import { flightCues, soundOfTransition } from "./sounds"
 import { CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, stateLook } from "./states"
@@ -168,7 +169,8 @@ export function Card({
   const frontMat = useRef<MeshBasicMaterial | null>(null)
   const backMat = useRef<MeshBasicMaterial | null>(null)
   // What the state has put on the card so far: how lit its bloom is, how high it stands, how much it has grown, how dark it is. Each settles on what the state asks, at once for a visitor who asks for less motion
-  const lived = useRef({ bloom: 0, lift: 0, scale: 1, dim: 0, key: "interactive" as BloomKey })
+  const lived = useRef({ bloom: 0, lift: 0, scale: 1, dim: 0, key: "interactive" as BloomKey, liftSpeed: 0, scaleSpeed: 0 })
+  const cardLook = useCardLook()
   const [glossTex] = useState(glossTexture)
   const [shadowTex] = useState(shadowTexture)
   const shadowRef = useRef<Mesh>(null)
@@ -280,7 +282,7 @@ export function Card({
     if (shadowRef.current) (shadowRef.current.material as MeshBasicMaterial).opacity = S.shadow
     // A card the table draws in a state has the shine under the pointer unless the game gives its own
     const touching = drawnRef.current === "hover" || drawnRef.current === "pressed"
-    const shine = gloss !== undefined ? (gloss === true ? S.gloss : gloss || 0) : touching ? S.gloss : 0
+    const shine = gloss !== undefined ? (gloss === true ? cardLook.gloss() : gloss || 0) : touching ? cardLook.gloss() : 0
     if (glossRef.current) {
       const m = glossRef.current.material as MeshBasicMaterial
       easing.damp(m, "opacity", shine, 0.3, dt)
@@ -312,7 +314,7 @@ export function Card({
       easing.damp3(g.scale, scaleTmp.setScalar(aim.scale), smooth, dt)
     }
     if (stated) {
-      const SS = CARD_STATE_SETTINGS
+      const SS = cardLook.states
       const look = stateLook(drawnRef.current, SS)
       const now = lived.current
       if (look.theme) now.key = look.theme
@@ -320,9 +322,20 @@ export function Card({
         if (reduced) now[name] = to
         else easing.damp(now, name, to, SS.bloomSettle, dt)
       }
+      // The lift and the growth move as the game asks: a glide, or a spring that snaps the card up (`liftSettle`, `liftBounce`)
+      const move = (name: "lift" | "scale", speed: "liftSpeed" | "scaleSpeed", to: number) => {
+        if (reduced) {
+          now[name] = to
+          now[speed] = 0
+        } else if (SS.liftBounce > 0) {
+          const next = springStep(now[name], now[speed], to, SS.liftSettle, SS.liftBounce, dt)
+          now[name] = next.value
+          now[speed] = next.velocity
+        } else easing.damp(now, name, to, SS.liftSettle, dt)
+      }
       settle("bloom", look.bloom)
-      settle("lift", look.lift)
-      settle("scale", look.scale)
+      move("lift", "liftSpeed", look.lift)
+      move("scale", "scaleSpeed", look.scale)
       settle("dim", look.dim)
       // The state's rise: the card stands higher and grows about its middle, whichever way it faces. Its place on the table, and the memory of it, stay as they were
       if (rise.current) {

@@ -53,6 +53,10 @@ export const CARD_STATE_SETTINGS = {
   bloomSpeed: 1.6,
   /** Seconds the bloom takes to settle on a new state */
   bloomSettle: 0.12,
+  /** Seconds the lift and the growth of a state take to settle: the card moves as a mechanism does when it is short, and drifts when it is long */
+  liftSettle: 0.12,
+  /** How far the card overshoots its lift and its growth before it settles, 0 to 1: 0 glides there, a little springs there as a card that is snapped up */
+  liftBounce: 0,
 }
 
 /** The knobs a debug panel offers for `CARD_STATE_SETTINGS`: every one is read on a frame but `bloomSpread`, which is read when a card is drawn */
@@ -72,6 +76,8 @@ export const CARD_STATE_FIELDS = {
   bloomPulse: ["bloom breath", 0, 0.5, 0.01],
   bloomSpeed: ["bloom breath speed", 0, 6, 0.05],
   bloomSettle: ["bloom settle (s)", 0.01, 0.6, 0.01],
+  liftSettle: ["lift settle (s)", 0.02, 0.6, 0.01],
+  liftBounce: ["lift bounce", 0, 0.9, 0.01],
 } satisfies Record<keyof typeof CARD_STATE_SETTINGS, Field>
 
 /** How far a card rises under the pointer or the keyboard focus, in world units: the share of its height that `hoverLift` says, at the scale it lies at. What names the card (an action label) rises as far with it */
