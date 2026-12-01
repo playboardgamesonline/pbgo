@@ -33,6 +33,26 @@ export const HELD_FAN_SETTINGS = {
 }
 export type HeldFanSettings = typeof HELD_FAN_SETTINGS
 
+/**
+ * How big a card another player holds is, as a share of a card that lies on the table (a card played, a pile): 0.8. The cards that are played are what the table is about, so they read first, and a hand that stands is a count, which reads at a smaller size.
+ * A board whose cards on the table change size with the number of players gives its held hands `heldFanFor` of that size, and the ratio holds at every table
+ */
+export const HELD_CARD_RATIO = 0.8
+
+/**
+ * `settings` (the kit's by default, which the debug panel edits, read live) for a table whose cards lie at `tableScale`: the cards held at `HELD_CARD_RATIO` of it, and the reach of the shadow under the hand following the size of the cards. Every other number is the settings'
+ */
+export function heldFanFor(tableScale: number, settings: HeldFanSettings = HELD_FAN_SETTINGS): HeldFanSettings {
+  return new Proxy(settings, {
+    get: (target, key) => {
+      const value = target[key as keyof HeldFanSettings]
+      const scale = tableScale * HELD_CARD_RATIO
+      if (key === "scale") return scale
+      return key === "shadowBase" || key === "shadowPerCard" ? value * (scale / target.scale) : value
+    },
+  })
+}
+
 type Knob = [label: string, min: number, max: number, step: number]
 
 /** The knobs a debug panel can offer for `HELD_FAN_SETTINGS`, one for each of its fields */

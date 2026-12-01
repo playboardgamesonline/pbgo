@@ -24,7 +24,6 @@ import {
   ScreenHand,
   screenHandLayout,
   Table,
-  TableText,
   type Pose,
   type Touch,
   useLettering,
@@ -37,7 +36,7 @@ import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
-import { CARD, cardScaleOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot, valuePlace } from "./layout"
+import { CARD, cardScaleOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot } from "./layout"
 import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
@@ -125,8 +124,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
-  const { theme } = useSiteSettings()
-  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploaded to its Sanity project, else the kit's own. The display font (the titles of the rulebook) writes the names, the counts and the value of the set
+  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploaded to its Sanity project, else the kit's own. The display font (the titles of the rulebook) writes the names and the counts
   const lettering = useLettering()
   const faces = useFaces(catalog)
   const { words } = catalog
@@ -199,7 +197,6 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const leading = !!play && step.kind === "lead" && middle.length === 0
   const poolWidth = play ? CARD.width * cardScale + (play.cards.length - 1) * rowGap(play.cards.length, chairs) : 0
 
-  const value = valuePlace(chairs)
   const piles = pilePlaces(chairs)
   // The cards that left the middle with the last move, while it plays out: each flies from where it lay to where it goes, and goes when the move is over. The one an opponent took back flies to the right end of their hand, which waits for it; one that is in the
   // viewer's hand now (taken back, or dealt to them again) flies there by itself, the hand on the screen remembering it
@@ -240,11 +237,8 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         </ScreenHand>
       )}
 
-      {/* The set in the middle, face up on the mat, in a row, the highest number first as its value reads, and its value written under it */}
+      {/* The set in the middle, face up, in a row, the highest number first as its value reads. No number is written under it (the owner asked for none): the cards and the ticker say it */}
       <Zone layout={middlePoses(middle.length, chairs)} size={CARD_SIZE} cards={middle.map(middleCard)} />
-      {view.middle && (
-        <TableText text={String(view.middle.value)} style={{ color: theme.foreground, weight: lettering.weight, shadow: `${theme.background}|12|4` }} height={MIDDLE.value.height} position={[value.x, 0.04, value.z]} font={lettering.display} />
-      )}
 
       {/* The cards that leave the middle with the last move, while it plays out: the set beaten to the discard, the card taken back to the hand of the opponent who took it, the set left on the table back to be dealt again */}
       <Zone layout={leavingPoses} size={CARD_SIZE} cards={leaving.map(({ face }) => ({ key: `leaving-${face.id}`, id: face.id, front: faces.face(face.type), back: faces.back }))} />

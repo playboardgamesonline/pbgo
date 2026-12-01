@@ -1,4 +1,4 @@
-import { aspectScale, boxesOverlap, frameBoxOfPoses, placeCamera, pointInFrame, polygonsOverlap, screenHandFit, screenHandLayout, screenViewOf, type Pose } from "@pbgo/table"
+import { aspectScale, boxesOverlap, HELD_CARD_RATIO, frameBoxOfPoses, placeCamera, pointInFrame, polygonsOverlap, screenHandFit, screenHandLayout, screenViewOf, type Pose } from "@pbgo/table"
 import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
@@ -26,7 +26,6 @@ import {
   seats,
   seenQuads,
   tableLines,
-  valuePlace,
   VIEW_TILT,
 } from "./layout"
 
@@ -171,16 +170,15 @@ describe("the middle of the table", () => {
     }
   })
 
-  it("writes the value of the set under its row, clear of the cards", () => {
+  it("writes no value under the set: its box is the row of cards", () => {
     for (const chairs of [2, 6]) {
-      const value = valuePlace(chairs)
       const height = CARD.height * cardScaleOf(chairs)
-      expect(value.x).toBe(0)
-      expect(value.z - MIDDLE.value.height / 2).toBeGreaterThanOrEqual(MIDDLE.mat.z + height / 2)
       const box = middleBox(chairs)
-      expect(box.maxZ).toBeCloseTo(value.z + MIDDLE.value.height / 2, 9)
+      expect(box.maxZ).toBeCloseTo(MIDDLE.mat.z + height / 2, 9)
+      expect(box.minZ).toBeCloseTo(MIDDLE.mat.z - height / 2, 9)
     }
   })
+
 
   it("lays the cards set aside on the left of the mat and the discard on its right, level with its middle, off the mat", () => {
     for (const chairs of [2, 6]) {
@@ -197,12 +195,12 @@ describe("the middle of the table", () => {
 })
 
 describe("the cards that lie on the table", () => {
-  it("are all of one size, as at a real table: the set in the middle and the hands of the opponents", () => {
+  it("are of one size in the middle, and the hands of the opponents are 0.8 of it (`HELD_CARD_RATIO`)", () => {
     for (const count of [2, 4, 6]) {
       const scale = cardScaleOf(chairsOf(count))
       for (const pose of middlePoses(3, chairsOf(count))) expect(pose.scale).toBeCloseTo(scale, 9)
       const seat = seats(ids(count), "p0").get("p1")!
-      for (const pose of heldLayout(4, seat, chairsOf(count))) expect(pose.scale).toBeCloseTo(scale, 9)
+      for (const pose of heldLayout(4, seat, chairsOf(count))) expect(pose.scale).toBeCloseTo(scale * HELD_CARD_RATIO, 9)
     }
   })
 

@@ -4,7 +4,7 @@ import {
   cornersOfBox,
   type Field,
   frameBoxOfPoses,
-  HELD_FAN_SETTINGS,
+  heldFanFor,
   heldFan,
   heldLeftPose,
   heldShadow,
@@ -65,11 +65,11 @@ export const LAYOUT_SETTINGS = {
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
   viewerZ: 2.7,
   /**
-   * The size of every card on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle, the two piles and the hands that the opponents hold are all of one size, as at a real table. A small table has bigger cards,
-   * a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own
+   * The size of the cards that lie on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle and the two piles. The hands that the opponents hold are 0.8 of it (`HELD_CARD_RATIO` of the kit: the owner's rule,
+   * 2026-12-01), so the set reads first. A small table has bigger cards, a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own
    */
-  cardScale2: 0.72,
-  cardScale6: 0.6,
+  cardScale2: 0.9,
+  cardScale6: 0.76,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -95,7 +95,7 @@ const FULL_TABLE = 6
 /** What grows with the table, for `chairs` chairs: from the value for two (the fewest) to the value for six (the most), in steps in between */
 const between = (chairs: number, two: number, six: number) => byPlayers(chairs, [two, six], [2, 6])
 
-/** The size of every card that lies on a table of `chairs` chairs: the set in the middle, the piles and the hands of the opponents, smaller as the table fills */
+/** The size of the cards that lie on a table of `chairs` chairs: the set in the middle and the piles, smaller as the table fills. The hands of the opponents are `HELD_CARD_RATIO` of it (`heldSettings`) */
 export const cardScaleOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.cardScale2, LAYOUT_SETTINGS.cardScale6)
 
 /** The seat of each player around the table: the viewer in front, the others on the ring in turn order, the turn passing to the viewer's left (clockwise, p. 1). A spectator (`meId` null) sits at the places of a table with one more player. The ring is `seats` of the kit */
@@ -106,19 +106,10 @@ export function seats(ids: readonly string[], meId: string | null): Map<string, 
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
 
-/**
- * The settings of the hands that are held at a table of `chairs` chairs: the kit's, which its debug folder still tunes, with the size of every card of the table in place of its own, and the reach of the shadow under the hand following the size of the cards
- */
-const heldSettings = (chairs: number): typeof HELD_FAN_SETTINGS =>
-  new Proxy(HELD_FAN_SETTINGS, {
-    get: (target, key) => {
-      const value = target[key as keyof typeof HELD_FAN_SETTINGS]
-      if (key === "scale") return cardScaleOf(chairs)
-      return key === "shadowBase" || key === "shadowPerCard" ? value * (cardScaleOf(chairs) / target.scale) : value
-    },
-  })
+/** The settings of the hands that are held at a table of `chairs` chairs: the kit's, which its debug folder still tunes, with the cards at `HELD_CARD_RATIO` of the cards that lie on the table (`heldFanFor`) */
+const heldSettings = (chairs: number) => heldFanFor(cardScaleOf(chairs))
 
-/** The slots of the cards another player holds at a table of `chairs` chairs, a small fan of backs that stands, in the frame of their seat: `heldFan` of the kit, the cards the size of every card of the table. The small round shadow under them is `heldShadowOf` */
+/** The slots of the cards another player holds at a table of `chairs` chairs, a small fan of backs that stands, in the frame of their seat: `heldFan` of the kit, the cards 0.8 of the cards that lie on the table. The small round shadow under them is `heldShadowOf` */
 export function heldLayout(n: number, seat: SeatSpot, chairs = FULL_TABLE): Pose[] {
   return heldFan(n, seat.yaw, CARD, heldSettings(chairs))
 }
@@ -178,20 +169,18 @@ export function tableLines(n: number, seated = true): Line[] {
 }
 
 /**
- * The middle of the table, on the bare table (no mat: the owner asked for none): the set in the middle, in a row, the highest number first as its value reads, with its value written under it. On its left lie the cards set aside at the deal, face down, and on its
+ * The middle of the table, on the bare table (no mat: the owner asked for none): the set in the middle, in a row, the highest number first as its value reads (no number is written under it: the owner asked for none, the cards say it). On its left lie the cards set aside at the deal, face down, and on its
  * right the discard, face down too: piles the game only counts, each with its count under it. Pass is not on the table: it is held on the screen beside the viewer's hand (`HandAction`). It all lies well above the bottom band of the window that the banner of the
  * cookie settings covers, and clear of the plates and the hands of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence:
  * what to do is said by the ticker.
  */
 export const MIDDLE = {
   /** The middle of the table, where the set lies (no mat is drawn: the owner asked for the bare table): its width, its depth, and z of its middle */
-  mat: { width: 4.4, depth: 2.3, z: -0.9 },
+  mat: { width: 4.2, depth: 2.3, z: -0.9 },
   /** The row of the set in the middle: the most width it spreads over, and the widest and closest gaps between two of its cards, as shares of the width of a card (a card shows its number in the diamond of its top corners, so the closest keeps that diamond in sight) */
-  row: { room: 4.3, gap: 1.08, closest: 0.42 },
-  /** The value of the set, written under the row: the gap under the cards and the height of its lettering */
-  value: { gap: 0.18, height: 0.42 },
+  row: { room: 4.1, gap: 1.08, closest: 0.42 },
   /** The clear space between the side of the mat and a pile */
-  piles: { gap: 0.3 },
+  piles: { gap: 0.2 },
 }
 
 /** A thing lying on the table: where it lies and how big it is, in world units, along x and z */
@@ -213,15 +202,10 @@ export function middlePoses(n: number, chairs = FULL_TABLE): Pose[] {
   return row(n, { gap: rowGap(n, chairs), rise: 0.012, scale: cardScaleOf(chairs) }).map((pose) => shifted(pose, { z: MIDDLE.mat.z }))
 }
 
-/** Where the value of the set is written: centred under the row of the set in the middle */
-export function valuePlace(chairs = FULL_TABLE): Place {
-  return { x: 0, z: MIDDLE.mat.z + (CARD.height * cardScaleOf(chairs)) / 2 + MIDDLE.value.gap + MIDDLE.value.height / 2 }
-}
-
-/** The box of the set in the middle at its widest, a whole hand, with its value under it */
+/** The box of the set in the middle at its widest, a whole hand */
 export function middleBox(chairs = FULL_TABLE): TableBox {
   const height = CARD.height * cardScaleOf(chairs)
-  return { minX: -MIDDLE.row.room / 2, maxX: MIDDLE.row.room / 2, minZ: MIDDLE.mat.z - height / 2, maxZ: valuePlace(chairs).z + MIDDLE.value.height / 2 }
+  return { minX: -MIDDLE.row.room / 2, maxX: MIDDLE.row.room / 2, minZ: MIDDLE.mat.z - height / 2, maxZ: MIDDLE.mat.z + height / 2 }
 }
 
 /** Where the two piles lie at a table of `chairs` chairs: the cards set aside on the left of the mat, the discard on its right, level with the middle of the mat */
