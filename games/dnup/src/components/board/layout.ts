@@ -209,7 +209,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * the kit's holds a few, every card whole above the bottom edge of the screen, and packed closer when it is big, never closer than shows the tab of every card, with its value, which is a fifth of the width of a card. The first card stands a little in from
  * the left edge, so that its strip is not under the round button in the corner of the window, and the buttons of the actions with no object on the table stand at the right of the last card (`HandAction`)
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, x: 0.08, y: 0.56, step: 0.62, fan: 0.006, curve: 0.001, room: 0.52, packed: 0.26, rotation: { x: -0.06, y: 0.08, z: 0 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, x: 0.08, y: 0.56, step: 0.62, fan: 0.006, curve: 0.001, room: 0.52, packed: 0.26, raise: 0.03, rotation: { x: -0.06, y: 0.08, z: 0 } }
 
 /** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their Play Area and their name stand where an opponent's do */
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }

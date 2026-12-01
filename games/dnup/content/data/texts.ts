@@ -76,7 +76,7 @@ type Source = { page: 1 | 2; from: "verbatim" | "composed" }
  * ("plays a set of cards"): those are `composed`.
  * - The four actions (p. 1, the list of the actions of a turn, A to D): the word the rulebook sets in bold for each (A Play, B Add 1 card, C Take, D Rotate), on the two pads and over a set, the whole line of the action as a screen reader says it, and the
  *   line of the history.
- * - The deal (p. 1, "Playing a round": "then deal out all cards"), the round (the noun of the rulebook's headings), what wins (p. 2, "End of the game": "4 or more letter tokens"; at two players "2 rounds"), the Play Areas of two players (p. 2, the diagram),
+ * - The round (the noun of the rulebook's headings), what wins (p. 2, "End of the game": "4 or more letter tokens"; at two players "2 rounds"), the Play Areas of two players (p. 2, the diagram),
  *   the goal (p. 1, "Goal of the game"), what to do on a turn (p. 1, step 2: "Perform exactly one of these four actions"), a card (p. 1, "the card of value 1/5").
  * - The ends (p. 2, "End of the round", "End of the game", "2-player game") and the set sent back (p. 1, action A).
  */
@@ -85,7 +85,6 @@ export const BOARD_WORDS: (Said & { key: string } & Source)[] = [
   { key: "add", page: 1, from: "verbatim", en: "Add 1 card", fr: "Ajouter 1 carte", es: "Añade 1 carta", de: "Füge 1 Karte hinzu" },
   { key: "take", page: 1, from: "verbatim", en: "Take", fr: "Prendre", es: "Roba", de: "Nimm" },
   { key: "rotate", page: 1, from: "verbatim", en: "Rotate", fr: "Retourner", es: "Rota", de: "Drehe" },
-  { key: "deal", page: 1, from: "verbatim", en: "Deal out all cards", fr: "Distribuez les cartes", es: "Repartid todas las cartas", de: "Teilt alle Karten aus" },
   { key: "round", page: 1, from: "composed", en: "Round {number}", fr: "Manche {number}", es: "Ronda {number}", de: "Runde {number}" },
   { key: "tokensToWin", page: 2, from: "verbatim", en: "{count} or more letter tokens", fr: "au moins {count} jetons Lettre", es: "{count} o más fichas de Letra", de: "{count} oder mehr Buchstaben-Marker" },
   { key: "roundsToWin", page: 2, from: "composed", en: "{count} rounds", fr: "{count} manches gagnantes", es: "{count} rondas", de: "{count} Runden" },

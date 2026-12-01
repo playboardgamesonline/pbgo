@@ -7,8 +7,11 @@ import {
   ActionLabel,
   Aura,
   type CardState,
+  CardLook,
+  type CardLookProps,
   cardRise,
   effectiveState,
+  HandAction,
   HELD_FAN_FIELDS,
   HeldHand,
   Hotspot,
@@ -65,6 +68,26 @@ import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pic
 
 /** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 24
+
+/**
+ * How dnup's cards stand for the player, over the table's (the same look as Odin's, asked for both by the owner on 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
+ * under the pointer a card is pushed up, and a card picked stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
+ */
+const DNUP_CARDS: CardLookProps["states"] = {
+  interactiveBloom: 0.12,
+  hoverBloom: 0.22,
+  pressedBloom: 0.3,
+  selectedBloom: 0.3,
+  bloomPulse: 0,
+  bloomOpacity: 0.35,
+  hoverLift: 0.2,
+  hoverScale: 1,
+  selectedLift: 0.42,
+  selectedScale: 1,
+  pressedScale: 0.97,
+  liftSettle: 0.18,
+  liftBounce: 0.35,
+}
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -268,12 +291,21 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
       {view.me && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
-            <Zone
-              layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised).map((pose, i) => turnedPose(pose, hand[i]!.turned))}
-              size={CARD_SIZE}
-              {...(opening ? { enter: screen.local(opening), stagger: PACE_SETTINGS.dealCard } : {})}
-              cards={handCards(screen.local)}
-            />
+            <>
+              <Zone
+                layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised).map((pose, i) => turnedPose(pose, hand[i]!.turned))}
+                size={CARD_SIZE}
+                {...(opening ? { enter: screen.local(opening), stagger: PACE_SETTINGS.dealCard } : {})}
+                cards={handCards(screen.local)}
+              />
+              {/* The two actions with no object on the table, just right of the hand on the viewer's turn, held with it and not on the table: A plays the cards picked once they make a set the table takes, D rotates the whole hand (p. 1) */}
+              {step.kind === "turn" && (
+                <>
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={1} tone={step.playable ? "primary" : "neutral"} label={words.play} disabled={!myTurn || !step.playable} onPress={() => send(pressPlay(step, pick))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={0} tone="neutral" label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />
+                </>
+              )}
+            </>
           )}
         </ScreenHand>
       )}
@@ -361,7 +393,9 @@ export function Scene(props: SceneProps) {
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <World {...props} />
+      <CardLook states={DNUP_CARDS} gloss={0}>
+        <World {...props} />
+      </CardLook>
     </Table>
   )
 }

@@ -109,16 +109,14 @@ const config = {
     },
   },
 
-  // What the viewer presses: the Rotate pad (D), a set of an opponent to take (C, a set of one is laid first so that there is one: `beatable`), a card of the hand that may be played alone, picked, and the Play pad that plays it (A) and, once the
-  // round is over and the viewer won it, the pad that deals. To win it, the viewer is left one card (`lastCard`), which they rotate, then play alone as soon as the table lets them. Everything else the viewer does is played through the API, to come
-  // to the next of these
+  // What the viewer presses: the Rotate button (D), a set of an opponent to take (C, a set of one is laid first so that there is one: `beatable`), a card of the hand that may be played alone, picked, and the Play button that plays it (A). Nobody
+  // presses a deal: the winner's board deals the next round by itself (the `deal` case records it). Everything else the viewer does is played through the API, to come to the next of these
   presses: {
-    expect: ["rotate", "take", "pick", "play", "deal"],
+    expect: ["rotate", "take", "pick", "play"],
     max: 40,
     budgetSeconds: 240,
     plan({ state, me, exercised }) {
       const { phase } = state.view
-      if (phase.kind === "between") return phase.dealer === me && !exercised.has("deal") ? { label: "deal" } : null
       if (phase.kind !== "turn" || phase.player !== me) return null
       if (pickedAt === state.version) {
         pickedAt = null
@@ -126,26 +124,27 @@ const config = {
       }
       if (!exercised.has("rotate")) return { label: "rotate" }
       if (!exercised.has("take")) return { label: "take", prepare: (table) => table.rig("beatable") }
-      if (exercised.has("play") && exercised.has("deal")) return null
-      if (aloneAt(state.view) >= 0 && (!exercised.has("play") || state.view.me.hand.length === 1)) {
+      if (exercised.has("play")) return null
+      if (aloneAt(state.view) >= 0) {
         pickedAt = state.version
         return { label: "pick", local: true }
       }
-      return { label: "rotate", ...(exercised.has("play") && state.view.me.hand.length > 1 ? { prepare: (table) => table.rig("lastCard") } : {}) }
+      return { label: "rotate" }
     },
-    // Where the controls lie, from what the board offers. The pads lie flat on the table (y under 0.1) below the mat, in a row toward the viewer (z about 1.68): Play on the left (under the pictogram of A), Rotate on the right (under D), the pad that
-    // deals in the middle. A set of an opponent is pressed through the invisible area over it, whose plane lies a card's height over the table (y about 0.35); the word over it is a pressable too, higher. The cards of the hand are held in front of
-    // the camera, far above the table (y over 2)
+    // Where the controls lie, from what the board offers. Everything held on the screen is in front of the camera, far above the table (y over 2): the cards of the hand, and on the viewer's turn the two buttons just right of the last card, Rotate
+    // the lower and Play above it, the two rightmost of what the hand's frame holds. A set of an opponent is pressed through the invisible area over it, whose plane lies a card's height over the table (y about 0.35); the word over it is a pressable
+    // too, higher
     find({ label, pressables, state }) {
-      const pad = (low, high) => pressables.find((p) => p.world && p.world[1] < 0.1 && Math.abs(p.world[2] - 1.68) < 0.5 && p.world[0] > low && p.world[0] < high)
-      if (label === "rotate") return pad(1, 5)
-      if (label === "play") return pad(-5, -1)
-      if (label === "deal") return pad(-1, 1)
+      const held = pressables.filter((p) => p.world && p.world[1] > 2 && p.pixel).sort((a, b) => a.pixel[0] - b.pixel[0])
+      const turn = state.view.phase.kind === "turn" && state.view.phase.player === state.view.me?.id
+      const buttons = turn ? held.slice(-2).sort((a, b) => b.pixel[1] - a.pixel[1]) : []
+      if (label === "rotate") return buttons[0]
+      if (label === "play") return buttons[1]
       if (label === "take") return pressables.find((p) => p.world && p.world[1] > 0.2 && p.world[1] < 0.5 && p.reachable)
       // the card of the hand that may be played alone, once the hand has stopped moving: the cards are held by value, from the left of the screen, so the card is the one at its place in that order among the cards that can be pressed, sorted by
       // where they are pressed
       if (label === "pick") {
-        const cards = pressables.filter((p) => p.world && p.world[1] > 2 && p.pixel).sort((a, b) => a.pixel[0] - b.pixel[0])
+        const cards = turn ? held.slice(0, -2) : held
         const at = aloneAt(state.view)
         return still(cards) && at >= 0 && cards.length === pickable(state.view).length ? cards[at] : undefined
       }

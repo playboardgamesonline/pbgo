@@ -10,7 +10,6 @@ export const WORD_FIELDS = [
   "add",
   "take",
   "rotate",
-  "deal",
   "round",
   "tokensToWin",
   "roundsToWin",
