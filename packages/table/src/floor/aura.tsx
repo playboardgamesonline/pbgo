@@ -50,6 +50,7 @@ uniform float uStars;
 uniform float uDensity;
 uniform float uStarSize;
 uniform float uSpeed;
+uniform float uShimmer;
 varying vec2 vUv;
 
 float box(vec2 p, vec2 b, float r) {
@@ -76,9 +77,9 @@ void main() {
   float d = box(p, uSize * 0.5 - uInset, uRadius);
   float rim = exp(-abs(d) * 7.0) * uEdge;
   float halo = (exp(-max(d, 0.0) * 2.2) * (1.0 - smoothstep(-0.8, 0.35, d)) * 0.35 + exp(-max(d, 0.0) * 3.0) * 0.25) * uHalo;
-  float wave = 0.5 + 0.5 * sin((p.x * 0.9 + p.y * 0.6) * 2.4 - t * 2.2);
+  float wave = mix(0.5, 0.5 + 0.5 * sin((p.x * 0.9 + p.y * 0.6) * 2.4 - t * 2.2), uShimmer);
   float angle = atan(p.y, p.x);
-  float chase = pow(0.5 + 0.5 * sin(angle * 3.0 - t * 1.6), 10.0);
+  float chase = pow(0.5 + 0.5 * sin(angle * 3.0 - t * 1.6), 10.0) * uShimmer;
 
   vec2 g = p * uDensity;
   vec2 cell = floor(g);
@@ -115,13 +116,14 @@ export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247"
     uColor: { value: new Color() },
     uLight: { value: new Color() },
     uInset: { value: AURA_SHAPE.reach + AURA_SHAPE.inset },
-    uRadius: { value: AURA_SHAPE.radius },
+    uRadius: { value: AURA_LOOK.radius },
     uEdge: { value: AURA_LOOK.edge },
     uHalo: { value: AURA_LOOK.halo },
     uStars: { value: AURA_LOOK.stars },
     uDensity: { value: AURA_LOOK.density },
     uStarSize: { value: AURA_LOOK.size },
     uSpeed: { value: AURA_LOOK.speed },
+    uShimmer: { value: AURA_LOOK.shimmer },
   }))
   useFrame(({ clock }, dt) => {
     const m = material.current
@@ -138,6 +140,8 @@ export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247"
     u.uDensity!.value = l.density
     u.uStarSize!.value = l.size
     u.uSpeed!.value = reduced ? 0 : l.speed
+    u.uShimmer!.value = l.shimmer
+    u.uRadius!.value = l.radius
     const target = strength * l.intensity
     if (reduced) u.uStrength!.value = target
     else easing.damp(u.uStrength as { value: number }, "value", target, AURA.settle, dt)

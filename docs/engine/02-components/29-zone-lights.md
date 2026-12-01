@@ -14,13 +14,13 @@ An aura is a glow round a rectangle of the table, such as the zone a player may 
 
 | Prop of `AuraProps` | Role |
 | --- | --- |
-| `size` | `{ width, depth }`: the rectangle it goes round, in world units. The rim lies `AURA_SHAPE.inset` inside its edge, with corners of `AURA_SHAPE.radius` |
+| `size` | `{ width, depth }`: the rectangle it goes round, in world units. The rim lies `AURA_SHAPE.inset` inside its edge, with corners of `look.radius` (`AURA_LOOK.radius`, 0.35) |
 | `frame` | Where the zone lies and which way it faces, a `Spot` (the middle of the table, unturned, when not given) |
 | `y` | How high it lies above the table (`AURA.height`): over the zone's own surface and under what stands on it |
 | `strength` | How strong it is, 0 and up. 0 draws nothing and 1 is the usual glow. It settles on a new value in a fraction of a second (`AURA.settle`), and below `AURA.hidden` it is not drawn at all |
 | `color`, `bright` | The colour of the glow (a warm gold), and the brighter one its rim and its stars turn to (a pale gold) |
 | `additive` | It adds its light to the table (default), which a light glow needs. False lays it over the table, which a dark glow needs |
-| `look` | A `Partial<AuraLook>`: how bright its `edge` is, how far its `halo` goes, how many `stars` there are, how closely they lie (`density`), how big they are (`size`), how fast it all moves (`speed`) and an `intensity` over it all. What is not given is `AURA_LOOK` |
+| `look` | A `Partial<AuraLook>`: how bright its `edge` is, how far its `halo` goes, how many `stars` there are, how closely they lie (`density`), how big they are (`size`), how fast it all moves (`speed`), how much the wave and the chase of light play over the rim (`shimmer`, 0 for a steady rim), how round its corners are (`radius`) and an `intensity` over it all. What is not given is `AURA_LOOK` |
 
 - **Strength is a state.** A game says what the aura should be (0 for a zone that cannot be played on, 0.55 for one that can, 1 for one the pointer is over), and the aura follows. It never snaps.
 - **Tuning.** The look is read on every frame, so the knobs a debug panel offers for it (`AURA_FIELDS`, with `useSettings`: [Tuning](../04-build-a-game/07-tuning.md)) move it live.
