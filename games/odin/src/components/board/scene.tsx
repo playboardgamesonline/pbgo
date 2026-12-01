@@ -5,7 +5,7 @@ import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   type CardState,
   effectiveState,
-  FloorButton,
+  HandAction,
   HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
   HeldHand,
@@ -15,8 +15,9 @@ import {
   LightPool,
   NO_TOUCH,
   onTable,
+  CardLook,
+  type CardLookProps,
   Pile,
-  Playmat,
   PlayerSeat,
   SCREEN_HAND_FIELDS,
   ScreenHand,
@@ -35,13 +36,33 @@ import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
-import { buttonPlace, CARD, cardScaleOf, chairsOf, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot, valuePlace } from "./layout"
+import { CARD, cardScaleOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot, valuePlace } from "./layout"
 import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its edge colour */
 const POOL_RADIUS = 16
+
+/**
+ * How Odin's cards stand for the player, over the table's: a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, and a card picked stands higher, both
+ * snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
+ */
+const ODIN_CARDS: CardLookProps["states"] = {
+  interactiveBloom: 0.12,
+  hoverBloom: 0.22,
+  pressedBloom: 0.3,
+  selectedBloom: 0.3,
+  bloomPulse: 0,
+  bloomOpacity: 0.35,
+  hoverLift: 0.2,
+  hoverScale: 1,
+  selectedLift: 0.42,
+  selectedScale: 1,
+  pressedScale: 0.97,
+  liftSettle: 0.18,
+  liftBounce: 0.35,
+}
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -80,13 +101,16 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   })
 }
 
-/** The word under a player's name, after their points: who passed since the set in the middle was placed, and between two hands who emptied their hand or the points the hand gave the others. A player who is none of them has none */
+/** A hand was just dealt and nobody has played from it yet: the hand before it was counted in the same move, since the engine deals the next hand at once */
+const freshHand = (view: PlayerView) => view.phase.kind === "lead" && view.scores.length > 0 && view.discard === 0 && view.players.every((player) => player.cards === HAND_MAX)
+
+/** The word under a player's name, after their points: who passed since the set in the middle was placed, and until the first card of a new hand is led, who emptied the hand before or the points it gave the others. A player who is none of them has none */
 function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
-  if (view.phase.kind === "between") {
-    if (view.phase.ended === player.id) return words.dealEnded
+  if (freshHand(view)) {
     const seat = view.players.findIndex((other) => other.id === player.id)
     const points = view.scores.at(-1)?.[seat]
-    return points === undefined ? undefined : fill(words.dealPoints, { points })
+    if (points === undefined) return undefined
+    return points === 0 ? words.dealEnded : fill(words.dealPoints, { points })
   }
   return player.passed && view.phase.kind === "follow" ? words.passed : undefined
 }
@@ -173,7 +197,6 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
 
   const value = valuePlace(chairs)
   const piles = pilePlaces(chairs)
-  const button = buttonPlace()
   // The cards that left the middle with the last move, while it plays out: each flies from where it lay to where it goes, and goes when the move is over. The one an opponent took back flies to the right end of their hand, which waits for it; one that is in the
   // viewer's hand now (taken back, or dealt to them again) flies there by itself, the hand on the screen remembering it
   const holding = new Set(hand.map((face) => face.id))
@@ -187,9 +210,6 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   })
   return (
     <>
-      {/* The mat of the middle of the table: the landscape of the rulebook, laid flat, the set in the middle on it. Its colour, the surface of the settings, while Sanity has no picture */}
-      <Playmat size={{ width: MIDDLE.mat.width, depth: MIDDLE.mat.depth }} frame={{ x: 0, z: MIDDLE.mat.z }} picture={faces.mat} color={theme.surface} />
-
       {view.players.map((player) => {
         const line = placed.get(player.id)!
         const viewer = player.id === meId
@@ -206,7 +226,13 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
       {/* The viewer's hand, held at the bottom left of the screen: nine cards when a hand is dealt, sorted by colour */}
       {meId && (
         <ScreenHand settings={HAND_SETTINGS}>
-          {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />}
+          {(screen) => (
+            <>
+              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />
+              {/* Pass, just right of the hand, on the viewer's turn on a set (they may pass whether or not they could play): the one action with no object, held with the hand and not on the table. Nobody deals: the next hand is dealt with the move that ends one */}
+              {step.kind === "follow" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.pass} disabled={busy} onPress={() => onAction({ type: "pass" })} />}
+            </>
+          )}
         </ScreenHand>
       )}
 
@@ -229,9 +255,6 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         <Hotspot at={{ x: 0, z: MIDDLE.mat.z, yaw: 0 }} width={matPlace().width} depth={matPlace().depth} ariaLabel={words.playHere} onPress={() => apply(pressMiddle(step))} onTouch={setTouch} />
       )}
 
-      {/* The button below the mat: Pass on the viewer's turn on a set (they may pass whether or not they could play), Deal between two hands for the player who deals. The actions with no object */}
-      {step.kind === "follow" && <FloorButton at={button} width={button.width} depth={button.depth} tone="neutral" label={words.pass} disabled={busy} onPress={() => onAction({ type: "pass" })} />}
-      {step.kind === "deal" && <FloorButton at={button} width={button.width} depth={button.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => onAction({ type: "deal" })} />}
     </>
   )
 }
@@ -250,7 +273,9 @@ export function Scene(props: SceneProps) {
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <World {...props} />
+      <CardLook states={ODIN_CARDS} gloss={0}>
+        <World {...props} />
+      </CardLook>
     </Table>
   )
 }

@@ -50,20 +50,20 @@ export const MIDDLE_MAX = HAND_MAX
  */
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the opponents start on, for a table of two and for a table of six (in between, in steps). Its far end is the seat across, its sides those of the seats at the sides. How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
-  radiusX2: 5.6,
-  radiusX6: 6.8,
-  radiusZ2: 4.7,
-  radiusZ6: 6.2,
+  radiusX2: 4.9,
+  radiusX6: 6.1,
+  radiusZ2: 3.9,
+  radiusZ6: 5.4,
   /**
    * Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to six players (two sit across). It is also how far from the viewer
    * the first and the last opponent keep; the other opponents are spread evenly between the first and the last.
    */
   first3: 128,
   first4: 92,
-  first5: 84,
-  first6: 84,
+  first5: 100,
+  first6: 91,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
-  viewerZ: 3.6,
+  viewerZ: 2.7,
   /**
    * The size of every card on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle, the two piles and the hands that the opponents hold are all of one size, as at a real table. A small table has bigger cards,
    * a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own
@@ -132,18 +132,18 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 }
 
 /**
- * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but cards smaller and held a little higher, since the cards of Odin are tall (1:2) and a hand holds nine; a fan a little tighter,
- * since nine cards open wide; room up to a little over half the width of the window, short of the platform's message box at the bottom right; and cards that never overlap by more than a quarter of their width (`packed`), the hand shrinking instead.
+ * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but cards smaller and held a little higher, since the cards of Odin are tall (1:2) and a hand holds nine; all but flat (hardly a fan,
+ * hardly a curve, the block hardly turned) and a hair in from the left edge, so that every card of the hand is whole on the screen; a card under the pointer comes forward only a little, since it rises with its state (`CardLook` of the scene); room up to a little over half the width of the window, short of the platform's message box at the bottom right; and cards that never overlap by more than a quarter of their width (`packed`), the hand shrinking instead.
  * A card picked lifts, grows and lies over its neighbours, and the cards of a set of one colour lie side by side in the sorted hand: a card between two picked ones must still show its middle to be picked in turn. `layout.test.ts` holds a hand of every
  * size clear of every plate, every opponent's hand and the middle of the table, and three quarters of every card of a hand of nine shown, in every window from an upright one to an ultra-wide one
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, y: 0.3, room: 0.55, packed: 0.75, fan: 0.05, curve: 0.015 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, x: 0.03, y: 0.36, room: 0.55, packed: 0.75, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their plate stands above it where an opponent's does. It reaches `VIEWER_ROOM` toward the
  * viewer: the camera is given it to see (`seenQuads`), so that the band at the foot of the window where the hand is held is kept for it and the plate stands above the hand, not beside it
  */
-const VIEWER_ROOM = 1.1
+const VIEWER_ROOM = 0.6
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: VIEWER_ROOM }
 
 /** Everything of one player on the table, in the frame of their seat (x to the right of the player who sits there, the least z toward the middle of the table): the boxes of their hand and of their plate */
@@ -178,22 +178,20 @@ export function tableLines(n: number, seated = true): Line[] {
 }
 
 /**
- * The middle of the table. The mat lies in the middle, the landscape of the rulebook (the `mat` of Sanity) in its proportions, and on it the set in the middle, in a row, the highest number first as its value reads, with its value written under it. On its left lie the
- * cards set aside at the deal, face down, and on its right the discard, face down too: piles the game only counts, each with its count under it. Below the mat, toward the viewer, lies the one button of the moment: Pass on the viewer's turn on a set, Deal between two
- * hands for the player who deals. It all lies well above the bottom band of the window that the banner of the cookie settings covers, and clear of the plates and the hands of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence:
+ * The middle of the table, on the bare table (no mat: the owner asked for none): the set in the middle, in a row, the highest number first as its value reads, with its value written under it. On its left lie the cards set aside at the deal, face down, and on its
+ * right the discard, face down too: piles the game only counts, each with its count under it. Pass is not on the table: it is held on the screen beside the viewer's hand (`HandAction`). It all lies well above the bottom band of the window that the banner of the
+ * cookie settings covers, and clear of the plates and the hands of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence:
  * what to do is said by the ticker.
  */
 export const MIDDLE = {
-  /** The mat: its width, its depth in the proportions of the landscape (1980 by 1114), and z of its middle */
-  mat: { width: 5.4, depth: (5.4 * 1114) / 1980, z: -0.9 },
+  /** The middle of the table, where the set lies (no mat is drawn: the owner asked for the bare table): its width, its depth, and z of its middle */
+  mat: { width: 4.4, depth: 2.3, z: -0.9 },
   /** The row of the set in the middle: the most width it spreads over, and the widest and closest gaps between two of its cards, as shares of the width of a card (a card shows its number in the diamond of its top corners, so the closest keeps that diamond in sight) */
   row: { room: 4.3, gap: 1.08, closest: 0.42 },
   /** The value of the set, written under the row: the gap under the cards and the height of its lettering */
   value: { gap: 0.18, height: 0.42 },
   /** The clear space between the side of the mat and a pile */
-  piles: { gap: 0.45 },
-  /** The button below the mat: the clear space under the mat, and its size */
-  button: { gap: 0.5, width: 2.6, depth: 0.78 },
+  piles: { gap: 0.3 },
 }
 
 /** A thing lying on the table: where it lies and how big it is, in world units, along x and z */
@@ -239,13 +237,10 @@ export function pileBox({ x, z }: Place, chairs = FULL_TABLE): TableBox {
   return { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 + PILE_LABEL_GAP + PILE_LABEL_HEIGHT / 2 }
 }
 
-/** The place of the button of the moment: centred, below the mat */
-export const buttonPlace = (): Pad => ({ x: 0, z: MIDDLE.mat.z + MIDDLE.mat.depth / 2 + MIDDLE.button.gap + MIDDLE.button.depth / 2, width: MIDDLE.button.width, depth: MIDDLE.button.depth })
-
-/** The boxes of the middle of the table, in the world: the mat, the two piles with their counts and the room of the button */
+/** The boxes of the middle of the table, in the world: the middle and the two piles with their counts. Pass is held beside the hand on the screen, not on the table */
 export function middleBoxes(chairs = FULL_TABLE): TableBox[] {
   const { aside, discard } = pilePlaces(chairs)
-  return [boxOfRect(matPlace()), pileBox(aside, chairs), pileBox(discard, chairs), boxOfRect(buttonPlace())]
+  return [boxOfRect(matPlace()), pileBox(aside, chairs), pileBox(discard, chairs)]
 }
 
 /** Where the cards are dealt from: above the middle of the mat, face down */

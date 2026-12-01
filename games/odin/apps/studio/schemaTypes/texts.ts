@@ -29,7 +29,6 @@ export const texts = createTexts(
     word("takeChoose", "Ticker · press the card of the middle to take back"),
     word("playLast", "Ticker · press the middle to play the last cards"),
     word("pass", "Button · pass"),
-    word("deal", "Button · deal the next hand"),
     word("cardName", "A card, spoken ({color}, {number})"),
     word("pickCard", "A card of the hand, spoken ({card})"),
     word("takeBack", "A card of the middle, spoken ({card})"),

@@ -72,14 +72,13 @@ export function leftOf(s: Pick<State, "seats">, seat: number): number {
 // --- Where the game stands
 
 /**
- * Where the game stands, read from the state: `over` once a total reaches 15 at the end of a deal; `between` two deals once a hand is empty (a deal ends the moment
- * a player has no card left, p. 1); `lead` when the middle is empty (a round starts); else `follow`, a play on the set in the middle.
+ * Where the game stands, read from the state: `over` once a total reaches 15 at the end of a deal (a deal ends the moment a player has no card left, p. 1, and the
+ * next one is dealt in the same move); `lead` when the middle is empty (a round starts); else `follow`, a play on the set in the middle.
  */
-export type Phase = "lead" | "follow" | "between" | "over"
+export type Phase = "lead" | "follow" | "over"
 
 export function phaseOf(s: State): Phase {
   if (isOver(s)) return "over"
-  if (enderOf(s) !== null) return "between"
   return s.middle.length === 0 ? "lead" : "follow"
 }
 
@@ -137,7 +136,7 @@ export function progress(s: State): number {
 }
 
 /**
- * Who the game waits for. Public: the player of the turn; between two deals the player who deals the next one and starts it; nobody once the game is over. One
+ * Who the game waits for. Public: the player of the turn; nobody once the game is over. One
  * player at a time: nothing is played at the same time (p. 1).
  */
 export function waitingFor(s: State): string[] {

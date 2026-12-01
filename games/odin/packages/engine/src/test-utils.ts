@@ -183,8 +183,6 @@ export function playCards(state: State, playerId: string, names: string, pick?: 
 
 export const passTurn = (state: State, playerId: string): State => step(state, { type: "pass", playerId }).state
 
-export const deal = (state: State, playerId: string): State => step(state, { type: "deal", playerId }).state
-
 /** The kinds of the events of a step, in order. */
 export function kinds(result: { events: readonly OdinLogEntry[] }): string[] {
   return result.events.map(({ event }) => event.kind)
@@ -269,7 +267,6 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
 export function randomAction(state: State, rng: Rng): Action {
   const [playerId] = waiting(state)
   if (playerId === undefined) throw new Error("The game waits for nobody")
-  if (state.hands.some((hand) => hand.length === 0)) return { type: "deal", playerId }
   const hand = state.hands[state.turn]!
   const keys = hand.map((id) => keyOfId(state.ids, CATALOGUE, id))
   const plays = legalPlays(

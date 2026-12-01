@@ -14,28 +14,25 @@ const ROUND_STEPS = 1_000
 const DEAL_STEPS = 5_000
 const GAME_STEPS = 50_000
 
-/** The game goes one step further: the player it waits for is played for (a whole turn, or the deal of the next deal). */
+/** The game goes one step further: the player it waits for is played for (a whole turn). */
 function playOne(state: State): State {
   const [first] = waitingFor(state)
   return first === undefined ? state : autoPlayFor(state, first)
 }
 
-const inDeal = (state: State) => ["lead", "follow"].includes(phaseOf(state))
-
-/** Plays on until the round is over: the middle is cleared, or the deal ends. Between two deals the next one is dealt first, and a round not yet started is led first. */
+/** Plays on until the round is over: the middle is cleared, or the deal ends. A round not yet started is led first. */
 function finishRound(state: State): State {
   let s = state
-  if (phaseOf(s) === "between") s = playOne(s)
   if (phaseOf(s) === "lead") s = playOne(s)
   for (let i = 0; i < ROUND_STEPS && phaseOf(s) === "follow"; i++) s = playOne(s)
   return s
 }
 
-/** Plays on until the deal is over, or the game. Between two deals the next one is dealt first. */
+/** Plays on until the deal is over (the next one is dealt), or the game. */
 function finishDeal(state: State): State {
   let s = state
-  if (phaseOf(s) === "between") s = playOne(s)
-  for (let i = 0; i < DEAL_STEPS && inDeal(s); i++) s = playOne(s)
+  const deals = s.scores.length
+  for (let i = 0; i < DEAL_STEPS && !isOver(s) && s.scores.length === deals; i++) s = playOne(s)
   return s
 }
 
@@ -82,7 +79,7 @@ function oneCardLeft(ctx: Ctx, seat: number): void {
 }
 
 export const debugCommands: Record<string, (state: State) => State> = {
-  /** The current turn is played out: a whole turn, or the deal of the next deal. */
+  /** The current turn is played out. */
   turn: playOne,
   /** The round is played out: the middle is cleared, or the deal ends. */
   round: finishRound,

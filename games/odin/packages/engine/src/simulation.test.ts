@@ -86,27 +86,19 @@ function checkMove({ at, before, action, after, events }: Move): void {
   tally.moves++
 
   for (const problem of problems(after)) flag(`state · ${problem}`, at)
-  ok("the ids changed", isDeepStrictEqual(before.ids, after.ids))
+  // a move that deals a new deal gives every card a new id (`startDeal`): the same cards, under the ids of the catalogue's order
+  const redealt = kinds.includes("deal")
+  ok("the ids changed without a deal", redealt || isDeepStrictEqual(before.ids, after.ids))
+  ok("a deal kept an id", !redealt || after.ids.every((id) => !before.ids.includes(id)))
   ok("the seats changed", isDeepStrictEqual(before.seats, after.seats))
-  ok("the cards in play changed", isDeepStrictEqual(sorted([...before.hands.flat(), ...before.middle, ...before.discard, ...before.aside]), sorted([...after.hands.flat(), ...after.middle, ...after.discard, ...after.aside])))
+  const inPlay = (state: State) => sorted([...state.hands.flat(), ...state.middle, ...state.discard, ...state.aside].map((id) => state.ids.indexOf(id)))
+  ok("the cards in play changed", isDeepStrictEqual(inPlay(before), inPlay(after)))
   if (GAME.isOver(before)) flag("a move was played in a game that was over", at)
 
   // who the game waits for: the player of the turn, nobody once it is over
   const over = totalsOf(after).some((total) => total >= 15)
   ok("the game is over and no total reached 15, or the other way round", GAME.isOver(after) === over)
   ok("waitingPlayers is not the player of the turn", isDeepStrictEqual(waitingPlayers(GAME, after), over ? [] : [after.seats[after.turn]]))
-
-  const between = before.hands.some((hand) => hand.length === 0)
-  if (between) {
-    // a deal: every card in play gathered, nine each, the rest set aside, the left of the last starter starts it (p. 1)
-    tally.deals++
-    ok("a deal says only that it was dealt", isDeepStrictEqual(kinds, ["deal"]))
-    ok("the deal is not nine cards each", after.hands.every((hand) => hand.length === 9))
-    ok("the deal does not set the rest aside", after.aside.length === (n === 2 ? 36 : 54) - 9 * n)
-    ok("the deal leaves cards in the middle or the discard", after.middle.length === 0 && after.discard.length === 0 && after.passes === 0)
-    ok("the deal is not started by the left of the last starter", after.starter === (before.starter + 1) % n && after.turn === after.starter)
-    return
-  }
 
   const mover = before.turn
   const hand = before.hands[mover]!
@@ -143,8 +135,10 @@ function checkMove({ at, before, action, after, events }: Move): void {
   ok("a card was played that the player did not hold", played.every((id) => hand.includes(id)))
   ok("a play was accepted that the rules refuse", allowed(namesOf(before, hand), names, middle), () => `${names.join(" ")} on ${middle.join(" ")}`)
   ok("the value of the set is not the rulebook's", first.value === worth(names))
-  ok("the set does not lie in the middle highest number first", isDeepStrictEqual(namesOf(after, after.middle), reading(names)))
   const emptied = played.length === hand.length
+  // a play that empties the hand deals the next deal in the same move, unless it ends the game: the middle is then the new deal's, empty
+  const dealt = emptied && kinds.includes("deal")
+  if (!dealt) ok("the set does not lie in the middle highest number first", isDeepStrictEqual(namesOf(after, after.middle), reading(names)))
   tally.plays[Math.min(played.length, 4) - 1]!++
 
   if (first.kind === "lead") {
@@ -196,7 +190,16 @@ function checkMove({ at, before, action, after, events }: Move): void {
       ok("a rank is not one more than the players with fewer points", row.rank === 1 + totals.filter((total) => total < totals[seat]!).length)
       ok("a total is not the sum of the deals", row.total === totals[seat])
     }
-  } else ok("the game ended under 15 points", !kinds.includes("over"))
+  } else {
+    ok("the game ended under 15 points", !kinds.includes("over"))
+    // the next deal, in the same move: every card in play gathered, nine each, the rest set aside, the left of the last starter starts it (p. 1)
+    tally.deals++
+    ok("a deal that ends does not deal the next one at once", isDeepStrictEqual(kinds, [first.kind, "end", "deal"]))
+    ok("the deal is not nine cards each", after.hands.every((cards) => cards.length === 9))
+    ok("the deal does not set the rest aside", after.aside.length === (n === 2 ? 36 : 54) - 9 * n)
+    ok("the deal leaves cards in the middle or the discard", after.middle.length === 0 && after.discard.length === 0 && after.passes === 0)
+    ok("the deal is not started by the left of the last starter", after.starter === (before.starter + 1) % n && after.turn === after.starter)
+  }
 }
 
 /** Actions a client could send that are not moves, or not this player's: each must be refused with a code of the game's list, the state untouched. */
@@ -219,7 +222,7 @@ function checkJunk(state: State, at: string): void {
     { type: "play", playerId: mover, cards: [...hand, foreign] },
     { type: "play", playerId: other, cards: (state.hands[state.seats.indexOf(other)] ?? []).slice(0, 1) },
     { type: "pass", playerId: other },
-    { type: "deal", playerId: other },
+    { type: "deal", playerId: mover },
     { type: "shuffle", playerId: mover },
     { type: "pass", playerId: "stranger" },
   ]
@@ -291,7 +294,7 @@ describe("whole games at random, checked after every move against the rules writ
   })
 
   it("refuses with the game's own codes only what the game lists", () => {
-    expect(CLIENT_ACTIONS).toEqual(["play", "pass", "deal"])
+    expect(CLIENT_ACTIONS).toEqual(["play", "pass"])
     for (const code of ["LEAD_ONE_CARD", "CANNOT_PASS", "WRONG_COUNT", "NOT_A_SET", "TOO_LOW"]) expect(ODIN_ERROR_CODES).toContain(code)
   })
 })

@@ -3,7 +3,6 @@ import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
 import {
-  buttonPlace,
   CARD,
   cardScaleOf,
   chairsOf,
@@ -120,7 +119,7 @@ describe("the table", () => {
         { name: `plate ${i}`, quad: quadOf(line.plateBox, line.seat), seat: i },
         ...(line.viewer ? [] : [{ name: `hand ${i}`, quad: quadOf(line.hand, line.seat), seat: i }]),
       ])
-      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["mat", "cards set aside", "discard", "button"][i]!, quad: quadOf(box, WORLD) }))
+      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["middle", "cards set aside", "discard"][i]!, quad: quadOf(box, WORLD) }))
       for (const part of parts) {
         for (const other of parts) if (other.seat !== part.seat) expect(polygonsOverlap(part.quad, other.quad), `${part.name} and ${other.name}, ${where(table)}`).toBe(false)
         for (const shape of middle) expect(polygonsOverlap(part.quad, shape.quad, 0.1), `${part.name} and the ${shape.name}, ${where(table)}`).toBe(false)
@@ -128,7 +127,7 @@ describe("the table", () => {
     }
   })
 
-  it("keeps the boxes of the middle clear of one another: the mat, the two piles with their counts and the button", () => {
+  it("keeps the boxes of the middle clear of one another: the middle and the two piles with their counts", () => {
     for (const chairs of [2, 3, 4, 5, 6]) {
       const boxes = middleBoxes(chairs)
       boxes.forEach((box, i) => boxes.forEach((other, j) => j > i && expect(boxesOverlap(box, other, 0.1), `${i} and ${j} at ${chairs} chairs`).toBe(false)))
@@ -172,13 +171,12 @@ describe("the middle of the table", () => {
     }
   })
 
-  it("writes the value of the set under its row, on the mat, clear of the cards", () => {
+  it("writes the value of the set under its row, clear of the cards", () => {
     for (const chairs of [2, 6]) {
       const value = valuePlace(chairs)
       const height = CARD.height * cardScaleOf(chairs)
       expect(value.x).toBe(0)
       expect(value.z - MIDDLE.value.height / 2).toBeGreaterThanOrEqual(MIDDLE.mat.z + height / 2)
-      expect(value.z + MIDDLE.value.height / 2).toBeLessThanOrEqual(MIDDLE.mat.z + MIDDLE.mat.depth / 2)
       const box = middleBox(chairs)
       expect(box.maxZ).toBeCloseTo(value.z + MIDDLE.value.height / 2, 9)
     }
@@ -195,15 +193,7 @@ describe("the middle of the table", () => {
     }
   })
 
-  it("lays the button below the mat, centred, off it: a pad that lay on the mat would lie under its face", () => {
-    const button = buttonPlace()
-    expect(button.x).toBe(0)
-    expect(button.z - button.depth / 2).toBeGreaterThan(MIDDLE.mat.z + MIDDLE.mat.depth / 2)
-  })
 
-  it("keeps the mat in the proportions of the landscape of the rulebook, 1980 by 1114", () => {
-    expect(MIDDLE.mat.width / MIDDLE.mat.depth).toBeCloseTo(1980 / 1114, 9)
-  })
 })
 
 describe("the cards that lie on the table", () => {
@@ -310,7 +300,7 @@ describe("the viewer's hand on the screen", () => {
             { name: k === 0 ? "the viewer's plate" : `the plate of opponent ${k}`, quad: quadOf(line.plateBox, line.seat) },
             ...(line.viewer ? [] : [{ name: `the hand of opponent ${k}`, quad: quadOf(line.hand, line.seat) }]),
           ]),
-          ...middleBoxes(chairs).map((box, i) => ({ name: ["the mat", "the cards set aside", "the discard", "the button"][i]!, quad: quadOf(box, WORLD) })),
+          ...middleBoxes(chairs).map((box, i) => ({ name: ["the middle", "the cards set aside", "the discard"][i]!, quad: quadOf(box, WORLD) })),
         ]
         for (const size of [1, 5, HAND_MAX]) {
           screenHandLayout(size, viewOf(camera), CARD, HAND_SETTINGS).forEach((pose, i) => {
