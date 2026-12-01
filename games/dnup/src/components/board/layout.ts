@@ -82,8 +82,8 @@ export const LAYOUT_SETTINGS = {
   closest: 0.3,
   /** The room round a set that a press counts in, in world units */
   pressPadding: 0.12,
-  /** The size of the cards an opponent holds, a share of the size of every card of the table: a hand is only counted, so it stands smaller than the sets, which are read */
-  heldScale: 0.72,
+  /** The size of the cards an opponent holds, a share of the size of every card of the table: 0.8, the owner's rule for every board (a card held is 0.8 of a card lying on the table, `HELD_CARD_RATIO` of the kit) */
+  heldScale: 0.8,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
