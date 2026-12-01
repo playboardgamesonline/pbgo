@@ -55,6 +55,20 @@ const ring = seats(ids.length, { ...RING, me: viewer < 0 ? null : viewer })
 
 The angles are in degrees, clockwise from the viewer's seat as the camera sees the table: 0 in front of the viewer, 90 on their left, 180 straight across. At six players the first opponent sits at 67, the last at 293 and the three between at 124, 180 and 236: the first and the last keep 67 degrees off the viewer and the others are spread evenly between them. `seatAt(angle, radiusX, radiusZ)` is the seat for one angle. What else grows with the table, the scale of the opponents' cards for one, is given the same way, `byPlayers(count, [0.62, 0.46])`, and is not a setting of the kit.
 
+`SEAT_ARCS` is the owner's rule for where the seats stand (2026-12-01), to give as `first`. In the angles of a circle with the viewer at the bottom (90° straight across, 0° the viewer's right):
+
+| Players | The opponents |
+| --- | --- |
+| 2 | 90° (straight across) |
+| 3 | 30° and 150° |
+| 4 | 0°, 90° and 180°: a half turn |
+| 5 | from -15° to 195° |
+| 6 | from -30° to 210° |
+| 7 | from -45° to 225° |
+| 8 | a full turn, every seat an eighth apart |
+
+In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }`; `layout.test.ts` of the kit checks each angle. From five players the seats on the sides come down toward the viewer, below the middle of the table, so a board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats. Odin follows it; the other games keep their own `first` for now.
+
 ## The plate
 
 `Seat` draws one player's plate on the side of their cards that faces the middle, in the frame of their seat. Three seats of a table for five players: the viewer's, whose name stands in the middle of the front of the table and whose hand is held big at the bottom left of the screen, and the two opponents at the ends of the far half, each holding a fan of cards that stands, with its small round shadow under it. Play with whose turn it is (the crown), the players expected together, a seat that is away, the score and a status, and choose a player by pressing their cards:

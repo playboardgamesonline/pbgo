@@ -19,6 +19,7 @@ import {
   middleBox,
   middleBoxes,
   middlePoses,
+  viewerZOf,
   pilePlaces,
   quadOf,
   reachQuads,
@@ -40,7 +41,7 @@ const WORLD = { x: 0, z: 0, yaw: 0 }
 describe("the seats of the table", () => {
   it("put the viewer in front and the others on the ring in turn order, the turn passing to the viewer's left (clockwise, p. 1)", () => {
     const ring = seats(ids(4), "p0")
-    expect(ring.get("p0")).toMatchObject({ x: 0, z: LAYOUT_SETTINGS.viewerZ, yaw: 0 })
+    expect(ring.get("p0")).toMatchObject({ x: 0, z: viewerZOf(4), yaw: 0 })
     // the player after the viewer sits on their left, which is the least x as the camera sees the table; the last sits on their right
     expect(ring.get("p1")!.x).toBeLessThan(0)
     expect(ring.get("p3")!.x).toBeGreaterThan(0)
@@ -52,7 +53,7 @@ describe("the seats of the table", () => {
     for (const count of [2, 3, 4, 5]) {
       const spectator = [...seats(ids(count), null).values()]
       expect(spectator).toHaveLength(count)
-      expect(spectator.every((seat) => seat.z < LAYOUT_SETTINGS.viewerZ)).toBe(true)
+      expect(spectator.every((seat) => seat.z < viewerZOf(count + 1))).toBe(true)
     }
   })
 

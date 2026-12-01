@@ -13,6 +13,8 @@ import { type FloorTone, toneColour, useFloorTones } from "./tones"
 export const TABLE_ICONS = {
   /** A turn of the cards: an arrow going round, clockwise */
   rotate: ["M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", "M21 3v5h-5"],
+  /** Passing one's turn: a cross */
+  pass: ["M18 6 6 18", "m6 6 12 12"],
 } as const satisfies Record<string, readonly string[]>
 
 export type IconButtonProps = {
