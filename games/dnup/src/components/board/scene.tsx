@@ -6,19 +6,20 @@ import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   ActionLabel,
   Aura,
+  type AuraLook,
   type CardState,
+  CardLook,
+  type CardLookProps,
   cardRise,
   effectiveState,
-  FloorButton,
+  HandAction,
   HELD_FAN_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
   NO_TOUCH,
-  Picture,
   Pile,
   type Pose,
-  Playmat,
   PlayerSeat,
   pointInFrame,
   centreOf,
@@ -28,6 +29,7 @@ import {
   Stack,
   Table,
   type TableBox,
+  TABLE_ICONS,
   type Touch,
   useLettering,
   useSettings,
@@ -36,11 +38,10 @@ import {
   type ZoneCard,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
-import { ACTIONS, type ClientCatalog } from "../../lib/catalog"
+import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
-  actionPlaces,
   CARD,
   cardScaleOf,
   chairsOf,
@@ -56,8 +57,6 @@ import {
   type Line,
   lines,
   MIDDLE,
-  matSize,
-  padPlaces,
   pressBox,
   setPoses,
   turnedPose,
@@ -70,11 +69,34 @@ import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pic
 /** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 24
 
+/**
+ * How dnup's cards stand for the player, over the table's (the same look as Odin's, asked for both by the owner on 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
+ * under the pointer a card is pushed up, and a card picked stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
+ */
+const DNUP_CARDS: CardLookProps["states"] = {
+  interactiveBloom: 0.12,
+  hoverBloom: 0.22,
+  pressedBloom: 0.3,
+  selectedBloom: 0.3,
+  bloomPulse: 0,
+  bloomOpacity: 0.35,
+  hoverLift: 0.2,
+  hoverScale: 1,
+  selectedLift: 0.42,
+  selectedScale: 1,
+  pressedScale: 0.97,
+  liftSettle: 0.18,
+  liftBounce: 0.35,
+}
+
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
-/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, and another player's, a little less */
-const TURN_GLOW = { mine: 0.9, theirs: 0.5 }
+/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, a little brighter when the pointer is on it to play the cards picked there, and another player's, a little less; quiet, the owner wants no big glow (2026-12-01) */
+const TURN_GLOW = { mine: 0.5, aimed: 0.75, theirs: 0.35 }
+
+/** How the light round a Play Area looks: a thin steady rim with no stars, no wave, no chase of light and hardly any halo (the owner wants it subtle and clean, 2026-12-01), and corners softly rounded */
+const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0.12, edge: 0.6, radius: 0.18 }
 
 export type SceneProps = {
   view: PlayerView
@@ -197,8 +219,6 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
   // The cards the last move sent to the discard pile fly to it from where they lay, face down, while the move plays out; the pile counts them once they are on it
   const falling = moving ? timeline.discards : []
   const piled = view.discard - falling.length
-  const mat = matSize()
-  const pads = padPlaces()
   /** A move sent, once: a press while the last one is on its way is not one */
   const send = (action: ClientAction | null) => {
     if (action && !busy) onAction(action)
@@ -206,9 +226,6 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
 
   return (
     <>
-      {/* The mat in the middle of the table: the owner's picture, or a plain mat of the settings' colours until there is one */}
-      <Playmat frame={{ x: 0, z: MIDDLE.mat.z }} size={mat} picture={faces.mat?.texture ?? null} color={theme.surface} />
-
       {/* The discard pile, face down: only its size is known, which the pile writes under itself (p. 1) */}
       <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={piled} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} />
       {falling.length > 0 && (
@@ -221,23 +238,6 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
           })}
         />
       )}
-
-      {/* The pictograms of the four actions of a turn, A to D, in the order of the rulebook, lit while the turn is the viewer's */}
-      {actionPlaces().map((place, i) => {
-        const picture = faces.action(ACTIONS[i]!)
-        const lit = phase.kind === "turn" && phase.player === meId
-        return <Picture key={ACTIONS[i]} texture={picture.texture} aspect={picture.aspect} width={place.width} at={{ x: place.x, z: place.z }} lift={0.03} opacity={lit ? 1 : 0.45} />
-      })}
-
-      {/* The two actions that have no object on the table, under their pictograms, on the viewer's turn: A plays the cards picked in the hand once they make a set the table takes, D rotates the whole hand (p. 1) */}
-      {step.kind === "turn" && (
-        <>
-          <FloorButton at={pads.play} width={pads.play.width} depth={pads.play.depth} tone="primary" label={words.play} disabled={!myTurn || step.kind !== "turn" || !step.playable} onPress={() => send(pressPlay(step, pick))} />
-          <FloorButton at={pads.rotate} width={pads.rotate.width} depth={pads.rotate.depth} tone="neutral" label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />
-        </>
-      )}
-      {/* Between two rounds the winner of the round deals the next one: every card of the table is gathered, shuffled and dealt again (p. 1) */}
-      {step.kind === "deal" && <FloorButton at={pads.deal} width={pads.deal.width} depth={pads.deal.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => send({ type: "deal" })} />}
 
       {view.players.map((player) => {
         const line = placed.get(player.id)!
@@ -266,6 +266,7 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
               words={words}
               targetName={nickname(player.id)}
               onPress={(area) => send(pressSet(step, pick, { target: player.id, area }))}
+              onPlay={viewer && myTurn && step.kind === "turn" && step.playable ? () => send(pressPlay(step, pick)) : undefined}
             />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it, which says how many cards they hold and nothing more. The viewer's own is held on the screen */}
             {!viewer && (
@@ -287,12 +288,16 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
       {view.me && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
-            <Zone
-              layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised).map((pose, i) => turnedPose(pose, hand[i]!.turned))}
-              size={CARD_SIZE}
-              {...(opening ? { enter: screen.local(opening), stagger: PACE_SETTINGS.dealCard } : {})}
-              cards={handCards(screen.local)}
-            />
+            <>
+              <Zone
+                layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised).map((pose, i) => turnedPose(pose, hand[i]!.turned))}
+                size={CARD_SIZE}
+                {...(opening ? { enter: screen.local(opening), stagger: PACE_SETTINGS.dealCard } : {})}
+                cards={handCards(screen.local)}
+              />
+              {/* The one action with no object on the table, just right of the hand on the viewer's turn, held with it and not on the table: D rotates the whole hand (p. 1). A plays the cards picked by pressing the viewer's own Play Area */}
+              {step.kind === "turn" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" icon={TABLE_ICONS.rotate} label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />}
+            </>
           )}
         </ScreenHand>
       )}
@@ -315,13 +320,16 @@ type AreasProps = {
   words: Vocabulary
   targetName: string
   onPress: (area: number) => void
+  /** The cards the viewer picked make a set the table takes: their own Play Area of the turn is pressed to play it there (A), with "Play" over it. Only for the viewer's line */
+  onPlay?: () => void
 }
 
 /**
  * The Play Areas of a player, in the frame of their seat: the set in front of them in each (one at three to five players, two at two), face up, each card the way up it was held (p. 1), and the area of the turn lit. On the viewer's turn a set in front of an
- * opponent is pressed (an invisible area over it, `Hotspot`): the card picked is added to it when it takes it (B), else the set is taken (C), and the word over it says which; its cards light as the pointer comes onto the set or onto the word
+ * opponent is pressed (an invisible area over it, `Hotspot`): the card picked is added to it when it takes it (B), else the set is taken (C), and the word over it says which; its cards light as the pointer comes onto the set or onto the word. Once the cards the viewer picked make a set the table takes, their own Play Area of the
+ * turn is pressed to play it there (A): the same invisible area, with no word, and the area a little brighter under the pointer. There is no other Play button
  */
-function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress }: AreasProps) {
+function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay }: AreasProps) {
   const phase = view.phase
   const [touches, setTouches] = useState<Record<number, Touch>>({})
   const [labels, setLabels] = useState<Record<number, Touch>>({})
@@ -334,11 +342,13 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
         const touch = joined(touches[area], labels[area])
         const state: CardState | undefined = offer === "none" ? undefined : effectiveState("interactive", touch)
         const middle = pointInFrame(line.seat, centreOf(box))
+        const play = onPlay && ofTurn ? onPlay : undefined
+        const glow = ofTurn ? (turnMine ? (play && (touch.hovered || touch.focused) ? TURN_GLOW.aimed : TURN_GLOW.mine) : TURN_GLOW.theirs) : 0
         const depth = CARD.height * line.area.scale
         return (
           <group key={area}>
             {/* The Play Area of the turn: where the set played now goes, at two players the area the turn is for (p. 2) */}
-            <Aura frame={frameOfBox(line, box)} size={{ width: box.maxX - box.minX, depth }} strength={ofTurn ? (turnMine ? TURN_GLOW.mine : TURN_GLOW.theirs) : 0} color={accent} bright={bright} />
+            <Aura frame={frameOfBox(line, box)} size={{ width: box.maxX - box.minX, depth }} strength={glow} color={accent} bright={bright} look={ZONE_LOOK} />
             <Zone frame={line.seat} layout={setPoses(set.length, line.area, box).map((pose, i) => turnedPose(pose, set[i]!.turned))} size={CARD_SIZE} cards={set.map((face) => cardOf(face, state ? { state } : {}))} />
             {offer !== "none" && (
               <>
@@ -359,6 +369,8 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
                 />
               </>
             )}
+            {/* The viewer's own Play Area of the turn, once the cards picked make a set the table takes: pressed to play it there (A), a little brighter under the pointer, with no word written in it */}
+            {play && <Hotspot {...hotspotOf({ frame: line.seat, box: pressBox(box) })} ariaLabel={words.play} onPress={play} onTouch={(now) => setTouches((all) => ({ ...all, [area]: now }))} />}
           </group>
         )
       })}
@@ -380,7 +392,9 @@ export function Scene(props: SceneProps) {
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <World {...props} />
+      <CardLook states={DNUP_CARDS} gloss={0}>
+        <World {...props} />
+      </CardLook>
     </Table>
   )
 }

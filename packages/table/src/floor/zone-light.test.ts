@@ -10,7 +10,7 @@ describe("how big an aura is", () => {
 
   it("keeps its rim inside the plane: the glow has room to fade out before the edge", () => {
     expect(AURA_SHAPE.reach).toBeGreaterThan(AURA_SHAPE.inset)
-    expect(AURA_SHAPE.radius).toBeGreaterThan(0)
+    expect(AURA_LOOK.radius).toBeGreaterThan(0)
   })
 })
 

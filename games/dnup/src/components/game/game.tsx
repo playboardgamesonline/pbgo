@@ -28,6 +28,9 @@ import { type ClientAction, NO_PICK, type Pick, stepOf, validPick } from "../boa
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
 /** Nothing comes in and nothing goes: the cards of a table that was just opened, or reloaded, are where they lie */
+/** How long the table of a round that ended stays in sight before the next round is dealt by itself, in milliseconds */
+const AUTO_DEAL_DELAY = 2200
+
 const STILL: Omit<Timeline, "v" | "settle"> = { entrances: new Map(), discards: [], backs: new Map(), dealAt: null }
 
 /**
@@ -152,6 +155,15 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       setSending(false)
     }
   }
+
+  // The next round is dealt by itself (no button): once the round that ended has played out on the table and stayed a moment in sight, the winner's board deals it. An absent winner is dealt for by the server's takeover
+  const dealDue = step.kind === "deal" && !busy && !sending && !held
+  useEffect(() => {
+    if (!dealDue) return
+    const timer = window.setTimeout(() => void send({ type: "deal" }), AUTO_DEAL_DELAY)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the deal becomes due, and `send` is a new function on every render
+  }, [dealDue])
 
   function runDebugCommand(command: ClientDebugCommand) {
     api

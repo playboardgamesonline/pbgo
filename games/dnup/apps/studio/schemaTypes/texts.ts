@@ -18,7 +18,6 @@ export const texts = createTexts(
     word("add", "Action B · add 1 card (over a set)"),
     word("take", "Action C · take a set (over a set)"),
     word("rotate", "Action D · rotate the hand (the pad)"),
-    word("deal", "Pad · deal the next round"),
     word("round", "Round ({number})"),
     word("tokensToWin", "Letter tokens that win ({count})"),
     word("roundsToWin", "Rounds that win, and the score of the winner, two players ({count})"),
