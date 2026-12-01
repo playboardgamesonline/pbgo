@@ -109,7 +109,7 @@ const config = {
     },
   },
 
-  // What the viewer presses: the Rotate button (D), a set of an opponent to take (C, a set of one is laid first so that there is one: `beatable`), a card of the hand that may be played alone, picked, and the Play button that plays it (A). Nobody
+  // What the viewer presses: the Rotate button beside the hand (D), a set of an opponent to take (C, a set of one is laid first so that there is one: `beatable`), a card of the hand that may be played alone, picked, and the viewer's own Play Area pressed to play it (A). Nobody
   // presses a deal: the winner's board deals the next round by itself (the `deal` case records it). Everything else the viewer does is played through the API, to come to the next of these
   presses: {
     expect: ["rotate", "take", "pick", "play"],
@@ -131,20 +131,20 @@ const config = {
       }
       return { label: "rotate" }
     },
-    // Where the controls lie, from what the board offers. Everything held on the screen is in front of the camera, far above the table (y over 2): the cards of the hand, and on the viewer's turn the two buttons just right of the last card, Rotate
-    // the lower and Play above it, the two rightmost of what the hand's frame holds. A set of an opponent is pressed through the invisible area over it, whose plane lies a card's height over the table (y about 0.35); the word over it is a pressable
-    // too, higher
+    // Where the controls lie, from what the board offers. Everything held on the screen is in front of the camera, far above the table (y over 2): the cards of the hand, and on the viewer's turn Rotate just right of the last card, the rightmost of
+    // what the hand's frame holds. A set is pressed through the invisible area over its Play Area, whose plane lies a card's height over the table (y about 0.35): an opponent's to take it, and, once the cards picked make a set the table takes, the
+    // viewer's own to play them there, the one nearest the camera (the greatest z)
     find({ label, pressables, state }) {
       const held = pressables.filter((p) => p.world && p.world[1] > 2 && p.pixel).sort((a, b) => a.pixel[0] - b.pixel[0])
       const turn = state.view.phase.kind === "turn" && state.view.phase.player === state.view.me?.id
-      const buttons = turn ? held.slice(-2).sort((a, b) => b.pixel[1] - a.pixel[1]) : []
-      if (label === "rotate") return buttons[0]
-      if (label === "play") return buttons[1]
-      if (label === "take") return pressables.find((p) => p.world && p.world[1] > 0.2 && p.world[1] < 0.5 && p.reachable)
+      const areas = pressables.filter((p) => p.world && p.world[1] > 0.2 && p.world[1] < 0.5 && p.reachable).sort((a, b) => b.world[2] - a.world[2])
+      if (label === "rotate") return turn ? held.at(-1) : undefined
+      if (label === "play") return areas[0]
+      if (label === "take") return areas.find((p) => p.world[2] < 1.5)
       // the card of the hand that may be played alone, once the hand has stopped moving: the cards are held by value, from the left of the screen, so the card is the one at its place in that order among the cards that can be pressed, sorted by
       // where they are pressed
       if (label === "pick") {
-        const cards = turn ? held.slice(0, -2) : held
+        const cards = turn ? held.slice(0, -1) : held
         const at = aloneAt(state.view)
         return still(cards) && at >= 0 && cards.length === pickable(state.view).length ? cards[at] : undefined
       }

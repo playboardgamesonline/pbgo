@@ -1,7 +1,6 @@
 import {
   type Between,
   boxAbove,
-  boxOfRect,
   byPlayers,
   cornersOfBox,
   type Field,
@@ -205,11 +204,11 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 }
 
 /**
- * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, nearly flat (a fan that barely opens and does not sink at its ends, no roll), since it holds eight to thirteen cards and more where
- * the kit's holds a few, every card whole above the bottom edge of the screen, and packed closer when it is big, never closer than shows the tab of every card, with its value, which is a fifth of the width of a card. The first card stands a little in from
- * the left edge, so that its strip is not under the round button in the corner of the window, and the buttons of the actions with no object on the table stand at the right of the last card (`HandAction`)
+ * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): big cards, the top two thirds of each in sight above the bottom edge of the screen (the values are printed at the top), opening in a light fan from
+ * the middle of the hand, packed closer when it is big, never closer than shows the tab of every card, with its value, which is a fifth of the width of a card. The first card stands a little in from the left edge, so that its strip is not under the round
+ * button in the corner of the window, and Rotate stands at the right of the last card (`HandAction`)
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, x: 0.08, y: 0.56, step: 0.62, fan: 0.006, curve: 0.001, room: 0.52, packed: 0.26, raise: 0.03, rotation: { x: -0.06, y: 0.08, z: 0 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.62, x: 0.08, y: 0.17, step: 0.62, fan: 0.035, curve: 0.012, room: 0.55, packed: 0.24, raise: 0.03, rotation: { x: -0.06, y: 0.06, z: 0 } }
 
 /** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their Play Area and their name stand where an opponent's do */
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }
@@ -277,37 +276,23 @@ export function tableLines(n: number, seated = true): Line[] {
 export const pressBox = (box: TableBox): TableBox => padBox(box, Array(4).fill(LAYOUT_SETTINGS.pressPadding) as [number, number, number, number])
 
 /**
- * The middle of the table, on the bare table (no mat: the owner wants the cards on the table itself): the discard pile, face down, with its count under it (p. 1: "a common pile off to the side of the play area"), and at its right the pictograms of the
- * four actions of a turn in the order of the rulebook, A to D (p. 1), as the Player Aid card shows them. The actions with no object on the table (Play, Rotate) are buttons beside the viewer's hand on the screen, not on the table, and the next round is
- * dealt by itself. It all lies well above the bottom band of the window that the banner of the cookie settings covers, and clear of the plates, the areas and the hands of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no
- * sentence: what to do is said by the ticker.
+ * The middle of the table, on the bare table (no mat: the owner wants the cards on the table itself): the discard pile, face down, with its count under it (p. 1: "a common pile off to the side of the play area"). Nothing else: the owner wants no
+ * pictograms of the actions on the table (2026-12-01), the set picked is played by pressing the viewer's own Play Area, Rotate is a button beside the hand on the screen, and the next round is dealt by itself. It lies well above the bottom band of the
+ * window that the banner of the cookie settings covers, and clear of the plates, the areas and the hands of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence: what to do is said by the ticker.
  */
 export const MIDDLE = {
   /** The discard pile: where it lies, and how many cards it draws at the most (the count under it is the real one) */
-  pile: { x: -0.75, z: -0.68, limit: 14 },
-  /** The pictograms of the four actions, two by two at the right of the pile, A and B above, C and D under them: the middle of the block, how wide each is (152 by 65, the owner's files) and the gap between two */
-  actions: { x: 0.75, z: -0.68, width: 0.8, gap: 0.12 },
-}
-
-/** A thing lying on the table: where it lies and how big it is, in world units, along x and z */
-export type Pad = { x: number; z: number; width: number; depth: number }
-
-/** The pictograms of the four actions, A to D, two by two at the right of the pile, read as the rulebook lists them (A B, then C D): where each lies, how wide and how deep */
-export function actionPlaces(): Pad[] {
-  const { x, z, width, gap } = MIDDLE.actions
-  const depth = (width * 65) / 152
-  return [0, 1, 2, 3].map((i) => ({ x: x + ((i % 2) - 0.5) * (width + gap), z: z + (Math.floor(i / 2) - 0.5) * (depth + gap), width, depth }))
+  pile: { x: 0, z: -0.68, limit: 14 },
 }
 
 /** How far the count under the discard pile reaches past its edge, toward the viewer, in world units: the pile writes it there (`Pile`) */
 const PILE_COUNT = 0.75
 
-/** The boxes of the middle of the table, in the world: the pile with its count, and the row of the pictograms */
+/** The boxes of the middle of the table, in the world: the pile with its count */
 export function middleBoxes(chairs = FULL_TABLE): TableBox[] {
   const { pile } = MIDDLE
   const scale = cardScaleOf(chairs)
-  const pileBox: TableBox = { minX: pile.x - (CARD.width * scale) / 2, maxX: pile.x + (CARD.width * scale) / 2, minZ: pile.z - (CARD.height * scale) / 2, maxZ: pile.z + (CARD.height * scale) / 2 + PILE_COUNT }
-  return [pileBox, joinBoxes(actionPlaces().map(boxOfRect))!]
+  return [{ minX: pile.x - (CARD.width * scale) / 2, maxX: pile.x + (CARD.width * scale) / 2, minZ: pile.z - (CARD.height * scale) / 2, maxZ: pile.z + (CARD.height * scale) / 2 + PILE_COUNT }]
 }
 
 /** The corners on the table of a box drawn in the frame of a seat, going round: what the camera has to bring into the window, and what the tests lay over one another */

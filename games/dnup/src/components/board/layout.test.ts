@@ -1,7 +1,7 @@
 import { boxesOverlap, cornersOfBox, FACE_UP, onTable, polygonsOverlap, type TableBox } from "@pbgo/table"
 import { Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { actionPlaces, CARD, cardScaleOf, chairsOf, dealtFrom, LAYOUT_SETTINGS, type Line, MIDDLE, middleBoxes, type Pad, pressBox, quadOf, setGap, setPoses, tableLines, turnedPose } from "./layout"
+import { CARD, cardScaleOf, chairsOf, dealtFrom, LAYOUT_SETTINGS, type Line, MIDDLE, middleBoxes, pressBox, quadOf, setGap, setPoses, tableLines, turnedPose } from "./layout"
 
 const TABLES = [2, 3, 4, 5]
 
@@ -16,7 +16,7 @@ const shapesOf = (line: Line, label: string) => [
 const seatShapes = (n: number, seated = true) => tableLines(n, seated).map((line, seat) => shapesOf(line, `seat ${seat}`))
 
 /** The shapes of the middle of the table, in the world */
-const middleShapes = (n: number, seated = true) => middleBoxes(chairsOf(n, seated)).map((box, i) => ({ name: ["pile", "pictograms"][i]!, shape: cornersOfBox(box, { x: 0, z: 0 }) }))
+const middleShapes = (n: number, seated = true) => middleBoxes(chairsOf(n, seated)).map((box, i) => ({ name: ["pile"][i]!, shape: cornersOfBox(box, { x: 0, z: 0 }) }))
 
 describe("the seats", () => {
   it("never lie over one another: the plates, the Play Areas and the hands of two seats are apart, at every table and for a spectator", () => {
@@ -32,7 +32,7 @@ describe("the seats", () => {
     }
   })
 
-  it("keep clear of the middle: no plate, area or hand lies over the pile or the pictograms", () => {
+  it("keep clear of the middle: no plate, area or hand lies over the pile", () => {
     for (const n of TABLES) {
       for (const seated of [true, false]) {
         for (const shapes of seatShapes(n, seated)) {
@@ -121,16 +121,6 @@ describe("a card held the other way up", () => {
 })
 
 describe("the middle of the table", () => {
-  it("lays the pictograms of the four actions two by two at the right of the pile, in the order of the rulebook, apart from one another", () => {
-    const places = actionPlaces()
-    const [pile] = middleBoxes(2)
-    expect(places).toHaveLength(4)
-    const [a, b, c, d] = places as [Pad, Pad, Pad, Pad]
-    for (const [left, right] of [[a, b], [c, d]] as const) expect(left.x + left.width / 2).toBeLessThan(right.x - right.width / 2)
-    for (const [top, under] of [[a, c], [b, d]] as const) expect(top.z + top.depth / 2).toBeLessThan(under.z - under.depth / 2)
-    for (const place of places) expect(place.x - place.width / 2).toBeGreaterThan(pile!.maxX)
-  })
-
   it("deals from above the pile", () => {
     const from = dealtFrom(3)
     expect(from.position.x).toBeCloseTo(MIDDLE.pile.x)
