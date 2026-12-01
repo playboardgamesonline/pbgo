@@ -16,6 +16,8 @@ import {
   type Plate,
   plateAbove,
   plateBoxOf,
+  scaledSeat,
+  SEAT_ARCS,
   type Pose,
   row,
   SCREEN_HAND_SETTINGS,
@@ -51,19 +53,21 @@ export const MIDDLE_MAX = HAND_MAX
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the opponents start on, for a table of two and for a table of six (in between, in steps). Its far end is the seat across, its sides those of the seats at the sides. How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
   radiusX2: 4.9,
-  radiusX6: 6.1,
+  radiusX6: 5.3,
   radiusZ2: 3.9,
-  radiusZ6: 5.4,
+  radiusZ6: 4.3,
   /**
-   * Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to six players (two sit across). It is also how far from the viewer
-   * the first and the last opponent keep; the other opponents are spread evenly between the first and the last.
+   * How big the plates of the players are (the avatar, the name, the points), for a table of two and for a table of six: the camera comes nearer a small table, so a plate of one size would look bigger there. The owner likes them as they look at six, so a table of
+   * two has smaller ones, which look the same size on the screen (`plateSettingsOf`, `scaledSeat` of the kit)
    */
-  first3: 128,
-  first4: 92,
-  first5: 100,
-  first6: 91,
-  /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
-  viewerZ: 2.7,
+  plateScale2: 0.7,
+  plateScale6: 1,
+  /**
+   * How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be), for a table of two and for a table of six: further at a full table, whose seats on the sides come down toward the viewer (-30° at six),
+   * so that the band at the foot of the window where the hand is held stays below them
+   */
+  viewerZ2: 3.4,
+  viewerZ6: 4.8,
   /**
    * The size of the cards that lie on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle and the two piles. The hands that the opponents hold are 0.8 of it (`HELD_CARD_RATIO` of the kit: the owner's rule,
    * 2026-12-01), so the set reads first. A small table has bigger cards, a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own
@@ -77,11 +81,10 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   radiusX6: ["ring radius x · 6 players", 3, 14, 0.1],
   radiusZ2: ["ring radius z · 2 players", 2, 10, 0.1],
   radiusZ6: ["ring radius z · 6 players", 2, 10, 0.1],
-  first3: ["first opponent · 3 players", 90, 180, 1],
-  first4: ["first opponent · 4 players", 60, 180, 1],
-  first5: ["first opponent · 5 players", 50, 180, 1],
-  first6: ["first opponent · 6 players", 40, 180, 1],
-  viewerZ: ["viewer line z", 0, 10, 0.05],
+  plateScale2: ["plate size · 2 players", 0.3, 1.5, 0.01],
+  plateScale6: ["plate size · 6 players", 0.3, 1.5, 0.01],
+  viewerZ2: ["viewer line z · 2 players", 0, 10, 0.05],
+  viewerZ6: ["viewer line z · 6 players", 0, 10, 0.05],
   cardScale2: ["card scale · 2 players", 0.3, 1.2, 0.01],
   cardScale6: ["card scale · 6 players", 0.3, 1.2, 0.01],
 }
@@ -98,13 +101,22 @@ const between = (chairs: number, two: number, six: number) => byPlayers(chairs, 
 /** The size of the cards that lie on a table of `chairs` chairs: the set in the middle and the piles, smaller as the table fills. The hands of the opponents are `HELD_CARD_RATIO` of it (`heldSettings`) */
 export const cardScaleOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.cardScale2, LAYOUT_SETTINGS.cardScale6)
 
-/** The seat of each player around the table: the viewer in front, the others on the ring in turn order, the turn passing to the viewer's left (clockwise, p. 1). A spectator (`meId` null) sits at the places of a table with one more player. The ring is `seats` of the kit */
+/**
+ * The seat of each player around the table: the viewer in front, the others on the ring in turn order, the turn passing to the viewer's left (clockwise, p. 1), at the angles of the owner's rule (`SEAT_ARCS` of the kit: across at two, 30° and 150° at three, a
+ * half turn at four, -15° to 195° at five, -30° to 210° at six). A spectator (`meId` null) sits at the places of a table with one more player. The ring is `seats` of the kit
+ */
 export function seats(ids: readonly string[], meId: string | null): Map<string, SeatSpot> {
   const R = LAYOUT_SETTINGS
   const viewer = ids.indexOf(meId ?? "")
-  const ring = ringOf(ids.length, { radiusX: [R.radiusX2, R.radiusX6], radiusZ: [R.radiusZ2, R.radiusZ6], players: [2, 6], first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5, 6: R.first6 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
+  const ring = ringOf(ids.length, { radiusX: [R.radiusX2, R.radiusX6], radiusZ: [R.radiusZ2, R.radiusZ6], players: [2, 6], first: SEAT_ARCS, viewerZ: viewerZOf(chairsOf(ids.length, viewer >= 0)), me: viewer < 0 ? null : viewer })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
+
+/** How far toward the viewer the foot of their line lies at a table of `chairs` chairs */
+export const viewerZOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.viewerZ2, LAYOUT_SETTINGS.viewerZ6)
+
+/** The settings of the plates at a table of `chairs` chairs: the kit's, made `plateScale2` to `plateScale6` the size, so that a plate looks as big on the screen at every table. The scene draws the plates with them and the layout places them with the same */
+export const plateSettingsOf = (chairs: number) => scaledSeat(between(chairs, LAYOUT_SETTINGS.plateScale2, LAYOUT_SETTINGS.plateScale6))
 
 /** The settings of the hands that are held at a table of `chairs` chairs: the kit's, which its debug folder still tunes, with the cards at `HELD_CARD_RATIO` of the cards that lie on the table (`heldFanFor`) */
 const heldSettings = (chairs: number) => heldFanFor(cardScaleOf(chairs))
@@ -151,8 +163,9 @@ export type Line = {
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not: the plate stands above the hand (`above` of a `Seat`) */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const hand = viewer ? VIEWER_HAND : onAxis(joinBoxes(Array.from({ length: HAND_MAX }, (_, i) => frameBoxOfPoses(heldLayout(i + 1, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!)
-  const plate = plateAbove(hand)
-  return { seat, viewer, hand, plate, plateBox: plateBoxOf(plate) }
+  const settings = plateSettingsOf(chairs)
+  const plate = plateAbove(hand, settings)
+  return { seat, viewer, hand, plate, plateBox: plateBoxOf(plate, settings) }
 }
 
 /** The line of every player, by id, for the seats of `seats` */

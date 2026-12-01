@@ -9,24 +9,24 @@ import type { Field } from "@pbgo/table"
  */
 export const PACE_SETTINGS = {
   /** A hand dealt: the set left on the table goes back, and the cards come in to every hand */
-  deal: 1.4,
+  deal: 1,
   /** The colours out at two players: nothing moves */
   out: 0.2,
   /** A round started: the cards fly from the hand to the middle */
-  lead: 0.9,
+  lead: 0.6,
   /** A play on the set in the middle: the cards fly to the middle, then the card taken back to its hand and the rest to the discard */
-  play: 1.2,
+  play: 0.85,
   /** A pass: nothing moves, the plate says it */
-  pass: 0.55,
+  pass: 0.4,
   /** The round is over: the set in the middle goes to the discard */
-  cleared: 0.9,
+  cleared: 0.6,
   /** The hand is over, and the game: the points on the plates */
-  end: 0.9,
+  end: 0.7,
   over: 0.5,
   /** How long after the cards of a play set out the cards of the set they beat leave the middle */
-  leave: 0.45,
+  leave: 0.3,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 0.85,
+  landing: 0.55,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
