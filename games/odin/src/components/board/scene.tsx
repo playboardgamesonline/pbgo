@@ -16,6 +16,7 @@ import {
   NO_TOUCH,
   onTable,
   CardLook,
+  type SurfaceMatcap,
   type CardLookProps,
   Pile,
   PlayerSeat,
@@ -40,6 +41,9 @@ import { CARD, cardScaleOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFr
 import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
+
+/** The table is a felt of its own colour in a matcap: lit from the far side, darker toward the viewer, with the relief of a cloth (`SurfaceMatcap` of the kit; the sphere is painted from `surfaceDark`, so the colours stay the settings') */
+const ODIN_MATCAP: SurfaceMatcap = {}
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its edge colour */
 const POOL_RADIUS = 16
@@ -268,7 +272,7 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond
-  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
+  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS }, matcap: ODIN_MATCAP }), [theme.surface, theme.surfaceDark])
   // A press on the empty table puts back the cards picked
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   return (

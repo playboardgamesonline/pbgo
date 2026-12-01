@@ -2,11 +2,12 @@
 
 import { useThree } from "@react-three/fiber"
 import { useEffect, useMemo } from "react"
-import { AdditiveBlending, CanvasTexture, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace } from "three"
-import { FLOOR_OVERRIDE } from "../debug/overrides"
+import { AdditiveBlending, CanvasTexture, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
+import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
 import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
+import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
 export type PoolGlow = {
@@ -41,6 +42,8 @@ export type SurfaceProps = {
   tile?: number
   /** A pool of light on the table: lit at its middle and darker toward the edges, drawn on the table and under everything, so the cards and the plates are not darkened by it. It is added to the colour and the picture, so the picture shows through everywhere alike */
   light?: SurfaceLight
+  /** The table drawn as a material lit in a matcap, with the relief of a cloth: it catches the light where it faces it and darkens where it turns away, the same on every board and with no light in the scene. The layers, if any, are laid over the material and darken it (`SurfaceMatcap`) */
+  matcap?: SurfaceMatcap
 }
 
 /** How far a pool of light reaches unless told otherwise: a little past the far seats of a table of eight */
@@ -123,7 +126,7 @@ function Pool({ light, table }: { light: SurfaceLight; table: string }) {
 /** The table the cards lie on, endless: its colour is the one the canvas is cleared to, so it reaches every way the camera can look, and a picture repeats over a plane far wider than the camera sees and fades into that colour. It takes no clicks. What the Floor folder of the debug panel changed lies over the props */
 export function Surface(props: SurfaceProps) {
   useSettingsVersion()
-  const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, light } = { ...props, ...FLOOR_OVERRIDE }
+  const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, light, matcap } = { ...props, ...FLOOR_OVERRIDE }
   const far = useThree((s) => (s.camera as PerspectiveCamera).far)
   const width = far * REACH
   const repeat = width / tile
@@ -149,15 +152,48 @@ export function Surface(props: SurfaceProps) {
     <>
       <color attach="background" args={[color]} />
       {light && <Pool light={light} table={color} />}
-      {picture && (
-        <>
-          <fog attach="fog" args={[color, far * FOG_START, far]} />
+      {(picture || matcap) && <fog attach="fog" args={[color, far * FOG_START, far]} />}
+      {matcap ? (
+        <MatcapPlane color={color} matcap={matcap} picture={picture} width={width} />
+      ) : (
+        picture && (
           <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
             <planeGeometry args={[width, width]} />
             <meshBasicMaterial map={picture} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET} polygonOffsetUnits={POLYGON_OFFSET} />
           </mesh>
-        </>
+        )
       )}
     </>
+  )
+}
+
+/** The plane of the table in a matcap: the lit sphere painted from the table's colour (or the game's own), the relief of the cloth repeating every `weave` world units, and the baked layers over it */
+function MatcapPlane({ color, matcap, picture, width }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number }) {
+  const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
+  const lightKey = `${light.x},${light.y},${light.z}`
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `lightKey` is `light` as text: a game may make its matcap again on every render, and the sphere is painted again only when it changed
+  const sphere = useMemo(() => matcapTexture(own, { color, shade, sheen, tightness, light }), [own, color, shade, sheen, tightness, lightKey])
+  useEffect(() => () => sphere.dispose(), [sphere])
+  const repeats = width / weave
+  // Baked again when the cloth changes, not when its depth does: the depth is the material's `normalScale`
+  const raised = relief > 0
+  const cloth = useMemo(() => (raised ? reliefTexture(seed, soft, repeats) : null), [raised, seed, soft, repeats])
+  useEffect(() => () => cloth?.dispose(), [cloth])
+  const scale = useMemo(() => new Vector2(relief, relief), [relief])
+  return (
+    <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
+      <planeGeometry args={[width, width]} />
+      <meshMatcapMaterial
+        key={`${cloth ? "relief" : "flat"}-${picture ? "picture" : "bare"}`}
+        matcap={sphere}
+        map={picture}
+        normalMap={cloth}
+        normalScale={scale}
+        toneMapped={false}
+        polygonOffset
+        polygonOffsetFactor={POLYGON_OFFSET}
+        polygonOffsetUnits={POLYGON_OFFSET}
+      />
+    </mesh>
   )
 }

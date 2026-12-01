@@ -16,6 +16,7 @@ import { PIECE_FIELDS, PIECE_SETTINGS } from "../piece/settings"
 import { SEAT_FIELDS, SEAT_SETTINGS } from "../seat/placement"
 import { CAMERA_FIELDS, CAMERA_INTRO, type CameraIntro, type CameraSettings, INTRO_FIELDS } from "../table/camera"
 import { DEFAULT_LIGHTS, type LightsProps } from "../table/lights"
+import { MATCAP_DEFAULTS } from "../table/matcap"
 import { SURFACE_TILE } from "../table/surface"
 import type { TableProps } from "../table/table"
 import { ROAD_MAP_FIELDS, ROAD_MAP_SETTINGS } from "../roadmap/settings"
@@ -27,7 +28,7 @@ import { TIMER_FIELDS, TIMER_SETTINGS } from "../timer/settings"
 import { TRACK_FIELDS, TRACK_SETTINGS } from "../track/settings"
 import { AxesGizmo } from "./gizmos"
 import { describeCard, inspector } from "./inspector"
-import { ENTRANCE, FLOOR_OVERRIDE, LIGHTS_OVERRIDE } from "./overrides"
+import { ENTRANCE, FLOOR_OVERRIDE, LIGHTS_OVERRIDE, MATCAP_OVERRIDE } from "./overrides"
 import { notifySettings, settingsSchema, useSettings, useSettingsVersion } from "./settings"
 import { slowClock } from "./time"
 import { DEBUG_VIEW, resetView, TIME, TIME_FIELDS, VIEW_FIELDS } from "./view"
@@ -135,7 +136,7 @@ function LightsFolder({ lights }: { lights: Exclude<TableProps["lights"], false 
   return null
 }
 
-/** Same for the floor: its colour and how big one repeat of its picture is */
+/** Same for the floor: its colour and how big one repeat of its picture is, and for a table drawn in a matcap its light and its relief */
 function FloorFolder({ surface }: { surface: TableProps["surface"] }) {
   const color = FLOOR_OVERRIDE.color ?? surface.color
   const tile = FLOOR_OVERRIDE.tile ?? surface.tile ?? SURFACE_TILE
@@ -154,10 +155,24 @@ function FloorFolder({ surface }: { surface: TableProps["surface"] }) {
         },
       },
       tile: knob("picture tile", 0.5, 8, 0.1, tile, (value) => (FLOOR_OVERRIDE.tile = value)),
+      ...(surface.matcap ? matcapKnobs(surface.matcap) : {}),
       ...copyButton("SCENE", "Floor"),
     }),
   })
   return null
+}
+
+/** The knobs of a table drawn in a matcap: how dark it turns away from the light, its sheen, and the depth, size and softness of its relief */
+function matcapKnobs(matcap: NonNullable<TableProps["surface"]["matcap"]>) {
+  const now = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
+  return {
+    shade: knob("matcap shade", 0, 1, 0.01, now.shade, (value) => (MATCAP_OVERRIDE.shade = value)),
+    sheen: knob("matcap sheen", 0, 0.5, 0.005, now.sheen, (value) => (MATCAP_OVERRIDE.sheen = value)),
+    tightness: knob("sheen tightness", 1, 64, 1, now.tightness, (value) => (MATCAP_OVERRIDE.tightness = value)),
+    relief: knob("relief depth", 0, 3, 0.05, now.relief, (value) => (MATCAP_OVERRIDE.relief = value)),
+    weave: knob("relief repeat", 0.2, 8, 0.1, now.weave, (value) => (MATCAP_OVERRIDE.weave = value)),
+    soft: knob("relief softness", 0, 4, 1, now.soft, (value) => (MATCAP_OVERRIDE.soft = value)),
+  }
 }
 
 /** What the table owns and a frame reads: the cards, the dice, the pieces, the counters, the cups, the bags, the tracks, the steppers, the sliders, the sketches, the road maps, the sheets, the timers, the drag, the seats, and the glows the game defined (those with no part at all have nothing to tune) */

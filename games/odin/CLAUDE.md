@@ -11,6 +11,7 @@ Odin, served by `apps/web` at `/odin`. The engine is written and tested (GAM-110
 
 ## Board polish (2026-12-01, the owner's notes on the preview)
 - Nobody deals: the next hand is dealt in the move that ends one (engine: see open point 9). The plates say what the hand before gave each player until the new hand is led; the Deal button and its word (`deal` of the Board tab) are gone
+- The table is a felt in a matcap (`ODIN_MATCAP` of `scene.tsx`, the kit's `matcap` of the surface with its defaults): the sphere painted from `surfaceDark`, the relief of a cloth, and the pool of light of `surface` added over it, so the colours stay the settings' (the owner picked the matcap of three options, 2026-12-01)
 - No mat: the set, its value and the two piles lie on the table's own surface; `MIDDLE.mat` is now only the room of the middle (4.4 by 2.3), the pressable area over it and the camera's box
 - The viewer's hand is all but flat and whole on the screen (`HAND_SETTINGS`: hardly a fan or a curve, the block hardly turned, a hair in from the left edge)
 - The camera is closer: smaller ring of seats, the viewer's band at the foot of the window 0.6 deep, `NEAREST` 6, and the platform's boxes may cover a tenth of what is seen before the camera backs off (`COVERAGE`, `DODGE` of `camera.ts`)
