@@ -1,0 +1,53 @@
+{
+  "name": "@pbgo-game/flip-7-vengeance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Flip 7: With a Vengeance: binding of the game for apps/web (engine, board, site constants), served at /flip-7-vengeance.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ui": "./src/ui.tsx",
+    "./server": "./src/server.ts",
+    "./runtime": "./src/runtime.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
+    "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts",
+    "dev:studio": "pnpm --filter flip-7-vengeance-studio dev",
+    "deploy:studio": "pnpm --filter flip-7-vengeance-studio run deploy"
+  },
+  "dependencies": {
+    "@flip-7-vengeance/engine": "workspace:*",
+    "@pbgo/core": "workspace:*",
+    "@pbgo/table": "workspace:*",
+    "@pbgo/ui": "workspace:*",
+    "@react-three/drei": "catalog:",
+    "@react-three/fiber": "catalog:",
+    "maath": "catalog:",
+    "server-only": "catalog:",
+    "sonner": "catalog:",
+    "three": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@pbgo/content-kit": "workspace:*",
+    "@pbgo/engine-kit": "workspace:*",
+    "@pbgo/studio-kit": "workspace:*",
+    "@pbgo/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

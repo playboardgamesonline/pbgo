@@ -32,6 +32,7 @@ const LOADERS: Record<GameSlug, () => Promise<ServerBinding>> = {
   "time-bomb": () => import("@pbgo-game/time-bomb/server"),
   trio: () => import("@pbgo-game/trio/server"),
   "welcome-to": () => import("@pbgo-game/welcome-to/server"),
+  "flip-7-vengeance": () => import("@pbgo-game/flip-7-vengeance/server"),
   dnup: () => import("@pbgo-game/dnup/server"),
 }
 

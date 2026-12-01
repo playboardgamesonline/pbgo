@@ -134,7 +134,8 @@ describe("pnpm check:scout", () => {
     const catalog = {
       result: [
         { _type: "game", slug: "flip-7", name: "Flip 7", bggId: 420087, kind: "game" },
-        { _type: "game", slug: "flip-7-vengeance", name: "Flip 7 Vengeance", kind: "reimplementation", baseGame: "flip-7" },
+        // a reimplementation that no folder of the repo will ever hold: Flip 7: With a Vengeance, the one this stood for, has its folder now
+        { _type: "game", slug: "flip-7-sample", name: "Flip 7 Sample", kind: "reimplementation", baseGame: "flip-7" },
         { _type: "expansion", slug: "bang-legends", name: "Legends", baseGame: "bang" },
       ],
     }
@@ -142,7 +143,7 @@ describe("pnpm check:scout", () => {
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain("2 games and 1 expansions published in the platform's catalog")
     expect(result.stdout).toMatch(/flip-7\s+game\s+420087\s+-\s+yes\s+Flip 7/)
-    expect(result.stdout).toMatch(/flip-7-vengeance\s+reimplementation\s+-\s+flip-7\s+no\s+Flip 7 Vengeance/)
+    expect(result.stdout).toMatch(/flip-7-sample\s+reimplementation\s+-\s+flip-7\s+no\s+Flip 7 Sample/)
     expect(result.stdout).toMatch(/bang-legends\s+expansion\s+-\s+bang\s+no\s+Legends/)
     // the games of the registry that the catalog does not have are there too
     expect(result.stdout).toMatch(/skyjo\s+folder only/)
