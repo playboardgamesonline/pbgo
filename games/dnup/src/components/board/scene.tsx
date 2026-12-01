@@ -29,7 +29,7 @@ import {
   Stack,
   Table,
   type TableBox,
-  TableText,
+  TABLE_ICONS,
   type Touch,
   useLettering,
   useSettings,
@@ -92,11 +92,11 @@ const DNUP_CARDS: CardLookProps["states"] = {
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
-/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, brighter when the pointer is on it to play the cards picked there, and another player's, a little less */
-const TURN_GLOW = { mine: 0.7, aimed: 1.1, theirs: 0.45 }
+/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, a little brighter when the pointer is on it to play the cards picked there, and another player's, a little less; quiet, the owner wants no big glow (2026-12-01) */
+const TURN_GLOW = { mine: 0.5, aimed: 0.75, theirs: 0.35 }
 
-/** How the light round a Play Area looks: a steady rim with no stars, no wave and no chase of light (the owner found the kit's too shiny, 2026-12-01), a short halo, and corners barely rounded, as a card's are */
-const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0.55, edge: 0.85, radius: 0.08 }
+/** How the light round a Play Area looks: a thin steady rim with no stars, no wave, no chase of light and hardly any halo (the owner wants it subtle and clean, 2026-12-01), and corners softly rounded */
+const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0.12, edge: 0.6, radius: 0.18 }
 
 export type SceneProps = {
   view: PlayerView
@@ -266,7 +266,6 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
               words={words}
               targetName={nickname(player.id)}
               onPress={(area) => send(pressSet(step, pick, { target: player.id, area }))}
-              lettering={lettering}
               onPlay={viewer && myTurn && step.kind === "turn" && step.playable ? () => send(pressPlay(step, pick)) : undefined}
             />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it, which says how many cards they hold and nothing more. The viewer's own is held on the screen */}
@@ -297,7 +296,7 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
                 cards={handCards(screen.local)}
               />
               {/* The one action with no object on the table, just right of the hand on the viewer's turn, held with it and not on the table: D rotates the whole hand (p. 1). A plays the cards picked by pressing the viewer's own Play Area */}
-              {step.kind === "turn" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />}
+              {step.kind === "turn" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" icon={TABLE_ICONS.rotate} label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />}
             </>
           )}
         </ScreenHand>
@@ -323,16 +322,14 @@ type AreasProps = {
   onPress: (area: number) => void
   /** The cards the viewer picked make a set the table takes: their own Play Area of the turn is pressed to play it there (A), with "Play" over it. Only for the viewer's line */
   onPlay?: () => void
-  /** The lettering of the table (`useLettering`), for the word written in the viewer's Play Area */
-  lettering: { display: string | undefined; weight: number | undefined }
 }
 
 /**
  * The Play Areas of a player, in the frame of their seat: the set in front of them in each (one at three to five players, two at two), face up, each card the way up it was held (p. 1), and the area of the turn lit. On the viewer's turn a set in front of an
  * opponent is pressed (an invisible area over it, `Hotspot`): the card picked is added to it when it takes it (B), else the set is taken (C), and the word over it says which; its cards light as the pointer comes onto the set or onto the word. Once the cards the viewer picked make a set the table takes, their own Play Area of the
- * turn is pressed to play it there (A): the same invisible area and "Play" over it, and the area glows brighter under the pointer. There is no other Play button
+ * turn is pressed to play it there (A): the same invisible area, with no word, and the area a little brighter under the pointer. There is no other Play button
  */
-function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay, lettering }: AreasProps) {
+function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay }: AreasProps) {
   const phase = view.phase
   const [touches, setTouches] = useState<Record<number, Touch>>({})
   const [labels, setLabels] = useState<Record<number, Touch>>({})
@@ -372,13 +369,8 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
                 />
               </>
             )}
-            {/* The viewer's own Play Area of the turn, once the cards picked make a set the table takes: pressed to play it there (A), with "Play" written flat in it, brighter under the pointer */}
-            {play && (
-              <>
-                <Hotspot {...hotspotOf({ frame: line.seat, box: pressBox(box) })} ariaLabel={words.play} onPress={play} onTouch={(now) => setTouches((all) => ({ ...all, [area]: now }))} />
-                <TableText text={words.play} style={{ color: bright, weight: lettering.weight }} height={depth * 0.28} position={[middle.x, 0.03, middle.z]} yaw={line.seat.yaw} font={lettering.display} opacity={touch.hovered || touch.focused ? 1 : 0.75} />
-              </>
-            )}
+            {/* The viewer's own Play Area of the turn, once the cards picked make a set the table takes: pressed to play it there (A), a little brighter under the pointer, with no word written in it */}
+            {play && <Hotspot {...hotspotOf({ frame: line.seat, box: pressBox(box) })} ariaLabel={words.play} onPress={play} onTouch={(now) => setTouches((all) => ({ ...all, [area]: now }))} />}
           </group>
         )
       })}
