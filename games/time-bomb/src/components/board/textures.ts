@@ -48,7 +48,7 @@ async function paintCard(url: string): Promise<Texture | null> {
   return textureOf(canvas)
 }
 
-/** A picture that is no card, painted at its own proportions with nothing behind it: the wire cutters token and the mat. `aspect` is its width over its height */
+/** A picture that is no card, painted at its own proportions with nothing behind it: the wire cutters token. `aspect` is its width over its height */
 export type FlatPicture = { texture: Texture; aspect: number }
 
 /** A flat picture of Sanity at its own proportions, `across` pixels wide at the most, null when it cannot be loaded: a plain placeholder is drawn then */
@@ -69,27 +69,24 @@ type Pictures = {
   roleBack: Texture | null
   wireBack: Texture | null
   cutters: FlatPicture | null
-  mat: FlatPicture | null
 }
 
 const loading = new Map<string, Promise<Pictures>>()
 
 /** The pictures of a catalog, loaded once for the page: the same catalog asked for again gets the promise it had. */
-function load({ roles, wires, roleBackUrl, wireBackUrl, wireCuttersUrl, matUrl }: ClientCatalog): Promise<Pictures> {
-  const key = JSON.stringify([roles, wires, roleBackUrl, wireBackUrl, wireCuttersUrl, matUrl])
+function load({ roles, wires, roleBackUrl, wireBackUrl, wireCuttersUrl }: ClientCatalog): Promise<Pictures> {
+  const key = JSON.stringify([roles, wires, roleBackUrl, wireBackUrl, wireCuttersUrl])
   let promise = loading.get(key)
   if (!promise) {
     promise = (async () => {
-      const [roleFaces, wireFaces, roleBack, wireBack, cutters, mat] = await Promise.all([
+      const [roleFaces, wireFaces, roleBack, wireBack, cutters] = await Promise.all([
         Promise.all(Object.entries(roles).map(async ([card, url]) => [card, url ? await paintCard(url) : null] as const)),
         Promise.all(Object.entries(wires).map(async ([card, url]) => [card, url ? await paintCard(url) : null] as const)),
         roleBackUrl ? paintCard(roleBackUrl) : null,
         wireBackUrl ? paintCard(wireBackUrl) : null,
         wireCuttersUrl ? paintFlat(wireCuttersUrl, 512) : null,
-        // the mat is seen whole and big: its picture is kept at its own size, the rulebook's double page
-        matUrl ? paintFlat(matUrl, 2400) : null,
       ])
-      return { roles: Object.fromEntries(roleFaces), wires: Object.fromEntries(wireFaces), roleBack, wireBack, cutters, mat }
+      return { roles: Object.fromEntries(roleFaces), wires: Object.fromEntries(wireFaces), roleBack, wireBack, cutters }
     })()
     loading.set(key, promise)
   }
@@ -104,13 +101,12 @@ export type Faces = {
   /** The backs of the role cards and of the wire cards: the pictures of the `game` document, or stand-ins */
   roleBack: Texture
   wireBack: Texture
-  /** The wire cutters token and the mat, each null while the `game` document has none: a plain placeholder is drawn then */
+  /** The wire cutters token, null while the `game` document has none: a plain placeholder is drawn then */
   cutters: FlatPicture | null
-  mat: FlatPicture | null
 }
 
 /**
- * The faces and the backs of the cards, the token and the mat, from the pictures of the catalog. It suspends until they are all in, so the `Table` reports itself loaded (`onLoaded`) once the cards can be drawn: nothing shows a card half drawn. Every
+ * The faces and the backs of the cards and the token, from the pictures of the catalog. It suspends until they are all in, so the `Table` reports itself loaded (`onLoaded`) once the cards can be drawn: nothing shows a card half drawn. Every
  * card picture Sanity does not have shows as a stand-in with its key on it, so the gap stays in sight; the game reads what is published, so a picture that is still a draft is missing too.
  */
 export function useFaces(catalog: ClientCatalog): Faces {
@@ -121,6 +117,5 @@ export function useFaces(catalog: ClientCatalog): Faces {
     roleBack: pictures.roleBack ?? standIn("role-back", CARD_SIZE, { label: missing("game.roleCardBack") }),
     wireBack: pictures.wireBack ?? standIn("wire-back", CARD_SIZE, { label: missing("game.wireCardBack") }),
     cutters: pictures.cutters,
-    mat: pictures.mat,
   }
 }
