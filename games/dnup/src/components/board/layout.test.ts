@@ -1,7 +1,7 @@
 import { boxesOverlap, cornersOfBox, FACE_UP, onTable, polygonsOverlap, type TableBox } from "@pbgo/table"
 import { Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { actionPlaces, CARD, cardScaleOf, chairsOf, dealtFrom, LAYOUT_SETTINGS, type Line, MIDDLE, matSize, middleBoxes, padPlaces, pressBox, quadOf, setGap, setPoses, tableLines, turnedPose } from "./layout"
+import { actionPlaces, CARD, cardScaleOf, chairsOf, dealtFrom, LAYOUT_SETTINGS, type Line, MIDDLE, middleBoxes, type Pad, pressBox, quadOf, setGap, setPoses, tableLines, turnedPose } from "./layout"
 
 const TABLES = [2, 3, 4, 5]
 
@@ -16,7 +16,7 @@ const shapesOf = (line: Line, label: string) => [
 const seatShapes = (n: number, seated = true) => tableLines(n, seated).map((line, seat) => shapesOf(line, `seat ${seat}`))
 
 /** The shapes of the middle of the table, in the world */
-const middleShapes = (n: number, seated = true) => middleBoxes(chairsOf(n, seated)).map((box, i) => ({ name: ["mat", "pile", "pads"][i]!, shape: cornersOfBox(box, { x: 0, z: 0 }) }))
+const middleShapes = (n: number, seated = true) => middleBoxes(chairsOf(n, seated)).map((box, i) => ({ name: ["pile", "pictograms"][i]!, shape: cornersOfBox(box, { x: 0, z: 0 }) }))
 
 describe("the seats", () => {
   it("never lie over one another: the plates, the Play Areas and the hands of two seats are apart, at every table and for a spectator", () => {
@@ -32,7 +32,7 @@ describe("the seats", () => {
     }
   })
 
-  it("keep clear of the middle: no plate, area or hand lies over the mat, the pile or the pads", () => {
+  it("keep clear of the middle: no plate, area or hand lies over the pile or the pictograms", () => {
     for (const n of TABLES) {
       for (const seated of [true, false]) {
         for (const shapes of seatShapes(n, seated)) {
@@ -121,27 +121,14 @@ describe("a card held the other way up", () => {
 })
 
 describe("the middle of the table", () => {
-  it("lays the pictograms of the four actions on the mat in the order of the rulebook, apart from one another and from the pile", () => {
+  it("lays the pictograms of the four actions two by two at the right of the pile, in the order of the rulebook, apart from one another", () => {
     const places = actionPlaces()
-    const mat = matSize()
+    const [pile] = middleBoxes(2)
     expect(places).toHaveLength(4)
-    for (let i = 0; i < 3; i++) expect(places[i]!.x + places[i]!.width / 2).toBeLessThan(places[i + 1]!.x - places[i + 1]!.width / 2)
-    for (const place of places) {
-      expect(Math.abs(place.x) + place.width / 2).toBeLessThanOrEqual(mat.width / 2)
-      expect(place.z + place.depth / 2).toBeLessThanOrEqual(MIDDLE.mat.z + mat.depth / 2)
-      expect(place.z - place.depth / 2).toBeGreaterThan(MIDDLE.pile.z + (CARD.height * cardScaleOf(2)) / 2)
-    }
-  })
-
-  it("lays the pads off the mat, which would cover them, Play under A and Rotate under D, apart from each other, and the one that deals between them", () => {
-    const { play, rotate, deal } = padPlaces()
-    const [a, , , d] = actionPlaces()
-    const matFoot = MIDDLE.mat.z + matSize().depth / 2
-    for (const pad of [play, rotate, deal]) expect(pad.z - pad.depth / 2).toBeGreaterThan(matFoot)
-    expect(play.x - play.width / 2).toBeLessThanOrEqual(a!.x - a!.width / 2 + 1e-9)
-    expect(rotate.x + rotate.width / 2).toBeGreaterThanOrEqual(d!.x + d!.width / 2 - 1e-9)
-    expect(play.x + play.width / 2).toBeLessThan(rotate.x - rotate.width / 2)
-    expect(Math.abs(deal.x)).toBeLessThan(1e-9)
+    const [a, b, c, d] = places as [Pad, Pad, Pad, Pad]
+    for (const [left, right] of [[a, b], [c, d]] as const) expect(left.x + left.width / 2).toBeLessThan(right.x - right.width / 2)
+    for (const [top, under] of [[a, c], [b, d]] as const) expect(top.z + top.depth / 2).toBeLessThan(under.z - under.depth / 2)
+    for (const place of places) expect(place.x - place.width / 2).toBeGreaterThan(pile!.maxX)
   })
 
   it("deals from above the pile", () => {

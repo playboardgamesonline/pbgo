@@ -9,7 +9,6 @@ import {
   type CardState,
   cardRise,
   effectiveState,
-  FloorButton,
   HELD_FAN_FIELDS,
   HeldHand,
   Hotspot,
@@ -18,7 +17,6 @@ import {
   Picture,
   Pile,
   type Pose,
-  Playmat,
   PlayerSeat,
   pointInFrame,
   centreOf,
@@ -56,8 +54,6 @@ import {
   type Line,
   lines,
   MIDDLE,
-  matSize,
-  padPlaces,
   pressBox,
   setPoses,
   turnedPose,
@@ -197,8 +193,6 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
   // The cards the last move sent to the discard pile fly to it from where they lay, face down, while the move plays out; the pile counts them once they are on it
   const falling = moving ? timeline.discards : []
   const piled = view.discard - falling.length
-  const mat = matSize()
-  const pads = padPlaces()
   /** A move sent, once: a press while the last one is on its way is not one */
   const send = (action: ClientAction | null) => {
     if (action && !busy) onAction(action)
@@ -206,9 +200,6 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
 
   return (
     <>
-      {/* The mat in the middle of the table: the owner's picture, or a plain mat of the settings' colours until there is one */}
-      <Playmat frame={{ x: 0, z: MIDDLE.mat.z }} size={mat} picture={faces.mat?.texture ?? null} color={theme.surface} />
-
       {/* The discard pile, face down: only its size is known, which the pile writes under itself (p. 1) */}
       <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={piled} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} />
       {falling.length > 0 && (
@@ -222,22 +213,12 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
         />
       )}
 
-      {/* The pictograms of the four actions of a turn, A to D, in the order of the rulebook, lit while the turn is the viewer's */}
+      {/* The pictograms of the four actions of a turn, A to D, in the order of the rulebook, under the pile, lit while the turn is the viewer's */}
       {actionPlaces().map((place, i) => {
         const picture = faces.action(ACTIONS[i]!)
         const lit = phase.kind === "turn" && phase.player === meId
         return <Picture key={ACTIONS[i]} texture={picture.texture} aspect={picture.aspect} width={place.width} at={{ x: place.x, z: place.z }} lift={0.03} opacity={lit ? 1 : 0.45} />
       })}
-
-      {/* The two actions that have no object on the table, under their pictograms, on the viewer's turn: A plays the cards picked in the hand once they make a set the table takes, D rotates the whole hand (p. 1) */}
-      {step.kind === "turn" && (
-        <>
-          <FloorButton at={pads.play} width={pads.play.width} depth={pads.play.depth} tone="primary" label={words.play} disabled={!myTurn || step.kind !== "turn" || !step.playable} onPress={() => send(pressPlay(step, pick))} />
-          <FloorButton at={pads.rotate} width={pads.rotate.width} depth={pads.rotate.depth} tone="neutral" label={words.rotate} disabled={!myTurn} onPress={() => send({ type: "rotate" })} />
-        </>
-      )}
-      {/* Between two rounds the winner of the round deals the next one: every card of the table is gathered, shuffled and dealt again (p. 1) */}
-      {step.kind === "deal" && <FloorButton at={pads.deal} width={pads.deal.width} depth={pads.deal.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => send({ type: "deal" })} />}
 
       {view.players.map((player) => {
         const line = placed.get(player.id)!
