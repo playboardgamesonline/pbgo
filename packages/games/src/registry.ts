@@ -104,7 +104,7 @@ export const GAMES = [
     name: "Odin",
     tagline: "The Viking card game, online.",
     players: { min: 2, max: 6 },
-    sanityProjectId: "2w4tgwae",
+    sanityProjectId: "xkfqz8gl",
     live: false,
     indexable: false,
   },
