@@ -59,7 +59,7 @@ export type CardProps = {
   onPress?: () => void
   /** What a screen reader says of the card and what the keyboard focus lands on: the game's word and the card's name ("Take the discard", "Guard"). A card that can be pressed must give it, or no key reaches it: it has no stand-in */
   ariaLabel?: string
-  /** Seconds the card takes to settle on a new `target`, about: the smaller, the snappier (default 0.16) */
+  /** Seconds the card takes to settle on a new `target`, about: the smaller, the snappier (default 0.11: a card goes where it is sent at once, as a card dealt by a hand does) */
   speed?: number
   onHover?: (hovered: boolean) => void
   /** Called when a flight ends */
@@ -128,7 +128,7 @@ export function Card({
   state,
   onPress,
   ariaLabel,
-  speed = 0.16,
+  speed = 0.11,
   onHover,
   onArrive,
   draggable = false,

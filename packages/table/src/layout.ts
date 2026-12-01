@@ -159,6 +159,13 @@ export function seatAt(angle: number, radiusX: number, radiusZ: number): Require
   return { x, z, yaw: Math.abs(x) < 1e-9 && z > 0 ? 0 : Math.atan2(x, z) }
 }
 
+/**
+ * Where the seats of a table stand, by its number of players: the angle of the first opponent, in the degrees of `first` (clockwise from the viewer's seat, 180 straight across), the others spread evenly to the mirror angle. The owner's rule (2026-12-01), as angles of the
+ * circle with the viewer at the bottom: at 2 the opponent is straight across (90°); at 3, 30° and 150°; at 4, 0°, 90° and 180° (a half turn); at 5, from -15° to 195°; at 6, from -30° to 210°; at 7, from -45° to 225°; at 8 every seat a full turn's eighth apart.
+ * Give it as `first` to `seats`; a table that leaves it out keeps the default (`margin`)
+ */
+export const SEAT_ARCS: Readonly<Record<number, number>> = { 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }
+
 export type SeatsOptions = {
   /** Half the width of the ring the seats stand on: a number, or its half-width at the fewest players and at the most (`players`), which it goes between in steps as the table fills. A table of two and a table of eight cannot share a ring */
   radiusX: number | Between

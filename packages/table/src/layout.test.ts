@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { byPlayers, fan, grid, inFrame, pile, row, seatAt, seats } from "./layout"
+import { byPlayers, fan, grid, inFrame, pile, row, SEAT_ARCS, seatAt, seats } from "./layout"
 import { FACE_DOWN, FACE_UP, type Pose, RESTING_HEIGHT, onTable } from "./pose"
 
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
@@ -556,5 +556,29 @@ describe("seats of a table that grows", () => {
         expect(top.z).toBeCloseTo(-seat.z / length, 9)
       }
     }
+  })
+})
+
+describe("SEAT_ARCS", () => {
+  // The owner's angles, on the circle with the viewer at the bottom (-90°): 90° is straight across, 0° the viewer's right, 180° their left
+  const circle = (count: number) =>
+    seats(count, { radiusX: 1, radiusZ: 1, me: 0, first: SEAT_ARCS, players: [2, 8] })
+      .slice(1)
+      .map(({ x, z }) => Math.round((Math.atan2(-z, x) * 180) / Math.PI))
+      // From the viewer's right round to their left: -90 (the viewer) to 270
+      .map((a) => (a <= -90 ? a + 360 : a))
+      .sort((a, b) => a - b)
+
+  it("puts the opponents where the owner said, for every number of players", () => {
+    expect(circle(2)).toEqual([90])
+    expect(circle(3)).toEqual([30, 150])
+    expect(circle(4)).toEqual([0, 90, 180])
+    expect(circle(5)).toEqual([-15, 55, 125, 195])
+    expect(circle(6)).toEqual([-30, 30, 90, 150, 210])
+    expect(circle(7)).toEqual([-45, 9, 63, 117, 171, 225])
+  })
+
+  it("seats a table of eight a full turn's eighth apart, the viewer's seat included", () => {
+    expect(circle(8)).toEqual([-45, 0, 45, 90, 135, 180, 225])
   })
 })
