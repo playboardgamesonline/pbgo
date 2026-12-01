@@ -50,7 +50,7 @@ describe("the camera fitted to a window", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) for (const players of PLAYERS) expect(fitFor(players, viewport).camera.targetX, `${players} players in ${viewport.width}x${viewport.height}`).toBe(CAMERA.targetX)
   })
 
-  it("brings the whole table into the window, the role cards that stand and the wire cutters included, with the gap of air round it", () => {
+  it("brings the whole table into the window, the role cards and the wire cutters included, with the gap of air round it", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) {
       for (const players of PLAYERS) {
         const label = `${players} players in ${viewport.width}x${viewport.height}`
@@ -65,7 +65,7 @@ describe("the camera fitted to a window", () => {
     }
   })
 
-  it("keeps every row the viewer may cut a wire of clear of what takes a press over the table, in the first window of the check, at every table", () => {
+  it("keeps every row the viewer may cut a wire of clear of the list of the players and of the chat, in the first window of the check, at every table", () => {
     const failures: string[] = []
     for (const players of PLAYERS) {
       const { camera } = fitFor(players, FIRST)

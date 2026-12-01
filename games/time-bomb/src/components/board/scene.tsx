@@ -6,17 +6,10 @@ import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   Counter,
   Glide,
-  HELD_FAN_FIELDS,
-  HELD_FAN_SETTINGS,
-  HeldHand,
   Picture,
   Piece,
-  Playmat,
   PlayerSeat,
   type Pose,
-  SCREEN_HAND_FIELDS,
-  ScreenHand,
-  screenHandLayout,
   type SequenceStep,
   Table,
   useLettering,
@@ -35,18 +28,14 @@ import {
   cuttersAt,
   cuttersWidthOf,
   dealtFrom,
-  HAND_SETTINGS,
-  heldLayout,
-  heldShadowOf,
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
-  type Line,
+  lift,
   lines,
   MIDDLE,
   middleOf,
-  overMat,
   placePose,
-  roleFacePose,
+  rolePose,
   rolesFrom,
   rowFaces,
   rowPoses,
@@ -58,12 +47,9 @@ import { CARD_SIZE, useFaces } from "./textures"
 /** How far the pool of light of the table reaches, in world units: past the far seats of a table of eight. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 22
 
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
-
 export type SceneProps = {
   view: PlayerView
-  /** The faces and the backs of the cards, the wire cutters token, the mat, the names of the teams and of the wire cards and the words of the board, from Sanity */
+  /** The faces and the backs of the cards, the wire cutters token, the names of the teams and of the wire cards and the words of the board, from Sanity */
   catalog: ClientCatalog
   /** The colour of each team, which the plates write a player's team in once everything is turned face up */
   teamColors: Readonly<Record<TeamKey, string>>
@@ -98,12 +84,9 @@ function useRevealed(view: PlayerView, v: number, revealAt: number | null): bool
 }
 
 function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, dealt, v, revealAt, deal, held: onStartScreen }: SceneProps) {
-  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace. The role cards the others hold are a hand of one that stands, and the viewer's own is held on the
-  // screen: the kit's Held hands and Hand folders
+  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
-  useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
-  useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const { theme } = useSiteSettings()
   // The lettering on the table is the kit's (`useLettering`): the fonts the game uploads to its Sanity project, the display font for the names on the plates and the count, else the kit's own
   const lettering = useLettering()
@@ -145,9 +128,6 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
 
   return (
     <>
-      {/* The mat in the middle of the table: the rulebook's double page, the owner's picture, or a plain mat of the settings' colours until there is one */}
-      <Playmat frame={{ x: middle.mat.x, z: middle.mat.z }} size={{ width: middle.mat.width, depth: middle.mat.depth }} picture={faces.mat?.texture ?? null} color={theme.surface} />
-
       {view.players.map((player) => {
         const line = placed.get(player.id)!
         const viewer = player.id === meId
@@ -168,6 +148,9 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
           }
         })
         const team = revealed ? (player.role?.team ?? (viewer ? view.me?.role.team : undefined)) : undefined
+        // the role card lies flat at the right of the row: the viewer's face up (they looked at it when it was dealt, p. 8), the others' face down until everything is turned face up
+        const role = viewer ? (me?.role ?? null) : revealed ? player.role : null
+        const roleEntrance = dealing ? roles.get(player.id) : undefined
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads; once everything is turned face up it says the player's team, in the team's colour */}
@@ -182,27 +165,29 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
             />
             {/* The row of the player's wires, face down in the places they were dealt to, in the frame of the seat: the holder of the wire cutters presses one of another player's to cut it */}
             <Zone frame={line.seat} layout={kept.map(({ position }) => poses[position]!)} size={CARD_SIZE} cards={row} />
-            {/* The role card an opponent holds, a hand of one back that stands, turned face up where it stood once the game is over. The viewer's own is held on the screen */}
-            {!viewer && <RoleOf view={view} line={line} chairs={chairs} faces={faces} revealed={revealed} dealing={dealing} entrance={roles.get(player.id)} onStartScreen={!!onStartScreen} playerId={player.id} />}
+            {/* The role card, flat at the right of the row: it comes in from the middle with the opening deal, and is turned face up where it lies once the game is over */}
+            <Zone
+              frame={line.seat}
+              layout={[rolePose(line, role ? "up" : "down")]}
+              size={CARD_SIZE}
+              cards={
+                onStartScreen
+                  ? []
+                  : [
+                      {
+                        key: `role-${player.id}`,
+                        front: role ? faces.role(role.team, role.face) : faces.roleBack,
+                        back: faces.roleBack,
+                        ...(roleEntrance === undefined ? {} : { from: { ...rolesFrom(chairs), delay: roleEntrance } }),
+                      },
+                    ]
+              }
+            />
           </group>
         )
       })}
 
-      {/* The viewer's role card, held at the bottom left of the screen, face up: they looked at it when it was dealt (p. 8) */}
-      {me && (
-        <ScreenHand settings={HAND_SETTINGS}>
-          {(screen) => (
-            <Zone
-              layout={screenHandLayout(onStartScreen ? 0 : 1, screen, CARD_SIZE, HAND_SETTINGS)}
-              size={CARD_SIZE}
-              {...(dealing ? { enter: screen.local({ ...rolesFrom(chairs), delay: roles.get(me.id) ?? 0 }) } : {})}
-              cards={onStartScreen ? [] : [{ key: `role-${me.role.id}`, id: me.role.id, front: faces.role(me.role.team, me.role.face), back: faces.roleBack }]}
-            />
-          )}
-        </ScreenHand>
-      )}
-
-      {/* The wire cutters, at the right of the role card of the player who holds them: they glide to the player whose wire was cut once it has landed. The owner's token, or a plain disc of the accent until there is one */}
+      {/* The wire cutters, at the left of the row of the player who holds them: they glide to the player whose wire was cut once it has landed. The owner's token, or a plain disc of the accent until there is one */}
       {!onStartScreen && view.phase.kind === "cut" && placed.get(holder) && (
         <Glide at={cuttersAt(placed.get(holder)!)}>
           {faces.cutters ? (
@@ -214,58 +199,21 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
       )}
 
       {/* The defusing wires found, set apart in a row of their own, one slot for each defusing wire in play, and how many of them were found against that number (p. 10) */}
-      <Zone layout={middle.defusing.slice(0, defused.length).map(overMat)} size={CARD_SIZE} cards={defused.map((cut) => cutCard(cut.wire.id, "defusing"))} />
+      <Zone layout={middle.defusing.slice(0, defused.length).map(lift)} size={CARD_SIZE} cards={defused.map((cut) => cutCard(cut.wire.id, "defusing"))} />
       <Counter value={view.defused} at={middle.count} y={0.03} height={MIDDLE.countHeight} format={(found) => `${found} / ${view.inPlay.defusing}`} />
 
       {/* The role card set aside at 4 and 7 players, face down, unseen until the end (p. 8) */}
       {view.aside && !onStartScreen && (
         <Zone
-          layout={[overMat(revealed && view.aside.role ? middle.asideUp : middle.aside)]}
+          layout={[lift(revealed && view.aside.role ? middle.asideUp : middle.aside)]}
           size={CARD_SIZE}
           cards={[{ key: "aside", front: revealed && view.aside.role ? faces.role(view.aside.role.team, view.aside.role.face) : faces.roleBack, back: faces.roleBack }]}
         />
       )}
 
-      {/* The other wires cut, the safe wires and the bomb, face up in the middle, oldest first (pp. 10-11) */}
+      {/* The other wires cut, the safe wires and the bomb, face up in the middle side by side, oldest first, after the card set aside (pp. 10-11) */}
       <Zone layout={spreadPoses(others.length, middle)} size={CARD_SIZE} cards={others.map((cut) => cutCard(cut.wire.id, cut.wire.type))} />
     </>
-  )
-}
-
-/** The role card of an opponent: a hand of one back that stands at the foot of their line, which comes in from the middle with the opening deal, and is laid face up where it stood once everything is turned over */
-function RoleOf({
-  view,
-  line,
-  chairs,
-  faces,
-  revealed,
-  dealing,
-  entrance,
-  onStartScreen,
-  playerId,
-}: {
-  view: PlayerView
-  line: Line
-  chairs: number
-  faces: ReturnType<typeof useFaces>
-  revealed: boolean
-  dealing: boolean
-  entrance: number | undefined
-  onStartScreen: boolean
-  playerId: string
-}) {
-  const role = view.players.find((player) => player.id === playerId)?.role ?? null
-  if (revealed && role) return <Zone frame={line.seat} layout={[roleFacePose(line)]} size={CARD_SIZE} cards={[{ key: `role-${role.id}`, id: role.id, front: faces.role(role.team, role.face), back: faces.roleBack }]} />
-  return (
-    <HeldHand
-      count={onStartScreen ? 0 : 1}
-      frame={line.seat}
-      layout={(n) => heldLayout(n, line.seat, chairs)}
-      size={CARD_SIZE}
-      back={faces.roleBack}
-      {...(dealing ? { enter: { ...rolesFrom(chairs), delay: entrance ?? 0 } } : {})}
-      shadow={heldShadowOf(chairs)}
-    />
   )
 }
 
@@ -277,7 +225,7 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table is the settings' dark edge colour, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
+  // The table is the settings' dark edge colour, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the cards lie on it, with no mat
   const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
