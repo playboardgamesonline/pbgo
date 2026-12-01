@@ -174,7 +174,7 @@ A player can leave a game in progress (the "Leave" row of the menu of the game, 
 
 ## Crown and the turn marker
 
-The turn marker is a small, soft crown in 3D (a thick rounded band rising into five points, gold going to orange downward, `crownGeometry` in `crown-geometry.ts`), built in code with no file to load and drawn with a matcap, so it looks the same on a board with lights or without, that stands centred above the avatar of the player whose turn it is, turns slowly and bobs. It is the same for every game: the skin's `hostIcon` stays the DOM's. Shared: `TurnCrown` in `packages/table/src/seat/crown.tsx`, which a [Seat](../02-components/03-seats.md#the-plate) shows for the player of the turn. The shared UI has its own marker for the DOM ([Turn crown](../../design/04-in-game/01-screens-and-game-flow.md#turn-crown)).
+The turn marker is a small, soft crown in 3D (a thick rounded band rising into five points, gold going to orange downward, `crownGeometry` in `crown-geometry.ts`), built in code with no file to load and drawn with a matcap, so it looks the same on a board with lights or without, that stands centred above the avatar of the player whose turn it is, turns slowly and bobs. It is the same for every game unless the game gives its own picture (`marker` below): the skin's `hostIcon` stays the DOM's. Shared: `TurnCrown` in `packages/table/src/seat/crown.tsx`, which a [Seat](../02-components/03-seats.md#the-plate) shows for the player of the turn. The shared UI has its own marker for the DOM ([Turn crown](../../design/04-in-game/01-screens-and-game-flow.md#turn-crown)).
 
 | Prop | Role |
 | --- | --- |
@@ -183,6 +183,7 @@ The turn marker is a small, soft crown in 3D (a thick rounded band rising into f
 | `reach` | How far from that centre, away from the camera, its near side stands: the avatar's radius and `crownGap` |
 | `size` | Its height |
 | `yaw` | How far the frame it stands in is turned, which it takes back |
+| `marker` | A picture of the game's shown in place of the crown, `{ texture, aspect }` (`TurnMarker`): a sprite that always faces the camera, standing on its foot, that grows in, bobs and shrinks away like the crown, with no spin. A `Seat` takes it as `turnMarker` (TimeBomb shows its wire cutters, which go to the player of the turn). Absent or null: the crown |
 
 - Every seat has its own crown, and `show`, set from the view, says which one is up. The crown does not travel around the table, so it never crosses the cards.
 - A `Seat` places it centred above the avatar as the camera sees it, `crownGap` beyond the avatar's far edge ([Where the plate stands](../02-components/03-seats.md#where-the-plate-stands)).

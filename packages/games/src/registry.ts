@@ -144,7 +144,7 @@ export const GAMES = [
     indexable: true,
   },
   {
-    slug: "time-bomb",
+    slug: "timebomb",
     name: "TimeBomb",
     tagline: "The bluffing and hidden-roles game, online.",
     players: { min: 4, max: 8 },

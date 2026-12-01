@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { useRef } from "react"
-import { CanvasTexture, type Group, MeshMatcapMaterial, SRGBColorSpace, Vector3 } from "three"
+import { CanvasTexture, type Group, MeshMatcapMaterial, SRGBColorSpace, type Texture, Vector3 } from "three"
 import { CROWN_SHAPE, crownGeometry } from "./crown-geometry"
 
 /** The beat the crown takes now and then: how much brighter it grows at its top */
@@ -44,12 +44,38 @@ function crownMesh() {
 
 const noRaycast = () => null
 
+/** A picture a game shows over the avatar of the player of the turn in place of the crown: its texture and its proportions, width over height (TimeBomb's wire cutters) */
+export type TurnMarker = { texture: Texture; aspect: number }
+
+/** The picture of a `TurnMarker`, a sprite that always faces the camera, standing on its foot: `size` is its height, given by the group it is in */
+function MarkerSprite({ marker }: { marker: TurnMarker }) {
+  return (
+    <sprite center={[0.5, 0]} scale={[marker.aspect, 1, 1]} raycast={noRaycast}>
+      <spriteMaterial map={marker.texture} transparent depthWrite={false} toneMapped={false} />
+    </sprite>
+  )
+}
+
 /**
  * Crown of the player whose turn it is: a soft, rounded crown in 3D (`crownGeometry`: a thick band rising into five points, gold going to orange downward, in the soft light of a matcap), built in code with no file to load, that turns slowly over their avatar and bobs. It does not travel around the
- * table. `position`: the centre of the avatar. `reach`: how far from that centre, along the table, the near side of the crown stands, on the side away from the camera: with the avatar's radius, the crown stands just behind the edge of the avatar that the screen shows at
+ * table. A game can show its own picture instead (`marker`: a sprite that always faces the camera and bobs the same way, with no spin). `position`: the centre of the avatar. `reach`: how far from that centre, along the table, the near side of the crown stands, on the side away from the camera: with the avatar's radius, the crown stands just behind the edge of the avatar that the screen shows at
  * its top, so it is centred above the round of the avatar at every seat and for any turn of the camera. `size`: its height. `yaw`: how far the frame it stands in is turned about the vertical (the frame of a seat): the crown takes it back, so that the world is its frame.
  */
-export function TurnCrown({ show, position, size = 0.9, reach = 0, yaw = 0 }: { show: boolean; position: [number, number, number]; size?: number; reach?: number; yaw?: number }) {
+export function TurnCrown({
+  show,
+  position,
+  size = 0.9,
+  reach = 0,
+  yaw = 0,
+  marker,
+}: {
+  show: boolean
+  position: [number, number, number]
+  size?: number
+  reach?: number
+  yaw?: number
+  marker?: TurnMarker | null
+}) {
   const anchor = useRef<Group>(null)
   const ref = useRef<Group>(null)
   const spin = useRef<Group>(null)
@@ -69,16 +95,22 @@ export function TurnCrown({ show, position, size = 0.9, reach = 0, yaw = 0 }: { 
       .add(CENTRE)
     a.worldToLocal(AWAY)
     g.position.set(AWAY.x, 0.05 + (show ? (0.5 + 0.5 * Math.sin(clock.elapsedTime * 2)) * 0.06 : 0), AWAY.z)
-    spin.current?.rotateY(dt * SPIN)
-    crownMesh().material.color.setScalar(1 + GLOW_BEAT * Math.pow(0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.4), 6))
+    if (!marker) {
+      spin.current?.rotateY(dt * SPIN)
+      crownMesh().material.color.setScalar(1 + GLOW_BEAT * Math.pow(0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.4), 6))
+    }
     g.visible = g.scale.x > 0.02
   })
   return (
     <group ref={anchor} position={position} rotation-y={-yaw}>
       <group ref={ref} scale={0.0001} visible={false}>
-        <group ref={spin}>
-          <mesh geometry={geometry} material={material} raycast={noRaycast} />
-        </group>
+        {marker ? (
+          <MarkerSprite marker={marker} />
+        ) : (
+          <group ref={spin}>
+            <mesh geometry={geometry} material={material} raycast={noRaycast} />
+          </group>
+        )}
       </group>
     </group>
   )

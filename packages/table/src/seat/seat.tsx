@@ -10,7 +10,7 @@ import { SeatGizmo } from "../debug/gizmos"
 import { useSettingsVersion } from "../debug/settings"
 import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
-import { TurnCrown } from "./crown"
+import { TurnCrown, type TurnMarker } from "./crown"
 import { plateAbove, plateOf, plateRow, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
@@ -50,6 +50,8 @@ export type SeatProps = {
   viewer?: boolean
   /** The player of the turn: the crown shows */
   active?: boolean
+  /** What shows over the avatar of the player of the turn in place of the crown: a picture of the game's, a sprite that always faces the camera (TimeBomb's wire cutters). Absent or null: the crown */
+  turnMarker?: TurnMarker | null
   /** The player is away: the plate fades */
   away?: boolean
   /** The info line under the name, already written in the visitor's language: the score ("132 pts") */
@@ -88,6 +90,7 @@ export function Seat({
   spot = ORIGIN,
   viewer = false,
   active = false,
+  turnMarker,
   away = false,
   line,
   status,
@@ -118,7 +121,7 @@ export function Seat({
       <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
         <group position={[row.avatarX, TEXT_Y, plate.z]}>
           <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={S.avatarSize} position={[0, 0, 0]} opacity={opacity} />
-          <TurnCrown show={active} size={S.crownSize} position={[0, 0, 0]} reach={S.avatarSize / 2 + S.crownGap} yaw={frame.yaw ?? 0} />
+          <TurnCrown show={active} size={S.crownSize} position={[0, 0, 0]} reach={S.avatarSize / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
         </group>
         <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
         {info !== "" && <TableText text={info} style={lineStyleOf} height={S.lineHeight} maxWidth={roomOf} position={[row.textX + infoWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity} capsCentred />}
