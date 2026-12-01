@@ -109,6 +109,17 @@ scene-card-states
 | `thickness` | The thickness of the card, as a fraction of its width |
 | `foldable` | How much the card arches in flight, as a fraction of its half height |
 
+### A game's own look
+
+The settings of the states are the table's, for every game. A game whose cards should stand otherwise wraps its board in `CardLook`, which gives the cards drawn inside it its own values over `CARD_STATE_SETTINGS` and its own shine under the pointer (`gloss`, 0 for none); what it does not give stays the table's, which the debug panel still tunes. Two knobs say how a state moves: `liftSettle`, the seconds the lift and the growth take to settle, and `liftBounce`, from 0 (a glide, the default) to under 1, how far a card springs past its lift before it settles, as a card snapped up between two fingers does.
+
+```tsx
+// Odin: flat paper cards, barely lit, pushed up under the pointer and higher when picked, with a little spring and no growth
+<CardLook states={{ interactiveBloom: 0.12, bloomPulse: 0, hoverLift: 0.2, hoverScale: 1, selectedLift: 0.42, selectedScale: 1, liftSettle: 0.18, liftBounce: 0.35 }} gloss={0}>
+  <World {...props} />
+</CardLook>
+```
+
 ## Faces and textures
 
 A card shows two textures, and the package paints them. `paintFace` paints any face or back on a canvas, and `standIn` paints the plain face a card shows while its picture is missing. Shared: `packages/table/src/card/face.ts`. The shine, the shadow, the halo and the sparkle are textures the package generates itself.
