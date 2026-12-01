@@ -178,6 +178,16 @@ export const GAMES = [
     live: false,
     indexable: false,
   },
+  {
+    slug: "dnup",
+    name: "dnup",
+    tagline: "dnup, online with friends.",
+    players: { min: 2, max: 5 },
+    duration: { min: 15, max: 15 },
+    sanityProjectId: "mw8i8v45",
+    live: false,
+    indexable: false,
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]

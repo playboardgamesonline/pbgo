@@ -33,6 +33,7 @@ const LOADERS: Record<GameSlug, () => Promise<ServerBinding>> = {
   trio: () => import("@pbgo-game/trio/server"),
   "welcome-to": () => import("@pbgo-game/welcome-to/server"),
   "flip-7-vengeance": () => import("@pbgo-game/flip-7-vengeance/server"),
+  dnup: () => import("@pbgo-game/dnup/server"),
 }
 
 const modules = new Map<string, Promise<GameModule>>()

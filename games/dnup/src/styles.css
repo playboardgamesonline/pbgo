@@ -1,0 +1,3 @@
+/* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. No font of its own: the platform's lettering until the owner uploads the site's fonts to the game's settings (Gamemaster › Visual). */
+@import "@pbgo/core/styles/game.css";
+@source ".";

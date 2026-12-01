@@ -1,6 +1,6 @@
 # Content pipeline
 
-How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter, TimeBomb, Odin (GAM-106) and Flip 7: With a Vengeance; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
+How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter, TimeBomb, Odin (GAM-106), Flip 7: With a Vengeance and dnup; the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
 
 The content is described in versioned TypeScript. A seed script writes it to the game's Sanity project as **drafts**. Running it again is safe: it never replaces what someone edited in the Studio, and nothing is published until a human publishes it there.
 
@@ -64,7 +64,7 @@ games/<slug>/content/
   config.ts            slug, Sanity project id, dataset (fixed), env file
   tsconfig.json        typechecks content/ on its own (tsc -p content)
   seed.test.ts         the paths of the command that end before the token is read
-  parity/              optional: the seed against the game's engine (Exploding Kittens, Flip 7, Odin), with its own tsconfig.json
+  parity/              optional: the seed against the game's engine (Exploding Kittens, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup), with its own tsconfig.json
   data/                WHAT to write, specific to the game
     index.ts           buildSeedDocs(): every document of the game
     suits.ts cards.ts bonus-tiles.ts game.ts settings.ts                   Hanabi
@@ -74,6 +74,7 @@ games/<slug>/content/
     characters.ts game.ts settings.ts                                      Love Letter
     teams.ts role-cards.ts wire-cards.ts said.ts game.ts settings.ts       TimeBomb
     colors.ts cards.ts game.ts settings.ts texts.ts                        Odin
+    cards.ts game.ts settings.ts texts.ts                                  dnup
     art-manifest.ts    every image the content needs, and where it goes
     *.test.ts          the documents, against the Studio's types, through the runner
 ```
@@ -266,6 +267,21 @@ One picture per card: the 54 cards are 54 different faces, one of each number in
 
 Not in this Studio: the box and the cover (the catalog entry's), the two landscapes of `backgrounds/` and the clouds and the raven of `decorations/`, which are the decor of the screens (the shared Visual page, `interface`, set in the gamemaster) or a field the board adds to `game` when it uses one, and the cards of the expansions (Thor's Hammer, Grumpy Goat), which the base game does not have.
 
+### dnup slots (44)
+
+One picture per different card, not per card of the box: the 40 cards are 36 different cards, and both copies of 2/4, 2/5, 1/6 and 1/7 share their face. The files are the owner's (`~/Companies/PBGO/_ASSETS/catalog/games/dnup/`), SVGs that hold a picture of 192 by 296, and their names fill the slots as they are: `CARD_3_4_D4.svg` is `card-3-4-d4`, `ICON_ACTION_A.svg` is `action-play`.
+
+| File name (without extension) | Count | Placed in | Proportions | Longest side |
+| --- | --- | --- | --- | --- |
+| `card-<key>`, key in the 36 of the card sheet (`card-2-4`, `card-3-4-d4`, `card-1-5-star` … `card-3-10-d5`; the owner's `CARD_2_4` …) | 36 | `card-<key>` › `image` | 192:296 | 1400 |
+| `card-back` (`back` also accepted) | 1 | `game` › `cardBack` | 192:296 | 1400 |
+| `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
+| `action-play`, `action-add`, `action-take`, `action-rotate` (`action-a` … `action-d` and the owner's `icon-action-a` … `icon-action-d` also accepted) | 4 | `game` › `actionPlay`, `actionAdd`, `actionTake`, `actionRotate` | 152:65 | 512 |
+| `logo` (`logo-dnup`, `logo-dnup-1080` also accepted) | 1 | `settings` › `logo` | any | 1024 |
+| `favicon` (`icon`, `icon-01` also accepted) | 1 | `settings` › `favicon` | 1:1 | 512 |
+
+The faces print both values of a card, its setup symbol and its star, so the board draws none of them and turns a face 180° when its bottom value is the active one. Not in this Studio: the box, the cover and the backgrounds (the catalog entry's pictures), the card sheet `visuals/DN_cards.webp` and the icon sheet `visuals/dn_icons.png`; the Player Aid cards and the letter tokens have no picture in the owner's folders.
+
 ## What Hanabi gets
 
 50 documents. Ids are plain published ids; the writer adds `drafts.`.
@@ -380,6 +396,19 @@ Two of them are singletons: `game` and `settings`. There is no `rules` document:
 
 Three of them are singletons: `game`, `settings` and `texts`. A card picks its colour from a dropdown of the English keys, never by reference (`schemaTypes/constants.ts`, as Hanabi's card picks its suit). There is no `rules` document: the rules are the publisher's PDFs. `texts` holds the engine's words, the messages of the game's own error codes, the words of the board and the victory phrase, and nothing is added to `audio`.
 
+## What dnup gets
+
+39 documents, for the 2026 edition (Asmodee, 40 cards, GAM-125; `texts` with the engine, GAM-129, and its Board tab with the board, GAM-132).
+
+| Id | Type | Count | Holds |
+| --- | --- | --- | --- |
+| `card-<key>` | `card` | 36 | One per different card, `card-2-4` … `card-3-10-d5`, in the order of the owner's card sheet (the rules spec, Components). The fields, in the order of the Studio form: the English game key (a dropdown of the 36 keys, listed as the sheet draws the card: `3/4 · 4 dots`, `1/5 ★`), its place in the sheet (`order`, read-only, which sorts the list), its copies (2 for 2/4, 2/5, 1/6 and 1/7, 1 for the others: 40 cards) and, last, its visual, which the art fills. The key is the card: its two values as the sheet draws them, the top one first, then `d2`, `d4` or `d5` for the setup symbol of 2, 4 or 5 dots, or `star` (`3-4-d4`, `1-5-star`). A card has no name (it is named by its values) and no field for what its key says |
+| `game` | `game` | 1 | Empty: pictures only, in three tabs (Board: the optional mat; Card backs: the back; Actions: the pictograms of the four actions of a turn, A to D) |
+| `settings` | `settings` | 1 | Credits: a game by Kei Kajino, publisher Asmodee with its link, as the four rulebooks print them. No illustrator line (`settings` has no field for one; the rulebooks name Gilles-Romain Fonteny) and no description (go-live). The draft that `pnpm game-rules` made, which holds the four rulebooks, only gets its gaps filled |
+| `texts` | `texts` | 1 | The words the engine names by key, its two score lines (`score.tokens`, `score.rounds`), the messages of the game's four own error codes (`MIXED_VALUES`, `SET_TOO_LOW`, `VALUE_MISMATCH`, `ADD_TOO_LOW`) and, in the Board tab, the 28 words of the board (`WORD_FIELDS` of `src/lib/words.ts`: the four actions as the rulebook sets them in bold, Play, Add 1 card, Take, Rotate, the pad that deals, the round, what wins, the Play Areas, the goal, what to do on a turn, the names a screen reader says and the sentences of the history), in English, French, Spanish and German, each from the rulebook of its language: the names of the letter tokens in the lists of contents, the sentences that state the rules broken, and each word of the board with the page it comes from and whether it is the rulebook's own words or put together from them, for the owner to read (`BOARD_WORDS` of `content/data/texts.ts`) |
+
+Three of them are singletons: `game`, `settings` and `texts`. There is no category (the setup symbols are not named on the table) and no `rules` document, no list for the Player Aid cards and the letter tokens (alike, and with no picture of their own), nothing else in `texts` (the victory phrases come at go-live) and nothing in `audio`. `content/data/board-words.test.ts` and `apps/studio/board-words.test.ts` keep the seed's words of the board, the Studio's Board tab and `WORD_FIELDS` equal, and every word the board reads written in the four languages; `parity/history.test.ts` reads the history in the seed's English.
+
 ## Courtisans
 
 Courtisans predates the pipeline: its families, roles, missions, courtiers and settings were typed in the Studio, in French, while the game showed its English, Spanish and German from texts kept in the code. The seed wrote those texts into Sanity as drafts, for the owner to read and publish in the Studio (GAM-20, then GAM-22 for the board's words), and the code's copy is gone. The seed itself was removed in GAM-23 (`games/courtisans/content`, its tests and its package scripts): Sanity is the record now, edited in the Studio and in the gamemaster, and no text of the game stays in the code, a text Sanity does not have reads `[missing: <key>]`. A game whose documents already exist in the Studio and only need translations has no model left here: start from Exploding Kittens' seed and give each document its existing id.
@@ -442,7 +471,10 @@ Flip 7: With a Vengeance has Flip 7's files, without `parity/` until its engine 
 Love Letter has the same files as Skyjo's, with cases of its own: its `data.test.ts` checks the ten characters (the keys and values in order, the quantities that add up to the 21 cards, the English names of the rulebook and the French names of the leaflet, no field but the identity, the two texts and the quantity), the card texts (English and French for each, the budgets of the plates, the typography) and the 15 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 40 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the card text between the name and the quantity, the three tabs of `game`, the 3D model a file); its `run.test.ts` also checks that a language an editor adds later survives a new run.
 
 TimeBomb has the four files of the list above (no parity yet, since it has no engine), with cases of its own: its `data.test.ts` checks the two teams, the eight role cards (five faces and three, the team and the face alone) and the three wire cards (the keys in the order of the rulebook, and 31, 8 and 1 copies that make the 40 cards, all of them dealt at eight players), the names of the rulebook and of the spec, the credits and the 16 art slots (the owner's file names fill them as they are, but for the two wire pictures the rulebook names the other way round); its `schema.test.ts` states the 10 Spanish and German gaps as an exact list and keeps the forms (three lists and no kind field, the team then the face of a role card, the quantity then the visual of a wire card, the three tabs of `game`); its `run.test.ts` also checks that the draft of `settings` that holds the rulebook only gets its gaps filled.
+
 Odin has the same files as Love Letter's, without `parity` (it has no engine yet): its `data.test.ts` checks the six colours (their keys in order, the English names of the card files and the French draft, Spanish and German empty) and the 54 cards (one of each number in each colour, under the names of the owner's files, nothing but the number and the colour), the credits and the 58 art slots (the owner's file names fill them as they are); its `schema.test.ts` states the 12 Spanish and German gaps as an exact list and keeps the forms of the cards (no Effect or Rule field, the number and the colour first and the visual last, no name, key or quantity on a card, an English key next to the name of a colour, the two tabs of `game`); its `run.test.ts` also checks that the rulebooks of the `settings` draft that `pnpm game-rules` made survive the seed.
+
+dnup has the same files as Skyjo's: its `data.test.ts` checks the 36 cards against the rows of the rules spec (their keys read back as the values, the setup symbol and the star, the four cards that come twice, the 26, 30, 36 and 40 cards of two to five players), the credits, the 44 art slots (the owner's file names fill them as they are) and the texts (four languages each, no gap); its `schema.test.ts` keeps the forms of the cards (no name and no Effect or Rule field, the key first, the copies second to last and the visual last, the three tabs of `game`, pictures only); its `run.test.ts` also checks that the draft of the settings that holds the rulebooks only gets its gaps filled; its `parity/engine.test.ts` holds the Studio's keys, `faceOf` and the seed's cards and copies equal to the engine's `CARDS` and `DECK` (at compile time too), no option, the engine's words to `engineTextKeys(GAME)` and the messages to `ERROR_CODES`; its `board-words.test.ts` and `parity/history.test.ts` hold the words of the board (see What dnup gets).
 
 Each guarantee was checked by breaking it on purpose and watching a test fail.
 
