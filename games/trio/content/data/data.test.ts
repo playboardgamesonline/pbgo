@@ -12,7 +12,7 @@ import { buildGame, GAME_ID } from "./game.ts"
 import { buildSeedDocs } from "./index.ts"
 import { buildSettings, DESCRIPTIONS, SETTINGS_ID } from "./settings.ts"
 import { seedDocs } from "./test-fixtures.ts"
-import { buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID } from "./texts.ts"
+import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID } from "./texts.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
 
@@ -189,7 +189,7 @@ describe("the texts", () => {
   })
 
   it("hold the words of the engine and the messages of the game's own refusals, and leave the rest of Copy to the Studio", () => {
-    expect(Object.keys(texts()).filter((key) => !key.startsWith("_")).sort()).toEqual(["engineTexts", "errorMessages"])
+    expect(Object.keys(texts()).filter((key) => !key.startsWith("_")).sort()).toEqual(["engineTexts", "errorMessages", ...BOARD_WORDS.map((word) => word.key)].sort())
     expect(texts().engineTexts.map((item: { key: string }) => item.key)).toEqual(ENGINE_TEXTS.map((text) => text.key))
     expect(texts().errorMessages.map((item: { code: string }) => item.code)).toEqual(ERROR_MESSAGES.map((message) => message.code))
   })

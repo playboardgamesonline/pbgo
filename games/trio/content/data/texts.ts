@@ -55,12 +55,47 @@ export const ERROR_MESSAGES: (Localized & { code: string })[] = [
   },
 ]
 
+/**
+ * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{number}` is the number of a
+ * card, or the place of a card of the middle counted from 1, and `{player}` the name of a player. The board speaks to a player as "tu", like the prompts of the other games. English follows the English leaflet's words (reveal, the middle of the table, the
+ * lowest and the highest number, connected trios, the 7 trio), French the French leaflet's (dévoiler, le centre de la table, le plus petit et le plus grand numéro, les trios liés, le trio de 7), German the German booklet's (aufdecken, die Tischmitte, die
+ * niedrigste und die höchste Karte, verbundene Trios, das 7er-Trio, Mild und Pikant); Spanish has no rulebook, so its words are PBGO's own. Written for the platform, for the owner to read.
+ */
+export const BOARD_WORDS: (Localized & { key: string })[] = [
+  { key: "start", fr: "Trouvez les trios !", en: "Find the trios!", es: "¡A por los tríos!", de: "Findet die Trios!" },
+  { key: "modeSimple", fr: "Mode simple · 3 trios ou le trio de 7", en: "Simple mode · 3 trios or the 7 trio", es: "Modo simple · 3 tríos o el trío de 7", de: "Mild · 3 Trios oder das 7er-Trio" },
+  { key: "modeSpicy", fr: "Mode picante · 2 trios liés ou le trio de 7", en: "Spicy mode · 2 connected trios or the 7 trio", es: "Modo picante · 2 tríos conectados o el trío de 7", de: "Pikant · 2 verbundene Trios oder das 7er-Trio" },
+  { key: "pickFirst", fr: "Dévoile une carte du centre ou d’une main", en: "Reveal a card of the middle or of a hand", es: "Revela una carta del centro o de una mano", de: "Decke eine Karte der Mitte oder einer Hand auf" },
+  { key: "pickSecond", fr: "Trouve un autre {number}", en: "Find another {number}", es: "Encuentra otro {number}", de: "Finde noch eine {number}" },
+  { key: "pickThird", fr: "Trouve le dernier {number}", en: "Find the last {number}", es: "Encuentra el último {number}", de: "Finde die letzte {number}" },
+  { key: "lowest", fr: "Plus petit", en: "Lowest", es: "Más bajo", de: "Niedrigste" },
+  { key: "highest", fr: "Plus grand", en: "Highest", es: "Más alto", de: "Höchste" },
+  { key: "revealPlace", fr: "Dévoiler la carte {number} du centre", en: "Reveal card {number} of the middle", es: "Revelar la carta {number} del centro", de: "Karte {number} der Mitte aufdecken" },
+  { key: "revealLowest", fr: "Dévoiler le plus petit numéro de {player}", en: "Reveal the lowest card of {player}", es: "Revelar la carta más baja de {player}", de: "Die niedrigste Karte von {player} aufdecken" },
+  { key: "revealHighest", fr: "Dévoiler le plus grand numéro de {player}", en: "Reveal the highest card of {player}", es: "Revelar la carta más alta de {player}", de: "Die höchste Karte von {player} aufdecken" },
+  { key: "revealOwnLowest", fr: "Dévoiler ton plus petit numéro", en: "Reveal your lowest card", es: "Revelar tu carta más baja", de: "Deine niedrigste Karte aufdecken" },
+  { key: "revealOwnHighest", fr: "Dévoiler ton plus grand numéro", en: "Reveal your highest card", es: "Revelar tu carta más alta", de: "Deine höchste Karte aufdecken" },
+  { key: "eventStart", fr: "Joue en premier", en: "Plays first", es: "Juega primero", de: "Beginnt" },
+  { key: "eventMiddle", fr: "Dévoile une carte du centre", en: "Reveals a card of the middle", es: "Revela una carta del centro", de: "Deckt eine Karte der Mitte auf" },
+  { key: "eventLowest", fr: "Demande à {player} son plus petit numéro", en: "Asks {player} for their lowest card", es: "Pide a {player} su carta más baja", de: "Fragt {player} nach der niedrigsten Karte" },
+  { key: "eventHighest", fr: "Demande à {player} son plus grand numéro", en: "Asks {player} for their highest card", es: "Pide a {player} su carta más alta", de: "Fragt {player} nach der höchsten Karte" },
+  { key: "eventOwnLowest", fr: "Dévoile son plus petit numéro", en: "Reveals their own lowest card", es: "Revela su propia carta más baja", de: "Deckt die eigene niedrigste Karte auf" },
+  { key: "eventOwnHighest", fr: "Dévoile son plus grand numéro", en: "Reveals their own highest card", es: "Revela su propia carta más alta", de: "Deckt die eigene höchste Karte auf" },
+  { key: "eventMiss", fr: "Deux numéros différents : tout est remis en place", en: "Two different numbers: the cards go back", es: "Dos números distintos: las cartas vuelven a su sitio", de: "Zwei verschiedene Zahlen: Die Karten gehen zurück" },
+  { key: "eventTrio", fr: "Gagne le trio de {number}", en: "Wins the trio of {number}s", es: "Gana el trío de {number}", de: "Gewinnt das {number}er-Trio" },
+  { key: "eventEnd", fr: "Remporte la partie", en: "Wins the game", es: "Gana la partida", de: "Gewinnt die Partie" },
+  { key: "goalTrios", fr: "Trois trios", en: "Three trios", es: "Tres tríos", de: "Drei Trios" },
+  { key: "goalConnected", fr: "Deux trios liés", en: "Two connected trios", es: "Dos tríos conectados", de: "Zwei verbundene Trios" },
+  { key: "goalSevens", fr: "Le trio de 7", en: "The 7 trio", es: "El trío de 7", de: "Das 7er-Trio" },
+]
+
 /** A `localeString` of the four languages from one of the lists above (the key, or the code, left out) */
 const words = ({ fr, en, es, de }: Localized): Localized => ({ fr, en, es, de })
 
 /**
- * The part of the shared `texts` document that the seed fills: the engine's words (one keyed item each, the `_key` the Copy page writes) and the messages of the game's own error codes (one keyed item each, keyed by its code), so that the seed adds the
- * ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words, the victory phrases) is set in the Studio and left alone.
+ * The part of the shared `texts` document that the seed fills: the engine's words (one keyed item each, the `_key` the Copy page writes), the messages of the game's own error codes (one keyed item each, keyed by its code) and the words of the board (one
+ * `localeString` each, under the name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words, the
+ * victory phrases) is set in the Studio and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
@@ -68,5 +103,6 @@ export function buildTexts(): SeedDoc {
     _type: "texts",
     engineTexts: ENGINE_TEXTS.map(({ key, ...text }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeText(words(text)) })),
     errorMessages: ERROR_MESSAGES.map(({ code, ...message }) => ({ _key: code, _type: "errorMessage", code, message: localeString(words(message)) })),
+    ...Object.fromEntries(BOARD_WORDS.map(({ key, ...word }) => [key, localeString(words(word))])),
   }
 }

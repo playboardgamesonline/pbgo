@@ -55,52 +55,6 @@ export type SanityImageHotspot = {
   width?: number;
 };
 
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  mat?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  cardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
-export type LocaleString = {
-  _type: "localeString";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
 export type Texts = {
   _id: string;
   _type: "texts";
@@ -244,6 +198,77 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  start?: LocaleString;
+  modeSimple?: LocaleString;
+  modeSpicy?: LocaleString;
+  pickFirst?: LocaleString;
+  pickSecond?: LocaleString;
+  pickThird?: LocaleString;
+  lowest?: LocaleString;
+  highest?: LocaleString;
+  revealPlace?: LocaleString;
+  revealLowest?: LocaleString;
+  revealHighest?: LocaleString;
+  revealOwnLowest?: LocaleString;
+  revealOwnHighest?: LocaleString;
+  eventStart?: LocaleString;
+  eventMiddle?: LocaleString;
+  eventLowest?: LocaleString;
+  eventHighest?: LocaleString;
+  eventOwnLowest?: LocaleString;
+  eventOwnHighest?: LocaleString;
+  eventMiss?: LocaleString;
+  eventTrio?: LocaleString;
+  eventEnd?: LocaleString;
+  goalTrios?: LocaleString;
+  goalConnected?: LocaleString;
+  goalSevens?: LocaleString;
+};
+
+export type LocaleString = {
+  _type: "localeString";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  mat?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  cardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -582,11 +607,11 @@ export type AllSanitySchemaTypes =
   | Card
   | SanityImageCrop
   | SanityImageHotspot
-  | Game
-  | LocaleStringList
-  | LocaleText
-  | LocaleString
   | Texts
+  | LocaleString
+  | LocaleText
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -600,3 +625,100 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack },  "texts": *[_id == "texts"][0]{ start, modeSimple, modeSpicy, pickFirst, pickSecond, pickThird, lowest, highest, revealPlace, revealLowest, revealHighest, revealOwnLowest, revealOwnHighest, eventStart, eventMiddle, eventLowest, eventHighest, eventOwnLowest, eventOwnHighest, eventMiss, eventTrio, eventEnd, goalTrios, goalConnected, goalSevens },  "cards": *[_type == "card"]{ number, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        start: null;
+        modeSimple: null;
+        modeSpicy: null;
+        pickFirst: null;
+        pickSecond: null;
+        pickThird: null;
+        lowest: null;
+        highest: null;
+        revealPlace: null;
+        revealLowest: null;
+        revealHighest: null;
+        revealOwnLowest: null;
+        revealOwnHighest: null;
+        eventStart: null;
+        eventMiddle: null;
+        eventLowest: null;
+        eventHighest: null;
+        eventOwnLowest: null;
+        eventOwnHighest: null;
+        eventMiss: null;
+        eventTrio: null;
+        eventEnd: null;
+        goalTrios: null;
+        goalConnected: null;
+        goalSevens: null;
+      }
+    | {
+        start: LocaleString | null;
+        modeSimple: LocaleString | null;
+        modeSpicy: LocaleString | null;
+        pickFirst: LocaleString | null;
+        pickSecond: LocaleString | null;
+        pickThird: LocaleString | null;
+        lowest: LocaleString | null;
+        highest: LocaleString | null;
+        revealPlace: LocaleString | null;
+        revealLowest: LocaleString | null;
+        revealHighest: LocaleString | null;
+        revealOwnLowest: LocaleString | null;
+        revealOwnHighest: LocaleString | null;
+        eventStart: LocaleString | null;
+        eventMiddle: LocaleString | null;
+        eventLowest: LocaleString | null;
+        eventHighest: LocaleString | null;
+        eventOwnLowest: LocaleString | null;
+        eventOwnHighest: LocaleString | null;
+        eventMiss: LocaleString | null;
+        eventTrio: LocaleString | null;
+        eventEnd: LocaleString | null;
+        goalTrios: LocaleString | null;
+        goalConnected: LocaleString | null;
+        goalSevens: LocaleString | null;
+      }
+    | null;
+  cards: Array<{
+    number: 1 | 10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "texts": *[_id == "texts"][0]{ start, modeSimple, modeSpicy, pickFirst, pickSecond, pickThird, lowest, highest, revealPlace, revealLowest, revealHighest, revealOwnLowest, revealOwnHighest, eventStart, eventMiddle, eventLowest, eventHighest, eventOwnLowest, eventOwnHighest, eventMiss, eventTrio, eventEnd, goalTrios, goalConnected, goalSevens },\n  "cards": *[_type == "card"]{ number, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}
