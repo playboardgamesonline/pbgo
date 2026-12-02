@@ -157,7 +157,7 @@ export const GAMES = [
     name: "Trio",
     tagline: "The memory and deduction game, online.",
     players: { min: 3, max: 6 },
-    sanityProjectId: "erf97a0b",
+    sanityProjectId: "pwo03jld",
     live: false,
     indexable: false,
   },
