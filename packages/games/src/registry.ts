@@ -1,7 +1,7 @@
 import type { GameEntry } from "@pbgo/core/lib/binding"
 
 /**
- * Every game served by apps/web, at playboardgamesonline.app/<slug>. Pure data: the hub, the sitemap and the router
+ * Every game served by apps/web, at playboardgamesonline.app/game/<slug> (`/<slug>` rewrites to it). Pure data: the hub, the sitemap and the router
  * read it without loading any game. The game's code is loaded on demand: `LOADERS` (server, `./index.ts`) and
  * `RUNTIMES` (client, `./runtime.tsx`), keyed by the same slugs.
  *

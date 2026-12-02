@@ -5,7 +5,7 @@ set -euo pipefail
 cmd="$1"; slug="${2:-}"
 case "$cmd" in
   dev)
-    echo "Hub: http://localhost:3100${slug:+   ·   $slug: http://localhost:3100/$slug}"
+    echo "Hub: http://localhost:3100${slug:+   ·   $slug: http://localhost:3100/game/$slug}"
     exec pnpm --filter web dev
     ;;
   dev:studio)

@@ -3,7 +3,7 @@
 # pnpm new-game --name "<Game Name>"            the slug comes from the name (The Crew → the-crew)
 # Creates games/<slug> from template/ and registers it in packages/games (registry entry, server loader, client
 # runtime, dependency): binding @pbgo-game/<slug>, engine @<slug>/engine, studio <slug>-studio. The game is not live:
-# playable outside production only, at http://localhost:3100/<slug>.
+# playable outside production only, at http://localhost:3100/game/<slug>.
 # The name is what the hub, the Studio and the docs of the game print; without --name it is the slug, capitalised
 # (the-crew → The Crew). The slug and the name follow packages/games/src/slug.ts, which the registry test reads too.
 # Next: pnpm go-live <slug> (Sanity project, studio, write token), or the skill game-new (/game-new) for all of it, the rules PDF and setup-env included.
@@ -126,5 +126,5 @@ JS
 
 pnpm install --silent
 echo "✓ $DEST created from the template as \"$NAME\" and registered in packages/games (not live)"
-echo "  Play it:  pnpm dev  →  http://localhost:3100/$SLUG"
+echo "  Play it:  pnpm dev  →  http://localhost:3100/game/$SLUG"
 echo "  Next:     pnpm go-live $SLUG   (Sanity project, studio, write token), or /game-new for all of it"
