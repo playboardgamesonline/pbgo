@@ -1,0 +1,85 @@
+import { deal, issueIds, noteEvent, openSubmissions, playerAt, removeFrom, revealSubmissions, shuffle } from "@pbgo/engine-kit"
+import { CATALOGUE } from "./catalogue"
+import { type Ctx, cardsOf, faceOf, firstLeaderOf, handCount, isOver, nextToPlayOf, rowPoints, tricksOf, winnerOf, winnersOf } from "./machine"
+import type { Play, Row } from "./types"
+
+/**
+ * How a round goes. A move of a player changes something, then `run` plays on until the game needs a player: the trick taken when everybody has played, the round scored after its last trick.
+ */
+
+/** A round is a few dozen steps; this only stops a bug from looping for ever. */
+const GUARD = 1_000
+
+/**
+ * Deals round `round`, `dealer` dealing (pp. 4–5): the 70 cards are gathered and go back into hiding, so they hold new ids; they are shuffled, the round's cards are dealt to each hand, the rest stay face
+ * down, unused, and the bids open.
+ */
+export function dealRound(ctx: Ctx, round: number, dealer: number): void {
+  const { s } = ctx
+  s.round = round
+  s.dealer = dealer
+  s.ids = issueIds(CATALOGUE.length, ctx.idsRng)
+  const cards = cardsOf(s)
+  const dealt = deal(shuffle(s.ids, ctx.rng), handCount(s), cards)
+  s.hands = dealt.hands.slice(0, s.seats.length)
+  s.deck = dealt.pile
+  s.bids = openSubmissions(s.seats)
+  s.trick = []
+  s.taken = []
+  noteEvent(ctx, { kind: "round", number: round, dealer: playerAt(s.seats, dealer), leader: playerAt(s.seats, firstLeaderOf(s)), cards })
+}
+
+/** The last bid is in: every bid is shown, all at once (p. 6). */
+export function showBids(ctx: Ctx): void {
+  const { s } = ctx
+  noteEvent(ctx, { kind: "bids", bids: revealSubmissions(s.bids, s.seats) })
+}
+
+/** `play` joins the trick going on: the card leaves its player's hand, face up for everybody (p. 7). */
+export function place(ctx: Ctx, play: Play): void {
+  const { s } = ctx
+  if (play.seat === null) throw new RangeError("A card is played by a player")
+  removeFrom(s.hands[play.seat]!, play.card)
+  s.trick.push(play)
+  noteEvent(ctx, { kind: "play", by: playerAt(s.seats, play.seat), card: faceOf(s, play.card), ...(play.as === undefined ? {} : { as: play.as }) })
+}
+
+/** The trick going on is complete: the best card wins it, its player takes it and keeps it apart, and leads the next one (p. 7). */
+function takeTrick(ctx: Ctx): void {
+  const { s } = ctx
+  const winner = winnerOf(s, s.trick)
+  s.taken.push(s.trick)
+  s.trick = []
+  noteEvent(ctx, { kind: "trick", winner: winner.seat === null ? null : playerAt(s.seats, winner.seat), card: faceOf(s, winner.card) })
+}
+
+/**
+ * The last trick is taken: the round is scored (pp. 11–13), a row of the score sheet. Its tricks stay on the table until the next deal, so that the round can be read. After the tenth round the game is
+ * over (p. 11).
+ */
+function scoreRound(ctx: Ctx): void {
+  const { s } = ctx
+  const bids = revealSubmissions(s.bids, s.seats)
+  const tricks = tricksOf(s)
+  const row: Row = { bids, tricks, bonus: s.seats.map(() => 0) }
+  s.sheet.push(row)
+  noteEvent(ctx, { kind: "scored", round: s.round, cards: cardsOf(s), bids, tricks, bonus: row.bonus, points: rowPoints(s, row, s.sheet.length - 1) })
+  if (isOver(s)) noteEvent(ctx, { kind: "over", winners: winnersOf(s) })
+}
+
+/** Plays on until the game needs a player: a complete trick is taken, and the last trick of the round scores it. */
+export function run(ctx: Ctx): void {
+  const { s } = ctx
+  for (let guard = 0; guard < GUARD; guard++) {
+    if (s.trick.length < handCount(s)) {
+      if (nextToPlayOf(s) === undefined) throw new RangeError("A trick that is not complete has a player to play")
+      return
+    }
+    takeTrick(ctx)
+    if (s.hands.every((hand) => hand.length === 0)) {
+      scoreRound(ctx)
+      return
+    }
+  }
+  throw new RangeError("The round does not settle")
+}
