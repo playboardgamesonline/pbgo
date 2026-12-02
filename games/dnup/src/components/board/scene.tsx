@@ -92,11 +92,11 @@ const DNUP_CARDS: CardLookProps["states"] = {
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
-/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, a little brighter when the pointer is on it to play the cards picked there, and another player's, a little less; quiet, the owner wants no big glow (2026-12-01) */
-const TURN_GLOW = { mine: 0.3, aimed: 0.45, theirs: 0.2 }
+/** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, brighter when the pointer is on it to play the cards picked there, and another player's, a little less. Bright, since the light is now a line and not a haze (the owner, 2026-12-02) */
+const TURN_GLOW = { mine: 0.85, aimed: 1.15, theirs: 0.6 }
 
-/** How the light round a Play Area looks: a thin steady rim with no stars, no wave, no chase of light and hardly any halo (the owner wants it subtle and clean, 2026-12-01), and corners softly rounded */
-const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0.04, edge: 0.5, radius: 0.18 }
+/** How the light round a Play Area looks: a crisp line on its rim, a faint flat fill inside and a tight glow round the line, no halo, no stars, no wave, no chase of light, corners softly rounded (the owner: luminous but clean, no big blur, 2026-12-02) */
+const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0, edge: 0.45, blur: 0.06, stroke: 0.035, fill: 0.1, radius: 0.18 }
 
 export type SceneProps = {
   view: PlayerView
