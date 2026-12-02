@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: "trio-online",
   deployment: {
+    appId: "hllk1up77x95hc7aaaudx93o",
     autoUpdates: true,
   },
   typegen: {
