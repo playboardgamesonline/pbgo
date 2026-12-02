@@ -4,8 +4,8 @@ import { defineQuery } from "next-sanity"
 export const CATALOG_QUERY = defineQuery(`{
   "game": *[_id == "game"][0]{ cardBack },
   "texts": *[_id == "texts"][0]{
-    draw, takeDiscard, throwAway, deal,
-    promptReveal, promptChoose, promptPlaceDrawn, promptPlaceTaken, promptFlip, promptDeal,
+    draw, takeDiscard, throwAway,
+    promptReveal, promptChoose, promptPlaceDrawn, promptPlaceTaken, promptFlip,
     cell, lastTurn, ended, roundPoints, roundPointsDoubled, round, endsAt, start, lastTurnAnnouncement,
     eventRound, eventReveal, eventTake, eventDraw, eventDrawSeen, eventPlace, eventThrow, eventFlip, eventColumn, eventStart, eventLast,
     eventReshuffle, eventEnd, eventEndDoubled, eventOver

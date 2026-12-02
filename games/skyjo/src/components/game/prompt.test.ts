@@ -44,9 +44,9 @@ describe("what the ticker tells the viewer to do", () => {
     expect(promptOf(viewOf("bob", phase), words)).toBeNull()
   })
 
-  it("asks the dealer to deal between two rounds, and says nothing at the end of the game", () => {
+  it("says nothing between two rounds, which are dealt by themselves, nor at the end of the game", () => {
     const between: PlayerView["phase"] = { kind: "between", dealer: "ana" }
-    expect(promptOf(viewOf("ana", between), words)).toBe("promptDeal")
+    expect(promptOf(viewOf("ana", between), words)).toBeNull()
     expect(promptOf(viewOf("bob", between), words)).toBeNull()
     expect(promptOf(viewOf("ana", { kind: "over" }), words)).toBeNull()
   })
