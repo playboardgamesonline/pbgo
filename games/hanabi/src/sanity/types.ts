@@ -285,6 +285,39 @@ export type Texts = {
     label?: LocaleString;
     line?: LocaleString;
   };
+  yourMove?: LocaleString;
+  noClueToken?: LocaleString;
+  playOrDiscard?: LocaleString;
+  playOnly?: LocaleString;
+  tellTeammate?: LocaleString;
+  moveOwnCard?: LocaleString;
+  lastRoundStatus?: LocaleString;
+  play?: LocaleString;
+  discard?: LocaleString;
+  give?: LocaleString;
+  moveLeft?: LocaleString;
+  moveRight?: LocaleString;
+  shift?: LocaleString;
+  unshift?: LocaleString;
+  teammate?: LocaleString;
+  yourCard?: LocaleString;
+  start?: LocaleString;
+  lastRound?: LocaleString;
+  lastRoundDetail?: LocaleString;
+  eventStart?: LocaleString;
+  eventClue?: LocaleString;
+  eventClueNone?: LocaleString;
+  eventDiscard?: LocaleString;
+  eventPlay?: LocaleString;
+  eventMistake?: LocaleString;
+  eventComplete?: LocaleString;
+  eventBonus?: LocaleString;
+  eventDraw?: LocaleString;
+  eventLastRound?: LocaleString;
+  endMistakes?: LocaleString;
+  endFireworks?: LocaleString;
+  endLastRound?: LocaleString;
+  eventScore?: LocaleString;
 };
 
 export type LocaleText = {
@@ -719,3 +752,192 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes },  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary },  "suits": *[_type == "suit" && extension == "base"]{ key, name, color, pictogram, firework },  "cards": *[_type == "card" && suit in ["white", "red", "blue", "yellow", "green"]]{ suit, rank, card }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+        mat: null;
+        clueToken: null;
+        mistakes: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        mat: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        clueToken: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        mistakes: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        yourMove: null;
+        noClueToken: null;
+        playOrDiscard: null;
+        playOnly: null;
+        tellTeammate: null;
+        moveOwnCard: null;
+        lastRoundStatus: null;
+        play: null;
+        discard: null;
+        give: null;
+        moveLeft: null;
+        moveRight: null;
+        shift: null;
+        unshift: null;
+        teammate: null;
+        yourCard: null;
+        start: null;
+        lastRound: null;
+        lastRoundDetail: null;
+        eventStart: null;
+        eventClue: null;
+        eventClueNone: null;
+        eventDiscard: null;
+        eventPlay: null;
+        eventMistake: null;
+        eventComplete: null;
+        eventBonus: null;
+        eventDraw: null;
+        eventLastRound: null;
+        endMistakes: null;
+        endFireworks: null;
+        endLastRound: null;
+        eventScore: null;
+        ratingRisible: null;
+        ratingMediocre: null;
+        ratingHonorable: null;
+        ratingExcellent: null;
+        ratingExtraordinary: null;
+        ratingLegendary: null;
+      }
+    | {
+        yourMove: LocaleString | null;
+        noClueToken: LocaleString | null;
+        playOrDiscard: LocaleString | null;
+        playOnly: LocaleString | null;
+        tellTeammate: LocaleString | null;
+        moveOwnCard: LocaleString | null;
+        lastRoundStatus: LocaleString | null;
+        play: LocaleString | null;
+        discard: LocaleString | null;
+        give: LocaleString | null;
+        moveLeft: LocaleString | null;
+        moveRight: LocaleString | null;
+        shift: LocaleString | null;
+        unshift: LocaleString | null;
+        teammate: LocaleString | null;
+        yourCard: LocaleString | null;
+        start: LocaleString | null;
+        lastRound: LocaleString | null;
+        lastRoundDetail: LocaleString | null;
+        eventStart: LocaleString | null;
+        eventClue: LocaleString | null;
+        eventClueNone: LocaleString | null;
+        eventDiscard: LocaleString | null;
+        eventPlay: LocaleString | null;
+        eventMistake: LocaleString | null;
+        eventComplete: LocaleString | null;
+        eventBonus: LocaleString | null;
+        eventDraw: LocaleString | null;
+        eventLastRound: LocaleString | null;
+        endMistakes: LocaleString | null;
+        endFireworks: LocaleString | null;
+        endLastRound: LocaleString | null;
+        eventScore: LocaleString | null;
+        ratingRisible: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+        ratingMediocre: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+        ratingHonorable: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+        ratingExcellent: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+        ratingExtraordinary: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+        ratingLegendary: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+      }
+    | null;
+  suits: Array<{
+    key:
+      "black" | "blue" | "green" | "multi" | "red" | "white" | "yellow" | null;
+    name: LocaleString | null;
+    color: string | null;
+    pictogram: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+    firework: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  cards: Array<{
+    suit:
+      "black" | "blue" | "green" | "multi" | "red" | "white" | "yellow" | null;
+    rank: 1 | 2 | 3 | 4 | 5 | null;
+    card: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes },\n  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary },\n  "suits": *[_type == "suit" && extension == "base"]{ key, name, color, pictogram, firework },\n  "cards": *[_type == "card" && suit in ["white", "red", "blue", "yellow", "green"]]{ suit, rank, card }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

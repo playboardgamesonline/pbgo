@@ -1,0 +1,123 @@
+import { type Color, type HandCard, partsOf, type PlayerView, type Value } from "@hanabi/engine"
+import { fill, type Vocabulary } from "../../lib/words"
+
+/**
+ * What the viewer does with the mouse, as plain data, so that the rules of it are tested without a browser. The engine decides and the board offers: `can` says whether information can be given and a card discarded, and the board never offers a move the
+ * engine would refuse. A choice between objects is made by pressing the objects: a card of the viewer's hand is picked by pressing it, then played by pressing the fireworks or discarded by pressing the discard pile; a teammate is picked by pressing their
+ * cards, and what to tell them (a colour or a value) is chosen in the row that takes the foot of the screen, with the button that gives it. A card picked can also be moved in the hand or shifted out of line, at any moment, with the buttons of the foot of the
+ * screen: neither has an object on the table.
+ */
+
+/** What is told: one colour or one value, never both (2019 booklet, p. 3) */
+export type Told = { color: Color } | { value: Value }
+
+/** What the viewer has picked: a card of their hand (by id), or a teammate and what they are about to be told */
+export type Pick = { kind: "none" } | { kind: "card"; card: number } | { kind: "teammate"; player: string; told: Told | null }
+
+export const NO_PICK: Pick = { kind: "none" }
+
+/**
+ * What the board offers now.
+ * - `hand`: the viewer's cards can be pressed (picked): a seated player, while the game runs, on their turn or not, to move one or to shift it, and on their turn to play or discard it.
+ * - `teammates`: the players whose cards can be pressed to give them a piece of information: every other player on the viewer's turn while a blue token is in the lid, nobody else.
+ * - `play`, `discard`: a card is picked on the viewer's turn: the fireworks take it, and the discard pile too while the lid has room.
+ * - `move`: a card is picked: the buttons that move it one place to the left or to the right, and shift it out of line or back; `left` and `right` say whether there is a place that way.
+ * - `clue`: a teammate is picked on the viewer's turn: what they can be told, and what is told so far.
+ */
+export type Offer = {
+  myTurn: boolean
+  hand: boolean
+  teammates: string[]
+  play: boolean
+  discard: boolean
+  move: { card: number; left: boolean; right: boolean; shifted: boolean } | null
+  clue: { player: string; told: Told | null } | null
+}
+
+const NOTHING: Offer = { myTurn: false, hand: false, teammates: [], play: false, discard: false, move: null, clue: null }
+
+/** The viewer's own hand in the view, or none */
+export const handOfViewer = (view: PlayerView): HandCard[] => (view.me ? (view.hands.find((hand) => hand.playerId === view.me)?.cards ?? []) : [])
+
+/** The pick the view allows: the one given when it still fits, else nothing picked. A card that left the hand, a turn that passed, a lid with no blue token left end what was picked. */
+export function validPick(view: PlayerView, pick: Pick): Pick {
+  if (pick.kind === "none") return pick
+  const over = view.results !== null || view.turn === null
+  if (!view.me || over) return NO_PICK
+  if (pick.kind === "card") return handOfViewer(view).some((card) => card.id === pick.card) ? pick : NO_PICK
+  const myTurn = view.turn === view.me
+  if (!myTurn || !view.can.clue || pick.player === view.me || !view.hands.some((hand) => hand.playerId === pick.player)) return NO_PICK
+  return pick
+}
+
+/** What the board offers the viewer for what they picked, in the view as it is. A move on its way (`busy`) offers nothing: one move at a time */
+export function offerOf(view: PlayerView, pick: Pick, busy = false): Offer {
+  const me = view.me
+  if (!me || busy || view.results !== null || view.turn === null) return NOTHING
+  const myTurn = view.turn === me
+  const hand = handOfViewer(view)
+  const picked = validPick(view, pick)
+  const teammates = myTurn && view.can.clue ? view.hands.map((h) => h.playerId).filter((id) => id !== me) : []
+  const offer: Offer = { myTurn, hand: hand.length > 0, teammates, play: false, discard: false, move: null, clue: null }
+  if (picked.kind === "card") {
+    const at = hand.findIndex((card) => card.id === picked.card)
+    offer.move = { card: picked.card, left: at > 0, right: at < hand.length - 1, shifted: hand[at]!.shifted }
+    offer.play = myTurn
+    offer.discard = myTurn && view.can.discard
+  }
+  if (picked.kind === "teammate") offer.clue = { player: picked.player, told: picked.told }
+  return offer
+}
+
+/** The cards of `cards` that a piece of information would point at: every card of that colour, or of that value */
+export function pointedBy(cards: readonly HandCard[], told: Told): number[] {
+  return cards
+    .filter((card) => {
+      if (!card.face) return false
+      const { color, value } = partsOf(card.face)
+      return "color" in told ? color === told.color : value === told.value
+    })
+    .map((card) => card.id)
+}
+
+/** Whether two pieces of information are the same */
+export const sameTold = (a: Told | null, b: Told | null) => (a === null || b === null ? a === b : "color" in a ? "color" in b && a.color === b.color : "value" in b && a.value === b.value)
+
+/** What the viewer sends to the server; the platform puts the player in */
+export type ClientAction =
+  | { type: "clue"; target: string; color: Color }
+  | { type: "clue"; target: string; value: Value }
+  | { type: "play"; card: number }
+  | { type: "discard"; card: number }
+  | { type: "move"; card: number; position: number }
+  | { type: "shift"; card: number; shifted: boolean }
+
+/** The action of a piece of information */
+export const clueAction = (target: string, told: Told): ClientAction => ("color" in told ? { type: "clue", target, color: told.color } : { type: "clue", target, value: told.value })
+
+/** The action that moves the card picked one place to the left (-1) or to the right (+1) of the viewer's hand */
+export function moveAction(view: PlayerView, card: number, by: -1 | 1): ClientAction | null {
+  const hand = handOfViewer(view)
+  const at = hand.findIndex((held) => held.id === card)
+  const position = at + by
+  if (at < 0 || position < 0 || position >= hand.length) return null
+  return { type: "move", card, position }
+}
+
+/** The pick a press of a card of the viewer's hand gives: the card, or nothing when it was the one picked */
+export const pressOwnCard = (pick: Pick, card: number): Pick => (pick.kind === "card" && pick.card === card ? NO_PICK : { kind: "card", card })
+
+/** The pick a press of a teammate's cards gives: the teammate, with nothing told yet, or nothing when they were the one picked */
+export const pressTeammate = (pick: Pick, player: string): Pick => (pick.kind === "teammate" && pick.player === player ? NO_PICK : { kind: "teammate", player, told: null })
+
+/** The pick once what to tell is chosen in the row at the foot of the screen; chosen again, it is put back */
+export const chooseTold = (pick: Pick, told: Told): Pick => (pick.kind === "teammate" ? { ...pick, told: sameTold(pick.told, told) ? null : told } : pick)
+
+/** What the ticker says the viewer has to do, in the game's words: nothing when they have nothing to do */
+export function promptOf(view: PlayerView, offer: Offer, words: Vocabulary, nickname: (id: string) => string): string | null {
+  if (offer.clue) return fill(words.tellTeammate, { player: nickname(offer.clue.player) })
+  if (offer.move && offer.myTurn) return offer.discard ? words.playOrDiscard : words.playOnly
+  if (offer.move) return words.moveOwnCard
+  if (offer.myTurn) return view.can.clue ? words.yourMove : words.noClueToken
+  return null
+}
