@@ -8,7 +8,8 @@ import { playerRange } from "@pbgo/ui/tables"
 import { HomeAside } from "@/components/home-aside"
 import { HomePlay, type PlayGame } from "@/components/home-play"
 import { ageStatesOf, lockedExpansions } from "@/lib/age-state"
-import { getExpansions, getTournaments } from "@/lib/game-activity"
+import { lockUnplayed } from "@/lib/expansion-locks"
+import { engineOptionKeys, getExpansions, getTournaments } from "@/lib/game-activity"
 import { expansionOption } from "@/lib/game-activity-props"
 import { gamePicture } from "@/lib/game-card-props"
 import { gameThumb } from "@/lib/game-thumb"
@@ -43,7 +44,8 @@ export default async function MemberHome() {
   // The rank they have in each game they rated, which a card says in a ranked search; their games are the career page's, so none is listed here
   const member = await memberGames(account, 0)
   const rankOf = new Map(member.ranks.map((entry) => [entry.slug, entry.rank]))
-  // What a search and a table of one's own offer is per game, and the catalog (read once, cached) has all of it: the number of players and the expansions of the platform's Sanity project
+  // What a search and a table of one's own offer is per game, and the catalog (read once, cached) has all of it: the number of players and the expansions of the platform's Sanity project, an expansion that the game's engine does not play
+  // being locked, "Coming soon", as on the game's page
   const games: PlayGame[] = await Promise.all(
     playable.map(async (entry) => ({
       slug: entry.slug,
@@ -52,7 +54,7 @@ export default async function MemberHome() {
       rank: rankOf.get(entry.slug) ?? null,
       refusal: ages.get(entry.slug)?.game?.refusal ?? null,
       range: playerRange(entry.game.players?.min ?? null, entry.game.players?.max ?? null),
-      expansions: lockedExpansions(await getExpansions(entry.slug), ages.get(entry.slug) ?? NO_AGE_STATES).map(expansionOption),
+      expansions: lockUnplayed(lockedExpansions(await getExpansions(entry.slug), ages.get(entry.slug) ?? NO_AGE_STATES), await engineOptionKeys(entry.slug)).map(expansionOption),
     })),
   )
 
