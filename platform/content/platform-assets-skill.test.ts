@@ -42,6 +42,14 @@ describe("the skill platform-assets", () => {
     expect(skill).toContain("Never make a picture")
   })
 
+  it("asks the owner to drop the five files, with the names the command reads, and neither searches nor downloads unless the owner asks", () => {
+    expect(skill).toContain("## 2. Ask the owner to drop the pictures")
+    for (const name of PICTURE_NAMES) expect(skill, name).toContain(`game-<slug>-${name}.<ext>`)
+    expect(skill).toContain("Do not search for the pictures and do not download any")
+    expect(skill).toContain("## When the owner asks you to look for them")
+    expect(skill).toContain("No search and no download unless the owner asked for it")
+  })
+
   it("is in the list of the skills, and in the table of a game from A to Z as written", () => {
     const readme = read(".claude/skills/README.md")
     expect(readme).toContain("- `platform-assets` — ")

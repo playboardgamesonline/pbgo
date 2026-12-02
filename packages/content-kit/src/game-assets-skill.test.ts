@@ -39,6 +39,13 @@ describe("the skill game-assets", () => {
     expect(skill).toContain("named after its slot")
   })
 
+  it("lists the files the game needs from its rules spec and asks the owner to drop them, without looking for pictures", () => {
+    expect(skill).toContain("## 3. Say which files the game needs, and ask the owner to drop them")
+    expect(skill).toContain("component table")
+    expect(skill).toContain("Do not look for the pictures anywhere else.")
+    expect(skill).toContain("No search for pictures, and no extraction from a rulebook or a press kit, unless the owner asked.")
+  })
+
   it("asks before anything is uploaded, makes no picture and touches no original of the owner's", () => {
     expect(skill).toContain("## 6. Ask, then wait")
     expect(skill).toContain("never make a picture")

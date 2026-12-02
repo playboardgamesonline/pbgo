@@ -121,7 +121,7 @@ export const PLATFORM_ASSETS: StepDefinition = {
   gates: ["validate"],
   args: (game) => game.scoutFile,
   notes: (game) => [
-    `The pictures are brought into \`${game.picturesDir}\`, with their sources written down. Every download, every upload and the publication need the owner's yes: stop with \`STATUS: questions\` before each, saying what, from where, how many files and where it goes.`,
+    `The owner hands the pictures over: do not search for them and download nothing. Ask them to drop the files in \`${game.picturesDir}\` (answer \`STATUS: questions\` with the list of the five files and their names, as the skill says), then check what they dropped and write its sources down. Every upload and the publication need the owner's yes: stop with \`STATUS: questions\` before each, saying what, how many files and where it goes.`,
   ],
   check: { kind: "pictures" },
 }
@@ -164,10 +164,10 @@ export const GAME_ASSETS: StepDefinition = {
   lane: "Game lane",
   skillFile: ".claude/skills/game-assets/SKILL.md",
   gates: ["validate"],
-  // the game has its folder, its Sanity project and the slots of its seed: the skill sorts the owner's files into the art folder and the seed uploads them, after the owner's yes
+  // the game has its folder, its Sanity project and the slots of its seed: the skill reads the rules spec to list the files the game needs, the owner drops them in the art folder, the skill names them after their slots and the seed uploads them, after the owner's yes
   args: (game) => game.slug,
   notes: (game) => [
-    `The art folder is \`${game.dir}\`: each file is named after a slot of the game's seed. Never make, edit, crop or upscale a picture; the upload happens only after the owner's yes.`,
+    `The art folder is \`${game.dir}\`: each file is named after a slot of the game's seed. The owner hands the art over: from the rules spec and the seed's slots, list the files the game needs and ask them to drop the files there (answer \`STATUS: questions\` with that table), and do not look for pictures anywhere else. Never make, edit, crop or upscale a picture; the upload happens only after the owner's yes.`,
   ],
   needsFolder: true,
   check: { kind: "art" },
