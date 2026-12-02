@@ -121,7 +121,7 @@ export const GAMES = [
     name: "Skull King",
     tagline: "The pirate trick-taking game, online.",
     players: { min: 2, max: 8 },
-    sanityProjectId: "e9247r0u",
+    sanityProjectId: "k6kmi323",
     live: false,
     indexable: false,
   },
