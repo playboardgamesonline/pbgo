@@ -222,7 +222,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     const front = faces.face(play.card.type)
     return {
       pose: trickPose(line.seat, count, order, play.card.id),
-      card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ...extra },
+      card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), ...extra },
     }
   }
   // The trick going on, each card toward the seat that played it; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
@@ -272,7 +272,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover }
-    if (state === "base") return { ...base, onPress: () => zoom(face.id, front) }
+    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return { ...base, state, onPress: () => apply(pressHand(step, choice, face)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
   }
@@ -320,7 +320,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
                 front={bidFaceOf(faces, player.bid)}
                 back={faces.bidBack}
                 size={CARD_SIZE}
-                {...(shown && (player.bid ?? 0) < 10 ? { onPress: () => zoom(`bid-${player.id}`, bidFaceOf(faces, player.bid)) } : {})}
+                {...(shown && (player.bid ?? 0) < 10 ? { onPress: () => zoom(`bid-${player.id}`, bidFaceOf(faces, player.bid)), ariaLabel: fill(words.bidStatus, { count: player.bid ?? 0 }) } : {})}
               >
                 {shown && player.bid !== null && player.bid < 10 && <BandLight band={player.bid % 5} state="selected" />}
               </Card>
@@ -335,7 +335,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
                 cards={player.captured.map((face) => {
                   const front = faces.face(face.type)
                   const from = timeline?.scoredAt !== null && timeline?.scoredAt !== undefined ? { ...tricksPoses(line, count, 1)[0]!, delay: timeline.scoredAt } : undefined
-                  return { key: `bonus-${face.id}`, id: `bonus-${face.id}`, front, back: faces.back, ...(from ? { from } : {}), onPress: () => zoom(face.id, front) }
+                  return { key: `bonus-${face.id}`, id: `bonus-${face.id}`, front, back: faces.back, ...(from ? { from } : {}), onPress: () => zoom(face.id, front), ariaLabel: named(face) }
                 })}
               />
             )}

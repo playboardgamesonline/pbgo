@@ -251,9 +251,9 @@ export function tricksPoses(line: Line, chairs: number, n: number): Pose[] {
   return Array.from({ length: n }, (_, i) => inFrame(line.seat, onTable(tricks + i * step, z, { y: 0.02 + i * 0.008, face: "down", scale: playScaleOf(chairs) })))
 }
 
-/** Where the next trick a player takes lands: the end of their row of tricks */
+/** Where the next trick a player takes lands: the end of their row of tricks. A count below none (the log and the view part for a moment, as when a debug command rigs the table) lands on the first place of the row */
 export function nextTrickPose(line: Line, chairs: number, taken: number): Pose {
-  return tricksPoses(line, chairs, taken + 1).at(-1)!
+  return tricksPoses(line, chairs, Math.max(0, taken) + 1).at(-1)!
 }
 
 /** The cards that earned a bonus, face up over the tricks of the player who took them once the round is scored, each a step to the right of the one before as the player sees them */

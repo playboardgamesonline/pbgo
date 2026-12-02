@@ -41,7 +41,7 @@ describe("the pace of the last move", () => {
     expect(timeline.settle).toBeCloseTo(P.play + P.trick, 9)
   })
 
-  it("gathers the trick that lay won in the middle to its winner when the next card is played, then brings that card", () => {
+  it("gathers the trick that lay won in the middle to its winner when the next card is played, a moment later, then brings that card", () => {
     const lines = [
       round(1),
       line(2, { kind: "play", by: "ben", card: p7 }),
@@ -57,10 +57,10 @@ describe("the pace of the last move", () => {
           { by: "ana", card: p9 },
         ],
         winner: "ana",
-        at: 0,
+        at: P.linger,
       },
     ])
-    expect(timeline.entrances.get(king.id)).toEqual({ by: "ana", delay: P.gather })
+    expect(timeline.entrances.get(king.id)).toEqual({ by: "ana", delay: P.linger + P.gather })
     expect(timeline.lastWinner).toBeNull()
   })
 
@@ -74,7 +74,7 @@ describe("the pace of the last move", () => {
       line(3, { kind: "play", by: null, card: m3 }),
     ]
     const timeline = timelineOf(lines)
-    const at = P.play + P.trick
+    const at = P.play + P.trick + P.linger
     expect(timeline.gathers).toEqual([
       {
         plays: [

@@ -23,6 +23,8 @@ export const PACE_SETTINGS = {
   /** A tie for the highest total, and the end of the game */
   tie: 0.6,
   over: 0.6,
+  /** How long a trick that lay won in the middle stays there once the next card is played, before it is gathered: a winner who leads at once (a quick player, a fallback, Graybeard's ghost) still lets it be read */
+  linger: 0.5,
   /** How long the cards of a trick that is gathered take to reach the tricks of its winner, before the card that leads the next one sets out */
   gather: 0.6,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
@@ -38,6 +40,7 @@ export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
   scored: ["round scored (s)", 0, 3, 0.05],
   tie: ["tie (s)", 0, 2, 0.05],
   over: ["game over (s)", 0, 2, 0.05],
+  linger: ["trick won, kept once the next is led (s)", 0, 2, 0.05],
   gather: ["trick gathered in (s)", 0, 2, 0.05],
   landing: ["a card lands in (s)", 0.2, 2, 0.01],
 }
@@ -123,8 +126,8 @@ export function timelineOf(lines: readonly LogLine<SkullKingEvent>[], instant = 
       case "play": {
         // the first card of a trick: the trick that lay won in the middle is gathered to its winner first
         if (was && was.current.length === 0 && was.lying) {
-          gathers.push({ plays: was.lying.plays, winner: was.lying.winner, at: cursor.land() })
-          cursor.hold(P.gather)
+          gathers.push({ plays: was.lying.plays, winner: was.lying.winner, at: cursor.land(cursor.at + P.linger) })
+          cursor.hold(P.linger + P.gather)
         }
         entrances.set(event.card.id, { by: event.by, delay: cursor.land() })
         break

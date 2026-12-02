@@ -21,6 +21,7 @@ import {
   LAYOUT_SETTINGS,
   lines,
   middleBoxes,
+  nextTrickPose,
   quadOf,
   reachQuads,
   seats,
@@ -29,6 +30,7 @@ import {
   tableLines,
   trickBox,
   trickPose,
+  tricksPoses,
   VIEW_TILT,
   viewerZOf,
 } from "./layout"
@@ -111,6 +113,16 @@ describe("the line of a chair", () => {
     const ghost = tableLines(2).find((line) => line.ghost)!
     expect(ghost).toBeDefined()
     expect(ghost.play.maxX - ghost.play.minX).toBeLessThan(tableLines(2).find((line) => !line.ghost && !line.viewer)!.play.maxX - tableLines(2).find((line) => !line.ghost && !line.viewer)!.play.minX)
+  })
+
+  it("lands the next trick a chair takes at the end of its row, and on the first place of the row when the count falls below none (the log and the view part, as when a debug command rigs the table)", () => {
+    for (const count of [2, 5, 8]) {
+      const chairs = chairsOf(count)
+      for (const line of tableLines(count)) {
+        expect(nextTrickPose(line, chairs, 3).position.toArray()).toEqual(tricksPoses(line, chairs, 4)[3]!.position.toArray())
+        for (const taken of [-1, -3]) expect(nextTrickPose(line, chairs, taken).position.toArray()).toEqual(tricksPoses(line, chairs, 1)[0]!.position.toArray())
+      }
+    }
   })
 })
 
