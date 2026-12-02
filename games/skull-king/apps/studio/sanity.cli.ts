@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: "skull-king",
   deployment: {
+    appId: "npwfxtedf1ou1n5i4p4csbp3",
     autoUpdates: true,
   },
   typegen: {
