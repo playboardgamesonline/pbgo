@@ -179,6 +179,37 @@ export function randomAction(state: State, rng: Rng): Action {
   return { type: "reveal", playerId: turnOf(state), ...source } as Action
 }
 
+// --- What a viewer must not see
+
+/** Whether a JSON holds an id as a number (an opaque id is a number, looked for as one). */
+export function holdsId(json: string, id: number): boolean {
+  return new RegExp(`(?<![\\d.])${id}(?![\\d.])`).test(json)
+}
+
+/** The ids `viewer` may not see: every face-down card of the middle and every hand but their own (every hand for a spectator), until the game is over. */
+export function hiddenFrom(state: State, viewer: string | null): number[] {
+  if (GAME.isOver(state)) return []
+  const hands = state.seats.flatMap((id, seat) => (id === viewer ? [] : state.hands[seat]!))
+  return [...state.middle.filter((id): id is number => id !== null), ...hands]
+}
+
+/**
+ * What the views of a state show that their viewers must not see, one sentence each, for every seat, a spectator and a stranger: the id of a card they may not
+ * see, the number of a face-down card of the middle, the hand of another player.
+ */
+export function viewLeaks(state: State): string[] {
+  const found: string[] = []
+  const over = GAME.isOver(state)
+  for (const viewer of [...state.seats, null, "stranger"]) {
+    const view = playerView(state, viewer)
+    const json = JSON.stringify(view)
+    for (const id of hiddenFrom(state, viewer === "stranger" ? null : viewer)) if (holdsId(json, id)) found.push(`${viewer} sees the id ${id}`)
+    if (!over && view.middle.some((slot) => slot !== null && slot.face !== null && !view.shown.some((shown) => shown.card.id === slot.face!.id))) found.push(`${viewer} sees a face-down card of the middle`)
+    if (!over && view.players.some((seat) => seat.id !== viewer && seat.hand !== null)) found.push(`${viewer} sees another player's hand`)
+  }
+  return found
+}
+
 // --- Invariants
 
 /** Whether a list of ids is sorted as a hand is: by number, then by id. */

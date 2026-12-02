@@ -5,7 +5,7 @@ Trio, served by `apps/web` at `/trio`. Not playable yet: without an engine (`GAM
 ## Status
 - Rules spec: validated on 2026-11-29 with its five open points (`docs/games/trio/rules.md`, GAM-124)
 - Sanity project `pwo03jld` (GAM-128); Studio forms and seed written (GAM-130, pull request #354); the art uploaded as drafts, nothing published
-- Engine (GAM-133): planned below on 2026-12-02 from the validated spec and approved by the owner the same day with every default the plan proposed (readings 6 to 10, the boolean `spicy`); written in three slices, one commit each on `gam-130-trio-studio-forms` (pull request #354). Slice 1, the box and the skeleton, is in: `pnpm check:game trio --stage engine` passes, with `up to date` at ok
+- Engine (GAM-133): planned below on 2026-12-02 from the validated spec and approved by the owner the same day with every default the plan proposed (readings 6 to 10, the boolean `spicy`); written in three slices, one commit each on `gam-130-trio-studio-forms` (pull request #354). Slices 1 (the box and the skeleton) and 2 (the rules, one part each) are in: `pnpm check:game trio --stage engine` passes, with `up to date` at ok
 - Binding and board (`engine-board`), going live (`game-go-live`): to come
 
 ## Structure

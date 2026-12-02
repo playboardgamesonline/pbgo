@@ -8,7 +8,7 @@ import { afterPutBack, endOf, failed } from "./machine"
 import { results } from "./results"
 import type { Action, End, State } from "./types"
 import { TRIO_ERROR_CODES } from "./types"
-import { handNumbers, legalSources, newState, numberIn, problems, randomAction, refusal, seatIn, seedOf, shownNumbers, trioNumbersOf, turnOf } from "./test-utils"
+import { handNumbers, legalSources, newState, numberIn, problems, randomAction, refusal, seatIn, seedOf, shownNumbers, trioNumbersOf, turnOf, viewLeaks } from "./test-utils"
 
 /**
  * Whole games at every table size and in both modes, played by a mix of players: random legal cards, a player who sees through the cards (so that games also
@@ -78,6 +78,7 @@ function play(n: number, spicy: boolean, i: number): Played {
       expect(step(reorderKeys(state), action).state, `${n} players, game ${i}, move ${moves}`).toEqual(next)
     }
     expect(problems(next), `${n} players, game ${i}, move ${moves}`).toEqual([])
+    expect(viewLeaks(next), `${n} players, game ${i}, move ${moves}`).toEqual([])
     if (next.turn !== state.turn && next.shown.length > 0) misses++
     if (next.won.flat().length > state.won.flat().length) trios++
     if (moves % 37 === 5) junk(next)

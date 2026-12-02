@@ -6,17 +6,7 @@ import { debugCommands } from "./debug"
 import { GAME } from "./game"
 import { setupStep } from "./setup"
 import type { PlayerView, State, TrioLogEntry } from "./types"
-import { fromHand, fromPlace, layout, newState, players, revealPlace, seedOf, viewOf, waiting } from "./test-utils"
-
-// The ids of the cards a viewer may not see: every hand but their own (every hand for a spectator) and every face-down card of the middle
-function hidden(state: State, viewer: string | null): number[] {
-  if (GAME.isOver(state)) return []
-  const hands = state.seats.flatMap((id, seat) => (id === viewer ? [] : state.hands[seat]!))
-  return [...state.middle.filter((id): id is number => id !== null), ...hands]
-}
-
-// Whether a JSON holds an id as a number (an opaque id is a number, looked for as one)
-const holds = (json: string, id: number) => new RegExp(`(?<![\\d.])${id}(?![\\d.])`).test(json)
+import { fromHand, fromPlace, hiddenFrom, holdsId, layout, newState, players, revealPlace, seedOf, viewLeaks, viewOf, waiting } from "./test-utils"
 
 const viewers = (state: State) => [...state.seats, null, "stranger"]
 
@@ -31,7 +21,7 @@ describe("who sees what (the spec, Who sees what)", () => {
         else expect(seat.hand).toBeNull()
       }
       const json = JSON.stringify(view)
-      for (const id of hidden(state, viewer)) expect(holds(json, id), `${viewer} sees ${id}`).toBe(false)
+      for (const id of hiddenFrom(state, viewer)) expect(holdsId(json, id), `${viewer} sees ${id}`).toBe(false)
     }
   })
 
@@ -42,7 +32,19 @@ describe("who sees what (the spec, Who sees what)", () => {
       expect(view.me).toBeNull()
       expect(view.players.every((seat) => seat.hand === null)).toBe(true)
       const json = JSON.stringify(view)
-      for (const id of hidden(state, null)) expect(holds(json, id)).toBe(false)
+      for (const id of hiddenFrom(state, null)) expect(holdsId(json, id)).toBe(false)
+    }
+  })
+
+  it("shows no viewer what they may not see, turn after turn of whole games in both modes", () => {
+    for (let i = 0; i < 8; i++) {
+      let state = newState(3 + (i % 4), seedOf(i), i % 2 === 1)
+      // a bound, so that a rule broken into a game that never ends fails here instead of hanging
+      for (let turn = 0; turn < 600 && !GAME.isOver(state); turn++) {
+        state = autoPlayStep(state, waiting(state)[0]!).state
+        expect(viewLeaks(state)).toEqual([])
+      }
+      expect(GAME.isOver(state)).toBe(true)
     }
   })
 
@@ -111,7 +113,7 @@ describe("a turn that failed (reading 6)", () => {
     const after = revealPlace(before, "bob", 0)
     for (const viewer of viewers(after.state)) {
       const json = JSON.stringify(viewOf(after.state, viewer))
-      for (const id of back) expect(holds(json, id), `${viewer} still sees ${id}`).toBe(viewer === "bob" && after.state.hands[1]!.includes(id))
+      for (const id of back) expect(holdsId(json, id), `${viewer} still sees ${id}`).toBe(viewer === "bob" && after.state.hands[1]!.includes(id))
       expect(JSON.stringify(viewLog(after.events, viewer === "stranger" ? null : viewer))).not.toMatch(/number/)
     }
   })
