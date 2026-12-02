@@ -35,8 +35,11 @@ export const playedOf = (s: Pick<State, "ids">, play: Play): Played => (play.as 
 
 // --- The table
 
-/** The hands a round deals: one for each player (p. 5). */
-export const handCount = (s: Pick<State, "seats">): number => s.seats.length
+/** Graybeard's ghost plays a third hand at a table of two (p. 15). */
+export const hasGhost = (s: Pick<State, "seats">): boolean => s.seats.length === 2
+
+/** The hands a round deals: one for each player (p. 5), and Graybeard's ghost's at two players (p. 15). */
+export const handCount = (s: Pick<State, "seats">): number => s.seats.length + (hasGhost(s) ? 1 : 0)
 
 /** The cards dealt to each hand this round (pp. 4–5). */
 export const cardsOf = (s: Pick<State, "seats" | "round">): number => cardsFor(s.round, handCount(s))
@@ -63,9 +66,16 @@ export function totalsOf(s: Pick<State, "seats" | "sheet">): number[] {
   )
 }
 
-/** The game is over: the tenth round is scored (p. 11). */
+/** The game is over: the tenth round is scored, or an extra one, and one player alone has the highest total (p. 11, reading 4). */
 export function isOver(s: State): boolean {
-  return isScored(s) && s.sheet.length >= ROUNDS
+  return isScored(s) && s.sheet.length >= ROUNDS && leaders(totalsOf(s), "high").length === 1
+}
+
+/** After the tenth round or an extra one, the players who share the highest total, in seat order: another round is played (p. 11, reading 4). None before the tenth round or when one player leads alone. */
+export function tiedOf(s: State): string[] {
+  if (!isScored(s) || s.sheet.length < ROUNDS) return []
+  const top = leaders(totalsOf(s), "high")
+  return top.length > 1 ? top.map((seat) => playerAt(s.seats, seat)) : []
 }
 
 /** The winners of a finished game, in seat order: the highest total; nobody while it goes on. */
@@ -92,9 +102,19 @@ export function leaderOf(s: State): number | null {
   return last === undefined ? firstLeaderOf(s) : winnerOf(s, last).seat
 }
 
-/** The order of a trick that `leader` leads: the leader, then each player in turn clockwise (p. 7). */
+/**
+ * The order of a trick that `leader` leads (`null`: Graybeard's ghost): the leader, then each player in turn clockwise (p. 7). At two players the ghost plays second in a trick a player leads (the leader, the ghost,
+ * the other player), and when he leads, the player who led the round's first trick plays second and the other third (p. 15).
+ */
 export function orderOf(s: State, leader: number | null): (number | null)[] {
-  if (leader === null) throw new RangeError("A trick is led by a player")
+  if (hasGhost(s)) {
+    if (leader === null) {
+      const first = firstLeaderOf(s)
+      return [null, first, 1 - first]
+    }
+    return [leader, null, 1 - leader]
+  }
+  if (leader === null) throw new RangeError("Only Graybeard's ghost leads with no seat, at two players")
   return playOrder(s.seats, playerAt(s.seats, leader)).map((id) => seatOf(s.seats, id))
 }
 
@@ -106,6 +126,9 @@ export const ledOf = (s: State): Suit | null => leadOf(s.trick.map((play) => pla
 
 /** The cards of a seat's hand that may be played to the trick going on (pp. 7–8): the lead suit and the special cards when the hand holds the lead suit, any card otherwise. */
 export const playableOf = (s: State, seat: number): number[] => playable(s.hands[seat]!, ledOf(s), (card) => typeOf(s, card))
+
+/** The tricks Graybeard's ghost has taken this round: they count for nobody (reading 7). */
+export const ghostTricksOf = (s: State): number => s.taken.filter((trick) => winnerOf(s, trick).seat === null).length
 
 /** The tricks each seat has taken this round, by seat. */
 export function tricksOf(s: State): number[] {

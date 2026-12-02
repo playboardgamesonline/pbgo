@@ -29,6 +29,8 @@ const CASES = [
   "a bid missed",
   "a bonus scored",
   "a bonus lost on a missed bid",
+  "Graybeard's ghost takes a trick",
+  "a tie after the tenth round",
 ] as const
 
 /** Junk a client could send: every one of them is refused with a code of the game's list, and changes nothing. */
@@ -71,6 +73,7 @@ function checkMove(before: State, after: State, seen: Seen) {
     const winner = named[engine]!.key
     if (winner.startsWith("mermaid-") && named.some((card) => card.key === "skull-king")) note(seen, "mermaid takes the Skull King")
     if (winner === "skull-king" && named.some((card) => card.key.startsWith("pirate-"))) note(seen, "Skull King takes a Pirate")
+    if (trick[engine]!.seat === null) note(seen, "Graybeard's ghost takes a trick")
     if (named.every(isEscape)) note(seen, "a trick of escapes only")
     const lead = named.findIndex((card) => !isEscape(card))
     if (lead > 0 && isCharacterCard(named[lead]!)) note(seen, "a character card after an escape lead")
@@ -79,6 +82,7 @@ function checkMove(before: State, after: State, seen: Seen) {
     if (suit !== null && named.slice(lead + 1).some((card) => card.key.startsWith(`${suit}-`))) note(seen, "a suit followed when it had to be")
   }
   if (after.sheet.length > before.sheet.length) {
+    if (after.sheet.length >= ROUNDS && !GAME.isOver(after)) note(seen, "a tie after the tenth round")
     const row = after.sheet.at(-1)!
     const cards = cardsOf(after)
     const tricks = after.seats.map(() => 0)

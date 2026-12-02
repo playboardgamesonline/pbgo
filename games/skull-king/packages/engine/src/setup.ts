@@ -4,8 +4,8 @@ import { OPTIONS } from "./options"
 import { dealRound } from "./round"
 import type { SkullKingStep, State } from "./types"
 
-/** The fewest players a table seats. */
-export const MIN_PLAYERS = 3
+/** The fewest players a table seats: two, with Graybeard's ghost playing a third hand (p. 15). */
+export const MIN_PLAYERS = 2
 
 /** The most players a table seats: the box's eight (p. 5). */
 export const MAX_PLAYERS = 8

@@ -25,10 +25,12 @@ describe("round 1 (pp. 4–5)", () => {
   it("deals one card to each player from the 70 shuffled, and leaves the rest face down", () => {
     for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
       const s = setupGame({ players: players(n), seed: seedOf(n) })
+      const ghost = n === 2 ? 1 : 0
       expect(s.round).toBe(1)
       expect(s.hands.map((hand) => hand.length)).toEqual(Array.from({ length: n }, () => 1))
-      expect(s.deck).toHaveLength(CATALOGUE.length - n)
-      expect(new Set([...s.hands.flat(), ...s.deck]).size).toBe(70)
+      expect(s.ghost).toHaveLength(ghost)
+      expect(s.deck).toHaveLength(CATALOGUE.length - n - ghost)
+      expect(new Set([...s.hands.flat(), ...s.ghost, ...s.deck]).size).toBe(70)
       expect(s.trick).toEqual([])
       expect(s.taken).toEqual([])
       expect(s.sheet).toEqual([])

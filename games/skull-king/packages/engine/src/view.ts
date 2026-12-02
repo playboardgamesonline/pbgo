@@ -1,6 +1,6 @@
 import { facesOfIds, playerAt, seatOf, submittedFlags } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
-import { capturedOf, cardsOf, faceOf, firstLeaderOf, handCount, ledOf, nextToPlayOf, playableOf, rowPoints, stageOf, totalsOf, tricksOf, winnerOf } from "./machine"
+import { capturedOf, cardsOf, faceOf, firstLeaderOf, ghostTricksOf, handCount, hasGhost, ledOf, nextToPlayOf, playableOf, rowPoints, stageOf, totalsOf, tricksOf, winnerOf } from "./machine"
 import { ROUNDS, bidPoints, cardsFor } from "./scoring"
 import { results } from "./results"
 import type { Me, Play, PlayerView, PublicPhase, PublicPlay, PublicSeat, SheetRow, State } from "./types"
@@ -99,7 +99,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
       last === undefined || lastWinner === undefined
         ? null
         : { plays: last.map((play) => publicPlay(s, play)), winner: lastWinner.seat === null ? null : playerAt(s.seats, lastWinner.seat) },
-    ghost: null,
+    ghost: hasGhost(s) ? { cards: s.ghost.length, tricks: ghostTricksOf(s) } : null,
     sheet: publicSheet(s),
     phase: publicPhase(s),
     results: results(s),
