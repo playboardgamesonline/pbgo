@@ -208,7 +208,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * the middle of the hand, packed closer when it is big, never closer than shows the tab of every card, with its value, which is a fifth of the width of a card. The first card stands a little in from the left edge, so that its strip is not under the round
  * button in the corner of the window, and Rotate stands at the right of the last card (`HandAction`)
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.62, x: 0.08, y: 0.17, step: 0.62, fan: 0.035, curve: 0.012, room: 0.55, packed: 0.24, raise: 0.03, rotation: { x: -0.06, y: 0.06, z: 0 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.62, x: 0.08, step: 0.62, fan: 0.035, curve: 0.012, room: 0.55, packed: 0.24, raise: 0.03, rotation: { x: -0.06, y: 0.06, z: 0 } }
 
 /** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their Play Area and their name stand where an opponent's do */
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }
@@ -276,23 +276,20 @@ export function tableLines(n: number, seated = true): Line[] {
 export const pressBox = (box: TableBox): TableBox => padBox(box, Array(4).fill(LAYOUT_SETTINGS.pressPadding) as [number, number, number, number])
 
 /**
- * The middle of the table, on the bare table (no mat: the owner wants the cards on the table itself): the discard pile, face down, with its count under it (p. 1: "a common pile off to the side of the play area"). Nothing else: the owner wants no
+ * The middle of the table, on the bare table (no mat: the owner wants the cards on the table itself): the discard pile, face down, with no count (nothing ever comes back from it, so how many cards it holds matters to nobody: the owner, 2026-12-02) (p. 1: "a common pile off to the side of the play area"). Nothing else: the owner wants no
  * pictograms of the actions on the table (2026-12-01), the set picked is played by pressing the viewer's own Play Area, Rotate is a button beside the hand on the screen, and the next round is dealt by itself. It lies well above the bottom band of the
  * window that the banner of the cookie settings covers, and clear of the plates, the areas and the hands of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence: what to do is said by the ticker.
  */
 export const MIDDLE = {
-  /** The discard pile: where it lies, and how many cards it draws at the most (the count under it is the real one) */
+  /** The discard pile: where it lies, and how many cards it draws at the most */
   pile: { x: 0, z: -0.68, limit: 14 },
 }
 
-/** How far the count under the discard pile reaches past its edge, toward the viewer, in world units: the pile writes it there (`Pile`) */
-const PILE_COUNT = 0.75
-
-/** The boxes of the middle of the table, in the world: the pile with its count */
+/** The boxes of the middle of the table, in the world: the pile */
 export function middleBoxes(chairs = FULL_TABLE): TableBox[] {
   const { pile } = MIDDLE
   const scale = cardScaleOf(chairs)
-  return [{ minX: pile.x - (CARD.width * scale) / 2, maxX: pile.x + (CARD.width * scale) / 2, minZ: pile.z - (CARD.height * scale) / 2, maxZ: pile.z + (CARD.height * scale) / 2 + PILE_COUNT }]
+  return [{ minX: pile.x - (CARD.width * scale) / 2, maxX: pile.x + (CARD.width * scale) / 2, minZ: pile.z - (CARD.height * scale) / 2, maxZ: pile.z + (CARD.height * scale) / 2 }]
 }
 
 /** The corners on the table of a box drawn in the frame of a seat, going round: what the camera has to bring into the window, and what the tests lay over one another */

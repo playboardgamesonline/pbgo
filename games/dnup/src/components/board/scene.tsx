@@ -93,10 +93,10 @@ const DNUP_CARDS: CardLookProps["states"] = {
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, a little brighter when the pointer is on it to play the cards picked there, and another player's, a little less; quiet, the owner wants no big glow (2026-12-01) */
-const TURN_GLOW = { mine: 0.5, aimed: 0.75, theirs: 0.35 }
+const TURN_GLOW = { mine: 0.3, aimed: 0.45, theirs: 0.2 }
 
 /** How the light round a Play Area looks: a thin steady rim with no stars, no wave, no chase of light and hardly any halo (the owner wants it subtle and clean, 2026-12-01), and corners softly rounded */
-const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0.12, edge: 0.6, radius: 0.18 }
+const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0.04, edge: 0.5, radius: 0.18 }
 
 export type SceneProps = {
   view: PlayerView
@@ -216,7 +216,7 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
     if (timeline.dealAt !== null) return { enter: { ...dealtFrom(chairs), delay: timeline.dealAt + rank * PACE_SETTINGS.dealSeat }, stagger: PACE_SETTINGS.dealCard }
     return opening ? { enter: opening, stagger: PACE_SETTINGS.dealCard } : undefined
   }
-  // The cards the last move sent to the discard pile fly to it from where they lay, face down, while the move plays out; the pile counts them once they are on it
+  // The cards the last move sent to the discard pile fly to it from where they lay, face down, while the move plays out; they lie on the pile, which writes no count
   const falling = moving ? timeline.discards : []
   const piled = view.discard - falling.length
   /** A move sent, once: a press while the last one is on its way is not one */
@@ -227,7 +227,7 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
   return (
     <>
       {/* The discard pile, face down: only its size is known, which the pile writes under itself (p. 1) */}
-      <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={piled} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} />
+      <Pile frame={{ x: MIDDLE.pile.x, z: MIDDLE.pile.z }} count={piled} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={MIDDLE.pile.limit} label={false} />
       {falling.length > 0 && (
         <Zone
           layout={falling.map((_, i) => discardPose(chairs, Math.min(piled, MIDDLE.pile.limit) + i))}
