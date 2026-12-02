@@ -92,4 +92,4 @@ From `packages/games/src/registry.ts`, the entry of a game that is not live:
 
 - A game has none of its own (PLT-106, `docs/routing.md`). A table is opened, joined and started on the platform's page of the game, which `/<slug>` shows ([Starting a game](../01-the-game/01-how-a-game-runs.md#starting-a-game)); the table's own address, `/<slug>/game/<code>`, shows the board once the table is started.
 - A binding exports no home and no lobby component, and an engine option reaches a table only when an expansion or a helper of the game carries its key ([Expansions and helpers](../01-the-game/07-parameters.md#expansions-and-helpers)).
-- To see it: `pnpm dev`, then `http://localhost:3100/<slug>`.
+- To see it: `pnpm dev`, then `http://localhost:3100/game/<slug>`.

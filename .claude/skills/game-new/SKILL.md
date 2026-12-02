@@ -27,7 +27,7 @@ Look before asking.
 
 **One batch**, each question with a recommended default so that "ok" is enough, in the language the owner writes in. What `/add-game` handed over is not asked again.
 
-1. **Name and address.** The name the hub prints, and the slug (`playboardgamesonline.app/<slug>`). Default: the slug the name makes (The Crew → `the-crew`). The slug is lowercase letters, digits and hyphens, free, and not a route of the app: `packages/games/src/slug.ts` is the one definition, `slug.test.ts` keeps it, and `pnpm new-game` reports a problem in a sentence before it makes anything.
+1. **Name and address.** The name the hub prints, and the slug (`playboardgamesonline.app/game/<slug>`). Default: the slug the name makes (The Crew → `the-crew`). The slug is lowercase letters, digits and hyphens, free, and not a route of the app: `packages/games/src/slug.ts` is the one definition, `slug.test.ts` keeps it, and `pnpm new-game` reports a problem in a sentence before it makes anything.
 2. **Rulebooks.** One PDF per language (`fr`, `en`, `es`, `de`), as absolute paths: a relative path is read from where the command is typed. Default: the PDFs the owner has (from `/add-game`, the rulebook it fetched is `~/Companies/PBGO/assets/<slug>/rules.pdf`, English when the scout found an English one); none is fine (`pnpm game-rules` adds one later, whatever its size).
 3. **Issue and branch.** The Linear issue the game's first pull request names (from `/add-game`, the issue of this step, never the parent); the branch is named after it (`gam-<n>-<slug>`), cut from `origin/main` (`git fetch && git switch -c <branch> origin/main`, then `git branch --unset-upstream`). Default: the issue the owner names, else offer to create it.
 4. **Commit.** Nothing is committed or pushed by the scripts. Default: one commit that carries the game and, later, the fields, ending with the usual `Co-Authored-By` line. The rules spec that an earlier step left in the working tree, uncommitted (`docs/games/<slug>/`), goes into that first commit with the game.
@@ -72,7 +72,7 @@ pnpm check:game <slug> --stage scaffold --online
 
 What exists afterwards: `games/<slug>` from the template, registered with `live: false` and `indexable: false`; the Sanity project; its Studio with the shared singletons (Identity & Mechanics, Visual, Audio, Copy), the template's `game` document in tabs (Board, Card backs) and `studio-forms.test.ts`; the rules PDFs in the **draft** of Settings (Mechanics tab).
 
-Give the owner the Studio link and `pnpm dev` → `http://localhost:3100/<slug>`.
+Give the owner the Studio link and `pnpm dev` → `http://localhost:3100/game/<slug>`.
 
 ## 5. Propose the fields
 
