@@ -1,7 +1,11 @@
 import { ThLargeIcon } from "@sanity/icons/ThLarge"
-import { defineArrayMember, defineField, defineType } from "sanity"
-import { RANKS, RATING_KEYS } from "./constants"
+import { defineField, defineType } from "sanity"
 
+/** A 3D model is a glTF file, which the seed's art step does not place: it is dropped on its field in the Studio. */
+const model = (name: string, title: string, group: string) => defineField({ name, title, type: "file", group, options: { accept: ".glb,model/gltf-binary" } })
+
+// The pictures that are not on a piece, one tab per family, each one a file of the owner's material (`_ASSETS/catalog/games/hanabi`). No value glyph and no rating badge: the material has none,
+// the values are printed on the faces and the words of the ratings are in `texts`. The mistakes are the three Error tiles in their four states (0 to 3 mistakes), in place of the red tokens of the 2019 booklet.
 export const game = defineType({
   name: "game",
   title: "Game",
@@ -11,56 +15,16 @@ export const game = defineType({
     { name: "board", title: "Board", default: true },
     { name: "backs", title: "Card backs" },
     { name: "tokens", title: "Tokens" },
-    { name: "glyphs", title: "Value glyphs" },
-    { name: "score", title: "Score ratings" },
   ],
   fields: [
     defineField({ name: "mat", title: "Game mat", type: "image", group: "board" }),
+    defineField({ name: "matFireworks", title: "Game mat with fireworks", type: "image", group: "board" }),
+    defineField({ name: "torii", title: "Torii", type: "image", group: "board" }),
+    model("cardHolderModel", "Card holder 3D model", "board"),
     defineField({ name: "cardBack", title: "Card back", type: "image", group: "backs" }),
     defineField({ name: "clueToken", title: "Clue token", type: "image", group: "tokens" }),
-    defineField({ name: "clueTokenSpent", title: "Clue token (spent)", type: "image", group: "tokens" }),
-    defineField({ name: "fuseToken", title: "Fuse token", type: "image", group: "tokens" }),
-    defineField({ name: "fuseTokenExploded", title: "Fuse token (exploded)", type: "image", group: "tokens" }),
-    defineField({
-      name: "valueGlyphs",
-      title: "Value glyphs",
-      type: "array",
-      group: "glyphs",
-      of: [
-        defineArrayMember({
-          type: "object",
-          name: "valueGlyph",
-          fields: [
-            defineField({ name: "rank", title: "Value", type: "number", options: { list: RANKS.map((rank) => ({ title: String(rank), value: rank })) }, validation: (r) => r.required() }),
-            defineField({ name: "glyph", title: "Glyph", type: "image" }),
-          ],
-          preview: { select: { rank: "rank", media: "glyph" }, prepare: ({ rank, media }) => ({ title: `Value ${rank ?? "?"}`, media }) },
-        }),
-      ],
-    }),
-    defineField({
-      name: "scoreScale",
-      title: "Score ratings",
-      type: "array",
-      group: "score",
-      of: [
-        defineArrayMember({
-          type: "object",
-          name: "rating",
-          fields: [
-            defineField({ name: "key", title: "Game key", type: "string", options: { list: RATING_KEYS.map((key) => ({ title: key.charAt(0).toUpperCase() + key.slice(1), value: key })), layout: "dropdown" }, validation: (r) => r.required() }),
-            defineField({ name: "minScore", title: "From score", type: "number", validation: (r) => r.required().integer().min(0) }),
-            defineField({ name: "label", title: "Rating", type: "localeString" }),
-            defineField({ name: "line", title: "Sentence", type: "localeString" }),
-            defineField({ name: "badge", title: "Badge", type: "image" }),
-          ],
-          preview: {
-            select: { label: "label.fr", key: "key", minScore: "minScore", media: "badge" },
-            prepare: ({ label, key, minScore, media }) => ({ title: label ?? key, subtitle: `From ${minScore ?? "?"} points`, media }),
-          },
-        }),
-      ],
-    }),
+    model("clueTokenModel", "Clue token 3D model", "tokens"),
+    defineField({ name: "mistakes", title: "Mistakes", type: "image", group: "tokens" }),
   ],
   preview: { prepare: () => ({ title: "Game" }) },
 })
