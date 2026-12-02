@@ -126,65 +126,6 @@ export type Suit = {
   };
 };
 
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  mat?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  cardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  bidCardLow?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  bidCardHigh?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  bidCardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
 export type Texts = {
   _id: string;
   _type: "texts";
@@ -328,6 +269,96 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  start?: LocaleString;
+  roundNumber?: LocaleString;
+  extraRound?: LocaleString;
+  bidsShown?: LocaleString;
+  roundOf?: LocaleString;
+  bidPick?: LocaleString;
+  bidChange?: LocaleString;
+  playCard?: LocaleString;
+  followSuit?: LocaleString;
+  bidStatus?: LocaleString;
+  roundPoints?: LocaleString;
+  tigressHint?: LocaleString;
+  asPirate?: LocaleString;
+  asEscape?: LocaleString;
+  bidNumber?: LocaleString;
+  playNamed?: LocaleString;
+  cardName?: LocaleString;
+  ghost?: LocaleString;
+  eventRound?: LocaleString;
+  eventBid?: LocaleString;
+  eventBidHidden?: LocaleString;
+  eventBids?: LocaleString;
+  eventPlay?: LocaleString;
+  eventTigressPirate?: LocaleString;
+  eventTigressEscape?: LocaleString;
+  eventGhostPlay?: LocaleString;
+  eventTrick?: LocaleString;
+  eventGhostTrick?: LocaleString;
+  eventScored?: LocaleString;
+  eventTie?: LocaleString;
+  eventOver?: LocaleString;
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  mat?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  cardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  bidCardLow?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  bidCardHigh?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  bidCardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -670,10 +701,10 @@ export type AllSanitySchemaTypes =
   | SpecialCard
   | SuitedCard
   | Suit
-  | Game
-  | LocaleStringList
-  | LocaleText
   | Texts
+  | LocaleText
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -687,3 +718,170 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },  "suits": *[_type == "suit"]{ key, name, pictogram },  "suited": *[_type == "suitedCard"]{ suit, number, image },  "specials": *[_type == "specialCard"]{ key, name, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+        bidCardLow: null;
+        bidCardHigh: null;
+        bidCardBack: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        bidCardLow: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        bidCardHigh: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        bidCardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        start: null;
+        roundNumber: null;
+        extraRound: null;
+        bidsShown: null;
+        roundOf: null;
+        bidPick: null;
+        bidChange: null;
+        playCard: null;
+        followSuit: null;
+        bidStatus: null;
+        roundPoints: null;
+        tigressHint: null;
+        asPirate: null;
+        asEscape: null;
+        bidNumber: null;
+        playNamed: null;
+        cardName: null;
+        ghost: null;
+        eventRound: null;
+        eventBid: null;
+        eventBidHidden: null;
+        eventBids: null;
+        eventPlay: null;
+        eventTigressPirate: null;
+        eventTigressEscape: null;
+        eventGhostPlay: null;
+        eventTrick: null;
+        eventGhostTrick: null;
+        eventScored: null;
+        eventTie: null;
+        eventOver: null;
+      }
+    | {
+        start: LocaleString | null;
+        roundNumber: LocaleString | null;
+        extraRound: LocaleString | null;
+        bidsShown: LocaleString | null;
+        roundOf: LocaleString | null;
+        bidPick: LocaleString | null;
+        bidChange: LocaleString | null;
+        playCard: LocaleString | null;
+        followSuit: LocaleString | null;
+        bidStatus: LocaleString | null;
+        roundPoints: LocaleString | null;
+        tigressHint: LocaleString | null;
+        asPirate: LocaleString | null;
+        asEscape: LocaleString | null;
+        bidNumber: LocaleString | null;
+        playNamed: LocaleString | null;
+        cardName: LocaleString | null;
+        ghost: LocaleString | null;
+        eventRound: LocaleString | null;
+        eventBid: LocaleString | null;
+        eventBidHidden: LocaleString | null;
+        eventBids: LocaleString | null;
+        eventPlay: LocaleString | null;
+        eventTigressPirate: LocaleString | null;
+        eventTigressEscape: LocaleString | null;
+        eventGhostPlay: LocaleString | null;
+        eventTrick: LocaleString | null;
+        eventGhostTrick: LocaleString | null;
+        eventScored: LocaleString | null;
+        eventTie: LocaleString | null;
+        eventOver: LocaleString | null;
+      }
+    | null;
+  suits: Array<{
+    key: "chest" | "jolly-roger" | "map" | "parrot" | null;
+    name: LocaleString | null;
+    pictogram: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  suited: Array<{
+    suit: "chest" | "jolly-roger" | "map" | "parrot" | null;
+    number: 1 | 10 | 11 | 12 | 13 | 14 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  specials: Array<{
+    key:
+      | "escape"
+      | "mermaid-alyra"
+      | "mermaid-sirena"
+      | "pirate-bendt"
+      | "pirate-harry"
+      | "pirate-juanita"
+      | "pirate-rascal"
+      | "pirate-rosie"
+      | "skull-king"
+      | "tigress"
+      | null;
+    name: LocaleString | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },\n  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },\n  "suits": *[_type == "suit"]{ key, name, pictogram },\n  "suited": *[_type == "suitedCard"]{ suit, number, image },\n  "specials": *[_type == "specialCard"]{ key, name, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

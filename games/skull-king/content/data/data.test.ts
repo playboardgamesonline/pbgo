@@ -29,7 +29,7 @@ import { AUTHORS, buildSettings, DESCRIPTIONS, SETTINGS_ID } from "./settings.ts
 import { buildSpecialCards, specialCardId, specialNameOf } from "./special-cards.ts"
 import { buildSuitedCards, SUITED_CARD_LIST, suitedCardId } from "./suited-cards.ts"
 import { buildSuits, suitId, suitNameOf } from "./suits.ts"
-import { ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID, buildTexts } from "./texts.ts"
+import { BOARD_WORDS, ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID, VICTORY_PHRASES, buildTexts } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
@@ -192,12 +192,22 @@ describe("the seed", () => {
     for (const type of ["rules", "audio", "interface"]) expect(seedDocs().map((doc) => doc._type), type).not.toContain(type)
   })
 
-  it("writes in the texts the words of the engine and the messages of its own codes, and nothing else yet", () => {
+  it("writes in the texts the words of the engine, the messages of its own codes, the words of the board and the victory phrase, and nothing else", () => {
     const texts = buildTexts()
     expect(texts._id).toBe(TEXTS_ID)
-    expect(Object.keys(texts).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages"])
+    expect(Object.keys(texts).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", "victoryPhrases", ...BOARD_WORDS.map(({ key }) => key)].sort())
     expect(ENGINE_TEXTS.map((text) => text.key)).toEqual(["score.bids", "score.bonus", "score.made"])
     expect(ERROR_MESSAGES.map((message) => message.code)).toEqual(["MUST_FOLLOW_SUIT"])
+  })
+
+  it("writes the victory phrase as a localeStringList in English and in French, which names the winner and their points, and leaves Spanish and German empty: the English is shown", () => {
+    const phrases = buildTexts().victoryPhrases as { _type: string } & Record<string, string[]>
+    expect(phrases._type).toBe("localeStringList")
+    expect(Object.keys(phrases).sort()).toEqual(["_type", "en", "fr"])
+    for (const language of ["en", "fr"] as const) {
+      expect(phrases[language]).toEqual(VICTORY_PHRASES[language])
+      for (const phrase of phrases[language]!) expect(phrase, language).toMatch(/\{pseudo\}.*\{points\}/)
+    }
   })
 
   it("carries nothing but content: no revision, no date, no image reference, and plain JSON", () => {
@@ -396,10 +406,10 @@ describe("every text", () => {
     ...ADVANCED_CARD_KEYS.map((key) => `${advancedCardId(key)}.name`),
   ]
 
-  /** The words of the engine and the message of its own code: English and a French draft, like the words of the game. */
-  const TEXT_PATHS = [...ENGINE_TEXTS.map((_, i) => `texts.engineTexts[${i}].text`), ...ERROR_MESSAGES.map((_, i) => `texts.errorMessages[${i}].message`)]
+  /** The words of the engine, the message of its own code and the words of the board: English and a French draft, like the words of the game. */
+  const TEXT_PATHS = [...ENGINE_TEXTS.map((_, i) => `texts.engineTexts[${i}].text`), ...ERROR_MESSAGES.map((_, i) => `texts.errorMessages[${i}].message`), ...BOARD_WORDS.map(({ key }) => `texts.${key}`)]
 
-  it("is a name of a suit or a card, the description, the credits, a word of the engine or a message", () => {
+  it("is a name of a suit or a card, the description, the credits, a word of the engine, a message or a word of the board", () => {
     const paths = allLocaleObjects().map(({ path }) => path)
     expect([...paths].sort()).toEqual(
       [
