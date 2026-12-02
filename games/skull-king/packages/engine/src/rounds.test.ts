@@ -4,7 +4,7 @@ import { GAME } from "./game"
 import { totalsOf } from "./machine"
 import { results } from "./results"
 import { ROUNDS } from "./scoring"
-import { act, cardIn, layout, names, newState, playKey, refusal, said, seedOf, waiting } from "./test-utils"
+import { act, cardIn, layout, names, newState, playKey, refusal, said, seedOf, viewOf, waiting } from "./test-utils"
 
 // A round (booklet, pp. 4–7, 11–12): the tricks, each taken by its winner, who leads the next; the round scored after its last trick; the next round dealt by the player who led this one; ten rounds.
 
@@ -90,6 +90,50 @@ describe("the end of a round (pp. 11–12)", () => {
     expect(waiting(s)).toEqual(["ann", "bob", "cid"])
     expect(dealt.events.map(({ event }) => event)).toEqual([{ kind: "round", number: 3, dealer: "ann", leader: "bob", cards: 3 }])
     expect(s.ids.filter((id) => state.ids.includes(id))).toEqual([])
+  })
+})
+
+describe("the bonus points (p. 13)", () => {
+  /** Round 1 at four players, the booklet's example: Lawrence (Ann) leads a yellow 14, Charlotte (Bob) plays a Pirate, Anne (Cid) the Skull King, Morgan (Dee) a Mermaid, and wins. */
+  const example = (morgan: number) => {
+    let s = layout({ hands: [["chest-14"], ["pirate-rosie"], ["skull-king"], ["mermaid-alyra"]], bids: [0, 0, 1, morgan] })
+    s = playKey(s, "ann", "chest-14")
+    s = playKey(s, "bob", "pirate-rosie")
+    s = playKey(s, "cid", "skull-king")
+    return said(s, { type: "play", playerId: "dee", card: cardIn(s, "dee", "mermaid-alyra") })
+  }
+
+  it("gives Morgan, who bid her trick, 10 for the yellow 14 and 40 for the Skull King taken with a Mermaid, and nothing for the Pirate", () => {
+    const scored = example(1).events.find(({ event }) => event.kind === "scored")?.event
+    expect(scored).toMatchObject({ tricks: [0, 0, 0, 1], bonus: [0, 0, 0, 50], points: [10, 10, -10, 70] })
+  })
+
+  it("gives no bonus to a player who missed their bid: Morgan had bid 0", () => {
+    const scored = example(0).events.find(({ event }) => event.kind === "scored")?.event
+    expect(scored).toMatchObject({ tricks: [0, 0, 0, 1], bonus: [0, 0, 0, 0], points: [10, 10, -10, -10] })
+  })
+
+  it("shows each player the cards of their tricks that earn a bonus once the round is scored (reading 6)", () => {
+    const view = viewOf(example(1).state, null)
+    expect(view.players.map((p) => p.captured?.map((face) => face.type))).toEqual([[], [], [], ["chest-14", "skull-king"]])
+    const playing = layout({ hands: [["chest-14", "escape"], ["pirate-rosie", "escape"], ["skull-king", "escape"], ["mermaid-alyra", "escape"]], bids: [0, 0, 1, 1] })
+    expect(viewOf(playing, null).players.map((p) => p.captured)).toEqual([null, null, null, null])
+  })
+
+  it("counts the Tigress played as a Pirate as a Pirate: 30 when the Skull King takes her (reading 5)", () => {
+    let s = layout({ hands: [["tigress"], ["skull-king"], ["parrot-1"]], bids: [0, 1, 0] })
+    s = playKey(s, "ann", "tigress", "pirate")
+    s = playKey(s, "bob", "skull-king")
+    const scored = said(s, { type: "play", playerId: "cid", card: cardIn(s, "cid", "parrot-1") }).events.find(({ event }) => event.kind === "scored")?.event
+    expect(scored).toMatchObject({ bonus: [0, 30, 0], points: [10, 50, 10] })
+  })
+
+  it("gives nothing for the Tigress played as an Escape, whoever takes her (the FAQ)", () => {
+    let s = layout({ hands: [["tigress"], ["skull-king"], ["parrot-1"]], bids: [0, 1, 0] })
+    s = playKey(s, "ann", "tigress", "escape")
+    s = playKey(s, "bob", "skull-king")
+    const scored = said(s, { type: "play", playerId: "cid", card: cardIn(s, "cid", "parrot-1") }).events.find(({ event }) => event.kind === "scored")?.event
+    expect(scored).toMatchObject({ bonus: [0, 0, 0], points: [10, 20, 10] })
   })
 })
 

@@ -1,6 +1,6 @@
 import { facesOfIds, playerAt, seatOf, submittedFlags } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
-import { cardsOf, faceOf, firstLeaderOf, handCount, ledOf, nextToPlayOf, playableOf, rowPoints, stageOf, totalsOf, tricksOf, winnerOf } from "./machine"
+import { capturedOf, cardsOf, faceOf, firstLeaderOf, handCount, ledOf, nextToPlayOf, playableOf, rowPoints, stageOf, totalsOf, tricksOf, winnerOf } from "./machine"
 import { ROUNDS, bidPoints, cardsFor } from "./scoring"
 import { results } from "./results"
 import type { Me, Play, PlayerView, PublicPhase, PublicPlay, PublicSeat, SheetRow, State } from "./types"
@@ -61,13 +61,15 @@ export function playerView(state: State, viewer: string | null): PlayerView {
   const tricks = tricksOf(s)
   const flags = submittedFlags(s.bids)
   const shown = stage !== "bid"
+  // the cards that earn a bonus are shown once the round is scored (reading 6): between two rounds, and once the game is over
+  const captured = stage === "between" || stage === "over" ? capturedOf(s) : null
   const players: PublicSeat[] = s.seats.map((id, seat) => ({
     id,
     cards: s.hands[seat]!.length,
     hasBid: flags[id] ?? false,
     bid: shown ? (s.bids[id] ?? null) : null,
     tricks: tricks[seat]!,
-    captured: null,
+    captured: captured === null ? null : facesOfIds(s.ids, CATALOGUE, captured[seat]!),
     total: totals[seat]!,
   }))
   const mine = viewer === null ? -1 : seatOf(s.seats, viewer)

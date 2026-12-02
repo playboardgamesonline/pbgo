@@ -1,6 +1,7 @@
 import { deal, issueIds, noteEvent, openSubmissions, playerAt, removeFrom, revealSubmissions, shuffle } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
-import { type Ctx, cardsOf, faceOf, firstLeaderOf, handCount, isOver, nextToPlayOf, rowPoints, tricksOf, winnerOf, winnersOf } from "./machine"
+import { type Ctx, capturedBonusOf, cardsOf, faceOf, firstLeaderOf, handCount, isOver, nextToPlayOf, rowPoints, tricksOf, winnerOf, winnersOf } from "./machine"
+import { scoredBonus } from "./scoring"
 import type { Play, Row } from "./types"
 
 /**
@@ -54,14 +55,15 @@ function takeTrick(ctx: Ctx): void {
 }
 
 /**
- * The last trick is taken: the round is scored (pp. 11–13), a row of the score sheet. Its tricks stay on the table until the next deal, so that the round can be read. After the tenth round the game is
- * over (p. 11).
+ * The last trick is taken: the round is scored (pp. 11–13), a row of the score sheet: the bids, the tricks taken, and the bonus of the cards captured for a bid made exactly. Its tricks stay on the table
+ * until the next deal, so that the round can be read. After the tenth round the game is over (p. 11).
  */
 function scoreRound(ctx: Ctx): void {
   const { s } = ctx
   const bids = revealSubmissions(s.bids, s.seats)
   const tricks = tricksOf(s)
-  const row: Row = { bids, tricks, bonus: s.seats.map(() => 0) }
+  const captured = capturedBonusOf(s)
+  const row: Row = { bids, tricks, bonus: bids.map((bid, seat) => scoredBonus(bid, tricks[seat]!, captured[seat]!)) }
   s.sheet.push(row)
   noteEvent(ctx, { kind: "scored", round: s.round, cards: cardsOf(s), bids, tricks, bonus: row.bonus, points: rowPoints(s, row, s.sheet.length - 1) })
   if (isOver(s)) noteEvent(ctx, { kind: "over", winners: winnersOf(s) })

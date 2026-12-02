@@ -15,7 +15,21 @@ import { SKULL_KING_ERROR_CODES, type Action, type State } from "./types"
 /** The cases the games must meet, so that the simulation is known to have checked them. */
 type Seen = Record<string, number>
 
-const CASES = ["mermaid takes the Skull King", "Skull King takes a Pirate", "a trick of escapes only", "a character card after an escape lead", "a bid of 0 made", "a bid of 0 missed", "a bid made", "a bid missed"] as const
+const CASES = [
+  "mermaid takes the Skull King",
+  "Skull King takes a Pirate",
+  "a trick of escapes only",
+  "a character card after an escape lead",
+  "the Tigress as a Pirate",
+  "the Tigress as an Escape",
+  "a suit followed when it had to be",
+  "a bid of 0 made",
+  "a bid of 0 missed",
+  "a bid made",
+  "a bid missed",
+  "a bonus scored",
+  "a bonus lost on a missed bid",
+] as const
 
 /** Junk a client could send: every one of them is refused with a code of the game's list, and changes nothing. */
 function junk(s: State): unknown[] {
@@ -60,6 +74,9 @@ function checkMove(before: State, after: State, seen: Seen) {
     if (named.every(isEscape)) note(seen, "a trick of escapes only")
     const lead = named.findIndex((card) => !isEscape(card))
     if (lead > 0 && isCharacterCard(named[lead]!)) note(seen, "a character card after an escape lead")
+    for (const card of named) if (card.key === "tigress") note(seen, card.as === "pirate" ? "the Tigress as a Pirate" : "the Tigress as an Escape")
+    const suit = lead >= 0 && !isCharacterCard(named[lead]!) ? named[lead]!.key.slice(0, named[lead]!.key.lastIndexOf("-")) : null
+    if (suit !== null && named.slice(lead + 1).some((card) => card.key.startsWith(`${suit}-`))) note(seen, "a suit followed when it had to be")
   }
   if (after.sheet.length > before.sheet.length) {
     const row = after.sheet.at(-1)!
@@ -78,8 +95,9 @@ function checkMove(before: State, after: State, seen: Seen) {
     after.seats.forEach((id, seat) => {
       const bid = row.bids[seat]!
       expect(bid).toBe(after.bids[id])
-      // the skeleton scores the bids only: the bonus of the captures is not counted yet
-      expect(points[seat], `the points of seat ${seat}`).toBe(modelPoints(bid, tricks[seat]!, cards, 0))
+      expect(points[seat], `the points of seat ${seat}`).toBe(modelPoints(bid, tricks[seat]!, cards, bonus[seat]!))
+      if (bid === tricks[seat] && bonus[seat]! > 0) note(seen, "a bonus scored")
+      if (bid !== tricks[seat] && bonus[seat]! > 0) note(seen, "a bonus lost on a missed bid")
       const made = bid === tricks[seat]
       note(seen, bid === 0 ? (made ? "a bid of 0 made" : "a bid of 0 missed") : made ? "a bid made" : "a bid missed")
     })
@@ -126,7 +144,7 @@ describe("whole games, played at random by the rules", () => {
   it(`end after ten rounds at every table from ${MIN_PLAYERS} to ${MAX_PLAYERS} players, every move checked against the booklet`, () => {
     const seen: Seen = {}
     for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
-      for (let game = 0; game < 4; game++) {
+      for (let game = 0; game < 5; game++) {
         const s = playGame(n, seedOf(n * 10 + game), seen)
         expect(stageOf(s)).toBe("over")
         expect(s.sheet.length).toBeGreaterThanOrEqual(ROUNDS)

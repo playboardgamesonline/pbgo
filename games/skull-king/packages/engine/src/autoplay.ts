@@ -77,9 +77,11 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
     case "bid":
       bid(ctx, seat, bidFor(s, seat))
       return
-    case "play":
-      playCard(ctx, seat, cardFor(s, seat).card)
+    case "play": {
+      const { card, as } = cardFor(s, seat)
+      playCard(ctx, seat, card, as)
       return
+    }
     case "between":
       dealNext(ctx, seat)
       return

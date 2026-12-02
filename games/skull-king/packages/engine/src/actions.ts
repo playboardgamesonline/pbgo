@@ -1,5 +1,6 @@
-import { EngineError, allSubmitted, cleanNumber, noteEvent, playerAt, seatOf, submit } from "@pbgo/engine-kit"
-import { type Ctx, cardsOf, close, firstLeaderOf, isOver, nextToPlayOf, open, playableOf, stageOf } from "./machine"
+import { EngineError, allSubmitted, cleanChoice, cleanNumber, noteEvent, playerAt, seatOf, submit } from "@pbgo/engine-kit"
+import { type Ctx, cardsOf, close, firstLeaderOf, isOver, nextToPlayOf, open, playableOf, stageOf, typeOf } from "./machine"
+import { DECLARATIONS } from "./scoring"
 import { dealRound, place, run, showBids } from "./round"
 import { type Action, CLIENT_ACTIONS, type SkullKingStep, type State } from "./types"
 
@@ -22,14 +23,19 @@ export function bid(ctx: Ctx, seat: number, amount: unknown): void {
   if (allSubmitted(s.bids)) showBids(ctx)
 }
 
-/** `seat` plays the card `card` of their hand on their turn (p. 7), then the game plays on until it needs a player. */
-export function playCard(ctx: Ctx, seat: number, card: unknown): void {
+/**
+ * `seat` plays the card `card` of their hand on their turn (p. 7), a card the rules let them play (pp. 7–8), the Tigress declared a Pirate or an Escape (`as`, p. 10); then the game plays on until it needs a
+ * player. `as` is read for the Tigress only.
+ */
+export function playCard(ctx: Ctx, seat: number, card: unknown, as?: unknown): void {
   const { s } = ctx
   if (nextToPlayOf(s) !== seat) throw new EngineError("NOT_YOUR_TURN", "It is not your turn to play")
   if (typeof card !== "number") throw new EngineError("INVALID_ACTION", "A card is named by its id")
   if (!s.hands[seat]!.includes(card)) throw new EngineError("UNKNOWN_CARD", "That card is not in your hand")
   if (!playableOf(s, seat).includes(card)) throw new EngineError("MUST_FOLLOW_SUIT", "You hold the lead suit: follow it, or play a special card")
-  place(ctx, { seat, card })
+  const type = typeOf(s, card)
+  if (type.kind === "special" && type.role === "tigress") place(ctx, { seat, card, as: cleanChoice(as, DECLARATIONS) })
+  else place(ctx, { seat, card })
   run(ctx)
 }
 
@@ -65,7 +71,7 @@ export function perform(ctx: Ctx, input: unknown): void {
       return
     case "play":
       if (stage !== "play") throw new EngineError("INVALID_PHASE", "No trick is being played")
-      playCard(ctx, seat, raw.card)
+      playCard(ctx, seat, raw.card, raw.as)
       return
     case "deal":
       if (stage !== "between") throw new EngineError("INVALID_PHASE", "The round is not over")

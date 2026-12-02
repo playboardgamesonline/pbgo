@@ -1,7 +1,7 @@
 import { type StepContext, allSubmitted, closeStep, faceOfId, keyOfId, leaders, openStep, pendingSubmissions, playOrder, playerAt, seatOf, sumRounds } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE, type CardKey, type CardType, type Suit } from "./catalogue"
 import { ROUNDS, bidPoints, cardsFor } from "./scoring"
-import { type Played, leadOf, winnerIndex } from "./trick"
+import { type Played, bonusOfTrick, capturesOf, leadOf, playable, winnerIndex } from "./trick"
 import type { Face, Play, Row, SkullKingEvent, Stage, State } from "./types"
 
 /**
@@ -104,8 +104,8 @@ export const nextToPlayOf = (s: State): number | null | undefined => orderOf(s, 
 /** The lead suit of the trick going on (pp. 4, 11). */
 export const ledOf = (s: State): Suit | null => leadOf(s.trick.map((play) => playedOf(s, play)))
 
-/** The cards of a seat's hand that may be played now. */
-export const playableOf = (s: State, seat: number): number[] => [...s.hands[seat]!]
+/** The cards of a seat's hand that may be played to the trick going on (pp. 7–8): the lead suit and the special cards when the hand holds the lead suit, any card otherwise. */
+export const playableOf = (s: State, seat: number): number[] => playable(s.hands[seat]!, ledOf(s), (card) => typeOf(s, card))
 
 /** The tricks each seat has taken this round, by seat. */
 export function tricksOf(s: State): number[] {
@@ -115,6 +115,27 @@ export function tricksOf(s: State): number[] {
     if (seat !== null) counts[seat] = counts[seat]! + 1
   }
   return counts
+}
+
+/** By seat, the cards of the tricks it took this round that earn a bonus (p. 13), in the order they were taken. */
+export function capturedOf(s: State): number[][] {
+  const captured = s.seats.map((): number[] => [])
+  for (const trick of s.taken) {
+    const { seat } = winnerOf(s, trick)
+    if (seat === null) continue
+    for (const index of capturesOf(trick.map((play) => playedOf(s, play)))) captured[seat]!.push(trick[index]!.card)
+  }
+  return captured
+}
+
+/** By seat, the bonus of the cards captured this round: scored only for a bid made exactly (p. 13). */
+export function capturedBonusOf(s: State): number[] {
+  const bonus = s.seats.map(() => 0)
+  for (const trick of s.taken) {
+    const { seat } = winnerOf(s, trick)
+    if (seat !== null) bonus[seat] = bonus[seat]! + bonusOfTrick(trick.map((play) => playedOf(s, play)))
+  }
+  return bonus
 }
 
 // --- Who the game waits for

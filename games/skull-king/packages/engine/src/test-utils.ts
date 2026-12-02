@@ -246,6 +246,12 @@ export function problems(state: State): string[] {
   const ghostPlayed = plays.filter((play) => play.seat === null).length
   if (n === 2 ? s.ghost.length + ghostPlayed !== cards : s.ghost.length + ghostPlayed !== 0) found.push(`Graybeard's ghost holds ${s.ghost.length} cards and played ${ghostPlayed}`)
   if (s.deck.length !== CATALOGUE.length - handCount(s) * cards) found.push(`the deck holds ${s.deck.length} cards`)
+  for (const play of plays) {
+    const key = keyOfId(s.ids, CATALOGUE, play.card)
+    if (key === "tigress" && play.as === undefined) found.push("the Tigress was played with no declaration")
+    if (key !== "tigress" && play.as !== undefined) found.push(`${key} was played with a declaration`)
+    if (key === "tigress" && play.seat === null && play.as !== "escape") found.push("Graybeard's ghost's Tigress was not an Escape")
+  }
   if (s.trick.length >= handCount(s)) found.push("a complete trick was not taken")
   for (const trick of s.taken) if (trick.length !== handCount(s)) found.push(`a trick of ${trick.length} cards was taken`)
   if (s.sheet.length !== s.round && s.sheet.length !== s.round - 1) found.push(`the sheet has ${s.sheet.length} rows in round ${s.round}`)
@@ -294,7 +300,7 @@ export function randomAction(state: State, rng: Rng): Action {
       const options = playableOf(state, seat)
       // an Escape now and then more often than chance would play one, so that tricks of escapes only come up
       const escapes = options.filter((card) => keyOfId(state.ids, CATALOGUE, card) === "escape")
-      const pool = escapes.length > 0 && rng() < 0.35 ? escapes : options
+      const pool = escapes.length > 0 && rng() < 0.5 ? escapes : options
       const card = pool[Math.floor(rng() * pool.length)]!
       return keyOfId(state.ids, CATALOGUE, card) === "tigress" ? { type: "play", playerId, card, as: rng() < 0.5 ? "pirate" : "escape" } : { type: "play", playerId, card }
     }

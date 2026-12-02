@@ -1,6 +1,6 @@
-import { type TrickPlay, type TrickRules, ledSuit, trickWinner } from "@pbgo/engine-kit"
+import { type TrickPlay, type TrickRules, ledSuit, playableCards, trickWinner } from "@pbgo/engine-kit"
 import { type CardType, type Suit, TRUMP } from "./catalogue"
-import { type Declaration, type Role, roleOf } from "./scoring"
+import { type Declaration, type Role, bonusOf, roleOf } from "./scoring"
 
 /**
  * The rules of a trick (booklet, pp. 4, 7–11), on the kit's tricks: pure functions of the cards played, never of a state. A card played is read as what it is (`CardType`) and, for the Tigress, what her
@@ -68,4 +68,33 @@ export function leadOf(plays: readonly Played[]): Suit | null {
   const first = plays.findIndex((played) => playedRole(played) !== "escape")
   if (first < 0) return null
   return ledSuit(tagged(plays.slice(0, first + 1)), suitOf) as Suit | null
+}
+
+/**
+ * The cards of `hand` a player may play to a trick whose lead suit is `led` (pp. 7–8, 10): a player who plays a suited card plays the lead suit when they hold one, the Jolly Roger included when it is led; a
+ * special card may be played on any turn; a hand with none of the lead suit, or a trick with no lead suit, may play any card. `typeOf` reads a card of the hand.
+ */
+export function playable<Card>(hand: readonly Card[], led: Suit | null, typeOf: (card: Card) => CardType): Card[] {
+  return playableCards(hand, led, {
+    suitOf: (card) => {
+      const type = typeOf(card)
+      return type.kind === "suited" ? type.suit : null
+    },
+    free: (card) => typeOf(card).kind === "special",
+  })
+}
+
+/**
+ * The cards of a complete trick that earn its taker a bonus (p. 13), as indexes of `plays`: the 14s, whoever played them, and the character cards captured by the card that won (a Mermaid by a Pirate, a Pirate
+ * by the Skull King, the Skull King by a Mermaid). The card that won is not captured by itself.
+ */
+export function capturesOf(plays: readonly Played[]): number[] {
+  const winner = playedRole(plays[winnerIndex(plays)]!)
+  return plays.flatMap((played, index) => (bonusOf(played.type, playedRole(played), winner) > 0 ? [index] : []))
+}
+
+/** The bonus of the cards a trick captures, which its taker scores when they made their bid exactly (p. 13). */
+export function bonusOfTrick(plays: readonly Played[]): number {
+  const winner = playedRole(plays[winnerIndex(plays)]!)
+  return plays.reduce((sum, played) => sum + bonusOf(played.type, playedRole(played), winner), 0)
 }
