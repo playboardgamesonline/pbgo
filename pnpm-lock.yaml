@@ -2012,6 +2012,9 @@ importers:
       '@pbgo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@skull-king/engine':
+        specifier: workspace:*
+        version: link:packages/engine
       server-only:
         specifier: 'catalog:'
         version: 0.0.1
@@ -2019,15 +2022,15 @@ importers:
       '@pbgo/content-kit':
         specifier: workspace:*
         version: link:../../packages/content-kit
+      '@pbgo/engine-kit':
+        specifier: workspace:*
+        version: link:../../packages/engine-kit
       '@pbgo/studio-kit':
         specifier: workspace:*
         version: link:../../packages/studio-kit
       '@pbgo/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
-      '@skull-king/engine':
-        specifier: workspace:*
-        version: link:packages/engine
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6

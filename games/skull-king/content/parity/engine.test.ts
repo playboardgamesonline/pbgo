@@ -5,6 +5,7 @@ import { ADVANCED_CARD_KEYS, NUMBERS as STUDIO_NUMBERS, SPECIAL_CARD_KEYS, SPECI
 import type { CardNumber as StudioNumber, SpecialCardKey as StudioSpecialKey, SuitKey as StudioSuit } from "../../apps/studio/schemaTypes/constants.ts"
 import { SUITED_CARD_LIST } from "../data/suited-cards.ts"
 import { seedDocs } from "../data/test-fixtures.ts"
+import { ERROR_CODES } from "../../src/lib/site.ts"
 
 // The Studio and the seed against the engine, read from the engine itself rather than copied: the four suits, the fourteen numbers, the ten special faces and the copies of each are a contract
 // between the three ("append only, never rename", says the engine's catalogue). The advanced cards are the Studio's and the seed's only, until the advanced rules come.
@@ -87,8 +88,15 @@ describe("the seed's words of the engine", () => {
 describe("the seed's messages of the game's own error codes", () => {
   const messages = () => (docs().find((doc) => doc._type === "texts")?.errorMessages ?? []) as { _key: string; code: string }[]
 
-  it("word every code of the engine's own, and no shared one: the platform words those", () => {
-    expect(messages().map((message) => message.code).sort()).toEqual(SKULL_KING_ERROR_CODES.filter((code) => !isSharedErrorCode(code)).sort())
+  it("word the codes the binding lists in `ERROR_CODES`, no more and no fewer", () => {
+    expect(messages().map((message) => message.code).sort()).toEqual([...ERROR_CODES].sort())
+  })
+
+  it("are the codes the engine refuses with that are its own: what it throws, but the shared ones", () => {
+    expect([...ERROR_CODES].sort()).toEqual(SKULL_KING_ERROR_CODES.filter((code) => !isSharedErrorCode(code)).sort())
+  })
+
+  it("leave the shared codes to the platform, which words them", () => {
     for (const { code } of messages()) expect(isSharedErrorCode(code), code).toBe(false)
   })
 

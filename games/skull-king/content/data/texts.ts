@@ -24,8 +24,8 @@ export const ENGINE_TEXTS: (Word & { key: string })[] = [
 ]
 
 /**
- * The messages of the codes that only Skull King can explain, the others being worded by the platform: the binding will list them in `ERROR_CODES` (`engine-board`), and `parity/engine.test.ts` keeps this list
- * equal to the engine's own codes. The English is the sentence of the booklet that states the rule broken (p. 7, "Playing"), the French a DRAFT for the owner to read. A player only meets one through a screen
+ * The messages of the codes the binding lists in `ERROR_CODES` (`src/lib/site.ts`): the refusals only Skull King can explain, the others being worded by the platform. `parity/engine.test.ts` keeps this list equal to `ERROR_CODES` and to the
+ * engine's own codes. The English is the sentence of the booklet that states the rule broken (p. 7, "Playing"), the French a DRAFT for the owner to read. A player only meets one through a screen
  * that is out of date, since the board offers only the cards the engine lets them play (`me.playable`).
  */
 export const ERROR_MESSAGES: (Word & { code: string })[] = [
