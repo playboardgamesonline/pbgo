@@ -1,6 +1,7 @@
 import type { SettingsDefaults } from "@pbgo/core/lib/binding"
 
-/** The game for @pbgo/core, shared by the server and the client: site constants. No engine (`GAME`) yet, so its home page says "coming soon". */
+/** The game for @pbgo/core, shared by the server and the client: the engine (`GAME`) and the site constants. The board is `Game` of `ui.tsx`, loaded on demand. */
+export { GAME } from "@trio/engine"
 export * from "./lib/site"
 
 /** Colors of the game until they are set in /gamemaster/<slug>. */
