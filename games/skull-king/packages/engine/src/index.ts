@@ -25,6 +25,7 @@ export {
   type Suit,
   type SuitedKey,
 } from "./catalogue"
+export { debugCommands } from "./debug"
 export { GAME } from "./game"
 export { OPTIONS } from "./options"
 export { SCORE_LINES, results } from "./results"

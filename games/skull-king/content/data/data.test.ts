@@ -29,6 +29,7 @@ import { AUTHORS, buildSettings, DESCRIPTIONS, SETTINGS_ID } from "./settings.ts
 import { buildSpecialCards, specialCardId, specialNameOf } from "./special-cards.ts"
 import { buildSuitedCards, SUITED_CARD_LIST, suitedCardId } from "./suited-cards.ts"
 import { buildSuits, suitId, suitNameOf } from "./suits.ts"
+import { ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID, buildTexts } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
@@ -155,24 +156,25 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes the 4 suits, the 56 suited cards, the 10 special and the 3 advanced faces, the game and the settings, each with an id of its own", () => {
+  it("writes the 4 suits, the 56 suited cards, the 10 special and the 3 advanced faces, the game, the settings and the texts, each with an id of its own", () => {
     const docs = buildSeedDocs()
-    expect(docs).toHaveLength(4 + 56 + 10 + 3 + 2)
+    expect(docs).toHaveLength(4 + 56 + 10 + 3 + 3)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
     for (const doc of docs) assertSeedId(doc._id)
     const count = (type: string) => docs.filter((doc) => doc._type === type).length
-    expect({ suit: count("suit"), suitedCard: count("suitedCard"), specialCard: count("specialCard"), advancedCard: count("advancedCard"), game: count("game"), settings: count("settings") }).toEqual({
+    expect({ suit: count("suit"), suitedCard: count("suitedCard"), specialCard: count("specialCard"), advancedCard: count("advancedCard"), game: count("game"), settings: count("settings"), texts: count("texts") }).toEqual({
       suit: 4,
       suitedCard: 56,
       specialCard: 10,
       advancedCard: 3,
       game: 1,
       settings: 1,
+      texts: 1,
     })
   })
 
-  it("keeps the two singletons under the name of their type, which is how the Studio addresses them", () => {
-    for (const type of ["game", "settings"]) expect(seedDocs().find((doc) => doc._type === type)?._id).toBe(type)
+  it("keeps the three singletons under the name of their type, which is how the Studio addresses them", () => {
+    for (const type of ["game", "settings", "texts"]) expect(seedDocs().find((doc) => doc._type === type)?._id).toBe(type)
   })
 
   it("gives fresh objects on every build, so a run that completes them changes nothing for the next", () => {
@@ -186,8 +188,16 @@ describe("the seed", () => {
     for (const doc of seedDocs()) expect(doc._id.startsWith("drafts.") || doc._id.startsWith("versions."), doc._id).toBe(false)
   })
 
-  it("seeds no rules document, no texts, no sounds and no visual settings: the rules are the publisher's PDF, and the words of the engine and of the board come with them", () => {
-    for (const type of ["rules", "texts", "audio", "interface"]) expect(seedDocs().map((doc) => doc._type), type).not.toContain(type)
+  it("seeds no rules document, no sounds and no visual settings: the rules are the publisher's PDF, and the words of the board come with it", () => {
+    for (const type of ["rules", "audio", "interface"]) expect(seedDocs().map((doc) => doc._type), type).not.toContain(type)
+  })
+
+  it("writes in the texts the words of the engine and the messages of its own codes, and nothing else yet", () => {
+    const texts = buildTexts()
+    expect(texts._id).toBe(TEXTS_ID)
+    expect(Object.keys(texts).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages"])
+    expect(ENGINE_TEXTS.map((text) => text.key)).toEqual(["score.bids", "score.bonus", "score.made"])
+    expect(ERROR_MESSAGES.map((message) => message.code)).toEqual(["MUST_FOLLOW_SUIT"])
   })
 
   it("carries nothing but content: no revision, no date, no image reference, and plain JSON", () => {
@@ -386,7 +396,10 @@ describe("every text", () => {
     ...ADVANCED_CARD_KEYS.map((key) => `${advancedCardId(key)}.name`),
   ]
 
-  it("is a name of a suit or a card, the description or the credits", () => {
+  /** The words of the engine and the message of its own code: English and a French draft, like the words of the game. */
+  const TEXT_PATHS = [...ENGINE_TEXTS.map((_, i) => `texts.engineTexts[${i}].text`), ...ERROR_MESSAGES.map((_, i) => `texts.errorMessages[${i}].message`)]
+
+  it("is a name of a suit or a card, the description, the credits, a word of the engine or a message", () => {
     const paths = allLocaleObjects().map(({ path }) => path)
     expect([...paths].sort()).toEqual(
       [
@@ -395,11 +408,12 @@ describe("every text", () => {
         ...ADVANCED_CARD_KEYS.map((key) => `${advancedCardId(key)}.name`),
         "settings.creditsAuthorsI18n",
         "settings.descriptionI18n",
+        ...TEXT_PATHS,
       ].sort(),
     )
   })
 
-  it("is in the four languages, but the eight words of the game, which have English and a French draft and nothing else", () => {
+  it("is in the four languages, but the eight words of the game and the texts of the engine, which have English and a French draft and nothing else", () => {
     expect(WORD_PATHS).toEqual([
       "suit-parrot.name",
       "suit-map.name",
@@ -411,7 +425,7 @@ describe("every text", () => {
       "advanced-card-white-whale.name",
     ])
     for (const { path, value } of allLocaleObjects()) {
-      const languages = WORD_PATHS.includes(path) ? ["en", "fr"] : LANGUAGE_IDS
+      const languages = WORD_PATHS.includes(path) || TEXT_PATHS.includes(path) ? ["en", "fr"] : LANGUAGE_IDS
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())
     }
   })

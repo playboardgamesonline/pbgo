@@ -1,4 +1,4 @@
-import { CARDS, CATALOGUE, DECK, NUMBERS, OPTIONS, SPECIALS, SPECIAL_KEYS, SUITED_KEYS, SUITS, suitedKey } from "@skull-king/engine"
+import { CARDS, CATALOGUE, DECK, GAME, NUMBERS, OPTIONS, SKULL_KING_ERROR_CODES, SPECIALS, SPECIAL_KEYS, SUITED_KEYS, SUITS, engineTextKeys, isSharedErrorCode, suitedKey } from "@skull-king/engine"
 import type { CardNumber as EngineNumber, SpecialKey as EngineSpecialKey, Suit as EngineSuit } from "@skull-king/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { ADVANCED_CARD_KEYS, NUMBERS as STUDIO_NUMBERS, SPECIAL_CARD_KEYS, SPECIAL_COPIES, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -66,5 +66,33 @@ describe("the Studio and the seed against the engine", () => {
 describe("the options", () => {
   it("are none: the base game has no setting", () => {
     expect(OPTIONS).toEqual({})
+  })
+})
+
+describe("the seed's words of the engine", () => {
+  const items = () => (docs().find((doc) => doc._type === "texts")?.engineTexts ?? []) as { _key: string; key: string }[]
+
+  it("hold the keys the engine asks of the game's Sanity, no more and no fewer, in the order of its score lines", () => {
+    const { required, optional } = engineTextKeys(GAME)
+    expect(items().map((item) => item.key)).toEqual([...required, ...optional])
+  })
+
+  it("are keyed as the Copy page of the gamemaster keys them, so that a text edited there is not added a second time", () => {
+    // Every character outside letters, digits, `_` and `-` becomes `_` (`core/server/settings.ts`): the items are paired by `_key` when the seed merges
+    for (const item of items()) expect(item._key, item.key).toBe(item.key.replace(/[^A-Za-z0-9_-]/g, "_"))
+    expect(new Set(items().map((item) => item._key)).size).toBe(items().length)
+  })
+})
+
+describe("the seed's messages of the game's own error codes", () => {
+  const messages = () => (docs().find((doc) => doc._type === "texts")?.errorMessages ?? []) as { _key: string; code: string }[]
+
+  it("word every code of the engine's own, and no shared one: the platform words those", () => {
+    expect(messages().map((message) => message.code).sort()).toEqual(SKULL_KING_ERROR_CODES.filter((code) => !isSharedErrorCode(code)).sort())
+    for (const { code } of messages()) expect(isSharedErrorCode(code), code).toBe(false)
+  })
+
+  it("are keyed by their code, as the Copy page keys them", () => {
+    for (const message of messages()) expect(message._key, message.code).toBe(message.code)
   })
 })

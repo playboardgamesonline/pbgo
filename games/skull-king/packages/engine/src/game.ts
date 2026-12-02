@@ -1,6 +1,7 @@
 import type { GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { debugCommands } from "./debug"
 import { isOver, progress, waitingFor } from "./machine"
 import { OPTIONS } from "./options"
 import { SCORE_LINES } from "./results"
@@ -33,4 +34,6 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, SkullKin
   // Absent player: a bid, a card, or the deal of the next round
   autoPlayFor,
   autoPlayStep,
+  // The board's debug panel and the situations of the sandbox (`/skull-king/preview/play?scenario=<name>`)
+  debug: debugCommands,
 }

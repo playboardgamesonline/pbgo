@@ -5,8 +5,9 @@ import { buildSettings } from "./settings.ts"
 import { buildSpecialCards } from "./special-cards.ts"
 import { buildSuitedCards } from "./suited-cards.ts"
 import { buildSuits } from "./suits.ts"
+import { buildTexts } from "./texts.ts"
 
 /** Every document the Skull King seed manages, as fresh objects: a run clones and completes them. */
 export function buildSeedDocs(): SeedDoc[] {
-  return [...buildSuits(), ...buildSuitedCards(), ...buildSpecialCards(), ...buildAdvancedCards(), buildGame(), buildSettings()]
+  return [...buildSuits(), ...buildSuitedCards(), ...buildSpecialCards(), ...buildAdvancedCards(), buildGame(), buildSettings(), buildTexts()]
 }
