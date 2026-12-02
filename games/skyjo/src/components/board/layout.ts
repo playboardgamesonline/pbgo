@@ -1,5 +1,5 @@
 import { COLUMNS, ROWS } from "@skyjo/engine"
-import { boxOfPoses, byPlayers, cornersOfBox, type Field, onAxis, onTable, PILE_LABEL_GAP, PILE_LABEL_HEIGHT, type Place, plateAbove, plateBoxOf, type Pose, pointInFrame, SEAT_SETTINGS, type SeatSettings, seats, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfPoses, byPlayers, cornersOfBox, type Field, onAxis, onTable, type Place, plateAbove, plateBoxOf, type Pose, pointInFrame, SEAT_SETTINGS, type SeatSettings, seats, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0, the one across at half a turn, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
@@ -13,7 +13,7 @@ export const LAYOUT_SETTINGS = {
    * camera stands is not a knob: it is fitted to the window (`fitCamera`) */
   radiusX2: 5.68,
   radiusX8: 6.41,
-  radiusZ2: 7.37,
+  radiusZ2: 6.65,
   radiusZ8: 8.64,
   /**
    * The size of every card on the table, a share of the card of the kit, for a table of two and for a table of eight: the grid of the viewer and those of the others, the draw pile, the discard, the card in hand and the columns that are thrown away are all one size, as at a
@@ -183,20 +183,15 @@ export const discardPose = (index: number, up: boolean, chairs = FULL_TABLE): Po
 /** The slot of the card in hand, in the frame of the middle between the piles, as big as every card of the table */
 export const heldPose = (up: boolean, chairs = FULL_TABLE): Pose => onTable(0, 0, { y: 0.2, face: up ? "up" : "down", scale: cardScaleOf(chairs) })
 
-/** One gap, the same between a pile and the room over it: the middle of the table is laid out with it. */
-export const FLOOR = { gap: 0.3, padDepth: 0.85 }
-
-/** How wide the count under a pile is, in world units (three digits of the table's lettering, which has a size of its own whatever the cards): at a table whose cards are narrower than that, the middle is as wide as the counts are */
-export const COUNT_WIDTH = 0.8
+/** The room over the piles that the word over a pile (the action label: Draw, Take the discard) floats in, from the far edge of the piles, in world units: the lettering has a size of its own, whatever the cards */
+export const LABEL_ROOM = 0.95
 
 export type Pad = { x: number; z: number; width: number; depth: number }
 
 export type FloorPlan = {
-  /** Deal, for the dealer between two rounds: the one button of the table, over the piles (an action with no object on the table) */
-  deal: Pad
-  /** The room over the piles and the card in hand, kept clear: the instruction is said by the ticker, and nothing is written on the table. The word over a pile (the action label) floats over it, and the deal button lies here */
+  /** The room over the piles and the card in hand, kept clear: the instruction is said by the ticker, and nothing is written on the table but the word over a pile, which floats here */
   above: Pad
-  /** The whole middle, for the footprints: the piles, the count under each, the card in hand and the room over them */
+  /** The whole middle, for the footprints: the piles, the card in hand and the room over them. Nothing is written under the piles (no count), and there is no button: the next round is dealt by itself */
   strip: Pad
 }
 
@@ -205,16 +200,12 @@ export function floorPlan(chairs = FULL_TABLE): FloorPlan {
   const R = LAYOUT_SETTINGS
   const scale = cardScaleOf(chairs)
   const pile = CARD.height * scale
-  const g = FLOOR.gap
   const piles = R.pilesX
-  const across = 2 * piles + Math.max(CARD.width * scale, COUNT_WIDTH)
-  const aboveDepth = 1.25
-  const above = { x: 0, z: R.pilesZ - pile / 2 - g - aboveDepth / 2, width: 4 * piles, depth: aboveDepth }
-  const top = above.z - aboveDepth / 2
-  // each pile writes its count under it: its middle `PILE_LABEL_GAP` under the pile's edge, the letters `PILE_LABEL_HEIGHT` tall
-  const bottom = R.pilesZ + pile / 2 + PILE_LABEL_GAP + PILE_LABEL_HEIGHT / 2
+  const across = 2 * piles + CARD.width * scale
+  const above = { x: 0, z: R.pilesZ - pile / 2 - LABEL_ROOM / 2, width: 4 * piles, depth: LABEL_ROOM }
+  const top = above.z - LABEL_ROOM / 2
+  const bottom = R.pilesZ + pile / 2
   return {
-    deal: { x: 0, z: above.z, width: across, depth: FLOOR.padDepth },
     above,
     strip: { x: 0, z: (top + bottom) / 2, width: across, depth: bottom - top },
   }

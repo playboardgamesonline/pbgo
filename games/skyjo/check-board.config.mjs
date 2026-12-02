@@ -75,10 +75,9 @@ const config = {
   },
 
   // What the viewer presses, in the order the game offers it: a card of their grid to open the round, the top card of the draw pile (and the word Draw over it), a card of the grid to put the card in hand in, the top card of the discard (and the word over it), the discard again to throw
-  // the drawn card away, then a card to turn over, and the Deal button when the deal comes round to the viewer (once in a round of the table: at a big table the game ends before, which the report says). Everything else the viewer does is played through the API, to come
-  // to the next of these. The seats play as an absent player would, so that a game lasts several rounds
+  // the drawn card away, then a card to turn over (there is no Deal button: the dealer's board deals the next round by itself). Everything else the viewer does is played through the API, to come to the next of these. The seats play as an absent player would, so that a game lasts several rounds
   presses: {
-    expect: ["reveal", "draw", "place", "take", "takeWord", "drawWord", "throw", "flip", "deal"],
+    expect: ["reveal", "draw", "place", "take", "takeWord", "drawWord", "throw", "flip"],
     max: 80,
     bot: engine,
     plan({ state, me, exercised }) {
@@ -97,11 +96,10 @@ const config = {
         return exercised.has("throw") ? null : { label: "throw" }
       }
       if (phase.kind === "flip" && phase.player === me) return exercised.has("flip") ? null : { label: "flip" }
-      if (phase.kind === "between" && phase.dealer === me) return exercised.has("deal") ? null : { label: "deal" }
       return null
     },
     // Where the controls lie, from what the board offers: the cards of the piles lie in the middle of the table (z between -1 and 0.6: the draw pile left of the middle, the discard right of it) and the word over each floats above them (y of 0.6 and more, up the
-    // screen: z between -2 and -0.6), the Deal button across the middle in the room over the piles (z under -1), the cards of the viewer's grid in front of them (z of 2.1 and more)
+    // screen: z between -2 and -0.6), the cards of the viewer's grid in front of them (z of 2.1 and more)
     find({ label, pressables }) {
       const lies = (pressable) => pressable.world !== null
       const pile = (pressable) => lies(pressable) && pressable.world[1] < 0.6 && pressable.world[2] > -1 && pressable.world[2] < 0.6
@@ -111,7 +109,6 @@ const config = {
       if (label === "drawWord") return pressables.find((pressable) => word(pressable) && pressable.world[0] < -0.5)
       if (label === "take" || label === "throw") return pressables.find((pressable) => pile(pressable) && pressable.world[0] > 0.5)
       if (label === "takeWord") return pressables.find((pressable) => word(pressable) && pressable.world[0] > 0.5)
-      if (label === "deal") return pressables.find((pressable) => lies(pressable) && pressable.world[2] < -1 && Math.abs(pressable.world[0]) < 0.5)
       if (label === "reveal" || label === "place" || label === "flip") return cells.find((pressable) => pressable.reachable) ?? cells[0]
       return undefined
     },

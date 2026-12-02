@@ -1,20 +1,18 @@
 // The words of Skyjo's board, plain data and the Studio kit's `fill` (a module with no import, which Node resolves as the browser does): read by the board (through the catalog), and by the tests that keep it equal to the Studio's `texts` and to the seed.
 
 /**
- * The fields of the "Board" tab of the `texts` document in Sanity, under the same names: the words of the buttons and the labels over the piles (Draw, Take, Throw away, Deal), what the ticker says the viewer has to do (`prompt…`), the accessible name of a
+ * The fields of the "Board" tab of the `texts` document in Sanity, under the same names: the words of the buttons and the labels over the piles (Draw, Take, Throw away), what the ticker says the viewer has to do (`prompt…`), the accessible name of a
  * card of the viewer's grid, what a seat says (the last turn, the points of the round), the announcements that are the game's own and the sentences of the history. Every one is written in Sanity, in every language; a word it does not have reads `[missing: <key>]`.
  */
 export const WORD_FIELDS = [
   "draw",
   "takeDiscard",
   "throwAway",
-  "deal",
   "promptReveal",
   "promptChoose",
   "promptPlaceDrawn",
   "promptPlaceTaken",
   "promptFlip",
-  "promptDeal",
   "cell",
   "lastTurn",
   "ended",

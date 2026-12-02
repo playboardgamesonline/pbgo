@@ -2,13 +2,13 @@
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { ActionLabel, cardRise, effectiveState, FloorButton, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard } from "@pbgo/table"
+import { ActionLabel, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { type Landing, removalSequence, type RemovalState, restoredCells, type Stage, shownColumns } from "./columns"
-import { cardScaleOf, cellOrigin, cellPose, chairsOf, discardPose, flightFrom, floorPlan, heldPose, LAYOUT_FIELDS, LAYOUT_SETTINGS, landingOn, pilePlaces, plateSettings, seatsOf } from "./layout"
+import { cardScaleOf, cellOrigin, cellPose, chairsOf, discardPose, flightFrom, heldPose, LAYOUT_FIELDS, LAYOUT_SETTINGS, landingOn, pilePlaces, plateSettings, seatsOf } from "./layout"
 import { cardKey, cellKey, type Entrance, HELD_KEY, type Origin, PACE_FIELDS, PACE_SETTINGS, type Removal } from "./pacing"
 import { ThrownColumn } from "./thrown-column"
 import { CARD_SIZE, matOf, useFaces } from "./textures"
@@ -34,8 +34,6 @@ export type SceneProps = {
   onThrow: () => void
   /** The viewer turns this card of their grid over, after throwing the drawn card away */
   onFlip: (position: number) => void
-  /** The viewer, the dealer, deals the next round */
-  onDeal: () => void
   /** Where what the last move brought comes from, and the seconds it waits before it sets out (`timelineOf`) */
   entrances: ReadonlyMap<string, Entrance>
   /** The columns the last move threw away, in the order they go and when each begins (`timelineOf`): each lies where it did until its turn, then the three cards slide together into a stack, the stack flies to the discard, and the columns left close the gap */
@@ -111,7 +109,7 @@ function pressable(view: PlayerView): ReadonlySet<number> {
 /** How long a card takes to settle on a new slot when the visitor asks for less motion: no time at all, it is there */
 const SNAP = 0.001
 
-function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, onThrow, onFlip, onDeal, entrances, removals, replaced, v, reduced, busy, held }: SceneProps) {
+function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, onThrow, onFlip, entrances, removals, replaced, v, reduced, busy, held }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -126,11 +124,9 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
   const chairs = chairsOf(view.players.length, meId !== null)
   const scale = cardScaleOf(chairs)
   const { deck, held: handAt, discard } = pilePlaces()
-  const plan = floorPlan(chairs)
   const phase = view.phase
   const viewerChooses = phase.kind === "choose" && phase.player === meId
   const viewerThrows = phase.kind === "place" && phase.player === meId && phase.from === "deck"
-  const dealing = phase.kind === "between" && phase.dealer === meId
   const presses = useMemo(() => pressable(view), [view])
   const pressCell = phase.kind === "reveal" ? onReveal : phase.kind === "place" ? onPlace : onFlip
 
@@ -278,7 +274,7 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
         )
       })}
 
-      {/* The draw pile: only its size is known, so it is a count, which it writes under itself. Its top card is pressed to draw, on the viewer's choice, and the word over it says so */}
+      {/* The draw pile: only its size is known, and nobody needs it, so no count is written under it. Its top card is pressed to draw, on the viewer's choice, and the word over it says so */}
       <Pile
         frame={{ x: deck.x, z: deck.z }}
         count={view.deck.size}
@@ -286,6 +282,7 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
         back={faces.back}
         scale={scale}
         limit={14}
+        label={false}
         action={viewerChooses ? { label: words.draw, onPress: onDraw } : undefined}
       />
 
@@ -304,9 +301,6 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
           }}
         </ScreenHand>
       )}
-
-      {/* Between two rounds the dealer deals the next one: an action with no object on the table, so a button, over the piles */}
-      {dealing && <FloorButton at={plan.deal} width={plan.deal.width} depth={plan.deal.depth} tone="primary" label={words.deal} onPress={onDeal} />}
     </>
   )
 }
