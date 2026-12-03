@@ -262,7 +262,7 @@ The 27 fields of the Board tab of `texts` (`WORD_FIELDS`), in English, French, S
 - **Go-live** (`game-go-live`, GAM-135): done, see Go-live
 
 ## Making it playable
-The engine (GAM-129) and the board (GAM-132) are done and the game is playable outside production: `pnpm dev`, then `http://localhost:3100/dnup`, or the made-up table of `/dnup/preview/play`. Its content is published, with the texts of go-live (GAM-135); production plays it once `live` and `indexable` are turned in `packages/games/src/registry.ts` (which holds dnup's 2 to 5 players and its 15 minutes, from the scout file) by the go-live pull request, then `pnpm check:production dnup` checks it (see Go-live).
+The engine (GAM-129) and the board (GAM-132) are done and the game is playable outside production: `pnpm dev`, then `http://localhost:3100/dnup`, or the made-up table of `/dnup/preview/play`. Its content is published, with the texts of go-live (GAM-135); production plays it since 2026-12-03, when the go-live pull request (#363) turned `live` and `indexable` in `packages/games/src/registry.ts` (which holds dnup's 2 to 5 players and its 15 minutes, from the scout file), and `pnpm check:production dnup` passed (see Go-live).
 
 ## Go-live (GAM-135)
 2026-12-03, the skill `game-go-live`, run for `/add-game` on the owner's go ("go live", 2026-12-03); the owner had asked for everything to be done on its own (2026-11-29) and handed the publishing over.
@@ -292,7 +292,7 @@ The engine (GAM-129) and the board (GAM-132) are done and the game is playable o
 
 ### What is left
 - **The owner**: publish the draft of `game-dnup` with the icon and the box front (https://pbgo.sanity.studio/intent/edit/id=game-dnup;type=game); read the French description and the six victory phrases; remove `texts.deal` in the Studio if wanted ("Remove field"); the description of the catalog is English only; Spanish and German (the description, the phrases); the announcement in the platform's editorial
-- After the merge and the deployment: `pnpm check:production dnup` (section 5 of the skill), then the owner plays the first table in production
+- Production: the switches were merged on 2026-12-03 (#363) and `pnpm check:production dnup` passed its 34 checks once deployed; the owner plays the first table in production
 - The board: the first card of a hand of 13 at 1280×800 (`check:board`, the windows at 2 seats), for the `engine-board` lane
 
 ## Commits
