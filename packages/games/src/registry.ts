@@ -185,8 +185,8 @@ export const GAMES = [
     players: { min: 2, max: 5 },
     duration: { min: 15, max: 15 },
     sanityProjectId: "mw8i8v45",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
 ] as const satisfies readonly GameEntry[]
 
