@@ -315,7 +315,7 @@ On the dev server of the clone, writing to the Supabase project `pbgo-preview`, 
 - **A phone** (375 by 812): the hub's page fits the width with its background, logo, figures, description and buttons; the board says "This game is played on a computer: enlarge the window or come back from a wider screen" (the platform's desktop-only screen)
 
 ### Left (each its own work)
-- After the switches are merged and deployed: `pnpm check:production timebomb` (section 5 of the skill), then the owner plays the first table in production
+- Production: the switches were merged on 2026-12-03 (#361) and `pnpm check:production timebomb` passed its 34 checks once deployed; the owner plays the first table in production
 - The wires under the history of the ticker at 8 players in a laptop's window (above): they stay reachable from the keyboard and every other row from the mouse; a fix is the board's (the camera keeping the history clear of the rows at 7 and 8 players, which makes the cards smaller, or a narrower history), the owner's call
 - The English names against IELLO's English rulebook (see Content): the owner's call
 - The announcement (an entry of the platform's editorial, the owner's to write); Spanish and German (the names, the words of the board, the victory phrases); the booklet's fonts (their licences to check); eight seat colours (Gamemaster › Interface, the platform's six until then)
