@@ -105,8 +105,8 @@ export const GAMES = [
     tagline: "The Viking card game, online.",
     players: { min: 2, max: 6 },
     sanityProjectId: "xkfqz8gl",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
   {
     slug: "omens",
