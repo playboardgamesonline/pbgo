@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { assertSeedId } from "@pbgo/content-kit"
+import { assertSeedId, LANGUAGE_IDS } from "@pbgo/content-kit"
 import type { Doc } from "@pbgo/content-kit/testing"
 import { describe, expect, it } from "vitest"
 import { FACES_PER_TEAM, TEAM_KEYS, WIRE_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -8,9 +8,10 @@ import { DATASET, PROJECT_ID, REPO_ROOT, SLUG } from "../config.ts"
 import { ART_SLOTS } from "./art-manifest.ts"
 import { buildSeedDocs } from "./index.ts"
 import { ROLE_CARD_LIST, buildRoleCards, roleCardId } from "./role-cards.ts"
-import { buildSettings } from "./settings.ts"
+import { buildSettings, DESCRIPTIONS, TITLE } from "./settings.ts"
 import { buildTeams, teamId } from "./teams.ts"
 import { seedDocs } from "./test-fixtures.ts"
+import { buildTexts, VICTORY_PHRASES } from "./texts.ts"
 import { WIRE_CARD_LIST, buildWireCards, wireCardId } from "./wire-cards.ts"
 
 const ofType = (type: string) => seedDocs().filter((doc) => doc._type === type)
@@ -144,14 +145,94 @@ describe("the names", () => {
   })
 })
 
-describe("the credits", () => {
+describe("the settings", () => {
+  const settings = () => buildSettings() as Doc
+
+  it("hold the title and the description of the catalog, the credits and the publisher, and nothing else", () => {
+    expect(Object.keys(settings()).sort()).toEqual(["_id", "_type", "creditsAuthors", "creditsAuthorsI18n", "descriptionI18n", "publisher", "publisherUrl", "title"])
+  })
+
   it("name the author and the publisher of the booklet, with the publisher's link of the catalog, and no illustrator, which `settings` has no field for", () => {
-    const settings = buildSettings()
-    expect(settings.creditsAuthors).toBe("Yusuke Sato")
-    expect(settings.creditsAuthorsI18n).toEqual({ _type: "localeString", fr: "Yusuke Sato", en: "Yusuke Sato", es: "Yusuke Sato", de: "Yusuke Sato" })
-    expect(settings.publisher).toBe("IELLO")
-    expect(settings.publisherUrl).toBe("https://iello.fr/")
-    expect(Object.keys(settings).sort()).toEqual(["_id", "_type", "creditsAuthors", "creditsAuthorsI18n", "publisher", "publisherUrl"])
+    expect(settings().creditsAuthors).toBe("Yusuke Sato")
+    expect(settings().creditsAuthorsI18n).toEqual({ _type: "localeString", fr: "Yusuke Sato", en: "Yusuke Sato", es: "Yusuke Sato", de: "Yusuke Sato" })
+    expect(settings().publisher).toBe("IELLO")
+    expect(settings().publisherUrl).toBe("https://iello.fr/")
+  })
+
+  it("are titled with the name of the game in the platform's catalog, TimeBomb", () => {
+    expect(TITLE).toBe("TimeBomb")
+    expect(settings().title).toBe(TITLE)
+  })
+
+  it("describe the game in every language, in at least the 80 characters the Launch list asks for and at most the 400 the gamemaster keeps", () => {
+    const description = settings().descriptionI18n as Record<string, string>
+    expect(description._type).toBe("localeText")
+    expect(Object.keys(description).sort()).toEqual(["_type", ...LANGUAGE_IDS].sort())
+    for (const language of LANGUAGE_IDS) {
+      const text = description[language]!
+      expect(text, language).toBe(DESCRIPTIONS[language])
+      expect(text.length, language).toBeGreaterThanOrEqual(80)
+      expect(text.length, language).toBeLessThanOrEqual(400)
+      expect(text, language).toBe(text.trim())
+      expect(text, language).not.toMatch(/ {2}|\t|[\r\n]/)
+    }
+    // The localized description is read first and holds every language, so the single-language one stays empty
+    expect(settings()).not.toHaveProperty("description")
+  })
+
+  it("write the description in each language's own words: no two languages share it", () => {
+    expect(new Set(LANGUAGE_IDS.map((language) => DESCRIPTIONS[language])).size).toBe(LANGUAGE_IDS.length)
+  })
+})
+
+describe("the victory phrases", () => {
+  const phrases = () => (buildTexts() as Doc).victoryPhrases as { _type: string } & Record<string, string[]>
+  const every = (check: (phrase: string, where: string) => void) => {
+    for (const language of ["fr", "en"] as const) for (const phrase of VICTORY_PHRASES[language]) check(phrase, `${language}: ${phrase}`)
+  }
+  /** What core's announcement of the end shows of a phrase: what comes before `{pseudo}`, the separators at its end dropped (`winnerAnnouncement`) */
+  const announced = (phrase: string) => phrase.split("{pseudo}")[0]!.replace(/[\s:,–-]+$/, "").trim()
+
+  it("are a localeStringList in English and in French, Spanish and German left empty like the other words: the English is shown", () => {
+    expect(phrases()._type).toBe("localeStringList")
+    expect(Object.keys(phrases()).sort()).toEqual(["_type", "en", "fr"])
+    expect(phrases().en).toEqual(VICTORY_PHRASES.en)
+    expect(phrases().fr).toEqual(VICTORY_PHRASES.fr)
+  })
+
+  it("are three in each language, a French phrase for each English one", () => {
+    expect(VICTORY_PHRASES.en).toHaveLength(3)
+    expect(VICTORY_PHRASES.fr).toHaveLength(3)
+  })
+
+  it("end with the winners and say something before them, since the announcement shows only what comes before `{pseudo}`", () => {
+    every((phrase, where) => {
+      expect(phrase.match(/\{pseudo\}/g), where).toHaveLength(1)
+      expect(phrase.endsWith("{pseudo}"), where).toBe(true)
+      expect(announced(phrase).length, where).toBeGreaterThan(20)
+    })
+  })
+
+  it("never name points, which the game does not count, and hold no other braces", () => {
+    every((phrase, where) => {
+      expect(phrase, where).not.toContain("{points}")
+      expect(phrase.replace("{pseudo}", ""), where).not.toMatch(/[{}]/)
+    })
+  })
+
+  it("name no team, since a phrase is picked whichever team won", () => {
+    every((phrase, where) => expect(phrase, where).not.toMatch(/sherlock|moriarty|équipe|team/i))
+  })
+
+  it("follow the typography of the other texts: trimmed, one line, one space at a time, the typographic apostrophe, no space that does not break, no marker", () => {
+    every((phrase, where) => {
+      expect(phrase, where).toBe(phrase.trim())
+      expect(phrase, where).not.toMatch(/ {2}|\t|[\r\n]|[  ]/)
+      expect(phrase, where).not.toContain("'")
+      expect(phrase, where).not.toMatch(/\bTODO\b|\b(tbd|fixme|lorem|ipsum|placeholder|xxx)\b|\?\?|<\/?[a-z]|https?:\/\//i)
+      expect(phrase.length, where).toBeLessThanOrEqual(90)
+    })
+    for (const [index, phrase] of VICTORY_PHRASES.fr.entries()) expect(phrase).not.toBe(VICTORY_PHRASES.en[index])
   })
 })
 
