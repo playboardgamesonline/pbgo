@@ -51,6 +51,9 @@ uniform float uDensity;
 uniform float uStarSize;
 uniform float uSpeed;
 uniform float uShimmer;
+uniform float uBlur;
+uniform float uStroke;
+uniform float uFill;
 varying vec2 vUv;
 
 float box(vec2 p, vec2 b, float r) {
@@ -75,7 +78,11 @@ void main() {
   float t = uTime * uSpeed;
   vec2 p = (vUv - 0.5) * uSize;
   float d = box(p, uSize * 0.5 - uInset, uRadius);
-  float rim = exp(-abs(d) * 7.0) * uEdge;
+  float rim = exp(-abs(d) / max(uBlur, 0.005)) * uEdge;
+  // A crisp line on the rim and a flat fill inside, each with an edge a hair soft so that it is not jagged
+  float aa = 0.012;
+  float line = uStroke > 0.0 ? 1.0 - smoothstep(uStroke * 0.5 - aa, uStroke * 0.5 + aa, abs(d)) : 0.0;
+  float inside = (1.0 - smoothstep(-aa, aa, d)) * uFill;
   float halo = (exp(-max(d, 0.0) * 2.2) * (1.0 - smoothstep(-0.8, 0.35, d)) * 0.35 + exp(-max(d, 0.0) * 3.0) * 0.25) * uHalo;
   float wave = mix(0.5, 0.5 + 0.5 * sin((p.x * 0.9 + p.y * 0.6) * 2.4 - t * 2.2), uShimmer);
   float angle = atan(p.y, p.x);
@@ -91,14 +98,16 @@ void main() {
   float sparkle = star(q * 2.4) * twinkle * presence * uStars;
 
   vec3 tone = mix(uColor, uLight, clamp(rim * (0.6 + 0.15 * wave) + chase * rim * 0.25 + sparkle, 0.0, 1.0));
-  float a = (rim * (0.72 + 0.1 * wave + chase * 0.12) + halo * (0.65 + 0.08 * wave) + sparkle * 0.7) * uStrength;
+  // The line keeps the zone's colour, a little lit, so that it reads as that colour and not as white
+  tone = mix(tone, mix(uColor, uLight, 0.3), line);
+  float a = (rim * (0.72 + 0.1 * wave + chase * 0.12) + halo * (0.65 + 0.08 * wave) + sparkle * 0.7 + line + inside) * uStrength;
   vec2 edgeUv = min(vUv, 1.0 - vUv);
   a *= smoothstep(0.0, 0.18, edgeUv.x) * smoothstep(0.0, 0.18, edgeUv.y);
   gl_FragColor = vec4(tone, a);
 }`
 
 /**
- * A glow round a zone of the table: a rim of light with a slow wave and a chase of light going round it, a soft halo going out from it and stars that twinkle along it, in the colour a game gives. It says that a place is where something can be done, or that
+ * A glow round a zone of the table, and if a game asks, a crisp line on its rim and a flat fill inside it (`stroke`, `fill`, `blur` for how tight the glow is): a rim of light with a slow wave and a chase of light going round it, a soft halo going out from it and stars that twinkle along it, in the colour a game gives. It says that a place is where something can be done, or that
  * it won: it lies flat on the table, draws no clicks, and fades in and out as its `strength` changes. It is drawn on a plane `AURA_SHAPE.reach` bigger than the zone on every side, which is as far as the glow goes, and never past it.
  *
  * Everything moves with the clock; a visitor who asks for less motion gets the glow still, at its strength at once. The look is a game's to tune (`look`, `AURA_FIELDS`), and the colour is the game's own: the table has none.
@@ -124,6 +133,9 @@ export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247"
     uStarSize: { value: AURA_LOOK.size },
     uSpeed: { value: AURA_LOOK.speed },
     uShimmer: { value: AURA_LOOK.shimmer },
+    uBlur: { value: AURA_LOOK.blur },
+    uStroke: { value: AURA_LOOK.stroke },
+    uFill: { value: AURA_LOOK.fill },
   }))
   useFrame(({ clock }, dt) => {
     const m = material.current
@@ -142,6 +154,9 @@ export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247"
     u.uSpeed!.value = reduced ? 0 : l.speed
     u.uShimmer!.value = l.shimmer
     u.uRadius!.value = l.radius
+    u.uBlur!.value = l.blur
+    u.uStroke!.value = l.stroke
+    u.uFill!.value = l.fill
     const target = strength * l.intensity
     if (reduced) u.uStrength!.value = target
     else easing.damp(u.uStrength as { value: number }, "value", target, AURA.settle, dt)
