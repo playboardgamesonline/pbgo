@@ -149,8 +149,8 @@ export const GAMES = [
     tagline: "The bluffing and hidden-roles game, online.",
     players: { min: 4, max: 8 },
     sanityProjectId: "4rks8k3m",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
   {
     slug: "trio",
