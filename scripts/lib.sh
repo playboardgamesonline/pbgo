@@ -114,8 +114,16 @@ SANITY_API="https://api.sanity.io/v2021-06-07"
 # The browser origins every game's Sanity project lets in (CORS, no credentials): production, local development and the preview
 # deployments of Vercel, whose pages paint the pictures of the image CDN with CORS. go-live sets them, pnpm sanity:cors adds them to every project
 SANITY_SITE_ORIGINS="https://playboardgamesonline.app http://localhost:3100 https://*.vercel.app"
-# Token of the Sanity CLI login (`npx sanity login`), "" when logged out
-sanity_token() { node -e 'try{console.log(require(require("os").homedir()+"/.config/sanity/config.json").authToken||"")}catch{console.log("")}'; }
+# Token of the Sanity CLI login (`npx sanity login`), else SANITY_AUTH_TOKEN (the environment, the vault, then apps/web/.env.local,
+# where a cloud session's `pnpm secrets pull` writes it): "" when there is none. With it a script makes projects and tokens unattended
+sanity_cli_token() { node -e 'try{console.log(require(require("os").homedir()+"/.config/sanity/config.json").authToken||"")}catch{console.log("")}'; }
+sanity_token() {
+  local t; t="$(sanity_cli_token)"
+  [ -n "$t" ] || t="${SANITY_AUTH_TOKEN:-}"
+  [ -n "$t" ] || [ -z "${VAULT_FILE:-}" ] || t="$(envget "$VAULT_FILE" SANITY_AUTH_TOKEN)"
+  [ -n "$t" ] || t="$(envget "$ROOT/apps/web/.env.local" SANITY_AUTH_TOKEN)"
+  printf "%s" "$t"
+}
 S() { curl -s -H "Authorization: Bearer $STOKEN" -H "Content-Type: application/json" "$@"; }
 
 # sanity_project_status <project id>: the HTTP status the management API gives for the project under the CLI login (needs
@@ -176,4 +184,29 @@ quote() {
     ""|*[!A-Za-z0-9._/=:@%+,-]*) printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")" ;;
     *) printf '%s' "$1" ;;
   esac
+}
+
+# ---------- The vault: Bitwarden Secrets Manager (scripts/secrets.mjs, `pnpm secrets`) ----------
+# vault_open <private dir>: when an access token (BWS_ACCESS_TOKEN, or the macOS keychain) and bws are there, every key the token
+# reads is written to <dir>/vault.env (mode 600), VAULT=1 and VAULT_FILE name it, and one line says so. Else VAULT=0 and the scripts
+# read the secrets file and apps/web/.env.local as before. A vault that answers with an error is a warning, not a stop
+VAULT=0; VAULT_FILE=""
+vault_open() {
+  local out="$1/vault.env" code
+  node "$ROOT/scripts/secrets.mjs" export --out "$out" >/dev/null 2>"$1/vault.err"; code=$?
+  case "$code" in
+    0) VAULT=1; VAULT_FILE="$out"; ok "Vault: Bitwarden Secrets Manager" ;;
+    3) VAULT=0 ;;
+    *) VAULT=0; warn "Vault: Bitwarden Secrets Manager did not answer, the secrets file alone is read ($(tail -1 "$1/vault.err" | sed 's/^ *✗ //'))" ;;
+  esac
+}
+# vault_get <KEY>: the vault's value, "" when there is none or no vault
+vault_get() { [ -n "$VAULT_FILE" ] && envget "$VAULT_FILE" "$1"; return 0; }
+# vault_put <KEY> <value> [--overwrite]: the value created in the vault, in its project (pbgo-dev or pbgo-prod); a value the vault
+# holds already is replaced only with --overwrite. Quiet, the value goes through stdin. Status 0 when done (or no vault), 1 on a failure
+vault_put() {
+  [ "$VAULT" = 1 ] || return 0
+  [ "$(vault_get "$1")" != "$2" ] || return 0
+  printf '%s' "$2" | node "$ROOT/scripts/secrets.mjs" put "$1" ${3:-} >/dev/null 2>&1 || return 1
+  envset "$VAULT_FILE" "$1" "$2"
 }

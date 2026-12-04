@@ -121,6 +121,7 @@ A change in `packages/` reaches every game on the next deployment. Detail: `docs
 - `pnpm game-rules <slug> --rules [<lang>=]<file.pdf> […] [--dry-run] [--overwrite]` — a game's rulebook PDF per language into the draft of its `settings`, whatever its size (`docs/scripts.md`)
 - `pnpm sanity:cors [--dry-run]` — the origins of production, local development and the Vercel previews (`https://*.vercel.app`) added to the CORS list of every game's Sanity project, without which the image CDN refuses a board its pictures on a preview deployment; needs the Sanity CLI login (`docs/scripts.md`)
 - `pnpm setup-env [--no-push | --check]` — applies the pending Supabase migrations, fills `apps/web/.env.local` and pushes the variables to the Vercel project `pbgo`; run it from an up-to-date `main`, never from a branch with an unmerged migration (`--no-push` stays on preview, `--check` validates the settings only). `docs/scripts.md`, `docs/supabase-and-env.md`
+- `pnpm secrets <status | login | import | put | pull | run>` — the vault of the secrets (Bitwarden Secrets Manager, projects `pbgo-dev` and `pbgo-prod`), which `setup-env` and `go-live` read and write and a cloud session's `SessionStart` hook pulls into `apps/web/.env.local`: nobody copies a token by hand. `docs/supabase-and-env.md` ("The vault")
 
 ## Package names
 `@pbgo-game/<slug>` (binding), `@<slug>/engine`, `<slug>-studio` (template: `@pbgo-game/template`, `@template/engine`, `template-studio`). Always target a package with `--filter`.
@@ -132,7 +133,7 @@ A change in `packages/` reaches every game on the next deployment. Detail: `docs
 
 ## Content and data at a glance
 - Sanity: one project per game (`sanityProjectId` in the registry), dataset `production`, and the platform's own (`mhgqs6fe`, the hub's catalog and editorial: `docs/platform-sanity.md`). Supabase: one project for every game (production) plus `pbgo-preview` for local development and Vercel previews. Languages: FR / EN / ES / DE for the games (`LANGUAGES` in `packages/studio-kit/src/constants.ts` is the single source) and thirteen for the platform, English (US) the default and the fallback and English (UK) its regional form (`PLATFORM_LANGUAGES`, same file): the visitor's choice, and the platform's own project, translated field by field
-- Local values in `apps/web/.env.local`, never committed; `pnpm setup-env` fills them and the Vercel project from `~/.config/pbgo/secrets.env`
+- Local values in `apps/web/.env.local`, never committed; `pnpm setup-env` fills them and the Vercel project from the vault (Bitwarden Secrets Manager, `pnpm secrets`) and `~/.config/pbgo/secrets.env`
 - Detail: `docs/sanity-and-languages.md`, `docs/supabase-and-env.md`
 
 ## Rules of work
@@ -145,6 +146,7 @@ A change in `packages/` reaches every game on the next deployment. Detail: `docs
 - A game's texts, translations, images and sounds live in its Sanity project only, never in code (`docs/sanity-and-languages.md`)
 - This file is loaded into every session, so it stays a map: the detail of an area goes into its `docs/` file, a procedure into a skill
 - A lint finding is fixed in the code. An `eslint-disable` comment is for the one line where a fix would change what the code does, and says why after `--`
+- A token or key a script needs is never asked of the owner to copy by hand: it is in the vault (`pnpm secrets`; a cloud session has `pbgo-dev` in `apps/web/.env.local` from its start), and what a script makes goes back there. When it is missing, say which key and run the script that makes it (`pnpm go-live`, `pnpm setup-env`), or ask the owner for `pnpm secrets put <KEY>` on their Mac
 - Never commit secrets or env files (`.env*` except `.env.example`, `.vercel`, `.sanity-project-id` are git-ignored)
 
 ## Commits
