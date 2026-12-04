@@ -158,8 +158,8 @@ export const GAMES = [
     tagline: "The memory and deduction game, online.",
     players: { min: 3, max: 6 },
     sanityProjectId: "pwo03jld",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
   {
     slug: "welcome-to",
