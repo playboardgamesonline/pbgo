@@ -87,8 +87,8 @@ export const GAMES = [
     tagline: "The cooperative fireworks card game by Antoine Bauza.",
     players: { min: 2, max: 5 },
     sanityProjectId: "ho5ap9a6",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
   {
     slug: "love-letter",
@@ -157,9 +157,9 @@ export const GAMES = [
     name: "Trio",
     tagline: "The memory and deduction game, online.",
     players: { min: 3, max: 6 },
-    sanityProjectId: "erf97a0b",
-    live: false,
-    indexable: false,
+    sanityProjectId: "pwo03jld",
+    live: true,
+    indexable: true,
   },
   {
     slug: "welcome-to",

@@ -1,6 +1,7 @@
 import { ThLargeIcon } from "@sanity/icons/ThLarge"
 import { defineField, defineType } from "sanity"
 
+// The pictures that are not on a card, one tab per family: the mat the cards are laid on (optional: the box has none) and the back the 36 cards share. Trio has nothing else on the table: no token, no board.
 export const game = defineType({
   name: "game",
   title: "Game",
