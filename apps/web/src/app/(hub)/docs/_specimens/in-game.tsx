@@ -235,10 +235,137 @@ async function GameOverScreens() {
   )
 }
 
+/** A player of the banner's specimen: a round stand-in for the avatar, in the player's colour */
+function Dot({ color, name }: { color: string | undefined; name: string }) {
+  return (
+    <span aria-hidden className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold text-black/70" style={{ background: color }}>
+      {name[0]}
+    </span>
+  )
+}
+
+/** The pictograms of the reference rows, drawn here: a round, a goal, a drop of water */
+const INFO_ICONS = {
+  round: "M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3h4v4M21 3l-5 5",
+  goal: "M5 21V4M5 4h11l-2 4 2 4H5",
+  water: "M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z",
+} as const
+
+/** The reference row of the proposal: a pictogram, a label, then the value, which is what the eye looks for */
+function InfoRow({ icon, label, value }: { icon: keyof typeof INFO_ICONS; label: string; value: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm leading-none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-4 opacity-60">
+        <path d={INFO_ICONS[icon]} />
+      </svg>
+      <span className="text-foreground/65">{label}</span>
+      <span className="font-semibold tabular-nums">{value}</span>
+    </span>
+  )
+}
+
+const INK = "[text-shadow:0_1px_4px_rgb(0_0_0/60%)]"
+const HAIRLINE = "h-px w-full bg-gradient-to-r from-foreground/40 to-transparent"
+
+/** The banner as the games draw it today: the classes of `Ticker`, written out with made-up lines */
+function BannerToday({ look }: { look: GameLook }) {
+  const [a, b] = look.playerColors
+  const name = (label: string, color: string | undefined) => (
+    <span className="font-semibold brightness-150" style={{ color }}>
+      {label}
+    </span>
+  )
+  return (
+    <div className={`flex max-w-lg flex-col gap-2 text-foreground ${INK}`}>
+      <p className="font-display text-2xl leading-tight tracking-[0.14em] uppercase">{name("Ben", b)}&apos;s turn</p>
+      <p className="text-lg leading-snug text-foreground/90">Choose a card to play</p>
+      <div className="font-display text-sm tracking-[0.18em] text-foreground/70 uppercase tabular-nums">Round 3 · First to 200</div>
+      <div aria-hidden className={HAIRLINE} />
+      <ol className="flex flex-col items-start gap-3 text-base">
+        <li className="flex items-start gap-2">
+          <Dot color={a} name="Ana" />
+          <span>{name("Ana", a)} stays and banks 18</span>
+        </li>
+        <li className="flex items-start gap-2">
+          <Dot color={b} name="Ben" />
+          <span>{name("Ben", b)} draws a 7</span>
+        </li>
+      </ol>
+    </div>
+  )
+}
+
+/** The banner as proposed: one scale of text, sentence case, the weight on what is read first, and the turn's information as rows */
+function BannerProposed({ look }: { look: GameLook }) {
+  const [a, b, c] = look.playerColors
+  const name = (label: string, color: string | undefined) => (
+    <span className="font-semibold brightness-150" style={{ color }}>
+      {label}
+    </span>
+  )
+  return (
+    <div className={`flex max-w-lg flex-col gap-3 text-foreground ${INK}`}>
+      <div className="flex flex-col gap-1">
+        <p className="font-display text-2xl leading-tight font-semibold tracking-[-0.01em]">{name("Ben", b)}&apos;s turn</p>
+        <p className="text-base leading-snug text-foreground/80">Choose a card to play</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <InfoRow icon="round" label="Round" value="3" />
+        <InfoRow icon="goal" label="First to" value="200" />
+        <InfoRow icon="water" label="Water, at most" value="2" />
+        {/* a game's own component, beside the reference rows: the colours out of the deal */}
+        <span className="inline-flex items-center gap-1.5 text-sm leading-none">
+          <span className="text-foreground/65">Out</span>
+          {[a, c].map((color, i) => (
+            <span key={i} className="size-3 rounded-full ring-1 ring-foreground/30" style={{ background: color }} />
+          ))}
+        </span>
+      </div>
+      <div aria-hidden className={HAIRLINE} />
+      <ol className="flex flex-col items-start gap-2 text-sm leading-snug text-foreground/80">
+        <li className="flex items-center gap-2">
+          <Dot color={a} name="Ana" />
+          <span>{name("Ana", a)} stays and banks 18</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <Dot color={b} name="Ben" />
+          <span>{name("Ben", b)} draws a 7</span>
+        </li>
+      </ol>
+    </div>
+  )
+}
+
+async function TurnBanners() {
+  const looks = await looksOf()
+  return (
+    <Frame>
+      <div className={COLUMNS}>
+        {looks.map((look) => (
+          <div key={look.slug} className="flex flex-col gap-2">
+            <Caption look={look} />
+            <GameScope look={look}>
+              <div className="flex flex-col gap-4">
+                {(["Today", "Proposed"] as const).map((state) => (
+                  <div key={state} className={`${TABLE} flex flex-col gap-4`} style={{ background: TABLE_BACKDROP }}>
+                    <p className="text-xs tracking-[0.12em] text-foreground/50 uppercase">{state}</p>
+                    {state === "Today" ? <BannerToday look={look} /> : <BannerProposed look={look} />}
+                  </div>
+                ))}
+              </div>
+            </GameScope>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  )
+}
+
 export const inGameSpecimens: Specimens = {
   "game-themes": GameThemes,
   "seat-label": SeatLabels,
   "players-strip": PlayersStrips,
   "announcements": AnnouncementsStage,
   "game-over": GameOverScreens,
+  "turn-banner": TurnBanners,
 }
