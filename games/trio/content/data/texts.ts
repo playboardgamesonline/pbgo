@@ -89,19 +89,50 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "goalSevens", fr: "Le trio de 7", en: "The 7 trio", es: "El trío de 7", de: "Das 7er-Trio" },
 ]
 
+/**
+ * The sentences that crown the winner of a table: the shared `victoryPhrases` of `texts` (a `localeStringList`), which the Launch list of the gamemaster asks for in every language (`missingTexts` of core) and which a board that announces the end
+ * with `winnerAnnouncement` shows, the words before `{pseudo}` over the winner's name. Trio's board announces the goal reached instead (`goalTrios`, `goalConnected`, `goalSevens`), so it reads none of them; they are written all the same, go-live
+ * (GAM-136), so that the game's texts are whole and nothing reads missing. Each ends with `{pseudo}`; no `{points}`, since Trio counts none (the trios decide only the goal, p. 5). Written for the platform from each leaflet's words, for the owner to
+ * read: the English one's (the deal sealed, trios won before the opponents, victory: pp. 1, 4, 5), the French one's (un trio gagné, gagner des trios avant ses adversaires, la victoire), the German one's (ein Trio gesammelt, die Partie gewinnen);
+ * Spanish has no rulebook and is PBGO's own.
+ */
+export const VICTORY_PHRASES: Record<keyof Localized, string[]> = {
+  fr: [
+    "Le dernier trio est gagné : la partie revient à {pseudo}",
+    "Des trios gagnés avant tous ses adversaires : bien joué, {pseudo}",
+    "Une mémoire qui n’a rien laissé passer : la victoire revient à {pseudo}",
+  ],
+  en: [
+    "The last trio is found and the deal is sealed: victory goes to {pseudo}",
+    "Trios won before every opponent: well played, {pseudo}",
+    "A memory that let nothing slip: the game goes to {pseudo}",
+  ],
+  es: [
+    "El último trío está ganado: la partida es para {pseudo}",
+    "Tríos ganados antes que nadie: bien jugado, {pseudo}",
+    "Una memoria a la que no se le escapa nada: la victoria es para {pseudo}",
+  ],
+  de: [
+    "Das letzte Trio ist gesammelt: Die Partie gewinnt {pseudo}",
+    "Schneller gesammelt als alle anderen: Gut gespielt, {pseudo}",
+    "Ein Gedächtnis, dem nichts entgeht: Der Sieg geht an {pseudo}",
+  ],
+}
+
 /** A `localeString` of the four languages from one of the lists above (the key, or the code, left out) */
 const words = ({ fr, en, es, de }: Localized): Localized => ({ fr, en, es, de })
 
 /**
- * The part of the shared `texts` document that the seed fills: the engine's words (one keyed item each, the `_key` the Copy page writes), the messages of the game's own error codes (one keyed item each, keyed by its code) and the words of the board (one
- * `localeString` each, under the name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words, the
- * victory phrases) is set in the Studio and left alone.
+ * The part of the shared `texts` document that the seed fills: the victory phrases (go-live), the engine's words (one keyed item each, the `_key` the Copy page writes), the messages of the game's own error codes (one keyed item each, keyed by its
+ * code) and the words of the board (one `localeString` each, under the name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared
+ * codes, which the platform words) is set in the Studio and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
-    engineTexts: ENGINE_TEXTS.map(({ key, ...text }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeText(words(text)) })),
+    victoryPhrases: { _type: "localeStringList", fr: [...VICTORY_PHRASES.fr], en: [...VICTORY_PHRASES.en], es: [...VICTORY_PHRASES.es], de: [...VICTORY_PHRASES.de] },
+    engineTexts:ENGINE_TEXTS.map(({ key, ...text }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeText(words(text)) })),
     errorMessages: ERROR_MESSAGES.map(({ code, ...message }) => ({ _key: code, _type: "errorMessage", code, message: localeString(words(message)) })),
     ...Object.fromEntries(BOARD_WORDS.map(({ key, ...word }) => [key, localeString(words(word))])),
   }

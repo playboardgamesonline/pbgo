@@ -10,9 +10,9 @@ import { ART_SLOTS, ownerFaceNumber } from "./art-manifest.ts"
 import { buildCards, CARD_LIST, cardId } from "./cards.ts"
 import { buildGame, GAME_ID } from "./game.ts"
 import { buildSeedDocs } from "./index.ts"
-import { buildSettings, DESCRIPTIONS, SETTINGS_ID } from "./settings.ts"
+import { buildSettings, DESCRIPTIONS, SETTINGS_ID, TITLE } from "./settings.ts"
 import { seedDocs } from "./test-fixtures.ts"
-import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID } from "./texts.ts"
+import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID, VICTORY_PHRASES } from "./texts.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
 
@@ -142,10 +142,18 @@ describe("the game", () => {
 describe("the settings", () => {
   const settings = () => buildSettings() as Doc
 
-  it("hold the description, the credits and the publisher, and nothing else", () => {
-    expect(Object.keys(settings()).sort()).toEqual(["_id", "_type", "creditsAuthors", "creditsAuthorsI18n", "descriptionI18n", "publisher", "publisherUrl"])
+  it("hold the title, the description, the credits and the publisher, and nothing else", () => {
+    expect(Object.keys(settings()).sort()).toEqual(["_id", "_type", "creditsAuthors", "creditsAuthorsI18n", "descriptionI18n", "publisher", "publisherUrl", "title"])
     expect(settings()._id).toBe(SETTINGS_ID)
     expect(settings()._type).toBe("settings")
+  })
+
+  it("name the game as its entry of the catalog and the registry do, the title the Launch list asks for", () => {
+    expect(TITLE).toBe("Trio")
+    expect(settings().title).toBe(TITLE)
+    const registry = readFileSync(join(REPO_ROOT, "packages/games/src/registry.ts"), "utf8")
+    const entry = registry.slice(registry.indexOf(`slug: "${SLUG}"`))
+    expect(entry.slice(0, entry.indexOf("\n  },"))).toContain(`name: "${TITLE}"`)
   })
 
   it("describe the game in every language, in at least the 80 characters the Launch list asks for and at most the 400 the gamemaster keeps", () => {
@@ -188,8 +196,8 @@ describe("the texts", () => {
     expect([texts()._id, texts()._type]).toEqual(["texts", "texts"])
   })
 
-  it("hold the words of the engine and the messages of the game's own refusals, and leave the rest of Copy to the Studio", () => {
-    expect(Object.keys(texts()).filter((key) => !key.startsWith("_")).sort()).toEqual(["engineTexts", "errorMessages", ...BOARD_WORDS.map((word) => word.key)].sort())
+  it("hold the victory phrases, the words of the engine, the messages of the game's own refusals and the words of the board, and leave the rest of Copy to the Studio", () => {
+    expect(Object.keys(texts()).filter((key) => !key.startsWith("_")).sort()).toEqual(["engineTexts", "errorMessages", "victoryPhrases", ...BOARD_WORDS.map((word) => word.key)].sort())
     expect(texts().engineTexts.map((item: { key: string }) => item.key)).toEqual(ENGINE_TEXTS.map((text) => text.key))
     expect(texts().errorMessages.map((item: { code: string }) => item.code)).toEqual(ERROR_MESSAGES.map((message) => message.code))
   })
@@ -197,6 +205,47 @@ describe("the texts", () => {
   it("write a trio's line of the score with the number it is filled with, in every language", () => {
     const line = ENGINE_TEXTS.find((text) => text.key === "score.trio")!
     for (const language of LANGUAGE_IDS) expect(line[language], language).toContain("{number}")
+  })
+})
+
+describe("the victory phrases", () => {
+  const phrases = () => (buildTexts() as Doc).victoryPhrases as { _type: string } & Record<string, string[]>
+  const every = (check: (phrase: string, where: string) => void) => {
+    for (const [language, list] of Object.entries(VICTORY_PHRASES)) for (const phrase of list) check(phrase, `${language}: ${phrase}`)
+  }
+
+  it("are a localeStringList in the four languages, as every other text of the game", () => {
+    expect(phrases()._type).toBe("localeStringList")
+    expect(Object.keys(phrases()).sort()).toEqual(["_type", ...LANGUAGE_IDS].sort())
+    for (const language of LANGUAGE_IDS) expect(phrases()[language], language).toEqual(VICTORY_PHRASES[language])
+  })
+
+  it("are a few, as many in each language: three", () => {
+    for (const language of LANGUAGE_IDS) expect(VICTORY_PHRASES[language], language).toHaveLength(3)
+  })
+
+  it("end with the winner, named once, after the words the announcement shows; no `{points}`, since Trio counts none, and no other braces", () => {
+    every((phrase, where) => {
+      expect(phrase.endsWith("{pseudo}"), where).toBe(true)
+      expect(phrase.match(/\{pseudo\}/g), where).toHaveLength(1)
+      expect(phrase, where).not.toContain("{points}")
+      expect(phrase.replace("{pseudo}", ""), where).not.toMatch(/[{}]/)
+      expect(phrase.split("{pseudo}")[0]!.trim().length, where).toBeGreaterThan(10)
+    })
+  })
+
+  it("follow the typography of the other texts: trimmed, one line, one space at a time, the typographic apostrophe, a space before the French ! ? and : and none before the others", () => {
+    every((phrase, where) => {
+      expect(phrase, where).toBe(phrase.trim())
+      expect(phrase, where).not.toMatch(/ {2}|\t|[\r\n]|'/)
+    })
+    for (const phrase of VICTORY_PHRASES.fr) expect(phrase, phrase).not.toMatch(/[^ ][!?:]/)
+    for (const language of ["en", "es", "de"] as const) for (const phrase of VICTORY_PHRASES[language]) expect(phrase, phrase).not.toMatch(/ [!?:]/)
+  })
+
+  it("differ from one another, in a language and from a language to the other", () => {
+    const all = LANGUAGE_IDS.flatMap((language) => VICTORY_PHRASES[language])
+    expect(new Set(all).size).toBe(all.length)
   })
 })
 
