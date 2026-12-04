@@ -60,8 +60,12 @@ describe("the camera fitted to a window", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) {
       for (const players of PLAYERS) {
         const label = `${players} players in ${viewport.width}x${viewport.height}`
-        expect(fitFor(players, viewport).fits, label).toBe(true)
-        for (const rect of [...rectsOf(players, viewport, true, seenQuads(players)), ...rectsOf(players, viewport, true, reachQuads(players))]) {
+        // one fit per table and window (the search of a fit is the slow part, and the seated fit is the default one)
+        const { camera, fits } = fitFor(players, viewport)
+        expect(fits, label).toBe(true)
+        const distance = standingDistance(camera, viewport)
+        const rects = [...seenQuads(players), ...reachQuads(players)].map((quad) => windowRectOf(quad, distance, camera.targetX, camera.targetZ, camera, viewport))
+        for (const rect of rects) {
           expect(rect.left, label).toBeGreaterThanOrEqual(PLATFORM_HUD.gap - 1e-6)
           expect(rect.top, label).toBeGreaterThanOrEqual(PLATFORM_HUD.gap - 1e-6)
           expect(rect.right, label).toBeLessThanOrEqual(viewport.width - PLATFORM_HUD.gap + 1e-6)
