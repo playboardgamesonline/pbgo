@@ -122,8 +122,8 @@ export const GAMES = [
     tagline: "The pirate trick-taking game, online.",
     players: { min: 2, max: 8 },
     sanityProjectId: "k6kmi323",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
   {
     slug: "sky-team",
