@@ -59,7 +59,6 @@ export const BOARD_WORDS = [
   { key: "draw", fr: "Piocher", en: "Draw", es: "Robar", de: "Ziehen" },
   { key: "takeDiscard", fr: "Prendre la défausse", en: "Take the discard", es: "Tomar el descarte", de: "Ablage nehmen" },
   { key: "throwAway", fr: "Défausser et retourner", en: "Discard and flip", es: "Descartar y voltear", de: "Ablegen und aufdecken" },
-  { key: "deal", fr: "Distribuer", en: "Deal", es: "Repartir", de: "Geben" },
   { key: "promptReveal", fr: "Retournez deux de vos cartes", en: "Turn two of your cards over", es: "Voltea dos de tus cartas", de: "Deck zwei deiner Karten auf" },
   {
     key: "promptChoose",
@@ -89,7 +88,6 @@ export const BOARD_WORDS = [
     es: "Voltea una de tus cartas ocultas",
     de: "Deck eine deiner verdeckten Karten auf",
   },
-  { key: "promptDeal", fr: "Distribuez la manche suivante", en: "Deal the next round", es: "Reparte la siguiente ronda", de: "Gib die nächste Runde" },
   { key: "cell", fr: "Colonne {column}, ligne {row}", en: "Column {column}, row {row}", es: "Columna {column}, fila {row}", de: "Spalte {column}, Reihe {row}" },
   { key: "lastTurn", fr: "Dernier tour", en: "Last turn", es: "Último turno", de: "Letzter Zug" },
   { key: "ended", fr: "A fini la manche", en: "Ended the round", es: "Terminó la ronda", de: "Hat die Runde beendet" },

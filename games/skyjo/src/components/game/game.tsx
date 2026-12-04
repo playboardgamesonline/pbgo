@@ -30,6 +30,9 @@ const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr
 const NO_ENTRANCES: ReturnType<typeof timelineOf>["entrances"] = new Map()
 const NO_REMOVALS: ReturnType<typeof timelineOf>["removals"] = []
 
+/** How long the grids of a round that was counted stay in sight before the next round is dealt by itself, in milliseconds: long enough to read the points of the round under each name */
+const AUTO_DEAL_DELAY = 3500
+
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
@@ -193,6 +196,15 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }
   }
 
+  // The next round is dealt by itself (no button): once the count has played out on the table and stayed a moment in sight, the dealer's board deals it. An absent dealer is dealt for by the server's takeover
+  const dealDue = phase.kind === "between" && phase.dealer === meId && !busy && !sending && !held
+  useEffect(() => {
+    if (!dealDue) return
+    const timer = window.setTimeout(() => void send({ type: "deal" }), AUTO_DEAL_DELAY)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the deal becomes due, and `send` is a new function on every render
+  }, [dealDue])
+
   const history = useMemo(() => {
     const events = log.map((line) => line.event)
     const actors = actorsOf(events)
@@ -235,7 +247,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         onPlace={(position) => void send({ type: "place", position })}
         onThrow={() => void send({ type: "discard" })}
         onFlip={(position) => void send({ type: "flip", position })}
-        onDeal={() => void send({ type: "deal" })}
         entrances={playing ? timeline.entrances : NO_ENTRANCES}
         removals={playing ? timeline.removals : NO_REMOVALS}
         replaced={playing ? timeline.replaced : null}

@@ -27,6 +27,9 @@ export const PLATFORM_HUD = {
   gap: 12,
 }
 
+/** The air a board keeps over and under its table, as a share of the height of the window (`FitOptions.air`): the seat across and the viewer's own cards do not touch the top and the bottom of the window */
+export const TABLE_AIR = 0.07
+
 /** The boxes of the platform over a window, for a table of `players` players: the log of the turns, the list of the players and the message box. What `FitOptions.avoid` is for */
 export function hudBoxes({ width, height }: Viewport, players: number): Rect[] {
   const { ticker, column, chat, gap } = PLATFORM_HUD
@@ -80,6 +83,8 @@ export type FitOptions = {
   dodgeUnit?: number
   /** The air kept between the table and the edge of the window, in pixels (default `PLATFORM_HUD.gap`) */
   gap?: number
+  /** The air kept between the table and the top and the bottom of the window, as a share of its height, when it is more than `gap` (default 0: `gap` alone). A table that fills the window from edge to edge looks pressed against them: `TABLE_AIR` keeps it off */
+  air?: number
   /** The nearest the camera may stand, so that a table in a big window does not fill it with a few huge cards (default 13) */
   nearest?: number
   /** The least a unit of the table may be at the point the camera looks at, in pixels: below it the cards of an opponent are too small to read (default 38) */
@@ -138,9 +143,10 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
 export function fitCamera(
   viewport: Viewport,
   base: CameraSettings,
-  { seen, reach = [], avoid = [], coverage = 0.04, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, nearest = 13, leastUnit = 38 }: FitOptions,
+  { seen, reach = [], avoid = [], coverage = 0.04, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, nearest = 13, leastUnit = 38 }: FitOptions,
 ): Fit {
-  const room: Rect = { left: gap, top: gap, right: viewport.width - gap, bottom: viewport.height - gap }
+  const edge = Math.max(gap, air * viewport.height)
+  const room: Rect = { left: gap, top: edge, right: viewport.width - gap, bottom: viewport.height - edge }
   const half = Math.tan((base.fov * RAD) / 2)
   const scale = aspectScale(viewport.width / viewport.height)
   const farthest = Math.max(nearest, viewport.height / 2 / (leastUnit * half))

@@ -29,6 +29,7 @@ import type { QueueCriteria } from "@pbgo/ui/queue"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
 import type { Pace } from "@pbgo/ui/tables"
 import { cn } from "@pbgo/ui/utils"
+import { ageRefusalOf } from "@/lib/expansion-locks"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { cancelParty, readParty, setParty, startParty, usePartyTable } from "@/lib/party"
 import { enterBoard } from "@/lib/table-door"
@@ -196,7 +197,7 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
         chosen={configOf(game.slug).expansions}
         expansions={game.expansions}
         onChange={(value) => setConfigs((all) => ({ ...all, [game.slug]: { ...configOf(game.slug), pace: value.pace, expansions: value.expansions } }))}
-        onLockedPick={(_id, locked) => void demand(locked.kind as AgeRefusal)}
+        onLockedPick={(_id, locked) => void demand(ageRefusalOf(locked.kind))}
       />
     )
   }
