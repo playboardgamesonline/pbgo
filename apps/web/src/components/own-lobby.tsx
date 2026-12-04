@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import type { AgeRefusal } from "@pbgo/accounts"
 import { isPlatformLanguage } from "@pbgo/accounts/language"
 import { trackClient } from "@pbgo/analytics/client"
 import { createApi } from "@pbgo/core/lib/api"
@@ -12,6 +11,7 @@ import { changedSettings } from "@pbgo/core/lib/table-settings-changes"
 import type { LobbyAccessValue } from "@pbgo/ui/platform/lobby-access"
 import { LobbyDetail, type LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
 import { SPEEDS } from "@pbgo/ui/tables"
+import { ageRefusalOf } from "@/lib/expansion-locks"
 import { useAgeGate } from "./age-gate"
 import { useInviteFriend } from "./invitation-actions"
 
@@ -95,8 +95,8 @@ export function OwnLobby({
             reset()
           })
         },
-        // An expansion for adults that the visitor cannot choose: say why, or ask for the date of birth (PLT-125)
-        onLockedPick: (_id: string, locked: { kind?: string }) => void demand(locked.kind as AgeRefusal),
+        // An expansion for adults that the visitor cannot choose: say why, or ask for the date of birth (PLT-125); one that the engine does not play ("Coming soon") asks nothing
+        onLockedPick: (_id: string, locked: { kind?: string }) => void demand(ageRefusalOf(locked.kind)),
       }
     : detail.settings
   // Who may join, from the button at the top right of the panel: the rank and the language are kept whether the table is public or not, for the day it is

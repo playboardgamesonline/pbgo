@@ -175,14 +175,27 @@ export const BOARD_WORDS: (Said & { key: string } & Source)[] = [
 ]
 
 /**
- * The part of the shared `texts` document that the seed fills: the engine's words (one keyed item each, the `_key` the Copy page writes), the messages of the game's own error codes (keyed by their code) and the words of the board (one `localeString`
- * each, under the name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the victory phrases, the interface labels, the messages of the shared codes, which the platform words)
+ * The sentences that crown the winner of a table, one of which is read when a game ends: the shared `victoryPhrases` of `texts` (a `localeStringList`, the phrases of a language kept or filled together). The announcement of the end of the game shows
+ * what comes before `{pseudo}`, and the board writes the winner and their score under it, in the game's words (`tokens`, "4 letter tokens", or at two players `roundsToWin`, "2 rounds"): so each sentence ends with `{pseudo}` and its words lead to the
+ * name. No `{points}`: the total is letter tokens at three to five players and rounds at two, and `{points}` would be a bare number in the sentence. Written for the game in the tone of the rulebooks, for the owner to read: the goal (p. 1, "Be the
+ * first to get rid of all your cards", "Débarrassez-vous de toutes vos cartes"), true of the winner whatever the table, since a game is won only by playing one's last cards; the rulebooks' own cry (p. 1, the golden rule: "That’s a dnup!",
+ * "C’est un dnup !"); and the better set the goal hopes the opponents will not play (p. 1, "a better set", "de meilleures"). English and French; Spanish and German come later and stay empty meanwhile (the English is shown).
+ */
+export const VICTORY_PHRASES: Record<"en" | "fr", string[]> = {
+  en: ["Not a card left in hand: the game goes to {pseudo}", "That’s a dnup! The game goes to {pseudo}", "No better set could stop {pseudo}"],
+  fr: ["Plus aucune carte en main : la partie revient à {pseudo}", "C’est un dnup ! La partie revient à {pseudo}", "Aucune meilleure série n’a pu arrêter {pseudo}"],
+}
+
+/**
+ * The part of the shared `texts` document that the seed fills: the victory phrases, the engine's words (one keyed item each, the `_key` the Copy page writes), the messages of the game's own error codes (keyed by their code) and the words of the board
+ * (one `localeString` each, under the name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words)
  * is set later and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
+    victoryPhrases: { _type: "localeStringList", en: [...VICTORY_PHRASES.en], fr: [...VICTORY_PHRASES.fr] },
     errorMessages: ERROR_MESSAGES.map(({ code, ...words }) => ({ _key: code, _type: "errorMessage", code, message: localeString(words) })),
     engineTexts: ENGINE_TEXTS.map(({ key, ...words }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeText(words) })),
     ...Object.fromEntries(BOARD_WORDS.map(({ key, en, fr, es, de }) => [key, localeString({ en, fr, es, de })])),

@@ -16,7 +16,8 @@ import { GameTournaments } from "@/components/game-tournaments"
 import { LiveRefresh } from "@/components/live-refresh"
 import { SiteFooter } from "@/components/site-footer"
 import { ageStatesOfGame, lockedExpansions } from "@/lib/age-state"
-import { getExpansions, getHistory, getPlayerStats, getStandings, getTable, getTables, getTournaments, getViewerTable } from "@/lib/game-activity"
+import { lockUnplayed } from "@/lib/expansion-locks"
+import { engineOptionKeys, getExpansions, getHistory, getPlayerStats, getStandings, getTable, getTables, getTournaments, getViewerTable } from "@/lib/game-activity"
 import { getGamePage } from "@/lib/game-page"
 import { boardHref } from "@/lib/table-door"
 import { SITE_URL } from "@/site"
@@ -49,7 +50,7 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
   const seatsMax = playerRange(game.minPlayers, game.maxPlayers).max
   // A table can be opened where the game can be played: a live game, and, outside production, any game that has an engine (the template, a game under construction), as for its API
   const live = game.live || (process.env.VERCEL_ENV !== "production" && (await getPlayableGame(game.slug)) !== null)
-  const [tables, viewerTable, standings, stats, history, tournaments, offered, ages] = await Promise.all([
+  const [tables, viewerTable, standings, stats, history, tournaments, offered, ages, played] = await Promise.all([
     getTables(game.slug, seatsMax),
     // Only a game that can be played has tables: the others have none, whoever asks
     live ? getViewerTable(game.slug, seatsMax, table) : null,
@@ -60,11 +61,13 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
     getExpansions(game.slug),
     // What the visitor has to do before they may play this game or choose one of its expansions, when they ask for an age (PLT-125); the server decides all the same when they ask
     ageStatesOfGame(game.slug, account),
+    // Which of its expansions the engine plays: the others are in the catalog and cannot be played yet
+    engineOptionKeys(game.slug),
   ])
   // A visitor who is playing this game is taken to its board (PLT-120): a member from any page of the hub, by the beat of their presence (`PresenceBeat`); a guest is known by the game's cookie alone, so from the page of the game they play
   if (viewerTable?.status === "playing") redirect(boardHref(game.slug, viewerTable.code))
-  // An expansion for adults that the visitor cannot choose carries a lock: its card says why
-  const expansions = lockedExpansions(offered, ages)
+  // An expansion for adults that the visitor cannot choose carries a lock, and so does one that the engine does not play ("Coming soon"): its card says why
+  const expansions = lockUnplayed(lockedExpansions(offered, ages), played)
   // What the public tables may ask of the visitor (PLT-21): their tier in this game (the lowest for a guest and for a player who never played it ranked) and the language they use. A table they do not meet is not one they can join
   const viewer: Viewer | null = live ? { tier: tierOf(stats?.rank), language: await visitorLanguage() } : null
   // The table of the link, when the visitor does not sit at it: the page shows it picked, with the way to sit down

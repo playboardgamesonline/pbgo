@@ -14,6 +14,7 @@ import { readBoard, readHistory, readPlayerStanding } from "@pbgo/core/server/st
 import { seatedPlayers } from "@pbgo/core/server/table-rules"
 import { readTableSettingsOf } from "@pbgo/core/server/table-settings"
 import { readPublicTables, type MemberTable, type PublicTable } from "@pbgo/core/server/tables"
+import { getPreviewableGame } from "@pbgo/games"
 import type { Outcome } from "@pbgo/ui/results"
 import type { Rank, Tier } from "@pbgo/ui/ranks"
 import type { PlayerRecord } from "@pbgo/ui/tables"
@@ -424,6 +425,15 @@ export async function getExpansions(slug: string): Promise<Expansion[]> {
       boxRatio: pictureRatio(expansion.pictures.boxFront),
     }
   })
+}
+
+/**
+ * The keys of the options of the game's engine, which tell the expansions a table can be played with (`lockUnplayed`: an expansion is played when its slug is one of them); null for a game that has no engine yet. It loads the game's server
+ * binding (`getPreviewableGame`, once per server), live or not, so that a lobby says the same of a game in production and on a preview.
+ */
+export async function engineOptionKeys(slug: string): Promise<string[] | null> {
+  const game = await getPreviewableGame(slug)
+  return game ? Object.keys(game.binding.GAME.options) : null
 }
 
 /** The tournaments of the game, upcoming, in progress and finished. There are none yet. */

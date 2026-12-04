@@ -1,19 +1,11 @@
-import { cornersOfBox, PILE_LABEL_GAP, PILE_LABEL_HEIGHT, type Place, polygonsOverlap, pointInFrame, SEAT_SETTINGS } from "@pbgo/table"
+import { cornersOfBox, type Place, polygonsOverlap, pointInFrame, SEAT_SETTINGS } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { CARD, cardScaleOf, COUNT_WIDTH, cardSize, cellOrigin, cellPlace, cellPose, cellSpot, chairsOf, discardPose, flightFrom, FLOOR, floorPlan, gridBox, gridSize, heldPose, LAYOUT_SETTINGS, landingOn, PLATE_AIR, pilePlaces, pitchOf, plateBox, plateSettings, seatsOf, tableParts, tableQuads } from "./layout"
+import { CARD, cardScaleOf, cardSize, cellOrigin, cellPlace, cellPose, cellSpot, chairsOf, discardPose, flightFrom, floorPlan, LABEL_ROOM, gridBox, gridSize, heldPose, LAYOUT_SETTINGS, landingOn, PLATE_AIR, pilePlaces, pitchOf, plateBox, plateSettings, seatsOf, tableParts, tableQuads } from "./layout"
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`)
 const SIZES = [2, 3, 4, 5, 6, 7, 8]
 /** The chairs a table has: two to eight, and nine for a spectator of eight, whose ring has one chair more than a game seats */
 const CHAIRS = [2, 3, 4, 5, 6, 7, 8, 9]
-
-/** A rectangle on the table, whose sides run along x and z, as its corners going round */
-const rect = (x: number, z: number, halfWidth: number, halfDepth: number): Place[] => [
-  { x: x - halfWidth, z: z - halfDepth },
-  { x: x + halfWidth, z: z - halfDepth },
-  { x: x + halfWidth, z: z + halfDepth },
-  { x: x - halfWidth, z: z + halfDepth },
-]
 
 /** The corners of the twelve cards of a seat's grid on the table, turned as its frame is */
 function cardsOf(id: string, n: number, seated = true): Place[][] {
@@ -254,32 +246,17 @@ describe("the middle of the table", () => {
     expect(discard.x - deck.x).toBeGreaterThanOrEqual(2.4)
   })
 
-  it("keeps a room over the piles, one gap from them, and lays the deal button in it", () => {
+  it("keeps a room over the piles for the word that floats over them, right from their far edge", () => {
     for (const chairs of CHAIRS) {
-      const { deal, above } = floorPlan(chairs)
+      const { above } = floorPlan(chairs)
       const pile = (CARD.height * cardScaleOf(chairs)) / 2
       const { deck } = pilePlaces()
-      // the room lies above the piles, one gap from them
-      expect(deck.z - pile - (above.z + above.depth / 2), `${chairs} chairs`).toBeCloseTo(FLOOR.gap)
-      // the button is across the two piles, in the room
-      expect(deal.x).toBe(0)
-      expect(deal.z).toBe(above.z)
-      expect(deal.depth).toBeLessThanOrEqual(above.depth)
-      expect(deal.width, `${chairs} chairs`).toBeLessThanOrEqual(above.width)
+      expect(deck.z - pile - (above.z + above.depth / 2), `${chairs} chairs`).toBeCloseTo(0)
+      expect(above.depth).toBe(LABEL_ROOM)
     }
   })
 
-  it("keeps the deal button clear of the piles and of the card in hand", () => {
-    for (const chairs of CHAIRS) {
-      const { deal } = floorPlan(chairs)
-      const { deck, held, discard } = pilePlaces()
-      const scale = cardScaleOf(chairs)
-      const pad = rect(deal.x, deal.z, deal.width / 2, deal.depth / 2)
-      for (const place of [deck, discard, held]) expect(polygonsOverlap(pad, rect(place.x, place.z, (CARD.width * scale) / 2, (CARD.height * scale) / 2)), `${chairs} chairs`).toBe(false)
-    }
-  })
-
-  it("holds in the strip the piles, the card in hand, the count under each pile and the room over them", () => {
+  it("holds in the strip the piles, the card in hand and the room over them, and nothing under the piles", () => {
     for (const chairs of CHAIRS) {
       const { strip, above } = floorPlan(chairs)
       const { deck, held, discard } = pilePlaces()
@@ -291,8 +268,8 @@ describe("the middle of the table", () => {
         inner.z + inner.halfDepth <= strip.z + strip.depth / 2 + 1e-9
       for (const place of [deck, discard, held]) expect(within({ x: place.x, z: place.z, halfWidth: (CARD.width * scale) / 2, halfDepth: (CARD.height * scale) / 2 }), `${chairs} chairs`).toBe(true)
       expect(within({ x: above.x, z: above.z, halfWidth: strip.width / 2, halfDepth: above.depth / 2 }), `${chairs} chairs`).toBe(true)
-      // the count of a pile lies under it, in the strip: its middle is the kit's gap under the edge of the pile
-      expect(within({ x: deck.x, z: deck.z + (CARD.height * scale) / 2 + PILE_LABEL_GAP, halfWidth: COUNT_WIDTH / 2, halfDepth: PILE_LABEL_HEIGHT / 2 }), `${chairs} chairs`).toBe(true)
+      // no count is written under a pile: the strip ends at the near edge of the piles
+      expect(strip.z + strip.depth / 2, `${chairs} chairs`).toBeCloseTo(deck.z + (CARD.height * scale) / 2)
     }
   })
 })
