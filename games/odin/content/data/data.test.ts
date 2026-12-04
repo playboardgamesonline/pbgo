@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { assertSeedId } from "@pbgo/content-kit"
+import { assertSeedId, LANGUAGE_IDS } from "@pbgo/content-kit"
 import { type Doc, imagesOf } from "@pbgo/content-kit/testing"
 import { describe, expect, it } from "vitest"
 import { COLOR_KEYS, COLORS, NUMBERS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -9,7 +9,7 @@ import { ART_SLOTS } from "./art-manifest.ts"
 import { CARD_LIST, buildCards, cardId } from "./cards.ts"
 import { buildColors, colorId } from "./colors.ts"
 import { buildSeedDocs } from "./index.ts"
-import { AUTHORS, buildSettings } from "./settings.ts"
+import { AUTHORS, buildSettings, DESCRIPTIONS, TITLE } from "./settings.ts"
 import { BOARD_WORDS, buildTexts, ENGINE_TEXTS, ERROR_MESSAGES, VICTORY_PHRASES } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
@@ -123,6 +123,41 @@ describe("the cards", () => {
   })
 })
 
+describe("the settings", () => {
+  const settings = () => buildSettings() as Doc
+
+  it("hold the title and the description, the credits and the publisher, and nothing else: the logo, the colours and the rulebooks are the Studio's", () => {
+    expect(Object.keys(settings()).sort()).toEqual(["_id", "_type", "creditsAuthors", "creditsAuthorsI18n", "descriptionI18n", "publisher", "publisherUrl", "title"])
+  })
+
+  it("name the game as the platform's catalog does", () => {
+    expect(TITLE).toBe("Odin")
+    expect(settings().title).toBe(TITLE)
+  })
+
+  it("describe the game in every language, in at least the 80 characters the Launch list asks for and at most the 400 the gamemaster keeps", () => {
+    const description = settings().descriptionI18n as Record<string, string>
+    expect(Object.keys(description).sort()).toEqual(["_type", ...LANGUAGE_IDS].sort())
+    expect(description._type).toBe("localeText")
+    for (const language of LANGUAGE_IDS) {
+      expect(description[language], language).toBe(DESCRIPTIONS[language])
+      expect(description[language]!.length, language).toBeGreaterThanOrEqual(80)
+      expect(description[language]!.length, language).toBeLessThanOrEqual(400)
+    }
+    // The localized description is read first and holds every language, so the single-language one stays empty
+    expect(settings()).not.toHaveProperty("description")
+  })
+
+  it("write the description as the other texts: trimmed, one line, one space at a time, no straight apostrophe, no marker, each language its own", () => {
+    for (const [language, text] of Object.entries(DESCRIPTIONS)) {
+      expect(text, language).toBe(text.trim())
+      expect(text, language).not.toMatch(/ {2}|\t|[\r\n]|'/)
+      expect(text, language).not.toMatch(/\bTODO\b|\b(tbd|fixme|lorem|ipsum|placeholder|xxx)\b|\?\?|<\/?[a-z]|https?:\/\/|[{}]/i)
+    }
+    expect(new Set(Object.values(DESCRIPTIONS)).size).toBe(LANGUAGE_IDS.length)
+  })
+})
+
 describe("the credits", () => {
   it("name the three designers as each rulebook writes them, the publisher and the website it prints, and no illustrator, which `settings` has no field for", () => {
     const settings = buildSettings()
@@ -131,7 +166,6 @@ describe("the credits", () => {
     expect(AUTHORS.fr).toBe(settings.creditsAuthors)
     expect(settings.publisher).toBe("Helvetiq")
     expect(settings.publisherUrl).toBe("https://helvetiq.com")
-    expect(Object.keys(settings).sort()).toEqual(["_id", "_type", "creditsAuthors", "creditsAuthorsI18n", "publisher", "publisherUrl"])
   })
 })
 

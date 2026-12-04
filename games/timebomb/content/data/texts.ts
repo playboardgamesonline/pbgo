@@ -32,14 +32,33 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
 ]
 
 /**
- * The part of the shared `texts` document that the seed fills: the words of the board, one `localeString` each under the name of its field, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. The engine names no text
- * (no option, no line of score: `content/parity/engine.test.ts`) and refuses with the codes the platform words, so `engineTexts` and `errorMessages` get nothing; the victory phrases come with go-live. Everything else of Copy is set in the Studio and
- * left alone.
+ * The sentences that crown the winners of a table: the shared `victoryPhrases` of `texts` (a `localeStringList`), which the Launch list of the gamemaster asks for (`missingTexts` of core). The board does not read them: it announces the end in its
+ * own words, the team that won and how (`teamWins` and the `end*` words above). Where a screen reads them, core's announcement of the end (`winnerAnnouncement`) picks one whoever won, shows what comes before `{pseudo}` and puts the winners under it, so
+ * each phrase fits a win of either team, ends with `{pseudo}` and leads into the names; the game counts no points, so none names `{points}`. Three in each language, in the voice of the two rulebooks, which open on "London, 1890" (the wires, the wire
+ * cutters, the bluff; in French the Câble of the board and the Pince Coupante of the booklet). Written for the platform, for the owner to read; Spanish and German have no source and stay empty (the English is shown).
+ */
+export const VICTORY_PHRASES: Record<keyof Said, string[]> = {
+  fr: [
+    "Londres, 1890 : le dernier Câble est coupé, et la victoire revient à {pseudo}",
+    "Vrai ou faux, la Pince Coupante a tranché : victoire pour {pseudo}",
+    "Des nerfs d’acier et la main sûre : bien joué, {pseudo}",
+  ],
+  en: [
+    "London, 1890: the last wire is cut, and the day goes to {pseudo}",
+    "Truth or lie, the wire cutters have spoken: victory to {pseudo}",
+    "Nerves of steel and a steady hand: well played, {pseudo}",
+  ],
+}
+
+/**
+ * The part of the shared `texts` document that the seed fills: the victory phrases, and the words of the board, one `localeString` each under the name of its field, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio.
+ * The engine names no text (no option, no line of score: `content/parity/engine.test.ts`) and refuses with the codes the platform words, so `engineTexts` and `errorMessages` get nothing. Everything else of Copy is set in the Studio and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
+    victoryPhrases: { _type: "localeStringList", fr: [...VICTORY_PHRASES.fr], en: [...VICTORY_PHRASES.en] },
     ...Object.fromEntries(BOARD_WORDS.map(({ key, ...words }) => [key, localeStringOf(words)])),
   }
 }

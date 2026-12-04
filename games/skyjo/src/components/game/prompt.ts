@@ -18,7 +18,6 @@ export function promptOf(view: PlayerView, words: Vocabulary): string | null {
     case "flip":
       return phase.player === me ? words.promptFlip : null
     case "between":
-      return phase.dealer === me ? words.promptDeal : null
     case "over":
       return null
   }

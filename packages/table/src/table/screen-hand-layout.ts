@@ -26,8 +26,8 @@ export const SCREEN_HAND_SETTINGS = {
   step: 0.9,
   /** How far the middle of the hand lies from the left edge, as a share of the picture's half width (0: the first card is flush with the edge) */
   x: 0,
-  /** How high the middle of a card stands above the bottom edge of the picture, as a share of the card's height: under 0.5 the bottom of the cards is cut off by the edge */
-  y: 0.22,
+  /** How high the middle of a card stands above the bottom edge of the picture, as a share of the card's height: under 0.5 the bottom of the cards is cut off by the edge. 0.25 shows the top three quarters of a card, the owner's rule for a hand held on the screen (2026-12-02) */
+  y: 0.25,
   /** How the block of cards is turned, in radians: pitch, yaw and roll. A hand drawn square to the screen is flat; this leans it a little toward the middle of the table */
   rotation: { x: -0.11, y: 0.15, z: -0.1 },
   /** How much each card turns about its own axis per card from the middle of the hand, in radians: the cards open as a fan */

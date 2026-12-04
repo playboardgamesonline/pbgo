@@ -6,9 +6,10 @@ import type { Field } from "../debug/settings"
 
 /**
  * How an aura looks unless a game says another: how bright its rim is (`edge`), how far its soft halo goes out (`halo`), how many stars twinkle on it (`stars`), how closely they lie (`density`), how big they are (`size`), how fast everything moves (`speed`),
- * how much the wave and the chase of light play over the rim (`shimmer`: 0 is a steady rim, which a game whose zones are plain card places wants), how round its corners are (`radius`, in world units) and an `intensity` over it all
+ * how much the wave and the chase of light play over the rim (`shimmer`: 0 is a steady rim, which a game whose zones are plain card places wants), how round its corners are (`radius`, in world units) and an `intensity` over it all. Then the parts a clean zone is drawn with: how soft the rim's light is (`blur`, how far it spreads either side of the rim, in world units: small is a tight glow, the default the soft band
+ * it has always had), a crisp line on the rim (`stroke`, its width in world units, 0 for none) and a flat fill inside the zone (`fill`, its opacity, 0 for none)
  */
-export const AURA_LOOK = { intensity: 1, edge: 1, halo: 1, stars: 0.5, density: 2.2, size: 1, speed: 0.4, shimmer: 1, radius: 0.35 }
+export const AURA_LOOK = { intensity: 1, edge: 1, halo: 1, stars: 0.5, density: 2.2, size: 1, speed: 0.4, shimmer: 1, radius: 0.35, blur: 0.14, stroke: 0, fill: 0 }
 export type AuraLook = typeof AURA_LOOK
 
 /** The knobs a debug panel offers for the look of an aura (`useSettings`) */
@@ -22,6 +23,9 @@ export const AURA_FIELDS = {
   speed: ["aura speed", 0, 3, 0.05],
   shimmer: ["aura shimmer", 0, 1, 0.05],
   radius: ["aura corner radius", 0, 1, 0.01],
+  blur: ["aura rim blur", 0.02, 0.5, 0.01],
+  stroke: ["aura stroke width", 0, 0.2, 0.005],
+  fill: ["aura fill opacity", 0, 1, 0.01],
 } satisfies Record<keyof AuraLook, Field>
 
 /** How an aura stands: how far its glow reaches past the zone on every side, and how far inside the zone's edge the rim lies, in world units. How round its corners are is its look's (`AURA_LOOK.radius`) */

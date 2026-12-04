@@ -100,10 +100,11 @@ describe("the camera fitted to a window", () => {
   })
 
   it("stands nearer in a bigger window, so that the cards are bigger there", () => {
+    // two windows of one shape keep the same share of air over and under the table (`TABLE_AIR`): the camera then stands as far in both, to the search's precision
     for (const players of PLAYERS) {
       const small = standingDistance(cameraFor(players, { width: 1280, height: 720 }), { width: 1280, height: 720 })
       const big = standingDistance(cameraFor(players, { width: 1920, height: 1080 }), { width: 1920, height: 1080 })
-      expect(big, `${players} players`).toBeLessThanOrEqual(small + 1e-9)
+      expect(big, `${players} players`).toBeLessThanOrEqual(small + 1e-6)
     }
   })
 
