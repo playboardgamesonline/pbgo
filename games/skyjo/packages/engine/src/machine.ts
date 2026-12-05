@@ -90,12 +90,12 @@ export function openingSeats(s: State): number[] {
 
 /**
  * Who the game waits for. Public: while the round opens, every player who still has cards to turn over; then the player of the turn;
- * between two rounds the dealer; nobody once the game is over.
+ * nobody in the break between two rounds, which its clock ends (the dealer, for a round that ended with no clock); nobody once the game is over.
  */
 export function waitingFor(s: State): string[] {
   const { stage } = s
   if (stage.kind === "reveal") return openingSeats(s).map((seat) => playerAt(s.seats, seat))
-  if (stage.kind === "between") return isOver(s) ? [] : [playerAt(s.seats, s.dealer)]
+  if (stage.kind === "between") return isOver(s) || stage.break ? [] : [playerAt(s.seats, s.dealer)]
   return [playerAt(s.seats, stage.seat)]
 }
 

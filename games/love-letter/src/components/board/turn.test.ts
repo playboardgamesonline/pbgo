@@ -167,7 +167,7 @@ describe("a Chancellor's keep", () => {
 
 describe("dealing the next round", () => {
   it("offers the Deal button to the player who takes the first turn, and nothing to the others", () => {
-    const between = (next: string): PublicPhase => ({ kind: "between", next, winners: ["ben"], spy: null, revealed: true })
+    const between = (next: string): PublicPhase => ({ kind: "between", next, winners: ["ben"], spy: null, revealed: true, clock: false })
     expect(stepOf(viewOf({ hand: [], phase: between("ada") }), NO_CHOICE)).toEqual({ kind: "deal" })
     expect(stepOf(viewOf({ hand: [], phase: between("ben") }), NO_CHOICE)).toEqual({ kind: "none" })
   })

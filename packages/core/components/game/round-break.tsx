@@ -4,8 +4,7 @@ import { signed } from "../../lib/game-over"
 // What a game shows in the break between two rounds, as plain markup with no game behind it (the docs draw these very components, `docs/design/04-in-game`): the ring that counts the break down, in the place of a player's picture at the head of the turn
 // banner, and the points of the round beside a player's name. Nobody presses anything in a break: the engine's clock deals the next round (`docs/engine/02-components/20-timers.md`).
 
-/** How long the break between two rounds lasts, in seconds, in every game: the time to read what the round gave. */
-export const ROUND_BREAK_SECONDS = 6
+export { ROUND_BREAK_SECONDS } from "@pbgo/engine-kit"
 
 const RADIUS = 15
 const LENGTH = 2 * Math.PI * RADIUS

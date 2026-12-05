@@ -1,4 +1,4 @@
-import type { GameDefinition } from "@pbgo/engine-kit"
+import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -28,9 +28,11 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Flip7Eve
   isOver,
   // The best total over the target score: the platform shows it as how far the game has come
   progress,
-  // The player of the turn, the holder of an action card, or the next dealer between two rounds: always one player
+  // The player of the turn or the holder of an action card: always one player, and nobody in the break between two rounds
   waitingFor,
-  // Absent player: they stay, give the card they hold, or deal the next round
+  // The break between two rounds ends with its clock, which deals the next one: nobody presses anything
+  nextDeadline: (state) => (state.stack.length === 0 ? breakDeadline(state.break) : null),
+  // Absent player: they stay or give the card they hold
   autoPlayFor,
   autoPlayStep,
   debug: debugCommands,

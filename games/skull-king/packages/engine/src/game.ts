@@ -1,4 +1,4 @@
-import type { GameDefinition } from "@pbgo/engine-kit"
+import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -29,8 +29,10 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, SkullKin
   isOver,
   // The tricks played over the tricks of ten rounds
   progress,
-  // Everybody who has not bid while the bids are open, then the player of the turn, and between two rounds the next dealer
+  // Everybody who has not bid while the bids are open, then the player of the turn; nobody in the break between two rounds
   waitingFor,
+  // The break between two rounds ends with its clock, which deals the next one: nobody presses anything
+  nextDeadline: (state) => breakDeadline(state.break),
   // Absent player: a bid, a card, or the deal of the next round
   autoPlayFor,
   autoPlayStep,

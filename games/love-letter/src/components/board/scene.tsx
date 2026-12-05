@@ -337,7 +337,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         />
       )}
 
-      {/* Between two rounds the player who takes the first turn deals the next one: the one action of the game that has no object */}
+      {/* A round that ended with no clock is dealt by the player who takes the first turn */}
       {step.kind === "deal" && <FloorButton at={dealing} width={dealing.width} depth={dealing.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => apply({ kind: "send", action: { type: "deal" } })} />}
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}

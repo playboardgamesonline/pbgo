@@ -1,5 +1,5 @@
 import { EngineError, seatOf } from "@pbgo/engine-kit"
-import { add, dealRound, play, rotate } from "./actions"
+import { add, dealRound, play, rest, rotate } from "./actions"
 import { type Ctx, close, handOf, isRoundOver, open, setAt, setValue, waitingFor } from "./machine"
 import { addsOf, byValue, playsOf, standing } from "./moves"
 import type { DnupStep, Place, State } from "./types"
@@ -59,13 +59,14 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
 }
 
 /** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): DnupStep {
+export function autoPlayStep(state: State, playerId: string, at?: number): DnupStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return close(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }

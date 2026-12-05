@@ -176,7 +176,8 @@ export function waitingFor(s: State): string[] {
       return seat === null || seat === undefined ? [] : [playerAt(s.seats, seat)]
     }
     case "between":
-      return [playerAt(s.seats, firstLeaderOf(s))]
+      // the break between two rounds is ended by its clock; a round that ended with no clock is dealt by the next dealer
+      return s.break ? [] : [playerAt(s.seats, firstLeaderOf(s))]
     case "over":
       return []
   }

@@ -293,8 +293,9 @@ class Suite {
       const due = this.checkDeadline(state, at)
       if (step === 0 || step === 7) this.checkJunk(state, ids, at)
       if (game.isOver(state)) return this.checkResults(state, ids, where)
-      // The clock plays a step now and then in place of the players: a game with a timer is played to its end by timeouts as well
-      if (due && step % 3 === 1) {
+      // The clock plays a step now and then in place of the players: a game with a timer is played to its end by timeouts as well. It plays every step of a game that waits for nobody: a break between two rounds ends with its clock alone
+      const idle = this.attempt(at, () => waitingPlayers(game, state))
+      if (due && (step % 3 === 1 || (idle.ok && idle.value.length === 0))) {
         clock = Math.max(clock, due.at)
         const played = this.attempt(at, () => stepOf(game, state, { ...due.action, at: due.at }))
         if (!played.ok) return this.thrown(at, "the action of the deadline", played.error)
@@ -310,7 +311,7 @@ class Suite {
       const waits = this.attempt(at, () => waitingPlayers(game, state))
       if (!waits.ok) return // checkState has said what waitingFor does
       const waiting = waits.value
-      if (waiting.length === 0) return found.flag("the game is not over and waits for nobody", at)
+      if (waiting.length === 0) return found.flag("the game is not over, waits for nobody and has no deadline: nothing will ever move it on", at)
       const pick = waiting[step % waiting.length]!
       clock += 1000
       const next = this.attempt(at, () => playFor(game, state, pick, clock))

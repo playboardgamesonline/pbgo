@@ -33,8 +33,9 @@ A round ends in four beats, in this order. The engine does all of it in the one 
 
 ## Who deals
 
-- The engine deals. The action that ends a round counts it, starts the clock of the break (`startTimer(at, ROUND_BREAK_SECONDS)`) and waits for nobody; `nextDeadline` gives the end of the break with the system action that deals, and the platform plays it ([Timers](../../engine/02-components/20-timers.md)).
+- The engine deals. The action that ends a round counts it, starts the clock of the break (`startBreak(at, countSeconds)`: the count the board plays, then `ROUND_BREAK_SECONDS`) and waits for nobody; `nextDeadline` gives the end of the break with the system action that deals (`breakDeadline`), and the platform plays it ([Timers](../../engine/02-components/20-timers.md)).
 - No client deals, so the next round does not depend on a tab being open: the first request that looks at the table after the break plays the deal, whoever makes it.
+- The board gives the break to the banner (`rest` of `Ticker`: the round that is over and `deadlineAt`), which draws the ring and "Round 3 is over" once the count has played out.
 - A game keeps no dealer unless its rules give the dealer something to decide. Who begins the next round is the rule of the game (the winner of the last one, the next seat), kept in the state.
 - The log has one line for the end of a round and one for the deal, both said by the game in its own words.
 

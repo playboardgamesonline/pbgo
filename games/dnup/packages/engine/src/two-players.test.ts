@@ -96,7 +96,7 @@ describe("two players: the end (p. 2)", () => {
     expect(kinds(result)).toEqual(["play", "finish", "end"])
     expect(result.events[1]!.event).toEqual({ kind: "finish", by: "ana", place: 1, won: 1 })
     expect(result.state.won).toEqual([1, 0])
-    expect(viewOf(result.state, null).phase).toEqual({ kind: "between", dealer: "ana", finishers: ["ana"] })
+    expect(viewOf(result.state, null).phase).toEqual({ kind: "between", dealer: "ana", finishers: ["ana"], clock: false })
     expect(problems(result.state)).toEqual([])
   })
 

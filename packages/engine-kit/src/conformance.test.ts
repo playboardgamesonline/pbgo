@@ -249,7 +249,7 @@ describe("who the game waits for", () => {
   })
 
   it("is somebody as long as the game is not over", () => {
-    expect(said(broken({ waitingFor: () => [] }))).toContain("the game is not over and waits for nobody")
+    expect(said(broken({ waitingFor: () => [] }))).toContain("the game is not over, waits for nobody and has no deadline")
   })
 })
 

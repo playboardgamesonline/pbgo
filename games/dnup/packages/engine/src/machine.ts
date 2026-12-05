@@ -163,7 +163,8 @@ export function dealerOf(s: State): number {
  */
 export function waitingFor(s: State): string[] {
   if (isOver(s)) return []
-  if (isRoundOver(s)) return [playerAt(s.seats, dealerOf(s))]
+  // the break between two rounds is ended by its clock; a round that ended with no clock is dealt by its winner
+  if (isRoundOver(s)) return s.break ? [] : [playerAt(s.seats, dealerOf(s))]
   return [playerAt(s.seats, s.turn.seat)]
 }
 
