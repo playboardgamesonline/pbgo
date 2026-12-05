@@ -23,7 +23,7 @@ export const UI_THEME: UiTheme = {
   button: { primary: "#4fe0c0", neutral: "#b4c6d8" },
   gameOver: {
     surface: "var(--surface)",
-    border: "var(--accent-game)",
+    border: "color-mix(in oklab, var(--foreground) 16%, transparent)",
     radius: "1.5rem",
     ink: "var(--foreground)",
     accent: "var(--accent-game)",

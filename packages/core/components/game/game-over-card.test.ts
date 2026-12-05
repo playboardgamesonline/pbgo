@@ -277,18 +277,20 @@ describe("the views", () => {
     expect(tabs(markup({ history: HISTORY, summary: { title: "You won", outcome: "win", place: 1, of: 3, points: null } }))).toHaveLength(2)
   })
 
-  it("open the view they are told to, in place of the podium", () => {
+  it("open the view they are told to over the result, which keeps its room unseen so that the card keeps its size", () => {
+    const hidden = /<div aria-hidden="true" inert="" class="invisible">.*aria-label="Podium"/s
     const scores = markup({ defaultView: "scores" })
     expect(scores).toContain('aria-label="Final ranking"')
-    expect(scores).not.toContain('aria-label="Podium"')
+    expect(scores).toMatch(hidden)
     const history = markup({ history: HISTORY, defaultView: "history" })
     expect(history).toContain('aria-label="History of the game"')
-    expect(history).not.toContain('aria-label="Podium"')
+    expect(history).toMatch(hidden)
+    expect(markup()).not.toMatch(hidden)
   })
 
   it("fall back to the result when the view asked for is not there", () => {
-    expect(markup({ defaultView: "history" })).toContain('aria-label="Podium"')
-    expect(markup({ history: [], defaultView: "history" })).toContain('aria-label="Podium"')
+    expect(markup({ defaultView: "history" })).not.toContain('class="invisible"')
+    expect(markup({ history: [], defaultView: "history" })).not.toContain('class="invisible"')
   })
 
   it("point the open view at its panel, and the panel back at the view", () => {

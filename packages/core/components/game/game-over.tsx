@@ -154,7 +154,7 @@ export function GameOver({
       </AnimatePresence>
       {!open && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center pb-6">
-          <ResultsButton theme={theme} onOpen={() => setOpen(true)} />
+          <ResultsButton onOpen={() => setOpen(true)} />
         </div>
       )}
     </>

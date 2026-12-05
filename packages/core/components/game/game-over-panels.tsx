@@ -67,8 +67,8 @@ export function ViewSwitch({ views, value, onChange, base, labels, motion, class
   )
 }
 
-/** The open view: it comes in with a short fade and, unless motion is reduced, a slight rise. It is as tall as what it holds, up to the room the screen leaves the card, and what does not fit scrolls inside it. */
-export function ViewPanel({ base, view, motion, children }: { base: string; view: GameOverView; motion: Motion; children: ReactNode }) {
+/** The open view: it comes in with a short fade and, unless motion is reduced, a slight rise. The result is as tall as what it holds; the scores and the history fill the room of the result, so that the card keeps its size, and scroll inside it. */
+export function ViewPanel({ base, view, motion, children, className }: { base: string; view: GameOverView; motion: Motion; children: ReactNode; className?: string }) {
   return (
     <animated.div
       key={view}
@@ -78,7 +78,7 @@ export function ViewPanel({ base, view, motion, children }: { base: string; view
       initial={{ opacity: 0, y: travel(motion, 6) }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: fade(motion, 0.2), ease: EASE_STANDARD }}
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]"
+      className={cn("flex min-h-0 flex-col", className)}
     >
       {children}
     </animated.div>
@@ -86,7 +86,7 @@ export function ViewPanel({ base, view, motion, children }: { base: string; view
 }
 
 /** A region that scrolls is reached with the keyboard too. Its bar is not drawn: the rows that go under its foot say that there is more. */
-const SCROLLER = "max-h-[22rem] min-h-0 overflow-y-auto outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-current/30"
+const SCROLLER = "h-full min-h-0 overflow-y-auto outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-current/30"
 
 type ScoresProps = {
   places: PodiumPlace[]

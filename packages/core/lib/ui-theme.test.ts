@@ -113,7 +113,7 @@ describe("gameOverStyle", () => {
     const style = gameOverStyle(gameOverTheme()) as Record<string, string>
     expect(style.background).toBe("var(--surface)")
     expect(style["--go-accent"]).toBe("var(--accent-game)")
-    expect(style.borderColor).toContain("var(--accent-game)")
+    expect(style.borderColor).toContain("var(--foreground)")
   })
 })
 

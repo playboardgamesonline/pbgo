@@ -240,7 +240,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             <GameScope look={look} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
               <div className={cn("relative flex min-h-[56rem] items-center justify-center p-8", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
                 {card === "closed" ? (
-                  <ResultsButton theme={gameOverTheme(look.ui?.gameOver)} onOpen={() => setCard("open")} className="absolute bottom-6" />
+                  <ResultsButton onOpen={() => setCard("open")} className="absolute bottom-6 left-1/2 -translate-x-1/2" />
                 ) : (
                   <>
                     <GameOverVeil motion={resolveMotion(prefersReduced, look.ui?.motion)} onClose={() => setCard("closed")} />

@@ -12,7 +12,7 @@ game-over
 - The card is at most 36rem wide and as tall as what it holds. Its shadow is short and soft; the veil is what lifts it off the table, not the shadow.
 - The card has 2rem of room on every side, and 2rem between its parts: the head, the body, the buttons.
 - The card closes: the cross in its corner, or a press on the veil. The veil goes with it and the table is whole again, with everything turned face up.
-- While it is closed, a pill at the foot of the screen, "Results" (`ResultsButton`), opens it again. Closing the card leaves nothing: the rematch and the way on are on the card only.
+- While it is closed, the game's main button, "Results" (`ResultsButton`), in the middle of the foot of the screen, opens it again. Closing the card leaves nothing: the rematch and the way on are on the card only.
 
 ## The head
 
@@ -28,6 +28,7 @@ game-over
 - **Result** is always there and open to begin with: the podium and the rewards.
 - **Scores** exists for a game that counts points: every player with the lines of their score.
 - **History** exists for a game that gives its history.
+- The card never changes size when a view is picked: the result gives it its height, and the scores and the history fill that room and scroll inside it.
 - There are no statistics. A game that counts no points and gives no history has no switch at all.
 - The switch is a tab list: the arrow keys, Home and End move between the views, and only the open one is in the tab order.
 
@@ -35,6 +36,7 @@ game-over
 
 - The winner stands in the middle, on the highest step, with the crown above their picture. The second place is on the left and the third on the right, on lower steps.
 - A place is, from the top: the crown of a winner, the pictures, the name, the score for a game that counts points, then the step with its number on its face.
+- The number is smaller on a lower step and sits in the lit top of the step, with as much room above it as the step can give.
 - The step of the winner is a tint of the accent and its number is in the accent; the other steps are tints of the ink. Every step fades into the card at its foot, and none has a line around it.
 - The visitor is marked with a small "You" after their name, on a step or in a row.
 - At two places the steps share the width, the second on the left of the first. A single place has one step.
@@ -55,7 +57,7 @@ game-over
 - A box for every player, from the first place to the last: where they came (a crown for a winner, nothing at a table that plays together), their picture and name, and their total, big, in the accent for a winner.
 - The lines of a score are under the player: chips, or what the game draws itself with `renderDetail`.
 - The visitor's box is lit and marked "You", and a team's name follows the name of its players.
-- What does not fit scrolls inside the view, with no bar drawn, and the list opens on the visitor's box.
+- What does not fit in the room of the result scrolls inside the view, with no bar drawn, and the list opens on the visitor's box.
 
 ## The history
 
@@ -65,7 +67,8 @@ game-over
 
 ## What it asks
 
-- At the foot of the card, on one line: the share, a square button with an icon alone, then Rematch and Continue, which share the rest of the width. All three are 3.5rem tall.
+- At the foot of the card, on one line: Rematch and Continue, which share the width, 3.5rem tall.
+- The share is a round button with an icon alone in the left corner of the head, the mirror of the cross that closes the card in the right one.
 - Continue is the game's main button, solid. Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.
@@ -76,7 +79,7 @@ game-over
 
 ## The game's look
 
-- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin. The accent of the theme colours the crown, the title of a win, the step and the score of the winner, and the rewards.
+- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: its surface, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win, the step and the score of the winner, and the rewards.
 - Every box inside it (the steps, the rows, the rewards, the switch) is a tint of the card's own ink, so any surface a game picks works, light or dark.
 - The fonts are the game's: its title font for the title, the numbers and the buttons, its body font for the names and the lines.
 - The crown is the host icon of the skin, or a plain crown. The faint pattern behind the card is the skin's.
