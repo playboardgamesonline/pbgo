@@ -3,6 +3,7 @@
 import { type Face, type PlayerView, type PublicSeat } from "@love-letter/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
+import { isMissing } from "@pbgo/core/lib/missing"
 import {
   type CardState,
   centreOf,
@@ -44,7 +45,9 @@ import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
 import { RevealView } from "./sequence"
 import { CARD_SIZE, useFaces } from "./textures"
-import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressPlayer, type Press, type Step } from "./turn"
+import { GuessRow } from "./guess-row"
+import { useMedallions } from "./medallions"
+import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressGuess, pressPlayer, type Press, type Step } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 15
@@ -103,6 +106,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const lettering = useLettering()
   const faces = useFaces(catalog, { nameFont: lettering.accent, textFont: lettering.body, ink: theme.surfaceDark })
   const { words, names } = catalog
+  // the value medallions of the faces, cut out of the pictures, for a Guard's guess and its question
+  const medallions = useMedallions(catalog.faces)
   const { nickname } = useGame()
   const meId = view.me?.id ?? null
   const ids = view.players.map((player) => player.id)
@@ -171,8 +176,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const picked = step.kind === "target" || step.kind === "name" ? step.card : null
   const { middle, front } = tableCards(view, picked)
   const hand = (view.me?.hand ?? []).filter((face) => face.id !== picked?.id)
-  // once a Guard's player is chosen, the foot of the screen is the row of the values it can name (`GuessBar`): the hand steps aside for it and comes back when the Guard is played or put back
-  const held = step.kind === "name" && step.target ? [] : hand
+  const held = hand
   // the card kept after a Chancellor, or the one under the pointer, is brought forward in the hand
   const raised = hand.findIndex((face) => face.id === ((picked ? null : choice.card) ?? hovered))
   /** How a card of the viewer's hand stands: it can be pressed while there is something to do with it, picked when it is held, and dark when the Countess rule forbids it; the table draws the rest */
@@ -327,9 +331,21 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       {/* Between two rounds the player who takes the first turn deals the next one: the one action of the game that has no object */}
       {step.kind === "deal" && <FloorButton at={dealing} width={dealing.width} depth={dealing.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => apply({ kind: "send", action: { type: "deal" } })} />}
 
+      {/* Once a Guard's player is chosen, the nine values it can name lie beside that player's cards, each the medallion of its face: pressing one plays the Guard */}
+      {step.kind === "name" && step.target && placed.has(step.target) && (
+        <GuessRow
+          centre={pointInFrame(placed.get(step.target)!.seat, centreOf(placed.get(step.target)!.play))}
+          cardScale={cardScale}
+          medallions={medallions}
+          labelOf={(type) => `${isMissing(words.guess) ? words.play : words.guess} · ${names[type]}`}
+          disabled={busy}
+          onGuess={(type) => apply(pressGuess(step, type))}
+        />
+      )}
+
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} cardScale={cardScale} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} cardScale={cardScale} medallions={medallions} />
       )}
     </>
   )

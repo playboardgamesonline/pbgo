@@ -1,0 +1,64 @@
+"use client"
+
+import { CARDS, type CharacterKey, GUESSES } from "@love-letter/engine"
+import { Hotspot, Picture } from "@pbgo/table"
+import { useState } from "react"
+import { CARD } from "./layout"
+import type { Medallions } from "./medallions"
+
+/** The row of a Guard's guess: how wide a medallion lies beside a card of the table, the room between two, how many stand on the first line, how high they lie, and how much bigger the one under the pointer grows */
+export const GUESS_ROW = { width: 0.62, apart: 1.12, first: 5, lift: 0.06, hover: 1.15, hitY: 0.45 }
+
+/** Where each of the nine medallions lies, in world units round a point of the table, facing the viewer: five on a first line, four on a second, from the Spy (0) to the Princess (9) */
+export function guessRowPoses(centre: { x: number; z: number }, cardScale: number): { x: number; z: number; width: number }[] {
+  const width = GUESS_ROW.width * CARD.width * cardScale
+  const step = width * GUESS_ROW.apart
+  return GUESSES.map((_, i) => {
+    const line = i < GUESS_ROW.first ? 0 : 1
+    const inLine = line === 0 ? i : i - GUESS_ROW.first
+    const count = line === 0 ? GUESS_ROW.first : GUESSES.length - GUESS_ROW.first
+    return { x: centre.x + (inLine - (count - 1) / 2) * step, z: centre.z + (line - 0.5) * step, width }
+  })
+}
+
+type Props = {
+  /** Where the row lies: beside the cards of the player the Guard picked */
+  centre: { x: number; z: number }
+  cardScale: number
+  medallions: Medallions
+  /** What a screen reader says of each: the word Guess and the character's name */
+  labelOf: (type: CharacterKey) => string
+  disabled: boolean
+  onGuess: (type: CharacterKey) => void
+}
+
+/**
+ * What a Guard names, once its player is chosen: the nine values other than the Guard's, each the medallion printed on its face (`useMedallions`: the publisher's own numbers, cut out of the faces), lying on the table beside the cards of the player picked (the
+ * owner's call, 2026-12-05). Pressing one plays the Guard at once, naming that character; the one under the pointer grows a little.
+ */
+export function GuessRow({ centre, cardScale, medallions, labelOf, disabled, onGuess }: Props) {
+  const [over, setOver] = useState<CharacterKey | null>(null)
+  const poses = guessRowPoses(centre, cardScale)
+  return (
+    <>
+      {GUESSES.map((type, i) => {
+        const pose = poses[i]!
+        const texture = medallions[type]
+        return (
+          <group key={type}>
+            {texture && <Picture texture={texture} width={pose.width * (over === type ? GUESS_ROW.hover : 1)} at={{ x: pose.x, z: pose.z }} lift={GUESS_ROW.lift} opacity={disabled ? 0.5 : 1} />}
+            <Hotspot
+              at={{ x: pose.x, z: pose.z }}
+              width={pose.width}
+              depth={pose.width}
+              hitY={GUESS_ROW.hitY}
+              ariaLabel={`${labelOf(type)} · ${CARDS[type].value}`}
+              {...(disabled ? {} : { onPress: () => onGuess(type) })}
+              onTouch={(touch) => setOver((now) => (touch.hovered || touch.focused ? type : now === type ? null : now))}
+            />
+          </group>
+        )
+      })}
+    </>
+  )
+}
