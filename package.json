@@ -27,7 +27,8 @@
     "sanity:cors": "bash scripts/sanity-cors.sh",
     "game-flow": "node --disable-warning=ExperimentalWarning packages/pipeline/bin/game-flow.ts",
     "game-rules": "bash scripts/game-rules.sh",
-    "setup-env": "bash scripts/setup-env.sh"
+    "setup-env": "bash scripts/setup-env.sh",
+    "secrets": "node scripts/secrets.mjs"
   },
   "devDependencies": {
     "@pbgo/eslint-config": "workspace:*",

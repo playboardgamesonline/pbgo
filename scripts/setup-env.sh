@@ -2,7 +2,11 @@
 # pnpm setup-env [--no-push | --check]
 # Environment of apps/web (hub + every game): applies the pending Supabase migrations (preview first, then production),
 # fills apps/web/.env.local, then pushes the variables to the Vercel project "pbgo", found by its id (below). Rerunnable;
-# secret values are never printed. Reads ~/.config/pbgo/secrets.env (or $PBGO_SECRETS; outside the repo, chmod 600):
+# secret values are never printed. Reads the vault (Bitwarden Secrets Manager, `pnpm secrets`, scripts/secrets.mjs) when an access
+# token is there (BWS_ACCESS_TOKEN, or the macOS keychain), then ~/.config/pbgo/secrets.env (or $PBGO_SECRETS; outside the repo,
+# chmod 600), the vault's value winning; either alone will do. What the run makes (a session key, CRON_SECRET, a generated password,
+# a Sanity write token) and what it finds that the vault lacks (a working Sanity token, the Sanity login, the preview project's keys)
+# is written to the vault, each key in its project (pbgo-dev or pbgo-prod), so that a cloud session finds it there. The keys:
 #   ADMIN_LOGIN, ADMIN_PASSWORD     the gamemaster account (/gamemaster), one for every game; a password is generated
 #                                   when there is none
 #   ADMIN_SESSION_SECRET            signs the gamemaster session cookie, 32 characters at least. When this file has none,
@@ -64,7 +68,7 @@
 # checks above, the exit code is 1 only when the Vercel project can't be reached or a Vercel call really failed (✗), else 0.
 #   --no-push   nothing is written to Vercel (the project is still read, for the Sanity write tokens it holds), and the
 #               production Supabase project is neither read nor migrated
-#   --check     only checks the settings (no network, nothing written); the skill game-new runs it first
+#   --check     only checks the settings (nothing written; the vault, when there is one, is the only network call); the skill game-new runs it first
 # Sanity: a write token SANITY_API_WRITE_TOKEN_<SLUG> (editor) for each game of packages/games/src/registry.ts that has a
 # project id. An existing one is reused when the project takes it (a query of its production dataset answers): the secrets
 # file's, else .env.local's, else the Vercel project's (read one variable at a time and written to .env.local only). One that
@@ -83,6 +87,7 @@ ENV_FILE="apps/web/.env.local"
 # The Vercel project "pbgo", by its id: a rename doesn't change it (VERCEL_PROJECT_ID of the secrets file wins)
 DEFAULT_VERCEL_PROJECT_ID="prj_bsk7OjC3wkJrI6ElHFa8bfD71xfs"
 TMP="$(mktemp -d)"; chmod 700 "$TMP"; trap 'rm -rf "$TMP"' EXIT
+vault_open "$TMP"
 SUPABASE_KEYS=(NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY)
 MIGRATIONS=(supabase/migrations/*.sql)
 # <number>_<name>.sql: the number is the version of the tracking row, the name its name (both safe inside a SQL literal)
@@ -91,7 +96,14 @@ MIGRATION_RE='^([0-9]+)_([A-Za-z0-9_-]+)\.sql$'
 # (`end;` is not matched: it also closes every PL/pgSQL block)
 OWN_TRANSACTION_RE='^[[:space:]]*(begin|start[[:space:]]+transaction|commit|rollback|abort)[^;]*;[[:space:]]*(--.*)?$'
 
-secret() { envget "$SECRETS" "$1"; }
+# secret <KEY>: the vault's value, else the secrets file's
+secret() { local v; v="$(vault_get "$1")"; [ -n "$v" ] || v="$(envget "$SECRETS" "$1")"; printf "%s" "$v"; }
+# keep_secret <KEY> <value>: a value the run made, kept where the next run reads it: the vault when there is one, else the secrets
+# file (appended, never overwritten). Sets KEPT_IN to where it went. Status 1 when it could not be kept
+keep_secret() {
+  if [ "$VAULT" = 1 ]; then KEPT_IN="the vault"; vault_put "$1" "$2"
+  else KEPT_IN="$SECRETS"; envadd "$SECRETS" "$1" "$2"; fi
+}
 # setting <KEY>: the secrets file's value, else the one already in .env.local
 setting() { local v; v="$(secret "$1")"; [ -z "$v" ] && v="$(envget "$ENV_FILE" "$1")"; printf "%s" "$v"; }
 
@@ -103,6 +115,7 @@ die() { err "$1"; shift; for l in "$@"; do echo "      $l"; done; echo "      $E
 # one, the production keys would end up in .env.local and in the Vercel preview and development targets
 title "Supabase"
 if [ -f "$SECRETS" ]; then ok "Secrets: $SECRETS"
+elif [ "$VAULT" = 1 ]; then :
 else die "No secrets file: $SECRETS" "It holds the Supabase access token and the references of the production and preview projects (see the header of scripts/setup-env.sh)."; fi
 PAT="$(secret SUPABASE_ACCESS_TOKEN)"
 PROD_REF="$(secret SUPABASE_PROJECT_REF)"
@@ -111,7 +124,7 @@ MISSING=""
 [ -n "$PAT" ] || MISSING="$MISSING SUPABASE_ACCESS_TOKEN"
 [ -n "$PROD_REF" ] || MISSING="$MISSING SUPABASE_PROJECT_REF"
 [ -n "$PREVIEW_REF" ] || MISSING="$MISSING SUPABASE_PREVIEW_PROJECT_REF"
-[ -z "$MISSING" ] || die "Missing in $SECRETS:$MISSING" \
+[ -z "$MISSING" ] || die "Missing in $([ "$VAULT" = 1 ] && echo "the vault and ")$SECRETS:$MISSING" \
   "Both Supabase projects are required: without the preview one (pbgo-preview), the production keys would end up in" \
   "$ENV_FILE and in the Vercel preview and development targets."
 [ "$PREVIEW_REF" != "$PROD_REF" ] || die "SUPABASE_PREVIEW_PROJECT_REF is the production project ($PROD_REF)" \
@@ -327,7 +340,11 @@ fi
 title "Local environment"
 [ -f "$ENV_FILE" ] || cp apps/web/.env.example "$ENV_FILE"
 chmod 600 "$ENV_FILE"
-for k in "${SUPABASE_KEYS[@]}"; do envset "$ENV_FILE" "$k" "$(envget "$TMP/preview.env" "$k")"; done
+for k in "${SUPABASE_KEYS[@]}"; do
+  envset "$ENV_FILE" "$k" "$(envget "$TMP/preview.env" "$k")"
+  # The preview project's keys, in pbgo-dev: what a cloud session's `pnpm secrets pull` writes to its .env.local
+  vault_put "$k" "$(envget "$TMP/preview.env" "$k")" --overwrite || warn "$k: not written to the vault"
+done
 ok "$ENV_FILE: Supabase of the preview project"
 
 # ---------- Gamemaster ----------
@@ -338,6 +355,10 @@ PASSWORD="$(setting ADMIN_PASSWORD)"; GENERATED=0
 if safe "$LOGIN" && safe "$PASSWORD"; then
   envset "$ENV_FILE" ADMIN_LOGIN "$LOGIN"; envset "$ENV_FILE" ADMIN_PASSWORD "$PASSWORD"
   ok "ADMIN_LOGIN, ADMIN_PASSWORD$([ "$GENERATED" = 1 ] && echo " (password generated, in $ENV_FILE)")"
+  # A generated password goes to the vault, which then is where the next run reads it
+  if [ "$GENERATED" = 1 ] && [ "$VAULT" = 1 ] && vault_put ADMIN_PASSWORD "$PASSWORD"; then
+    vault_put ADMIN_LOGIN "$LOGIN" || true; GENERATED=0; ok "ADMIN_PASSWORD kept in the vault"
+  fi
 else err "ADMIN_LOGIN or ADMIN_PASSWORD holds characters a .env file can't keep unquoted (space, \$, quotes…)"; fi
 # The key of the session cookie: the secrets file's, else the one in .env.local, else generated. Kept in the secrets file
 # (appended there, never overwritten) so that every run and every worktree signs with the same one: a different value
@@ -348,9 +369,9 @@ elif [ -z "$(secret ADMIN_SESSION_SECRET)" ]; then SESSION_SOURCE=" taken from $
 if safe "$SESSION_SECRET" && [ "${#SESSION_SECRET}" -ge 32 ]; then
   envset "$ENV_FILE" ADMIN_SESSION_SECRET "$SESSION_SECRET"
   if [ -z "$SESSION_SOURCE" ]; then ok "ADMIN_SESSION_SECRET"
-  elif envadd "$SECRETS" ADMIN_SESSION_SECRET "$SESSION_SECRET"; then ok "ADMIN_SESSION_SECRET$SESSION_SOURCE, appended to $SECRETS"
+  elif keep_secret ADMIN_SESSION_SECRET "$SESSION_SECRET"; then ok "ADMIN_SESSION_SECRET$SESSION_SOURCE, kept in $KEPT_IN"
   else
-    warn "ADMIN_SESSION_SECRET$SESSION_SOURCE, but $SECRETS can't be written"
+    warn "ADMIN_SESSION_SECRET$SESSION_SOURCE, but $KEPT_IN can't be written"
     SESSION_NOTE="copy ADMIN_SESSION_SECRET from $ENV_FILE to $SECRETS to keep it (a new one signs everyone out)"
   fi
 else err "ADMIN_SESSION_SECRET needs 32 characters at least and no space, \$ or quotes (openssl rand -base64 48 makes one)"; fi
@@ -363,9 +384,9 @@ elif [ -z "$(secret CRON_SECRET)" ]; then CRON_SOURCE=" taken from $ENV_FILE"; f
 if safe "$CRON_SECRET" && [ "${#CRON_SECRET}" -ge 32 ]; then
   envset "$ENV_FILE" CRON_SECRET "$CRON_SECRET"
   if [ -z "$CRON_SOURCE" ]; then ok "CRON_SECRET"
-  elif envadd "$SECRETS" CRON_SECRET "$CRON_SECRET"; then ok "CRON_SECRET$CRON_SOURCE, appended to $SECRETS"
+  elif keep_secret CRON_SECRET "$CRON_SECRET"; then ok "CRON_SECRET$CRON_SOURCE, kept in $KEPT_IN"
   else
-    warn "CRON_SECRET$CRON_SOURCE, but $SECRETS can't be written"
+    warn "CRON_SECRET$CRON_SOURCE, but $KEPT_IN can't be written"
     CRON_NOTE="copy CRON_SECRET from $ENV_FILE to $SECRETS to keep it (every run would otherwise generate and push a new one)"
   fi
 else err "CRON_SECRET needs 32 characters at least and no space, \$ or quotes (openssl rand -base64 48 makes one)"; fi
@@ -502,7 +523,14 @@ vercel_secret() {
 # ---------- Sanity write tokens ----------
 title "Sanity write tokens"
 STOKEN="$(sanity_token)"
-WHERE="$SECRETS and $ENV_FILE"; [ -z "$VID" ] || WHERE="$WHERE and the Vercel project"
+# The Sanity login of this machine, in the vault: what makes the projects and tokens of a new game from a cloud session (go-live)
+CLI_TOKEN="$(sanity_cli_token)"
+if [ -n "$CLI_TOKEN" ] && [ "$VAULT" = 1 ]; then
+  if [ "$(vault_get SANITY_AUTH_TOKEN)" = "$CLI_TOKEN" ]; then ok "SANITY_AUTH_TOKEN (the Sanity login) in the vault"
+  elif vault_put SANITY_AUTH_TOKEN "$CLI_TOKEN" --overwrite; then ok "SANITY_AUTH_TOKEN (the Sanity login) written to the vault"
+  else warn "SANITY_AUTH_TOKEN: the Sanity login could not be written to the vault"; fi
+fi
+WHERE="$SECRETS and $ENV_FILE"; [ "$VAULT" = 1 ] && WHERE="the vault, $WHERE"; [ -z "$VID" ] || WHERE="$WHERE and the Vercel project"
 
 # first_working_token <KEY> <project id>: the token of KEY that the project takes, the first of the secrets file's, .env.local's and
 # the Vercel project's (read last, one variable at a time). Sets TOKEN_VAL ("" when none works), TOKEN_FROM (the note for the Vercel
@@ -544,12 +572,14 @@ while read -r slug pid; do
   # refuses is said and skipped, and a new one is created only when none works; the lack of one is a warning: that game's admin is read-only
   if first_working_token "$key" "$pid"; then
     envset "$ENV_FILE" "$key" "$TOKEN_VAL"; ok "$key$TOKEN_FROM"
+    vault_put "$key" "$TOKEN_VAL" --overwrite || warn "$key: not written to the vault"
     [ -z "$STALE" ] || warn "$key is also in $STALE, where the project $pid does not take it (a token of an older project): remove it there, or it is tried and skipped at every run"
   elif [ -z "$STOKEN" ]; then
     if [ -n "$STALE" ]; then warn "$key: the project $pid does not take the one in $STALE (a token of an older project), and there is no Sanity login to make another: npx sanity login, then rerun"
     else warn "$key missing, not in $WHERE: npx sanity login, then rerun to create it"; fi
   elif sanity_write_token "$pid" "$ENV_FILE" "$key"; then
     ok "$key created (editor)"
+    vault_put "$key" "$(envget "$ENV_FILE" "$key")" --overwrite || warn "$key: not written to the vault"
     [ -z "$STALE" ] || warn "$key: the one in $STALE is not taken by the project $pid (a token of an older project): remove it there, or it is tried and skipped at every run"
   else warn "$key missing and not created (no access to the project $pid?)"; fi
 done < <(registry 'GAMES.map((g) => `${g.slug} ${g.sanityProjectId}`)')

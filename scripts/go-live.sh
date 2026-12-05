@@ -32,11 +32,16 @@ SITE="https://playboardgamesonline.app"
 ENV_FILE="apps/web/.env.local"
 TOKEN_KEY="$(token_name "$SLUG")"
 echo "Game: $SLUG  ·  $SITE/game/$SLUG"
+# The vault (pnpm secrets): the Sanity login of a machine that has none (a cloud session), and where the write token is kept
+VTMP="$(mktemp -d)"; chmod 700 "$VTMP"; trap 'rm -rf "$VTMP"' EXIT
+vault_open "$VTMP"
 
 # ---------- Sanity project ----------
 title "Sanity"
-STOKEN="$(sanity_token)"; [ -z "$STOKEN" ] && { npx -y sanity@latest login; STOKEN="$(sanity_token)"; }
-[ -n "$STOKEN" ] || { err "no Sanity login (npx sanity login)"; exit 1; }
+STOKEN="$(sanity_token)"; [ -z "$STOKEN" ] && [ -t 0 ] && { npx -y sanity@latest login; STOKEN="$(sanity_token)"; }
+[ -n "$STOKEN" ] || { err "no Sanity login (npx sanity login, or SANITY_AUTH_TOKEN in the vault: pnpm setup-env puts the login there)"; exit 1; }
+# The Sanity CLI (studio deploy, CORS) reads the same login from the environment on a machine with no `sanity login`
+[ -n "$(sanity_cli_token)" ] || export SANITY_AUTH_TOKEN="$STOKEN"
 OLD_PID="$(registry 'GAMES.find((g) => g.slug === process.env.SLUG).sanityProjectId')"
 PID="$OLD_PID"; FROM="the registry"
 is_project_id "$PID" || { PID="$(cat "$DIR/.sanity-project-id" 2>/dev/null)"; FROM="$DIR/.sanity-project-id"; }
@@ -114,7 +119,8 @@ fi
 # ---------- Write token of apps/web (admin saves) ----------
 # A token already in .env.local is kept only when the project takes it: one made for another project (this game's project was made
 # again) is no use, and the seed would answer "Unauthorized - Session not found". A project that does not answer leaves it as it is
-KEEP=0; HAVE="$(envget "$ENV_FILE" "$TOKEN_KEY")"
+KEEP=0; HAVE="$(envget "$ENV_FILE" "$TOKEN_KEY")"; [ -n "$HAVE" ] || HAVE="$(vault_get "$TOKEN_KEY")"
+[ -z "$HAVE" ] || [ -n "$(envget "$ENV_FILE" "$TOKEN_KEY")" ] || envset "$ENV_FILE" "$TOKEN_KEY" "$HAVE"
 if [ -n "$HAVE" ]; then
   case "$(sanity_token_status "$PID" "$HAVE")" in
     200) ok "$TOKEN_KEY already in $ENV_FILE, and the project takes it"; KEEP=1 ;;
@@ -125,6 +131,11 @@ fi
 if [ "$KEEP" = 1 ]; then :
 elif sanity_write_token "$PID" "$ENV_FILE" "$TOKEN_KEY"; then ok "$TOKEN_KEY created (editor) in $ENV_FILE"
 else err "write token not created: create an Editor token in sanity.io/manage → API → Tokens, as $TOKEN_KEY in $ENV_FILE"; fi
+# Kept in the vault (pbgo-dev), where every machine and cloud session finds it
+if [ "$VAULT" = 1 ] && [ -n "$(envget "$ENV_FILE" "$TOKEN_KEY")" ]; then
+  if vault_put "$TOKEN_KEY" "$(envget "$ENV_FILE" "$TOKEN_KEY")" --overwrite; then ok "$TOKEN_KEY in the vault"
+  else warn "$TOKEN_KEY: not written to the vault (pnpm secrets import sends it)"; fi
+fi
 
 # ---------- Studio ----------
 title "Studio"
