@@ -34,7 +34,7 @@ export type Stage = { kind: "play" } | { kind: "keep" } | { kind: "between"; rev
  * Each id of `ids` is in exactly one place: the deck, `aside`, `faceUp`, the hand of a seat or its area.
  */
 export type State = {
-  /** The options of the table, resolved (there are none). */
+  /** The options of the table, resolved: the aid `guess-hints` (`OPTIONS`). */
   options: OptionValues
   /** Player ids in seat order, clockwise: the player on the left of seat 3 is seat 4. */
   seats: string[]

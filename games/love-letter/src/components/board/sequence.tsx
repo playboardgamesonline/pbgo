@@ -115,7 +115,7 @@ function paintQuestion(medallion: CanvasImageSource | undefined, font: string, c
 function Question({ at, type, hit, cardScale, medallions }: { at: Pose; type: CharacterKey; hit: boolean; cardScale: number; medallions: Medallions }) {
   const { theme } = useSiteSettings()
   const { display } = useLettering()
-  const medallion = medallions[type]?.image as CanvasImageSource | undefined
+  const medallion = medallions[type]?.color.image as CanvasImageSource | undefined
   const question = useMemo(() => {
     const texture = new CanvasTexture(paintQuestion(medallion, display, { ink: theme.accent, outline: theme.surfaceDark }))
     texture.colorSpace = SRGBColorSpace

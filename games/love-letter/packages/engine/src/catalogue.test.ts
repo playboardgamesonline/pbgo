@@ -71,7 +71,7 @@ describe("the favor tokens that win the game", () => {
 })
 
 describe("the options", () => {
-  it("are none: the standard game, with no variant and no expansion (the classic version of p. 14 is out of scope)", () => {
-    expect(OPTIONS).toEqual({})
+  it("are one aid: the standard game, with no variant and no expansion (the classic version of p. 14 is out of scope), and the hints of a Guard, on by default", () => {
+    expect(OPTIONS).toEqual({ "guess-hints": { type: "boolean", defaultValue: true } })
   })
 })

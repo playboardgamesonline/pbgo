@@ -1,6 +1,6 @@
 "use client"
 
-import { CHARACTER_KEYS, type CharacterKey, GUESSES } from "@love-letter/engine"
+import { CHARACTER_KEYS, type CharacterKey } from "@love-letter/engine"
 import { useEffect, useState } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
 
@@ -16,7 +16,7 @@ export function medallionUrl(face: string): string {
   return `${face}${face.includes("?") ? "&" : "?"}rect=${x},${y},${size},${size}&w=${pixels}&h=${pixels}&fm=png`
 }
 
-/** The medallion cut round: the square drawn in a circle on a transparent canvas, in greys for a value that cannot be named (the Guard's own, which a Guard row shows greyed: the owner's call, 2026-12-05) */
+/** The medallion cut round: the square drawn in a circle on a transparent canvas, in greys and darker for a value that cannot be named (a Guard's row shows those greyed: the owner's call, 2026-12-05) */
 function roundCut(image: HTMLImageElement, grey: boolean): HTMLCanvasElement {
   const canvas = document.createElement("canvas")
   canvas.width = canvas.height = MEDALLION.pixels
@@ -30,7 +30,9 @@ function roundCut(image: HTMLImageElement, grey: boolean): HTMLCanvasElement {
   return canvas
 }
 
-export type Medallions = Partial<Record<CharacterKey, CanvasTexture>>
+/** The medallion of each value, as printed and in greys */
+export type Medallion = { color: CanvasTexture; grey: CanvasTexture }
+export type Medallions = Partial<Record<CharacterKey, Medallion>>
 
 /** The medallions of the ten characters, from their faces in the catalog, as they load; a face Sanity lacks has none */
 export function useMedallions(faces: Record<CharacterKey, string | null>): Medallions {
@@ -46,10 +48,13 @@ export function useMedallions(faces: Record<CharacterKey, string | null>): Medal
       image.crossOrigin = "anonymous"
       image.onload = () => {
         if (!alive) return
-        const texture = new CanvasTexture(roundCut(image, !GUESSES.includes(type)))
-        texture.colorSpace = SRGBColorSpace
-        made.push(texture)
-        setMedallions((now) => ({ ...now, [type]: texture }))
+        const [color, grey] = [false, true].map((greyed) => {
+          const texture = new CanvasTexture(roundCut(image, greyed))
+          texture.colorSpace = SRGBColorSpace
+          made.push(texture)
+          return texture
+        }) as [CanvasTexture, CanvasTexture]
+        setMedallions((now) => ({ ...now, [type]: { color, grey } }))
       }
       image.src = medallionUrl(face)
     }
