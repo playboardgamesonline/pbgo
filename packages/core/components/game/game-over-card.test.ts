@@ -86,7 +86,7 @@ describe("the end screen", () => {
 
   it("follows the tokens of the game's skin by default", () => {
     const html = markup()
-    expect(html).toContain("background:var(--surface-dark)")
+    expect(html).toContain("background:color-mix(in oklab, var(--surface) 62%, black)")
     expect(html).toContain("--go-accent:var(--accent-game)")
   })
 
