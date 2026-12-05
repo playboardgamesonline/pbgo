@@ -277,13 +277,13 @@ function Banner({ look }: { look: GameLook }) {
   )
   return (
     <div className="flex max-w-lg flex-col gap-4 text-foreground">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <span className="rounded-full p-0.5 ring-2" style={{ "--tw-ring-color": b } as React.CSSProperties}>
-          <Face color={b} name="Ben" className="size-10 text-base" />
+          <Face color={b} name="Ben" className="size-8 text-sm" />
         </span>
         <div className="flex flex-col gap-1.5">
           <p className="font-display text-xl leading-none font-semibold tracking-[-0.01em]">{name("Ben", b)}&apos;s turn</p>
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.8125rem] leading-none">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm leading-none">
             <InfoRow icon="round" label="Round" value="3" />
             <InfoRow icon="goal" label="First to" value="200" />
             {/* a game's own component, beside the reference rows: the colours out of the deal */}
@@ -296,11 +296,11 @@ function Banner({ look }: { look: GameLook }) {
           </div>
         </div>
       </div>
-      <ol className="flex flex-col items-start gap-2.5 pl-[0.875rem] text-[0.8125rem] leading-snug text-foreground/75">
+      <ol className="flex flex-col items-start gap-2.5 pl-[0.5625rem] text-sm leading-snug text-foreground/75">
         {/* a turn of several moves: the player once, then their moves in the order they were played, hung on a thread that runs down from their picture */}
         <li className="flex gap-2">
           <span className="flex flex-col items-center">
-            <Face color={b} name="Ben" className="size-4 text-[0.5rem]" />
+            <Face color={b} name="Ben" className="size-[1.125rem] text-[0.5625rem]" />
             <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />
           </span>
           <span className="flex flex-col gap-1">
@@ -312,12 +312,12 @@ function Banner({ look }: { look: GameLook }) {
         </li>
         {/* a turn of one move: one line */}
         <li className="flex items-center gap-2">
-          <Face color={a} name="Ana" className="size-4 text-[0.5rem]" />
+          <Face color={a} name="Ana" className="size-[1.125rem] text-[0.5625rem]" />
           <span>{name("Ana", a)} stays and banks 18</span>
         </li>
         <li className="flex gap-2 opacity-60">
           <span className="flex flex-col items-center">
-            <Face color={c} name="Chloé" className="size-4 text-[0.5rem]" />
+            <Face color={c} name="Chloé" className="size-[1.125rem] text-[0.5625rem]" />
             <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />
           </span>
           <span className="flex flex-col gap-1">
