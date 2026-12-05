@@ -79,10 +79,12 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   // What happened, as the platform keeps it for the table and sends it to this player: the state and the view hold no log
   const log = useGameLog<VengeanceEvent>()
   // How long the last move takes to play out (`timelineOf`). The board draws the view at once; what it holds back waits for that time: the cards that come in one after the other, the announcements and the words that say how the move ended.
-  // A table that is opened, or reloaded, is drawn as it is and plays nothing (`playing`), but for the opening deal, which is drawn when the start screen goes
+  // A table that is opened, or reloaded, is drawn as it is and plays nothing (`playing`), but for the opening deal, which is drawn when the start screen goes. The platform puts the same screen over a game under way that is opened or reloaded,
+  // until its board is loaded: only a table opened while it is starting holds its opening behind it, so the clock is told of the screen only then (`opening`, Odin's), and a reload plays nothing of the last move again
+  const [opening] = useState(() => game.status === "starting")
   const motion = useMotion()
   const timeline = useMemo(() => timelineOf(log, motion === "reduced"), [log, motion])
-  const { busy, playing } = useMoveClock(timeline, held)
+  const { busy, playing } = useMoveClock(timeline, held && opening)
   // What no card shows makes its sound as the line of the log comes: a bust when the stamp has landed (once the move has played out), a reshuffled draw pile
   useLogSounds<VengeanceEvent>({ cues: (line) => cuesOf(line, timeline.settle) })
   const settings = useAnnouncementSettings()
@@ -121,8 +123,9 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       }
       return
     }
-    if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.firstTo, { points: view.target }) })
-    else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
+    // the start of a game: the opening of a table opened while it was starting, or a rematch. A game under way that is opened or reloaded is not started again
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.firstTo, { points: view.target }) })
+    else if (before && before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
     if (myTurn && (before?.turn !== turn || before?.round !== view.round)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
