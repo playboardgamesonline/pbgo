@@ -1,8 +1,11 @@
 // The live specimens of the in-game pages of the design docs (`docs/design`): one component for each piece the markdown shows, registered by name below. The words around them are the page's.
 
+import "@fontsource-variable/alegreya"
 import { cache } from "react"
 import type { Specimens } from "@pbgo/docs/markdown"
 import { PlayersStripView, type StripData } from "@pbgo/core/components/game/players-strip-view"
+import { TickerView } from "@pbgo/core/components/game/ticker"
+import { TurnInfo } from "@pbgo/core/components/game/turn-info"
 import { SeatLabel, type SeatSize } from "@pbgo/core/components/game/seat-label"
 import { pendingSeats } from "@pbgo/core/lib/pending-seats"
 import { defaultSettings, defaultTheme, themeStyle, UPLOADED_ACCENT_FONT } from "@pbgo/core/lib/settings"
@@ -235,10 +238,89 @@ async function GameOverScreens() {
   )
 }
 
+/** A player's picture in the banner's specimen: a round stand-in in the player's colour */
+function Face({ color, name, className }: { color: string | undefined; name: string; className: string }) {
+  return (
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-black/70 ${className}`} style={{ background: color }}>
+      {name[0]}
+    </span>
+  )
+}
+
+/**
+ * The banner of the games (`TickerView`, the very markup `Ticker` draws) with made-up lines: Ben's turn, the information of the turn (two reference rows and a component of the game's own), then the log, with a turn of several moves, a turn of one and an
+ * older turn.
+ */
+function Banner({ look }: { look: GameLook }) {
+  const [a, b, c] = look.playerColors
+  const name = (label: string, color: string | undefined) => (
+    <span className="font-semibold brightness-150" style={{ color }}>
+      {label}
+    </span>
+  )
+  const small = (label: string, color: string | undefined) => <Face color={color} name={label} className="size-[1.125rem] text-[0.5625rem]" />
+  const lines = (...texts: string[]) => texts.map((node, key) => ({ key, node }))
+  return (
+    <TickerView
+      headKey="ben"
+      motionMode="reduced"
+      historyLabel="History"
+      avatar={
+        <span className="shrink-0 rounded-full p-0.5 ring-2" style={{ "--tw-ring-color": b } as React.CSSProperties}>
+          <Face color={b} name="Ben" className="size-8 text-sm" />
+        </span>
+      }
+      line={<>{name("Ben", b)}&apos;s turn</>}
+      info={
+        <>
+          <TurnInfo icon="round" text="Round {number}" values={{ number: 3 }} />
+          <TurnInfo icon="goal" text="First to {points}" values={{ points: 200 }} />
+          {/* a game's own component, beside the reference rows: the colours out of the deal */}
+          <TurnInfo
+            label="Out"
+            value={[a, c].map((color, i) => (
+              <span key={i} className="size-2.5 rounded-full ring-1 ring-foreground/30" style={{ background: color }} />
+            ))}
+          />
+        </>
+      }
+      turns={[
+        { key: "ben", avatar: small("Ben", b), name: name("Ben", b), entries: lines("draws a 7", "draws a 3", "plays Second Chance") },
+        { key: "ana", avatar: small("Ana", a), name: name("Ana", a), entries: lines("stays and banks 18") },
+        { key: "chloe", avatar: small("Chloé", c), name: name("Chloé", c), entries: lines("draws a 12", "draws a 12 and busts") },
+      ]}
+    />
+  )
+}
+
+/** The games the banner is drawn for: one with a font of its own, one with the font every game starts from */
+const BANNER_SLUGS = ["courtisans", "flip-7"] as const
+
+async function TurnBanners() {
+  const looks = (await Promise.all(BANNER_SLUGS.map(lookOf))).filter((look): look is GameLook => look !== null)
+  return (
+    <Frame>
+      <div className={COLUMNS}>
+        {looks.map((look) => (
+          <div key={look.slug} className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">{look.name}</p>
+            <GameScope look={look}>
+              <div className="rounded-lg p-8 ring-1 ring-foreground/10" style={{ background: TABLE_BACKDROP }}>
+                <Banner look={look} />
+              </div>
+            </GameScope>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  )
+}
+
 export const inGameSpecimens: Specimens = {
   "game-themes": GameThemes,
   "seat-label": SeatLabels,
   "players-strip": PlayersStrips,
   "announcements": AnnouncementsStage,
   "game-over": GameOverScreens,
+  "turn-banner": TurnBanners,
 }

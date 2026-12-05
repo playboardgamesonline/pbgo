@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, PlayerName, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, PlayerName, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -85,19 +85,18 @@ function RoundStatus() {
   const revealed = view.phase === "playing" && view.players.some((p) => p.bid !== null)
   return (
     <>
-      {`Manche ${view.round}/${view.options.rounds}${view.options.inverse ? " · la plus basse gagne" : ""}`}
+      <TurnInfo icon="round" label="Manche" value={`${view.round}/${view.options.rounds}`} />
+      {view.options.inverse && <TurnInfo label="La plus basse gagne" />}
       {revealed && (
-        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs tracking-[0.12em]">
-          <span className="text-foreground/50">Plis / annonces</span>
-          {view.players.map((p) => (
-            <span key={p.id} className="inline-flex items-baseline gap-1.5">
+        <TurnInfo
+          label="Plis / annonces"
+          value={view.players.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-1 pl-1.5">
               <PlayerName id={p.id} />
-              <span>
-                {p.pointsPerRound.at(-1) ?? 0}/{p.bid}
-              </span>
+              {p.pointsPerRound.at(-1) ?? 0}/{p.bid}
             </span>
           ))}
-        </div>
+        />
       )}
     </>
   )

@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
@@ -56,7 +56,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      {fill(catalog.words.round, { number: view.round })} · {fill(catalog.words.firstTo, { points: view.target })}
+      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo icon="goal" text={catalog.words.firstTo} values={{ points: view.target }} />
     </>
   )
 }

@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -21,7 +21,7 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
-import { fill, type Vocabulary } from "../../lib/words"
+import { fill } from "../../lib/words"
 import { type Timeline, timelineOf } from "../board/pacing"
 import { type ClientAction, NO_PICK, type Pick, stepOf, validPick } from "../board/turn"
 
@@ -63,18 +63,16 @@ export function Game(props: Props) {
   )
 }
 
-/** What wins, in the game's words: 4 letter tokens or more at three to five players, 2 rounds at two (p. 2) */
-const goalOf = (view: PlayerView, words: Vocabulary) => fill(view.areas === 2 ? words.roundsToWin : words.tokensToWin, { count: view.target })
-
-/** Under the main line of the ticker: the round and what wins, and at two players the Play Area the turn is for (p. 2). */
+/** Under the main line of the ticker: the round and what wins (4 letter tokens or more at three to five players, 2 rounds at two, p. 2), and at two players the Play Area the turn is for (p. 2). */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   const { words } = catalog
   const phase = view.phase
   return (
     <>
-      {fill(words.round, { number: view.round })} · {goalOf(view, words)}
-      {view.areas === 2 && phase.kind === "turn" && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/70">{fill(words.playArea, { number: phase.area + 1 })}</div>}
+      <TurnInfo icon="round" text={words.round} values={{ number: view.round }} />
+      <TurnInfo icon="goal" text={view.areas === 2 ? words.roundsToWin : words.tokensToWin} values={{ count: view.target }} />
+      {view.areas === 2 && phase.kind === "turn" && <TurnInfo text={words.playArea} values={{ number: phase.area + 1 }} />}
     </>
   )
 }

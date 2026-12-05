@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -60,7 +60,7 @@ const roundWord = (view: PlayerView, words: ClientCatalog["words"]) => (view.rou
 /** Under the main line of the ticker: the round going on and the rounds of a game */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  return <>{view.round > view.rounds ? roundWord(view, catalog.words) : fill(catalog.words.roundOf, { number: view.round, count: view.rounds })}</>
+  return <TurnInfo icon="round" text={view.round > view.rounds ? catalog.words.extraRound : catalog.words.roundOf} values={{ number: view.round, count: view.rounds }} />
 }
 
 function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
