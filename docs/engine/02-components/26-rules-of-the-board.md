@@ -3,12 +3,12 @@
 These rules hold for every board, whatever the game.
 
 - A board is 3D, never 2D: no DOM or CSS board. A missing picture is a generated texture (`standIn`) or a plain material, and only the shared HUD is DOM.
-- A game imports `@pbgo/table` from its lazy board chunk only, so the hub, a game's page on it included, loads no three.js ([Lazy loading](../04-build-a-game/04-composing-a-board.md#lazy-loading)).
-- A board is drawn with the kit's pieces and writes no three.js of its own: a scene element other than `group`, or a hook of react-three-fiber, is a piece the kit lacks or a copy of one it has. A test, `pnpm check:game` and the lint keep the boards on the kit ([Keeping a board on the kit](../04-build-a-game/04-composing-a-board.md#keeping-a-board-on-the-kit)).
+- A game imports `@pbgo/table` from its lazy board chunk only, so the hub, a game's page on it included, loads no three.js ([Lazy loading](../04-build-a-game/05-composing-a-board.md#lazy-loading)).
+- A board is drawn with the kit's pieces and writes no three.js of its own: a scene element other than `group`, or a hook of react-three-fiber, is a piece the kit lacks or a copy of one it has. A test, `pnpm check:game` and the lint keep the boards on the kit ([Keeping a board on the kit](../04-build-a-game/05-composing-a-board.md#keeping-a-board-on-the-kit)).
 - `@pbgo/table` imports no game. It depends on `@pbgo/core` (easing, share photo, motion preference), and core never imports it.
 - A game's pictures and words stay in its Sanity project: the tools take textures, sizes and labels as arguments.
 - Every material is unlit and not tone mapped, so a colour on the screen is the texture's own.
-- The layout helpers read no setting: every number is an argument. A card reads `CARD_SETTINGS`, the camera reads the objects it is given, and the debug panel edits those objects ([Tuning](../04-build-a-game/07-tuning.md)).
+- The layout helpers read no setting: every number is an argument. A card reads `CARD_SETTINGS`, the camera reads the objects it is given, and the debug panel edits those objects ([Tuning](../04-build-a-game/08-tuning.md)).
 - A card has one type for every game and the states of [Cards](04-cards.md#states): the game says whether a card can be chosen, is picked, is disabled or is out, and the table draws its bloom of light, its lift and its press. A board wires no hover, no lift and no glow for that, and keeps no hovered id.
 - A card plays its own sounds, hover and select for what the visitor does to it, slide and place for its flight, and a board plays none of them: what no card shows is a line of the log, which makes its sound with `useLogSounds`. The effects are declared in the game's `SOUNDS`, and their files are the owner's ([Sounds](28-sounds.md)).
 - A card, a hotspot or a floor button that can be pressed keeps a hidden button in the page, so the keyboard reaches it ([Floor buttons](25-floor-buttons.md)).

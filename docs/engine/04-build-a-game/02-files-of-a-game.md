@@ -54,12 +54,12 @@ The template's are `@pbgo-game/template`, `@template/engine` and `template-studi
 - The engine depends on `@pbgo/engine-kit` only, and its `tsconfig.json` extends `@pbgo/tsconfig/library.json`, which has no DOM types ([What an engine never does](../01-the-game/11-the-contract.md#what-an-engine-never-does)).
 - The binding depends on its engine, `@pbgo/core`, `@pbgo/ui` and, for a board, `@pbgo/table`. Every external dependency comes from the pnpm catalog (`pnpm check:catalog`).
 - A game's pictures, sounds and texts live in its Sanity project, never in the repo. `assets/` holds sources only and is ignored by git; the seed's art folder is outside the repo (`docs/content-pipeline.md`).
-- The `exports` of the binding's `package.json` are the entries of its contract: [The binding](05-wiring-it-in.md#the-binding).
+- The `exports` of the binding's `package.json` are the entries of its contract: [The binding](06-wiring-it-in.md#the-binding).
 
 ## What `pnpm new-game` does
 
 - Copies `template/` without `node_modules`, `.next`, `dist`, `.vercel`, `.sanity`, `.sanity-project-id`, the `.env` files, `*.tsbuildinfo`, `assets` and `docs`, then makes an empty `assets/`.
 - Renames `@pbgo-game/template`, `@template/engine` and `template-studio` in the sources, JSON, Markdown and CSS of the copy.
 - Writes `SLUG` and `NAME` in `src/lib/site.ts`, the title in the Studio's `sanity.config.ts`, the `description` of `package.json`, a new head of `CLAUDE.md` (the sections after it are the template's, to rewrite) and a `README.md`.
-- Registers the game and adds its write token variable to `apps/web/.env.example` ([The registry](05-wiring-it-in.md#the-registry)), then runs `pnpm install`.
+- Registers the game and adds its write token variable to `apps/web/.env.example` ([The registry](06-wiring-it-in.md#the-registry)), then runs `pnpm install`.
 - Leaves the demo as it is: the engine in the `src/demo` folder of the engine package, the board, the skin and the in-game theme, and the Studio's `game` document. Those are what the game replaces.

@@ -1,6 +1,6 @@
 # Game data
 
-Game data is what an engine or a board needs that is not a rule: what Sanity holds for the rules to read, the pictures and the words a board draws. The binding loads it on the server with two optional functions, `loadSetupData` and `loadGameData`, which core calls with a `LoaderContext` (`packages/core/lib/binding.ts`). How they are wired is in [Data for the engine and the board](../04-build-a-game/05-wiring-it-in.md#data-for-the-engine-and-the-board).
+Game data is what an engine or a board needs that is not a rule: what Sanity holds for the rules to read, the pictures and the words a board draws. The binding loads it on the server with two optional functions, `loadSetupData` and `loadGameData`, which core calls with a `LoaderContext` (`packages/core/lib/binding.ts`). How they are wired is in [Data for the engine and the board](../04-build-a-game/06-wiring-it-in.md#data-for-the-engine-and-the-board).
 
 ## Where each kind lives
 

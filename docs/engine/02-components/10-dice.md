@@ -112,7 +112,7 @@ const prism = makeDieModel({ name: "prism", corners, geometry: (model, size) => 
 
 ### Settings
 
-`DIE_SETTINGS` is read by every die: how fast things fall, how much a die bounces and grips, how hard it is thrown and how it spins (read when a roll is thrown), then how fast a roll plays back, the shadow and how fast a die glides (read on every frame). The debug panel has a Die folder for it, with a button that throws every die again ([Tuning](../04-build-a-game/07-tuning.md)).
+`DIE_SETTINGS` is read by every die: how fast things fall, how much a die bounces and grips, how hard it is thrown and how it spins (read when a roll is thrown), then how fast a roll plays back, the shadow and how fast a die glides (read on every frame). The debug panel has a Die folder for it, with a button that throws every die again ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

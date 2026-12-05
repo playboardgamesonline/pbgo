@@ -51,7 +51,7 @@ Each part is the component of the package as the page of its own shows it, given
 
 ## Tuning
 
-The Tuning tab has a slider for every number a component reads on every frame, made from the lists of fields that the debug panel is made from, so a component that gains a setting gains its slider here. They are the same objects the debug panel edits ([Tuning](04-build-a-game/07-tuning.md)); the playground puts back what it found when the page is left.
+The Tuning tab has a slider for every number a component reads on every frame, made from the lists of fields that the debug panel is made from, so a component that gains a setting gains its slider here. They are the same objects the debug panel edits ([Tuning](04-build-a-game/08-tuning.md)); the playground puts back what it found when the page is left.
 
 ## The table
 

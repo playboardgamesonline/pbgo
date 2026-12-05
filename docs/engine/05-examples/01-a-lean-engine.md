@@ -74,7 +74,7 @@ export function waitingFor(s: State): string[] {
 ## Options, results and tests
 
 - One option, `targetScore` ([Options](../01-the-game/07-parameters.md#options)); a `RoundsRule` read by `roundsOutcome` ends the game, and `results(s)` gives `Results` ([Rounds](../01-the-game/06-victory.md#rounds)).
-- `simulation.test.ts` plays tables of every size to the end and runs `problems` after every move, on states passed through `reorderKeys` and `deepFreeze` ([Testing the engine](../04-build-a-game/06-testing.md)).
+- `simulation.test.ts` plays tables of every size to the end and runs `problems` after every move, on states passed through `reorderKeys` and `deepFreeze` ([Testing the engine](../04-build-a-game/07-testing.md)).
 - `layout()` of `test-utils.ts` rigs a table from card names, as in `games/flip-7/packages/engine/src/autoplay.test.ts`:
 
 ```ts

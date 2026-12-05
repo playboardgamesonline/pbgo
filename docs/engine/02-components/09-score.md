@@ -15,7 +15,7 @@ The score is the points a board shows while a game goes on. The engine derives e
 
 - Store the points of each round and derive the totals, with `sumRounds` of the kit ([Rounds](../01-the-game/06-victory.md#rounds)): neither Flip 7 nor the template stores a total.
 - The view carries every number the board shows. The template's scene writes `j.points` as it comes and adds nothing up.
-- The view carries `standings` when the HUD should list the points: one `{ playerId, score }` for each seat, in seat order, the number the game counts (points, tokens of affection, lives…), the same for every viewer. The template builds it from `pointsPerRound`; the conformance test checks it ([Testing](../04-build-a-game/06-testing.md)).
+- The view carries `standings` when the HUD should list the points: one `{ playerId, score }` for each seat, in seat order, the number the game counts (points, tokens of affection, lives…), the same for every viewer. The template builds it from `pointsPerRound`; the conformance test checks it ([Testing](../04-build-a-game/07-testing.md)).
 - A score that depends on something hidden stays out of the view until the end: the missions of Courtisans are secret, so `results` is `null` before `phase` is `"over"`.
 
 ## Showing the score

@@ -57,7 +57,7 @@ Each slice is a branch (named after the issue, `gam-<n>-<slug>-<topic>`) and a p
 
 ## 4. The rules that are easy to break
 
-The checklist ([Before you hand the engine over](../../../docs/engine/04-build-a-game/08-checklist.md)) is the only copy of the rules; run through it before every hand-over. The ones that cost the most when they are broken late:
+The checklist ([Before you hand the engine over](../../../docs/engine/04-build-a-game/09-checklist.md)) is the only copy of the rules; run through it before every hand-over. The ones that cost the most when they are broken late:
 
 - The state is lean (ids and numbers: no display data, no derived value, no log), every order comes from an array, and everything random comes from the seed with its stream carried from step to step.
 - `apply` and `step` never mutate their argument. A player's mistake is an `EngineError` with a code; a bug is a plain error.
@@ -66,7 +66,7 @@ The checklist ([Before you hand the engine over](../../../docs/engine/04-build-a
 
 ## 5. Tests
 
-The layers, with a model file for each, are in [Testing the engine](../../../docs/engine/04-build-a-game/06-testing.md). On top of them:
+The layers, with a model file for each, are in [Testing the engine](../../../docs/engine/04-build-a-game/07-testing.md). On top of them:
 
 - **The contract suite from the first slice.** `conformanceProblems(GAME, { errorCodes, secretsFor })` of `@pbgo/engine-kit/testing` plays the engine the way the server does. While the binding does not exist, run it from a test file in the engine package; the binding takes it over in `engine-board` (moved, not copied: it plays whole games and takes about 15 s). `secretsFor` lists what a viewer must never see: write it with care, since it is what proves the views keep their secrets.
 - **A simulation** that plays whole games with random legal moves at every table size and checks the invariants of the rules after every move, and writes the expected score again from the names of the faces.

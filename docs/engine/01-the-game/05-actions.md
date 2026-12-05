@@ -66,7 +66,7 @@ An engine refuses with a code of one vocabulary, `SHARED_ERROR_CODES` of the kit
 | `AUTOPLAY_UNSUPPORTED` | The engine cannot play for this player; the kit throws it |
 
 - Take the code whose meaning is yours: `INVALID_ACTION` for an action that is wrong anywhere (an unknown type, a missing field), `INVALID_PHASE` for the right action at the wrong moment, `GAME_OVER` for any action once the game has ended.
-- A refusal that only the game can explain, such as `CANNOT_STAY` in Flip 7, is a code of its own: throw it as a string literal and list it in the `ERROR_CODES` of the binding ([Error codes](../04-build-a-game/05-wiring-it-in.md#error-codes)).
+- A refusal that only the game can explain, such as `CANNOT_STAY` in Flip 7, is a code of its own: throw it as a string literal and list it in the `ERROR_CODES` of the binding ([Error codes](../04-build-a-game/06-wiring-it-in.md#error-codes)).
 - A game that keeps a list of everything its engine refuses with (`FLIP7_ERROR_CODES`, a comment per code) puts the shared codes in it too, and gives its binding the codes of its own: `FLIP7_ERROR_CODES.filter((code) => !isSharedErrorCode(code))`.
 
 ### What the player reads

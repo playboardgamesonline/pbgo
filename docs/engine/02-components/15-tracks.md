@@ -108,7 +108,7 @@ const loop = useMemo(() => loopSpaces(40, { radiusX: 5, radiusZ: 2.6 }), [])
 
 ### Settings
 
-`TRACK_SETTINGS` is read on every frame by every marker: the seconds for a space, the most a walk may take, and how high a step hops. The debug panel has a Track folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`TRACK_SETTINGS` is read on every frame by every marker: the seconds for a space, the most a walk may take, and how high a step hops. The debug panel has a Track folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

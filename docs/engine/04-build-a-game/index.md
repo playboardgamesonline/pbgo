@@ -9,9 +9,10 @@ The pages before these describe the pieces a game is made of; these say in which
 - [From the rules to a playable game](01-steps.md): the steps in order, each with the page that explains it.
 - [The files of a game](02-files-of-a-game.md): the tree of `games/<slug>/`, its packages and what `pnpm new-game` copies.
 - [Writing the engine](03-writing-the-engine.md): the files of an engine in the order to write them, and the rule each one keeps.
-- [Composing a board](04-composing-a-board.md): the files of a board, what the game supplies, lazy loading.
-- [Wiring the engine into the app](05-wiring-it-in.md): the binding, `GAME`, the error codes, the data, the registry, `live` and `indexable`.
-- [Testing the engine](06-testing.md): the layers of tests, each with the file to copy.
-- [Tuning](07-tuning.md): the settings objects and the debug panel.
-- [Before you hand the engine over](08-checklist.md): one line per rule, each linking to its page.
+- [Before the board](04-before-the-board.md): the game looked at on a real table, the list of what lies on it, and the owner's yes before the scene is written.
+- [Composing a board](05-composing-a-board.md): the files of a board, what the game supplies, lazy loading.
+- [Wiring the engine into the app](06-wiring-it-in.md): the binding, `GAME`, the error codes, the data, the registry, `live` and `indexable`.
+- [Testing the engine](07-testing.md): the layers of tests, each with the file to copy.
+- [Tuning](08-tuning.md): the settings objects and the debug panel.
+- [Before you hand the engine over](09-checklist.md): one line per rule, each linking to its page.
 - [Examples](../05-examples/index.md): real engines to read beside these pages.

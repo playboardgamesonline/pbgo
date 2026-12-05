@@ -99,7 +99,7 @@ A test holds the numbering of the points to the engine's: the table reads the ki
 
 ### Settings
 
-`ROAD_MAP_SETTINGS` is read by every map: how wide a road is (`roadWidth`) and how much wider when it is owned (`ownedGrow`), how big a place is (`placeSize`), how much room a road leaves to the pointer (`hitGrow`, `minHit`), how far its ring stands and how wide it is (`ringGrow`, `ringWidth`), how fast it pulses (`pulseSpeed`) and how opaque a road with no owner, and a ring at its dimmest and at its brightest, are (`faint`, `haloLow`, `haloHigh`). `ROAD_MAP_FIELDS` lists the knobs of the Road map folder of the debug panel ([Tuning](../04-build-a-game/07-tuning.md)).
+`ROAD_MAP_SETTINGS` is read by every map: how wide a road is (`roadWidth`) and how much wider when it is owned (`ownedGrow`), how big a place is (`placeSize`), how much room a road leaves to the pointer (`hitGrow`, `minHit`), how far its ring stands and how wide it is (`ringGrow`, `ringWidth`), how fast it pulses (`pulseSpeed`) and how opaque a road with no owner, and a ring at its dimmest and at its brightest, are (`faint`, `haloLow`, `haloHigh`). `ROAD_MAP_FIELDS` lists the knobs of the Road map folder of the debug panel ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

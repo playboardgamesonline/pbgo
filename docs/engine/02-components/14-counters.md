@@ -78,7 +78,7 @@ A `Counter` is shared: `packages/table/src/counter/counter.tsx`. The props are `
 
 ### Settings
 
-`COUNTER_SETTINGS` is read on every frame by every counter: how long a change takes, how many numbers it shows, how much the number swells and how a change floats. The debug panel has a Counter folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`COUNTER_SETTINGS` is read on every frame by every counter: how long a change takes, how many numbers it shows, how much the number swells and how a change floats. The debug panel has a Counter folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

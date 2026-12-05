@@ -103,7 +103,7 @@ A sheet of another shape lists its boxes: the three streets of Welcome To, each 
 
 ### Settings
 
-`SHEET_SETTINGS` is read by every sheet when it paints: how round the corners of a box are (`radius`), how thick its border is and how opaque (`border`, `borderOpacity`), how thick the ring of a box that can be chosen is and how much of the box it tints (`haloWidth`, `haloTint`), how much the pointer tints (`hoverTint`), how big the writing is and how opaque a suggestion (`textSize`, `faint`), and how thick and how big a mark is (`markWidth`, `markSize`). `SHEET_FIELDS` lists the knobs of the Sheet folder of the debug panel ([Tuning](../04-build-a-game/07-tuning.md)).
+`SHEET_SETTINGS` is read by every sheet when it paints: how round the corners of a box are (`radius`), how thick its border is and how opaque (`border`, `borderOpacity`), how thick the ring of a box that can be chosen is and how much of the box it tints (`haloWidth`, `haloTint`), how much the pointer tints (`hoverTint`), how big the writing is and how opaque a suggestion (`textSize`, `faint`), and how thick and how big a mark is (`markWidth`, `markSize`). `SHEET_FIELDS` lists the knobs of the Sheet folder of the debug panel ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 
