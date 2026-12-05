@@ -14,9 +14,11 @@ import { Button } from "./button"
 type ScrollRowProps = Omit<React.ComponentProps<"section">, "title" | "aria-labelledby"> & {
   /** The title of the section. */
   title: string
+  /** A link at the end of the title, before the buttons: "See all", to the page that lists everything the row holds a part of. */
+  action?: React.ReactNode
 }
 
-function ScrollRow({ title, className, children, ...props }: ScrollRowProps) {
+function ScrollRow({ title, action, className, children, ...props }: ScrollRowProps) {
   const headingId = React.useId()
   const track = React.useRef<HTMLDivElement>(null)
   const [edges, setEdges] = React.useState({ start: true, end: true })
@@ -50,14 +52,19 @@ function ScrollRow({ title, className, children, ...props }: ScrollRowProps) {
         <h2 id={headingId} className="font-heading text-2xl">
           {title}
         </h2>
-        {scrollable && (
-          <div className="flex gap-2">
+        {(scrollable || action) && (
+          <div className="flex items-center gap-2">
+            {action}
+            {scrollable && (
+              <>
             <Button type="button" variant="outline" size="icon" aria-label={`Scroll ${title} back`} disabled={edges.start} onClick={() => scroll(-1)}>
               <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} aria-hidden="true" />
             </Button>
             <Button type="button" variant="outline" size="icon" aria-label={`Scroll ${title} forward`} disabled={edges.end} onClick={() => scroll(1)}>
               <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} aria-hidden="true" />
             </Button>
+              </>
+            )}
           </div>
         )}
       </div>

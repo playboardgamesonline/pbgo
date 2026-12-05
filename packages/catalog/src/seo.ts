@@ -5,7 +5,9 @@
 import type { Metadata, MetadataRoute } from "next"
 import { OG_LOCALES, type Locale } from "@pbgo/core/lib/i18n"
 import { pickLocalized, sharePicture, type CatalogEntry, type Creator } from "./catalog"
+import { indexEntry } from "./filter"
 import { playLead, playTitle } from "./play-phrase"
+import { shelvesWithPages, type ShelfPage } from "./shelves"
 
 /**
  * Whether search engines may index the hub page of a game (`/game/<slug>`): the one rule behind the page's `robots` meta, its JSON-LD and
@@ -199,6 +201,25 @@ export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c")
 }
 
+/**
+ * The JSON-LD of the page of a shelf (`/games/<theme>`): a schema.org `CollectionPage` whose `mainEntity` is an `ItemList` of its games, in the order of the page, each by the
+ * address of its page and its name. Every game is listed, indexable or not: the list says what the page shows.
+ */
+export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: page.title,
+    description: page.description,
+    url: `${site}/games/${page.slug}`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: entries.length,
+      itemListElement: entries.map((entry, index) => ({ "@type": "ListItem", position: index + 1, url: pageUrl(site, entry.slug), name: entry.game.name })),
+    },
+  }
+}
+
 export type SitemapItem = MetadataRoute.Sitemap[number]
 
 /** When a game's page last changed: its game's last edit in the Studio. A live game with none (`registryRow`) has no such date. */
@@ -216,6 +237,8 @@ export function sitemapItems(site: string, entries: readonly CatalogEntry[]): Si
   return [
     { url: site, changeFrequency: "weekly", priority: 1 },
     { url: `${site}/games`, changeFrequency: "weekly", priority: 0.9 },
+    // The pages of the shelves that have one (`/games/cooperative`…): the same rule as the page, `shelvesWithPages`
+    ...shelvesWithPages(entries.map(indexEntry)).map((page): SitemapItem => ({ url: `${site}/games/${page.slug}`, changeFrequency: "weekly", priority: 0.7 })),
     ...entries.filter(isIndexable).map((entry): SitemapItem => {
       const modified = lastModified(entry)
       return {

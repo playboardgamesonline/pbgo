@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { pictureUrl, registryRow } from "./catalog"
-import { gameJsonLd, gameMetadata, gameSeo, isIndexable, metaDescription, playLead, playLine, playTitle, serializeJsonLd, sitemapItems, type GameSeo } from "./seo"
+import { gameJsonLd, gameMetadata, gameSeo, isIndexable, metaDescription, playLead, playLine, playTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo } from "./seo"
+import { SHELF_PAGES } from "./shelves"
 import { catalogEntry, cdn, registryGame } from "./testing"
 
 const SITE = "https://playboardgamesonline.app"
@@ -454,6 +455,12 @@ describe("sitemapItems", () => {
     for (const entry of entries) expect(listed).not.toContain(`${SITE}/${entry.slug}`)
   })
 
+  it("lists the page of every shelf that has enough games, after the list of games", () => {
+    const coop = ["a", "b", "c", "d"].map((n) => catalogEntry(`coop-${n}`, { game: { categories: ["Cooperation"], descriptions: {} } }))
+    const listed = urls(sitemapItems(SITE, [...coop, catalogEntry("lone-bluff", { game: { categories: ["Bluff"], descriptions: {} } })]))
+    expect(listed).toEqual([SITE, `${SITE}/games`, `${SITE}/games/cooperative`])
+  })
+
   it("is the hub and its list of games alone when the catalog has nothing", () => {
     expect(urls(sitemapItems(SITE, []))).toEqual([SITE, `${SITE}/games`])
   })
@@ -483,6 +490,19 @@ describe("sitemapItems", () => {
     expect(undated).toStrictEqual([
       { url: `${SITE}/game/the-mind`, changeFrequency: "monthly", priority: 0.6 },
       { url: `${SITE}/game/courtisans`, changeFrequency: "weekly", priority: 0.8 },
+    ])
+  })
+})
+
+describe("shelfJsonLd", () => {
+  it("is a collection page whose list holds every game of the shelf, in order, by the address of its page", () => {
+    const entries = [catalogEntry("hanabi"), catalogEntry("the-mind")]
+    const data = shelfJsonLd(SITE, SHELF_PAGES.coop, entries)
+    expect(data).toMatchObject({ "@type": "CollectionPage", url: `${SITE}/games/cooperative`, name: SHELF_PAGES.coop.title })
+    expect(data.mainEntity.numberOfItems).toBe(2)
+    expect(data.mainEntity.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, url: `${SITE}/game/hanabi`, name: entries[0].game.name },
+      { "@type": "ListItem", position: 2, url: `${SITE}/game/the-mind`, name: entries[1].game.name },
     ])
   })
 })
