@@ -78,7 +78,7 @@ export type GameOverTheme = Required<NonNullable<UiTheme["gameOver"]>>
 
 /** What the game over looked like before games could tune it: the skin's surface with a faint line of its ink, rounded corners, a cream polaroid. */
 export const DEFAULT_GAME_OVER_THEME: GameOverTheme = {
-  surface: "var(--surface-dark)",
+  surface: "color-mix(in oklab, var(--surface) 62%, black)",
   border: "color-mix(in oklab, var(--foreground) 16%, transparent)",
   radius: "2rem",
   ink: "var(--foreground)",

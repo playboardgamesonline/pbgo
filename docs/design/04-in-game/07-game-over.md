@@ -80,7 +80,7 @@ game-over
 
 ## The game's look
 
-- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: its dark surface (`--surface-dark`), darker than the table under the veil, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win and the rewards; the corners are 2rem by default.
+- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: the colour of the middle of its table (`--surface`) made darker with black, so the card is of the table and still the darkest thing on the screen, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win and the rewards; the corners are 2rem by default.
 - Every box inside it (the steps, the rows, the rewards, the switch) is a tint of the card's own ink, so any surface a game picks works, light or dark.
 - The fonts are the game's: its title font for the title, the numbers and the buttons, its body font for the names and the lines.
 - The crown is the host icon of the skin, or a plain crown, flat in the accent: no glow around it. The faint pattern behind the card is the skin's.
