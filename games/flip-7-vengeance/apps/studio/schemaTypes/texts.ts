@@ -5,7 +5,7 @@ import { defineField } from "sanity"
 const word = (name: string, title: string) => defineField({ name, title, type: "localeString", group: "board" })
 
 /**
- * Shared texts (interface labels, victory phrases, error messages, the words of the engine) and the words of the board, in a Board tab: Flip 7's words that this game keeps, under Flip 7's names (its Deal is gone: the next round is dealt by itself),
+ * Shared texts (interface labels, victory phrases, error messages, the words of the engine) and the words of the board, in a Board tab: Flip 7's words that this game keeps, under Flip 7's names (its Deal is gone: the clock of the break deals the next round),
  * then the words of this game's own cards. A sentence of the history says what a player did and leaves out who: the ticker shows the player's name as the heading of their turn. The names are `WORD_FIELDS` of `src/lib/words.ts`, which
  * `board-words.test.ts` keeps equal to this list.
  */

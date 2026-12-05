@@ -16,8 +16,8 @@ const swapOf = (view, cards) => {
 }
 
 /**
- * What a seat does on its move: stays once it holds `stayAt` cards (it can only stay with one, and never with The Zero), plays the card it holds on the first player who can get it, takes, discards or swaps the first cards it may, and deals when
- * the deal is theirs (the board deals by itself; the tool's seats deal through the API)
+ * What a seat does on its move: stays once it holds `stayAt` cards (it can only stay with one, and never with The Zero), plays the card it holds on the first player who can get it, takes, discards or swaps the first cards it may, and deals a round
+ * that ended with no clock (a debug command's). The clock of the break deals every other round: nobody is waited for meanwhile, and the tool waits for it
  */
 function player({ state, me }, stayAt = 2) {
   const { phase, players } = state.view
@@ -63,7 +63,8 @@ const config = {
   // the platform logs `[missing: <key>]` for every word the game's Sanity does not hold yet (the seed's drafts are not published)
   ignoreConsole: [/\[missing/],
 
-  // The situations the windows are photographed in: the viewer's turn with a card or two on every line, between two rounds, and the viewer holding a card to play on a player (every seat that can get it is pressable)
+  // The situations the windows are photographed in: the viewer's turn with a card or two on every line, the break between two rounds (the ring of the banner counting it down), and the viewer holding a card to play on a player (every seat that
+  // can get it is pressable)
   scenes: {
     async turn(table) {
       for (let round = 0; round < 2; round++) {
@@ -85,7 +86,7 @@ const config = {
   },
 
   // What the viewer presses, in the order the game offers it: the draw pile (hit), the area of a seat to play a card on (the first hit is rigged to turn a Just One More over), the cards a Steal, a Discard and a Swap can reach (rigged in turn), and
-  // Stay, held beside the hand. Everything else the viewer does is played through the API, to come to the next of these; the next round is dealt by itself
+  // Stay, held beside the hand. Everything else the viewer does is played through the API, to come to the next of these; the clock of the break deals the next round
   presses: {
     expect: ["hit", "target", "steal", "discard", "swap", "stay"],
     max: 50,

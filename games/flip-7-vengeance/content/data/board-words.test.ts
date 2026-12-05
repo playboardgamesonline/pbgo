@@ -9,7 +9,7 @@ import { seedDocs } from "./test-fixtures.ts"
 /** The `{placeholders}` of a text, once each. */
 const placeholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!))].sort()
 
-/** Flip 7's words of the board that this game does not keep: the six of its Freeze, Flip Three and Second Chance, and its Deal (the next round is dealt by itself) */
+/** Flip 7's words of the board that this game does not keep: the six of its Freeze, Flip Three and Second Chance, and its Deal (the clock of the break deals the next round) */
 const LEFT_OUT = ["deal", "targetFreeze", "targetFlipThree", "targetSecondChance", "frozen", "eventSaved"]
 
 // The words of the board are the fields of the "Board" tab of `texts` (`WORD_FIELDS`), one `localeString` each in the seed. The Studio side is kept equal in `apps/studio/board-words.test.ts`.
@@ -18,7 +18,7 @@ describe("the seed's words of the board", () => {
     expect(BOARD_WORDS.map((word) => word.key)).toEqual([...WORD_FIELDS])
   })
 
-  it("leave out Flip 7's words of the cards this game does not have, and its Deal: the next round is dealt by itself", () => {
+  it("leave out Flip 7's words of the cards this game does not have, and its Deal: the clock of the break deals the next round", () => {
     for (const key of LEFT_OUT) expect(WORD_FIELDS as readonly string[], key).not.toContain(key)
   })
 

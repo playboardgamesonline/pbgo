@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
@@ -31,9 +31,6 @@ const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr
 /** No card waits for its turn to come in: the cards of a table that was just opened are where they lie */
 const NO_ENTRANCES: ReadonlyMap<number, number> = new Map()
 
-/** How long the lines of a round that ended stay in sight before the next round is dealt by itself, in milliseconds: long enough to read the totals under each name (Skyjo's and dnup's boards, the owner's direction of 2026-12-01; point 21 of the plan) */
-const AUTO_DEAL_DELAY = 3500
-
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
@@ -42,6 +39,8 @@ type Props = {
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
+  /** Where the table's clock ends on the page's own clock: the end of the break between two rounds */
+  deadlineAt?: number | null
   onLoaded?: () => void
 }
 
@@ -55,12 +54,13 @@ export function Game(props: Props) {
   )
 }
 
-/** Under the main line of the ticker: the round and the score that wins. */
+/** Under the main line of the ticker, as rows: the round and the score that wins, what the table does not show (Flip 7's) */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      {fill(catalog.words.round, { number: view.round })} · {fill(catalog.words.firstTo, { points: view.target })}
+      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo icon="goal" text={catalog.words.firstTo} values={{ points: view.target }} />
     </>
   )
 }
@@ -68,7 +68,7 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
 /** The first card of a Swap the viewer picked, for the Swap card it belongs to: a new Swap, or the end of this one, starts the choice again */
 type SwapChoice = { swap: number | null; first: number | null }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -212,15 +212,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }
   }
 
-  // The next round is dealt by itself (no button): once the end of a round has played out on the table and stayed a moment in sight, the Dealer's board deals it. An absent Dealer is dealt for by the server's takeover (point 21 of the plan)
-  const dealDue = phase.kind === "between" && phase.dealer === meId && !busy && !sending && !held
-  useEffect(() => {
-    if (!dealDue) return
-    const timer = window.setTimeout(() => void send({ type: "deal" }), AUTO_DEAL_DELAY)
-    return () => window.clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the deal becomes due, and `send` is a new function on every render
-  }, [dealDue])
-
   const history = useMemo(() => {
     const events = log.map((line) => line.event)
     const actors = actorsOf(events)
@@ -235,7 +226,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turnOf(phase)} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : turnOf(phase)}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={prompt}
+          status={!ended && <RoundStatus catalog={catalog} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round, and no board deals it (point 21 of the plan)
+          rest={phase.kind === "between" && !busy ? { round: view.round, endsAt: phase.clock ? deadlineAt : null } : null}
+        />
+      }
       overlay={
         <>
           {announcement}

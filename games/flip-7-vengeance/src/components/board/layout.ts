@@ -253,7 +253,7 @@ export type FloorPlan = {
   strip: Pad
 }
 
-/** The floor between the piles of a table of `chairs` chairs, whose piles are of the size of every card of the table. There is no button on the table: Stay is held beside the viewer's hand, and the next round is dealt by itself */
+/** The floor between the piles of a table of `chairs` chairs, whose piles are of the size of every card of the table. There is no button on the table: Stay is held beside the viewer's hand, and the clock of the break deals the next round */
 export function floorPlan(chairs: number = FULL_TABLE): FloorPlan {
   const scale = cardScaleOf(chairs)
   const { deck, discard } = pilePlaces()

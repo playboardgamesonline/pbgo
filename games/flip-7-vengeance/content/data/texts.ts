@@ -62,7 +62,7 @@ export const ERROR_MESSAGES = [
  * players, `{card}` and `{other}` cards (a figure, a sign, or the name of a card named by words; a list of them for the cards a line loses), `{points}` and `{number}` numbers. Every language has the same ones. The sentences of the history say what a
  * player did and leave out who: the ticker of the HUD shows the player's name as the heading of their turn, so each reads after it ("Alex" then "stays at 21").
  *
- * Flip 7's words come first, word for word as its seed writes them and as they are published in its Sanity project, but for its Deal (the next round is dealt by itself) and three the owner asked to word again (2026-12-04): `eventStay`, since a
+ * Flip 7's words come first, word for word as its seed writes them and as they are published in its Sanity project, but for its Deal (the clock of the break deals the next round) and three the owner asked to word again (2026-12-04): `eventStay`, since a
  * stay banks nothing before the end of the round, in the four languages, and `busted` and `eventBust` in French, which say "sauter" as this game's French booklet does where Flip 7's say "doublon". Then the words of this game's own cards. French
  * follows the French booklet (encore, stop, sauter, manche, cibler un joueur), English is the base every language falls back to, Spanish and German are written to read: they are for the owner to check in the Studio. No sentence ends on an
  * ellipsis, none has a gender to agree with (a card may be a figure or the name of a card named by words), and none puts a name after a French "de", which a name beginning with a vowel would want as "d’".
