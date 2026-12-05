@@ -1,0 +1,335 @@
+"use client"
+
+import { type CardFace, cardType, isFlip7, type PlayerView, type PublicSeat } from "@flip-7-vengeance/engine"
+import { useGame } from "@pbgo/core/components/game/context"
+import { useSiteSettings } from "@pbgo/core/components/settings-provider"
+import {
+  CardLook,
+  type CardLookProps,
+  type CardState,
+  effectiveState,
+  Glide,
+  HandAction,
+  Hotspot,
+  hotspotOf,
+  LightPool,
+  NO_TOUCH,
+  Pile,
+  pile,
+  PlayerSeat,
+  type Pose,
+  SCREEN_HAND_FIELDS,
+  ScreenHand,
+  screenHandLayout,
+  Table,
+  type Touch,
+  useLettering,
+  useSettings,
+  useViewport,
+  Zone,
+  type ZoneCard,
+} from "@pbgo/table"
+import { useDeferredValue, useMemo, useState } from "react"
+import { cardName, isModifier } from "../../lib/cards"
+import type { ClientCatalog } from "../../lib/catalog"
+import { fill } from "../../lib/words"
+import { cameraFor, PHOTO } from "./camera"
+import {
+  cardScaleOf,
+  chairsOf,
+  dealtFrom,
+  type Face,
+  frameOf,
+  HAND_SETTINGS,
+  heldCardPose,
+  heldPoses,
+  LAYOUT_FIELDS,
+  LAYOUT_SETTINGS,
+  linePoses,
+  lines,
+  modifierPoses,
+  numbersBox,
+  pilePlaces,
+  plateLift,
+  seatSpots,
+  stickerPlaces,
+  stripShift,
+  zones,
+} from "./layout"
+import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
+import { Sticker } from "./stickers"
+import { CARD_SIZE, useFaces } from "./textures"
+
+/** How far the pool of light of the table reaches, in world units: a little past the far seats of a table of eight. Past it the table is the plain colour it fades into */
+const POOL_RADIUS = 22
+
+/**
+ * How the cards stand for the player, over the table's: the owner's look for the boards (Odin's and dnup's, 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
+ * under the pointer a card is pushed up, and a card picked (the first card of a Swap) stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
+ */
+const VENGEANCE_CARDS: CardLookProps["states"] = {
+  interactiveBloom: 0.12,
+  hoverBloom: 0.22,
+  pressedBloom: 0.3,
+  selectedBloom: 0.3,
+  bloomPulse: 0,
+  bloomOpacity: 0.35,
+  hoverLift: 0.2,
+  hoverScale: 1,
+  selectedLift: 0.42,
+  selectedScale: 1,
+  pressedScale: 0.97,
+  liftSettle: 0.12,
+  liftBounce: 0.28,
+}
+
+export type SceneProps = {
+  view: PlayerView
+  /** The pictures of the cards, the names of the cards named by words and the words of the board, from Sanity */
+  catalog: ClientCatalog
+  /** A player's total as the line under their name, in the visitor's language (`pointsShort` of the skin) */
+  pointsText: (points: number) => string
+  /** The viewer turns the next card over (they pressed the draw pile) */
+  onHit: () => void
+  /** The viewer stays (they pressed Stay, beside their hand) */
+  onStay: () => void
+  /** The viewer plays the card they hold on this player */
+  onTarget: (playerId: string) => void
+  /** The viewer takes this card with the Steal played on them */
+  onSteal: (card: number) => void
+  /** The viewer sends this card to the discard pile with the Discard they hold */
+  onDiscard: (card: number) => void
+  /** The viewer swaps these two cards with the Swap they hold */
+  onSwap: (cards: [number, number]) => void
+  /** The first card of a Swap the viewer has picked, which the screen around the table holds too, since the ticker says what to do next; null while none is */
+  swapFirst: number | null
+  onSwapFirst: (card: number | null) => void
+  /** Seconds that each card turned over by the last move waits before it comes in from the draw pile, by id (`timelineOf`): the four cards of a Flip Four come one after the other */
+  entrances: ReadonlyMap<number, number>
+  /** The last move is still playing out: the seats say what the table said before it, until it has */
+  busy: boolean
+  /** A move is on its way to the server: nothing more is sent until the answer comes */
+  sending: boolean
+  /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`), and the cards of the opening deal wait with it */
+  held?: boolean
+  /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
+  onLoaded?: () => void
+}
+
+/** The word under a player's name when they are out of the turns: bust or stayed. A player still in has none. */
+const statusOf = (status: PublicSeat["status"], words: ClientCatalog["words"]) => (status === "busted" ? words.busted : status === "stayed" ? words.stayed : undefined)
+
+/** The player whose line holds the card `id`, for the choice of a card (a view lists the cards a Swap, a Steal or a Discard may reach, not the line each is in) */
+const ownerOf = (view: PlayerView, id: number) => view.players.find((player) => player.cards.some((card) => card.id === id))?.id ?? null
+
+/** The card a player holds and chooses where it goes, and who holds it: an Action or Modifier card to play on a player, a Steal to take a card with, a Swap or a Discard */
+const holdingOf = (phase: PlayerView["phase"]) => (phase.kind === "target" || phase.kind === "steal" || phase.kind === "swap" || phase.kind === "discard" ? phase : null)
+
+function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, onDiscard, onSwap, swapFirst, onSwapFirst, entrances, busy, sending, held }: SceneProps) {
+  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout, of its pace and of the hand the viewer holds a card in
+  useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
+  useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
+  useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 3 })
+  // The lettering on the table is the kit's (`useLettering`): the fonts the game uploaded to its Sanity project, the display font for names, buttons and counts, else the kit's own
+  const lettering = useLettering()
+  const faces = useFaces(catalog)
+  const { words, names } = catalog
+  const { nickname } = useGame()
+  const meId = view.me
+  const ids = view.players.map((player) => player.id)
+  const key = ids.join("|")
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the ids
+  const spots = useMemo(() => seatSpots(ids, meId), [key, meId])
+  const placed = useMemo(() => lines(spots, meId), [spots, meId])
+  // the chairs of the table, and the size every card of its surface has: the lines, the cards set aside, the piles and the card a player holds
+  const chairs = chairsOf(ids.length, meId !== null)
+  const cardScale = cardScaleOf(chairs)
+  const areas = useMemo(() => zones(placed, chairs), [placed, chairs])
+  const { deck, discard } = pilePlaces()
+  const phase = view.phase
+  const myTurn = phase.kind === "turn" && phase.player === meId
+  // What the viewer chooses now, and the card they hold for it: a player to play it on, a card to take, two cards to swap, a card to discard
+  const holding = holdingOf(phase)
+  const viewerHolds = holding !== null && holding.player === meId
+  const targeting = viewerHolds && holding.kind === "target" ? holding : null
+  const picking = viewerHolds && holding.kind !== "target" ? holding : null
+  // While the discard pile has no card the draw pile and the card between the piles lie centred on the table; when it gets its first card they glide to their places and stay there for the rest of the game (Flip 7's)
+  const [discardSeen, setDiscardSeen] = useState(view.discard.length > 0)
+  if (!discardSeen && view.discard.length > 0) setDiscardSeen(true)
+  const shift = discardSeen ? 0 : stripShift()
+  const dealt = dealtFrom(chairs, shift)
+  // What the visitor does to the area of each player that can get the card the viewer holds (the pointer over it, the keyboard focus on it, the pointer down): the cards under it are lit from it
+  const [touches, setTouches] = useState<Record<string, Touch>>({})
+
+  // What a seat says, the word under the name and the total, and whether its line lies face down, is what the table said before the last move until the move has played out: a player who busts with the third card of a Flip Four is not out before
+  // that card has landed
+  const now = useMemo(() => new Map(view.players.map((player) => [player.id, { status: player.status, total: player.total }])), [view.players])
+  const [settled, setSettled] = useState(now)
+  if (!busy && settled !== now) setSettled(now)
+  const said = busy ? settled : now
+
+  // A card the last move turned over comes in from above the draw pile after the time the timeline gives it, so that they come one after the other. Every other card is where it was, or flies from where it lay: the table remembers where a card
+  // with the same id was a moment ago. The cards of the opening deal wait for the start screen to go. `from` is where a card comes in from, in the frame of the group it is in
+  const entranceOf = (face: CardFace, origin: Pose = dealt): Pose | null => {
+    const delay = entrances.get(face.id)
+    return delay === undefined ? null : { ...origin, delay }
+  }
+  const cardOf = (face: CardFace, extra: Partial<ZoneCard> = {}, origin?: Pose): ZoneCard => ({
+    key: face.id,
+    id: face.id,
+    front: faces.face(face.type),
+    back: faces.back,
+    from: entranceOf(face, origin),
+    ...extra,
+  })
+
+  // A card of a line that the viewer can choose now: one to take with a Steal, one to discard, or one of the two of a Swap. The first card of a Swap stands picked, and the cards of its line wait, since the two must be of two different lines
+  const choosable = new Set(picking?.cards ?? [])
+  const firstOwner = swapFirst !== null ? ownerOf(view, swapFirst) : null
+  const choiceOf = (face: CardFace, owner: string): Partial<ZoneCard> => {
+    if (!picking || sending || !choosable.has(face.id)) return {}
+    const label = (word: string) => fill(word, { card: cardName(face.type, names), target: nickname(owner) })
+    if (picking.kind === "steal") return { state: "interactive", onPress: () => onSteal(face.id), ariaLabel: label(words.stealCard) }
+    if (picking.kind === "discard") return { state: "interactive", onPress: () => onDiscard(face.id), ariaLabel: label(words.discardCard) }
+    if (swapFirst === face.id) return { state: "selected", onPress: () => onSwapFirst(null), ariaLabel: label(words.swapCard) }
+    if (swapFirst !== null && firstOwner === owner) return {}
+    return { state: "interactive", onPress: () => (swapFirst === null ? onSwapFirst(face.id) : onSwap([swapFirst, face.id])), ariaLabel: label(words.swapCard) }
+  }
+
+  // The engine's discard pile is top first and a pile layout is bottom first
+  const discarded = [...view.discard].reverse()
+  // The card another player holds lies between the piles, face up for everybody; the viewer holds theirs at the bottom left of the screen
+  const othersCard = holding && !viewerHolds ? [cardOf(holding.card, {}, dealtFrom(chairs))] : []
+
+  return (
+    <>
+      {view.players.map((player) => {
+        const line = placed.get(player.id)!
+        // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the Modifier cards, the Number cards, the cards set aside
+        const frame = frameOf(line)
+        const seat = said.get(player.id) ?? now.get(player.id)!
+        // A busted player turns their cards face down (the booklet, p. 3 of the French edition; open point 20) until the next round
+        const out = seat.status === "busted"
+        const face: Face = out ? "down" : "up"
+        const pickable = !!targeting && !sending && targeting.targets.includes(player.id)
+        // A player who can get the card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
+        const touch = touches[player.id] ?? NO_TOUCH
+        const areaState: CardState | undefined = pickable ? effectiveState("interactive", touch) : undefined
+        const area = hotspotOf(areas.get(player.id)!)
+        const cardsIn = (list: readonly CardFace[]) => (held ? [] : list.map((card) => cardOf(card, areaState ? { state: areaState } : out ? {} : choiceOf(card, player.id))))
+        const numbers = player.cards.filter((card) => !isModifier(card.type))
+        const modifiers = player.cards.filter((card) => isModifier(card.type))
+        // The BUST! stamp and the "+15 point bonus" badge lie on the table when the table says so, that is once the move has played out (`said`), and stay until the next round. A stamp is drawn only if the game document has its picture
+        const { bust, bonus } = faces.stickers
+        const places = stickerPlaces(line, bust?.aspect ?? 1.8, bonus?.aspect ?? 1.65)
+        const bonusEarned = seat.status === "stayed" && isFlip7(player.cards.map((card) => cardType(card.type)))
+        return (
+          <group key={player.id}>
+            {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there. It stands just above the Number cards, and
+                glides a row toward the middle when the line gets a Modifier card, which lies between the name and the Number cards (p. 5) */}
+            <Glide at={plateLift(line, modifiers.length > 0)}>
+              <PlayerSeat
+                id={player.id}
+                frame={frame}
+                above={numbersBox(line)}
+                line={pointsText(seat.total)}
+                status={statusOf(seat.status, words)}
+                font={lettering.display}
+                nameStyle={{ weight: lettering.weight }}
+                lineStyle={{ weight: lettering.weight }}
+              />
+            </Glide>
+            {/* The Number cards in a row, in the order they came, and the Modifier cards in a row above them (p. 5): every card is face up, but a busted line's */}
+            <Zone frame={frame} layout={linePoses(numbers.length, line, face)} size={CARD_SIZE} cards={cardsIn(numbers)} />
+            <Zone frame={frame} layout={modifierPoses(modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn(modifiers)} />
+            {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
+            <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
+            {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible, the cards say that it can be pressed; a player with no card yet is lit by
+                a pool of light where their cards will lie */}
+            {pickable && (
+              <>
+                <Hotspot
+                  at={area.at}
+                  width={area.width}
+                  depth={area.depth}
+                  ariaLabel={fill(words.targetPlayer, { target: nickname(player.id) })}
+                  onPress={() => onTarget(player.id)}
+                  onTouch={(next) => setTouches((all) => ({ ...all, [player.id]: next }))}
+                />
+                {player.cards.length === 0 && player.held.length === 0 && (
+                  <LightPool size={{ width: CARD_SIZE.width * line.scale, height: CARD_SIZE.height * line.scale }} state={areaState ?? "interactive"} position={[line.at.x, 0.012, line.at.z]} yaw={line.yaw} />
+                )}
+              </>
+            )}
+            {!held && out && bust && <Sticker picture={bust} {...places.bust} />}
+            {!held && bonusEarned && bonus && <Sticker picture={bonus} {...places.bonus} />}
+          </group>
+        )
+      })}
+
+      {/* The draw pile and the card another player holds lie in one group that glides: while the discard pile has no card they lie centred on the table, and when it gets its first card they glide to their places */}
+      <Glide at={{ x: shift, z: 0 }}>
+        {/* The draw pile: on the viewer's turn pressing it, or the word over it, turns the next card over (Hit). Only its size is known, so it is a count, which the pile writes under itself. An empty one is shuffled anew from the discard pile
+            when a card is drawn: on the viewer's turn it stands as one card to press */}
+        <Pile
+          frame={{ x: deck.x, z: deck.z }}
+          count={view.deck.size > 0 ? view.deck.size : myTurn && view.discard.length > 0 ? 1 : 0}
+          size={CARD_SIZE}
+          back={faces.back}
+          scale={cardScale}
+          limit={14}
+          label={view.deck.size > 0}
+          action={myTurn && !sending ? { label: words.hit, onPress: onHit } : undefined}
+        />
+        {/* The card another player holds, face up between the piles for everybody: what they do with it is the ticker's to say, and the table lights nothing for the others */}
+        <Zone layout={[heldCardPose(chairs)]} size={CARD_SIZE} cards={othersCard} />
+      </Glide>
+
+      {/* The discard pile, face up: every card of it keeps its id, so the cards of a line fly there when they leave it */}
+      <Zone
+        frame={{ x: discard.x, z: discard.z }}
+        // the discard pile grows to most of the box: its cards are laid closer as it grows, so that it never stands taller than a thin stack
+        layout={pile(discarded.length, { face: "up", lean: "discard", scale: cardScale, step: Math.min(0.02, 0.4 / Math.max(1, discarded.length)) })}
+        size={CARD_SIZE}
+        cards={held ? [] : discarded.map((card) => cardOf(card))}
+      />
+
+      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a small button that
+          lies dim while they may not stay (nothing in front of them, or The Zero) */}
+      {meId && (viewerHolds || myTurn) && (
+        <ScreenHand settings={HAND_SETTINGS}>
+          {(screen) => {
+            const hand = viewerHolds && holding ? [holding.card] : []
+            return (
+              <>
+                <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, {}, screen.local(dealt)))} />
+                {myTurn && phase.kind === "turn" && (
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.stay} disabled={!phase.canStay || sending} onPress={onStay} />
+                )}
+              </>
+            )
+          }}
+        </ScreenHand>
+      )}
+    </>
+  )
+}
+
+export function Scene(props: SceneProps) {
+  const { theme } = useSiteSettings()
+  const players = props.view.players.length
+  // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the
+  // debug panel edits this object: it is made again when the window or the number of players changes
+  const viewport = useDeferredValue(useViewport())
+  const seated = props.view.me !== null
+  const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // No mat (the owner's word, 2026-12-04): the table is its edge colour, flat and endless, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
+  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
+  return (
+    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+      <CardLook states={VENGEANCE_CARDS} gloss={0}>
+        <World {...props} />
+      </CardLook>
+    </Table>
+  )
+}
