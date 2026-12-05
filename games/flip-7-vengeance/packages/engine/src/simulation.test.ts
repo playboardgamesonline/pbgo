@@ -15,8 +15,9 @@ import { type Action, CLIENT_ACTIONS, type State, VENGEANCE_ERROR_CODES, type Ve
  * Tables of 3 to 8 players play to the end with every option the game has. Some players stay at the first chance, some almost never (so that
  * busts and Flip 7s happen), and some are away a third of the time, so that the takeover plays for them in every step. After each accepted move
  * this file checks what must hold whatever the cards are: that no card is lost, that the turn goes to the right player, that nobody comes back
- * after leaving the round, that the scores of a round are the ones the booklet gives (written again here, from the face names, not read from the
- * engine), that a stored copy of the state replays the move, and that no view shows a card of the draw pile.
+ * after leaving the round, that a card leaves a line only by a Steal, a Swap, a Discard or the Unlucky 7, that the scores of a round are the ones
+ * the booklet gives (written again here, from the face names, not read from the engine), that a stored copy of the state replays the move, and
+ * that no view shows a card of the draw pile.
  *
  * Three more passes follow on the states met on the way: junk actions that no player would send, which must be refused (or hold up under every
  * check), and the takeover, asked to play for each player the game waits for and for nobody else.
@@ -86,25 +87,29 @@ function checkMove(move: Move): void {
 
   // who the game waits for
   const top = after.stack.at(-1)
-  const expectedWaiting = GAME.isOver(after) ? [] : top === undefined ? [after.seats[after.dealer]!] : top.kind === "turn" || top.kind === "resolve" ? [after.seats[top.seat]!] : ["?"]
+  const expectedWaiting = GAME.isOver(after) ? [] : top === undefined ? [after.seats[after.dealer]!] : top.kind === "turn" || top.kind === "resolve" || top.kind === "steal" ? [after.seats[top.seat]!] : ["?"]
   ok("waitingPlayers is not who the stack waits for", isDeepStrictEqual(waitingPlayers(GAME, after), expectedWaiting), () => JSON.stringify(waitingPlayers(GAME, after)))
   tally.phases.add(GAME.isOver(after) ? "over" : top === undefined ? "between" : top.kind)
 
-  // statuses only go out of the round, never back, except when a round starts
+  // statuses only go out of the round, never back, except when a round starts: a player who has stayed can still bust (pp. 9–11)
   if (!newRound) {
     before.status.forEach((status, seat) => {
       const now = after.status[seat]!
-      ok("a status went back", status === "active" || now === status, () => `${before.seats[seat]}: ${status} → ${now}`)
+      ok("a status went back", status === now || status === "active" || (status === "stayed" && now === "busted"), () => `${before.seats[seat]}: ${status} → ${now}`)
     })
   }
 
-  // lines: a card never leaves a line during a round, and nothing is added to a busted player
+  // lines: a card leaves a line only by a Steal (into another line), a Swap (into another line), a Discard or the Unlucky 7 (onto the discard
+  // pile), the cards that stay keep their order, and nothing reaches a busted player
   if (!newRound) {
+    const moves = kinds.filter((kind) => kind === "steal" || kind === "swap" || kind === "remove" || kind === "unlucky").length
     before.lines.forEach((line, seat) => {
       const who = before.seats[seat]!
       const now = after.lines[seat]!
-      ok("a card left a line", line.every((id) => now.includes(id)), () => who)
-      ok("a line lost its order", isDeepStrictEqual(now.slice(0, line.length), line), () => who)
+      const left = line.filter((id) => !now.includes(id))
+      ok("a card left a line with no Steal, Swap, Discard or Unlucky 7", left.length === 0 || moves > 0, () => who)
+      for (const id of left) ok("a card that left a line is lost", reshuffled || after.discard.includes(id) || after.lines.some((other) => other.includes(id)), () => who)
+      ok("a line lost its order", isDeepStrictEqual(now.filter((id) => line.includes(id)), line.filter((id) => now.includes(id))), () => who)
       if (before.status[seat] === "busted") ok("the line of a busted player changed", isDeepStrictEqual(now, line), () => who)
     })
   }
@@ -143,10 +148,10 @@ function checkMove(move: Move): void {
     ok("over without the game being over", GAME.isOver(after) && isDeepStrictEqual(eventsOf(events, "over")[0]!.winners, viewOf(after, null).results?.winners))
   } else ok("the game is over without saying so", !GAME.isOver(after) || GAME.isOver(before))
 
-  // a stay says what the line is worth
-  for (const stay of eventsOf(events, "stay")) {
-    const seat = after.seats.indexOf(stay.by)
-    if (!ended) ok("a stay with the wrong points", stay.points === bookletScore(titles(after, after.lines[seat]!), false))
+  // a stay of the player's own says what the line is worth then
+  if (action?.type === "stay") {
+    const seat = before.seats.indexOf(action.playerId)
+    ok("a stay with the wrong points", eventsOf(events, "stay")[0]?.points === bookletScore(titles(before, before.lines[seat]!), false))
   }
 
   // the turn goes to the next player in
@@ -298,11 +303,13 @@ describe("whole games, checked move by move", () => {
     expect(finished.every((state) => GAME.isOver(state))).toBe(true)
   })
 
-  it("went through everything the game has: every step, every kind of event, every Modifier card", () => {
-    expect([...tally.phases].sort()).toEqual(["between", "over", "resolve", "turn"])
-    for (const kind of ["round", "draw", "stay", "bust", "play", "discarded", "reshuffle", "flip7", "end", "over"]) expect(tally.kinds.get(kind) ?? 0, `${kind} events`).toBeGreaterThan(0)
-    expect([...tally.hows].sort()).toEqual(["deal", "hit"])
-    expect([...tally.played].sort()).toEqual(["divide-2", "minus-10", "minus-2", "minus-4", "minus-6", "minus-8"])
+  it("went through everything the game has: every step, every kind of event, every card played on a player", () => {
+    expect([...tally.phases].sort()).toEqual(["between", "over", "resolve", "steal", "turn"])
+    for (const kind of ["round", "draw", "stay", "bust", "play", "steal", "swap", "remove", "unlucky", "discarded", "reshuffle", "flip7", "end", "over"]) {
+      expect(tally.kinds.get(kind) ?? 0, `${kind} events`).toBeGreaterThan(0)
+    }
+    expect([...tally.hows].sort()).toEqual(["deal", "flip", "hit", "more"])
+    expect([...tally.played].sort()).toEqual(["divide-2", "flip-four", "just-one-more", "minus-10", "minus-2", "minus-4", "minus-6", "minus-8", "steal"])
   })
 
   it("keeps the rules of the booklet on every move", () => {

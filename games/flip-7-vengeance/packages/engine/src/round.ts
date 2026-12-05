@@ -1,6 +1,7 @@
 import { noteEvent, playerAt, reissueIds, reshuffleDiscard } from "@pbgo/engine-kit"
-import { type Ctx, faceOf, isOver, lineOf, lineTypes, nextActive, roundScore, targetsOf, typeOf, winnersOf } from "./machine"
-import { isBust, isFlip7 } from "./scoring"
+import { discardCard, playOn, swapCards, takeCard } from "./effects"
+import { arrive, discardUnused, endRound } from "./line"
+import { type Ctx, answersOf, choiceOf, faceOf, facesOf, lineOf, nextActive, roundScore, stealable, typeOf } from "./machine"
 import type { FrameOf, Status } from "./types"
 
 /**
@@ -11,8 +12,8 @@ import type { FrameOf, Status } from "./types"
 /** A round is a few dozen steps; this only stops a bug from looping for ever. */
 const GUARD = 10_000
 
-/** Where a card comes from. */
-export type Source = { how: "deal" } | { how: "hit" }
+/** Where a card comes from: a Flip Four sets aside the Action and Modifier cards it flips (they wait for its four cards to be done). */
+export type Source = { how: "deal" } | { how: "hit" } | { how: "more" } | { how: "flip"; frame: FrameOf<"flip"> }
 
 /**
  * The top card of the draw pile. When it is empty the discard pile, every card of it, is shuffled into a new one, as the booklet says (p. 6,
@@ -34,30 +35,10 @@ function drawCard(ctx: Ctx): number | null {
 }
 
 /**
- * `id` has just come to the line of `seat`: two Number cards of one number bust it (pp. 1, 3; the Lucky 13 aside, p. 9), and seven Number cards
- * make a Flip 7, which ends the round at once (pp. 1, 4).
- */
-function settleLine(ctx: Ctx, seat: number, id: number): void {
-  const { s } = ctx
-  const by = playerAt(s.seats, seat)
-  const types = lineTypes(s, seat)
-  if (isBust(types)) {
-    s.status[seat] = "busted"
-    s.stats[seat]!.busts += 1
-    noteEvent(ctx, { kind: "bust", by, card: faceOf(s, id) })
-    return
-  }
-  if (isFlip7(types)) {
-    s.stats[seat]!.flip7 += 1
-    noteEvent(ctx, { kind: "flip7", by })
-    endRound(ctx)
-  }
-}
-
-/**
- * Turns the top card of the draw pile over for `seat`. A Number card goes into the line; an Action or Modifier card is resolved at once by the
- * player who got it (pp. 5, 9, 11). If nothing can be drawn, not even from a reshuffled discard pile, the round ends as if everybody still in
- * had stayed (it cannot happen at a table of 8 players or fewer, but the game must not get stuck).
+ * Turns the top card of the draw pile over for `seat`. A Number card goes into the line (`arrive`); an Action or Modifier card is resolved at once
+ * by the player who got it (pp. 5, 9, 11), or set aside during a Flip Four until its four cards are done (p. 11). If nothing can be drawn, not
+ * even from a reshuffled discard pile, the round ends as if everybody still in had stayed (it cannot happen at a table of 8 players or fewer, but
+ * the game must not get stuck).
  */
 export function receive(ctx: Ctx, seat: number, source: Source): void {
   const { s } = ctx
@@ -70,45 +51,31 @@ export function receive(ctx: Ctx, seat: number, source: Source): void {
   const card = typeOf(s, id)
   if (card.kind === "number" || card.kind === "special") {
     lineOf(s, seat).push(id)
-    settleLine(ctx, seat, id)
+    arrive(ctx, seat, id)
+    return
+  }
+  if (source.how === "flip") {
+    source.frame.held.push(id)
     return
   }
   s.stack.push({ kind: "resolve", seat, card: id })
 }
 
-/** The holder of a Modifier card plays it on `targetSeat`: it goes into that player's line (p. 5) and counts at the end of the round (p. 12). */
-export function giveCard(ctx: Ctx, frame: FrameOf<"resolve">, targetSeat: number): void {
-  const { s } = ctx
-  if (s.stack.at(-1) !== frame) throw new RangeError("Only the last frame can be settled")
-  s.stack.pop()
-  noteEvent(ctx, { kind: "play", by: playerAt(s.seats, frame.seat), target: playerAt(s.seats, targetSeat), card: faceOf(s, frame.card) })
-  lineOf(s, targetSeat).push(frame.card)
-}
-
-/** A card with nothing it can do goes to the discard pile, with no effect (p. 11, open point 10). */
-function discardUnused(ctx: Ctx, frame: FrameOf<"resolve">): void {
-  const { s } = ctx
-  if (s.stack.at(-1) !== frame) throw new RangeError("Only the last frame can be settled")
-  s.stack.pop()
-  s.discard.unshift(frame.card)
-  noteEvent(ctx, { kind: "discarded", by: playerAt(s.seats, frame.seat), cards: [faceOf(s, frame.card)] })
-}
-
-/**
- * The round is over: everybody still in scores what they hold (the other players of a Flip 7 as if they had stayed, open point 16), the cards
- * still in play go to the discard pile (Flip 7 lays them in the lines, where a Modifier card would count), the points are written down and the
- * deck is handed to the player on the left.
- */
-export function endRound(ctx: Ctx): void {
-  const { s } = ctx
-  for (const frame of s.stack) if (frame.kind === "resolve") s.discard.unshift(frame.card)
-  s.stack = []
-  s.status = s.status.map((status): Status => (status === "active" ? "stayed" : status))
-  const scores = s.seats.map((_, seat) => roundScore(s, seat))
-  s.rounds.push(scores)
-  s.dealer = (s.dealer + 1) % s.seats.length
-  noteEvent(ctx, { kind: "end", scores })
-  if (isOver(s)) noteEvent(ctx, { kind: "over", winners: winnersOf(s) })
+/** Settles the choice of a `resolve` frame that has one possible answer: the engine makes it (point 22 of the plan). */
+function answerOnly(ctx: Ctx, frame: FrameOf<"resolve">): void {
+  const choice = choiceOf(ctx.s, frame)
+  switch (choice.kind) {
+    case "target":
+      playOn(ctx, frame, choice.seats[0]!)
+      return
+    case "discard":
+      discardCard(ctx, frame, choice.cards[0]!)
+      return
+    case "swap":
+      // one pair: two lines that hold one card each
+      swapCards(ctx, frame, choice.cards[0]!, choice.cards[1]!)
+      return
+  }
 }
 
 /**
@@ -126,8 +93,8 @@ export function startRound(ctx: Ctx): void {
 }
 
 /**
- * Plays the round until it needs a player: their hit or stay (`turn`), or where a card they hold goes (`resolve`), unless there is one possible
- * answer, or none: then the engine settles it (open point 22 of the plan).
+ * Plays the round until it needs a player: their hit or stay (`turn`), where a card they hold goes (`resolve`), or the card they steal
+ * (`steal`), unless there is one possible answer, or none: then the engine settles it (point 22 of the plan, open point 10).
  */
 export function run(ctx: Ctx): void {
   const { s } = ctx
@@ -158,15 +125,60 @@ export function run(ctx: Ctx): void {
         break
       }
       case "resolve": {
-        // The Action cards act from the next slice: until then one is discarded with no effect
-        if (typeOf(s, frame.card).kind === "action") {
-          discardUnused(ctx, frame)
+        const answers = answersOf(choiceOf(s, frame))
+        if (answers === 0) discardUnused(ctx, frame)
+        else if (answers === 1) answerOnly(ctx, frame)
+        else return
+        break
+      }
+      case "steal": {
+        const cards = stealable(s, frame.seat)
+        if (cards.length === 0) discardUnused(ctx, frame)
+        else if (cards.length === 1) takeCard(ctx, frame, cards[0]!)
+        else return
+        break
+      }
+      case "more": {
+        if (frame.card !== null) {
+          // the player takes the next card, and the Just One More goes to the discard pile once it is taken (FAQ); a Flip 7 may end the round meanwhile
+          const card = frame.card
+          receive(ctx, frame.seat, { how: "more" })
+          if (s.stack.includes(frame)) {
+            frame.card = null
+            s.discard.unshift(card)
+          }
           break
         }
-        const targets = targetsOf(s, frame)
-        if (targets.length === 0) discardUnused(ctx, frame)
-        else if (targets.length === 1) giveCard(ctx, frame, targets[0]!)
-        else return
+        // what the card set off is settled: the player stays, unless they busted; a player who had stayed stays out (p. 10)
+        s.stack.pop()
+        if (s.status[frame.seat] === "active") {
+          s.status[frame.seat] = "stayed"
+          noteEvent(ctx, { kind: "stay", by: playerAt(s.seats, frame.seat), points: roundScore(s, frame.seat) })
+        }
+        break
+      }
+      case "flip": {
+        if (frame.card !== null) {
+          if (s.status[frame.seat] === "busted") {
+            // the flips stop on a bust, and the cards set aside are discarded unresolved (p. 11)
+            s.stack.pop()
+            s.discard = [frame.card, ...frame.held, ...s.discard]
+            if (frame.held.length > 0) noteEvent(ctx, { kind: "discarded", by: playerAt(s.seats, frame.seat), cards: facesOf(s, frame.held) })
+            break
+          }
+          if (frame.remaining > 0) {
+            frame.remaining -= 1
+            receive(ctx, frame.seat, { how: "flip", frame })
+            break
+          }
+          // the four cards are flipped: the Flip Four goes to the discard pile, and the cards set aside are resolved one by one, in the order
+          // they came, whatever happens to the player meanwhile (p. 11, FAQ, open point 15)
+          s.discard.unshift(frame.card)
+          frame.card = null
+        }
+        const next = frame.held.shift()
+        if (next === undefined) s.stack.pop()
+        else s.stack.push({ kind: "resolve", seat: frame.seat, card: next })
         break
       }
     }

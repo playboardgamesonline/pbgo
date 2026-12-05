@@ -89,15 +89,26 @@ export function waiting(state: State): string | undefined {
 
 /** What the game asks of the holder of a card. */
 export function decisionOf(state: State): Extract<PublicPhase, { kind: "target" }> {
+  return phaseOf(state, "target")
+}
+
+/** The phase of the game, which must be of that kind. */
+export function phaseOf<K extends PublicPhase["kind"]>(state: State, kind: K): Extract<PublicPhase, { kind: K }> {
   const { phase } = playerView(state, null)
-  if (phase.kind !== "target") throw new Error(`The game is at "${phase.kind}", not at the choice of a target`)
-  return phase
+  if (phase.kind !== kind) throw new Error(`The game is at "${phase.kind}", not at "${kind}"`)
+  return phase as Extract<PublicPhase, { kind: K }>
 }
 
 // --- Rigging a table
 
 /** A frame by player name and face, the way a test writes it. */
-export type FrameSpec = { kind: "turn"; player: string; acted?: boolean } | { kind: "resolve"; player: string; card: CardKey } | { kind: "deal"; given: number }
+export type FrameSpec =
+  | { kind: "turn"; player: string; acted?: boolean }
+  | { kind: "resolve"; player: string; card: CardKey }
+  | { kind: "steal"; player: string }
+  | { kind: "more"; player: string }
+  | { kind: "flip"; player: string; held?: readonly CardKey[] }
+  | { kind: "deal"; given: number }
 
 export type Layout = {
   /** A number of players, or their ids. 3 when missing. */
@@ -153,6 +164,13 @@ export function layout(spec: Layout = {}): State {
         return { kind: "turn", seat: seat(frame.player), acted: frame.acted ?? false }
       case "resolve":
         return { kind: "resolve", seat: seat(frame.player), card: take(frame.card) }
+      case "steal":
+        return { kind: "steal", seat: seat(frame.player), card: take("steal") }
+      // frames at rest: the Just One More has given its card, the Flip Four its four cards, and both are on the discard pile
+      case "more":
+        return { kind: "more", seat: seat(frame.player), card: null }
+      case "flip":
+        return { kind: "flip", seat: seat(frame.player), card: null, remaining: 0, held: (frame.held ?? []).map(take) }
       case "deal":
         return { kind: "deal", given: frame.given }
     }
@@ -179,6 +197,9 @@ export const hit = (state: State, playerId: string): State => step(state, { type
 export const stay = (state: State, playerId: string): State => step(state, { type: "stay", playerId }).state
 export const give = (state: State, playerId: string, target: string): State => step(state, { type: "target", playerId, target }).state
 export const deal = (state: State, playerId: string): State => step(state, { type: "deal", playerId }).state
+export const take = (state: State, playerId: string, card: number): State => step(state, { type: "steal", playerId, card }).state
+export const swap = (state: State, playerId: string, cards: number[]): State => step(state, { type: "swap", playerId, cards }).state
+export const remove = (state: State, playerId: string, card: number): State => step(state, { type: "discard", playerId, card }).state
 
 /** The kinds of the events of a step, in order. */
 export function kinds(result: { events: readonly VengeanceLogEntry[] }): string[] {
@@ -201,7 +222,19 @@ export function refusal(run: () => unknown): string {
 
 /** Every id held by a frame of the stack. */
 export function inTheAir(state: State): number[] {
-  return state.stack.flatMap((frame) => (frame.kind === "resolve" ? [frame.card] : []))
+  return state.stack.flatMap((frame) => {
+    switch (frame.kind) {
+      case "resolve":
+      case "steal":
+        return [frame.card]
+      case "more":
+        return frame.card === null ? [] : [frame.card]
+      case "flip":
+        return [...(frame.card === null ? [] : [frame.card]), ...frame.held]
+      default:
+        return []
+    }
+  })
 }
 
 /**
@@ -242,7 +275,10 @@ export function problems(state: State): string[] {
   // a settled stack
   const top = state.stack.at(-1)
   if (top !== undefined) {
-    if (top.kind !== "turn" && top.kind !== "resolve") found.push(`the last frame is a ${top.kind}: the round is not settled`)
+    if (top.kind !== "turn" && top.kind !== "resolve" && top.kind !== "steal") found.push(`the last frame is a ${top.kind}: the round is not settled`)
+    // a Just One More has given its card and a Flip Four flipped its four cards before anybody is asked anything
+    if (state.stack.some((frame) => (frame.kind === "more" || frame.kind === "flip") && frame.card !== null)) found.push("a Just One More or a Flip Four is still drawing at rest")
+    if (state.stack.slice(0, -1).some((frame) => frame.kind === "resolve" || frame.kind === "steal")) found.push("a choice waits under another frame")
     if (top.kind === "turn" && (top.acted || state.status[top.seat] !== "active")) found.push("the turn is not the one of an active player waiting to act")
     // a round rests on one frame: the opening deal, then the turns; whatever sits above it is a card to resolve
     const roots = state.stack.filter((frame) => frame.kind === "turn" || frame.kind === "deal")
@@ -272,6 +308,16 @@ export function randomAction(state: State, rng: Rng): Action {
       return phase.canStay && rng() < 0.4 ? { type: "stay", playerId } : { type: "hit", playerId }
     case "target":
       return { type: "target", playerId, target: phase.targets[Math.floor(rng() * phase.targets.length)]! }
+    case "steal":
+      return { type: "steal", playerId, card: phase.cards[Math.floor(rng() * phase.cards.length)]! }
+    case "discard":
+      return { type: "discard", playerId, card: phase.cards[Math.floor(rng() * phase.cards.length)]! }
+    case "swap": {
+      const lineOfCard = (id: number) => state.lines.findIndex((line) => line.includes(id))
+      const first = phase.cards[Math.floor(rng() * phase.cards.length)]!
+      const others = phase.cards.filter((id) => lineOfCard(id) !== lineOfCard(first))
+      return { type: "swap", playerId, cards: [first, others[Math.floor(rng() * others.length)]!] }
+    }
     case "over":
       throw new Error("The game is over")
   }

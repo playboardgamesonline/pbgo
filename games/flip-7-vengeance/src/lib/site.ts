@@ -11,6 +11,7 @@ export const CONTACT = "hey@playboardgamesonline.app"
 
 /**
  * The codes of the game's own refusals: the ones the engine throws that are not shared by every game (`SHARED_ERROR_CODES` of `@pbgo/engine-kit`, which the platform words: not your turn,
- * invalid target, invalid choice, game over…). One so far, a stay with nothing in front of the player, Flip 7's. Their messages are written in Sanity (Gamemaster › Copy › Errors). `error-codes.test.ts` keeps this list and the engine in step.
+ * invalid target, invalid choice, game over…): a stay with nothing in front of the player (Flip 7's), and a stay with The Zero in the line. Their messages are written in Sanity (Gamemaster › Copy › Errors). `error-codes.test.ts` keeps this list
+ * and the engine in step.
  */
-export const ERROR_CODES = ["CANNOT_STAY"]
+export const ERROR_CODES = ["CANNOT_STAY", "MUST_HIT"]

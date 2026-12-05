@@ -1,6 +1,6 @@
 import { playerAt } from "@pbgo/engine-kit"
 import { CARDS } from "./catalogue"
-import { canStay, faceOf, facesOf, isOver, keyOf, lineOf, roundScore, targetOf, targetsOf, totalsOf } from "./machine"
+import { canStay, choiceOf, faceOf, facesOf, isOver, keyOf, lineOf, roundScore, stealable, targetOf, totalsOf } from "./machine"
 import { results } from "./results"
 import type { PlayerView, PublicPhase, PublicSeat, State } from "./types"
 
@@ -8,8 +8,19 @@ function publicPhase(s: State): PublicPhase {
   const top = s.stack.at(-1)
   if (top?.kind === "turn") return { kind: "turn", player: playerAt(s.seats, top.seat), canStay: canStay(s, top.seat) }
   if (top?.kind === "resolve") {
-    return { kind: "target", player: playerAt(s.seats, top.seat), card: faceOf(s, top.card), targets: targetsOf(s, top).map((seat) => playerAt(s.seats, seat)) }
+    const player = playerAt(s.seats, top.seat)
+    const card = faceOf(s, top.card)
+    const choice = choiceOf(s, top)
+    switch (choice.kind) {
+      case "target":
+        return { kind: "target", player, card, targets: choice.seats.map((seat) => playerAt(s.seats, seat)) }
+      case "swap":
+        return { kind: "swap", player, card, cards: [...choice.cards] }
+      case "discard":
+        return { kind: "discard", player, card, cards: [...choice.cards] }
+    }
   }
+  if (top?.kind === "steal") return { kind: "steal", player: playerAt(s.seats, top.seat), card: faceOf(s, top.card), cards: stealable(s, top.seat) }
   return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer) }
 }
 
@@ -24,9 +35,9 @@ function deckCounts(s: State): { type: string; count: number }[] {
 }
 
 /**
- * What `viewer` sees of the game, as Flip 7's: everything but the draw pile. Every card is turned face up as it is drawn, so the lines, the card
- * a player holds and the discard pile are shown whole, a busted line too (the board turns it face down: open point 20), and the draw pile as its
- * size and the faces it still holds.
+ * What `viewer` sees of the game, as Flip 7's: everything but the draw pile. Every card is turned face up as it is drawn, so the lines, the cards
+ * set aside in a Flip Four, the card a player holds and the discard pile are shown whole, a busted line too (the board turns it face down: open
+ * point 20), and the draw pile as its size and the faces it still holds.
  *
  * The viewer only decides `me`: a spectator, or a player who is not at the table, gets the same view with `me: null`.
  */
@@ -37,6 +48,10 @@ export function playerView(state: State, viewer: string | null): PlayerView {
   const players: PublicSeat[] = s.seats.map((id, seat) => ({
     id,
     cards: facesOf(s, lineOf(s, seat)),
+    held: facesOf(
+      s,
+      s.stack.flatMap((frame) => (frame.kind === "flip" && frame.seat === seat ? frame.held : [])),
+    ),
     status: s.status[seat]!,
     score: roundScore(s, seat),
     total: totals[seat]!,

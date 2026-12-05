@@ -1,6 +1,6 @@
 import { EngineError, type RoundsRule, type StepContext, closeStep, faceOfId, keyOfId, nextSeat, openStep, playerAt, roundsOutcome, sumRounds } from "@pbgo/engine-kit"
 import type { CardFace } from "@pbgo/engine-kit"
-import { CARDS, CATALOGUE, type CardKey, type CardType } from "./catalogue"
+import { CARDS, CATALOGUE, type CardKey, type CardType, isSpecial } from "./catalogue"
 import { DEFAULT_TARGET } from "./options"
 import { lineScore } from "./scoring"
 import type { FrameOf, State, VengeanceEvent } from "./types"
@@ -71,17 +71,81 @@ export function isInPlay(s: State, seat: number): boolean {
  */
 export const nextActive = (s: State, from: number): number | null => nextSeat(s.seats.length, from, (seat) => !isActive(s, seat))
 
-/** Whether the player of a seat may stay: with a card in front of them (open point 4). */
+/** The seat whose line holds `id`, or -1 when it is in no line. */
+export function seatOfCard(s: State, id: number): number {
+  return s.lines.findIndex((line) => line.includes(id))
+}
+
+/** Why the player of a seat may not stay: nothing in front of them (open point 4), or The Zero in their line (p. 8); `null` when they may. */
+export function stayRefusal(s: State, seat: number): "CANNOT_STAY" | "MUST_HIT" | null {
+  if (lineOf(s, seat).length === 0) return "CANNOT_STAY"
+  if (lineTypes(s, seat).some((card) => isSpecial(card, "zero"))) return "MUST_HIT"
+  return null
+}
+
 export function canStay(s: State, seat: number): boolean {
-  return lineOf(s, seat).length > 0
+  return stayRefusal(s, seat) === null
+}
+
+// --- What a card can reach
+
+/** The seats whose lines are in play, in seat order. */
+const seatsInPlay = (s: State): number[] => s.seats.flatMap((_, seat) => (isInPlay(s, seat) ? [seat] : []))
+
+/** The cards a player who steals may take: those of the lines of the other players who have not busted, in seat order then line order (p. 10, open point 12). */
+export function stealable(s: State, seat: number): number[] {
+  return seatsInPlay(s).flatMap((other) => (other === seat ? [] : lineOf(s, other)))
+}
+
+/** The cards a Discard may send to the discard pile: those of the lines of the players who have not busted, the holder's included (p. 10). */
+export function discardable(s: State): number[] {
+  return seatsInPlay(s).flatMap((seat) => lineOf(s, seat))
+}
+
+/**
+ * The cards a Swap may exchange, any two of two different lines of players who have not busted (p. 10), and how many such pairs there are:
+ * nothing when fewer than two of those lines hold a card.
+ */
+export function swappable(s: State): { cards: number[]; pairs: number } {
+  const sizes = seatsInPlay(s).map((seat) => lineOf(s, seat).length)
+  const total = sizes.reduce((sum, size) => sum + size, 0)
+  const pairs = (total * total - sizes.reduce((sum, size) => sum + size * size, 0)) / 2
+  return pairs > 0 ? { cards: discardable(s), pairs } : { cards: [], pairs: 0 }
 }
 
 /**
  * Who may get the card of a `resolve` frame, in seat order: any player who has not busted, the holder and a player who has stayed included
- * (pp. 9, 11). Flip 7's goes to the active players only.
+ * (pp. 9, 11; Flip 7's goes to the active players only). A Steal goes to a player who can take a card from another line (open point 10).
  */
-export function targetsOf(s: State, _frame: FrameOf<"resolve">): number[] {
-  return s.seats.flatMap((_, seat) => (isInPlay(s, seat) ? [seat] : []))
+export function targetsOf(s: State, frame: FrameOf<"resolve">): number[] {
+  const card = typeOf(s, frame.card)
+  const steal = card.kind === "action" && card.effect === "steal"
+  return seatsInPlay(s).filter((seat) => !steal || stealable(s, seat).length > 0)
+}
+
+/**
+ * What the holder of the card of a `resolve` frame chooses: the player it is played on (a Modifier card, a Just One More, a Flip Four, a Steal),
+ * the two cards a Swap exchanges, or the card a Discard sends away.
+ */
+export type Choice = { kind: "target"; seats: number[] } | { kind: "swap"; cards: number[]; pairs: number } | { kind: "discard"; cards: number[] }
+
+export function choiceOf(s: State, frame: FrameOf<"resolve">): Choice {
+  const card = typeOf(s, frame.card)
+  if (card.kind === "action" && card.effect === "swap") return { kind: "swap", ...swappable(s) }
+  if (card.kind === "action" && card.effect === "discard") return { kind: "discard", cards: discardable(s) }
+  return { kind: "target", seats: targetsOf(s, frame) }
+}
+
+/** How many answers a choice has: with none the card is discarded with no effect, with one the engine makes it (points 22 and 10). */
+export function answersOf(choice: Choice): number {
+  switch (choice.kind) {
+    case "target":
+      return choice.seats.length
+    case "swap":
+      return choice.pairs
+    case "discard":
+      return choice.cards.length
+  }
 }
 
 // --- Scores
@@ -123,13 +187,13 @@ export function winnersOf(s: State): string[] {
 }
 
 /**
- * Who the game waits for: the player of the turn, the holder of a card, or between two rounds the next Dealer. Always one player, nobody once
- * the game is over. Public.
+ * Who the game waits for: the player of the turn, the holder of a card, the player who steals, or between two rounds the next Dealer. Always one
+ * player, nobody once the game is over. Public.
  */
 export function waitingFor(s: State): string[] {
   const top = s.stack.at(-1)
   if (top === undefined) return isOver(s) ? [] : [playerAt(s.seats, s.dealer)]
-  if (top.kind === "turn" || top.kind === "resolve") return [playerAt(s.seats, top.seat)]
+  if (top.kind === "turn" || top.kind === "resolve" || top.kind === "steal") return [playerAt(s.seats, top.seat)]
   return []
 }
 

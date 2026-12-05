@@ -1,6 +1,7 @@
-import { EngineError, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
-import { type Ctx, canStay, close, open, refuse, roundScore, targetsOf, waitingFor } from "./machine"
-import { giveCard, receive, run, startRound } from "./round"
+import { EngineError, cleanChoice, cleanChoices, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
+import { discardCard, playOn, swapCards, takeCard } from "./effects"
+import { type Ctx, choiceOf, close, open, refuse, roundScore, seatOfCard, stayRefusal, stealable, waitingFor } from "./machine"
+import { receive, run, startRound } from "./round"
 import { type Action, CLIENT_ACTIONS, type FrameOf, type State, type VengeanceStep } from "./types"
 
 /**
@@ -23,25 +24,63 @@ export function hit(ctx: Ctx, by: string): void {
   run(ctx)
 }
 
-/** `by` stays: they take no more cards this round (p. 3). They need at least one card in front of them (open point 4). */
+/** `by` stays: they take no more cards this round (p. 3). They need at least one card in front of them (open point 4) and no Zero in their line (p. 8). */
 export function stay(ctx: Ctx, by: string): void {
   const { s } = ctx
   const frame = turnOf(s, by)
-  if (!canStay(s, frame.seat)) throw new EngineError("CANNOT_STAY", "You have no card in front of you: hit")
+  const refusal = stayRefusal(s, frame.seat)
+  if (refusal === "CANNOT_STAY") throw new EngineError("CANNOT_STAY", "You have no card in front of you: hit")
+  if (refusal === "MUST_HIT") throw new EngineError("MUST_HIT", "The Zero is in your line: hit")
   s.status[frame.seat] = "stayed"
   frame.acted = true
   noteEvent(ctx, { kind: "stay", by, points: roundScore(s, frame.seat) })
   run(ctx)
 }
 
-/** `by` plays the card they hold on `target`. */
+/** The `resolve` frame of `by`, whose card asks for that kind of choice. */
+function decisionOf(s: State, by: string, kind: "target" | "swap" | "discard"): FrameOf<"resolve"> {
+  const frame = s.stack.at(-1)
+  if (frame?.kind !== "resolve" || playerAt(s.seats, frame.seat) !== by || choiceOf(s, frame).kind !== kind) throw refuse(kind === "target" ? "choose a target" : kind)
+  return frame
+}
+
+/** `by` plays the Modifier card, the Just One More, the Flip Four or the Steal they hold on `target` (pp. 9, 11). */
 export function chooseTarget(ctx: Ctx, by: string, target: unknown): void {
   const { s } = ctx
-  const frame = s.stack.at(-1)
-  if (frame?.kind !== "resolve" || playerAt(s.seats, frame.seat) !== by) throw refuse("choose a target")
+  const frame = decisionOf(s, by, "target")
   const seat = typeof target === "string" ? seatOf(s.seats, target) : -1
-  if (seat < 0 || !targetsOf(s, frame).includes(seat)) throw new EngineError("INVALID_TARGET", "That player cannot get this card")
-  giveCard(ctx, frame, seat)
+  const choice = choiceOf(s, frame)
+  if (seat < 0 || choice.kind !== "target" || !choice.seats.includes(seat)) throw new EngineError("INVALID_TARGET", "That player cannot get this card")
+  playOn(ctx, frame, seat)
+  run(ctx)
+}
+
+/** `by`, given a Steal, takes `card`: a card of the line of another player who has not busted (p. 10, open point 12). */
+export function steal(ctx: Ctx, by: string, card: unknown): void {
+  const { s } = ctx
+  const frame = s.stack.at(-1)
+  if (frame?.kind !== "steal" || playerAt(s.seats, frame.seat) !== by) throw refuse("steal")
+  takeCard(ctx, frame, cleanChoice(card, stealable(s, frame.seat)))
+  run(ctx)
+}
+
+/** `by`, who holds a Swap, exchanges the two `cards`, of two different lines of players who have not busted (p. 10). */
+export function swap(ctx: Ctx, by: string, cards: unknown): void {
+  const { s } = ctx
+  const frame = decisionOf(s, by, "swap")
+  const choice = choiceOf(s, frame)
+  const [a, b] = cleanChoices(cards, choice.kind === "swap" ? choice.cards : [], { min: 2, max: 2 })
+  if (seatOfCard(s, a!) === seatOfCard(s, b!)) throw new EngineError("INVALID_CHOICE", "A Swap exchanges the cards of two different lines")
+  swapCards(ctx, frame, a!, b!)
+  run(ctx)
+}
+
+/** `by`, who holds a Discard, sends `card` to the discard pile: a card of the line of a player who has not busted, their own included (p. 10). */
+export function discard(ctx: Ctx, by: string, card: unknown): void {
+  const { s } = ctx
+  const frame = decisionOf(s, by, "discard")
+  const choice = choiceOf(s, frame)
+  discardCard(ctx, frame, cleanChoice(card, choice.kind === "discard" ? choice.cards : []))
   run(ctx)
 }
 
@@ -81,6 +120,15 @@ export function perform(ctx: Ctx, input: unknown): void {
       return
     case "target":
       chooseTarget(ctx, by, raw.target)
+      return
+    case "steal":
+      steal(ctx, by, raw.card)
+      return
+    case "swap":
+      swap(ctx, by, raw.cards)
+      return
+    case "discard":
+      discard(ctx, by, raw.card)
       return
     case "deal":
       if (top !== undefined) throw refuse("deal")

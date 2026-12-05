@@ -2,7 +2,7 @@ import { type Rng, createRng, playFor, playOn, waitingPlayers } from "@pbgo/engi
 import { describe, expect, it } from "vitest"
 import { autoPlayFor } from "./autoplay"
 import { GAME } from "./game"
-import { decisionOf, deckTitles, hit, layout, lineTitles, newState, problems, randomAction, refusal, seedOf, statusOf, stay, waiting } from "./test-utils"
+import { cardIn, decisionOf, deckTitles, discardTitles, give, hit, layout, lineTitles, newState, problems, randomAction, refusal, seedOf, statusOf, stay, waiting } from "./test-utils"
 import type { State } from "./types"
 
 // An absent player is played for, one step at a time, by `autoPlayFor` (engine contract v2). It is a fallback to keep the table moving, not an
@@ -31,6 +31,55 @@ describe("playing for an absent player", () => {
     // a player who has stayed can
     const stayed = hit(layout({ lines: { bob: ["number-5"] }, status: { bob: "stayed" }, deck: ["minus-6"] }), "ana")
     expect(lineTitles(autoPlayFor(stayed, "ana"), "bob")).toEqual(["number-5", "minus-6"])
+  })
+
+  it("makes them hit when The Zero is in their line", () => {
+    const state = autoPlayFor(layout({ lines: { ana: ["zero", "number-9"] }, deck: ["number-5"] }), "ana")
+    expect(lineTitles(state, "ana")).toEqual(["zero", "number-9", "number-5"])
+  })
+
+  it("plays a Just One More and a Flip Four on the next player clockwise who can get them", () => {
+    const more = hit(layout({ deck: ["just-one-more", "number-6"] }), "ana")
+    const played = autoPlayFor(more, "ana")
+    expect(lineTitles(played, "bob")).toEqual(["number-6"])
+    expect(statusOf(played, "bob")).toBe("stayed")
+    const four = hit(layout({ deck: ["flip-four", "number-1", "number-2", "number-3", "number-4"] }), "ana")
+    expect(lineTitles(autoPlayFor(four, "ana"), "bob")).toEqual(["number-1", "number-2", "number-3", "number-4"])
+  })
+
+  it("uses a Steal themselves, taking the first card clockwise that does not bust them", () => {
+    const state = hit(layout({ lines: { ana: ["number-9"], bob: ["number-9", "number-5"], cleo: ["number-2"] }, deck: ["steal"] }), "ana")
+    const played = autoPlayFor(state, "ana")
+    // the steal is played on ana herself; then she is the one waited for, to take a card
+    expect(waiting(played)).toBe("ana")
+    const taken = autoPlayFor(played, "ana")
+    // bob's 9 would bust her: she takes his 5
+    expect(lineTitles(taken, "ana")).toEqual(["number-9", "number-5"])
+    expect(statusOf(taken, "ana")).toBe("active")
+  })
+
+  it("takes the first card clockwise when every card would bust them", () => {
+    const state = give(hit(layout({ lines: { ana: ["number-9"], bob: ["number-2", "number-3"], cleo: ["number-9"] }, deck: ["steal"] }), "ana"), "ana", "bob")
+    const taken = autoPlayFor(state, "bob")
+    // clockwise from bob: cleo's 9, then ana's 9; neither busts bob, so he takes cleo's
+    expect(lineTitles(taken, "bob")).toEqual(["number-2", "number-3", "number-9"])
+    expect(lineTitles(taken, "cleo")).toEqual([])
+  })
+
+  it("discards the first card of the next line clockwise that holds one, their own line last", () => {
+    const state = hit(layout({ lines: { ana: ["number-9"], bob: [], cleo: ["number-4", "number-5"] }, deck: ["discard"] }), "ana")
+    const played = autoPlayFor(state, "ana")
+    expect(lineTitles(played, "cleo")).toEqual(["number-5"])
+    expect(discardTitles(played).slice(0, 2)).toEqual(["discard", "number-4"])
+  })
+
+  it("swaps the first cards of the first two lines clockwise that hold one, their own line last", () => {
+    const state = hit(layout({ lines: { ana: ["number-9"], bob: ["number-1", "number-2"], cleo: ["number-11"] }, deck: ["swap"] }), "ana")
+    const played = autoPlayFor(state, "ana")
+    expect(lineTitles(played, "bob")).toEqual(["number-11", "number-2"])
+    expect(lineTitles(played, "cleo")).toEqual(["number-1"])
+    expect(lineTitles(played, "ana")).toEqual(["number-9"])
+    expect(cardIn(played, "ana", "number-9")).toBeTypeOf("number")
   })
 
   it("deals the next round when the Dealer is absent", () => {

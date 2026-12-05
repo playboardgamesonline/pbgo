@@ -11,8 +11,8 @@ import type { PlayerView, State } from "./types"
 
 /** Every card a view shows, wherever it is. */
 function facesIn(view: PlayerView): CardFace[] {
-  const faces: CardFace[] = [...view.players.flatMap((player) => player.cards), ...view.discard]
-  if (view.phase.kind === "target") faces.push(view.phase.card)
+  const faces: CardFace[] = [...view.players.flatMap((player) => [...player.cards, ...player.held]), ...view.discard]
+  if ("card" in view.phase) faces.push(view.phase.card)
   return faces
 }
 
