@@ -1,38 +1,16 @@
-"use client"
-
-import { motion } from "motion/react"
-import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
-
 /** There is a sentence to say: not nothing, not `false` (a condition that did not hold), not an empty string */
 export const hasPrompt = (prompt: React.ReactNode) => prompt !== undefined && prompt !== null && prompt !== false && prompt !== ""
 
 /**
- * What the viewer has to do now, as one sentence under the main line of the ticker (`Ticker`'s `prompt`). The table writes no sentence, so this is the one place a board's instruction is said: the game gives its own words, in the
- * visitor's language, while the viewer has something to do, and nothing when it has not.
+ * What the viewer has to do now (`Ticker`'s `prompt`), for visitors who do not see the screen. The banner writes no instruction: what can be played lights up on the table, and that is the instruction. A visitor who cannot see the table light up is told in
+ * words instead: the game's sentence, in the visitor's language, is read out in a polite live region when it changes, and is never drawn.
  *
- * A sentence is read out in a polite live region when it changes, for visitors who do not see the screen, and the line itself is hidden from them so that it is not read twice. The region is always there, so that a change is announced. A
- * sentence that names a player gives the name as a `PlayerName`, which keeps it masked in recordings; the region is masked as a whole, as the announcements' is.
+ * The region is always there, so that a change is announced. A sentence that names a player gives the name as a `PlayerName`; the region is masked in recordings as a whole, as the announcements' is.
  */
-export function PromptLine({ prompt, motionMode }: { prompt?: React.ReactNode; motionMode: Motion }) {
-  const shown = hasPrompt(prompt)
+export function PromptLine({ prompt }: { prompt?: React.ReactNode }) {
   return (
-    <>
-      <div role="status" aria-live="polite" className="ph-mask sr-only">
-        {shown ? prompt : null}
-      </div>
-      {shown && (
-        <motion.p
-          // a new sentence plays its entrance again; a node is one sentence for as long as it is given
-          key={typeof prompt === "string" ? prompt : "prompt"}
-          aria-hidden
-          initial={{ opacity: 0, y: -travel(motionMode, 4) }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: fade(motionMode, 0.25), ease: EASE_STANDARD }}
-          className="text-sm leading-snug text-foreground/80 short:text-xs"
-        >
-          {prompt}
-        </motion.p>
-      )}
-    </>
+    <div role="status" aria-live="polite" className="ph-mask sr-only">
+      {hasPrompt(prompt) ? prompt : null}
+    </div>
   )
 }

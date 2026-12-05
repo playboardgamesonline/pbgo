@@ -20,7 +20,7 @@ The font is the game's own (`font-display` for the turn line, the body font unde
 
 ## What to do is not written
 
-The banner does not tell the viewer what to do on an ordinary turn: what can be played lights up on the table, and that is the instruction. A game gives a sentence (`prompt`) only for a step the table cannot show by itself, a player to name or a number to choose, and it goes under the turn line for as long as the step lasts.
+The banner never tells the viewer what to do: what can be played lights up on the table, and that is the instruction. The sentence a game gives (`prompt`) is for visitors who do not see the screen: it is read out when it changes and never drawn.
 
 ## The information of the turn
 
