@@ -49,3 +49,5 @@ Two pieces make it:
 ## The log
 
 Each game writes the sentences of its log itself, from its own events and in its own words. Its look is the kit's.
+
+The newest turn is on top, and the older ones fade. A turn of one move is one line: the player's picture, their name, what they did. A turn of several moves names the player once, then lists the moves under the name in the order they were played, hung on a thread that runs down from the player's picture, as the replies of a conversation are. While a turn goes on, each new move is added at the foot of its thread.

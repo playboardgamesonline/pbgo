@@ -296,18 +296,35 @@ function Banner({ look }: { look: GameLook }) {
           </div>
         </div>
       </div>
-      <ol className="flex flex-col items-start gap-2 pl-[0.875rem] text-[0.8125rem] leading-snug text-foreground/75">
+      <ol className="flex flex-col items-start gap-2.5 pl-[0.875rem] text-[0.8125rem] leading-snug text-foreground/75">
+        {/* a turn of several moves: the player once, then their moves in the order they were played, hung on a thread that runs down from their picture */}
+        <li className="flex gap-2">
+          <span className="flex flex-col items-center">
+            <Face color={b} name="Ben" className="size-4 text-[0.5rem]" />
+            <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />
+          </span>
+          <span className="flex flex-col gap-1">
+            {name("Ben", b)}
+            <span>draws a 7</span>
+            <span>draws a 3</span>
+            <span>plays Second Chance</span>
+          </span>
+        </li>
+        {/* a turn of one move: one line */}
         <li className="flex items-center gap-2">
           <Face color={a} name="Ana" className="size-4 text-[0.5rem]" />
           <span>{name("Ana", a)} stays and banks 18</span>
         </li>
-        <li className="flex items-center gap-2">
-          <Face color={b} name="Ben" className="size-4 text-[0.5rem]" />
-          <span>{name("Ben", b)} draws a 7</span>
-        </li>
-        <li className="flex items-center gap-2 opacity-60">
-          <Face color={c} name="Chloé" className="size-4 text-[0.5rem]" />
-          <span>{name("Chloé", c)} flips three cards</span>
+        <li className="flex gap-2 opacity-60">
+          <span className="flex flex-col items-center">
+            <Face color={c} name="Chloé" className="size-4 text-[0.5rem]" />
+            <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />
+          </span>
+          <span className="flex flex-col gap-1">
+            {name("Chloé", c)}
+            <span>draws a 12</span>
+            <span>draws a 12 and busts</span>
+          </span>
         </li>
       </ol>
     </div>
