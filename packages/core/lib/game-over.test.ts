@@ -1,7 +1,7 @@
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import type { CoreView } from "./binding"
-import { activityOf, barsOf, endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement } from "./game-over"
+import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement } from "./game-over"
 import type { PublicGame } from "./game-types"
 import { REDUCED_FADE } from "./motion-preference"
 import { DEFAULT_SKIN } from "./skin"
@@ -299,56 +299,6 @@ describe("sectionMotion", () => {
   })
 })
 
-describe("activityOf", () => {
-  const turn = (playerId: string, moves: number) => ({ playerId, entries: Array.from({ length: moves }, (_, i) => i) })
-
-  it("counts the turns each player took and the moves they made in them", () => {
-    // The history is the board's, the newest turn first: the order does not change the count
-    const history = [turn("a", 1), turn("c", 1), turn("b", 2), turn("a", 3)]
-    expect(activityOf(history, ["a", "b", "c"])).toEqual([
-      { playerId: "a", turns: 2, moves: 4 },
-      { playerId: "b", turns: 1, moves: 2 },
-      { playerId: "c", turns: 1, moves: 1 },
-    ])
-  })
-
-  it("keeps the order it is given the players in, and gives one the history never names no turn", () => {
-    expect(activityOf([turn("b", 2)], ["c", "b", "a"])).toEqual([
-      { playerId: "c", turns: 0, moves: 0 },
-      { playerId: "b", turns: 1, moves: 2 },
-      { playerId: "a", turns: 0, moves: 0 },
-    ])
-  })
-
-  it("leaves out a turn that is nobody's of the table", () => {
-    expect(activityOf([turn("ghost", 5)], ["a"])).toEqual([{ playerId: "a", turns: 0, moves: 0 }])
-  })
-
-  it("is empty for a table with no players", () => {
-    expect(activityOf([turn("a", 1)], [])).toEqual([])
-  })
-})
-
-describe("barsOf", () => {
-  it("gives the highest value the whole bar and the others their share of it", () => {
-    expect(barsOf([10, 5, 0])).toEqual([100, 50, 0])
-  })
-
-  it("starts a chart from the lowest value when one is below zero, with a bar that can still be seen for it", () => {
-    expect(barsOf([-3, -14])).toEqual([100, 4])
-    expect(barsOf([6, -2, 0])).toEqual([100, 4, 25])
-  })
-
-  it("never lets a value that is not zero shrink out of sight", () => {
-    expect(barsOf([200, 1])).toEqual([100, 4])
-  })
-
-  it("has no bar to compare when everybody has the same value", () => {
-    expect(barsOf([0, 0, 0])).toEqual([0, 0, 0])
-    expect(barsOf([])).toEqual([])
-  })
-})
-
 describe("rewardsMotion", () => {
   it("opens the row and fades it in, and closes it the way it opened", () => {
     const m = rewardsMotion("calm")
@@ -359,5 +309,36 @@ describe("rewardsMotion", () => {
 
   it("is quick under reduced motion", () => {
     expect(rewardsMotion("reduced").transition.duration).toBeLessThanOrEqual(REDUCED_FADE)
+  })
+})
+
+describe("resultLine", () => {
+  const at = (playerId: string, nickname: string, total: number, rank: number) => ({ nickname, result: { playerId, total, rank, detail: [] } })
+  const places = [{ entries: [at("a", "Ann", 9, 1)] }, { entries: [at("b", "Bob", 4, 2)] }, { entries: [at("c", "Cy", 2, 3)] }]
+  const summary = (place: number | null, points: number | null, of = 3) => ({ title: "", outcome: "loss" as const, place, of, points })
+
+  it("names who won, with the score of a game that counts points", () => {
+    expect(resultLine(summary(2, 4), places, ["a"], "b")).toBe("Ann wins with 9 pts")
+    expect(resultLine(summary(2, null), places, ["a"], "b")).toBe("Ann wins")
+  })
+
+  it("says where the visitor who won alone came", () => {
+    expect(resultLine(summary(1, 9), places, ["a"], "a")).toBe("First of 3 with 9 pts")
+    expect(resultLine(summary(1, null), places, ["a"], "a")).toBe("First of 3")
+  })
+
+  it("names every winner of a tie, the visitor as you", () => {
+    const tie = [{ entries: [at("a", "Ann", 9, 1), at("b", "Bob", 9, 1)] }, { entries: [at("c", "Cy", 2, 3)] }]
+    expect(resultLine(summary(1, 9), tie, ["a", "b"], "a")).toBe("You and Bob win with 9 pts")
+    expect(resultLine(summary(3, 2), tie, ["a", "b"], "c")).toBe("Ann and Bob win with 9 pts")
+  })
+
+  it("names a team by the name the game gives it", () => {
+    expect(resultLine(summary(2, null), [{ entries: [at("a", "Ann", 0, 1)], label: "Red team" }, { entries: [at("b", "Bob", 0, 2)] }], ["a"], "b")).toBe("Red team wins")
+  })
+
+  it("says nothing for a table that plays together, and for a table of two with no points", () => {
+    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBeNull()
+    expect(resultLine(summary(2, null, 2), places.slice(0, 2), ["a"], "b")).toBeNull()
   })
 })

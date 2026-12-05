@@ -1,64 +1,89 @@
 # Game over
 
-The end screen of every game, `GameOverCard`: a card centered on the screen, over the board with no veil around it. It is the table's own, so it wears the game's look, drawn here in two games side by side.
+The end screen of every game, `GameOverCard`: a card centered on the screen, over a veil that dims the board. It is the table's own, so it wears the game's look, drawn here in two games. Every state of it can be picked above the cards.
 
 ```specimen
 game-over
 ```
 
-## The game's look
+## The layers
 
-- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin. The accent of the theme colours the crown, the score of the winner, the title of a win and the line under the open tab.
-- Every box inside it (the rewards, the podium steps, the panel of the details, the chips, the bars) is a tint of the card's own ink, so any surface a game picks works, light or dark.
-- The pictures of the players are always round, whatever the shape of the seats on the table. Their ring and the colour of the names come from `UI_THEME.seat`.
-- The fonts are the game's: its title font for the numbers, the head and the tabs, its body font for the names.
-- The crown is the host icon of the skin, or a plain crown. The faint pattern behind the card is the skin's.
-- The buttons are the game's main button: Continue is solid, Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
-- A game never restyles the card. What it asks for is a field of `UI_THEME`, and what it adds is `renderDetail`, for score lines that are more than chips, its `history`, and the ranks and names it gives its players and teams: a game played in teams names each place with `labelOf` of `GameOver` (its team's name, from the game's Sanity).
+- The veil (`GameOverVeil`) lies between the board and the card: black at 60%, with no blur, so the table as the game left it is still read behind it.
+- The card is at most 36rem wide and as tall as what it holds. Its shadow is short and soft; the veil is what lifts it off the table, not the shadow.
+- The card has 2rem of room on every side, and 2rem between its parts: the head, the body, the buttons.
+- The card closes: the cross in its corner, or a press on the veil. The veil goes with it and the table is whole again, with everything turned face up.
+- While it is closed, a pill at the foot of the screen, "Results" (`ResultsButton`), opens it again. Closing the card leaves nothing: the rematch and the way on are on the card only.
 
-## What it says
+## The head
 
-- How the game ended for the visitor is at the very top of the card: a win, a draw, a place or a loss, and for a table that plays together a victory or a defeat. A place is told at a table of more than two, but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
-- What the game gave the visitor is under the title, each in a small box, once the game is written down: the ranked mark with the rank points it gave or took, for a game that counted for the rank, and the experience, "+N XP", for a member in any mode. A guest earns neither and sees neither.
-- The row of the rewards opens when there is something to say, so that the card grows without a jump.
-- A score is written only for a game that counts points, and so is it in the announcement of the end (`winnerAnnouncement`): a game that counts none has the names of its winners alone.
-- The share is an icon in the corner.
+- A small line in capitals, "Game over", then how the game ended for the visitor, in the game's title font at 3.75rem: a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
+- A win lights the head of the card in the accent. A loss, a place and a draw have the faint light of the ink.
+- A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
+- Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together has no such line.
+- A score is written only for a game that counts points, here and everywhere on the card, and so is it in the announcement of the end (`winnerAnnouncement`).
+
+## The views
+
+- The card has one to three views, and a switch under the title when it has more than one: a pill with a word for each, the open one on a lighter pill that slides.
+- **Result** is always there and open to begin with: the podium and the rewards.
+- **Scores** exists for a game that counts points: every player with the lines of their score.
+- **History** exists for a game that gives its history.
+- There are no statistics. A game that counts no points and gives no history has no switch at all.
+- The switch is a tab list: the arrow keys, Home and End move between the views, and only the open one is in the tab order.
 
 ## The podium
 
-- The winner stands in the middle, on the highest step: the picture, the first name and, for a game that counts points, the score. The second place is on its left and the third on its right, on lower steps.
-- The steps touch each other and make one podium. The players stand on them, with the crown above the winner, and the name and the score are written on their face. A step has no number.
-- At two places the steps share the whole width, the second on the left of the first. A single place takes all of it.
-- Only the first three places have a step. The others are in the table of the scores with everybody else.
-- Players who share a rank share a step, side by side with their names together: a tie, the members of a team. The step after a tie for the first place is the second step. A game gives its teams their ranks, and may name them: the name leads the step, the names of its players come under it.
+- The winner stands in the middle, on the highest step, with the crown above their picture. The second place is on the left and the third on the right, on lower steps.
+- A place is, from the top: the crown of a winner, the pictures, the name, the score for a game that counts points, then the step with its number on its face.
+- The step of the winner is a tint of the accent and its number is in the accent; the other steps are tints of the ink. Every step fades into the card at its foot, and none has a line around it.
+- The visitor is marked with a small "You" after their name, on a step or in a row.
+- At two places the steps share the width, the second on the left of the first. A single place has one step.
+- Only the first three places have a step. The places after the third are rows under the podium: the rank, the picture, the name and the score. The row of the visitor is lit.
+- Players who share a rank share a step, side by side with their names together: a tie, the members of a team. The step after a tie for the first place is the second step. A game gives its teams their ranks, and may name them (`labelOf`): the name leads, the names of its players come under it.
 - A table that plays together has no steps, since nobody beat anybody. Everybody stands in one place under one score, crowned for a victory and not crowned for a defeat.
-- The crown is the winner's alone, and nobody wears it at a table that lost together.
-- On a screen too low for it, the podium gives way and the title, the details and the buttons remain.
+- The pictures of the players are always round, whatever the shape of the seats on the table. Their ring and the colour of the names come from `UI_THEME.seat`.
 
-## The details
+## The rewards
 
-- Under the podium, one panel with tabs. Its height is the same whichever tab is open, so the card does not move when one is picked, and what does not fit scrolls inside it.
-- The scores come first and are open to begin with: a table with a row for each player, from the first place to the last, and no button to open it.
-- A row has where the player came (a crown for a winner, nothing at a table that plays together), their picture and name, the lines of their score and their total, big, in the accent for a winner. The visitor's row is lit and marked "you", and a team's name follows the names of its players.
-- The lines of a score are chips, or what the game draws itself with `renderDetail`. On a narrow card they go under the player.
-- A game that counts no points has the places and the players only, and its first tab is called Ranking.
-- The head of the table stays in view while its rows scroll.
-- A game that gives its history has two more tabs, Stats and History. A game that gives none has no tabs at all: the table is all that lies under the podium.
-- Stats are charts, one bar for each player in the colour of their seat, the players always in the order of the places: the score, for a game that counts points, then the turns each player took and the moves they made, counted from the history the board gives, so the numbers are the ones the history lists. A chart gives its total, and its highest value is in the accent.
-- History tells the game from its first turn to its last, whereas the board lists the newest first. Each turn has its number, who took it and what they did, every move written the way the board's own history writes it. The visitor's turns are lit.
+- What the game gave the visitor is under the podium, each in a box of its own: a round mark, the value in the title font, and what it is under it.
+- The experience comes first, "+31 XP", in the accent: a member earns it in any mode.
+- The rank points follow for a game that counted for the rank: "+18" in the accent with an arrow up, "−11" in a quieter ink with an arrow down, and "Ranked" alone when the game counted and gave this player nothing.
+- A guest earns neither and has no such row. A member has it once the game is written down, a moment after the card is on the screen: the row opens, so that the card grows without a jump.
+
+## The scores
+
+- A box for every player, from the first place to the last: where they came (a crown for a winner, nothing at a table that plays together), their picture and name, and their total, big, in the accent for a winner.
+- The lines of a score are under the player: chips, or what the game draws itself with `renderDetail`.
+- The visitor's box is lit and marked "You", and a team's name follows the name of its players.
+- What does not fit scrolls inside the view, with no bar drawn, and the list opens on the visitor's box.
+
+## The history
+
+- The game from its first turn to its last, whereas the board lists the newest first, drawn as the log of the board is (`09-turn-banner.md`): the picture and the name of who took the turn, what they did after it, and the moves of a turn of several hung on a thread under the name.
+- Every move is written the way the board's own history writes it. The visitor's turns are marked "(you)".
 - A game whose lines say who did what themselves has the picture of the player before a line and no name.
-- The tabs are a tab list: the arrow keys, Home and End move between them, and only the open one is in the tab order.
 
 ## What it asks
 
-- Two buttons: Continue, the main one, and Rematch. Nothing else leaves the screen.
+- At the foot of the card, on one line: the share, a square button with an icon alone, then Rematch and Continue, which share the rest of the width. All three are 3.5rem tall.
+- Continue is the game's main button, solid. Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.
 - The line under the buttons says who asked, whom the table waits for and who left.
 - A player who asks for a rematch while the visitor looks at the board is also a toast of the game, with the button that agrees.
 - A player who goes on is no longer asked: the rematch of the others is played by those who stayed.
+- The share is off while its picture is being drawn.
+
+## The game's look
+
+- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin. The accent of the theme colours the crown, the title of a win, the step and the score of the winner, and the rewards.
+- Every box inside it (the steps, the rows, the rewards, the switch) is a tint of the card's own ink, so any surface a game picks works, light or dark.
+- The fonts are the game's: its title font for the title, the numbers and the buttons, its body font for the names and the lines.
+- The crown is the host icon of the skin, or a plain crown. The faint pattern behind the card is the skin's.
+- A game never restyles the card. What it asks for is a field of `UI_THEME`, and what it adds is `renderDetail`, for score lines that are more than chips, its `history`, and the ranks and names it gives its players and teams.
 
 ## Rules
 
-- Under reduced motion the card only fades in, and the bars and the line under the tab do not travel.
+- On a screen too low for the card, the body scrolls inside it and the head and the buttons stay.
+- Under reduced motion the card and the veil only fade in, and the pill of the switch does not travel.
 - Every word is English until the language pass. The names, the score lines and the lines of the history are what the players and the game wrote.

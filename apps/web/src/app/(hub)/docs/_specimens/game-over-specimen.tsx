@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { GameOverCard, type GameOverTab, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
+import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
 import type { HistoryTurn } from "@pbgo/core/components/game/ticker"
 import { placesOf, summaryOf, type GameOverEntry } from "@pbgo/core/lib/game-over"
 import type { PublicPlayer } from "@pbgo/core/lib/game-types"
@@ -76,9 +76,9 @@ function historyFor(count: number): HistoryTurn[] {
   return turns.reverse()
 }
 
-const TABS: readonly (readonly [GameOverTab, string])[] = [
+const VIEWS: readonly (readonly [GameOverView, string])[] = [
+  ["result", "Result"],
   ["scores", "Scores"],
-  ["stats", "Stats"],
   ["history", "History"],
 ]
 
@@ -116,22 +116,26 @@ function Choice<T extends string>({ label, value, onChange, options }: { label: 
 }
 
 /**
- * The end screen of every game, two games side by side, each in its own look over its own table: the podium for any number of players, a tie, teams and a table that plays together, the tab that is open under it (the scores, the statistics, the history, which a
- * game that gives no history does not have), the rank points and the experience of a member and the state of the rematch, each picked by hand. The card is the component of a table (`GameOverCard`), fed here with samples and dressed by what each game
+ * The end screen of every game, two games side by side, each in its own look over its own table: the podium for any number of players, a tie, teams and a table that plays together, the view that is open (the result, the scores line by line, the history, which a
+ * game that gives no history does not have), the card closed with the button that opens it again, the rank points and the experience of a member and the state of the rematch, each picked by hand. The card is the component of a table (`GameOverCard`), fed here with samples and dressed by what each game
  * gives it (`UI_THEME.gameOver`, `UI_THEME.seat`).
  */
 export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
   const [ending, setEnding] = useState<Ending>("individual")
   const [count, setCount] = useState("4")
   const [you, setYou] = useState<Standing>("first")
-  const [tab, setTab] = useState<GameOverTab>("scores")
+  const [view, setView] = useState<GameOverView>("result")
+  const [card, setCard] = useState("open")
+  const [points, setPoints] = useState("yes")
   const [withHistory, setWithHistory] = useState("yes")
   const [screen, setScreen] = useState("wide")
   const [rank, setRank] = useState("none")
   const [vote, setVote] = useState<Vote>("none")
   const prefersReduced = usePrefersReducedMotion()
   const together = ending === "won-together" || ending === "lost-together"
-  const results = resultsOf(ending, Number(count), you)
+  const counted = resultsOf(ending, Number(count), you)
+  // A game that counts no points: the places alone
+  const results: Results = points === "yes" ? counted : { ...counted, players: counted.players.map((player) => ({ ...player, total: 0, detail: [] })) }
   const placesFor = (look: GameLook): PodiumPlace[] => {
     const entryOf = (result: PlayerResult): GameOverEntry => {
       const seat = Number(result.playerId.slice(1))
@@ -156,6 +160,15 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             ["6", "6"],
           ]}
         />
+        <Choice
+          label="Points"
+          value={points}
+          onChange={setPoints}
+          options={[
+            ["yes", "The game counts them"],
+            ["no", "None"],
+          ]}
+        />
         {!together && (
           <Choice
             label="You are"
@@ -176,7 +189,16 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             ["no", "None"],
           ]}
         />
-        {withHistory === "yes" && <Choice label="Open tab" value={tab} onChange={setTab} options={TABS} />}
+        <Choice label="Open view" value={view} onChange={setView} options={VIEWS} />
+        <Choice
+          label="Card"
+          value={card}
+          onChange={setCard}
+          options={[
+            ["open", "Open"],
+            ["closed", "Closed"],
+          ]}
+        />
         <Choice
           label="Screen"
           value={screen}
@@ -216,29 +238,37 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
               {look.name} · {look.ui?.motion ?? "calm"} motion
             </p>
             <GameScope look={look} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
-              <div className={cn("flex min-h-[46rem] items-center justify-center p-6", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
-                <div className={cn("flex w-full justify-center", screen === "narrow" && "max-w-sm")}>
-                  <GameOverCard
-                    key={`${look.slug}-${ending}-${count}-${you}-${tab}-${withHistory}`}
-                    theme={gameOverTheme(look.ui?.gameOver)}
-                    seat={seatTheme(look.ui?.seat)}
-                    pattern={null}
-                    crown={(size) => <Crown className={cn("fill-current text-current", size)} />}
-                    summary={summaryOf(results, ME)}
-                    places={placesFor(look)}
-                    winners={results.winners}
-                    together={results.coop}
-                    meId={ME}
-                    rank={RANKS[rank]}
-                    history={withHistory === "yes" ? historyFor(Number(count)) : undefined}
-                    defaultTab={tab}
-                    rematch={rematchFor(vote, Number(count))}
-                    onRematch={() => {}}
-                    onContinue={() => {}}
-                    onShare={() => {}}
-                    motion={resolveMotion(prefersReduced, look.ui?.motion)}
-                  />
-                </div>
+              <div className={cn("relative flex min-h-[56rem] items-center justify-center p-8", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
+                {card === "closed" ? (
+                  <ResultsButton theme={gameOverTheme(look.ui?.gameOver)} onOpen={() => setCard("open")} className="absolute bottom-6" />
+                ) : (
+                  <>
+                    <GameOverVeil motion={resolveMotion(prefersReduced, look.ui?.motion)} onClose={() => setCard("closed")} />
+                    <div className={cn("relative flex w-full justify-center", screen === "narrow" && "max-w-sm")}>
+                      <GameOverCard
+                        key={`${look.slug}-${ending}-${count}-${you}-${view}-${withHistory}-${points}`}
+                        theme={gameOverTheme(look.ui?.gameOver)}
+                        seat={seatTheme(look.ui?.seat)}
+                        pattern={null}
+                        crown={(size) => <Crown className={cn("fill-current text-current", size)} />}
+                        summary={summaryOf(results, ME)}
+                        places={placesFor(look)}
+                        winners={results.winners}
+                        together={results.coop}
+                        meId={ME}
+                        rank={RANKS[rank]}
+                        history={withHistory === "yes" ? historyFor(Number(count)) : undefined}
+                        defaultView={view}
+                        rematch={rematchFor(vote, Number(count))}
+                        onRematch={() => {}}
+                        onContinue={() => {}}
+                        onShare={() => {}}
+                        onClose={() => setCard("closed")}
+                        motion={resolveMotion(prefersReduced, look.ui?.motion)}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             </GameScope>
           </div>
