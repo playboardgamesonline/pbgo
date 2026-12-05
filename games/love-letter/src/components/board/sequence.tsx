@@ -1,11 +1,11 @@
 "use client"
 
-import type { CharacterKey } from "@love-letter/engine"
+import { CARDS, type CharacterKey } from "@love-letter/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Picture, type Pose, type SequenceStep, Stamp, useSequence, Zone, type ZoneCard } from "@pbgo/table"
+import { Appear, Picture, type Pose, type SequenceStep, Stamp, useLettering, useSequence, Zone, type ZoneCard } from "@pbgo/table"
 import { useMemo } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
-import { MIDDLE, revealPoses } from "./layout"
+import { CARD, revealPoses } from "./layout"
 import type { Reveal } from "./pacing"
 import { CARD_SIZE, type Faces } from "./textures"
 
@@ -34,6 +34,8 @@ export type RevealProps = {
   originOf: (playerId: string) => Pose
   /** A face clicked is zoomed to be read (`Lens` of the screen); a back has nothing to read */
   onZoom: (id: number, type: CharacterKey) => void
+  /** The size of a card of the table, which a Guard's question is measured by */
+  cardScale: number
 }
 
 /** How a Guard's verdict lands on the face it named: when after the face (seconds), how long the thump takes, and how big it is over the face */
@@ -81,48 +83,79 @@ function verdictTexture(hit: boolean): CanvasTexture {
   return texture
 }
 
+/** A Guard's question over the hand it is asked of: how big the disc is beside a card of the table, how far above the hand's card it floats, and how big the verdict's ring is beside the disc, which it rings */
+const QUESTION = { width: 1.4, rise: 1.2, ring: 1.3 }
+
+/** The disc of a Guard's question, painted in the game's colours and its display font: the value named and a question mark, "3?", on a dark disc in a gold ring */
+function paintQuestion(value: number, font: string, colors: { fill: string; ring: string; ink: string }): HTMLCanvasElement {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 256
+  const g = canvas.getContext("2d")!
+  g.shadowColor = "rgba(0, 0, 0, 0.5)"
+  g.shadowBlur = 16
+  g.fillStyle = colors.fill
+  g.beginPath()
+  g.arc(128, 128, 108, 0, Math.PI * 2)
+  g.fill()
+  g.shadowBlur = 0
+  g.strokeStyle = colors.ring
+  g.lineWidth = 12
+  g.stroke()
+  g.fillStyle = colors.ink
+  g.textAlign = "center"
+  g.textBaseline = "middle"
+  g.font = `700 118px ${font}`
+  g.fillText(`${value}?`, 128, 136)
+  return canvas
+}
+
 /**
- * Whether a Guard's guess hit, said with no word, so that every player reads it at once (the owner asked for it, 2026-11-29): the face it named lights up and a check in the gold of the game is thumped onto it when the player held that character, and it goes dim
- * under a cross when they did not. The history of the ticker says it in words.
+ * A Guard's guess, asked over the hand of the player it is asked of, as a player would ask it across the table (the owner's call, 2026-12-05): a disc with the value named and a question mark, "do you have it?". Then the answer lands on it with no word, so that
+ * every player reads it at once: a ring with a check in the gold of the game is thumped around it when the player held that character, a white cross when they did not. The history of the ticker says it in words.
  */
-function Verdict({ hit }: { hit: boolean }) {
+function Question({ at, type, hit, cardScale }: { at: Pose; type: CharacterKey; hit: boolean; cardScale: number }) {
   const { theme } = useSiteSettings()
-  const texture = useMemo(() => verdictTexture(hit), [hit])
-  const [pose] = revealPoses(1)
+  const { display } = useLettering()
+  const question = useMemo(() => {
+    const texture = new CanvasTexture(paintQuestion(CARDS[type].value, display, { fill: theme.surfaceDark, ring: theme.accent, ink: theme.foreground }))
+    texture.colorSpace = SRGBColorSpace
+    return texture
+  }, [type, display, theme.surfaceDark, theme.accent, theme.foreground])
+  const verdict = useMemo(() => verdictTexture(hit), [hit])
+  const width = QUESTION.width * CARD.width * cardScale
   return (
-    <group position={[pose!.position.x, MIDDLE.reveal.y + VERDICT.lift, pose!.position.z]}>
+    <group position={[at.position.x, at.position.y + QUESTION.rise * CARD.height * cardScale, at.position.z]}>
+      <Appear>
+        <Picture texture={question} width={width} />
+      </Appear>
       <Stamp delay={VERDICT.delay} duration={VERDICT.duration} drop={VERDICT.drop}>
-        <Picture texture={texture} width={VERDICT.width * MIDDLE.reveal.scale} color={hit ? theme.accent : theme.foreground} />
+        <Picture texture={verdict} width={width * QUESTION.ring} lift={0.01} color={hit ? theme.accent : theme.foreground} />
       </Stamp>
     </group>
   )
 }
 
 /**
- * A reveal on the table: the faces it is about (a back for a card the viewer was not told) side by side in the middle, over everything. A Priest's look and a Baron's comparison come out of the hands they are about. What happened is not written here: the history of the
- * ticker says it, as it says every move.
+ * A reveal on the table: the faces it is about (a back for a card the viewer was not told) side by side in the middle, over everything. A Priest's look and a Baron's comparison come out of the hands they are about. A Guard's guess is a question over the hand it
+ * is asked of, and no face. What happened is not written here: the history of the ticker says it, as it says every move.
  */
-export function RevealView({ reveal, faces, originOf, onZoom }: RevealProps) {
+export function RevealView({ reveal, faces, originOf, onZoom, cardScale }: RevealProps) {
   const { cards, owners, event } = reveal
-  // a Guard's guess says whether it hit: the face it named lights up, or goes dim, and its mark lands on it
-  const verdict = event.kind === "guess" ? event.hit : null
+  if (event.kind === "guess") return <Question at={originOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} />
   return (
-    <>
-      <Zone
-        layout={revealPoses(cards.length)}
-        size={CARD_SIZE}
-        cards={cards.map(
-          (type, i): ZoneCard => ({
-            key: `reveal-${reveal.at}-${i}`,
-            front: type ? faces.face(type) : faces.back,
-            back: faces.back,
-            above: true,
-            from: owners[i] ? { ...originOf(owners[i]!), delay: 0 } : undefined,
-            ...(verdict === null ? (type ? { onPress: () => onZoom(-100 - i, type) } : {}) : { state: verdict ? "selected" : "disabled" }),
-          }),
-        )}
-      />
-      {verdict !== null && <Verdict hit={verdict} />}
-    </>
+    <Zone
+      layout={revealPoses(cards.length)}
+      size={CARD_SIZE}
+      cards={cards.map(
+        (type, i): ZoneCard => ({
+          key: `reveal-${reveal.at}-${i}`,
+          front: type ? faces.face(type) : faces.back,
+          back: faces.back,
+          above: true,
+          from: owners[i] ? { ...originOf(owners[i]!), delay: 0 } : undefined,
+          ...(type ? { onPress: () => onZoom(-100 - i, type) } : {}),
+        }),
+      )}
+    />
   )
 }

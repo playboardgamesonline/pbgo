@@ -329,7 +329,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} cardScale={cardScale} />
       )}
     </>
   )
