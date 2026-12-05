@@ -13,11 +13,11 @@ export const LEGAL_LEAD = "text-foreground"
 /**
  * The frame of a page of the legal section (the notice, the privacy policy, the cookie policy, the terms of use): a link back to the
  * home, the title, the text, and the other legal pages under it, so the pages lead to one another. The pages have no navbar and no footer
- * (`currentOf` of the header, `docs/routing.md`), and the banner's room is kept free under the page (`--consent-h`).
+ * (`currentOf` of the header, `docs/routing.md`); the cookie banner floats over the page.
  */
 export function LegalPage({ title, href, children }: { title: string; href: LegalHref; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-var(--consent-h,0px))] w-full max-w-reading flex-col gap-8 px-gutter py-section">
+    <main className="mx-auto flex min-h-svh w-full max-w-reading flex-col gap-8 px-gutter py-section">
       <div className="flex flex-col gap-2">
         <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
           {SITE_NAME}

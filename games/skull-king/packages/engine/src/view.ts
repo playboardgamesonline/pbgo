@@ -21,7 +21,7 @@ function publicPhase(s: State): PublicPhase {
       return { kind: "play", player: playerAt(s.seats, seat), led: ledOf(s) }
     }
     case "between":
-      return { kind: "between", dealer: playerAt(s.seats, firstLeaderOf(s)) }
+      return { kind: "between", dealer: playerAt(s.seats, firstLeaderOf(s)), clock: !!s.break }
     case "over":
       return { kind: "over" }
   }

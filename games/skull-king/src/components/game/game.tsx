@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -27,11 +27,8 @@ import { Lens } from "./lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
-/**
- * How long the round that was scored stays on the table before the next one is dealt by itself, in milliseconds, counted once the last trick has played out: its last trick, the cards that earned a bonus and the points of the round on the plates are read
- * meanwhile (the owner's rule: transitions slow enough to read). The board of the next dealer sends the deal (reading 10); an absent dealer is dealt for by the takeover
- */
-const AUTO_DEAL_DELAY = 4500
+/** A round that ended before the engine had its break (no clock on it): the next dealer's board still deals the next round, after this long, in milliseconds */
+const LEGACY_DEAL_DELAY = 4500
 
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
@@ -41,6 +38,8 @@ type Props = {
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
+  /** Where the table's clock ends on the page's own clock: the end of the break between two rounds */
+  deadlineAt?: number | null
   onLoaded?: () => void
 }
 
@@ -60,10 +59,10 @@ const roundWord = (view: PlayerView, words: ClientCatalog["words"]) => (view.rou
 /** Under the main line of the ticker: the round going on and the rounds of a game */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  return <>{view.round > view.rounds ? roundWord(view, catalog.words) : fill(catalog.words.roundOf, { number: view.round, count: view.rounds })}</>
+  return <TurnInfo icon="round" text={view.round > view.rounds ? catalog.words.extraRound : catalog.words.roundOf} values={{ number: view.round, count: view.rounds }} />
 }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -133,11 +132,11 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }
   }
 
-  // The next round is dealt by itself (no button, as the owner asked of the boards): once the round that was scored has played out on the table and stayed a while in sight, the next dealer's board deals it. An absent dealer is dealt for by the server's takeover
+  // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a round that ended before the break existed, and so has no clock, is still dealt by the next dealer's board (`step.kind === "deal"`)
   const dealDue = step.kind === "deal" && !busy && !sending && !held
   useEffect(() => {
     if (!dealDue) return
-    const timer = window.setTimeout(() => void send({ type: "deal" }), AUTO_DEAL_DELAY)
+    const timer = window.setTimeout(() => void send({ type: "deal" }), LEGACY_DEAL_DELAY)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the deal becomes due, and `send` is a new function on every render
   }, [dealDue])
@@ -216,7 +215,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : turn}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={prompt}
+          status={!ended && <RoundStatus catalog={catalog} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round
+          rest={view.phase.kind === "between" && !busy ? { round: view.round, endsAt: view.phase.clock ? deadlineAt : null } : null}
+        />
+      }
       overlay={
         <>
           {announcement}

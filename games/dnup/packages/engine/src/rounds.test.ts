@@ -80,7 +80,7 @@ describe("the players who play their last cards, at three to five players (p. 2)
     expect(result.events.at(-1)!.event).toEqual({ kind: "end", round: 1, finishers: ["ana", "bob"] })
     expect(result.state.won).toEqual([3, 1, 0])
     expect(waiting(result.state)).toBe("ana")
-    expect(viewOf(result.state, "cleo").phase).toEqual({ kind: "between", dealer: "ana", finishers: ["ana", "bob"] })
+    expect(viewOf(result.state, "cleo").phase).toEqual({ kind: "between", dealer: "ana", finishers: ["ana", "bob"], clock: false })
     expect(viewOf(result.state, "cleo").me?.moves).toBeNull()
     expect(problems(result.state)).toEqual([])
     // between two rounds only the deal is taken, from the winner of the round

@@ -89,7 +89,7 @@ const slots = pile(1, { face: "up", scale })
 
 - One label for one object, saying what pressing that object does, in one word or two. Two objects side by side give each its own `room`, so their words never touch.
 - A board draws the label only while the object can be pressed, and the object is then in the `interactive` state with its `onPress` and its `ariaLabel`. A label that is drawn over an object that cannot be pressed is `disabled`.
-- A board writes no sentence on the table: what to do now is the `prompt` of the ticker. A label that grows into a sentence, or past two lines of words, is a prompt that has gone to the wrong place. A name that is a little long for its room, as it is in some languages, wraps onto a second line at the size of every other label; it is never set smaller.
+- A board writes no sentence on the table, and the ticker draws none: what can be pressed lights up. A label that grows into a sentence, or past two lines of words, has no place on the table. A name that is a little long for its room, as it is in some languages, wraps onto a second line at the size of every other label; it is never set smaller.
 - A board types no colour, no font and no size for a label: the colour is the card's theme, the lettering the table's, and the size the label's own.
 
 ## Limits

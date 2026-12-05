@@ -200,6 +200,17 @@ describe("scrubText and the city search of a profile", () => {
   })
 
   it("leaves every other address alone", () => {
-    for (const value of ["/api/hub/profile", "/api/hub/cities", "/api/hub/cities?country=FR", "/games?q=lyo", "/api/other?q=lyo"]) expect(scrubText(value), value).toBe(value)
+    for (const value of ["/api/hub/profile", "/api/hub/cities", "/api/hub/cities?country=FR", "/api/other?q=lyo"]) expect(scrubText(value), value).toBe(value)
+  })
+})
+
+describe("scrubText and the search of the games", () => {
+  it("replaces what was typed in the address of the results, and keeps the picks", () => {
+    expect(scrubText("/games?q=azul")).toBe("/games?q=:q")
+    expect(scrubText("https://playboardgamesonline.app/games?category=Cards&q=love%20letter&players=4")).toBe("https://playboardgamesonline.app/games?category=Cards&q=:q&players=4")
+  })
+
+  it("leaves a list with no text alone, and an address that only starts like it", () => {
+    for (const value of ["/games", "/games?players=4", "/gamesx?q=lyo"]) expect(scrubText(value), value).toBe(value)
   })
 })

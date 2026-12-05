@@ -44,7 +44,8 @@ function needsPlayer(card: Face, targets: readonly string[]): boolean {
 export function stepOf(view: PlayerView, choice: Choice): Step {
   const { me, phase } = view
   if (!me) return { kind: "none" }
-  if (phase.kind === "between") return phase.next === me.id ? { kind: "deal" } : { kind: "none" }
+  // the next round is dealt by the clock of the break; only a round that ended with no clock is still dealt by the player who takes the first turn
+  if (phase.kind === "between") return !phase.clock && phase.next === me.id ? { kind: "deal" } : { kind: "none" }
   if (phase.kind === "keep") {
     if (phase.player !== me.id) return { kind: "none" }
     const kept = faceIn(me.hand, choice.card)

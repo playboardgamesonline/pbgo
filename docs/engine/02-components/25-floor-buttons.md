@@ -83,7 +83,7 @@ Each is a key of the theme (`accent`, `foreground`, `surface`…) or `#rrggbb` (
 | Hit is not a button: it is the draw pile, whose top card is pressed, with the word "Hit" over it | `action` of its `Pile` | |
 | The area of each seat that can get the action card the viewer holds: a `Hotspot` over the cards and the plate, which lights the cards as the pointer goes over it, and a pool of light where a player has no card yet, see [Choosing a player](#choosing-a-player) | `zones()` (`growAreas` of the kit, `ZONE_PADDING`) | none: the cards are lit by the bloom of their state |
 
-The tones are the game's `UI_THEME.button`, which the game says once ([Tones](#tones)). What the player has to do is the ticker's `prompt`, one sentence for each action card, and the table writes none. The game's words for them are `hit`, `stay`, `deal`, `targetFreeze`, `targetFlipThree`, `targetSecondChance` and `targetPlayer` (the accessible name of an area).
+The tones are the game's `UI_THEME.button`, which the game says once ([Tones](#tones)). What the player has to do is shown by what lights up; the ticker's `prompt`, one sentence for each action card, is read out for visitors who do not see the screen, and the table writes none. The game's words for them are `hit`, `stay`, `deal`, `targetFreeze`, `targetFlipThree`, `targetSecondChance` and `targetPlayer` (the accessible name of an area).
 
 ## Choosing a player
 

@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Tables", alternates: { canonical: "/
 export default async function TablesPage() {
   const [rows, account] = await Promise.all([publicTableRows(), getAccount()])
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex-1">
         <PublicTables rows={rows} signedIn={account !== null} />
       </main>

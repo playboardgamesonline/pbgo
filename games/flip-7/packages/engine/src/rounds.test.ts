@@ -78,7 +78,7 @@ describe("the next round", () => {
     // cleo dealt this round, ana deals the next one
     expect(over.dealer).toBe(0)
     expect(waiting(over)).toBe("ana")
-    expect(viewOf(over, "bob").phase).toEqual({ kind: "between", dealer: "ana" })
+    expect(viewOf(over, "bob").phase).toEqual({ kind: "between", dealer: "ana", clock: false })
     expect(viewOf(over, "bob").dealer).toBe("ana")
   })
 
@@ -209,7 +209,7 @@ describe("the end of the game (page 12)", () => {
     const state = roundOf(["number-12", "number-11", "number-10"], [[100, 100, 100]])
     expect(GAME.isOver(state)).toBe(false)
     expect(waiting(state)).toBe("ana")
-    expect(viewOf(state, null).phase).toEqual({ kind: "between", dealer: "ana" })
+    expect(viewOf(state, null).phase).toEqual({ kind: "between", dealer: "ana", clock: false })
     expect(viewOf(state, null).results).toBeNull()
   })
 

@@ -201,7 +201,7 @@ function CookieBannerFirstVisit() {
   return (
     <Frame code={`const banner = useRef<HTMLDivElement>(null)
 
-// the page ends above the card (--consent-h)
+// publishes the card's height (--consent-h) for what floats above it
 useLayoutEffect(() => reserveSpace(banner.current, document.body), [])
 
 <CookieBanner
