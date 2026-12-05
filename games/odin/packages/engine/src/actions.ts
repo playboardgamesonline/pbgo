@@ -1,6 +1,6 @@
-import { EngineError, cleanChoice, noteEvent, removeFrom } from "@pbgo/engine-kit"
-import { clearRound, endDeal } from "./deal"
-import { type Ctx, close, facesOf, handOf, inReadingOrder, keyOf, keysOf, leftOf, open, phaseOf, refuse, waitingFor } from "./machine"
+import { EngineError, type PlayerAction, cleanChoice, isNextRound, noteEvent, removeFrom } from "@pbgo/engine-kit"
+import { clearRound, endDeal, nextDeal, rest } from "./deal"
+import { type Ctx, close, facesOf, handOf, inReadingOrder, isOver, keyOf, keysOf, leftOf, open, phaseOf, refuse, waitingFor } from "./machine"
 import { playRefusal, setValue } from "./sets"
 import { type Action, CLIENT_ACTIONS, type OdinStep, type State } from "./types"
 
@@ -98,7 +98,7 @@ function isActionType(type: string): type is Action["type"] {
  */
 export function perform(ctx: Ctx, input: unknown): void {
   const { s } = ctx
-  if (waitingFor(s).length === 0) throw new EngineError("GAME_OVER", "The game is over")
+  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
   if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
   const raw = input as Record<string, unknown>
   const { playerId: by, type } = raw
@@ -115,6 +115,10 @@ export function perform(ctx: Ctx, input: unknown): void {
 /** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
 export function step(state: State, action: Action): OdinStep {
   const ctx = open(state)
-  perform(ctx, action)
+  // What a client sends is not checked yet: `perform` refuses what is not an action
+  const sent = action as PlayerAction | null
+  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextDeal(ctx)
+  else perform(ctx, action)
+  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }
