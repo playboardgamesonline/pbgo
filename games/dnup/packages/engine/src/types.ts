@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
 import type { CardKey } from "./catalogue"
 
 /**
@@ -50,6 +50,8 @@ export type State = {
   turn: Place
   /** The seats that played the last cards from their hand this round, in that order: two end a round at three to five players, one at two. */
   finishers: number[]
+  /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its winner deals). */
+  break?: Timer
   /** By seat: the letter tokens they hold (three to five players), or the rounds they won (two players). */
   won: number[]
 }
@@ -68,11 +70,15 @@ export type Action =
   | { type: "take"; playerId: string; target: string; area?: number }
   | { type: "rotate"; playerId: string }
   | { type: "deal"; playerId: string }
+  | NextRoundAction
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
+/** How long the board takes to show how a round ended before the break is counted, in seconds: the last set lands, the token goes to the winner */
+export const COUNT_SECONDS = 2
+
 export const CLIENT_ACTIONS = ["play", "add", "take", "rotate", "deal"] as const satisfies readonly Action["type"][]
 
 /**
@@ -116,7 +122,7 @@ export type Moves = { play: { value: number; sizes: number[] }[]; add: (SetRef &
  * - `between`: the round is over; `dealer`, its winner, deals the next one. `finishers` played the last cards from their hand, in that order.
  * - `over`: the game is over.
  */
-export type PublicPhase = { kind: "turn"; player: string; area: number } | { kind: "between"; dealer: string; finishers: string[] } | { kind: "over" }
+export type PublicPhase = { kind: "turn"; player: string; area: number } | { kind: "between"; dealer: string; finishers: string[]; clock: boolean } | { kind: "over" }
 
 /** A player at the table, as everybody sees them. */
 export type PublicSeat = {

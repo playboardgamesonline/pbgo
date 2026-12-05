@@ -19,6 +19,7 @@ export function dealRound(ctx: Ctx, round: number, dealer: number): void {
   const { s } = ctx
   s.round = round
   s.dealer = dealer
+  delete s.break
   s.ids = issueIds(CATALOGUE.length, ctx.idsRng)
   const cards = cardsOf(s)
   const dealt = deal(shuffle(s.ids, ctx.rng), handCount(s), cards)

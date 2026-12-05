@@ -1,5 +1,5 @@
 import { EngineError, seatOf } from "@pbgo/engine-kit"
-import { bid, dealNext, playCard } from "./actions"
+import { bid, dealNext, playCard, rest } from "./actions"
 import { TRUMP, type CardType, type Suit } from "./catalogue"
 import { type Ctx, close, ledOf, open, playableOf, stageOf, tricksOf, typeOf, waitingFor } from "./machine"
 import type { Declaration } from "./scoring"
@@ -91,13 +91,14 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
 }
 
 /** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): SkullKingStep {
+export function autoPlayStep(state: State, playerId: string, at?: number): SkullKingStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return close(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }

@@ -104,7 +104,7 @@ describe("the cards that stay in front of their player", () => {
   })
 
   it("stay as they are between two rounds, when the finished round stays on the table", () => {
-    const view = viewOf([seat("ada", [face(1, "spy"), face(2, "guard")]), seat("ben", [face(3, "handmaid")], { shielded: true })], { phase: { kind: "between", next: "ada", winners: [], spy: "ada", revealed: false } })
+    const view = viewOf([seat("ada", [face(1, "spy"), face(2, "guard")]), seat("ben", [face(3, "handmaid")], { shielded: true })], { phase: { kind: "between", next: "ada", winners: [], spy: "ada", revealed: false, clock: true } })
     const { front, middle } = tableCards(view)
     expect(ids(front.get("ada")!)).toEqual([1])
     expect(ids(front.get("ben")!)).toEqual([3])

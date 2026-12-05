@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
 
 /**
  * Skyjo: the types the engine and the board share.
@@ -31,14 +31,15 @@ export type Cell = { card: number; up: boolean } | null
  * - `choose`: `seat` takes the top card of the discard or draws the top card of the draw pile.
  * - `place`: `seat` holds `card`, drawn from the pile (`from: "deck"`: they may place it or throw it away) or taken from the discard (`"discard"`: they must place it).
  * - `flip`: `seat` threw away the card they drew and turns one of their face-down cards over.
- * - `between`: the round is over and counted; the dealer deals the next one. Between the last round and the end of the game, nobody is waited for.
+ * - `between`: the round is over and counted. `break` is the clock of the break (`startBreak`): the game waits for nobody and the clock deals the next round when it ends. A round that ended with no time known (an
+ *   action with no `at`) has no clock, and the dealer deals. Between the last round and the end of the game, nobody is waited for.
  */
 export type Stage =
   | { kind: "reveal"; starter: number | null }
   | { kind: "choose"; seat: number }
   | { kind: "place"; seat: number; card: number; from: "deck" | "discard" }
   | { kind: "flip"; seat: number }
-  | { kind: "between" }
+  | { kind: "between"; break?: Timer }
 
 /** What the end screen tells about a player, besides the points. By seat. */
 export type SeatStats = { columns: number; ended: number; doubled: number }
@@ -91,7 +92,8 @@ export type State = {
  * - `place`: put the card you hold in `position` of your grid; the card that was there goes on the discard.
  * - `discard`: throw the card you drew on the discard; you then flip a card.
  * - `flip`: turn the face-down card in `position` of your grid over.
- * - `deal`: between two rounds, the dealer deals the next one.
+ * - `deal`: between two rounds that no clock runs between, the dealer deals the next one.
+ * - `nextRound`: the clock's, at the end of the break between two rounds: the next round is dealt. No client may send it.
  */
 export type Action =
   | { type: "reveal"; playerId: string; position: number }
@@ -101,12 +103,16 @@ export type Action =
   | { type: "discard"; playerId: string }
   | { type: "flip"; playerId: string; position: number }
   | { type: "deal"; playerId: string }
+  | NextRoundAction
 
 /** One action, by its type: `ActionOf<"place">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
 export const CLIENT_ACTIONS = ["reveal", "take", "draw", "place", "discard", "flip", "deal"] as const satisfies readonly Action["type"][]
+
+/** How long the board takes to show what a round gave, in seconds, before the break is counted: the cards face down turn over and the points go to the players. */
+export const COUNT_SECONDS = 4
 
 /**
  * What the engine refuses with an `EngineError`, by code. The board turns them into messages (listed in `ERROR_CODES` of the binding, written in Sanity);
@@ -156,7 +162,7 @@ export type PublicSeat = {
  * - `place`: `player` holds `card` (seen by the holder, and by everybody when it came from the discard; `null` for the others when it was drawn) and places it
  *   (`canDiscard`: the card came from the pile, so they may throw it away instead).
  * - `flip`: `player` turns a card over.
- * - `between`: the round is over, `dealer` deals the next one.
+ * - `between`: the round is over. `clock` says that the next round is dealt by the clock of the break; without it, `dealer` deals.
  * - `over`: the game is over.
  */
 export type PublicPhase =
@@ -164,7 +170,7 @@ export type PublicPhase =
   | { kind: "choose"; player: string }
   | { kind: "place"; player: string; from: "deck" | "discard"; card: CardFace | null; canDiscard: boolean }
   | { kind: "flip"; player: string }
-  | { kind: "between"; dealer: string }
+  | { kind: "between"; dealer: string; clock: boolean }
   | { kind: "over" }
 
 export type PlayerView = {

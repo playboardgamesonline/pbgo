@@ -27,10 +27,10 @@ import { type ClientAction, NO_PICK, type Pick, stepOf, validPick } from "../boa
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
-/** Nothing comes in and nothing goes: the cards of a table that was just opened, or reloaded, are where they lie */
-/** How long the table of a round that ended stays in sight before the next round is dealt by itself, in milliseconds */
-const AUTO_DEAL_DELAY = 2200
+/** A round that ended before the engine had its break (no clock on it): its winner's board still deals the next round, after this long, in milliseconds */
+const LEGACY_DEAL_DELAY = 2200
 
+/** Nothing comes in and nothing goes: the cards of a table that was just opened, or reloaded, are where they lie */
 const STILL: Omit<Timeline, "v" | "settle"> = { entrances: new Map(), discards: [], backs: new Map(), dealAt: null }
 
 /**
@@ -50,6 +50,8 @@ type Props = {
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
+  /** Where the table's clock ends on the page's own clock: the end of the break between two rounds */
+  deadlineAt?: number | null
   onLoaded?: () => void
 }
 
@@ -77,7 +79,7 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   )
 }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -154,11 +156,11 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }
   }
 
-  // The next round is dealt by itself (no button): once the round that ended has played out on the table and stayed a moment in sight, the winner's board deals it. An absent winner is dealt for by the server's takeover
+  // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a round that ended before the break existed, and so has no clock, is still dealt by its winner's board (`step.kind === "deal"`)
   const dealDue = step.kind === "deal" && !busy && !sending && !held
   useEffect(() => {
     if (!dealDue) return
-    const timer = window.setTimeout(() => void send({ type: "deal" }), AUTO_DEAL_DELAY)
+    const timer = window.setTimeout(() => void send({ type: "deal" }), LEGACY_DEAL_DELAY)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the deal becomes due, and `send` is a new function on every render
   }, [dealDue])
@@ -228,7 +230,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={step.kind === "turn" && !sending ? words.prompt : null} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : turn}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={step.kind === "turn" && !sending ? words.prompt : null}
+          status={!ended && <RoundStatus catalog={catalog} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round
+          rest={phase.kind === "between" && !busy ? { round: view.round, endsAt: phase.clock ? deadlineAt : null } : null}
+        />
+      }
       overlay={
         <>
           {announcement}
