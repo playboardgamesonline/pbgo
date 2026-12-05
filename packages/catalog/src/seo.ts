@@ -5,7 +5,9 @@
 import type { Metadata, MetadataRoute } from "next"
 import { OG_LOCALES, type Locale } from "@pbgo/core/lib/i18n"
 import { pickLocalized, sharePicture, type CatalogEntry, type Creator } from "./catalog"
-import { playLead, playTitle } from "./play-phrase"
+import { indexEntry } from "./filter"
+import { localePath, PAGE_LOCALES, playLead, playTitle, type PageLocale } from "./play-phrase"
+import { shelvesWithPages, type ShelfPage } from "./shelves"
 
 /**
  * Whether search engines may index the hub page of a game (`/game/<slug>`): the one rule behind the page's `robots` meta, its JSON-LD and
@@ -41,6 +43,10 @@ export function metaDescription(text: string, max = 160): string {
 export type GameSeo = {
   slug: string
   name: string
+  /** The language of the page (`/game/<slug>` in English, `/fr/game/<slug>` in French): its title, its lead, its last line and its address. */
+  locale: PageLocale
+  /** The languages the game has a page worth indexing in: English always, French when the game has a French description. The others are `hreflang` alternates of each other. */
+  locales: PageLocale[]
   /** `isIndexable` of the game's catalog entry. */
   indexable: boolean
   /** The `live` flag of the game's catalog entry: a game that is not live is coming soon, and its page does not promise a table (`playLead`). */
@@ -63,12 +69,16 @@ export type GameSeo = {
  * The SEO data of a game's page, from the values of its game in the Studio (`registryRow` for a live game that has none, which has no picture
  * and no text). `description` is the one the page shows, in the visitor's language (`pickLocalized`).
  */
-export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]): GameSeo {
+export function gameSeo(entry: CatalogEntry, description: GameSeo["description"], locale: PageLocale = "en"): GameSeo {
   const { game } = entry
+  const locales = gameLocales(entry)
   return {
     slug: entry.slug,
     name: game.name,
-    indexable: isIndexable(entry),
+    locale,
+    locales,
+    // A page in a language the game has no text in would be the English page with a French title: it stays out of the results, and points to the English one
+    indexable: isIndexable(entry) && locales.includes(locale),
     live: entry.live,
     description,
     image: sharePicture(game),
@@ -82,11 +92,21 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
 
 // The phrase a game's page is found by, "Play Courtisans Online" (`playTitle`), and the sentence that opens its description (`playLead`, "Play Courtisans online with friends or rivals.", or "…, coming soon." for a game that is not
 // live) are written in `play-phrase.ts`, so that the checks of production (`pnpm check:production`) read the same words. They are exported from here, as ever.
-export { playLead, playTitle }
+export { localePath, PAGE_LOCALES, playLead, playTitle, type PageLocale }
+
+/** The languages a game has a page worth indexing in: English, and every other language of `PAGE_LOCALES` its game in the Studio has a description in. */
+export function gameLocales(entry: CatalogEntry): PageLocale[] {
+  return PAGE_LOCALES.filter((locale) => locale === "en" || Boolean(entry.game.descriptions[locale]))
+}
 
 /** How many play, as a sentence says it: "for 2 to 5 players", "for 3 or more players", "for 2 players". Null when the game's players are not known. */
-function playersPhrase(players: GameSeo["players"]): string | null {
+function playersPhrase(players: GameSeo["players"], locale: PageLocale): string | null {
   if (!players) return null
+  if (locale === "fr") {
+    if (players.max === null) return `à partir de ${players.min} ${players.min === 1 ? "joueur" : "joueurs"}`
+    if (players.min === players.max) return `à ${players.min} ${players.min === 1 ? "joueur" : "joueurs"}`
+    return `de ${players.min} à ${players.max} joueurs`
+  }
   if (players.max === null) return `for ${players.min} or more players`
   if (players.min === players.max) return `for ${players.min} ${players.min === 1 ? "player" : "players"}`
   return `for ${players.min} to ${players.max} players`
@@ -97,13 +117,22 @@ function playersPhrase(players: GameSeo["players"]): string | null {
  * with the phrase, "Play Courtisans online", then with whom, for how many players when the game says, and where. Without the players the line
  * is shorter, never wrong.
  */
-export function playLine({ name, players }: Pick<GameSeo, "name" | "players">): string {
-  const howMany = playersPhrase(players)
+export function playLine({ name, players, locale = "en" }: Pick<GameSeo, "name" | "players"> & { locale?: PageLocale }): string {
+  const howMany = playersPhrase(players, locale)
+  if (locale === "fr") return `Jouez à ${name} en ligne avec vos amis ou contre d'autres joueurs, ${howMany ? `${howMany}, ` : ""}dans votre navigateur.`
   return `Play ${name} online with friends or rivals, ${howMany ? `${howMany}, ` : ""}in your browser.`
 }
 
-/** The URL of a game's page on the hub. */
-const pageUrl = (site: string, slug: string) => `${site}/game/${slug}`
+/** The URL of a game's page on the hub, in a language. */
+const pageUrl = (site: string, slug: string, locale: PageLocale = "en") => `${site}${localePath(`/game/${slug}`, locale)}`
+
+/** The `hreflang` alternates of a game's page: one address per language the game has a page in, and English as the default for every other language. */
+function languageAlternates(site: string, game: Pick<GameSeo, "slug" | "locales">): Record<string, string> {
+  return {
+    ...Object.fromEntries(game.locales.map((locale) => [locale, pageUrl(site, game.slug, locale)])),
+    "x-default": pageUrl(site, game.slug, "en"),
+  }
+}
 
 /** A URL as a crawler needs it, whole: a picture of the catalog is a path of the site. */
 const absoluteUrl = (site: string, url: string) => new URL(url, site).href
@@ -121,16 +150,18 @@ const absoluteUrl = (site: string, url: string) => new URL(url, site).href
  * The titles of `openGraph` and `twitter` are not run through the layout's template, so they carry the site name themselves.
  */
 export function gameMetadata(game: GameSeo, site: { url: string; name: string }): Metadata {
-  const url = pageUrl(site.url, game.slug)
-  const phrase = playTitle(game.name)
+  const url = pageUrl(site.url, game.slug, game.locale)
+  // A page in a language the game has no text in points to the English one, which says the same
+  const canonical = game.locales.includes(game.locale) ? url : pageUrl(site.url, game.slug, "en")
+  const phrase = playTitle(game.name, game.locale)
   const title = `${phrase} · ${site.name}`
-  const lead = playLead(game)
+  const lead = playLead(game, game.locale)
   const description = metaDescription(game.description ? `${lead} ${game.description.text}` : lead)
   const image = game.image ? absoluteUrl(site.url, game.image.url) : null
   return {
     title: phrase,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical, ...(game.locales.length > 1 ? { languages: languageAlternates(site.url, game) } : {}) },
     robots: game.indexable
       ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
       : { index: false, follow: true },
@@ -140,7 +171,7 @@ export function gameMetadata(game: GameSeo, site: { url: string; name: string })
       url,
       title,
       description,
-      ...(game.description ? { locale: OG_LOCALES[game.description.language] } : {}),
+      ...(game.locale !== "en" ? { locale: OG_LOCALES[game.locale] } : game.description ? { locale: OG_LOCALES[game.description.language] } : {}),
       ...(image ? { images: [{ url: image }] } : {}),
     },
     twitter: {
@@ -178,7 +209,7 @@ export function gameJsonLd(game: GameSeo, site: string): Record<string, unknown>
     "@context": "https://schema.org",
     "@type": "Game",
     name: game.name,
-    url: pageUrl(site, game.slug),
+    url: pageUrl(site, game.slug, game.locale),
     ...(game.description ? { description: flatten(game.description.text) } : {}),
     ...(image ? { image } : {}),
     ...(players
@@ -199,6 +230,25 @@ export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c")
 }
 
+/**
+ * The JSON-LD of the page of a shelf (`/games/<theme>`): a schema.org `CollectionPage` whose `mainEntity` is an `ItemList` of its games, in the order of the page, each by the
+ * address of its page and its name. Every game is listed, indexable or not: the list says what the page shows.
+ */
+export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: page.title,
+    description: page.description,
+    url: `${site}/games/${page.slug}`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: entries.length,
+      itemListElement: entries.map((entry, index) => ({ "@type": "ListItem", position: index + 1, url: pageUrl(site, entry.slug), name: entry.game.name })),
+    },
+  }
+}
+
 export type SitemapItem = MetadataRoute.Sitemap[number]
 
 /** When a game's page last changed: its game's last edit in the Studio. A live game with none (`registryRow`) has no such date. */
@@ -216,14 +266,19 @@ export function sitemapItems(site: string, entries: readonly CatalogEntry[]): Si
   return [
     { url: site, changeFrequency: "weekly", priority: 1 },
     { url: `${site}/games`, changeFrequency: "weekly", priority: 0.9 },
-    ...entries.filter(isIndexable).map((entry): SitemapItem => {
+    // The pages of the shelves that have one (`/games/cooperative`…): the same rule as the page, `shelvesWithPages`
+    ...shelvesWithPages(entries.map(indexEntry)).map((page): SitemapItem => ({ url: `${site}/games/${page.slug}`, changeFrequency: "weekly", priority: 0.7 })),
+    // Every indexable game in each language it has a page in, English first; a game with more than one names the others as its alternates
+    ...entries.filter(isIndexable).flatMap((entry): SitemapItem[] => {
       const modified = lastModified(entry)
-      return {
-        url: pageUrl(site, entry.slug),
+      const locales = gameLocales(entry)
+      return locales.map((locale) => ({
+        url: pageUrl(site, entry.slug, locale),
         ...(modified ? { lastModified: modified } : {}),
         changeFrequency: entry.live ? "weekly" : "monthly",
         priority: entry.live ? 0.8 : 0.6,
-      }
+        ...(locales.length > 1 ? { alternates: { languages: languageAlternates(site, { slug: entry.slug, locales }) } } : {}),
+      }))
     }),
   ]
 }

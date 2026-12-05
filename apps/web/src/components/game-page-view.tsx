@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getAccount } from "@pbgo/accounts/server"
-import { gameJsonLd, playLine, serializeJsonLd } from "@pbgo/catalog/seo"
+import { gameJsonLd, localePath, playLine, serializeJsonLd, type PageLocale } from "@pbgo/catalog/seo"
 import { tierOf, type Viewer } from "@pbgo/core/lib/table-settings"
 import { normalizeCode } from "@pbgo/core/server/code"
 import { visitorLanguage } from "@pbgo/core/server/table-settings"
@@ -38,8 +38,8 @@ import { SITE_URL } from "@/site"
 // visitor sees who sits at it and sits down (`GamePlay`, `linked`); it is not indexed and has no JSON-LD (`GameTablePage`).
 
 /** The page of the game `slug` on the hub, or of its table `code`. Answers 404 for a game the catalog does not list, and for a table that does not exist or is over. */
-export async function GamePageView({ slug, code = null }: { slug: string; code?: string | null }) {
-  const game = await getGamePage(slug)
+export async function GamePageView({ slug, code = null, locale = "en" }: { slug: string; code?: string | null; locale?: PageLocale }) {
+  const game = await getGamePage(slug, locale)
   if (!game) notFound()
   const table = code === null ? null : normalizeCode(code)
   // Who is signed in is asked once per request (`getAccount` is cached): the lobby, the stats, the leaderboard's own row and the history are the visitor's
@@ -76,12 +76,14 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
 
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (
-    <div className="flex min-h-svh flex-col">
+    // The French page (`/fr/game/<slug>`) says so to a browser and a crawler: the document is the hub's, in English, so the language is set on the page itself
+    <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       {game.seo.indexable && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(gameJsonLd(game.seo, SITE_URL)) }} />
       )}
 
       <GameHead
+        locale={locale}
         slug={game.slug}
         name={game.name}
         live={live}
@@ -121,7 +123,7 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
         {game.related.length > 0 && (
           // The games the catalog recommends with this one: its family first (the related games and the base game of its game in the Studio, from either side), then the games that look like it, by their categories and by the players
           // that play both (`rankRelated`, docs/catalog.md), nine at most (`RELATED_MAX`). One row of cards, like the home's, that scrolls sideways, under the title "Similar games". Their cards carry no `data-game`: analytics counts the games opened from the home, not from here
-          <ScrollRow title="Similar games" className="mt-section">
+          <ScrollRow title={locale === "fr" ? "Jeux similaires" : "Similar games"} className="mt-section">
             {game.related.map(({ slug, card }) => (
               <GameCard key={slug} {...card} />
             ))}
@@ -129,7 +131,19 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
         )}
 
         {/* The last line of the page, for search engines and for whoever reads it: it starts with the phrase the page is found by (`playLine`), is the same for every game, live or not, is centred and quiet: the size of the footer's text and a little dimmer than the credits. Nothing above it moves for it */}
-        <p className="mx-auto mt-section max-w-2xl text-balance text-center text-sm text-foreground/60">{playLine({ name: game.name, players: game.seo.players })}</p>
+        <p className="mx-auto mt-section max-w-2xl text-balance text-center text-sm text-foreground/60">{playLine({ name: game.name, players: game.seo.players, locale })}</p>
+        {/* The page in its other language, when the game has one: the way a visitor, and a crawler, find it from this one (the `hreflang` of the head says the same to search engines) */}
+        {code === null && game.seo.locales.length > 1 && (
+          <p className="mt-3 text-center text-sm text-foreground/60">
+            {game.seo.locales
+              .filter((other) => other !== locale)
+              .map((other) => (
+                <a key={other} href={localePath(`/game/${game.slug}`, other)} hrefLang={other} lang={other} className="underline-offset-4 hover:underline">
+                  {other === "fr" ? "Cette page en français" : "This page in English"}
+                </a>
+              ))}
+          </p>
+        )}
       </main>
 
       {/* 3rem more above the footer than the other pages give it, so that its text is not close to the page's last line */}

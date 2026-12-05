@@ -46,6 +46,7 @@ export const CATALOG_QUERY = `{
     _id, _createdAt, _updatedAt, name, "slug": slug.current, kind, order, bggId, buyUrl, releaseDate,
     playersMin, playersMax, duration, minAge, complexity,
     "description": coalesce(description[language == $language][0].value, description[language == "en"][0].value, string(description)),
+    "descriptionRows": description[]{ language, value },
     "rules": rules[]{ language, "link": value },
     rulesFr, rulesEn, rulesEs, rulesDe,
     "categories": categories[]->name,
@@ -253,6 +254,24 @@ function problemOf(name: string, slug: string, taken: ReadonlySet<string>, type:
 }
 
 /**
+ * The descriptions of a game in the languages a page may be written in (`LANGUAGES`, the four of the games): the rows of its translated field (`descriptionRows`), each a text, so that a page in French reads the French row and never the English one under a French
+ * label. A game whose field is still a plain text has that text under `en`, as before. A language whose row is empty has no description: the English text is never put under another language, so a page in that language falls back on English knowingly (`pickLocalized`).
+ */
+function descriptionsOf(rows: unknown, fallback: string | null): Partial<Record<Locale, string>> {
+  const found: Partial<Record<Locale, string>> = {}
+  // A field still in its old shape, a plain text, has no rows: its text is the English one
+  if (!Array.isArray(rows)) return fallback ? { en: fallback } : {}
+  {
+    for (const row of rows) {
+      if (!isRecord(row) || typeof row.language !== "string" || !LANGUAGES.some(({ id }) => id === row.language)) continue
+      const text = textOf(row.value)
+      if (text && !found[row.language as Locale]) found[row.language as Locale] = text
+    }
+  }
+  return found
+}
+
+/**
  * The games of the platform's Sanity project that the site can serve: every published `game` with a name and a slug it can use. A game
  * that needs another one to be played is not a game but an `expansion`, a document of its own (PLT-102) with no page on the hub: it is
  * read apart, in `expansions`, for the lobby of its base game to offer (a reimplementation, which stands on its own, is a game and is
@@ -320,7 +339,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
       game: {
         slug,
         name,
-        descriptions: description ? { en: description } : {},
+        descriptions: descriptionsOf(raw.descriptionRows, description),
         players: min === null ? null : { min, max: max !== null && max >= min ? max : null },
         duration: wholeOf(raw.duration, 1),
         complexity: weightOf(raw.complexity),

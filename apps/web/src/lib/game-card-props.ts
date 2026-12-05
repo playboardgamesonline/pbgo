@@ -2,9 +2,13 @@ import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@p
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
 
 /** "2–5 players", "2 players", "2+ players" (a game whose maximum is not known). The platform speaks English; a game's own pages are localized by the game. */
-export function playersLabel(players: { min: number; max: number | null } | undefined | null): string | undefined {
+export function playersLabel(players: { min: number; max: number | null } | undefined | null, locale: "en" | "fr" = "en"): string | undefined {
   if (!players) return undefined
   const { min, max } = players
+  if (locale === "fr") {
+    if (max === null) return `${min}+ joueurs`
+    return min === max ? `${max} joueur${max > 1 ? "s" : ""}` : `${min}–${max} joueurs`
+  }
   if (max === null) return `${min}+ players`
   return min === max ? `${max} player${max > 1 ? "s" : ""}` : `${min}–${max} players`
 }

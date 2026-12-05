@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { SHELF_MAX, gameShelves } from "./shelves"
+import { SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfSlug, shelvesWithPages } from "./shelves"
 
 type Game = Parameters<typeof gameShelves>[0][number] & { slug: string }
 
@@ -53,5 +53,31 @@ describe("gameShelves", () => {
       ...["a", "b", "c", "d"].map((n) => game(`x-${n}`, { players: { min: 2, max: 2 }, complexity: 3 })),
     ]
     expect(gameShelves(games).map((s) => s.id)).toEqual(["party", "coop", "bluff", "expert", "duo"])
+  })
+})
+
+describe("the pages of the shelves", () => {
+  it("gives every shelf a page of its own with a distinct address, which a slug finds back", () => {
+    const slugs = SHELVES.map((id) => SHELF_PAGES[id].slug)
+    expect(new Set(slugs).size).toBe(SHELVES.length)
+    for (const id of SHELVES) {
+      expect(shelfOfSlug(SHELF_PAGES[id].slug)?.id).toBe(id)
+      expect(shelfHref(id)).toBe(`/games/${SHELF_PAGES[id].slug}`)
+      expect(SHELF_PAGES[id].description.length).toBeLessThanOrEqual(160)
+    }
+    expect(shelfOfSlug("nope")).toBeUndefined()
+  })
+
+  it("lists every game of a shelf on its page, not the first ones of the row", () => {
+    const many = Array.from({ length: SHELF_MAX + 3 }, (_, n) => game(`coop-${n}`, { categories: ["Cooperation"] }))
+    expect(shelfGames(many, "coop")).toHaveLength(SHELF_MAX + 3)
+    expect(gameShelves(many).find((shelf) => shelf.id === "coop")?.games).toHaveLength(SHELF_MAX)
+  })
+
+  it("gives a page only to the shelves the home draws, and each row the address of its page", () => {
+    const coop = Array.from({ length: SHELF_MIN }, (_, n) => game(`coop-${n}`, { categories: ["Cooperation"], players: { min: 3, max: 5 } }))
+    const few = Array.from({ length: SHELF_MIN - 1 }, (_, n) => game(`bluff-${n}`, { categories: ["Bluff"], players: { min: 3, max: 5 } }))
+    expect(shelvesWithPages([...coop, ...few]).map((page) => page.id)).toEqual(["coop"])
+    expect(gameShelves([...coop, ...few]).map((shelf) => [shelf.id, shelf.href])).toEqual([["coop", "/games/cooperative"]])
   })
 })
