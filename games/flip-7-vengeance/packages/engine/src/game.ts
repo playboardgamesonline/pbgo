@@ -1,6 +1,7 @@
 import type { GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { debugCommands } from "./debug"
 import { isOver, progress, waitingFor } from "./machine"
 import { OPTIONS } from "./options"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
@@ -32,4 +33,6 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Vengeanc
   // Absent player: they stay, play the card they hold, or deal the next round
   autoPlayFor,
   autoPlayStep,
+  // The debug panel and the scenarios of the board's sandbox: the turn, the game, and a card of each kind on top of the draw pile
+  debug: debugCommands,
 }
