@@ -122,7 +122,8 @@ const config = {
       const world = (pressable) => pressable.world
       const onTable = (pressable) => world(pressable) && world(pressable)[1] < 0.3 && pressable.reachable
       const area = (pressable) => world(pressable) && world(pressable)[1] > 0.3 && world(pressable)[1] < 0.5 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) > 1.4 && pressable.reachable
-      if (label === "hit") return pressables.find((pressable) => onTable(pressable) && world(pressable)[0] < -0.4 && Math.abs(world(pressable)[2] - 0.35) < 1.2)
+      // the top card of the draw pile, which stands as high as the pile is thick, or the word over it
+      if (label === "hit") return pressables.find((pressable) => world(pressable) && pressable.reachable && world(pressable)[1] < 2 && world(pressable)[0] < -0.4 && Math.abs(world(pressable)[2] - 0.35) < 1.6)
       if (label === "stay") return pressables.find((pressable) => world(pressable) && world(pressable)[1] > 2)
       if (label === "target") return pressables.find(area)
       if (label === "targetMe") {

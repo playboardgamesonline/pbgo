@@ -108,8 +108,6 @@ export type SceneProps = {
   entrances: ReadonlyMap<number, number>
   /** The last move is still playing out: the seats say what the table said before it, until it has */
   busy: boolean
-  /** A move is on its way to the server: nothing more is sent until the answer comes */
-  sending: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`), and the cards of the opening deal wait with it */
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
@@ -125,7 +123,7 @@ const ownerOf = (view: PlayerView, id: number) => view.players.find((player) => 
 /** The card a player holds and chooses where it goes, and who holds it: an Action or Modifier card to play on a player, a Steal to take a card with, a Swap or a Discard */
 const holdingOf = (phase: PlayerView["phase"]) => (phase.kind === "target" || phase.kind === "steal" || phase.kind === "swap" || phase.kind === "discard" ? phase : null)
 
-function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, onDiscard, onSwap, swapFirst, onSwapFirst, entrances, busy, sending, held }: SceneProps) {
+function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, onDiscard, onSwap, swapFirst, onSwapFirst, entrances, busy, held }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout, of its pace and of the hand the viewer holds a card in
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -187,7 +185,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const choosable = new Set(picking?.cards ?? [])
   const firstOwner = swapFirst !== null ? ownerOf(view, swapFirst) : null
   const choiceOf = (face: CardFace, owner: string): Partial<ZoneCard> => {
-    if (!picking || sending || !choosable.has(face.id)) return {}
+    if (!picking || !choosable.has(face.id)) return {}
     const label = (word: string) => fill(word, { card: cardName(face.type, names), target: nickname(owner) })
     if (picking.kind === "steal") return { state: "interactive", onPress: () => onSteal(face.id), ariaLabel: label(words.stealCard) }
     if (picking.kind === "discard") return { state: "interactive", onPress: () => onDiscard(face.id), ariaLabel: label(words.discardCard) }
@@ -211,7 +209,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         // A busted player turns their cards face down (the booklet, p. 3 of the French edition; open point 20) until the next round
         const out = seat.status === "busted"
         const face: Face = out ? "down" : "up"
-        const pickable = !!targeting && !sending && targeting.targets.includes(player.id)
+        const pickable = !!targeting && targeting.targets.includes(player.id)
         // A player who can get the card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
         const touch = touches[player.id] ?? NO_TOUCH
         const areaState: CardState | undefined = pickable ? effectiveState("interactive", touch) : undefined
@@ -279,7 +277,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
           scale={cardScale}
           limit={14}
           label={view.deck.size > 0}
-          action={myTurn && !sending ? { label: words.hit, onPress: onHit } : undefined}
+          action={myTurn ? { label: words.hit, onPress: onHit } : undefined}
         />
         {/* The card another player holds, face up between the piles for everybody: what they do with it is the ticker's to say, and the table lights nothing for the others */}
         <Zone layout={[heldCardPose(chairs)]} size={CARD_SIZE} cards={othersCard} />
@@ -304,7 +302,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
               <>
                 <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, {}, screen.local(dealt)))} />
                 {myTurn && phase.kind === "turn" && (
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.stay} disabled={!phase.canStay || sending} onPress={onStay} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.stay} disabled={!phase.canStay} onPress={onStay} />
                 )}
               </>
             )

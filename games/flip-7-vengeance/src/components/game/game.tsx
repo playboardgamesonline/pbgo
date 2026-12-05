@@ -256,7 +256,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         onSwapFirst={(first) => setSwapChoice({ swap: swapCard, first })}
         entrances={playing ? timeline.entrances : NO_ENTRANCES}
         busy={busy}
-        sending={sending}
         held={held}
         onLoaded={onLoaded}
       />
