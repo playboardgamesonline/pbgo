@@ -1,6 +1,6 @@
 "use client"
 
-import { CHARACTER_KEYS, type Face, type PlayerView, type PublicSeat } from "@love-letter/engine"
+import { type Face, type PlayerView, type PublicSeat } from "@love-letter/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
@@ -35,7 +35,6 @@ import {
 } from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
-import { publishFaces } from "../../lib/faces"
 import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -143,8 +142,6 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const alive = useMemo(() => lensIds(view, !!reveal), [view, reveal])
   useEffect(() => closeZoomUnless(alive), [alive])
 
-  // The faces as the table painted them, for the row of the characters a Guard names, which is a page element at the foot of the screen (`GuessBar`)
-  useEffect(() => publishFaces(Object.fromEntries(CHARACTER_KEYS.map((key) => [key, faces.source(key)]))))
 
   // The players the picked card can choose are pressed by their cards: an invisible area over each (`Hotspot`) says how it is touched, and their cards are in the state `interactive`, `hover` and `pressed`; a Guard's chosen player is `selected`, the others stay to change one's mind
   const [touches, setTouches] = useState<Record<string, Touch>>({})
@@ -174,8 +171,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const picked = step.kind === "target" || step.kind === "name" ? step.card : null
   const { middle, front } = tableCards(view, picked)
   const hand = (view.me?.hand ?? []).filter((face) => face.id !== picked?.id)
-  // while a Guard names a character, the foot of the screen is the row of the characters (`GuessBar`): the hand steps aside for it and comes back when the Guard is played or put back
-  const held = step.kind === "name" ? [] : hand
+  // once a Guard's player is chosen, the foot of the screen is the row of the values it can name (`GuessBar`): the hand steps aside for it and comes back when the Guard is played or put back
+  const held = step.kind === "name" && step.target ? [] : hand
   // the card kept after a Chancellor, or the one under the pointer, is brought forward in the hand
   const raised = hand.findIndex((face) => face.id === ((picked ? null : choice.card) ?? hovered))
   /** How a card of the viewer's hand stands: it can be pressed while there is something to do with it, picked when it is held, and dark when the Countess rule forbids it; the table draws the rest */
@@ -226,11 +223,11 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       ariaLabel: handName(face),
     })
 
-  /** The area that a press counts in to choose a player, over their cards and their plate, in the frame of their seat */
+  /** The area that a press counts in to choose a player: their cards (their hand and what lies in front of them), not their plate nor the room around, in the frame of their seat (the owner's call, 2026-12-05: a player is chosen by their card) */
   const hotspot = (id: string, line: Line) => (
     <Hotspot
       key={`press-${id}`}
-      {...hotspotOf({ frame: line.seat, box: line.press })}
+      {...hotspotOf({ frame: line.seat, box: line.cards })}
       ariaLabel={fill(words.targetPlayer, { target: nickname(id) })}
       {...(step.kind === "target" ? { onPress: () => apply(pressPlayer(step, id)) } : step.kind === "name" ? { onPress: () => apply(pickPlayer(step, id)) } : {})}
       onTouch={(touch) => setTouches((now) => ({ ...now, [id]: touch }))}
@@ -255,7 +252,6 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
         const flat = !viewer && player.hand !== null
         const middle = pointInFrame(line.seat, centreOf(line.play))
-        const pressMiddle = pointInFrame(line.seat, centreOf(line.press))
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads: the avatar and the name, the status and the favor tokens beside the name */}
@@ -292,16 +288,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
                   {...(lit ? { state: lit } : {})}
                 />
               ))}
-            {/* A player who can be chosen lies in a pool of light over all of their place, their plate and their cards, brighter under the pointer and brightest once chosen, so that who can be chosen and who is chosen read at a glance (the owner asked, 2026-11-29) */}
-            {lit && (
-              <LightPool
-                size={{ width: line.press.maxX - line.press.minX, height: line.press.maxZ - line.press.minZ }}
-                state={lit}
-                position={[pressMiddle.x, 0.012, pressMiddle.z]}
-                yaw={line.seat.yaw}
-              />
-            )}
-            {/* A player with no card to light is chosen too: a pool of light lies where their cards would */}
+            {/* A player with no card to light (the viewer, for a Prince) is chosen too: a pool of light lies where their cards would. The others are chosen by their cards, which the table lights */}
             {lit && inFront.length === 0 && (player.cards === 0 || viewer) && (
               <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.013, middle.z]} yaw={line.seat.yaw} />
             )}

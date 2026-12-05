@@ -1,82 +1,43 @@
 "use client"
 
 import { CARDS, type CharacterKey, GUESSES } from "@love-letter/engine"
-import { Button } from "@pbgo/ui/game/button"
-import { cn } from "@pbgo/ui/utils"
 import { isMissing } from "@pbgo/core/lib/missing"
-import { useLayoutEffect, useRef } from "react"
+import { cn } from "@pbgo/ui/utils"
 import type { ClientCatalog } from "../../lib/catalog"
-import { useFaceSources } from "../../lib/faces"
-
-/** Pixels across the canvas a face is drawn again on: enough for the largest card of the row on a wide screen, at twice the pixels of the page */
-const ACROSS = 380
-
-/** One face of the row, the canvas the table painted it on drawn again at the size of the row, so that it reads in the fonts and the language of the game */
-function Face({ source }: { source: HTMLCanvasElement | undefined }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useLayoutEffect(() => {
-    const g = canvas.current?.getContext("2d")
-    if (!g || !source) return
-    g.clearRect(0, 0, g.canvas.width, g.canvas.height)
-    g.drawImage(source, 0, 0, g.canvas.width, g.canvas.height)
-  }, [source])
-  return <canvas ref={canvas} width={ACROSS} height={Math.round((ACROSS * 53) / 38)} className="size-full" />
-}
 
 type Props = {
   catalog: ClientCatalog
-  /** The character named so far, or none */
-  guess: CharacterKey | null
-  /** The Guard can be played: its player and its character are chosen, and no move is on its way */
-  ready: boolean
   disabled: boolean
   onGuess: (type: CharacterKey) => void
-  onConfirm: () => void
 }
 
 /**
- * What a Guard names, at the foot of the screen in the place of the hand: the nine characters other than the Guard in one row, from the Spy (0) to the Princess (9), each a face of the game (its value and its name are printed on it, so nothing is written under
- * it), and the button that plays the Guard under the row, Guess (Play until the word is in the game's Sanity). Pressing a character names it (pressed again, it is put back); the player is pressed on the table. The row is a page element in the layer of the HUD, above the room of the cookie banner, and keeps clear of the chat at the bottom right.
+ * What a Guard names, once its player is chosen: the nine values other than the Guard's, from the Spy (0) to the Princess (9), each a round disc with its number alone, in a row at the foot of the screen. Pressing a disc plays the Guard at once, naming that
+ * character (the owner's call, 2026-12-05: no faces, no names, no button). The row is a page element in the layer of the HUD, above the room of the cookie banner, and keeps clear of the chat at the bottom right; a screen reader hears the name of each value.
  */
-export function GuessBar({ catalog, guess, ready, disabled, onGuess, onConfirm }: Props) {
-  const sources = useFaceSources()
+export function GuessBar({ catalog, disabled, onGuess }: Props) {
+  const verb = isMissing(catalog.words.guess) ? catalog.words.play : catalog.words.guess
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-5">
-      <div data-guess-bar role="group" aria-label={catalog.words.nameCharacter} className="pointer-events-auto flex w-[min(78rem,calc(100%-30rem))] min-w-[36rem] flex-col items-center gap-4">
-        <div className="grid w-full grid-cols-9 gap-[1.2%]">
-          {GUESSES.map((type) => {
-            const chosen = guess === type
-            return (
-              <button
-                key={type}
-                type="button"
-                data-guess={type}
-                disabled={disabled}
-                aria-pressed={chosen}
-                aria-label={`${CARDS[type].value} · ${catalog.names[type]}`}
-                onClick={() => onGuess(type)}
-                className={cn(
-                  "group flex min-w-0 flex-col items-center gap-1.5 outline-none transition-transform duration-200 ease-out",
-                  "focus-visible:-translate-y-2 enabled:hover:-translate-y-2 disabled:opacity-60",
-                  chosen && "-translate-y-4 enabled:hover:-translate-y-4",
-                )}
-              >
-                <span
-                  className={cn(
-                    "aspect-[38/53] w-full overflow-hidden rounded-[6%] shadow-lg ring-offset-2 ring-offset-background transition-[box-shadow,filter] duration-200",
-                    "group-focus-visible:ring-2 group-focus-visible:ring-ring",
-                    chosen ? "ring-3 ring-primary shadow-2xl" : guess ? "brightness-75 group-hover:brightness-100" : "",
-                  )}
-                >
-                  <Face source={sources[type]} />
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <Button data-guess-confirm size="lg" disabled={!ready} onClick={onConfirm} className="min-w-48 font-display text-base tracking-wide">
-          {isMissing(catalog.words.guess) ? catalog.words.play : catalog.words.guess}
-        </Button>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-8">
+      <div data-guess-bar role="group" aria-label={catalog.words.nameCharacter} className="pointer-events-auto flex items-center gap-3">
+        {GUESSES.map((type) => (
+          <button
+            key={type}
+            type="button"
+            data-guess={type}
+            disabled={disabled}
+            aria-label={`${verb} · ${CARDS[type].value} · ${catalog.names[type]}`}
+            onClick={() => onGuess(type)}
+            className={cn(
+              "flex size-14 items-center justify-center rounded-full border-2 border-primary bg-background/85 font-display text-2xl font-bold text-foreground shadow-lg outline-none",
+              "transition-[transform,background-color,color] duration-150 ease-out",
+              "enabled:hover:-translate-y-1 enabled:hover:bg-primary enabled:hover:text-primary-foreground enabled:active:translate-y-0",
+              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50",
+            )}
+          >
+            {CARDS[type].value}
+          </button>
+        ))}
       </div>
     </div>
   )

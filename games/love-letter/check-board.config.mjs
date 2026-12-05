@@ -100,18 +100,14 @@ const config = {
           }
           return { label: "card", local: true, prepare }
         }
-        // after the card: a player to press (a Prince can always press its own player); for a Guard the player is pressed on the table too (`name`, unless there is one only, chosen already), then the character in the row at the foot of the screen (`guess`), then its button (`validate`)
+        // after the card: a player to press (a Prince can always press its own player); for a Guard the player is pressed by their cards too (`name`, unless there is one only, chosen already), then a value in the row of discs at the foot of the screen (`guess`), which plays it
         if (move.type === "guard") {
           if (move.stage === "picked" && phase.targets.length > 1) {
             move.stage = "named"
             return { label: "name", local: true }
           }
-          if (move.stage === "picked" || move.stage === "named") {
-            move.stage = "guessed"
-            return { label: "guess", local: true, dom: { selector: '[data-guess-bar] button[data-guess]', index: 2 } }
-          }
           move.final = true
-          return { label: "validate", dom: { selector: '[data-guess-bar] button[data-guess-confirm]', index: 0 } }
+          return { label: "guess", dom: { selector: '[data-guess-bar] button[data-guess]', index: 2 } }
         }
         move.final = true
         return { label: "target" }
