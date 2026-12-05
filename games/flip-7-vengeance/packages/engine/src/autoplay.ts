@@ -1,5 +1,5 @@
 import { EngineError, nextSeat, playerAt } from "@pbgo/engine-kit"
-import { chooseTarget, dealRound, discard, hit, stay, steal, swap } from "./actions"
+import { chooseTarget, dealRound, discard, hit, rest, stay, steal, swap } from "./actions"
 import { isSpecial } from "./catalogue"
 import { type Ctx, canStay, choiceOf, close, isInPlay, lineOf, lineTypes, open, typeOf, waitingFor } from "./machine"
 import { isBust } from "./scoring"
@@ -58,7 +58,7 @@ function linesFrom(s: State, holder: number): number[][] {
  * - a Steal played on them: see `cardToSteal`
  * - a Discard: the first card of the next line clockwise that holds one, their own line last
  * - a Swap: the first card of each of the first two lines clockwise that hold one, their own line last
- * - between two rounds: they deal
+ * - between two rounds that ended with no clock: they deal (the clock deals the others, and nobody is waited for meanwhile)
  * `NOT_WAITING` when the game is not waiting for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
@@ -87,14 +87,15 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
   throw new RangeError("The round is not settled")
 }
 
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): VengeanceStep {
+/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. A move that ends a round at the time `at` starts the break. */
+export function autoPlayStep(state: State, playerId: string, at?: number): VengeanceStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return close(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }

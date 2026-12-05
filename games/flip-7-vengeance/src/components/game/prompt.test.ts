@@ -55,7 +55,7 @@ describe("what the viewer is told to do", () => {
 
   it("is nothing while another player is waited for, between two rounds, once the game is over and for a spectator", () => {
     expect(say(viewOf({ kind: "target", player: "b", card: face("steal", 9), targets: ["a", "c"] }))).toBeNull()
-    expect(say(viewOf({ kind: "between", dealer: "a" }))).toBeNull()
+    expect(say(viewOf({ kind: "between", dealer: "a", clock: true }))).toBeNull()
     expect(say(viewOf({ kind: "over" }))).toBeNull()
     expect(say(viewOf({ kind: "steal", player: "a", card: face("steal", 9), cards: [1] }, {}, null))).toBeNull()
   })
@@ -65,7 +65,7 @@ describe("the player the ticker names", () => {
   it("is the player of the turn or the one who holds a card, and nobody between two rounds or once the game is over", () => {
     expect(turnOf({ kind: "turn", player: "b", canStay: true })).toBe("b")
     expect(turnOf({ kind: "swap", player: "c", card: face("swap", 1), cards: [] })).toBe("c")
-    expect(turnOf({ kind: "between", dealer: "a" })).toBeNull()
+    expect(turnOf({ kind: "between", dealer: "a", clock: true })).toBeNull()
     expect(turnOf({ kind: "over" })).toBeNull()
   })
 })

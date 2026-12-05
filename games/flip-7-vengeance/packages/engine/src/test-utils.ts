@@ -2,6 +2,7 @@ import { type PlayerInfo, type Rng, createRng, keyOfId } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { CATALOGUE, type CardKey, cardType } from "./catalogue"
 import { GAME } from "./game"
+import { isOver } from "./machine"
 import { isBust, isFlip7, lineScore } from "./scoring"
 import { setupGame } from "./setup"
 import type { Action, Frame, PlayerView, PublicPhase, State, Status, VengeanceLogEntry } from "./types"
@@ -288,6 +289,8 @@ export function problems(state: State): string[] {
       if (isFlip7(titles(state, line).map(cardType))) found.push(`${state.seats[seat]} holds a Flip 7 and the round goes on`)
     })
   } else if (state.status.includes("active")) found.push("a round is over and somebody is still in")
+  // the clock of a break runs between two rounds only
+  if (state.break && (top !== undefined || isOver(state))) found.push("the clock of a break runs while a round goes on, or once the game is over")
   return found
 }
 
