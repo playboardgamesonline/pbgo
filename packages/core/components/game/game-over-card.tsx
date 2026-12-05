@@ -20,13 +20,12 @@ import type { HistoryTurn } from "./ticker"
 export type { GameOverView } from "./game-over-panels"
 export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts"
 
-// The end screen, in the game's look: a landscape card centered on the screen, over a veil that dims the board (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the
-// surface, line, corners and ink of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's fonts, its crown and its buttons (`PrimaryButton`). On the left: how the game ended for the visitor, big,
-// with a line that names who won, and at the foot what the game gave them (the experience, the rank points of a game that counted for the rank) and the two buttons: "Rematch", which asks the table for another game and says who has agreed, and "Continue",
-// which leaves the finished game for the platform. On the right, a panel: the podium, the winner in the middle on the highest step, with the places after the third in rows under it (players who share a rank share a step, a tie or a team; a table that
-// plays together has one place for everybody), and a switch that opens two other views in its place: the scores line by line, for a game that counts points, and the history of the game, for a game that gives it. The share and the close are at the top of
-// the panel. In a narrow room the two sides follow one another. Pure presentation, no game context: the connected `GameOver` feeds it from the game, the design docs with samples. The names and the score lines are what the players and the game wrote;
-// every other word is English until the language pass.
+// The end screen, in the game's look: a card centered on the screen, over a veil that dims the board (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface,
+// line, corners and ink of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's fonts, its crown and its buttons (`PrimaryButton`). From the top: how the game ended for the visitor, big, with a
+// line that names who won; the podium, the winner in the middle on the highest step, with the places after the third in rows under it (players who share a rank share a step, a tie or a team; a table that plays together has one place for everybody); what
+// the game gave the visitor (the experience, the rank points of a game that counted for the rank); then the two buttons: "Rematch", which asks the table for another game and says who has agreed, and "Continue", which leaves the finished game
+// for the platform. A switch under the title opens two other views in place of the podium: the scores line by line, for a game that counts points, and the history of the game, for a game that gives it. Pure presentation, no game context: the connected
+// `GameOver` feeds it from the game, the design docs with samples. The names and the score lines are what the players and the game wrote; every other word is English until the language pass.
 
 /** The height of the steps: the first place is the highest, and each step after it is lower. */
 const STEP_HEIGHTS = ["h-28", "h-20", "h-14"] as const
@@ -317,6 +316,7 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
       ) : (
         <Podium places={places} winners={winners} meId={meId} scored={scored} seat={faces} crown={crown} />
       )}
+      <Rewards rank={rank} emblem={emblem} motion={motion} />
     </div>
   )
   const other =
@@ -329,75 +329,68 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
     <animated.section
       aria-label="Game result"
       {...sectionMotion(motion)}
-      className={cn("@container pointer-events-auto relative flex max-h-full w-full max-w-[60rem] flex-col border-[0.5px] font-sans shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
+      className={cn("pointer-events-auto relative flex max-h-full w-full max-w-xl flex-col border-[0.5px] font-sans shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
       style={gameOverStyle(theme)}
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
         {pattern && <div className="absolute inset-0 bg-[length:128px_128px] opacity-[0.07]" style={{ backgroundImage: `url(${pattern})` }} />}
-        {/* The light behind the title: the accent for a win, the ink of the card for anything else */}
+        {/* The light at the head of the card: the accent for a win, the ink of the card for anything else */}
         <div
           className={cn(
-            "absolute inset-0",
-            won ? "bg-[radial-gradient(ellipse_70%_90%_at_15%_0%,color-mix(in_oklab,var(--go-accent)_30%,transparent),transparent)]" : "bg-[radial-gradient(ellipse_70%_90%_at_15%_0%,rgb(255_255_255/8%),transparent)]",
+            "absolute inset-x-0 top-0 h-72",
+            won ? "bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,color-mix(in_oklab,var(--go-accent)_30%,transparent),transparent)]" : "bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgb(255_255_255/8%),transparent)]",
           )}
         />
       </div>
 
-      {/* A landscape card on a screen wide enough: the title, the rewards and the buttons on the left, the podium and the other views in a panel on the right. On a narrow one they follow one another: the title, the panel, the rewards and the buttons */}
-      <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-8 overflow-y-auto p-8 [scrollbar-width:none] @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @3xl:grid-rows-[1fr_auto] @3xl:gap-x-10 short:gap-5 short:p-5">
-        {/* How it ended for the visitor comes first */}
-        <header className="flex flex-col items-center gap-4 pt-2 text-center @3xl:items-start @3xl:pt-4 @3xl:text-left">
+      <button type="button" aria-label="Share the result" title="Share the result" disabled={!onShare} onClick={onShare} className={cn(ICON_BUTTON, "absolute top-4 left-4 z-10 size-10 rounded-full")}>
+        <HugeiconsIcon icon={Share08Icon} strokeWidth={1.8} className="size-5" />
+      </button>
+      {onClose && (
+        <button type="button" aria-label="Close the result" title="Close" onClick={onClose} className={cn(ICON_BUTTON, "absolute top-4 right-4 z-10 size-10 rounded-full")}>
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-5" />
+        </button>
+      )}
+
+      <div className="relative flex min-h-0 flex-1 flex-col gap-8 p-8 pt-10 short:gap-5 short:p-5 short:pt-6">
+        {/* How it ended for the visitor comes first, at the very top of the card */}
+        <header className="flex shrink-0 flex-col items-center gap-3 px-10 text-center">
           <p className="text-sm leading-none font-semibold tracking-[0.2em] uppercase opacity-60">Game over</p>
-          <h2 className="font-display text-6xl leading-[0.95] font-semibold tracking-[-0.01em] text-balance @3xl:text-7xl short:text-4xl" style={won ? ACCENT : undefined}>
+          <h2 className="font-display text-6xl leading-none font-semibold tracking-[-0.01em] text-balance short:text-4xl" style={won ? ACCENT : undefined}>
             {summary.title}
           </h2>
-          {sub && <p className="ph-mask text-xl leading-snug text-balance opacity-75">{sub}</p>}
+          {sub && <p className="ph-mask text-lg leading-snug text-balance opacity-75">{sub}</p>}
+          {views.length > 1 && <ViewSwitch views={views} value={view} onChange={setChosen} base={base} labels={{ result: "Result", scores: "Scores", history: "History" }} motion={motion} className="mt-3" />}
         </header>
 
-        <div className="flex min-h-0 flex-col gap-5 rounded-2xl bg-current/[0.05] p-5 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
-          <div className="flex shrink-0 items-center justify-between gap-3">
-            {views.length > 1 ? <ViewSwitch views={views} value={view} onChange={setChosen} base={base} labels={{ result: "Result", scores: "Scores", history: "History" }} motion={motion} /> : <span />}
-            <div className="flex gap-2">
-              <button type="button" aria-label="Share the result" title="Share the result" disabled={!onShare} onClick={onShare} className={cn(ICON_BUTTON, "size-10 rounded-full")}>
-                <HugeiconsIcon icon={Share08Icon} strokeWidth={1.8} className="size-5" />
-              </button>
-              {onClose && (
-                <button type="button" aria-label="Close the result" title="Close" onClick={onClose} className={cn(ICON_BUTTON, "size-10 rounded-full")}>
-                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-5" />
-                </button>
-              )}
+        {/* The result gives the card its height, whichever view is open: it stays in place, unseen, under the scores or the history, which fill its room and scroll inside it. The card never changes size when a view is picked */}
+        <div className="relative flex min-h-64 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+          {other ? (
+            <div aria-hidden inert className="invisible">
+              {result}
             </div>
-          </div>
-          {/* The result gives the panel its height, whichever view is open: it stays in place, unseen, under the scores or the history, which fill its room and scroll inside it. The card never changes size when a view is picked */}
-          <div className="relative flex min-h-64 flex-1 flex-col justify-end">
-            {other ? (
-              <div aria-hidden inert className="invisible">
-                {result}
-              </div>
-            ) : views.length > 1 ? (
-              <ViewPanel base={base} view="result" motion={motion}>
-                {result}
-              </ViewPanel>
-            ) : (
-              result
-            )}
-            {other && (
-              <ViewPanel base={base} view={view} motion={motion} className="absolute inset-0">
-                {other}
-              </ViewPanel>
-            )}
-          </div>
+          ) : views.length > 1 ? (
+            <ViewPanel base={base} view="result" motion={motion}>
+              {result}
+            </ViewPanel>
+          ) : (
+            result
+          )}
+          {other && (
+            <ViewPanel base={base} view={view} motion={motion} className="absolute inset-0">
+              {other}
+            </ViewPanel>
+          )}
         </div>
 
-        <div className="flex flex-col gap-4 @3xl:col-start-1 @3xl:row-start-2">
-          <Rewards rank={rank} emblem={emblem} motion={motion} />
+        <div className="flex shrink-0 flex-col gap-4">
           <div className="flex gap-3">
             <PrimaryButton
               onClick={onRematch}
               busy={voting}
               waiting={rematch.mine}
               disabled={!onRematch || !rematch.enough}
-              className="h-14 max-w-none min-w-0 flex-1 border border-current/30 bg-current/10 px-3 text-xl text-inherit shadow-none hover:scale-100 hover:bg-current/20"
+              className="h-14 max-w-none min-w-0 flex-1 border border-current/30 bg-current/10 px-4 text-xl text-inherit shadow-none hover:scale-100 hover:bg-current/20"
             >
               <span className="inline-flex items-center gap-2.5">
                 <HugeiconsIcon icon={rematch.mine ? Tick02Icon : RepeatIcon} strokeWidth={1.8} className="size-5" />
