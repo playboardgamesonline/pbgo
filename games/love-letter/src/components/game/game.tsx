@@ -223,7 +223,9 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   // What the last move shows to be read waits on the table for the time it takes to read it, and the controls wait for it to go; what the viewer has to do is said by the ticker, the table writes no sentence
   const reveal = useReveal(timeline.v, playing ? timeline.reveals : NO_REVEALS)
   const step: Step = reveal ? { kind: "none" } : stepOf(view, choice)
-  const prompt = sending ? null : promptOf(step, words)
+  // a viewer who is out of the round has nothing to do until it ends: their plate says it on the table, and the sentence says it to visitors who do not see the screen (the ticker reads a prompt out and never draws it)
+  const out = view.me !== null && view.phase.kind !== "between" && view.phase.kind !== "over" && view.players.some((player) => player.id === view.me?.id && player.out)
+  const prompt = sending ? null : out ? words.outOfRound : promptOf(step, words)
   /** What the viewer pressed outside the table: a character of a Guard's row, or its button */
   const apply = (press: Press | null) => {
     if (!press || sending) return
