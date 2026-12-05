@@ -4,6 +4,8 @@ import "@fontsource-variable/alegreya"
 import { cache } from "react"
 import type { Specimens } from "@pbgo/docs/markdown"
 import { PlayersStripView, type StripData } from "@pbgo/core/components/game/players-strip-view"
+import { TickerView } from "@pbgo/core/components/game/ticker"
+import { TurnInfo } from "@pbgo/core/components/game/turn-info"
 import { SeatLabel, type SeatSize } from "@pbgo/core/components/game/seat-label"
 import { pendingSeats } from "@pbgo/core/lib/pending-seats"
 import { defaultSettings, defaultTheme, themeStyle, UPLOADED_ACCENT_FONT } from "@pbgo/core/lib/settings"
@@ -245,28 +247,9 @@ function Face({ color, name, className }: { color: string | undefined; name: str
   )
 }
 
-/** The pictograms of the reference rows, drawn here: a round, a goal */
-const INFO_ICONS = {
-  round: "M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3h4v4M21 3l-5 5",
-  goal: "M5 21V4M5 4h11l-2 4 2 4H5",
-} as const
-
-/** The reference row: a pictogram, a label, then the value, which is what the eye looks for */
-function InfoRow({ icon, label, value }: { icon: keyof typeof INFO_ICONS; label: string; value: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-3.5 opacity-60">
-        <path d={INFO_ICONS[icon]} />
-      </svg>
-      <span className="text-foreground/60">{label}</span>
-      <span className="font-semibold text-foreground tabular-nums">{value}</span>
-    </span>
-  )
-}
-
 /**
- * The banner with made-up lines. Its head is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn (two reference rows and a component of the game's own) beside it. The log
- * follows close under it.
+ * The banner of the games (`TickerView`, the very markup `Ticker` draws) with made-up lines: Ben's turn, the information of the turn (two reference rows and a component of the game's own), then the log, with a turn of several moves, a turn of one and an
+ * older turn.
  */
 function Banner({ look }: { look: GameLook }) {
   const [a, b, c] = look.playerColors
@@ -275,59 +258,38 @@ function Banner({ look }: { look: GameLook }) {
       {label}
     </span>
   )
+  const small = (label: string, color: string | undefined) => <Face color={color} name={label} className="size-[1.125rem] text-[0.5625rem]" />
+  const lines = (...texts: string[]) => texts.map((node, key) => ({ key, node }))
   return (
-    <div className="flex max-w-lg flex-col gap-4 text-foreground">
-      <div className="flex items-center gap-2.5">
-        <span className="rounded-full p-0.5 ring-2" style={{ "--tw-ring-color": b } as React.CSSProperties}>
+    <TickerView
+      headKey="ben"
+      motionMode="reduced"
+      historyLabel="History"
+      avatar={
+        <span className="shrink-0 rounded-full p-0.5 ring-2" style={{ "--tw-ring-color": b } as React.CSSProperties}>
           <Face color={b} name="Ben" className="size-8 text-sm" />
         </span>
-        <div className="flex flex-col gap-1.5">
-          <p className="font-display text-xl leading-none font-semibold tracking-[-0.01em]">{name("Ben", b)}&apos;s turn</p>
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm leading-none">
-            <InfoRow icon="round" label="Round" value="3" />
-            <InfoRow icon="goal" label="First to" value="200" />
-            {/* a game's own component, beside the reference rows: the colours out of the deal */}
-            <span className="inline-flex items-center gap-1.5">
-              <span className="text-foreground/60">Out</span>
-              {[a, c].map((color, i) => (
-                <span key={i} className="size-2.5 rounded-full ring-1 ring-foreground/30" style={{ background: color }} />
-              ))}
-            </span>
-          </div>
-        </div>
-      </div>
-      <ol className="flex flex-col items-start gap-2.5 pl-[0.5625rem] text-sm leading-snug text-foreground/75">
-        {/* a turn of several moves: the player once, then their moves in the order they were played, hung on a thread that runs down from their picture */}
-        <li className="flex gap-2">
-          <span className="flex flex-col items-center">
-            <Face color={b} name="Ben" className="size-[1.125rem] text-[0.5625rem]" />
-            <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />
-          </span>
-          <span className="flex flex-col gap-1">
-            {name("Ben", b)}
-            <span>draws a 7</span>
-            <span>draws a 3</span>
-            <span>plays Second Chance</span>
-          </span>
-        </li>
-        {/* a turn of one move: one line */}
-        <li className="flex items-center gap-2">
-          <Face color={a} name="Ana" className="size-[1.125rem] text-[0.5625rem]" />
-          <span>{name("Ana", a)} stays and banks 18</span>
-        </li>
-        <li className="flex gap-2 opacity-60">
-          <span className="flex flex-col items-center">
-            <Face color={c} name="Chloé" className="size-[1.125rem] text-[0.5625rem]" />
-            <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />
-          </span>
-          <span className="flex flex-col gap-1">
-            {name("Chloé", c)}
-            <span>draws a 12</span>
-            <span>draws a 12 and busts</span>
-          </span>
-        </li>
-      </ol>
-    </div>
+      }
+      line={<>{name("Ben", b)}&apos;s turn</>}
+      info={
+        <>
+          <TurnInfo icon="round" text="Round {number}" values={{ number: 3 }} />
+          <TurnInfo icon="goal" text="First to {points}" values={{ points: 200 }} />
+          {/* a game's own component, beside the reference rows: the colours out of the deal */}
+          <TurnInfo
+            label="Out"
+            value={[a, c].map((color, i) => (
+              <span key={i} className="size-2.5 rounded-full ring-1 ring-foreground/30" style={{ background: color }} />
+            ))}
+          />
+        </>
+      }
+      turns={[
+        { key: "ben", avatar: small("Ben", b), name: name("Ben", b), entries: lines("draws a 7", "draws a 3", "plays Second Chance") },
+        { key: "ana", avatar: small("Ana", a), name: name("Ana", a), entries: lines("stays and banks 18") },
+        { key: "chloe", avatar: small("Chloé", c), name: name("Chloé", c), entries: lines("draws a 12", "draws a 12 and busts") },
+      ]}
+    />
   )
 }
 

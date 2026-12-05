@@ -1,6 +1,6 @@
 # Turn banner
 
-The turn banner is the text at the top left of a game's screen, laid straight on the table: whose turn it is, the information of the turn, then the log. One component of core draws it for every game, `Ticker` (`packages/core/components/game/ticker.tsx`), so its look is set once, there, and never in a game.
+The turn banner is the text at the top left of a game's screen, laid straight on the table: whose turn it is, the information of the turn, then the log. One component of core draws it for every game, `Ticker` (`packages/core/components/game/ticker.tsx`), so its look is set once, there, and never in a game. The banner below is the games' own markup (`TickerView`), with made-up lines.
 
 ```specimen
 turn-banner
@@ -41,10 +41,10 @@ Under the turn line, a game says what holds for everybody this turn or this roun
 | Trio | The mode of the game |
 | Courtisans | Nothing |
 
-Two pieces make it:
+Two pieces make it, given to `Ticker` as its `status`:
 
-- **The reference row**: a pictogram, a label, a value. It covers what nearly every game says (the round, the goal). The label is the game's word, from its Sanity project; the pictogram is one of the kit's.
-- **A component of the game's own**, beside the rows, when a row cannot say it: the colours out of a deal as dots, a gauge. It keeps the scale of the rows (their size, their quiet label, their strong value).
+- **The reference row**, `TurnInfo` (`packages/core/components/game/turn-info.tsx`): a pictogram, quiet words, a value. It covers what nearly every game says (the round, the goal). The words are the game's, from its Sanity project: the row takes the game's sentence and its values (`text="Round {number}"`, `values={{ number: 3 }}`) and cuts it at the values, so that a language that puts the value first reads right. The pictogram is one of the kit's (`TURN_INFO_ICONS`).
+- **A component of the game's own**, beside the rows, when a row cannot say it: the colours out of a deal as dots, a gauge. It keeps the scale of the rows, with `TurnInfoLabel` for its quiet words and `TurnInfoValue` for what is strong.
 
 ## The log
 

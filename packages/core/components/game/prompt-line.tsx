@@ -28,7 +28,7 @@ export function PromptLine({ prompt, motionMode }: { prompt?: React.ReactNode; m
           initial={{ opacity: 0, y: -travel(motionMode, 4) }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: fade(motionMode, 0.25), ease: EASE_STANDARD }}
-          className="text-base leading-snug text-foreground/90 md:text-lg short:text-sm"
+          className="text-sm leading-snug text-foreground/80 short:text-xs"
         >
           {prompt}
         </motion.p>

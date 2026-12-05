@@ -11,7 +11,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
@@ -72,12 +72,11 @@ export function Game(props: Props) {
 /** Under the main line of the ticker: the round and the favor tokens that win. */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  // a viewer who is out of the round reads the table and waits for it to end: the plate says it of them, and so does the ticker
-  const out = view.me !== null && view.phase.kind !== "between" && view.phase.kind !== "over" && view.players.some((player) => player.id === view.me?.id && player.out)
+  // a viewer who is out of the round reads it on their plate, which says it of every player: the ticker says only what the table does not show
   return (
     <>
-      {fill(catalog.words.round, { number: view.round })} · {fill(catalog.words.tokensToWin, { count: view.target })}
-      {out && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/60">{catalog.words.outOfRound}</div>}
+      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo icon="goal" text={catalog.words.tokensToWin} values={{ count: view.target }} />
     </>
   )
 }
