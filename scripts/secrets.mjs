@@ -12,8 +12,8 @@
 // Two machine accounts read them: the owner's Mac (both projects; its access token in the macOS keychain, `pnpm secrets login`)
 // and the cloud sessions (pbgo-dev only; BWS_ACCESS_TOKEN in the environment of the sessions). A cloud session never sees prod.
 //
-// The access token: BWS_ACCESS_TOKEN, else the macOS keychain item "pbgo-bws". BWS_SERVER_URL picks the region
-// (https://vault.bitwarden.eu for an EU account; bws reads it itself). bws takes a value as an argument: on the machine that runs it,
+// The access token: BWS_ACCESS_TOKEN, else the macOS keychain item "pbgo-bws". The server is Bitwarden's EU cloud
+// (https://vault.bitwarden.eu, where the owner's account is); BWS_SERVER_URL in the environment picks another. bws takes a value as an argument: on the machine that runs it,
 // a value is in the process list for the time of one call, never on screen or in a file of the repo.
 //
 //   status                     where the secrets come from, which keys the vault holds (names only) and which are missing
@@ -37,6 +37,8 @@ const ENV_LOCAL = join(ROOT, "apps/web/.env.local")
 const SECRETS_FILE = process.env.PBGO_SECRETS || join(homedir(), ".config/pbgo/secrets.env")
 const PROJECTS = { dev: "pbgo-dev", prod: "pbgo-prod" }
 const KEYCHAIN_SERVICE = "pbgo-bws"
+/** The vault is on Bitwarden's EU cloud; BWS_SERVER_URL set in the environment wins (bws reads it itself) */
+const DEFAULT_SERVER_URL = "https://vault.bitwarden.eu"
 /** Exit code of export/pull when there is no vault (no token or no bws): the scripts then use the secrets file alone */
 const NO_VAULT = 3
 
@@ -104,7 +106,7 @@ let TOKEN = ""
 function bws(args) {
   const r = spawnSync("bws", [...args, "--output", "json", "--color", "no"], {
     encoding: "utf8",
-    env: { ...process.env, BWS_ACCESS_TOKEN: TOKEN },
+    env: { BWS_SERVER_URL: DEFAULT_SERVER_URL, ...process.env, BWS_ACCESS_TOKEN: TOKEN },
     maxBuffer: 64 * 1024 * 1024,
   })
   if (r.error) throw new Error(`bws could not run: ${r.error.message}`)
