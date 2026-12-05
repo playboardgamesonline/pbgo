@@ -2,8 +2,9 @@
 
 import type { PlayerResult } from "@pbgo/engine-kit"
 import { CrownIcon } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
+import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
@@ -24,6 +25,9 @@ import { generateShareImage, type ShareRow } from "./sharing"
 import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
+
+/** The colours of the rank crests, which the platform's stylesheet names and a game's does not: the emblem of a rank is the same picture on every screen. */
+export const CREST_COLOURS = { "--crest-grandmaster-top": "#aa80ff", "--crest-grandmaster-bottom": "#6214ff", "--crest-star-light": "#ffffff", "--crest-star-shade": "#e0e0e0" } as CSSProperties
 
 export type { GameOverCardProps, ResultDetailRenderer } from "./game-over-card"
 export { winnerAnnouncement } from "../../lib/game-over"
@@ -147,6 +151,7 @@ export function GameOver({
               onShare={image ? () => setPreview(true) : undefined}
               renderDetail={renderDetail}
               onClose={() => setOpen(false)}
+              emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_COLOURS} />}
               motion={mode}
             />
           </div>

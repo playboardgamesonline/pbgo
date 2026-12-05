@@ -96,7 +96,8 @@ describe("the end screen", () => {
     expect(html).not.toContain("glass")
     for (const file of ["game-over-card.tsx", "game-over-panels.tsx", "game-over-parts.tsx", "game-over.tsx"]) {
       const code = readFileSync(join(HERE, file), "utf8")
-      expect(code, `${file} draws a component of the platform`).not.toMatch(/@pbgo\/ui\/platform\//)
+      // but the emblem of a rank, the one picture of the platform that the card is handed: it is the same on every screen
+      expect(code, `${file} draws a component of the platform`).not.toMatch(/@pbgo\/ui\/platform\/(?!rank-emblem")/)
       expect(code, `${file} wears the platform class`).not.toMatch(/(?<![\w-])platform(?![\w-])\s+[a-z]/)
     }
   })
@@ -413,6 +414,15 @@ describe("the rank points", () => {
   it("says it was ranked even when the game gave no points to this player", () => {
     const html = markup({ rank: { recorded: true, ranked: true, points: null } })
     expect(html).toContain(">Ranked game<")
+    expect(html).not.toContain("Rank points")
+  })
+})
+
+describe("the rank", () => {
+  it("draws the emblem of the rank the member has now beside the points, and names the rank", () => {
+    const html = markup({ rank: { recorded: true, ranked: true, points: 18, rank: { tier: "Gold", division: 2 } }, emblem: (rank) => createElement("i", { "data-emblem": rank.tier }) })
+    expect(html).toContain('data-emblem="Gold"')
+    expect(html).toContain(">Gold II<")
     expect(html).not.toContain("Rank points")
   })
 })

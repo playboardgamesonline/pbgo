@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ from: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("./supabase", () => ({ supabaseAdmin: () => ({ from: mocks.from }) }))
 
+import { rankOfPoints } from "../lib/ladder"
 import { NO_RANK_CHANGE } from "../lib/rank-change"
 import { readRankChange } from "./rank-change"
 
@@ -57,7 +58,7 @@ describe("the experience of a game that was written down", () => {
 
   it("comes with the rank points of a game that counted for the rank", async () => {
     tables({ game_participants: [seat(true), { data: [{ actions: 31 }], error: null }], rating_changes: [{ data: { points_before: 100, points_after: 118 }, error: null }] })
-    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: 18, xp: 31 })
+    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: 18, rank: rankOfPoints(118), xp: 31 })
   })
 
   it("adds the actions of every seat the account held, and reads a figure the database sends as text", async () => {
@@ -75,7 +76,7 @@ describe("the experience of a game that was written down", () => {
       game_participants: [seat(true), { data: null, error: { code: "42703", message: "column game_participants.actions does not exist" } }],
       rating_changes: [{ data: { points_before: 100, points_after: 89 }, error: null }],
     })
-    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: -11, xp: null })
+    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: -11, rank: rankOfPoints(89), xp: null })
   })
 
   it("is not known while the game is not written down, and without asking for the actions of an account that is no user of the database", async () => {

@@ -49,7 +49,7 @@ game-over
 
 - What the game gave the visitor is under the podium, each in a box of its own: a round mark, the value in the title font, and what it is under it.
 - The experience comes first, "+31 XP", in the accent: a member earns it in any mode.
-- The rank points follow for a game that counted for the rank: "+18" in the accent with an arrow up, "−11" in a quieter ink with an arrow down, and "Ranked" alone when the game counted and gave this player nothing.
+- The rank points follow for a game that counted for the rank: "+18" in the accent, "−11" in a quieter ink, with the emblem of the rank the member has now in place of the round mark and the name of that rank under the points ("Gold II"). The emblem is the platform's picture of the tier (`RankEmblem`), the same on every screen. "Ranked" alone when the game counted and gave this player nothing.
 - A guest earns neither and has no such row. A member has it once the game is written down, a moment after the card is on the screen: the row opens, so that the card grows without a jump.
 
 ## The scores

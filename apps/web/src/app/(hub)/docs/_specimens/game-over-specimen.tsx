@@ -11,9 +11,13 @@ import { rematchOf } from "@pbgo/core/lib/rematch"
 import { gameOverTheme, seatTheme } from "@pbgo/core/lib/ui-theme"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
+import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { Tabs, TabsList, TabsTrigger } from "@pbgo/ui/platform/tabs"
 import { cn } from "@pbgo/ui/utils"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
+
+/** The specimens are set in the platform's Geist, whatever the game: the fonts of a game are loaded on its own pages, not on the docs', where a fallback would stand in for them. */
+const GEIST = '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif'
 
 const NAMES = ["Ana", "Ben", "Chloé", "Dario", "Eva", "Félix"]
 /** The names a game gives its teams. */
@@ -85,8 +89,8 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
 const RANKS: Record<string, RankChange | null> = {
   none: null,
   normal: { recorded: true, ranked: false, points: null, xp: 24 },
-  gain: { recorded: true, ranked: true, points: 18, xp: 31 },
-  loss: { recorded: true, ranked: true, points: -11, xp: 19 },
+  gain: { recorded: true, ranked: true, points: 18, xp: 31, rank: { tier: "Grandmaster", division: 1 } },
+  loss: { recorded: true, ranked: true, points: -11, xp: 19, rank: { tier: "Gold", division: 2 } },
 }
 
 type Vote = "none" | "asked" | "agreed" | "left"
@@ -237,7 +241,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             <p className="text-sm text-muted-foreground">
               {look.name} · {look.ui?.motion ?? "calm"} motion
             </p>
-            <GameScope look={look} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+            <GameScope look={{ ...look, fonts: { body: GEIST, title: GEIST, accent: null } }} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
               <div className={cn("relative flex min-h-[56rem] items-center justify-center p-8", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
                 {card === "closed" ? (
                   <ResultsButton onOpen={() => setCard("open")} className="absolute bottom-6 left-1/2 -translate-x-1/2" />
@@ -264,6 +268,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         onContinue={() => {}}
                         onShare={() => {}}
                         onClose={() => setCard("closed")}
+                        emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" />}
                         motion={resolveMotion(prefersReduced, look.ui?.motion)}
                       />
                     </div>

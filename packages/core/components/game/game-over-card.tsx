@@ -4,6 +4,7 @@ import { ArrowDown01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, Award01
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { AnimatePresence, motion as animated } from "motion/react"
 import { useId, useState, type ReactNode } from "react"
+import { rankLabel, type Rank } from "@pbgo/ui/ranks"
 import { pointsLabel, pointsTone } from "@pbgo/ui/results"
 import { cn } from "@pbgo/ui/utils"
 import { resultLine, rewardsMotion, scoreText, sectionMotion, type Summary } from "../../lib/game-over"
@@ -161,12 +162,14 @@ function Together({ place, won, meId, scored, seat, crown }: { place: PodiumPlac
 }
 
 /** One thing the game gave the visitor: its mark, its value, big, and what it is. */
-function Reward({ icon, value, label, accent, muted }: { icon: IconSvgElement; value: ReactNode; label: string; accent?: boolean; muted?: boolean }) {
+function Reward({ icon, mark, value, label, accent, muted }: { icon: IconSvgElement; mark?: ReactNode; value: ReactNode; label: string; accent?: boolean; muted?: boolean }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-current/[0.07] px-4 py-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-current/10" style={accent ? ACCENT : undefined}>
-        <HugeiconsIcon icon={icon} strokeWidth={2} className={cn("size-5", muted && "opacity-70")} />
-      </span>
+      {mark ?? (
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-current/10" style={accent ? ACCENT : undefined}>
+          <HugeiconsIcon icon={icon} strokeWidth={2} className={cn("size-5", muted && "opacity-70")} />
+        </span>
+      )}
       <span className="flex min-w-0 flex-col gap-1">
         <span className={cn("font-display text-xl leading-none font-semibold tabular-nums", muted && "opacity-80")} style={accent ? ACCENT : undefined}>
           {value}
@@ -178,10 +181,10 @@ function Reward({ icon, value, label, accent, muted }: { icon: IconSvgElement; v
 }
 
 /**
- * What the game gave the visitor, under the podium: the experience (whatever the mode) and the rank points of a game that counted for the rank, each in its own box once it is known. Nothing for a guest, who has neither, and nothing while the game is
+ * What the game gave the visitor, under the podium: the experience (whatever the mode) and the rank points of a game that counted for the rank, with the emblem and the name of the rank the member has now, each in its own box once it is known. Nothing for a guest, who has neither, and nothing while the game is
  * not written down. The row opens when there is something to say, so that the card grows without a jump.
  */
-function Rewards({ rank, motion }: { rank?: RankChange | null; motion: Motion }) {
+function Rewards({ rank, emblem, motion }: { rank?: RankChange | null; emblem?: (rank: Rank) => ReactNode; motion: Motion }) {
   const ranked = !!rank?.ranked
   const points = ranked && rank.points !== null ? rank.points : null
   const xp = rank?.recorded && rank.xp && rank.xp > 0 ? rank.xp : null
@@ -195,8 +198,9 @@ function Rewards({ rank, motion }: { rank?: RankChange | null; motion: Motion })
             {ranked && (
               <Reward
                 icon={points === null ? Award01Icon : points < 0 ? ArrowDown01Icon : ArrowUp01Icon}
+                mark={rank.rank && emblem ? emblem(rank.rank) : undefined}
                 value={points === null ? "Ranked" : pointsLabel(points)}
-                label={points === null ? "Ranked game" : "Rank points"}
+                label={points === null ? "Ranked game" : rank.rank ? rankLabel(rank.rank) : "Rank points"}
                 accent={tone === "success"}
                 muted={tone === "destructive"}
               />
@@ -272,6 +276,8 @@ export type GameOverCardProps = {
   onContinue?: () => void
   /** Opens the share window of the result. Absent while its picture is being drawn. */
   onShare?: () => void
+  /** The emblem of a rank, the platform's picture of its tier, 2.5rem wide: drawn beside the rank points. Absent: an arrow up or down. */
+  emblem?: (rank: Rank) => ReactNode
   /** Closes the card, to look at the table. Absent: the card has no close button. */
   onClose?: () => void
   renderDetail?: ResultDetailRenderer
@@ -287,7 +293,7 @@ const ICON_BUTTON = "grid shrink-0 cursor-pointer place-items-center bg-current/
  * The end screen: how the game ended for the visitor at the very top, the podium under it with what the game gave them, and the two buttons at its foot, with the share and the close in the corners of its head. The score of a game that counts no points is not written. `Rematch` says how many of
  * the players still at the table agreed, and a line under the buttons says who asked, whom the table waits for and who left (`rematchLine`).
  */
-export function GameOverCard({ theme, seat, pattern, crown, summary, places, winners, together, meId, rank, history, sentences, defaultView = "result", rematch, voting = false, onRematch, onContinue, onShare, onClose, renderDetail, motion, className }: GameOverCardProps) {
+export function GameOverCard({ theme, seat, pattern, crown, summary, places, winners, together, meId, rank, history, sentences, defaultView = "result", rematch, voting = false, onRematch, onContinue, onShare, onClose, emblem, renderDetail, motion, className }: GameOverCardProps) {
   const base = useId()
   const [chosen, setChosen] = useState<GameOverView>(defaultView)
   const scored = summary.points !== null
@@ -310,7 +316,7 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
       ) : (
         <Podium places={places} winners={winners} meId={meId} scored={scored} seat={faces} crown={crown} />
       )}
-      <Rewards rank={rank} motion={motion} />
+      <Rewards rank={rank} emblem={emblem} motion={motion} />
     </div>
   )
   const other =

@@ -1,4 +1,5 @@
 import "server-only"
+import { rankOfPoints } from "../lib/ladder"
 import { NO_RANK_CHANGE, type RankChange } from "../lib/rank-change"
 import { supabaseAdmin } from "./supabase"
 
@@ -34,7 +35,8 @@ export async function readRankChange({ game, userId, tableCreatedAt, startedAt }
   if (joined(mine.game_results).ranked !== true) return { recorded: true, ranked: false, points: null, xp }
   const { data: change, error: changeError } = await db.from("rating_changes").select("points_before, points_after").eq("game_result_id", String(mine.game_result_id)).eq("user_id", userId).maybeSingle()
   if (changeError) throw changeError
-  return { recorded: true, ranked: true, points: change ? Number(change.points_after) - Number(change.points_before) : null, xp }
+  if (!change) return { recorded: true, ranked: true, points: null, xp }
+  return { recorded: true, ranked: true, points: Number(change.points_after) - Number(change.points_before), rank: rankOfPoints(Number(change.points_after)), xp }
 }
 
 /**
