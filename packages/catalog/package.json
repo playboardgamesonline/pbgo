@@ -12,7 +12,8 @@
     "./pictures": "./src/pictures.ts",
     "./server": "./src/server.ts",
     "./route": "./src/route.ts",
-    "./seo": "./src/seo.ts"
+    "./seo": "./src/seo.ts",
+    "./shelves": "./src/shelves.ts"
   },
   "scripts": {
     "test": "vitest run",

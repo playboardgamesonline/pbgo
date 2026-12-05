@@ -50,14 +50,28 @@ type QueueButtonProps = Omit<React.ComponentProps<typeof Button>, "variant" | "s
   onSearch: () => void
   /** What the cross does: stops it. */
   onCancel: () => void
+  /** Where the cross is while it counts: inside the counter, at its right (the default), or `aside`, a square button of its own that comes in at the counter's left (the signed-in home, whose button is at the bottom right of its card, so the counter keeps its place and the cross is added before it). */
+  stop?: "inside" | "aside"
 }
+
+/** The square cross of a counter whose cross is `aside`: an outline button of the counter's height, at its left. */
+function AsideStop({ size, label, onClick, ref }: { size: keyof typeof SEARCH_SIZES; label: string; onClick: () => void; ref?: React.Ref<HTMLButtonElement> }) {
+  return (
+    <Button ref={ref} type="button" variant="outline" size={ASIDE_STOPS[size]} aria-label={label} title={label} onClick={onClick}>
+      <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
+    </Button>
+  )
+}
+
+/** The size of the square cross of each size of counter: the counter's height. */
+const ASIDE_STOPS = { "2xl": "icon-2xl", xl: "icon-xl", lg: "icon-lg" } as const
 
 /**
  * The button that starts a search, "Play ranked", "Play normal" or "Play" (its children: a play icon and its name). A press starts the search and the button becomes, in the same place and at the same width so that nothing next to it moves,
  * a counter of the time waited with a cross that stops it, on the same fill; the cross takes the focus when it was the keyboard that pressed, and the button takes it back when the cross was pressed. A disabled button is
  * the one of a game that cannot be played yet, or of a search with no game picked, and has no counter. A button that has to ask what to look for first is the trigger of a menu (`around`): its items start the search.
  */
-function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCancel, className, children, disabled, ...props }: QueueButtonProps) {
+function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCancel, stop: where = "inside", className, children, disabled, ...props }: QueueButtonProps) {
   const find = React.useRef<HTMLButtonElement>(null)
   const stop = React.useRef<HTMLButtonElement>(null)
   // Which way the focus goes when the button changes: only when it is this button that was pressed, not when the search was stopped from elsewhere (the social panel)
@@ -68,6 +82,22 @@ function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCanc
     pressed.current = false
     ;(searching ? stop.current : find.current)?.focus()
   }, [searching])
+
+  if (searching && where === "aside") {
+    const stopSearch = () => {
+      pressed.current = true
+      onCancel()
+    }
+    return (
+      <div data-slot="queue-button" role="group" aria-label="Searching for a table" className="inline-flex items-center gap-3">
+        <AsideStop ref={stop} size={size} label="Stop searching" onClick={stopSearch} />
+        <span className={cn("inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary text-primary-foreground", SEARCH_SIZES[size].box, className)}>
+          <Searching />
+          <QueueTimer seconds={seconds} />
+        </span>
+      </div>
+    )
+  }
 
   if (searching) {
     return (
@@ -124,13 +154,29 @@ type PartyWaitProps = Omit<React.ComponentProps<"div">, "children"> & {
   count: string
   /** What the cross does: gives the table up. */
   onCancel: () => void
+  /** Where the cross is: inside the box, at its right (the default), or `aside`, a square button of its own at the box's left, as `QueueButton` has it. */
+  stop?: "inside" | "aside"
 }
 
 /**
  * What the button that opens a table for a group becomes once the table is open (PLT-141): in the same place and on the same fill as the counter of a search, a ring, who is awaited and how many of the seats are taken, with a cross that gives the table up. It decides nothing: the page
  * keeps the table, and says what the cross does. The count is announced when it changes.
  */
-function PartyWait({ size = "xl", label, count, onCancel, className, ...props }: PartyWaitProps) {
+function PartyWait({ size = "xl", label, count, onCancel, stop = "inside", className, ...props }: PartyWaitProps) {
+  if (stop === "aside") {
+    return (
+      <div data-slot="party-wait" role="group" aria-label={`${label}, ${count} seated`} className={cn("inline-flex items-center gap-3", className)} {...props}>
+        <AsideStop size={size} label="Cancel the game" onClick={onCancel} />
+        <span className={cn("inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary px-6 whitespace-nowrap text-primary-foreground", PARTY_BOXES[size])}>
+          <Searching />
+          <span>{label}</span>
+          <span aria-live="polite" className="tabular-nums text-primary-foreground/70">
+            {count}
+          </span>
+        </span>
+      </div>
+    )
+  }
   return (
     <div data-slot="party-wait" role="group" aria-label={`${label}, ${count} seated`} className={cn("inline-flex items-center rounded-xl bg-primary text-primary-foreground", PARTY_BOXES[size], className)} {...props}>
       <span className="flex flex-1 items-center justify-center gap-2.5 pr-3 pl-6 whitespace-nowrap">

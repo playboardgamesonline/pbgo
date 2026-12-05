@@ -73,7 +73,7 @@ function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyT
   const startable = startableWith(table, least)
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <PartyWait size="2xl" label={label} count={count} onCancel={onCancel} />
+      <PartyWait size="2xl" stop="aside" label={label} count={count} onCancel={onCancel} />
       {startable !== null && (
         <Button size="2xl" variant="outline" disabled={busy} onClick={onStart}>
           Start with {startable}
@@ -87,7 +87,7 @@ function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyT
  * The play zone of the signed-in home: one central interface in a card that takes the height of what is left of the screen, with the same margin at its two sides and a little more under it, in the left column of the home (the right one is `HomeAside`'s: PLT-21, PLT-119, PLT-135). Its four parts are spread over the
  * height of the card: a switch that fits its cases (Normal, Ranked, Custom) at the top, then at a fixed distance (the "2xl" step, 3rem) the "Board games" (four slots to begin with: the games that are picked as tiles and, after them, the slots that are free, each
  * of which opens the panel of the games, a fifth, free, when the four are taken, five games at the most; a press on a tile opens its settings, in a window: its speed, its expansions and, for a search, the most players at a table), then the "Players" (the row of players, every place of one size too,
- * as large as the row allows, five to begin with and one more each time they are all taken, nine at the most, the member first), both with a little room at their sides, and at the foot of the card the button, with what says why it is off at its right. The places are the member's group in every mode, and a press on a friend in the panel of a free place invites them to it at once. Normal and Ranked look for a table among players the member does not know, in as many games as they pick; Custom starts a game of one game for the group (PLT-141: the group is the table, so it has no number of seats or kind of access to set).
+ * as large as the row allows, five to begin with and one more each time they are all taken, nine at the most, the member first), both with a little room at their sides, and at the foot of the card the button, at its right, with what says why it is off at its left. The places are the member's group in every mode, and a press on a friend in the panel of a free place invites them to it at once. Normal and Ranked look for a table among players the member does not know, in as many games as they pick; Custom starts a game of one game for the group (PLT-141: the group is the table, so it has no number of seats or kind of access to set).
  * A game that the group cannot play (it is larger than the game's most players) stays in the list and as a tile, off, with the reason, in every mode; the same reason is at the right of the button. The button says "Play" (Normal and Ranked) or "Start game" (Custom), and is off when no game is left, for a member of a group who is not its leader, and, in Custom, when the group is smaller than the game needs or a member is in a game or offline
  * (`@pbgo/core/lib/play-eligibility`). "Start game" opens a private table for the group with the game's own route and the member stays here: with a group the button becomes the wait for it (`PartyWait`: who is awaited and how many are seated, with a cross that gives the table up, and, after a minute, "Start with N"), while each member's own tab sits down at the table
  * by itself and everybody is taken to the board's start screen when it fills (`PartySync`, `lib/party.ts`); alone, in a game that takes one player, the table is started at once. The search is the platform's one queue (`lib/matchmaking.ts`): while one is on, whichever page began it, the zone shows
@@ -385,21 +385,8 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
           <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} />
         </section>
         <div aria-hidden="true" className="min-h-6 grow" />
-        {/* The button is at the foot of the card, which is the foot of the screen, with what says why it is off at its right. Under `xl` a card taller than the screen keeps it in view above the consent banner, over what scrolls under it (the fade is the card's own grey); from `xl` the card is made to fit the screen and it stays at its foot. It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on the card's content and, under `xl`, on this wrapper, which cancels the content's) */}
+        {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). Under `xl` a card taller than the screen keeps it in view above the consent banner, over what scrolls under it (the fade is the card's own grey); from `xl` the card is made to fit the screen and it stays at its foot. It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on the card's content and, under `xl`, on this wrapper, which cancels the content's) */}
         <div className="sticky bottom-[var(--consent-h,0px)] z-10 -mx-6 -mb-7 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-b-4xl bg-gradient-to-t from-card from-70% to-transparent px-6 pt-4 pb-7 xl:static xl:m-0 xl:bg-none xl:p-0">
-          {leadingAt ? (
-            <PartyWaiting table={leadingAt} least={games.find((game) => game.slug === leadingAt.game)?.range.min ?? 2} busy={opening} onCancel={cancel} onStart={startWithThem} />
-          ) : searchMode ? (
-            <QueueButton size="2xl" searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
-              <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-              Play
-            </QueueButton>
-          ) : (
-            <Button size="2xl" disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
-              Start game
-              <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
-            </Button>
-          )}
           {notices.length > 0 && (
             <div role="status" className="flex min-w-0 max-w-md flex-col gap-1 text-sm text-muted-foreground">
               {notices.map((text) => (
@@ -417,6 +404,21 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
               {partyWaitLine(seatedAt)}
             </p>
           )}
+          <div className="ml-auto flex">
+            {leadingAt ? (
+              <PartyWaiting table={leadingAt} least={games.find((game) => game.slug === leadingAt.game)?.range.min ?? 2} busy={opening} onCancel={cancel} onStart={startWithThem} />
+            ) : searchMode ? (
+              <QueueButton size="2xl" stop="aside" searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
+                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
+                Play
+              </QueueButton>
+            ) : (
+              <Button size="2xl" disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
+                Start game
+                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       {groups.dialogs}

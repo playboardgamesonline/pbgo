@@ -5,7 +5,7 @@ import { TitleCards, TitlePiece } from "@pbgo/ui/platform/title-piece"
 import { GameSearch } from "@/components/game-search"
 import { HeroSearch } from "@/components/hero-search"
 import { HomeBody } from "@/components/home-body"
-import { EmptySection, PopularGames } from "@/components/home-sections"
+import { EmptySection, GameShelves, PopularGames } from "@/components/home-sections"
 import { LiveStats } from "@/components/live-stats"
 import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
@@ -59,6 +59,7 @@ export default async function Home() {
 
           <HomeBody>
             <PopularGames games={games} />
+            <GameShelves games={games} />
             <EmptySection
               id="tables-in-progress"
               label="Tables in progress"
