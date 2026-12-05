@@ -7,7 +7,23 @@ import { CARD } from "./layout"
 import type { Medallions } from "./medallions"
 
 /** The row of a Guard's guess: how wide a medallion lies beside a card of the table, the room between two, how many stand on the first line, how high they lie, and how much bigger the one under the pointer grows */
-export const GUESS_ROW = { width: 0.62, apart: 1.12, first: 5, lift: 0.06, hover: 1.15, hitY: 0.45 }
+export const GUESS_ROW = { width: 0.8, apart: 1.12, first: 5, gap: 0.5, lift: 0.06, hover: 1.15, hitY: 0.45 }
+
+/**
+ * Where the row lies beside the cards of the player picked, in world units: under the cards of a player at a side of the table (toward the viewer, pushed toward the middle so that it stays on the screen), at the right of the cards of a player across the table. `card` is
+ * the centre of the player's cards on the table.
+ */
+export function guessRowCentre(card: { x: number; z: number }, cardScale: number): { x: number; z: number } {
+  const width = GUESS_ROW.width * CARD.width * cardScale
+  const step = width * GUESS_ROW.apart
+  const halfRow = ((GUESS_ROW.first - 1) * step + width) / 2
+  const gap = GUESS_ROW.gap * CARD.width * cardScale
+  if (Math.abs(card.x) > Math.abs(card.z)) {
+    const inward = -Math.sign(card.x)
+    return { x: card.x + inward * Math.max(0, halfRow - (CARD.width * cardScale) / 2), z: card.z + (CARD.height * cardScale) / 2 + gap + step }
+  }
+  return { x: card.x + (CARD.width * cardScale) / 2 + gap + halfRow, z: card.z }
+}
 
 /** Where each of the nine medallions lies, in world units round a point of the table, facing the viewer: five on a first line, four on a second, from the Spy (0) to the Princess (9) */
 export function guessRowPoses(centre: { x: number; z: number }, cardScale: number): { x: number; z: number; width: number }[] {
@@ -22,8 +38,8 @@ export function guessRowPoses(centre: { x: number; z: number }, cardScale: numbe
 }
 
 type Props = {
-  /** Where the row lies: beside the cards of the player the Guard picked */
-  centre: { x: number; z: number }
+  /** The centre of the cards of the player the Guard picked, which the row lies beside (`guessRowCentre`) */
+  card: { x: number; z: number }
   cardScale: number
   medallions: Medallions
   /** What a screen reader says of each: the word Guess and the character's name */
@@ -36,9 +52,9 @@ type Props = {
  * What a Guard names, once its player is chosen: the nine values other than the Guard's, each the medallion printed on its face (`useMedallions`: the publisher's own numbers, cut out of the faces), lying on the table beside the cards of the player picked (the
  * owner's call, 2026-12-05). Pressing one plays the Guard at once, naming that character; the one under the pointer grows a little.
  */
-export function GuessRow({ centre, cardScale, medallions, labelOf, disabled, onGuess }: Props) {
+export function GuessRow({ card, cardScale, medallions, labelOf, disabled, onGuess }: Props) {
   const [over, setOver] = useState<CharacterKey | null>(null)
-  const poses = guessRowPoses(centre, cardScale)
+  const poses = guessRowPoses(guessRowCentre(card, cardScale), cardScale)
   return (
     <>
       {GUESSES.map((type, i) => {

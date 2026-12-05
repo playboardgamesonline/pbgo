@@ -334,7 +334,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       {/* Once a Guard's player is chosen, the nine values it can name lie beside that player's cards, each the medallion of its face: pressing one plays the Guard */}
       {step.kind === "name" && step.target && placed.has(step.target) && (
         <GuessRow
-          centre={pointInFrame(placed.get(step.target)!.seat, centreOf(placed.get(step.target)!.play))}
+          card={pointInFrame(placed.get(step.target)!.seat, centreOf(placed.get(step.target)!.cards))}
           cardScale={cardScale}
           medallions={medallions}
           labelOf={(type) => `${isMissing(words.guess) ? words.play : words.guess} · ${names[type]}`}
