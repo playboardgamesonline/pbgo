@@ -13,6 +13,8 @@ export const SITE_NAME = "Play Board Games Online"
 export const seo = (overrides: Partial<GameSeo> = {}): GameSeo => ({
   slug: "skyjo",
   name: "Skyjo",
+  locale: "en",
+  locales: ["en"],
   indexable: true,
   live: true,
   description: { text: "Get the lowest score by swapping and flipping the cards in your grid. A column of three matching cards disappears!", language: "en" },

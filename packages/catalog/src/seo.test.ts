@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pictureUrl, registryRow } from "./catalog"
-import { gameJsonLd, gameMetadata, gameSeo, isIndexable, metaDescription, playLead, playLine, playTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo } from "./seo"
+import { gameJsonLd, gameMetadata, gameSeo, isIndexable, localePath, metaDescription, playLead, playLine, playTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo } from "./seo"
 import { SHELF_PAGES } from "./shelves"
 import { catalogEntry, cdn, registryGame } from "./testing"
 
@@ -11,6 +11,8 @@ const site = { url: SITE, name: "Play Board Games Online" }
 const seo = (overrides: Partial<GameSeo> = {}): GameSeo => ({
   slug: "the-mind",
   name: "The Mind",
+  locale: "en",
+  locales: ["en"],
   indexable: true,
   live: true,
   description: { text: "A cooperative game of silence.", language: "en" },
@@ -115,6 +117,8 @@ describe("gameSeo", () => {
       expect(gameSeo(entry, description)).toEqual({
         slug: "the-mind",
         name: "The Mind",
+        locale: "en",
+        locales: ["en"],
         indexable: true,
         live: false,
         description,
@@ -169,6 +173,8 @@ describe("gameSeo", () => {
       expect(gameSeo(entry, french)).toEqual({
         slug: "courtisans",
         name: "Courtisans",
+        locale: "en",
+        locales: ["en", "fr"],
         indexable: true,
         live: true,
         description: french,
@@ -195,6 +201,8 @@ describe("gameSeo", () => {
       expect(gameSeo(unknown, null)).toEqual({
         slug: "courtisans",
         name: "Courtisans",
+        locale: "en",
+        locales: ["en"],
         indexable: true,
         live: true,
         description: null,
@@ -436,7 +444,7 @@ describe("sitemapItems", () => {
   const entries = [
     catalogEntry("courtisans", { live: true, indexable: true, game: { updatedAt: "2026-10-26T09:00:00.000Z" } }),
     catalogEntry("flip-7", { live: true, indexable: false }),
-    catalogEntry("the-mind", { game: { descriptions: { fr: "Un jeu de silence." }, updatedAt: "2026-10-22T10:30:00.000Z" } }),
+    catalogEntry("the-mind", { game: { descriptions: { en: "A game of silence." }, updatedAt: "2026-10-22T10:30:00.000Z" } }),
     catalogEntry("bang", { game: { descriptions: {} } }),
   ]
   const urls = (items: ReturnType<typeof sitemapItems>) => items.map((item) => item.url)
@@ -484,7 +492,7 @@ describe("sitemapItems", () => {
   it("leaves the date out when the last edit does not read as one, and for a live game with no game in the Studio, which has none", () => {
     const registered = registryRow(registryGame("courtisans", { live: true, indexable: true }))
     const undated = sitemapItems(SITE, [
-      catalogEntry("the-mind", { game: { descriptions: { fr: "Un jeu." }, updatedAt: "not a date" } }),
+      catalogEntry("the-mind", { game: { descriptions: { en: "A game." }, updatedAt: "not a date" } }),
       catalogEntry("courtisans", { live: true, indexable: true, game: registered }),
     ]).slice(2) // the hub and its list of games come first
     expect(undated).toStrictEqual([
@@ -501,8 +509,58 @@ describe("shelfJsonLd", () => {
     expect(data).toMatchObject({ "@type": "CollectionPage", url: `${SITE}/games/cooperative`, name: SHELF_PAGES.coop.title })
     expect(data.mainEntity.numberOfItems).toBe(2)
     expect(data.mainEntity.itemListElement).toEqual([
-      { "@type": "ListItem", position: 1, url: `${SITE}/game/hanabi`, name: entries[0].game.name },
-      { "@type": "ListItem", position: 2, url: `${SITE}/game/the-mind`, name: entries[1].game.name },
+      { "@type": "ListItem", position: 1, url: `${SITE}/game/hanabi`, name: entries[0]?.game.name },
+      { "@type": "ListItem", position: 2, url: `${SITE}/game/the-mind`, name: entries[1]?.game.name },
     ])
+  })
+})
+
+describe("the French page of a game (`/fr/game/<slug>`)", () => {
+  const french = seo({ locale: "fr", locales: ["en", "fr"], description: { text: "Un jeu coopératif de silence.", language: "fr" } })
+
+  it("is found by the French phrase: its title, the lead of its description, its last line", () => {
+    expect(playTitle("Skyjo", "fr")).toBe("Jouer à Skyjo en ligne")
+    expect(playLead({ name: "Skyjo", live: true }, "fr")).toBe("Jouez à Skyjo en ligne avec vos amis ou contre d'autres joueurs.")
+    expect(playLead({ name: "Skyjo", live: false }, "fr")).toBe("Jouer à Skyjo en ligne : bientôt disponible.")
+    expect(playLine({ name: "Skyjo", players: { min: 2, max: 8 }, locale: "fr" })).toBe("Jouez à Skyjo en ligne avec vos amis ou contre d'autres joueurs, de 2 à 8 joueurs, dans votre navigateur.")
+    expect(playLine({ name: "Flip 7", players: { min: 3, max: null }, locale: "fr" })).toBe("Jouez à Flip 7 en ligne avec vos amis ou contre d'autres joueurs, à partir de 3 joueurs, dans votre navigateur.")
+    const metadata = gameMetadata(french, site)
+    expect(metadata.title).toBe("Jouer à The Mind en ligne")
+    expect(metadata.description).toBe("Jouez à The Mind en ligne avec vos amis ou contre d'autres joueurs. Un jeu coopératif de silence.")
+    expect(metadata.openGraph).toMatchObject({ url: `${SITE}/fr/game/the-mind`, locale: "fr_FR", title: "Jouer à The Mind en ligne · Play Board Games Online" })
+  })
+
+  it("is its own canonical, and names the English page and itself as alternates, English being the default", () => {
+    const languages = { en: `${SITE}/game/the-mind`, fr: `${SITE}/fr/game/the-mind`, "x-default": `${SITE}/game/the-mind` }
+    expect(gameMetadata(french, site).alternates).toEqual({ canonical: `${SITE}/fr/game/the-mind`, languages })
+    expect(gameMetadata({ ...french, locale: "en" }, site).alternates).toEqual({ canonical: `${SITE}/game/the-mind`, languages })
+    expect(gameJsonLd(french, SITE).url).toBe(`${SITE}/fr/game/the-mind`)
+  })
+
+  it("names no alternate for a game that has a page in English alone", () => {
+    expect(gameMetadata(seo(), site).alternates).toEqual({ canonical: `${SITE}/game/the-mind` })
+  })
+
+  it("is not indexed when the game has no French text, and points to the English page", () => {
+    const entry = catalogEntry("the-mind", { live: true, indexable: true, game: { descriptions: { en: "A game of silence." } } })
+    const page = gameSeo(entry, { text: "A game of silence.", language: "en" }, "fr")
+    expect(page.indexable).toBe(false)
+    expect(gameMetadata(page, site).alternates).toEqual({ canonical: `${SITE}/game/the-mind` })
+    expect(gameSeo(catalogEntry("the-mind", { live: true, indexable: true, game: { descriptions: { en: "A.", fr: "Un." } } }), null, "fr").indexable).toBe(true)
+  })
+
+  it("is in the sitemap after the English page when the game has French text, each naming the other", () => {
+    const items = sitemapItems(SITE, [catalogEntry("hanabi", { live: true, indexable: true, game: { descriptions: { en: "Fireworks.", fr: "Feux d'artifice." } } })])
+    const languages = { en: `${SITE}/game/hanabi`, fr: `${SITE}/fr/game/hanabi`, "x-default": `${SITE}/game/hanabi` }
+    expect(items.slice(2)).toStrictEqual([
+      { url: `${SITE}/game/hanabi`, changeFrequency: "weekly", priority: 0.8, alternates: { languages } },
+      { url: `${SITE}/fr/game/hanabi`, changeFrequency: "weekly", priority: 0.8, alternates: { languages } },
+    ])
+  })
+
+  it("lives under /fr, and the English pages keep their addresses", () => {
+    expect(localePath("/game/skyjo", "fr")).toBe("/fr/game/skyjo")
+    expect(localePath("/game/skyjo", "en")).toBe("/game/skyjo")
+    expect(localePath("/", "fr")).toBe("/fr")
   })
 })
