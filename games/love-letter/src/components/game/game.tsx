@@ -27,8 +27,7 @@ import { cuesOf } from "../../lib/sounds"
 import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
 import { useReveal } from "../board/sequence"
-import { type Choice, type ClientAction, NO_CHOICE, pickGuess, type Press, pressName, promptOf, type Step, stepOf, validChoice } from "../board/turn"
-import { GuessBar } from "./guess-bar"
+import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
 import { Lens } from "./lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -225,12 +224,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const reveal = useReveal(timeline.v, playing ? timeline.reveals : NO_REVEALS)
   const step: Step = reveal ? { kind: "none" } : stepOf(view, choice)
   const prompt = sending ? null : promptOf(step, words)
-  /** What the viewer pressed outside the table: a character of a Guard's row, or its button */
-  const apply = (press: Press | null) => {
-    if (!press || sending) return
-    if (press.kind === "choose") setPicked(press.choice)
-    else void send(press.action)
-  }
 
   return (
     <GameHud
@@ -239,9 +232,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       overlay={
         <>
           {announcement}
-          {step.kind === "name" && (
-            <GuessBar catalog={catalog} guess={step.guess} ready={!sending && pressName(step) !== null} disabled={sending} onGuess={(type) => apply(pickGuess(step, type))} onConfirm={() => apply(pressName(step))} />
-          )}
           <Lens />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
