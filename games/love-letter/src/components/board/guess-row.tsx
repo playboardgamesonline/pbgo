@@ -6,20 +6,20 @@ import { useState } from "react"
 import { CARD } from "./layout"
 import type { Medallions } from "./medallions"
 
-/** The row of a Guard's guess: how wide a medallion is beside a card of the table, the room between two, how far in front of the card the row lies (in medallion widths, from the card's edge to the row's middle), how high it floats above the table (in card heights), and how much bigger the one under the pointer grows */
-export const GUESS_ROW = { width: 0.75, apart: 1.12, front: 0.75, lift: 0.25, hover: 1.18 }
+/** The row of a Guard's guess: how wide a medallion is beside a card of the table, the room between two, how far in front of the cards the row lies (in medallion widths, from the middle of the cards, which stand, to the row's middle), how high it floats above the table (in card heights), and how much bigger the one under the pointer grows */
+export const GUESS_ROW = { width: 0.75, apart: 1.12, front: 0.6, lift: 0.25, hover: 1.18 }
 
 /**
  * Where each of the ten medallions lies, in world units, and how it is turned: in one line in front of the card pressed, toward the middle of the table, laid in the frame of the player's seat as their card is (the owner's call, 2026-12-05), from the Spy (0) on that player's right to the
- * Princess (9) on their left, each reading upright for the player it is asked of: over a player at the viewer's left it runs from the bottom of the screen to the top. `card` is the centre of the player's cards in the frame of their seat.
+ * Princess (9) on their left, each turned to face the middle of the table (the owner's call, 2026-12-05): over a player at the viewer's left it runs from the bottom of the screen to the top. `card` is the centre of the player's cards in the frame of their seat.
  */
 export function guessRowPoses(seat: Spot, card: { x: number; z: number }, cardScale: number): { x: number; z: number; yaw: number; width: number }[] {
   const width = GUESS_ROW.width * CARD.width * cardScale
   const step = width * GUESS_ROW.apart
   const n = CHARACTER_KEYS.length
   // the middle of the table is toward -z in the frame of a seat
-  const z = card.z - (CARD.height * cardScale) / 2 - GUESS_ROW.front * width
-  return CHARACTER_KEYS.map((_, i) => ({ ...pointInFrame(seat, { x: card.x - (i - (n - 1) / 2) * step, z }), yaw: seat.yaw ?? 0, width }))
+  const z = card.z - GUESS_ROW.front * width
+  return CHARACTER_KEYS.map((_, i) => ({ ...pointInFrame(seat, { x: card.x - (i - (n - 1) / 2) * step, z }), yaw: (seat.yaw ?? 0) + Math.PI, width }))
 }
 
 type Props = {
