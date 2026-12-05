@@ -34,7 +34,8 @@ export function stepOf(view: PlayerView): Step {
     case "play":
       return phase.player === me.id ? { kind: "play", playable: me.playable, led: phase.led } : { kind: "none" }
     case "between":
-      return phase.dealer === me.id ? { kind: "deal" } : { kind: "none" }
+      // the next round is dealt by the clock of the break; only a round that ended with no clock is still dealt by the next dealer's board
+      return !phase.clock && phase.dealer === me.id ? { kind: "deal" } : { kind: "none" }
     case "over":
       return { kind: "none" }
   }

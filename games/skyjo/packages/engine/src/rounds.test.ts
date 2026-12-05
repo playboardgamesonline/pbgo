@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { NEXT_ROUND, ROUND_BREAK_SECONDS, SYSTEM_PLAYER } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { GAME } from "./game"
 import { deal, discard, draw, flip, gridUp, gridValues, kinds, layout, place, problems, refusal, take, up, values, viewOf, waiting } from "./test-utils"
-import type { State } from "./types"
+import { COUNT_SECONDS, type State } from "./types"
 
 // The column of three equal cards (EN p.5, FR p.3), the end of a round (EN p.4, FR p.3), its count (EN p.4-5, FR p.4) and the end of the game (EN p.4-5, FR p.2 and p.4).
 
@@ -305,10 +306,49 @@ describe("between two rounds, and the end of the game (EN p.4-5, FR p.2 and p.4)
     expect(state.stage.kind).toBe("between")
     // bob dealt this round: ana deals the next
     expect(waiting(state)).toEqual(["ana"])
-    expect(viewOf(state, "bob").phase).toEqual({ kind: "between", dealer: "ana" })
+    expect(viewOf(state, "bob").phase).toEqual({ kind: "between", dealer: "ana", clock: false })
     expect(refusal(() => deal(state, "bob"))).toBe("NOT_YOUR_TURN")
     expect(refusal(() => step(state, { type: "draw", playerId: "ana" }))).toBe("INVALID_PHASE")
     expect(refusal(() => step(state, { type: "reveal", playerId: "ana", position: 0 }))).toBe("INVALID_PHASE")
+  })
+
+  /** The same round, ended at the time `at`: the server tells every action its time, so the break has its clock. */
+  function rested(at: number): State {
+    const before = between([])
+    // the round as it was one move before its end, then that move again with its time
+    let state = layout({ players: ["ana", "bob"], deck: [12, 12], discard: [12], grids: Object.fromEntries(["ana", "bob"].map((id) => [id, (id === "ana" ? TEN : TWENTY_FOUR).map((v, i) => (i === 11 ? v : up(v)))])), rounds: [], stage: { kind: "choose", player: "ana" }, dealer: "bob" })
+    state = flip(discard(draw(state, "ana"), "ana"), "ana", 11)
+    state = discard(draw(state, "bob"), "bob")
+    state = step(state, { type: "flip", playerId: "bob", position: 11, at } as Parameters<typeof step>[1]).state
+    expect(state.rounds).toEqual(before.rounds)
+    return state
+  }
+
+  it("rests between two rounds: the clock of the break starts when the round ends, and nobody is waited for", () => {
+    const state = rested(10_000)
+    expect(state.stage).toEqual({ kind: "between", break: { endsAt: 10_000 + (COUNT_SECONDS + ROUND_BREAK_SECONDS) * 1000, seconds: COUNT_SECONDS + ROUND_BREAK_SECONDS } })
+    expect(waiting(state)).toEqual([])
+    expect(GAME.isOver(state)).toBe(false)
+    expect(viewOf(state, "bob").phase).toEqual({ kind: "between", dealer: "ana", clock: true })
+    // nobody deals a round that the clock deals
+    expect(refusal(() => deal(state, "ana"))).toBe("NOT_YOUR_TURN")
+    expect(refusal(() => step(state, { type: "nextRound", playerId: "ana" } as never))).toBe("INVALID_ACTION")
+  })
+
+  it("deals the next round when the break ends: the clock's action, at the time the break ends", () => {
+    const state = rested(10_000)
+    const due = GAME.nextDeadline!(state)!
+    expect(due).toEqual({ at: 20_000, action: { type: NEXT_ROUND, playerId: SYSTEM_PLAYER, at: 20_000 } })
+    const next = step(state, due.action).state
+    expect(next.stage).toEqual({ kind: "reveal", starter: 0 })
+    expect(GAME.nextDeadline!(next)).toBeNull()
+    expect(waiting(next)).toEqual(["ana", "bob"])
+    expect(problems(next)).toEqual([])
+  })
+
+  it("has no clock outside a break, and none once the game is over", () => {
+    expect(GAME.nextDeadline!(between([]))).toBeNull()
+    expect(GAME.nextDeadline!(layout({ players: 2 }))).toBeNull()
   })
 
   it("deals the next round from all 150 cards, shuffled again, and the players open it again", () => {

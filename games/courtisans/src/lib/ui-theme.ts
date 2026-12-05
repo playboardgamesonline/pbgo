@@ -24,9 +24,9 @@ export const UI_THEME: UiTheme = {
     name: "seat",
   },
   gameOver: {
-    surface: "var(--surface)",
+    surface: "color-mix(in oklab, var(--surface) 62%, black)",
     border: "color-mix(in oklab, var(--accent-game) 60%, transparent)",
-    radius: "1.5rem",
+    radius: "2rem",
     ink: "var(--foreground)",
     accent: "var(--accent-game)",
     frame: "#f3ecd6",

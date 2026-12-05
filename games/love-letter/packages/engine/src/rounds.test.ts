@@ -127,7 +127,7 @@ describe("the next round (p. 7)", () => {
     const state = ended()
     expect(state.turn).toBe(2)
     expect(waiting(state)).toEqual(["cleo"])
-    expect(viewOf(state, "ana").phase).toEqual({ kind: "between", next: "cleo", winners: ["cleo"], spy: null, revealed: true })
+    expect(viewOf(state, "ana").phase).toEqual({ kind: "between", next: "cleo", winners: ["cleo"], spy: null, revealed: true, clock: false })
   })
 
   it("refuses a deal by anybody else (NOT_YOUR_TURN), and a play before the deal (INVALID_PHASE)", () => {

@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
 import type { CharacterKey } from "./catalogue"
 
 /**
@@ -25,7 +25,7 @@ export type Face = CardFace<CharacterKey>
  *   game is over. `revealed`: the round ended on a comparison, so the players still in laid their hands face up; `winners` and `spy` are seats:
  *   the winners of the round and the player who earned the Spy's token, if one did.
  */
-export type Stage = { kind: "play" } | { kind: "keep" } | { kind: "between"; revealed: boolean; winners: number[]; spy: number | null }
+export type Stage = { kind: "play" } | { kind: "keep" } | { kind: "between"; revealed: boolean; winners: number[]; spy: number | null; break?: Timer }
 
 /**
  * The state holds ids and numbers only. Every order comes from an array (`seats`, the piles, the hands), never from the keys of an object: the
@@ -81,11 +81,15 @@ export type Action =
   | { type: "play"; playerId: string; card: number; target?: string; guess?: CharacterKey }
   | { type: "keep"; playerId: string; card: number; bottom: number[] }
   | { type: "deal"; playerId: string }
+  | NextRoundAction
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
+/** How long the board takes to show how a round ended before the break is counted, in seconds: the hands turn over, the token goes to the winner */
+export const COUNT_SECONDS = 3
+
 export const CLIENT_ACTIONS = ["play", "keep", "deal"] as const satisfies readonly Action["type"][]
 
 /**
@@ -145,7 +149,7 @@ export type Me = {
 export type PublicPhase =
   | { kind: "turn"; player: string; targets: string[] }
   | { kind: "keep"; player: string }
-  | { kind: "between"; next: string; winners: string[]; spy: string | null; revealed: boolean }
+  | { kind: "between"; next: string; winners: string[]; spy: string | null; revealed: boolean; clock: boolean }
   | { kind: "over" }
 
 export type PlayerView = {

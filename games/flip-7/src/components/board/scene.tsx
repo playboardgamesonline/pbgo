@@ -68,7 +68,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   const phase = view.phase
   const myTurn = phase.kind === "turn" && phase.player === meId
   const choosing = phase.kind === "target" && phase.player === meId
-  const dealing = phase.kind === "between" && phase.dealer === meId
+  // the next round is dealt by the clock of the break; only a round that ended with no clock is still dealt by its dealer
+  const dealing = phase.kind === "between" && !phase.clock && phase.dealer === meId
   // While the discard has no card, which is the whole first round, the draw pile and the pad lie centred on the table; when it gets its first card they make room for it and glide to their places (`stripShift`, `Glide`). They stay there for the rest of the game: a discard that a
   // reshuffle empties does not bring them back, and a table that is opened or reloaded in a later round finds them in place
   const [discardSeen, setDiscardSeen] = useState(view.discard.length > 0)
@@ -169,7 +170,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         {/* On the viewer's turn Stay lies beside the draw pile, across the strip between the piles and as deep as the pile: a floor button, for an action that has no object, in the quieter tone. It is there but dim when the viewer holds nothing to bank */}
         {myTurn && <FloorButton at={plan.pad} width={plan.pad.width} depth={plan.pad.depth} tone="neutral" label={words.stay} disabled={!phase.canStay} onPress={onStay} />}
 
-        {/* Between two rounds the dealer deals the next one, from the same pad, in the tone of the action that goes on */}
+        {/* A round that ended with no clock is dealt by its dealer, from the same pad, in the tone of the action that goes on */}
         {dealing && <FloorButton at={plan.pad} width={plan.pad.width} depth={plan.pad.depth} tone="primary" label={words.deal} onPress={onDeal} />}
 
         {/* An action card drawn lies face up beside the draw pile, for everybody, picked for the one who holds it: what to do is the ticker's sentence, and the players who can get it have their cards lit */}

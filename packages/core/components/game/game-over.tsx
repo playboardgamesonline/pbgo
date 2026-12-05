@@ -2,8 +2,9 @@
 
 import type { PlayerResult } from "@pbgo/engine-kit"
 import { CrownIcon } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
+import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
@@ -15,7 +16,8 @@ import { useSiteSettings } from "../settings-provider"
 import { useSkin, useText } from "../skin-provider"
 import { useContinue } from "./continue-context"
 import { useGame } from "./context"
-import { GameOverCard, type ResultDetailRenderer } from "./game-over-card"
+import { AnimatePresence } from "motion/react"
+import { GameOverCard, GameOverVeil, ResultsButton, type ResultDetailRenderer } from "./game-over-card"
 import { HostIcon } from "./host-icon"
 import { SharePreview } from "./preview-sharing"
 import { useSeatTheme } from "./seat-label"
@@ -24,16 +26,19 @@ import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
 
+/** The colours of the rank crests, which the platform's stylesheet names and a game's does not: the emblem of a rank is the same picture on every screen. */
+export const CREST_COLOURS = { "--crest-grandmaster-top": "#aa80ff", "--crest-grandmaster-bottom": "#6214ff", "--crest-star-light": "#ffffff", "--crest-star-shade": "#e0e0e0" } as CSSProperties
+
 export type { GameOverCardProps, ResultDetailRenderer } from "./game-over-card"
 export { winnerAnnouncement } from "../../lib/game-over"
 
 /**
- * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen, over the board with no veil around it, it puts the players on a podium, says how the game ended for
+ * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the players on a podium, says how the game ended for
  * the visitor, and has the two buttons that go on from it. "Continue" leaves the finished table and goes on to the platform (`useContinue`: `GameClient` owns where). "Rematch" votes for another game at the same table (`POST …/replay`) and says how many of the
  * players still there agreed; when somebody else asks first, a toast of the game has the button that agrees (`useRematchToasts`). A member sees the experience the game gave them (+N XP, one point for each action they played, whatever the mode) and, for a table that counted for the rank, the rank points it gave or took (`useRankChange`). The share thumbnail is the share button's, drawn in the background.
  * `renderDetail`: the game's own rendering of a player's score breakdown (default: `label +n` chips). The table that lost together has no winner: the card says "Defeat".
- * `history`: the history of the game as the board gives its ticker (`groupTurns`); with it the card has its Stats and History tabs, and without it only the table of the scores. `labelOf`: what a game played in teams calls a place, its team's name, written
- * on its step of the podium and after the names of its players in the table of the scores.
+ * `history`: the history of the game as the board gives its ticker (`groupTurns`); with it the card has its History view. `labelOf`: what a game played in teams calls a place, its team's name, written
+ * on its step of the podium and after the names of its players in the scores.
  */
 export function GameOver({
   onUpdate,
@@ -61,6 +66,8 @@ export function GameOver({
   const [voting, setVoting] = useState(false)
   const [image, setImage] = useState<File | null>(null)
   const [preview, setPreview] = useState(false)
+  // The card can be closed to look at the table as the game left it, and opened again
+  const [open, setOpen] = useState(true)
   const results = game.status === "over" ? view.results : null
   const lost = !!results && endingOf(results) === "defeat"
   const me = game.players.find((player) => player.id === game.meId)
@@ -120,31 +127,42 @@ export function GameOver({
   return (
     <>
       <SharePreview file={preview ? image : null} text={shareText} onClose={() => setPreview(false)} />
-      <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-6 short:p-3">
-        <GameOverCard
-          theme={theme}
-          seat={seat}
-          pattern={decor.pattern}
-          crown={(size) =>
-            hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />
-          }
-          summary={summaryOf(results, game.meId)}
-          places={places}
-          winners={results.winners}
-          together={results.coop}
-          meId={game.meId}
-          rank={rank}
-          history={history}
-          sentences={sentences}
-          rematch={rematch}
-          voting={voting}
-          onRematch={() => void vote()}
-          onContinue={goOn ?? undefined}
-          onShare={image ? () => setPreview(true) : undefined}
-          renderDetail={renderDetail}
-          motion={mode}
-        />
-      </div>
+      <AnimatePresence>
+        {open && (
+          <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
+            <GameOverVeil motion={mode} onClose={() => setOpen(false)} />
+            <GameOverCard
+              theme={theme}
+              seat={seat}
+              pattern={decor.pattern}
+              game={title}
+              crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
+              summary={summaryOf(results, game.meId)}
+              places={places}
+              winners={results.winners}
+              together={results.coop}
+              meId={game.meId}
+              rank={rank}
+              history={history}
+              sentences={sentences}
+              rematch={rematch}
+              voting={voting}
+              onRematch={() => void vote()}
+              onContinue={goOn ?? undefined}
+              onShare={image ? () => setPreview(true) : undefined}
+              renderDetail={renderDetail}
+              onClose={() => setOpen(false)}
+              emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_COLOURS} />}
+              motion={mode}
+            />
+          </div>
+        )}
+      </AnimatePresence>
+      {!open && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center pb-6">
+          <ResultsButton onOpen={() => setOpen(true)} />
+        </div>
+      )}
     </>
   )
 }

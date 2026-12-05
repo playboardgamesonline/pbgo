@@ -147,37 +147,25 @@ export function winnerAnnouncement(
   return { phrase, detail: scored ? `${names} · ${pointsText(winners[0]?.total ?? 0)}` : names, winners: winners.map((v) => v.playerId), kind: "victory" }
 }
 
-/** What a player did in a finished game: the turns they took and the moves they made in them. */
-export type Activity = { playerId: string; turns: number; moves: number }
-
-/** A turn of the history of a game as far as the counting goes: whose it was and what they did in it (`HistoryTurn` of the ticker). */
-type CountedTurn = { playerId: string; entries: readonly unknown[] }
+/** A place of the end screen as far as its words go: who stands on it and what the game calls it. */
+type NamedPlace = { entries: readonly { nickname: string; result: PlayerResult }[]; label?: string }
 
 /**
- * What each player did, counted from the history of the game that the board gives its ticker (`groupTurns`): the turns they took and the moves they made in them, so the numbers of the end screen are the ones its history lists. In the order of
- * `playerIds`; a player the history never names has none.
+ * The line under the title of the end screen: who won, since the title says only how it ended for the visitor. "Ana wins with 9 pts", "Ana and Ben win", "Red team wins" (the name a game gives a place); for the visitor who won alone, where that puts
+ * them, "First of 4 with 9 pts"; nothing for a table that plays together (the title says it all), for a draw between everybody and for a table of two with no points, where the title has said who won.
  */
-export function activityOf(history: readonly CountedTurn[], playerIds: readonly string[]): Activity[] {
-  const counts = new Map<string, Activity>(playerIds.map((playerId) => [playerId, { playerId, turns: 0, moves: 0 }]))
-  for (const turn of history) {
-    const activity = counts.get(turn.playerId)
-    if (!activity) continue
-    activity.turns += 1
-    activity.moves += turn.entries.length
-  }
-  return [...counts.values()]
-}
-
-/**
- * How long each value is as a bar of a chart, in percent: from nothing to the highest, or, when a value is below zero (a game whose scores can fall under it), from the lowest to the highest. A value other than zero always has a bar the eye can see,
- * and a chart where there is nothing to compare (every value zero, or all the same below zero) has none.
- */
-export function barsOf(values: readonly number[]): number[] {
-  if (values.length === 0) return []
-  const lowest = Math.min(0, ...values)
-  const span = Math.max(...values) - lowest
-  if (span === 0) return values.map(() => 0)
-  return values.map((value) => (value === lowest && lowest < 0 ? 4 : Math.max(value === 0 ? 0 : 4, Math.round(((value - lowest) / span) * 100))))
+export function resultLine(summary: Summary, places: readonly NamedPlace[], winners: readonly string[], meId: string | null): string | null {
+  const first = places[0]
+  if (!first || winners.length === 0 || summary.place === null) return null
+  const score = summary.points !== null && first.entries[0] ? ` with ${scoreText(first.entries[0].result.total)}` : ""
+  if (first.label) return `${first.label} wins${score}`
+  const won = first.entries.filter((entry) => winners.includes(entry.result.playerId))
+  if (won.length === 1 && won[0]!.result.playerId === meId) return summary.of > 2 ? `First of ${summary.of}${score}` : score ? scoreText(won[0]!.result.total) : null
+  if (won.length === 0 || won.length === summary.of) return null
+  if (summary.of === 2 && !score) return null
+  const names = won.map((entry) => (entry.result.playerId === meId ? "You" : entry.nickname))
+  const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+  return `${list} ${won.length === 1 && names[0] !== "You" ? "wins" : "win"}${score}`
 }
 
 /** A score as the end screen writes it: "1 pt", "9 pts", "-3 pts". */

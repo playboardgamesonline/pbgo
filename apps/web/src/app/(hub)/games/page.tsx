@@ -30,7 +30,7 @@ export default async function GamesPage() {
   // The page ends above the consent banner (`--consent-h`, 0px without one) and starts at the top of the window: the backdrop of its header runs under the navbar
   return (
     <GameSearch games={games}>
-      <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+      <div className="flex min-h-svh flex-col">
         <main className="flex-1">
           <ListPageHeader title="Games">
             <HeroSearch label="Search games" placeholder="Search games..." />

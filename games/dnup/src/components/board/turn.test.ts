@@ -88,8 +88,8 @@ describe("what the viewer may do with what they picked", () => {
     const theirs = stepOf(viewOf(HAND, MOVES, { kind: "turn", player: "ben", area: 0 }), NO_PICK)
     expect(theirs).toEqual({ kind: "none" })
     expect(offerOf(theirs, { target: "ben", area: 0 })).toBe("none")
-    expect(stepOf(viewOf(HAND, MOVES, { kind: "between", dealer: "me", finishers: ["me", "ben"] }), NO_PICK)).toEqual({ kind: "deal" })
-    expect(stepOf(viewOf(HAND, MOVES, { kind: "between", dealer: "ben", finishers: ["ben", "me"] }), NO_PICK)).toEqual({ kind: "none" })
+    expect(stepOf(viewOf(HAND, MOVES, { kind: "between", dealer: "me", finishers: ["me", "ben"], clock: false }), NO_PICK)).toEqual({ kind: "deal" })
+    expect(stepOf(viewOf(HAND, MOVES, { kind: "between", dealer: "ben", finishers: ["ben", "me"], clock: false }), NO_PICK)).toEqual({ kind: "none" })
   })
 })
 

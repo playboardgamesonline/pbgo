@@ -10,7 +10,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -61,8 +61,9 @@ function DealStatus({ catalog }: { catalog: ClientCatalog }) {
   const { words } = catalog
   return (
     <>
-      {fill(words.dealNumber, { number: view.deal })} · {fill(words.target, { count: view.target })}
-      {view.out.length > 0 && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/60">{fill(words.colorsOut, { colors: namesOf(view.out, catalog) })}</div>}
+      <TurnInfo icon="round" text={words.dealNumber} values={{ number: view.deal }} />
+      <TurnInfo icon="goal" text={words.target} values={{ count: view.target }} />
+      {view.out.length > 0 && <TurnInfo text={words.colorsOut} values={{ colors: namesOf(view.out, catalog) }} />}
     </>
   )
 }

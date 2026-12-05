@@ -1,3 +1,5 @@
+import type { Rank } from "@pbgo/ui/ranks"
+
 /**
  * What the game that has just ended at a table did to the member who asks: their rank points and their experience (`GET /api/<slug>/games/<code>/rank`, `server/rank-change.ts`). The game is written down a moment after it ends, from the request that
  * ended it, so the answer has three stages: not written yet (`recorded` false: ask again), written and not rated (a normal table, or a ranked one that counted for nobody: no rank points to say, but the experience is still there), and rated, with the
@@ -10,6 +12,8 @@ export type RankChange = {
   ranked: boolean
   /** The rank points it gave (+) or took (−), null while it is not known and for a game that counted for nobody. */
   points: number | null
+  /** The rank the member has in the game once it is counted (the tier and the division, which is all of a rank that goes to a browser): the end screen draws its emblem beside the points. Absent where it is not known. */
+  rank?: Rank | null
   /** The experience it gave (XP): one point for each action the member played, whatever the mode. Absent or null while it is not known (or where the project has not applied migration 0026), 0 for a game where they played no action. */
   xp?: number | null
 }

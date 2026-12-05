@@ -10,7 +10,7 @@ function publicPhase(s: State): PublicPhase {
   if (stage.kind === "keep") return { kind: "keep", player: playerAt(s.seats, s.turn) }
   if (stage.kind === "play") return { kind: "turn", player: playerAt(s.seats, s.turn), targets: targetsOf(s, s.turn).map((seat) => playerAt(s.seats, seat)) }
   if (isOver(s)) return { kind: "over" }
-  return { kind: "between", next: playerAt(s.seats, s.turn), winners: stage.winners.map((seat) => playerAt(s.seats, seat)), spy: stage.spy === null ? null : playerAt(s.seats, stage.spy), revealed: stage.revealed }
+  return { kind: "between", next: playerAt(s.seats, s.turn), winners: stage.winners.map((seat) => playerAt(s.seats, seat)), spy: stage.spy === null ? null : playerAt(s.seats, stage.spy), revealed: stage.revealed, clock: !!stage.break }
 }
 
 /**

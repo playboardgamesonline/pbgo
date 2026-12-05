@@ -1,8 +1,8 @@
-import { EngineError, allSubmitted, cleanChoice, cleanNumber, noteEvent, playerAt, seatOf, submit } from "@pbgo/engine-kit"
+import { EngineError, type PlayerAction, isNextRound, startBreak, allSubmitted, cleanChoice, cleanNumber, noteEvent, playerAt, seatOf, submit } from "@pbgo/engine-kit"
 import { type Ctx, cardsOf, close, firstLeaderOf, isOver, nextToPlayOf, open, playableOf, stageOf, typeOf } from "./machine"
 import { DECLARATIONS } from "./scoring"
 import { dealRound, place, run, showBids } from "./round"
-import { type Action, CLIENT_ACTIONS, type SkullKingStep, type State } from "./types"
+import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type SkullKingStep, type State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the codes are `SKULL_KING_ERROR_CODES`): `step` works on a
@@ -43,8 +43,26 @@ export function playCard(ctx: Ctx, seat: number, card: unknown, as?: unknown): v
 export function dealNext(ctx: Ctx, seat: number): void {
   const { s } = ctx
   const dealer = firstLeaderOf(s)
-  if (seat !== dealer) throw new EngineError("NOT_YOUR_TURN", "Another player deals the next round")
+  if (s.break || seat !== dealer) throw new EngineError("NOT_YOUR_TURN", "Another player deals the next round")
   dealRound(ctx, s.round + 1, dealer)
+}
+
+/** The break is over: the clock deals the next round, in the name of the next dealer. */
+function nextRound(ctx: Ctx): void {
+  const { s } = ctx
+  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
+  if (stageOf(s) !== "between") throw new EngineError("INVALID_PHASE", "The round is not over")
+  dealRound(ctx, s.round + 1, firstLeaderOf(s))
+}
+
+/**
+ * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
+ */
+export function rest(ctx: Ctx, at: number | undefined): void {
+  const { s } = ctx
+  if (s.break || stageOf(s) !== "between") return
+  const timer = startBreak(at, COUNT_SECONDS)
+  if (timer) s.break = timer
 }
 
 function isActionType(type: string): type is Action["type"] {
@@ -83,6 +101,10 @@ export function perform(ctx: Ctx, input: unknown): void {
 /** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
 export function step(state: State, action: Action): SkullKingStep {
   const ctx = open(state)
-  perform(ctx, action)
+  // What a client sends is not checked yet: `perform` refuses what is not an action
+  const sent = action as PlayerAction | null
+  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
+  else perform(ctx, action)
+  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }

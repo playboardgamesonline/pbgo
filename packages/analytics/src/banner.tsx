@@ -20,8 +20,6 @@ type ConsentBannerProps = {
   reopened: boolean
   /** What they answered, for the switches of the choices to open on it (none yet: all off). */
   current?: Answer
-  /** The banner floats over the page without padding it (`reserveSpace`, `pad: false`): the screens of a game, whose canvas keeps its whole height. */
-  floating?: boolean
   onChoose(answer: Answer): void
   onClose(): void
 }
@@ -30,16 +28,16 @@ type ConsentBannerProps = {
  * The banner, in English. Mounted only in the browser, after the stored answer was read, so nothing here has to match what the server
  * rendered.
  *
- * The banner floats over the bottom of the screen and must never cover the page, so it keeps its room free (`reserveSpace`): the
- * page ends above it and the screens that fill the viewport are that much shorter. What is measured is the box around the card,
- * margin included. Done before the first paint, so nothing jumps under the banner.
+ * The banner floats over the bottom of the screen, above everything, on every page: it takes no room from the page, which keeps its whole height (the owner's
+ * call, 2026-12-05: a page that shrank for it moved under the visitor). Its height is still published (`reserveSpace`, `pad: false`) for the few `fixed` things
+ * anchored to the bottom (the toasts, the social dock, a game's buttons), which keep their distance from the card. Done before the first paint.
  *
  * `ph-no-capture`: the answer is reported by the `cookie_consent` event, once it holds. Autocapture of the click itself would add
  * a second event, and for a refusal after an acceptance it would go out under the identity that is being given up.
  */
-export function ConsentBanner({ reopened, current = REJECT_OPTIONAL, floating = false, onChoose, onClose }: ConsentBannerProps) {
+export function ConsentBanner({ reopened, current = REJECT_OPTIONAL, onChoose, onClose }: ConsentBannerProps) {
   const root = React.useRef<HTMLDivElement>(null)
-  React.useLayoutEffect(() => (root.current ? reserveSpace(root.current, document.body, { pad: !floating }) : undefined), [floating])
+  React.useLayoutEffect(() => (root.current ? reserveSpace(root.current, document.body, { pad: false }) : undefined), [])
   return (
     <CookieBanner
       ref={root}

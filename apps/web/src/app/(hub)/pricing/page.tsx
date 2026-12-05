@@ -19,7 +19,7 @@ export default function PricingPage() {
   if (!PRICING_OPEN) notFound()
 
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex-1">
         <ListPageHeader title="Pricing" />
         <section aria-label="Plans" className="mx-auto flex w-full max-w-page flex-col gap-10 px-gutter pt-4 pb-section">
