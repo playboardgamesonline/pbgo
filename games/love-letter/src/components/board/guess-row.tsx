@@ -1,33 +1,31 @@
 "use client"
 
 import { CARDS, CHARACTER_KEYS, type CharacterKey } from "@love-letter/engine"
-import { Hotspot, Picture } from "@pbgo/table"
+import { Hotspot, Picture, pointInFrame, type Spot } from "@pbgo/table"
 import { useState } from "react"
-import { CARD, VIEW_TILT } from "./layout"
+import { CARD } from "./layout"
 import type { Medallions } from "./medallions"
 
-/** The row of a Guard's guess: how wide a medallion is beside a card of the table, the room between two, how high the row floats above the table (in card heights), and how much bigger the one under the pointer grows */
-export const GUESS_ROW = { width: 0.75, apart: 1.12, lift: 0.9, hover: 1.18 }
-
-/** How much the medallions turn up from lying flat to face the camera, in radians: the camera's own tilt, so that each reads as a disc standing in the air over the table */
-const FACING = (VIEW_TILT * Math.PI) / 180
+/** The row of a Guard's guess: how wide a medallion is beside a card of the table, the room between two, how far in front of the card the row lies (in medallion widths, from the card's edge to the row's middle), how high it floats above the table (in card heights), and how much bigger the one under the pointer grows */
+export const GUESS_ROW = { width: 0.75, apart: 1.12, front: 0.75, lift: 0.25, hover: 1.18 }
 
 /**
- * Where each of the ten medallions floats, in world units, in one line over the card pressed, from the Spy (0) on the left to the Princess (9) on the right. The line is centred on the card, but for a player at a side of the table, where it would leave the screen: its outer end stops at
- * the card's outer edge and the line runs toward the middle.
+ * Where each of the ten medallions lies, in world units, and how it is turned: in one line in front of the card pressed, toward the middle of the table, laid in the frame of the player's seat as their card is (the owner's call, 2026-12-05), from the Spy (0) on that player's right to the
+ * Princess (9) on their left, each reading upright for the player it is asked of: over a player at the viewer's left it runs from the bottom of the screen to the top. `card` is the centre of the player's cards in the frame of their seat.
  */
-export function guessRowPoses(card: { x: number; z: number }, cardScale: number): { x: number; z: number; width: number }[] {
+export function guessRowPoses(seat: Spot, card: { x: number; z: number }, cardScale: number): { x: number; z: number; yaw: number; width: number }[] {
   const width = GUESS_ROW.width * CARD.width * cardScale
   const step = width * GUESS_ROW.apart
   const n = CHARACTER_KEYS.length
-  const half = ((n - 1) * step + width) / 2
-  const side = Math.abs(card.x) > Math.abs(card.z)
-  const x = side ? card.x - Math.sign(card.x) * Math.max(0, half - (CARD.width * cardScale) / 2) : card.x
-  return CHARACTER_KEYS.map((_, i) => ({ x: x + (i - (n - 1) / 2) * step, z: card.z, width }))
+  // the middle of the table is toward -z in the frame of a seat
+  const z = card.z - (CARD.height * cardScale) / 2 - GUESS_ROW.front * width
+  return CHARACTER_KEYS.map((_, i) => ({ ...pointInFrame(seat, { x: card.x - (i - (n - 1) / 2) * step, z }), yaw: seat.yaw ?? 0, width }))
 }
 
 type Props = {
-  /** The centre of the card pressed, which the row floats over */
+  /** The seat of the player picked, whose frame the row is laid in */
+  seat: Spot
+  /** The centre of their cards, in the frame of their seat */
   card: { x: number; z: number }
   cardScale: number
   medallions: Medallions
@@ -40,12 +38,12 @@ type Props = {
 }
 
 /**
- * What a Guard names, once its player is chosen: the ten values in one line that floats over the card that was pressed, each the medallion printed on its face (`useMedallions`: the publisher's own numbers, cut out of the faces), turned up to face the camera (the owner's call,
+ * What a Guard names, once its player is chosen: the ten values in one line in front of the card that was pressed, laid in the frame of that player's seat, each the medallion printed on its face (`useMedallions`: the publisher's own numbers, cut out of the faces), (the owner's call,
  * 2026-12-05). A value that cannot be named is greyed and takes no press: the Guard's own always, and with the aid of the table every value whose copies are all face up on the table. Pressing one plays the Guard at once, naming that character; the one under the pointer grows a little.
  */
-export function GuessRow({ card, cardScale, medallions, open, labelOf, disabled, onGuess }: Props) {
+export function GuessRow({ seat, card, cardScale, medallions, open, labelOf, disabled, onGuess }: Props) {
   const [over, setOver] = useState<CharacterKey | null>(null)
-  const poses = guessRowPoses(card, cardScale)
+  const poses = guessRowPoses(seat, card, cardScale)
   const lift = GUESS_ROW.lift * CARD.height * cardScale
   return (
     <>
@@ -56,7 +54,7 @@ export function GuessRow({ card, cardScale, medallions, open, labelOf, disabled,
         return (
           <group key={type}>
             {texture && (
-              <group position={[pose.x, lift, pose.z]} rotation-x={FACING}>
+              <group position={[pose.x, lift, pose.z]} rotation-y={pose.yaw}>
                 <Picture above texture={texture} width={pose.width * (named && over === type ? GUESS_ROW.hover : 1)} opacity={disabled ? 0.5 : named ? 1 : 0.6} />
               </group>
             )}
@@ -64,7 +62,7 @@ export function GuessRow({ card, cardScale, medallions, open, labelOf, disabled,
               <Hotspot
                 at={{ x: pose.x, z: pose.z }}
                 width={pose.width}
-                depth={pose.width / Math.cos(FACING)}
+                depth={pose.width}
                 hitY={lift}
                 ariaLabel={`${labelOf(type)} · ${CARDS[type].value}`}
                 {...(disabled ? {} : { onPress: () => onGuess(type) })}

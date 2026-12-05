@@ -100,7 +100,7 @@ const config = {
           }
           return { label: "card", local: true, prepare }
         }
-        // after the card: a player to press (a Prince can always press its own player); for a Guard the player is pressed by their cards too (`name`, unless there is one only, chosen already), then a value in the line of medallions over the card pressed (`guess`: each is a `Hotspot`, whose hidden button says "Guess · <name> · <value>"), which plays it
+        // after the card: a player to press (a Prince can always press its own player); for a Guard the player is pressed by their cards too (`name`, unless there is one only, chosen already), then a value in the line of medallions in front of that player.s cards (`guess`: each is a `Hotspot`, whose hidden button says "Guess · <name> · <value>"), which plays it
         if (move.type === "guard") {
           if (move.stage === "picked" && phase.targets.length > 1) {
             move.stage = "named"
