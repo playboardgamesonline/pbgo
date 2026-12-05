@@ -1,6 +1,6 @@
 "use client"
 
-import { CHARACTER_KEYS, type CharacterKey } from "@love-letter/engine"
+import { CHARACTER_KEYS, type CharacterKey, GUESSES } from "@love-letter/engine"
 import { useEffect, useState } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
 
@@ -16,8 +16,8 @@ export function medallionUrl(face: string): string {
   return `${face}${face.includes("?") ? "&" : "?"}rect=${x},${y},${size},${size}&w=${pixels}&h=${pixels}&fm=png`
 }
 
-/** The medallion cut round: the square drawn in a circle on a transparent canvas */
-function roundCut(image: HTMLImageElement): HTMLCanvasElement {
+/** The medallion cut round: the square drawn in a circle on a transparent canvas, in greys for a value that cannot be named (the Guard's own, which a Guard row shows greyed: the owner's call, 2026-12-05) */
+function roundCut(image: HTMLImageElement, grey: boolean): HTMLCanvasElement {
   const canvas = document.createElement("canvas")
   canvas.width = canvas.height = MEDALLION.pixels
   const g = canvas.getContext("2d")!
@@ -25,6 +25,7 @@ function roundCut(image: HTMLImageElement): HTMLCanvasElement {
   g.beginPath()
   g.arc(r, r, r - 1, 0, Math.PI * 2)
   g.clip()
+  if (grey) g.filter = "grayscale(1) brightness(0.6)"
   g.drawImage(image, 0, 0, canvas.width, canvas.height)
   return canvas
 }
@@ -45,7 +46,7 @@ export function useMedallions(faces: Record<CharacterKey, string | null>): Medal
       image.crossOrigin = "anonymous"
       image.onload = () => {
         if (!alive) return
-        const texture = new CanvasTexture(roundCut(image))
+        const texture = new CanvasTexture(roundCut(image, !GUESSES.includes(type)))
         texture.colorSpace = SRGBColorSpace
         made.push(texture)
         setMedallions((now) => ({ ...now, [type]: texture }))

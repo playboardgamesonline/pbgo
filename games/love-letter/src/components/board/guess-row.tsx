@@ -1,6 +1,6 @@
 "use client"
 
-import { CARDS, type CharacterKey, GUESSES } from "@love-letter/engine"
+import { CARDS, CHARACTER_KEYS, type CharacterKey, GUESSES } from "@love-letter/engine"
 import { Hotspot, Picture } from "@pbgo/table"
 import { useState } from "react"
 import { CARD } from "./layout"
@@ -25,14 +25,14 @@ export function guessRowCentre(card: { x: number; z: number }, cardScale: number
   return { x: card.x + (CARD.width * cardScale) / 2 + gap + halfRow, z: card.z }
 }
 
-/** Where each of the nine medallions lies, in world units round a point of the table, facing the viewer: five on a first line, four on a second, from the Spy (0) to the Princess (9) */
+/** Where each of the ten medallions lies, in world units round a point of the table, facing the viewer: five on a first line, five on a second, from the Spy (0) to the Princess (9) */
 export function guessRowPoses(centre: { x: number; z: number }, cardScale: number): { x: number; z: number; width: number }[] {
   const width = GUESS_ROW.width * CARD.width * cardScale
   const step = width * GUESS_ROW.apart
-  return GUESSES.map((_, i) => {
+  return CHARACTER_KEYS.map((_, i) => {
     const line = i < GUESS_ROW.first ? 0 : 1
     const inLine = line === 0 ? i : i - GUESS_ROW.first
-    const count = line === 0 ? GUESS_ROW.first : GUESSES.length - GUESS_ROW.first
+    const count = line === 0 ? GUESS_ROW.first : CHARACTER_KEYS.length - GUESS_ROW.first
     return { x: centre.x + (inLine - (count - 1) / 2) * step, z: centre.z + (line - 0.5) * step, width }
   })
 }
@@ -49,7 +49,7 @@ type Props = {
 }
 
 /**
- * What a Guard names, once its player is chosen: the nine values other than the Guard's, each the medallion printed on its face (`useMedallions`: the publisher's own numbers, cut out of the faces), lying on the table beside the cards of the player picked (the
+ * What a Guard names, once its player is chosen: the ten values, the Guard's own (1) greyed and not pressable, since a Guard cannot name a Guard (the owner's call, 2026-12-05), each the medallion printed on its face (`useMedallions`: the publisher's own numbers, cut out of the faces), lying on the table beside the cards of the player picked (the
  * owner's call, 2026-12-05). Pressing one plays the Guard at once, naming that character; the one under the pointer grows a little.
  */
 export function GuessRow({ card, cardScale, medallions, labelOf, disabled, onGuess }: Props) {
@@ -57,13 +57,14 @@ export function GuessRow({ card, cardScale, medallions, labelOf, disabled, onGue
   const poses = guessRowPoses(guessRowCentre(card, cardScale), cardScale)
   return (
     <>
-      {GUESSES.map((type, i) => {
+      {CHARACTER_KEYS.map((type, i) => {
         const pose = poses[i]!
         const texture = medallions[type]
+        const named = GUESSES.includes(type)
         return (
           <group key={type}>
-            {texture && <Picture texture={texture} width={pose.width * (over === type ? GUESS_ROW.hover : 1)} at={{ x: pose.x, z: pose.z }} lift={GUESS_ROW.lift} opacity={disabled ? 0.5 : 1} />}
-            <Hotspot
+            {texture && <Picture texture={texture} width={pose.width * (over === type ? GUESS_ROW.hover : 1)} at={{ x: pose.x, z: pose.z }} lift={GUESS_ROW.lift} opacity={disabled || !named ? 0.5 : 1} />}
+            {named && <Hotspot
               at={{ x: pose.x, z: pose.z }}
               width={pose.width}
               depth={pose.width}
@@ -71,7 +72,7 @@ export function GuessRow({ card, cardScale, medallions, labelOf, disabled, onGue
               ariaLabel={`${labelOf(type)} · ${CARDS[type].value}`}
               {...(disabled ? {} : { onPress: () => onGuess(type) })}
               onTouch={(touch) => setOver((now) => (touch.hovered || touch.focused ? type : now === type ? null : now))}
-            />
+            />}
           </group>
         )
       })}

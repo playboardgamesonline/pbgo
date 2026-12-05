@@ -133,6 +133,12 @@ export function areaPoses(n: number, area: Area, z: number): Pose[] {
 }
 
 /**
+ * How far the cards held at a seat at a side lean back toward their owner, in radians (`sideLean` of the kit's held fan): standing straight, a card seen edge on from above reads as a slanted diamond that does not face the middle of the table, so it leans back and shows its back to the camera,
+ * square to the middle (the owner's call, 2026-12-05). The seats across keep the kit's lean, and between the two it follows the seat
+ */
+export const HELD_SIDE_LEAN = 1.1
+
+/**
  * The settings of the hands that are held at a table of `chairs` chairs: the kit's, which its debug folder still tunes, with the size of every card of the table in place of its own, and the reach of the shadow under the hand following the size of the cards
  */
 const heldSettings = (chairs: number): typeof HELD_FAN_SETTINGS =>
@@ -140,6 +146,7 @@ const heldSettings = (chairs: number): typeof HELD_FAN_SETTINGS =>
     get: (target, key) => {
       const value = target[key as keyof typeof HELD_FAN_SETTINGS]
       if (key === "scale") return cardScaleOf(chairs)
+      if (key === "sideLean") return HELD_SIDE_LEAN
       return key === "shadowBase" || key === "shadowPerCard" ? value * (cardScaleOf(chairs) / target.scale) : value
     },
   })
