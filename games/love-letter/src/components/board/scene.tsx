@@ -45,7 +45,7 @@ import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
 import { RevealView } from "./sequence"
 import { CARD_SIZE, useFaces } from "./textures"
-import { GuessRow } from "./guess-row"
+import { GuessRing } from "./guess-ring"
 import { useMedallions } from "./medallions"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressGuess, pressPlayer, type Press, type Step } from "./turn"
 
@@ -333,7 +333,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* Once a Guard's player is chosen, the nine values it can name lie beside that player's cards, each the medallion of its face: pressing one plays the Guard */}
       {step.kind === "name" && step.target && placed.has(step.target) && (
-        <GuessRow
+        <GuessRing
           card={pointInFrame(placed.get(step.target)!.seat, centreOf(placed.get(step.target)!.cards))}
           cardScale={cardScale}
           medallions={medallions}
