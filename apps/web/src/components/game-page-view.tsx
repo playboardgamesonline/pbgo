@@ -76,7 +76,7 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
 
   // The page ends above the consent banner (`--consent-h`, set on <body>; 0px without a banner). It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       {game.seo.indexable && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(gameJsonLd(game.seo, SITE_URL)) }} />
       )}

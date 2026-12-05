@@ -17,7 +17,7 @@ export const LEGAL_LEAD = "text-foreground"
  */
 export function LegalPage({ title, href, children }: { title: string; href: LegalHref; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-var(--consent-h,0px))] w-full max-w-reading flex-col gap-8 px-gutter py-section">
+    <main className="mx-auto flex min-h-svh w-full max-w-reading flex-col gap-8 px-gutter py-section">
       <div className="flex flex-col gap-2">
         <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
           {SITE_NAME}

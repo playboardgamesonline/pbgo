@@ -26,6 +26,9 @@ const PROFILE_HANDLE = /(\/player\/)[^/?#\s"'<>]+/g
 /** What a member typed in the city search of their profile (`/api/hub/cities?q=lyo`, PLT-139), in the address of the request: the first letters of the place they live in, which no analytics keeps. */
 const CITY_SEARCH_TEXT = /(\/api\/hub\/cities\?(?:[^"'\s<>#]*&)?q=)[^&#"'\s<>]*/g
 
+/** What a visitor typed in the search of the games, in the address of the results it sends them to (`/games?q=azul`): their words, which no analytics keeps. */
+const GAMES_SEARCH_TEXT = /(\/games\?(?:[^"'\s<>#]*&)?q=)[^&#"'\s<>]*/g
+
 export const CODE_PLACEHOLDER = ":code"
 
 export const QUERY_PLACEHOLDER = ":q"
@@ -37,6 +40,7 @@ export function scrubText(value: string): string {
   let scrubbed = value
   if (scrubbed.includes("/player/")) scrubbed = scrubbed.replace(PROFILE_HANDLE, `$1${HANDLE_PLACEHOLDER}`)
   if (scrubbed.includes("/api/hub/cities")) scrubbed = scrubbed.replace(CITY_SEARCH_TEXT, `$1${QUERY_PLACEHOLDER}`)
+  if (scrubbed.includes("/games?")) scrubbed = scrubbed.replace(GAMES_SEARCH_TEXT, `$1${QUERY_PLACEHOLDER}`)
   if (scrubbed.includes("/game")) scrubbed = scrubbed.replace(HUB_TABLE_CODE, `$1${CODE_PLACEHOLDER}`).replace(TABLE_CODE, `$1${CODE_PLACEHOLDER}`)
   if (scrubbed.includes("#")) scrubbed = scrubbed.replace(TITLE_CODE, `$1#${CODE_PLACEHOLDER}`)
   return scrubbed

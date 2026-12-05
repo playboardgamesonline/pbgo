@@ -256,9 +256,9 @@ function AgeFilter({ current, onPick }: { current: number | null; onPick: (next:
  * thumb that starts on 1h+; the complexity, as bars that fill and start all filled; and the age of the youngest player, from a menu that starts on "All ages". None asks for
  * anything where it starts, so every game is listed; a pick filters the list at once and goes into the address. The rules are `@pbgo/catalog/filter`'s. See docs/catalog.md.
  */
-export function MoreFilters({ filter, onFilterChange }: { filter: GameFilter; onFilterChange: (next: GameFilter) => void }) {
+export function MoreFilters({ filter, onFilterChange, className }: { filter: GameFilter; onFilterChange: (next: GameFilter) => void; className?: string }) {
   return (
-    <SearchBarFilters aria-label="More filters">
+    <SearchBarFilters aria-label="More filters" className={className}>
       <NumberStepper
         icon={UserMultipleIcon}
         label="Players"

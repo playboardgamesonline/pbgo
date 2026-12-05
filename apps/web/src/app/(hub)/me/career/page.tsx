@@ -70,9 +70,9 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
               </Empty>
             )}
           </section>
-          <div aria-hidden className="hidden lg:sticky lg:bottom-[var(--consent-h,0px)] lg:z-10 lg:-mt-14 lg:block lg:h-14 lg:bg-background lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-6 lg:before:bg-[linear-gradient(to_top,var(--background),transparent)]" />
+          <div aria-hidden className="hidden lg:sticky lg:bottom-0 lg:z-10 lg:-mt-14 lg:block lg:h-14 lg:bg-background lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-6 lg:before:bg-[linear-gradient(to_top,var(--background),transparent)]" />
         </div>
-        <div className="order-2 lg:sticky lg:top-[calc(var(--head)-0.25rem)] lg:-m-1 lg:max-h-[calc(100svh-var(--head)-3rem-var(--consent-h,0px))] lg:overflow-y-auto lg:p-1">
+        <div className="order-2 lg:sticky lg:top-[calc(var(--head)-0.25rem)] lg:-m-1 lg:max-h-[calc(100svh-var(--head)-3rem)] lg:overflow-y-auto lg:p-1">
           <CareerPanel selected={selected} ranks={ranks} perGame={perGame} favourite={stats.favourite} />
         </div>
       </div>

@@ -12,7 +12,7 @@ import { SITE_NAME } from "@/site"
  */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative isolate flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col overflow-hidden">
+    <div className="relative isolate flex min-h-svh flex-col overflow-hidden">
       <AuthBackdrop />
       <header className="px-gutter pt-gutter">
         <Link href="/" aria-label={SITE_NAME} className="inline-flex rounded-lg text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30">

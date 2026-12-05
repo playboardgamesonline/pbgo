@@ -66,7 +66,7 @@ export default async function MemberHome() {
 
   // The page ends above the consent banner (`--consent-h`, set on <body>; 0px without a banner), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `xl`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex flex-1 flex-col pt-navbar">
         <h1 className="sr-only">Home</h1>
         <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">

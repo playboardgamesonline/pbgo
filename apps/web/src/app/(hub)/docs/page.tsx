@@ -36,7 +36,7 @@ function DocCard({ href, icon, title, description }: { href: string; icon: IconS
 export default async function DocsPage() {
   const docs = await getSections()
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex-1">
         <ListPageHeader title="Docs" />
         <section aria-label="Docs" className="mx-auto w-full max-w-page px-gutter pb-section">
