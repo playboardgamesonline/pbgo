@@ -22,7 +22,7 @@ export const UI_THEME: UiTheme = {
   gameOver: {
     surface: "var(--surface-dark)",
     border: "color-mix(in oklab, var(--foreground) 16%, transparent)",
-    radius: "1.5rem",
+    radius: "2rem",
     ink: "var(--foreground)",
     accent: "var(--accent-game)",
     frame: "var(--foreground)",

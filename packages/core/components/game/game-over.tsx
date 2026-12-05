@@ -135,6 +135,7 @@ export function GameOver({
               theme={theme}
               seat={seat}
               pattern={decor.pattern}
+              game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
               summary={summaryOf(results, game.meId)}
               places={places}

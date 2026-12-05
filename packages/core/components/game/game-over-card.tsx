@@ -3,7 +3,7 @@
 import { ArrowDown01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, Award01Icon, RepeatIcon, Share08Icon, SparklesIcon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { AnimatePresence, motion as animated } from "motion/react"
-import { useId, useState, type ReactNode } from "react"
+import { useId, useState, type CSSProperties, type ReactNode } from "react"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
 import { pointsLabel, pointsTone } from "@pbgo/ui/results"
 import { cn } from "@pbgo/ui/utils"
@@ -14,7 +14,7 @@ import { rematchLine, type Rematch } from "../../lib/rematch"
 import { gameOverStyle, type GameOverTheme, type SeatTheme } from "../../lib/ui-theme"
 import { PrimaryButton } from "../home/screen"
 import { HistoryPanel, ScoresPanel, ViewPanel, ViewSwitch, type GameOverView } from "./game-over-panels"
-import { ACCENT, Crowned, Faces, inSeatColour, namesOf, type CrownMark, type PodiumPlace, type ResultDetailRenderer } from "./game-over-parts"
+import { ACCENT, Crowned, GAME_OVER_FONTS, PODIUM_COLOURS, Faces, inSeatColour, namesOf, type CrownMark, type PodiumPlace, type ResultDetailRenderer } from "./game-over-parts"
 import type { HistoryTurn } from "./ticker"
 
 export type { GameOverView } from "./game-over-panels"
@@ -44,7 +44,7 @@ type PlaceProps = { place: PodiumPlace; winners: readonly string[]; meId: string
 
 /** The small mark after the visitor's name. */
 function You() {
-  return <span className="ml-1.5 inline-block rounded-full bg-current/15 px-1.5 py-0.5 align-middle font-sans text-[0.625rem] leading-none font-semibold tracking-[0.08em] uppercase">You</span>
+  return <span className="ml-1.5 inline-block rounded-full bg-current/15 px-1.5 py-0.5 align-middle font-sans text-[0.6875rem] leading-none font-semibold">You</span>
 }
 
 /** Who stands in a place: the name of a player alone (in the colour of their seat when the game asks for it), the names of several, or the name the game gives the place (a team) with the names of its players under it. */
@@ -68,12 +68,14 @@ function Who({ place, meId, seat, large }: { place: PodiumPlace; meId: string | 
 const facesOf = (count: number, first: boolean) => (count > 3 ? "size-9 text-sm" : count > 1 ? (first ? "size-12 text-lg" : "size-10 text-base") : first ? "size-16 text-2xl" : "size-12 text-lg")
 
 /**
- * One step of the podium: the players stand on it (the crown of a winner above their pictures) with their name and, for a game that counts points, their score under them, and the step has its number on its face. The step of the winner is lit in the
- * accent of the card, and every step fades into the card at its foot.
+ * One step of the podium: the players stand on it (the crown of a winner above their pictures) with their name and, for a game that counts points, their score under them, and the step has its number on its face. The steps are lit in gold, silver and bronze, the same in
+ * every game, and every step fades into the card at its foot.
  */
 function Step({ place, index, count, winners, meId, scored, seat, crown }: PlaceProps & { index: number; count: 1 | 2 | 3 }) {
   const { entries } = place
   const first = index === 0
+  // Gold, silver and bronze, whatever the game's accent
+  const medal = { color: PODIUM_COLOURS[index] ?? "currentColor" }
   return (
     <li className={cn("row-start-1 flex min-w-0 flex-col items-center justify-end", LAYOUT[count].columns[index])}>
       <div className="flex w-full flex-col items-center gap-2 px-1 pb-4">
@@ -81,7 +83,7 @@ function Step({ place, index, count, winners, meId, scored, seat, crown }: Place
         <Faces entries={entries} seat={seat} className={facesOf(entries.length, first)} />
         <Who place={place} meId={meId} seat={seat} large={first} />
         {scored && entries[0] && (
-          <p className={cn("font-display leading-none font-semibold tabular-nums", first ? "text-2xl" : "text-xl opacity-80")} style={first ? ACCENT : undefined}>
+          <p className={cn("font-display leading-none font-semibold tabular-nums", first ? "text-2xl" : "text-xl")} style={medal}>
             {scoreText(entries[0].result.total)}
           </p>
         )}
@@ -91,11 +93,12 @@ function Step({ place, index, count, winners, meId, scored, seat, crown }: Place
         className={cn(
           "flex w-full justify-center rounded-t-xl bg-gradient-to-b font-display leading-none font-semibold tabular-nums",
           STEP_NUMBERS[index] ?? "pt-3 text-3xl",
-          first ? "from-[color-mix(in_oklab,var(--go-accent)_34%,transparent)] to-transparent" : "from-current/[0.13] to-transparent",
+          "from-[color-mix(in_oklab,var(--go-step)_30%,transparent)] to-transparent",
           STEP_HEIGHTS[index] ?? "h-12",
         )}
+        style={{ "--go-step": medal.color } as CSSProperties}
       >
-        <span className={first ? "opacity-90" : "opacity-35"} style={first ? ACCENT : undefined}>
+        <span className="opacity-90" style={medal}>
           {index + 1}
         </span>
       </div>
@@ -230,12 +233,14 @@ export function GameOverVeil({ onClose, motion, className }: { onClose?: () => v
 /** The button that opens the card again once it is closed, in the middle of the foot of the screen: the game's main button. */
 export function ResultsButton({ onOpen, className }: { onOpen?: () => void; className?: string }) {
   return (
-    <PrimaryButton onClick={onOpen} className={cn("pointer-events-auto h-12 w-auto max-w-none px-6 text-lg shadow-[0_4px_14px_rgb(0_0_0/30%)]", className)}>
-      <span className="inline-flex items-center gap-2.5">
-        <HugeiconsIcon icon={Award01Icon} strokeWidth={2} className="size-5" />
-        Results
-      </span>
-    </PrimaryButton>
+    <span className="contents" style={GAME_OVER_FONTS}>
+      <PrimaryButton onClick={onOpen} className={cn("pointer-events-auto h-14 w-auto max-w-none rounded-2xl px-7 text-lg font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)]", className)}>
+        <span className="inline-flex items-center gap-2.5">
+          <HugeiconsIcon icon={Award01Icon} strokeWidth={2} className="size-5" />
+          Results
+        </span>
+      </PrimaryButton>
+    </span>
   )
 }
 
@@ -248,6 +253,8 @@ export type GameOverCardProps = {
   pattern?: string | null
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
   crown: CrownMark
+  /** The name of the game, the small line over the title. Absent: no line. */
+  game?: string
   /** How the game ended for the visitor. */
   summary: Summary
   /** The places from the first to the last: the players who share a rank share a place, and a table that plays together has a single one. */
@@ -293,7 +300,7 @@ const ICON_BUTTON = "grid shrink-0 cursor-pointer place-items-center bg-current/
  * The end screen: how the game ended for the visitor at the very top, the podium under it with what the game gave them, and the two buttons at its foot, with the share and the close in the corners of its head. The score of a game that counts no points is not written. `Rematch` says how many of
  * the players still at the table agreed, and a line under the buttons says who asked, whom the table waits for and who left (`rematchLine`).
  */
-export function GameOverCard({ theme, seat, pattern, crown, summary, places, winners, together, meId, rank, history, sentences, defaultView = "result", rematch, voting = false, onRematch, onContinue, onShare, onClose, emblem, renderDetail, motion, className }: GameOverCardProps) {
+export function GameOverCard({ theme, seat, game, pattern, crown, summary, places, winners, together, meId, rank, history, sentences, defaultView = "result", rematch, voting = false, onRematch, onContinue, onShare, onClose, emblem, renderDetail, motion, className }: GameOverCardProps) {
   const base = useId()
   const [chosen, setChosen] = useState<GameOverView>(defaultView)
   const scored = summary.points !== null
@@ -329,8 +336,8 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
     <animated.section
       aria-label="Game result"
       {...sectionMotion(motion)}
-      className={cn("pointer-events-auto relative flex max-h-full w-full max-w-xl flex-col border-[0.5px] font-sans shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
-      style={gameOverStyle(theme)}
+      className={cn("pointer-events-auto relative flex max-h-full w-full max-w-xl flex-col border-[0.5px] font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
+      style={{ ...gameOverStyle(theme), ...GAME_OVER_FONTS }}
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
         {pattern && <div className="absolute inset-0 bg-[length:128px_128px] opacity-[0.07]" style={{ backgroundImage: `url(${pattern})` }} />}
@@ -355,8 +362,8 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
       <div className="relative flex min-h-0 flex-1 flex-col gap-8 p-8 pt-10 short:gap-5 short:p-5 short:pt-6">
         {/* How it ended for the visitor comes first, at the very top of the card */}
         <header className="flex shrink-0 flex-col items-center gap-3 px-10 text-center">
-          <p className="text-sm leading-none font-semibold tracking-[0.2em] uppercase opacity-60">Game over</p>
-          <h2 className="font-display text-6xl leading-none font-semibold tracking-[-0.01em] text-balance short:text-4xl" style={won ? ACCENT : undefined}>
+          {game && <p className="ph-mask text-base leading-none font-semibold opacity-60">{game}</p>}
+          <h2 className="font-display text-6xl leading-none font-bold tracking-[-0.035em] text-balance short:text-4xl" style={won ? ACCENT : undefined}>
             {summary.title}
           </h2>
           {sub && <p className="ph-mask text-lg leading-snug text-balance opacity-75">{sub}</p>}
@@ -390,7 +397,7 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
               busy={voting}
               waiting={rematch.mine}
               disabled={!onRematch || !rematch.enough}
-              className="h-14 max-w-none min-w-0 flex-1 border border-current/30 bg-current/10 px-4 text-xl text-inherit shadow-none hover:scale-100 hover:bg-current/20"
+              className="h-16 max-w-none min-w-0 flex-1 rounded-2xl border border-current/30 bg-current/10 px-4 text-xl font-semibold tracking-[-0.01em]! normal-case! text-inherit shadow-none hover:scale-100 hover:bg-current/20"
             >
               <span className="inline-flex items-center gap-2.5">
                 <HugeiconsIcon icon={rematch.mine ? Tick02Icon : RepeatIcon} strokeWidth={1.8} className="size-5" />
@@ -402,7 +409,7 @@ export function GameOverCard({ theme, seat, pattern, crown, summary, places, win
                 )}
               </span>
             </PrimaryButton>
-            <PrimaryButton onClick={onContinue} disabled={!onContinue} className="h-14 max-w-none min-w-0 flex-1 px-4 text-xl shadow-none">
+            <PrimaryButton onClick={onContinue} disabled={!onContinue} className="h-16 max-w-none min-w-0 flex-[1.6] rounded-2xl px-4 text-xl font-semibold tracking-[-0.01em]! normal-case! shadow-none">
               <span className="inline-flex items-center gap-2.5">
                 Continue
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.8} className="size-5" />

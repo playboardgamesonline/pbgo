@@ -54,7 +54,7 @@ export function ViewSwitch({ views, value, onChange, base, labels, motion, class
             onClick={() => onChange(view)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-base leading-none font-semibold transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-current/40 motion-reduce:transition-none",
+              "relative inline-flex h-9 tracking-[-0.01em]! normal-case! cursor-pointer items-center rounded-full px-4 text-base leading-none font-semibold transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-current/40 motion-reduce:transition-none",
               open ? "opacity-100" : "opacity-55 hover:opacity-90",
             )}
           >
@@ -137,7 +137,7 @@ export function ScoresPanel({ places, winners, meId, scored, together, seat, cro
                   )}
                 </span>
                 <SeatLabel nickname={nickname} color={color} imageUrl={imageUrl} theme={seat} className="min-w-0 flex-1 gap-2.5 text-base font-semibold" nameClassName={seat.name === "seat" ? "brightness-150" : undefined}>
-                  {me && <span className="rounded-full bg-current/15 px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold tracking-[0.08em] uppercase">You</span>}
+                  {me && <span className="rounded-full bg-current/15 px-1.5 py-0.5 text-[0.6875rem] leading-none font-semibold">You</span>}
                   {place.label && <span className="truncate text-sm font-normal opacity-60">{place.label}</span>}
                 </SeatLabel>
                 {scored && (

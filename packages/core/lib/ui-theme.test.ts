@@ -77,7 +77,7 @@ describe("gameOverTheme", () => {
   it("is the look the game over had before games could tune it", () => {
     expect(gameOverTheme()).toEqual(DEFAULT_GAME_OVER_THEME)
     expect(gameOverTheme({})).toEqual(DEFAULT_GAME_OVER_THEME)
-    expect(DEFAULT_GAME_OVER_THEME).toMatchObject({ surface: "var(--surface-dark)", radius: "1.5rem", ink: "var(--foreground)", frame: "#f3ecd6" })
+    expect(DEFAULT_GAME_OVER_THEME).toMatchObject({ surface: "var(--surface-dark)", radius: "2rem", ink: "var(--foreground)", frame: "#f3ecd6" })
   })
 
   it("lets a game override some fields and keeps the others", () => {

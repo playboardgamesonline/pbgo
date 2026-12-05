@@ -16,7 +16,8 @@ game-over
 
 ## The head
 
-- A small line in capitals, "Game over", then how the game ended for the visitor, in the game's title font at 3.75rem: a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
+- The card is set in Geist, in every game: the colours are the game's, the letters are the platform's. Nothing is in capitals, and the tracking is a little tight (-0.01em).
+- A small line with the name of the game, then how the game ended for the visitor, in bold at 3.75rem with a tight tracking (-0.035em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
 - A win lights the head of the card in the accent. A loss, a place and a draw have the faint light of the ink.
 - A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
 - Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together has no such line.
@@ -37,7 +38,7 @@ game-over
 - The winner stands in the middle, on the highest step, with the crown above their picture. The second place is on the left and the third on the right, on lower steps.
 - A place is, from the top: the crown of a winner, the pictures, the name, the score for a game that counts points, then the step with its number on its face.
 - The number is smaller on a lower step and sits in the lit top of the step, with as much room above it as the step can give.
-- The step of the winner is a tint of the accent and its number is in the accent; the other steps are tints of the ink. Every step fades into the card at its foot, and none has a line around it.
+- The steps are gold, silver and bronze, in every game, whatever its accent: the step is a tint of its colour, and its number and the score above it are in that colour. Every step fades into the card at its foot, and none has a line around it.
 - The visitor is marked with a small "You" after their name, on a step or in a row.
 - At two places the steps share the width, the second on the left of the first. A single place has one step.
 - Only the first three places have a step. The places after the third are rows under the podium: the rank, the picture, the name and the score. The row of the visitor is lit.
@@ -67,7 +68,7 @@ game-over
 
 ## What it asks
 
-- At the foot of the card, on one line: Rematch and Continue, which share the width, 3.5rem tall.
+- At the foot of the card, on one line: Rematch, then Continue, 4rem tall with a corner of 1rem. Continue is the wider of the two (1.6 times Rematch).
 - The share is a round button with an icon alone in the left corner of the head, the mirror of the cross that closes the card in the right one.
 - Continue is the game's main button, solid. Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
@@ -79,10 +80,10 @@ game-over
 
 ## The game's look
 
-- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: its dark surface (`--surface-dark`), darker than the table under the veil, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win, the step and the score of the winner, and the rewards.
+- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: its dark surface (`--surface-dark`), darker than the table under the veil, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win and the rewards; the corners are 2rem by default.
 - Every box inside it (the steps, the rows, the rewards, the switch) is a tint of the card's own ink, so any surface a game picks works, light or dark.
 - The fonts are the game's: its title font for the title, the numbers and the buttons, its body font for the names and the lines.
-- The crown is the host icon of the skin, or a plain crown. The faint pattern behind the card is the skin's.
+- The crown is the host icon of the skin, or a plain crown, flat in the accent: no glow around it. The faint pattern behind the card is the skin's.
 - A game never restyles the card. What it asks for is a field of `UI_THEME`, and what it adds is `renderDetail`, for score lines that are more than chips, its `history`, and the ranks and names it gives its players and teams.
 
 ## Rules

@@ -141,6 +141,21 @@ describe("the podium", () => {
     expect(list[2]).toContain("Bob")
   })
 
+  it("lights the steps in gold, silver and bronze, whatever the accent of the game", () => {
+    const list = steps(markup({ theme: gameOverTheme({ accent: "#ff0000" }) }))
+    expect(list[0]).toContain("#f2c14e")
+    expect(list[1]).toContain("#c3ccd6")
+    expect(list[2]).toContain("#cd8b5a")
+  })
+
+  it("names the game over the title, in Geist, and never says Game over", () => {
+    const html = markup({ game: "Love Letter" })
+    expect(html).toContain("Love Letter")
+    expect(html).toContain("Geist")
+    expect(html).not.toContain("Game over")
+    expect(html).not.toContain("drop-shadow(")
+  })
+
   it("crowns the winner only, and makes the first step the highest", () => {
     const html = markup()
     const list = steps(html)
