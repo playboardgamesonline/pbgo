@@ -233,7 +233,7 @@ export function Playground() {
   const searchable = tab === "parts" || tab === "tuning"
 
   return (
-    <div className="flex h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex h-svh flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4">
         <NavbarBrand asChild>
           <Link href="/docs" aria-label="All docs" title="All docs">

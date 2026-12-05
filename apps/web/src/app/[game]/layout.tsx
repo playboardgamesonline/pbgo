@@ -106,7 +106,7 @@ export default async function GameLayout({ children, modal, params }: LayoutProp
         </GameRuntime>
         <Analytics />
         {/* PostHog and the cookie banner (off without a configuration, and on a game's preview pages, which are the gamemaster's) */}
-        <AnalyticsProvider floating />
+        <AnalyticsProvider />
       </body>
     </html>
   )

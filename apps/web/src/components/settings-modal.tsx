@@ -39,7 +39,7 @@ export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { ni
           content.current?.focus()
         }}
         showCloseButton
-        className="flex flex-col gap-0 overflow-hidden bg-background p-0 md:flex-row max-sm:top-0 max-sm:left-0 max-sm:h-[calc(100svh-var(--consent-h,0px))] max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:top-[calc((100svh-var(--consent-h,0px))/2)] sm:h-[min(52rem,calc(100svh-4rem-var(--consent-h,0px)))] sm:w-[min(68rem,calc(100vw-4rem))] sm:max-w-none sm:rounded-4xl"
+        className="flex flex-col gap-0 overflow-hidden bg-background p-0 md:flex-row max-sm:top-0 max-sm:left-0 max-sm:h-svh max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:top-[calc((100svh-var(--consent-h,0px))/2)] sm:h-[min(52rem,calc(100svh-4rem-var(--consent-h,0px)))] sm:w-[min(68rem,calc(100vw-4rem))] sm:max-w-none sm:rounded-4xl"
       >
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <aside className="flex min-h-0 shrink-0 flex-col gap-3 border-b bg-card/50 p-3 md:w-72 md:gap-4 md:border-r md:border-b-0 md:p-5">

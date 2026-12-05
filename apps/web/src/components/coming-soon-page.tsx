@@ -27,7 +27,7 @@ export function ComingSoonPage({
   search?: ReactNode
 }) {
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex-1">
         <ListPageHeader title={title}>{search}</ListPageHeader>
         <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section">

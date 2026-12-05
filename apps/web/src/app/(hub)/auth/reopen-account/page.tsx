@@ -36,7 +36,7 @@ export default async function ReopenAccountPage({ searchParams }: { searchParams
   }
 
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex flex-1 items-center justify-center px-gutter pt-navbar pb-section">
         <ReopenCard state={state} link={link} demo={demo} />
       </main>

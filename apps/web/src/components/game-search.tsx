@@ -11,6 +11,7 @@ import {
   filterFromParams,
   filterGames,
   filterToParams,
+  MAX_QUERY_LENGTH,
   sortFromParams,
   sortGames,
   sortToParams,
@@ -33,7 +34,7 @@ type GameSearchValue = {
   sort: GameSort
   /** The games that match `filter`, in the order of `sort`. */
   shown: SearchedGame[]
-  /** Types into the search. Only the state holds the text: it is never written into the address. */
+  /** Types into the search. The text is written into the address, in place, with the picks (`q`, which the analytics never see: `scrub.ts`). */
   setQuery: (query: string) => void
   /** Changes the picks, or puts them all back where they start (`DEFAULT_FILTER`), and leaves the order as it is. The picks are written into the address, in place. */
   pick: (next: GameFilter) => void
@@ -50,11 +51,20 @@ const subscribeToNothing = () => () => {}
 const readSearch = () => window.location.search
 const readNoSearch = () => ""
 
-/** Writes the picks and the order into the address of the page, in place: the list as the visitor has it is not a page to come back to with the back button. */
+/** The parameters of the address of a search: the text first (`q`, when there is one), then the picks (`filterToParams`). The text is scrubbed from every address the analytics see (`scrub.ts`). */
+export function searchParamsOf(filter: GameFilter): URLSearchParams {
+  const params = new URLSearchParams()
+  const text = filter.query.trim()
+  if (text !== "") params.set("q", text)
+  for (const [name, value] of filterToParams(filter)) params.append(name, value)
+  return params
+}
+
+/** Writes the text, the picks and the order into the address of the page, in place: the list as the visitor has it is not a page to come back to with the back button. */
 function writeAddress(filter: GameFilter, sort: GameSort) {
   try {
     const url = new URL(window.location.href)
-    url.search = sortToParams(sort, filterToParams(filter)).toString()
+    url.search = sortToParams(sort, searchParamsOf(filter)).toString()
     window.history.replaceState(null, "", url)
   } catch {
     // The address is a convenience: a browser can refuse to rewrite it (Safari past 100 calls in 30 s, a page in a sandboxed frame)
@@ -62,17 +72,18 @@ function writeAddress(filter: GameFilter, sort: GameSort) {
 }
 
 /**
- * The search of the hub's pages that list games (the home and `/games`): one state for the text and the picks (categories, number of
+ * The search of the hub's list of games (`/games`): one state for the text and the picks (categories, number of
  * players, duration, complexity, age) and one for the order (`sort`, which `/games` lets a visitor change: `SortGames`), shared by the search bar
  * in the header (`HeroSearch`, which holds the field and the filters) and by what is under it: the list (`GameList`), which draws the cards of
- * the games that match, in the order asked for (Trending, the order of the catalog, to begin with), or on the home the sections of the
- * platform until a search is started (`HomeBody`). The rules are `@pbgo/catalog/filter`'s; this holds the state. It all
+ * the games that match, in the order asked for (Trending, the order of the catalog, to begin with). The home has its own bar,
+ * which sends its visitor here (`HomeSearch`). The rules are `@pbgo/catalog/filter`'s; this holds the state. It all
  * happens in the browser on the index that the page sends with the cards, so nothing is asked of the server, the home stays static, and the
  * HTML of the page lists every game. The children are the page's own markup and stay server-rendered: only the components that read the
  * search draw again when it changes.
- * The picks and the order are in the address of the page (`?category=Cards&players=6&duration=30&complexity=2&age=10&sort=name`: the picks start on
+ * The text, the picks and the order are in the address of the page (`?q=azul&category=Cards&players=6&duration=30&complexity=2&age=10&sort=name`: the picks start on
  * nothing and the order on Trending, so the list opens with every game, and they are left out until they change), so that a link opens the list as
- * it was left. The text of the search is not: the address goes to analytics with every event, and what a visitor types is theirs. See docs/catalog.md.
+ * it was left, and the search bar of the home sends its visitor to `/games` with them (`HomeSearch`). The address goes to analytics with every event, so the text is
+ * scrubbed from it there (`scrub.ts`): what a visitor types is theirs. See docs/catalog.md.
  */
 export function GameSearch({ games, children }: { games: readonly SearchedGame[]; children: ReactNode }) {
   const search = useSyncExternalStore(subscribeToNothing, readSearch, readNoSearch)
@@ -81,7 +92,7 @@ export function GameSearch({ games, children }: { games: readonly SearchedGame[]
   const [edited, setEdited] = useState<GameFilter | null>(null)
   const [editedSort, setEditedSort] = useState<GameSort | null>(null)
   const params = new URLSearchParams(search)
-  const filter = edited ?? filterFromParams(params, categories)
+  const filter = edited ?? { ...filterFromParams(params, categories), query: (params.get("q") ?? "").slice(0, MAX_QUERY_LENGTH) }
   const sort = editedSort ?? sortFromParams(params)
   const shown = sortGames(filterGames(games, filter), sort)
 
@@ -93,7 +104,9 @@ export function GameSearch({ games, children }: { games: readonly SearchedGame[]
   useSearchReport(asked ? { list: pathname === "/" ? "home" : "games", with_text: withText, filters, sort } : null, shown.length)
 
   function setQuery(query: string) {
-    setEdited({ ...filter, query })
+    const next = { ...filter, query }
+    setEdited(next)
+    writeAddress(next, sort)
   }
 
   function pick(next: GameFilter) {

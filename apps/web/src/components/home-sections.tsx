@@ -3,6 +3,8 @@ import Link from "next/link"
 import { DEFAULT_SORT, sortGames } from "@pbgo/catalog/filter"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard } from "@pbgo/ui/platform/game-card"
+import { gameShelves } from "@pbgo/catalog/shelves"
+import { ScrollRow } from "@pbgo/ui/platform/scroll-row"
 import { Section, SectionAction, SectionPreview } from "@pbgo/ui/platform/section"
 import type { SearchedGame } from "@/components/game-search"
 
@@ -48,6 +50,28 @@ export function PopularGames({ games }: { games: readonly SearchedGame[] }) {
           ))}
         </div>
       </SectionPreview>
+    </Section>
+  )
+}
+
+/**
+ * The shelves under the popular games: rows that scroll sideways, each with its title, for a kind of player or of evening (what was added lately, quick games, party games, games for two, for five,
+ * cooperative games, bluff and hidden roles, expert games), picked from what the catalog says of each game (`gameShelves`), so that a game the Studio fills in finds its shelves by itself. A shelf with too few games is left out.
+ * "This week" is counted from the moment the page is rendered.
+ */
+export function GameShelves({ games }: { games: readonly SearchedGame[] }) {
+  const shelves = gameShelves(games)
+  if (shelves.length === 0) return null
+  return (
+    <Section aria-label="Games by kind" className="gap-12">
+      {shelves.map((shelf) => (
+        <ScrollRow key={shelf.id} title={shelf.title} data-shelf={shelf.id}>
+          {/* `data-game` only on the live games, as in the grid above: analytics counts the games opened from the home */}
+          {shelf.games.map(({ slug, live, props }) => (
+            <GameCard key={slug} {...props} data-game={live ? slug : undefined} />
+          ))}
+        </ScrollRow>
+      ))}
     </Section>
   )
 }

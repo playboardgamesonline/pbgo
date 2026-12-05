@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "About", alternates: { canonical: "/a
  */
 export default function AboutPage() {
   return (
-    <div className="flex min-h-[calc(100svh-var(--consent-h,0px))] flex-col">
+    <div className="flex min-h-svh flex-col">
       <main className="flex-1">
         <ListPageHeader title="About" />
         <section aria-label="About the site" className="mx-auto w-full max-w-page px-gutter pt-10 pb-section">
