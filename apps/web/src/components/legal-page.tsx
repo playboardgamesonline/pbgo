@@ -13,7 +13,7 @@ export const LEGAL_LEAD = "text-foreground"
 /**
  * The frame of a page of the legal section (the notice, the privacy policy, the cookie policy, the terms of use): a link back to the
  * home, the title, the text, and the other legal pages under it, so the pages lead to one another. The pages have no navbar and no footer
- * (`currentOf` of the header, `docs/routing.md`), and the banner's room is kept free under the page (`--consent-h`).
+ * (`currentOf` of the header, `docs/routing.md`); the cookie banner floats over the page.
  */
 export function LegalPage({ title, href, children }: { title: string; href: LegalHref; children: ReactNode }) {
   return (

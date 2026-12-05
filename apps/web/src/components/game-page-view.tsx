@@ -74,7 +74,7 @@ export async function GamePageView({ slug, code = null }: { slug: string; code?:
   const linked = table !== null && viewerTable?.code !== table ? await getTable(game.slug, table, seatsMax) : null
   if (table !== null && viewerTable?.code !== table && !linked) notFound()
 
-  // The page ends above the consent banner (`--consent-h`, set on <body>; 0px without a banner). It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
+  // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (
     <div className="flex min-h-svh flex-col">
       {game.seo.indexable && (

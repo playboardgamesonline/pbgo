@@ -7,7 +7,7 @@ import { SITE_NAME } from "@/site"
 
 /**
  * The page of the sign-in and the sign-up, the way a game launcher has it: no navbar (`currentOf` of the header draws none on these two addresses), the logo alone at the top left, leading home, the card in the middle of the page on the
- * page's black with the brand's lettering behind it (`AuthBackdrop`), and the quiet foot of the page (`AuthFooter`). The page is as tall as the window, less the room of the cookie banner (`--consent-h`), and grows when the card is taller than that.
+ * page's black with the brand's lettering behind it (`AuthBackdrop`), and the quiet foot of the page (`AuthFooter`). The page is as tall as the window (the cookie banner floats over it), and grows when the card is taller than that.
  * Both pages put their card in it, so the two stay the same page.
  */
 export function AuthShell({ children }: { children: ReactNode }) {
