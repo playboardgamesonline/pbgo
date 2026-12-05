@@ -36,7 +36,7 @@ describe("gameShelves", () => {
     const games = [10, 20, 30, 40].map((n) => game(`g-${n}`, { addedAt: new Date(NOW - n * DAY).toISOString() }))
     const shelf = gameShelves(games, NOW).find((s) => s.id === "new")
     expect(shelf?.title).toBe("Recently added")
-    expect(shelf?.games[0].slug).toBe("g-10")
+    expect(shelf?.games[0]?.slug).toBe("g-10")
   })
 
   it("picks quick, party, expert, five, coop and bluff games from their figures and categories, the live games first", () => {
