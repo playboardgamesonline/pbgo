@@ -26,7 +26,7 @@ export const UI_THEME: UiTheme = {
     pressed: { color: "accent", strength: 1.2 },
   },
   gameOver: {
-    surface: "var(--surface)",
+    surface: "var(--surface-dark)",
     border: "color-mix(in oklab, var(--foreground) 16%, transparent)",
     radius: "1.5rem",
     ink: "var(--foreground)",

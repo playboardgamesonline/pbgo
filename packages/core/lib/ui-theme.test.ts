@@ -77,7 +77,7 @@ describe("gameOverTheme", () => {
   it("is the look the game over had before games could tune it", () => {
     expect(gameOverTheme()).toEqual(DEFAULT_GAME_OVER_THEME)
     expect(gameOverTheme({})).toEqual(DEFAULT_GAME_OVER_THEME)
-    expect(DEFAULT_GAME_OVER_THEME).toMatchObject({ surface: "var(--surface)", radius: "1.5rem", ink: "var(--foreground)", frame: "#f3ecd6" })
+    expect(DEFAULT_GAME_OVER_THEME).toMatchObject({ surface: "var(--surface-dark)", radius: "1.5rem", ink: "var(--foreground)", frame: "#f3ecd6" })
   })
 
   it("lets a game override some fields and keeps the others", () => {
@@ -92,8 +92,8 @@ describe("gameOverTheme", () => {
   it("never hands out the defaults themselves", () => {
     const theme = gameOverTheme()
     theme.surface = "red"
-    expect(DEFAULT_GAME_OVER_THEME.surface).toBe("var(--surface)")
-    expect(gameOverTheme().surface).toBe("var(--surface)")
+    expect(DEFAULT_GAME_OVER_THEME.surface).toBe("var(--surface-dark)")
+    expect(gameOverTheme().surface).toBe("var(--surface-dark)")
   })
 })
 
@@ -111,7 +111,7 @@ describe("gameOverStyle", () => {
 
   it("points at the tokens of the game's skin by default, so the panel follows them", () => {
     const style = gameOverStyle(gameOverTheme()) as Record<string, string>
-    expect(style.background).toBe("var(--surface)")
+    expect(style.background).toBe("var(--surface-dark)")
     expect(style["--go-accent"]).toBe("var(--accent-game)")
     expect(style.borderColor).toContain("var(--foreground)")
   })
