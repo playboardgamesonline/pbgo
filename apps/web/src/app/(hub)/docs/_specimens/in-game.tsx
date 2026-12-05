@@ -244,11 +244,10 @@ function Dot({ color, name }: { color: string | undefined; name: string }) {
   )
 }
 
-/** The pictograms of the reference rows, drawn here: a round, a goal, a drop of water */
+/** The pictograms of the reference rows, drawn here: a round, a goal */
 const INFO_ICONS = {
   round: "M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3h4v4M21 3l-5 5",
   goal: "M5 21V4M5 4h11l-2 4 2 4H5",
-  water: "M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z",
 } as const
 
 /** The reference row of the proposal: a pictogram, a label, then the value, which is what the eye looks for */
@@ -312,7 +311,6 @@ function BannerProposed({ look }: { look: GameLook }) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <InfoRow icon="round" label="Round" value="3" />
         <InfoRow icon="goal" label="First to" value="200" />
-        <InfoRow icon="water" label="Water, at most" value="2" />
         {/* a game's own component, beside the reference rows: the colours out of the deal */}
         <span className="inline-flex items-center gap-1.5 text-sm leading-none">
           <span className="text-foreground/65">Out</span>

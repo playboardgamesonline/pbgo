@@ -21,9 +21,9 @@ The four lines go from the strongest to the quietest, in the order they are read
 
 ## The information of the turn
 
-Under the turn line, a game says what holds for everybody this turn or this round: the number of the round, what ends the game, the most water a player can collect.
+Under the turn line, a game says what holds for everybody this turn or this round: the number of the round, what ends the game.
 
-**The banner says only what the table does not show.** A count that lies on the table as tokens, a card or a counter is not said again here, and what is about one player goes on that player's plate. A game with nothing to say gives nothing.
+**The banner says only what the table does not show.** A count that lies on the table as tokens, a card or a counter is not said again here (the weather card of Galèrapagos lies face up on the table, so the water of the round is read there), and what is about one player goes on that player's plate. A game with nothing to say gives nothing.
 
 What the live games say today, and where it belongs:
 
