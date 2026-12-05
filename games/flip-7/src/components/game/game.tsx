@@ -38,6 +38,8 @@ type Props = {
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
+  /** Where the table's clock ends on the page's own clock: the end of the break between two rounds */
+  deadlineAt?: number | null
   onLoaded?: () => void
 }
 
@@ -62,7 +64,7 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   )
 }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -203,7 +205,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : turn}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={prompt}
+          status={!ended && <RoundStatus catalog={catalog} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round
+          rest={phase.kind === "between" && !busy ? { round: view.round, endsAt: phase.clock ? deadlineAt : null } : null}
+        />
+      }
       overlay={
         <>
           {announcement}

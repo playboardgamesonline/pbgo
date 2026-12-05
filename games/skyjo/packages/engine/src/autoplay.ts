@@ -1,5 +1,5 @@
 import { EngineError, closeStep, seatOf } from "@pbgo/engine-kit"
-import { dealRound, discard, draw, flip, place, reveal, take } from "./actions"
+import { dealRound, discard, draw, flip, place, rest, reveal, take } from "./actions"
 import { type Ctx, gridOf, open, revealedCount, valueOf, waitingFor } from "./machine"
 import { columnCells } from "./scoring"
 import { OPENING_FLIPS, type SkyjoStep, type State } from "./types"
@@ -112,14 +112,15 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
 }
 
 /** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): SkyjoStep {
+export function autoPlayStep(state: State, playerId: string, at?: number): SkyjoStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return closeStep(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }
 

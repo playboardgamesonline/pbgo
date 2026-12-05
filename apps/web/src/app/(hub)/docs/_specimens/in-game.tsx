@@ -14,6 +14,7 @@ import { seatTheme } from "@pbgo/core/lib/ui-theme"
 import { getGame } from "@pbgo/games"
 import { AnnouncementSpecimen } from "./announcement-specimen"
 import { GameOverSpecimen } from "./game-over-specimen"
+import { RoundBreakSpecimen } from "./round-break-specimen"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
 import { Frame, Snippet } from "./text"
 
@@ -316,6 +317,16 @@ async function TurnBanners() {
   )
 }
 
+/** The end of a turn and of a round, in the look of the two games of the banner */
+async function RoundBreaks() {
+  const looks = (await Promise.all(BANNER_SLUGS.map(lookOf))).filter((look): look is GameLook => look !== null)
+  return (
+    <Frame>
+      <RoundBreakSpecimen looks={looks} />
+    </Frame>
+  )
+}
+
 export const inGameSpecimens: Specimens = {
   "game-themes": GameThemes,
   "seat-label": SeatLabels,
@@ -323,4 +334,5 @@ export const inGameSpecimens: Specimens = {
   "announcements": AnnouncementsStage,
   "game-over": GameOverScreens,
   "turn-banner": TurnBanners,
+  "round-break": RoundBreaks,
 }

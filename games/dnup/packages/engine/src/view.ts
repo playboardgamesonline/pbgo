@@ -6,7 +6,7 @@ import type { PlayerView, PublicPhase, State } from "./types"
 
 function publicPhase(s: State): PublicPhase {
   if (isOver(s)) return { kind: "over" }
-  if (isRoundOver(s)) return { kind: "between", dealer: playerAt(s.seats, dealerOf(s)), finishers: s.finishers.map((seat) => playerAt(s.seats, seat)) }
+  if (isRoundOver(s)) return { kind: "between", dealer: playerAt(s.seats, dealerOf(s)), finishers: s.finishers.map((seat) => playerAt(s.seats, seat)), clock: !!s.break }
   return { kind: "turn", player: playerAt(s.seats, s.turn.seat), area: s.turn.area }
 }
 

@@ -55,6 +55,16 @@ The demo of the template does this with the option `turnSeconds`: turn it on in 
 
 The conformance test of an engine plays a game that has a clock the way the server does: it goes live with `begin`, tells every play the time, and now and then plays the deadline in place of the players. It checks that `begin` is harmless to call again, that a deadline is plain JSON, a finite time and a system action that no client may send, that it is the same once jsonb has reordered the keys of the state, that the game has none once it is over, that its action is playable, deterministic and changes the state, and that the next deadline is never earlier than the one just played.
 
+## The break between two rounds
+
+A game of several rounds does not wait for a player to deal the next one: the round ends, the table reads what it gave, and the clock deals ([End of a turn and of a round](../../design/04-in-game/10-turn-and-round-end.md)). The kit has the three pieces (`break.ts`):
+
+- `startBreak(at, countSeconds)` in the step that ended a round: the clock of the break, as long as the count the board plays (`countSeconds`, the game's own) and the time to read it (`ROUND_BREAK_SECONDS`, 6 s in every game). Keep it in the state, and remove it when the next round is dealt. It is null when the step has no time (`at` unknown, as in a test): the game then keeps a player who deals.
+- `waitingFor` gives nobody while the break runs, so that nobody is played for or marked as away.
+- `nextDeadline` gives `breakDeadline(state.break)`, and `step` deals when `isNextRound(action)`: the action of the clock, which no player can send.
+
+`autoPlayStep(state, playerId, at)` starts the break too, when the move it plays ends a round. The conformance test plays the deadline of a game that waits for nobody, and fails a game that waits for nobody with no deadline.
+
 ## On the platform
 
 Nothing runs on a timer. The first request that looks at a table whose deadline has passed plays it: the read that every board polls, the board's page, a move, a vote of the takeover, the ready check and the `tick` a board sends when its countdown ends. The write carries the version of the game, so of several requests that look at once one plays the deadline and the others find nothing due.

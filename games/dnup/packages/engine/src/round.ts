@@ -24,6 +24,7 @@ export function startRound(ctx: Ctx): void {
   s.areas = s.seats.map(() => Array.from({ length: areasOf(s) }, () => []))
   s.discard = []
   s.finishers = []
+  delete s.break
   s.round += 1
   const star = s.ids[CATALOGUE.indexOf(STAR)]!
   const first = s.hands.findIndex((hand) => hand.includes(star))

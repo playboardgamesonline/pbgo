@@ -1,4 +1,4 @@
-import type { GameDefinition } from "@pbgo/engine-kit"
+import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -29,8 +29,10 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, DnupEven
   isOver,
   // The best player's letter tokens, or rounds won, over what wins: the platform shows it as how far the game has come
   progress,
-  // The player of the turn, or between two rounds the winner of the round, who deals: always one player
+  // The player of the turn: always one player, and nobody in the break between two rounds
   waitingFor,
+  // The break between two rounds ends with its clock, which deals the next one: nobody presses anything
+  nextDeadline: (state) => breakDeadline(state.break),
   // Absent player: they play the set that sheds the most cards, else add a card to an opponent's set, else rotate their hand; between two rounds they deal
   autoPlayFor,
   autoPlayStep,

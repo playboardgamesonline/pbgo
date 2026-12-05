@@ -24,7 +24,7 @@ function publicPhase(s: State, viewer: string | null): PublicPhase {
     case "flip":
       return { kind: "flip", player: playerAt(s.seats, stage.seat) }
     case "between":
-      return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer) }
+      return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer), clock: !!stage.break }
   }
 }
 

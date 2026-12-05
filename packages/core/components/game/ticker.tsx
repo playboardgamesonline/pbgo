@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { Fragment, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
 import { shortName } from "../../lib/short-name"
@@ -9,6 +9,7 @@ import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
 import { PromptLine } from "./prompt-line"
+import { BreakRing, ROUND_BREAK_SECONDS } from "./round-break"
 
 /** One turn of the history: its author and the actions shown (each action is rendered by the game). */
 export type HistoryTurn = { key: string | number; playerId: string; entries: { key: string | number; node: React.ReactNode }[] }
@@ -168,6 +169,21 @@ export function TickerView({
   )
 }
 
+/** The break between two rounds as a board gives it to the ticker: the round that is over, and where the break ends on the page's own clock (`deadlineAt` of the board, `performance.now()`), null while it is not known */
+export type TickerBreak = { round: number; endsAt: number | null }
+
+/** The ring of a break, counted down on the page's clock: full while more than the break is left (the count of the round is still playing out on the table), then it empties; it steps once a second where motion is reduced */
+function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: boolean }) {
+  const [now, setNow] = useState(() => performance.now())
+  useEffect(() => {
+    if (endsAt === null) return
+    const timer = window.setInterval(() => setNow(performance.now()), stepped ? 1000 : 100)
+    return () => window.clearInterval(timer)
+  }, [endsAt, stepped])
+  const left = endsAt === null ? ROUND_BREAK_SECONDS : Math.min(ROUND_BREAK_SECONDS, Math.max(0, (endsAt - now) / 1000))
+  return <BreakRing seconds={ROUND_BREAK_SECONDS} left={left} className="short:hidden" />
+}
+
 /**
  * Top-left of the screen, in the game's look: the state of the game, laid straight on the table with no card behind it. Whose turn it is, with that player's picture; what the game says besides (`status`: the round, what ends the game, as rows of
  * `TurnInfo`); then the history (newest first, fading out as it goes down).
@@ -184,6 +200,8 @@ export function TickerView({
  *
  * A game whose lines already say who did it (`Ben plays Duke`, `You play…`) gives `sentences`, and the ticker puts no nickname in front of them.
  *
+ * In the break between two rounds (`rest`) it is nobody's turn: the ring of the break takes the place of the picture and the line says which round is over (`docs/design/04-in-game/10-turn-and-round-end.md`).
+ *
  * It is text over the table: the head lets the pointer through to the table, and the history scrolls under the pointer (its box is as wide as its widest line, with no scrollbar), with nothing to fold. On a short viewport (a phone held sideways) it has
  * less height.
  */
@@ -195,6 +213,7 @@ export function Ticker({
   status,
   history,
   sentences = false,
+  rest,
 }: {
   activePlayerId: string | null
   waitingFor?: readonly string[]
@@ -207,6 +226,8 @@ export function Ticker({
   history: HistoryTurn[]
   /** The lines of the history say who did what themselves (`Ben plays Duke`, `You play…`), so no nickname is put before them. Default: a line is what the player did (`stays and banks 18`) and the ticker names them */
   sentences?: boolean
+  /** The break between two rounds, while it runs: its ring and "Round 3 is over" in place of a player's turn */
+  rest?: TickerBreak | null
 }) {
   const t = useText()
   const motionMode = useMotion()
@@ -218,16 +239,20 @@ export function Ticker({
   const turn = waitingFor ? (mine ?? (waitingFor.length === 1 ? waitingFor[0]! : null)) : activePlayerId
   return (
     <TickerView
-      headKey={several ? several.join(",") : (turn ?? waiting)}
+      headKey={rest ? `rest-${rest.round}` : several ? several.join(",") : (turn ?? waiting)}
       avatar={
-        turn && (
-          // the picture of the player whose turn it is, ringed in their colour: it says whose turn it is before a word is read
-          <span className="shrink-0 rounded-full p-0.5 ring-2 short:hidden" style={{ "--tw-ring-color": color(turn) } as React.CSSProperties}>
-            <PlayerAvatar playerId={turn} size="md" />
-          </span>
+        rest ? (
+          <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
+        ) : (
+          turn && (
+            // the picture of the player whose turn it is, ringed in their colour: it says whose turn it is before a word is read
+            <span className="shrink-0 rounded-full p-0.5 ring-2 short:hidden" style={{ "--tw-ring-color": color(turn) } as React.CSSProperties}>
+              <PlayerAvatar playerId={turn} size="md" />
+            </span>
+          )
         )
       }
-      line={several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
+      line={rest ? t("roundOver", { number: rest.round }) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={prompt}
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, avatar: <PlayerAvatar playerId={entry.playerId} size="xs" className="size-[1.125rem]" />, name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}

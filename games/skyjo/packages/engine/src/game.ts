@@ -1,4 +1,4 @@
-import type { GameDefinition } from "@pbgo/engine-kit"
+import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -28,9 +28,11 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, SkyjoEve
   isOver,
   // The highest total over the target: the platform shows it as how far the game has come
   progress,
-  // While the round opens every player who still has cards to turn over; then the player of the turn; between two rounds the dealer
+  // While the round opens every player who still has cards to turn over; then the player of the turn; nobody in the break between two rounds
   waitingFor,
-  // Absent player: they turn their opening cards, play their whole turn, or deal the next round
+  // The break between two rounds ends with its clock, which deals the next one: nobody presses anything
+  nextDeadline: (state) => (state.stage.kind === "between" ? breakDeadline(state.stage.break) : null),
+  // Absent player: they turn their opening cards or play their whole turn
   autoPlayFor,
   autoPlayStep,
   debug: debugCommands,
