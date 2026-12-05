@@ -73,7 +73,7 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Flip7Eve
 
 - `POST .../debug` runs a command on the stored state, for a player who sits at the table. `start`, a new game through `setup`, is handled by the route; an unknown command answers `INVALID_ACTION`, and a production build answers `DEBUG_DISABLED` unless `DEBUG_GAMES=1`.
 - A board shows the commands as buttons of its debug panel (`?debug` in the URL, or Shift+D).
-- The platform has commands of its own next to the game's: `start`, `state` (the state of the table, saved) and `load` (a saved state put in its place). They are described in [Tuning](../04-build-a-game/07-tuning.md#keeping-and-loading-a-state).
+- The platform has commands of its own next to the game's: `start`, `state` (the state of the table, saved) and `load` (a saved state put in its place). They are described in [Tuning](../04-build-a-game/08-tuning.md#keeping-and-loading-a-state).
 
 ## Deprecated hooks
 
@@ -89,4 +89,4 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Flip7Eve
 - **Mutation** ([Nothing is mutated](09-state.md#nothing-is-mutated)).
 - **UI.** No React, no board, no import of `@pbgo/core`.
 
-The [conformance test](../04-build-a-game/06-testing.md#the-conformance-test) plays an engine and checks most of this, step by step.
+The [conformance test](../04-build-a-game/07-testing.md#the-conformance-test) plays an engine and checks most of this, step by step.

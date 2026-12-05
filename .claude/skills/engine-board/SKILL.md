@@ -5,7 +5,7 @@ description: "[ENGINE agent] Hand a game's engine to the app and draw its board 
 
 # Mount a game's board
 
-The binding is what hands the engine, the look and the board to the app; the board is the 3D scene a table is played on, made of the blocks of `@pbgo/table`. The job ends when the game is playable outside production with two seats, `pnpm check:game <slug> --stage board` exits 0, and the pull requests say how it was checked. The files and their rules are in `docs/engine/04-build-a-game/` ([Wiring it in](../../../docs/engine/04-build-a-game/05-wiring-it-in.md), [Composing a board](../../../docs/engine/04-build-a-game/04-composing-a-board.md), [Tuning](../../../docs/engine/04-build-a-game/07-tuning.md)); the blocks are in [Components](../../../docs/engine/02-components/index.md). The argument is the slug; ask if there is none.
+The binding is what hands the engine, the look and the board to the app; the board is the 3D scene a table is played on, made of the blocks of `@pbgo/table`. The job ends when the game is playable outside production with two seats, `pnpm check:game <slug> --stage board` exits 0, and the pull requests say how it was checked. The files and their rules are in `docs/engine/04-build-a-game/` ([Wiring it in](../../../docs/engine/04-build-a-game/06-wiring-it-in.md), [Composing a board](../../../docs/engine/04-build-a-game/05-composing-a-board.md), [Tuning](../../../docs/engine/04-build-a-game/08-tuning.md)); the blocks are in [Components](../../../docs/engine/02-components/index.md). The argument is the slug; ask if there is none.
 
 ## 1. Where is the game?
 
@@ -21,7 +21,7 @@ One batch, each question with a recommended default so that "ok" is enough, in t
 
 1. **Art.** What pictures and sounds the game's Sanity already holds (read a whole document of the type and list the assets before saying that one is missing). Default: use what is there. **Never make an image, an SVG, an animation or a sound**: the owner hands every asset over. Until they do, a plain placeholder from the page's tokens, and the plan says where the real one goes.
 2. **Colours.** Default: the game's `settings.theme`, `skin.playerColors` and fonts, set in `/gamemaster/<slug>`, and no hex in the board, so that the owner can change them without code.
-3. **What the table shows.** From the plan's blocks table: where each zone lies (hands, piles, markets, tracks, the middle), how many seats, which camera. Default: the layout of the template, moved to the game's own zones.
+3. **What the table shows.** First the step of `docs/engine/04-build-a-game/04-before-the-board.md`: photos of the game on a real table, the list of its elements, a sketch, shown to the owner in one message, and no scene code before their yes (no mat unless the box has one or they ask). Then, from the plan's blocks table: where each zone lies (hands, piles, markets, tracks, the middle), how many seats, which camera. Default: the layout of the template, moved to the game's own zones.
 4. **What is written.** Words and the sentences of the history come from the game's Sanity (`texts`), by key, in English first. Default: the keys the engine's events name, one line each.
 5. **Aids and sounds.** Default: none, until the game is playable and the owner asks.
 
@@ -38,7 +38,7 @@ One pull request, before any board. In `games/<slug>/`:
 - The three binding tests, copied from the template and adapted: `src/conformance.test.ts` (with the game's `secretsFor`; if the engine step ran the suite from the engine package, **move** it here: it plays whole games and takes 15 s a time, so two copies cost twice for nothing), `src/takeover.test.ts` (only its `humanMove` knows the game: give the game the shortest length its option allows so that it ends fast, and assert what holds for every seed, the game ends, each absent player was played for, everybody has a result, rather than counts of moves) and `src/error-codes.test.ts`. All three green: `pnpm --filter @pbgo-game/<slug> test`.
 - In the Studio, the guard of the forms: `apps/studio/studio-forms.test.ts` with the `test` script, the `vitest` and `@pbgo/content-kit` dev dependencies and `allowImportingTsExtensions` in the tsconfig, all of them the template's: a guard with no `test` script never runs (`check:game` fails on it).
 - Not in this pull request: `DEFAULT_SKIN` and `UI_THEME`. The look is the board's, where the owner is asked for the colours (step 2); the shared in-game UI keeps the platform's own look until then.
-- Until the board exists `src/ui.tsx` exports `Logo` alone. **A binding that exports `GAME` and has no `Game` is playable outside production up to a table that never loads** ([How an engine is wired in](../../../docs/engine/04-build-a-game/05-wiring-it-in.md#exporting-game)): the page of a started table reads "Loading the table" for as long as it stays open after a debug start, and after a normal start nobody can press "I'm here" without a board, so the check gives up after a minute and takes everybody back to the game's page. Only previews and local development see it, since in production a game that is not `live` stays "coming soon". The pull request says so, and the board follows before anyone is asked to try a preview.
+- Until the board exists `src/ui.tsx` exports `Logo` alone. **A binding that exports `GAME` and has no `Game` is playable outside production up to a table that never loads** ([How an engine is wired in](../../../docs/engine/04-build-a-game/06-wiring-it-in.md#exporting-game)): the page of a started table reads "Loading the table" for as long as it stays open after a debug start, and after a normal start nobody can press "I'm here" without a board, so the check gives up after a minute and takes everybody back to the game's page. Only previews and local development see it, since in production a game that is not `live` stays "coming soon". The pull request says so, and the board follows before anyone is asked to try a preview.
 - Check it for real before the pull request, through the API as step 6 says: create, join, start with the debug route, one legal move, one refused with `NOT_YOUR_TURN`, `over` to see the results. It proves that the registry loads the binding and that the routes accept the game's actions.
 
 ## 4. The board
@@ -67,7 +67,7 @@ The rules of a board (the last page of [Components](../../../docs/engine/02-comp
 
 ## 5. Tune
 
-The debug panel and the settings objects of each block ([Tuning](../../../docs/engine/04-build-a-game/07-tuning.md)) tune the feel on the real board; it never runs in production. A change that must not change the look (a refactor, a copy of a template file) is checked with the same screenshot before and after, taken in the same headless browser at the same size.
+The debug panel and the settings objects of each block ([Tuning](../../../docs/engine/04-build-a-game/08-tuning.md)) tune the feel on the real board; it never runs in production. A change that must not change the look (a refactor, a copy of a template file) is checked with the same screenshot before and after, taken in the same headless browser at the same size.
 
 ## 6. Check it in a browser
 

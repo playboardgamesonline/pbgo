@@ -156,7 +156,7 @@ const CHECKS = [
       const tests = walk(join(g.dir, "packages/engine/src")).filter((file) => /\.test\.ts$/.test(file))
       if (tests.length === 0) return ["fail", "the engine has no test"]
       const layers = ["setup", "game", "view", "simulation"].filter((name) => !tests.some((file) => file.endsWith(`${name}.test.ts`)))
-      return layers.length ? ["warn", `${tests.length} test files, none named ${list(layers.map((name) => `${name}.test.ts`))} (the layers of docs/engine/04-build-a-game/06-testing.md)`] : ["ok", `${tests.length} test files, the layers of the guide are there`]
+      return layers.length ? ["warn", `${tests.length} test files, none named ${list(layers.map((name) => `${name}.test.ts`))} (the layers of docs/engine/04-build-a-game/07-testing.md)`] : ["ok", `${tests.length} test files, the layers of the guide are there`]
     },
   ],
   [
