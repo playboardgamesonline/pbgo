@@ -9,22 +9,24 @@ game-over
 ## The layers
 
 - The veil (`GameOverVeil`) lies between the board and the card: black at 60%, with no blur, so the table as the game left it is still read behind it.
-- The card is at most 36rem wide and as tall as what it holds. Its shadow is short and soft; the veil is what lifts it off the table, not the shadow.
-- The card has 2rem of room on every side, and 2rem between its parts: the head, the body, the buttons.
-- The card closes: the cross in its corner, or a press on the veil. The veil goes with it and the table is whole again, with everything turned face up.
+- The card is a landscape rectangle, at most 60rem wide and as tall as what it holds. Its shadow is short and soft; the veil is what lifts it off the table, not the shadow.
+- It has two sides. On the left, from the top: how the game ended, then, at the foot, the rewards and the two buttons. On the right, a panel a tint lighter than the card: the switch of the views with the share and the close, then the podium or the view that is open.
+- The card has 2rem of room on every side and 2.5rem between its two sides.
+- In a room narrower than 48rem (a phone, a narrow column) the card is one column: the title, centered, the panel, the rewards and the buttons.
+- The card closes: the cross at the top right of the panel, or a press on the veil. The veil goes with it and the table is whole again, with everything turned face up.
 - While it is closed, the game's main button, "Results" (`ResultsButton`), in the middle of the foot of the screen, opens it again. Closing the card leaves nothing: the rematch and the way on are on the card only.
 
 ## The head
 
-- A small line in capitals, "Game over", then how the game ended for the visitor, in the game's title font at 3.75rem: a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
-- A win lights the head of the card in the accent. A loss, a place and a draw have the faint light of the ink.
+- A small line in capitals, "Game over", then how the game ended for the visitor, in the game's title font at 4.5rem, set to the left: a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
+- A win lights the top left of the card, behind the title, in the accent. A loss, a place and a draw have the faint light of the ink.
 - A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
 - Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together has no such line.
 - A score is written only for a game that counts points, here and everywhere on the card, and so is it in the announcement of the end (`winnerAnnouncement`).
 
 ## The views
 
-- The card has one to three views, and a switch under the title when it has more than one: a pill with a word for each, the open one on a lighter pill that slides.
+- The card has one to three views, and a switch at the top left of the panel when it has more than one: a pill with a word for each, the open one on a lighter pill that slides.
 - **Result** is always there and open to begin with: the podium and the rewards.
 - **Scores** exists for a game that counts points: every player with the lines of their score.
 - **History** exists for a game that gives its history.
@@ -47,7 +49,7 @@ game-over
 
 ## The rewards
 
-- What the game gave the visitor is under the podium, each in a box of its own: a round mark, the value in the title font, and what it is under it.
+- What the game gave the visitor is on the left, above the buttons, each in a box of its own: a round mark, the value in the title font, and what it is under it.
 - The experience comes first, "+31 XP", in the accent: a member earns it in any mode.
 - The rank points follow for a game that counted for the rank: "+18" in the accent, "−11" in a quieter ink, with the emblem of the rank the member has now in place of the round mark and the name of that rank under the points ("Gold II"). The emblem is the platform's picture of the tier (`RankEmblem`), the same on every screen. "Ranked" alone when the game counted and gave this player nothing.
 - A guest earns neither and has no such row. A member has it once the game is written down, a moment after the card is on the screen: the row opens, so that the card grows without a jump.
@@ -67,8 +69,8 @@ game-over
 
 ## What it asks
 
-- At the foot of the card, on one line: Rematch and Continue, which share the width, 3.5rem tall.
-- The share is a round button with an icon alone in the left corner of the head, the mirror of the cross that closes the card in the right one.
+- At the foot of the left side, on one line: Rematch and Continue, which share the width, 3.5rem tall.
+- The share is a round button with an icon alone at the top right of the panel, beside the cross that closes the card.
 - Continue is the game's main button, solid. Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.
@@ -87,6 +89,6 @@ game-over
 
 ## Rules
 
-- On a screen too low for the card, the body scrolls inside it and the head and the buttons stay.
+- On a screen too low for the card, the card scrolls inside itself.
 - Under reduced motion the card and the veil only fade in, and the pill of the switch does not travel.
 - Every word is English until the language pass. The names, the score lines and the lines of the history are what the players and the game wrote.
