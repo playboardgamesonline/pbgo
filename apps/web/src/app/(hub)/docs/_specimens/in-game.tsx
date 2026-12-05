@@ -236,10 +236,10 @@ async function GameOverScreens() {
   )
 }
 
-/** A player of the banner's specimen: a round stand-in for the avatar, in the player's colour */
-function Dot({ color, name }: { color: string | undefined; name: string }) {
+/** A player's picture in the banner's specimen: a round stand-in in the player's colour */
+function Face({ color, name, className }: { color: string | undefined; name: string; className: string }) {
   return (
-    <span aria-hidden className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold text-black/70" style={{ background: color }}>
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-black/70 ${className}`} style={{ background: color }}>
       {name[0]}
     </span>
   )
@@ -254,17 +254,20 @@ const INFO_ICONS = {
 /** The reference row: a pictogram, a label, then the value, which is what the eye looks for */
 function InfoRow({ icon, label, value }: { icon: keyof typeof INFO_ICONS; label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm leading-none">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-4 opacity-60">
+    <span className="inline-flex items-center gap-1.5">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-3.5 opacity-60">
         <path d={INFO_ICONS[icon]} />
       </svg>
-      <span className="text-foreground/65">{label}</span>
-      <span className="font-semibold tabular-nums">{value}</span>
+      <span className="text-foreground/60">{label}</span>
+      <span className="font-semibold text-foreground tabular-nums">{value}</span>
     </span>
   )
 }
 
-/** The banner with made-up lines: whose turn, the information of the turn (two reference rows and a component of the game's own), then the log */
+/**
+ * The banner with made-up lines. Its head is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn (two reference rows and a component of the game's own) beside it. The log
+ * follows close under it.
+ */
 function Banner({ look }: { look: GameLook }) {
   const [a, b, c] = look.playerColors
   const name = (label: string, color: string | undefined) => (
@@ -273,28 +276,38 @@ function Banner({ look }: { look: GameLook }) {
     </span>
   )
   return (
-    <div className="flex max-w-lg flex-col gap-5 text-foreground">
-      <p className="font-display text-2xl leading-tight font-semibold tracking-[-0.01em]">{name("Ben", b)}&apos;s turn</p>
-      <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
-        <InfoRow icon="round" label="Round" value="3" />
-        <InfoRow icon="goal" label="First to" value="200" />
-        {/* a game's own component, beside the reference rows: the colours out of the deal */}
-        <span className="inline-flex items-center gap-2 text-sm leading-none">
-          <span className="text-foreground/65">Out</span>
-          {[a, c].map((color, i) => (
-            <span key={i} className="size-3 rounded-full ring-1 ring-foreground/30" style={{ background: color }} />
-          ))}
+    <div className="flex max-w-lg flex-col gap-4 text-foreground">
+      <div className="flex items-center gap-3">
+        <span className="rounded-full p-0.5 ring-2" style={{ "--tw-ring-color": b } as React.CSSProperties}>
+          <Face color={b} name="Ben" className="size-10 text-base" />
         </span>
+        <div className="flex flex-col gap-1.5">
+          <p className="font-display text-xl leading-none font-semibold tracking-[-0.01em]">{name("Ben", b)}&apos;s turn</p>
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.8125rem] leading-none">
+            <InfoRow icon="round" label="Round" value="3" />
+            <InfoRow icon="goal" label="First to" value="200" />
+            {/* a game's own component, beside the reference rows: the colours out of the deal */}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-foreground/60">Out</span>
+              {[a, c].map((color, i) => (
+                <span key={i} className="size-2.5 rounded-full ring-1 ring-foreground/30" style={{ background: color }} />
+              ))}
+            </span>
+          </div>
+        </div>
       </div>
-      <div aria-hidden className="h-px w-full bg-gradient-to-r from-foreground/40 to-transparent" />
-      <ol className="flex flex-col items-start gap-3 text-sm leading-snug text-foreground/80">
-        <li className="flex items-center gap-2.5">
-          <Dot color={a} name="Ana" />
+      <ol className="flex flex-col items-start gap-2 pl-[0.875rem] text-[0.8125rem] leading-snug text-foreground/75">
+        <li className="flex items-center gap-2">
+          <Face color={a} name="Ana" className="size-4 text-[0.5rem]" />
           <span>{name("Ana", a)} stays and banks 18</span>
         </li>
-        <li className="flex items-center gap-2.5">
-          <Dot color={b} name="Ben" />
+        <li className="flex items-center gap-2">
+          <Face color={b} name="Ben" className="size-4 text-[0.5rem]" />
           <span>{name("Ben", b)} draws a 7</span>
+        </li>
+        <li className="flex items-center gap-2 opacity-60">
+          <Face color={c} name="Chloé" className="size-4 text-[0.5rem]" />
+          <span>{name("Chloé", c)} flips three cards</span>
         </li>
       </ol>
     </div>

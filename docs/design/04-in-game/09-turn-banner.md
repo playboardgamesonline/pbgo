@@ -8,13 +8,15 @@ turn-banner
 
 ## The lines
 
-The lines go from the strongest to the quietest, in the order they are read. The font is the game's own (`font-display` for the turn line, the body font under it); the sizes, the weights and the spacing are the kit's, the same in every game. The text has no shadow.
+The head of the banner is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn beside it. The picture says whose turn it is before a word is read. The log follows close under it, quieter, its older lines fading.
+
+The font is the game's own (`font-display` for the turn line, the body font under it); the sizes, the weights and the spacing are the kit's, the same in every game. The text has no shadow.
 
 | Line | Look |
 | --- | --- |
-| Whose turn | A sentence in sentence case, semibold, the player's name in their colour |
-| Information of the turn | Rows side by side: a pictogram, a quiet label, the value in semibold |
-| Log | A step smaller and quieter, a player's picture before each line |
+| Whose turn | The player's picture, then a sentence in sentence case, semibold, the player's name in their colour |
+| Information of the turn | Under the sentence, rows side by side: a pictogram, a quiet label, the value in semibold |
+| Log | A step smaller and quieter, a small picture of the player before each line |
 
 ## What to do is not written
 
