@@ -105,6 +105,11 @@ export type Timeline = Pace & {
   drawn: Map<string, number>
   /** What the move shows to be read, in order */
   reveals: Reveal[]
+  /** Who played the move, whose plate keeps the turn crown until `passAt` (the next player draws), so that it does not leave them while what they did is read: `null` for a move nobody played (a deal) */
+  mover: string | null
+  passAt: number
+  /** When each player that the move knocked out of the round lays their hand down, by player: until then the table draws them still in, their hand held and no word Out, so that the answer of a Guard or a Baron is read first */
+  outAt: Map<string, number>
 }
 
 /**
@@ -115,21 +120,27 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
   const entrances = new Map<number, Arrival>()
   const drawn = new Map<string, number>()
   const reveals: Reveal[] = []
+  const outAt = new Map<string, number>()
+  let mover: string | null = null
+  let passAt: number | null = null
   const P = PACE_SETTINGS
   const pace = paceOf(lines, { beat: beatOf, landing: P.landing, instant }, (event, cursor) => {
     const arrive = (id: number, from: Arrival["from"], by: string) => void entrances.set(id, { from, by, delay: cursor.land() })
     switch (event.kind) {
       case "draw":
+        if (mover !== null && event.by !== mover && passAt === null) passAt = cursor.at
         drawn.set(event.by, cursor.land())
         if (event.card) arrive(event.card.id, "deck", event.by)
         break
       case "play":
+        mover ??= event.by
         arrive(event.card.id, "hand", event.by)
         break
       case "discard":
         arrive(event.card.id, "hand", event.player)
         break
       case "out":
+        outAt.set(event.player, cursor.at)
         for (const card of event.cards) arrive(card.id, "hand", event.player)
         break
       case "guess":
@@ -146,5 +157,5 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
         break
     }
   })
-  return { ...pace, entrances, drawn, reveals }
+  return { ...pace, entrances, drawn, reveals, mover, passAt: passAt ?? pace.settle, outAt }
 }
