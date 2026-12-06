@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { CONNECTION_PROVIDERS, EXTERNAL_PROVIDERS, PROVIDERS, PROVIDER_NAMES, countryOptions } from "@pbgo/accounts"
+import { CONNECTION_PROVIDERS, EXTERNAL_PROVIDERS, PROVIDERS, countryOptions } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { enabledProviders, externalProvidersOn, requireAccount } from "@pbgo/accounts/server"
 import { readBirthdate } from "@pbgo/core/server/birthdate"
@@ -68,12 +68,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
         </SettingsGroup>
       )}
       <SettingsGroup title="Delete account">
-        <DeleteAccountRow
-          email={account.email}
-          demo={demo}
-          available={mailAvailable()}
-          provider={account.email === null && account.provider ? PROVIDER_NAMES[account.provider] : null}
-        />
+        <DeleteAccountRow email={account.email} demo={demo} available={mailAvailable()} />
       </SettingsGroup>
     </SettingsPage>
   )

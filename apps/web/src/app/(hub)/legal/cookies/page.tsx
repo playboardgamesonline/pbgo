@@ -78,6 +78,10 @@ export default function CookiePolicy() {
               text: "A random value that ties the way back from Steam to the browser that started the sign-in, so that a link someone else started cannot sign you in as them. It is sent to this site only and page scripts cannot read it. Kept ten minutes at most; written when you choose Steam to sign in, and deleted when you come back from Steam.",
             },
             {
+              name: "pbgo_email_code",
+              text: "If your account has no e-mail address (you signed in with Steam) and you add one in your settings, this cookie lets our server check the code we e-mail you: it holds the address and a scrambled proof of the code, never the code itself. It is sent to this site only and page scripts cannot read it. Kept ten minutes at most, and deleted once the code is right.",
+            },
+            {
               name: "gamemaster_session",
               text: "For the people who run the site only: it opens the back office. Kept 7 days. Visitors never get it.",
             },
