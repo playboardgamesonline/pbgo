@@ -44,7 +44,7 @@ describe("the end of a round", () => {
 
   it("passes the deck to the left: that player is the Dealer of the next round, who deals it (p. 6)", () => {
     const state = allStay(layout({ dealer: "cleo", lines: { ana: ["number-1"], bob: ["number-2"], cleo: ["number-3"] } }))
-    expect(viewOf(state, null).phase).toEqual({ kind: "between", dealer: "ana" })
+    expect(viewOf(state, null).phase).toEqual({ kind: "between", dealer: "ana", clock: false })
     expect(waiting(state)).toBe("ana")
     expect(refusal(() => deal(state, "bob"))).toBe("NOT_YOUR_TURN")
     expect(refusal(() => hit(state, "ana"))).toBe("INVALID_ACTION")

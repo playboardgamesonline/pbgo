@@ -158,7 +158,7 @@ describe("the phase of a view", () => {
 
   it("is the next Dealer between two rounds, and nothing once it is over", () => {
     const between = stay(stay(stay(layout({ lines: { ana: ["number-5"], bob: ["number-6"], cleo: ["number-7"] } }), "ana"), "bob"), "cleo")
-    expect(viewOf(between, null).phase).toEqual({ kind: "between", dealer: "ana" })
+    expect(viewOf(between, null).phase).toEqual({ kind: "between", dealer: "ana", clock: false })
     expect(viewOf(between, null).round).toBe(1)
     const over = stay(stay(stay(layout({ lines: { ana: ["number-12"], bob: ["number-6"], cleo: ["number-7"] }, rounds: [[190, 0, 0]] }), "ana"), "bob"), "cleo")
     expect(viewOf(over, null).phase).toEqual({ kind: "over" })

@@ -88,6 +88,7 @@ export function startRound(ctx: Ctx): void {
   s.lines = s.seats.map(() => [])
   s.status = s.seats.map((): Status => "active")
   s.stack = [{ kind: "deal", given: 0 }]
+  delete s.break
   noteEvent(ctx, { kind: "round", number: s.rounds.length + 1, dealer: playerAt(s.seats, s.dealer) })
   run(ctx)
 }

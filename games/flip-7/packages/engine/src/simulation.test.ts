@@ -1,11 +1,9 @@
 import { isDeepStrictEqual } from "node:util"
 import { type Rng, createRng, isEngineError, nextSeat, playFor, waitingPlayers } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { deepFreeze, simulate } from "@pbgo/engine-kit/testing"
 import { beforeAll, describe, expect, it } from "vitest"
 import { step } from "./actions"
-import { autoPlay } from "./autoplay"
 import { GAME } from "./game"
-import { close, open } from "./machine"
 import { newState, problems, randomAction, seedOf, titles, viewOf } from "./test-utils"
 import { type Action, CLIENT_ACTIONS, FLIP7_ERROR_CODES, type Flip7Event, type State } from "./types"
 
@@ -214,54 +212,38 @@ function offer(state: State): void {
 
 /** A table that stays with probability `stay` when it may, and where a player is away `absent` of the time. */
 function play(plan: Plan): State {
-  const rng: Rng = createRng(plan.seed)
-  const decide = (state: State): Action => {
+  const decide = (state: State, rng: Rng): Action => {
     const action = randomAction(state, rng)
     // `randomAction` stays 40% of the time: here the table's own appetite decides
     if (action.type !== "hit" && action.type !== "stay") return action
     const seat = state.seats.indexOf(action.playerId)
     return state.lines[seat]!.length > 0 && rng() < plan.stay ? { type: "stay", playerId: action.playerId } : { type: "hit", playerId: action.playerId }
   }
-  let state = deepFreeze(newState(plan.players, plan.seed, plan.options))
-  offer(state)
+  const start = newState(plan.players, plan.seed, plan.options)
+  offer(start)
   tally.games++
   tally.players.add(plan.players)
-  for (let i = 0; i < 6000 && !GAME.isOver(state); i++) {
-    const at = `game ${plan.seed} (${plan.players} players) move ${i}`
-    const [who] = waitingPlayers(GAME, state)
-    const absent = who !== undefined && rng() < plan.absent
-    const action = absent ? null : decide(state)
-    let result
-    try {
-      if (absent) {
-        // the takeover plays one step for the player: what `GAME.autoPlayFor` does, with the events it would have said
-        const ctx = open(state)
-        autoPlay(ctx, who)
-        result = close(ctx)
-      } else result = step(state, action!)
-    } catch (error) {
-      flag("a legal move was refused", `${at}: ${String(error)}`)
-      return state
-    }
-    if (absent) {
-      // the takeover is `playFor`: it must give the same state as `autoPlayFor`
-      if (!isDeepStrictEqual(playFor(GAME, state, who), result.state)) flag("playFor differs from autoPlayFor", at)
-      tally.fallbacks++
-    }
-    const events = result.events.map(({ event }) => event)
-    tally.moves++
-    // purity: the move gives the same result twice, and from a copy that Postgres gave back in another key order
-    if (!absent) {
-      if (!isDeepStrictEqual(step(state, action!).state, result.state)) flag("a move is not deterministic", at)
-      if (!isDeepStrictEqual(step(reorderKeys(state), action!).state, result.state)) flag("a move depends on the order of the keys of the state", at)
-    }
-    checkMove({ at, before: state, action, after: result.state, events })
-    if (tally.moves % 9 === 0) checkViews(at, result.state)
-    state = deepFreeze(result.state)
-    offer(state)
-  }
-  if (!GAME.isOver(state)) flag("a game did not end", `game ${plan.seed}`)
-  return state
+  const label = `game ${plan.seed} (${plan.players} players)`
+  // the driver is the kit's (`simulate`): it plays for the players who are away, replays each move on a stored copy and says what is wrong whatever the game; this file checks the booklet after every move
+  const run = simulate<State, Action, Flip7Event>(GAME, {
+    state: start,
+    seed: plan.seed,
+    label,
+    away: plan.absent,
+    maxMoves: 6000,
+    randomAction: decide,
+    onMove: ({ at, before, action, after, events, how }) => {
+      tally.moves++
+      if (how === "playedFor") tally.fallbacks++
+      // purity: the move gives the same result twice
+      else if (action && !isDeepStrictEqual(step(before, action).state, after)) flag("a move is not deterministic", at)
+      checkMove({ at, before, action, after, events })
+      if (tally.moves % 9 === 0) checkViews(at, after)
+      offer(after)
+    },
+  })
+  for (const problem of run.problems) flag(problem.replace(/^.*?: /, ""), label)
+  return run.state
 }
 
 /**
@@ -391,4 +373,31 @@ describe("the takeover", () => {
     expect(refused).toBeGreaterThan(300)
     expect(report().filter((line) => line.startsWith("takeover"))).toEqual([])
   })
+})
+
+describe("whole games on the server's clock", () => {
+  it("plays every table size to the end: a round that ends rests, and the clock deals the next one", () => {
+    let rests = 0
+    for (let n = 3; n <= 8; n++) {
+      const wrong: string[] = []
+      const run = simulate<State, Action, Flip7Event>(GAME, {
+        state: newState(n, seedOf(700 + n)),
+        seed: 700 + n,
+        label: `${n} players on the clock`,
+        away: 1 / 4,
+        clock: { start: 1_700_000_000_000, perMove: 1500 },
+        randomAction: randomAction,
+        onMove: (move) => {
+          for (const problem of problems(move.after)) wrong.push(`${move.at}: ${problem}`)
+          // a round is never dealt by a player once the clock runs: only the clock ends the rest
+          if (move.how !== "deadline" && move.action?.type === "deal") wrong.push(`${move.at}: a player dealt a round on the clock`)
+        },
+      })
+      expect(run.problems).toEqual([])
+      expect(wrong.slice(0, 3)).toEqual([])
+      expect(run.over).toBe(true)
+      rests += run.deadlines
+    }
+    expect(rests).toBeGreaterThan(0)
+  }, 120_000)
 })

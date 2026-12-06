@@ -1,12 +1,10 @@
 import { isDeepStrictEqual } from "node:util"
 import { type Rng, cardOf, createRng, isEngineError, playFor, waitingPlayers } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { deepFreeze, simulate } from "@pbgo/engine-kit/testing"
 import { beforeAll, describe, expect, it } from "vitest"
 import { step } from "./actions"
-import { autoPlay } from "./autoplay"
 import { CARDS, CATALOGUE, STAR, cardsInPlay } from "./catalogue"
 import { GAME } from "./game"
-import { close, open } from "./machine"
 import { nameOf, newState, problems, randomAction, seedOf, viewOf } from "./test-utils"
 import { type Action, CLIENT_ACTIONS, DNUP_ERROR_CODES, type DnupEvent, type State } from "./types"
 
@@ -278,49 +276,38 @@ function offer(state: State): void {
 
 /** A table whose players play a set with probability `appetite` when they can, and where a player is away `absent` of the time. */
 function play(plan: Plan): State {
-  const rng: Rng = createRng(plan.seed)
-  let state = deepFreeze(newState(plan.players, plan.seed))
-  offer(state)
+  const start = newState(plan.players, plan.seed)
+  offer(start)
   tally.games++
   tally.players.add(plan.players)
-  for (let i = 0; i < 20_000 && !GAME.isOver(state); i++) {
-    const at = `game ${plan.seed} (${plan.players} players) move ${i}`
-    const [who] = waitingPlayers(GAME, state)
-    const absent = rng() < plan.absent
-    let action: Action
-    let result
-    try {
-      if (absent) {
-        // the takeover plays one step for the player: what `GAME.autoPlayFor` does, with the events it would have said
-        const ctx = open(state)
-        autoPlay(ctx, who!)
-        result = close(ctx)
-        const played = result.events[0]?.event
-        if (played?.kind === "play") action = { type: "play", playerId: who!, cards: played.cards.map((card) => card.id) }
-        else if (played?.kind === "add") action = { type: "add", playerId: who!, card: played.card.id, target: played.target, area: played.area }
-        else if (played?.kind === "round") action = { type: "deal", playerId: who! }
-        else action = { type: "rotate", playerId: who! }
-        if (!isDeepStrictEqual(playFor(GAME, state, who!), result.state)) flag("playFor differs from autoPlayFor", at)
+  const label = `game ${plan.seed} (${plan.players} players)`
+  // the driver is the kit's (`simulate`): it plays for the players who are away, replays each move on a stored copy and says what is wrong whatever the game; this file checks the rules after every move
+  const run = simulate<State, Action, DnupEvent>(GAME, {
+    state: start,
+    seed: plan.seed,
+    label,
+    away: plan.absent,
+    randomAction: (state, rng) => randomAction(state, rng, plan.appetite),
+    onMove: ({ at, before, by, after, events, how, action: sent }) => {
+      let action = sent
+      if (how === "playedFor") {
+        // what the takeover played, read from what it said: the move is checked as the action a player would have sent
+        const played = events[0]
+        if (played?.kind === "play") action = { type: "play", playerId: by, cards: played.cards.map((card) => card.id) }
+        else if (played?.kind === "add") action = { type: "add", playerId: by, card: played.card.id, target: played.target, area: played.area }
+        else if (played?.kind === "round") action = { type: "deal", playerId: by }
+        else action = { type: "rotate", playerId: by }
         tally.fallbacks++
-      } else {
-        action = randomAction(state, rng, plan.appetite)
-        result = step(state, action)
-        // purity: the move gives the same result twice, and from a copy that Postgres gave back in another key order
-        if (!isDeepStrictEqual(step(state, action).state, result.state)) flag("a move is not deterministic", at)
-        if (!isDeepStrictEqual(step(reorderKeys(state), action).state, result.state)) flag("a move depends on the order of the keys of the state", at)
-      }
-    } catch (error) {
-      flag("a legal move was refused", `${at}: ${String(error)}`)
-      return state
-    }
-    tally.moves++
-    checkMove({ at, before: state, action, after: result.state, events: result.events.map(({ event }) => event) })
-    if (tally.moves % 7 === 0) checkViews(at, result.state)
-    state = deepFreeze(result.state)
-    offer(state)
-  }
-  if (!GAME.isOver(state)) flag("a game did not end", `game ${plan.seed}`)
-  return state
+        // purity: the move gives the same result twice
+      } else if (action && !isDeepStrictEqual(step(before, action).state, after)) flag("a move is not deterministic", at)
+      tally.moves++
+      checkMove({ at, before, action: action!, after, events })
+      if (tally.moves % 7 === 0) checkViews(at, after)
+      offer(after)
+    },
+  })
+  for (const problem of run.problems) flag(problem.replace(/^.*?: /, ""), label)
+  return run.state
 }
 
 /**
@@ -523,4 +510,31 @@ describe("the takeover", () => {
     expect(refused).toBeGreaterThan(100)
     expect(report("takeover · ")).toEqual([])
   })
+})
+
+describe("whole games on the server's clock", () => {
+  it("plays every table size to the end: a round that ends rests, and the clock deals the next one", () => {
+    let rests = 0
+    for (let n = 2; n <= 5; n++) {
+      const wrong: string[] = []
+      const run = simulate<State, Action, DnupEvent>(GAME, {
+        state: newState(n, seedOf(700 + n)),
+        seed: 700 + n,
+        label: `${n} players on the clock`,
+        away: 1 / 4,
+        clock: { start: 1_700_000_000_000, perMove: 1500 },
+        randomAction: (state, rng) => randomAction(state, rng),
+        onMove: (move) => {
+          for (const problem of problems(move.after)) wrong.push(`${move.at}: ${problem}`)
+          // a round is never dealt by a player once the clock runs: only the clock ends the rest
+          if (move.how !== "deadline" && move.action?.type === "deal") wrong.push(`${move.at}: a player dealt a round on the clock`)
+        },
+      })
+      expect(run.problems).toEqual([])
+      expect(wrong.slice(0, 3)).toEqual([])
+      expect(run.over).toBe(true)
+      rests += run.deadlines
+    }
+    expect(rests).toBeGreaterThan(0)
+  }, 120_000)
 })

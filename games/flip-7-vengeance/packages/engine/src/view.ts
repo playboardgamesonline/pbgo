@@ -21,7 +21,7 @@ function publicPhase(s: State): PublicPhase {
     }
   }
   if (top?.kind === "steal") return { kind: "steal", player: playerAt(s.seats, top.seat), card: faceOf(s, top.card), cards: stealable(s, top.seat) }
-  return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer) }
+  return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer), clock: !!s.break }
 }
 
 /** The faces the draw pile still holds, in the order of `CARDS`: public, since it is what is neither in front of anyone, nor held, nor on the discard pile (Flip 7's). */

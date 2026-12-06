@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
-import { createRng, isEngineError, playFor, waitingPlayers } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { createRng, isEngineError, waitingPlayers } from "@pbgo/engine-kit"
+import { deepFreeze, reorderKeys, simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { CATALOGUE } from "./catalogue"
@@ -157,28 +157,21 @@ function checkMove({ at, before, action, after, events }: Move): void {
 }
 
 function play(n: number, seed: number, away: number): void {
-  const rng = createRng(seed)
-  let state = newState(n, seed)
   tally.games++
   tally.sizes.add(n)
-  for (let i = 0; i < 30_000 && !GAME.isOver(state); i++) {
-    const waits = waitingPlayers(GAME, state)
-    const at = `${n}p seed ${seed} move ${i}`
-    if (rng() < away) {
-      const who = waits[Math.floor(rng() * waits.length)]!
-      const after = playFor(GAME, state, who)
-      const events = GAME.autoPlayStep!(state, who).events.map((entry) => entry.event)
-      checkMove({ at, before: state, action: null, after, events })
-      state = after
-      continue
-    }
-    const action = randomAction(state, rng)
-    const stepped = GAME.step!(deepFreeze(structuredClone(state)), action)
-    checkMove({ at, before: state, action, after: stepped.state, events: stepped.events.map((entry) => entry.event) })
-    state = stepped.state
-  }
-  if (!GAME.isOver(state)) flag("a game did not end", `${n}p seed ${seed}`)
-  else {
+  // the driver is the kit's (`simulate`): it plays for the players who are away, replays each move on a stored copy and says what is wrong whatever the game; this file checks the rules after every move
+  const run = simulate<State, Action, SkyjoEvent>(GAME, {
+    state: newState(n, seed),
+    seed,
+    label: `${n}p seed ${seed}`,
+    away,
+    maxMoves: 30_000,
+    randomAction,
+    onMove: (move) => checkMove({ at: move.at.replace(", move", " move"), before: move.before, action: move.action, after: move.after, events: move.events }),
+  })
+  const state = run.state
+  for (const problem of run.problems) flag(problem.replace(/^.*?: /, ""), `${n}p seed ${seed}`)
+  if (run.over) {
     const results = GAME.view(state, null).results
     if (results === null) flag("a finished game has no results", `${n}p seed ${seed}`)
     else {
@@ -246,4 +239,34 @@ describe("junk actions", () => {
       state = step(state, randomAction(state, rng)).state
     }
   })
+})
+
+describe("random games on the server's clock", () => {
+  it("plays every table size to the end: a round that ends rests, and the clock deals the next one", () => {
+    let rests = 0
+    for (let n = 2; n <= 8; n++) {
+      const wrong: string[] = []
+      const run = simulate<State, Action, SkyjoEvent>(GAME, {
+        state: newState(n, seedOf(700 + n)),
+        seed: 700 + n,
+        label: `${n}p on the clock`,
+        away: 1 / 4,
+        maxMoves: 30_000,
+        clock: { start: 1_700_000_000_000, perMove: 1500 },
+        randomAction,
+        onMove: (move) => {
+          for (const problem of problems(move.after)) wrong.push(`${move.at}: ${problem}`)
+          // a round is never dealt by a player once the clock runs: only the clock ends the rest
+          if (move.how !== "deadline" && move.action?.type === "deal") wrong.push(`${move.at}: a player dealt a round on the clock`)
+        },
+      })
+      expect(run.problems).toEqual([])
+      expect(wrong.slice(0, 3)).toEqual([])
+      expect(run.over).toBe(true)
+      // one rest between two rounds, and none after the last (a table that plays at random may reach 100 in one round)
+      expect(run.deadlines).toBe(run.state.rounds.length - 1)
+      rests += run.deadlines
+    }
+    expect(rests).toBeGreaterThan(0)
+  }, 120_000)
 })

@@ -1,5 +1,4 @@
-import { createRng, playFor } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { GAME } from "./game"
@@ -7,7 +6,7 @@ import { cardsOf, rowPoints, stageOf, winnerOf } from "./machine"
 import { ROUNDS } from "./scoring"
 import { MAX_PLAYERS, MIN_PLAYERS } from "./setup"
 import { modelBonus, modelPoints, modelWinner, namedTrick, newState, problems, randomAction, refusal, seedOf, viewOf, waiting } from "./test-utils"
-import { SKULL_KING_ERROR_CODES, type Action, type State } from "./types"
+import { SKULL_KING_ERROR_CODES, type Action, type SkullKingEvent, type State } from "./types"
 
 // Whole games, played at random by the rules, checked after every move against the invariants of a state (`problems`) and against a small model of the booklet written from the names of the faces
 // (`modelWinner`, `modelBonus`, `modelPoints` of test-utils.ts): who wins each trick, what each round is worth. Some players are away a third of the time, and the takeover plays for them.
@@ -110,50 +109,71 @@ function checkMove(before: State, after: State, seen: Seen) {
 
 /** One whole game: random legal moves, a player away a third of the time, checks after every move. Gives the final state. */
 function playGame(n: number, seed: number, seen: Seen): State {
-  const rng = createRng(seed)
-  let s = newState(n, seed)
-  for (let moves = 0; !GAME.isOver(s); moves++) {
-    if (moves > 5_000) throw new Error("A game does not end")
-    deepFreeze(s)
-    if (moves % 37 === 0) {
-      for (const action of junk(s)) {
-        const code = refusal(() => step(s, action as Action))
-        expect(SKULL_KING_ERROR_CODES as readonly string[], JSON.stringify(action)).toContain(code)
+  // the driver is the kit's (`simulate`): it plays a third of the moves for a player who is away, replays each move on a stored copy and says what is wrong whatever the game; this file checks the booklet after every move
+  const run = simulate<State, Action, SkullKingEvent>(GAME, {
+    state: newState(n, seed),
+    seed,
+    label: `${n} players, seed ${seed}`,
+    away: 1 / 3,
+    maxMoves: 5_000,
+    randomAction,
+    onMove: ({ index, at, before, after }) => {
+      if (index % 37 === 0) {
+        for (const action of junk(before)) {
+          const code = refusal(() => step(before, action as Action))
+          expect(SKULL_KING_ERROR_CODES as readonly string[], JSON.stringify(action)).toContain(code)
+        }
       }
-    }
-    const who = waiting(s)
-    expect(who.length, "a game that is not over waits for somebody").toBeGreaterThan(0)
-    let next: State
-    if (rng() < 1 / 3) {
-      next = playFor(GAME, s, who[Math.floor(rng() * who.length)]!)
-    } else {
-      const action = randomAction(s, rng)
-      next = step(s, action).state
-      // a stored copy of the state, its keys reordered by jsonb, replays the move the same
-      expect(step(reorderKeys(s), action).state).toEqual(next)
-    }
-    expect(problems(next), `${n} players, seed ${seed}, move ${moves}`).toEqual([])
-    checkMove(s, next, seen)
-    for (const viewer of [...next.seats, null]) {
-      const json = JSON.stringify(viewOf(next, viewer))
-      const hidden = [...next.seats.flatMap((id, seat) => (id === viewer ? [] : next.hands[seat]!)), ...next.deck, ...next.ghost]
-      expect(hidden.filter((id) => json.includes(String(id))), `what ${String(viewer)} sees`).toEqual([])
-    }
-    s = next
-  }
-  return s
+      expect(problems(after), at).toEqual([])
+      checkMove(before, after, seen)
+      for (const viewer of [...after.seats, null]) {
+        const json = JSON.stringify(viewOf(after, viewer))
+        const hidden = [...after.seats.flatMap((id, seat) => (id === viewer ? [] : after.hands[seat]!)), ...after.deck, ...after.ghost]
+        expect(hidden.filter((id) => json.includes(String(id))), `what ${String(viewer)} sees`).toEqual([])
+      }
+    },
+  })
+  expect(run.problems).toEqual([])
+  return run.state
 }
 
 describe("whole games, played at random by the rules", () => {
   it(`end after ten rounds at every table from ${MIN_PLAYERS} to ${MAX_PLAYERS} players, every move checked against the booklet`, () => {
     const seen: Seen = {}
     for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
-      for (let game = 0; game < 5; game++) {
-        const s = playGame(n, seedOf(n * 10 + game), seen)
+      for (let game = 0; game < 6; game++) {
+        const s = playGame(n, seedOf(n * 10 + game + 300), seen)
         expect(stageOf(s)).toBe("over")
         expect(s.sheet.length).toBeGreaterThanOrEqual(ROUNDS)
       }
     }
     for (const what of CASES) expect(seen[what] ?? 0, `the games met: ${what}`).toBeGreaterThan(0)
+  }, 120_000)
+})
+
+describe("whole games on the server's clock", () => {
+  it("plays every table size to the end: a round that ends rests, and the clock deals the next one", () => {
+    let rests = 0
+    for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
+      const wrong: string[] = []
+      const run = simulate<State, Action, SkullKingEvent>(GAME, {
+        state: newState(n, seedOf(700 + n)),
+        seed: 700 + n,
+        label: `${n} players on the clock`,
+        away: 1 / 4,
+        clock: { start: 1_700_000_000_000, perMove: 1500 },
+        randomAction: randomAction,
+        onMove: (move) => {
+          for (const problem of problems(move.after)) wrong.push(`${move.at}: ${problem}`)
+          // a round is never dealt by a player once the clock runs: only the clock ends the rest
+          if (move.how !== "deadline" && move.action?.type === "deal") wrong.push(`${move.at}: a player dealt a round on the clock`)
+        },
+      })
+      expect(run.problems).toEqual([])
+      expect(wrong.slice(0, 3)).toEqual([])
+      expect(run.over).toBe(true)
+      rests += run.deadlines
+    }
+    expect(rests).toBeGreaterThan(0)
   }, 120_000)
 })

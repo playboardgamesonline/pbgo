@@ -192,7 +192,8 @@ export function winnersOf(s: State): string[] {
  */
 export function waitingFor(s: State): string[] {
   const top = s.stack.at(-1)
-  if (top === undefined) return isOver(s) ? [] : [playerAt(s.seats, s.dealer)]
+  // nobody in the break between two rounds, which its clock ends; the next Dealer, for a round that ended with no clock
+  if (top === undefined) return isOver(s) || s.break ? [] : [playerAt(s.seats, s.dealer)]
   if (top.kind === "turn" || top.kind === "resolve" || top.kind === "steal") return [playerAt(s.seats, top.seat)]
   return []
 }

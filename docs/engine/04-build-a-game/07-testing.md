@@ -8,7 +8,7 @@ An engine is tested in layers, from one rule to a whole game with absent players
 | --- | --- | --- |
 | A file per part of the rules | Each rule on its own, with the page of the rulebook it comes from | Flip 7: `catalogue.test.ts`, `scoring.test.ts`, `setup.test.ts`, `deal.test.ts`, `turns.test.ts`, `cards.test.ts`, `rounds.test.ts` |
 | The definition | The id, the bounds, the options, `clientActions` and the error codes in one list | Flip 7: `game.test.ts` |
-| Whole games | Every table size played to the end by `playOn` or by a random player, with `problems` checked after every move | Flip 7: `simulation.test.ts`, `autoplay.test.ts`; the template: `game.test.ts` |
+| Whole games | Every table size played to the end at random by `simulate` of the kit, with the game's `problems` and its rules written again checked after every move, and once more on the server's clock for a game that has one ([Whole games](#whole-games)) | Odin, Skyjo, Flip 7: `simulation.test.ts` |
 | Determinism | The same seed gives the same game, nothing calls `Math.random` once a seed is given, `autoPlayFor` gives the same state for the same state | Courtisans: `determinism.test.ts`; Flip 7: `setup.test.ts` |
 | Views and hidden information | For every viewer, `null` and a stranger included, no hidden id anywhere in the JSON of a view | Flip 7: `view.test.ts`; Courtisans: `view.test.ts`; the template: `game.test.ts` |
 | The order of keys | A state given back by `reorderKeys` plays, waits and views the same | Flip 7: `game.test.ts`, `simulation.test.ts`; the template: `game.test.ts` |
@@ -73,6 +73,48 @@ it("keeps the contract of an engine", () => {
 - Each sentence comes once with its count and two places (`3 players, default options, seed 31, step 12`), and the run replays from them: the same seed gives the same game.
 - `deepFreeze`, `reorderKeys`, `deepEqual` and `jsonProblems` of the same entry are the helpers it uses, for the tests of a rule.
 - The suite does not know the rules of the game, so it does not replace the tests of a rule or the simulation that recomputes a score from the booklet.
+
+## Whole games
+
+`simulate(GAME, options)` of `@pbgo/engine-kit/testing` plays a whole game at random, and is the driver of a game's `simulation.test.ts` (Odin, Skyjo, Flip 7, Love Letter, dnup, Skull King and Time Bomb; Hanabi and Trio, whose players choose with what they know, keep a loop of their own for now). The game gives what only it knows: a state to start from, a legal action at random, and what to check after a move.
+
+```ts
+import { simulate } from "@pbgo/engine-kit/testing"
+
+const run = simulate<State, Action, GameEvent>(GAME, {
+  state: newState(4, seedOf(7)),
+  seed: 7,
+  label: "4 players, seed 7",
+  away: 1 / 3,
+  randomAction,
+  onMove: (move) => checkMove(move),
+})
+expect(run.problems).toEqual([])
+```
+
+| Option | Role |
+| --- | --- |
+| `state` | The state the game starts from: `newState(n, seed)` of the game's `test-utils.ts`, or a rigged one |
+| `seed` | The seed of the choices of the run, which is not the seed of the game |
+| `randomAction(state, rng, playerId)` | A legal action for one of the players the game waits for, chosen with `rng`: the choices a table makes |
+| `away` | The share of the moves played for the mover, as for a player who is away (0 by default; a third in the games' tests) |
+| `clock` | `{ start, perMove }`: the time of the first move and how long each takes. With it every action carries its time and the clock plays the deadlines that are due; without it no action carries a time |
+| `onMove(move)` | Called after every move with `before` (frozen), `action` (null for a play for an absent player), `by`, `how` (`action`, `playedFor` or `deadline`), `after`, `events` and `at`, the words that say where in the run the move is |
+| `maxMoves`, `label` | The most moves before the run gives up (20 000), and the words at the head of `at` |
+
+It gives back the last `state`, the count of `moves`, of those `playedFor` and of the `deadlines` played, whether the game is `over`, and `problems`: what is wrong whatever the game, in sentences.
+
+| Checked by `simulate`, for every game | |
+| --- | --- |
+| No move writes into the state it is given | The state is frozen before each move: a write throws |
+| A stored copy plays the same move | Each action is played again on `reorderKeys(before)` |
+| `autoPlayStep` and `playFor` agree | On every play for an absent player |
+| No move of the run is refused | An `EngineError` on an action of `randomAction`, a play for an absent player or a deadline is a problem, and the run stops there |
+| The game goes on and ends | It waits for somebody or for the clock until it is over, within `maxMoves` |
+
+- What the rules say is the game's to check, in `onMove`: its `problems(state)`, and the move against the rulebook written again in the test, from the names of the cards.
+- A game with a clock is simulated twice: without `clock`, as its unit tests play it, and with one, so that its timed steps and the break between two rounds are played to the end by the clock ([Timers](../02-components/20-timers.md)).
+- A simulation says what it met as well as what it broke: a tally of the cases the rules have, each expected at least once over the games played, so that a rule no game reached is seen.
 
 ## Testing turns
 

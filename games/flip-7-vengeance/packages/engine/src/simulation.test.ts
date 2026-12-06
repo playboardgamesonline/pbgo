@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 import { type Rng, createRng, isEngineError, nextSeat, playFor, waitingPlayers } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { deepFreeze, reorderKeys, simulate } from "@pbgo/engine-kit/testing"
 import { beforeAll, describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { autoPlay } from "./autoplay"
@@ -380,5 +380,53 @@ describe("the takeover", () => {
     expect(played).toBeGreaterThan(30)
     expect(refused).toBeGreaterThan(300)
     expect(report().filter((line) => line.startsWith("takeover"))).toEqual([])
+  })
+})
+
+describe("whole games on the server's clock", () => {
+  it("plays every table size to the end: a round that ends rests, and the clock deals the next one", () => {
+    let rests = 0
+    for (let n = 3; n <= 8; n++) {
+      const wrong: string[] = []
+      const run = simulate<State, Action, VengeanceEvent>(GAME, {
+        state: newState(n, seedOf(700 + n)),
+        seed: 700 + n,
+        label: `${n} players on the clock`,
+        away: 1 / 4,
+        clock: { start: 1_700_000_000_000, perMove: 1500 },
+        randomAction,
+        onMove: (move) => {
+          for (const problem of problems(move.after)) wrong.push(`${move.at}: ${problem}`)
+          // a round is never dealt by a player once the clock runs: only the clock ends the rest
+          if (move.how !== "deadline" && move.action?.type === "deal") wrong.push(`${move.at}: a player dealt a round on the clock`)
+          // while the break runs nobody is waited for, and the view says the clock deals
+          if (move.after.break) {
+            expect(waitingPlayers(GAME, move.after)).toEqual([])
+            expect(viewOf(move.after, null).phase).toMatchObject({ kind: "between", clock: true })
+          }
+          // the clock deals six seconds after the count of the round, and the round it deals has no break left
+          if (move.how === "deadline") {
+            expect(move.action).toMatchObject({ type: "nextRound", playerId: "system", at: move.before.break!.endsAt })
+            expect(move.after.break).toBeUndefined()
+            expect(move.events[0]).toMatchObject({ kind: "round" })
+          }
+        },
+      })
+      expect(run.problems).toEqual([])
+      expect(wrong.slice(0, 3)).toEqual([])
+      expect(run.over).toBe(true)
+      expect(run.deadlines).toBe(run.state.rounds.length - 1)
+      rests += run.deadlines
+    }
+    expect(rests).toBeGreaterThan(0)
+  }, 120_000)
+
+  it("refuses the Dealer's deal while the break runs, and the clock's before a round is over", () => {
+    const seen: State[] = []
+    simulate<State, Action, VengeanceEvent>(GAME, { state: newState(4, seedOf(3)), seed: 3, clock: { start: 1_700_000_000_000, perMove: 1500 }, randomAction, onMove: (move) => void (move.after.break && seen.push(move.after)) })
+    const resting = seen[0]!
+    const dealer = resting.seats[resting.dealer]!
+    expect(() => step(resting, { type: "deal", playerId: dealer })).toThrow()
+    expect(() => step(newState(4, seedOf(3)), { type: "nextRound", playerId: "system", at: 1 })).toThrow()
   })
 })

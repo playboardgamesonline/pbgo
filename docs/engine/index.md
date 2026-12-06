@@ -16,6 +16,7 @@ The engine of a game is its rules as pure TypeScript, with no UI and no I/O, in 
 - [Not built yet](03-not-built-yet.md): what games ask for and no tool provides: the art of a map, a filter of what players write or draw, a bar of progress.
 - [Build a game](04-build-a-game/index.md): from the rules to a playable game, in order.
 - [Examples](05-examples/index.md): the engines of Flip 7 and Courtisans, file by file.
+- [The games on the kit](06-games-on-the-kit.md): which blocks of the kit each game reads, and what is left to move.
 
 ## The rules of an engine
 

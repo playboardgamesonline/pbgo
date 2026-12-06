@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { isSharedErrorCode } from "./errors"
 
 export * from "./conformance"
+export * from "./simulate"
 
 // For the tests of a game, never for its engine: this file reads the disk, and the app never imports it (`@pbgo/engine-kit/testing`).
 

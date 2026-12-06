@@ -1,8 +1,8 @@
-import { EngineError, cleanChoice, cleanChoices, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
+import { EngineError, type PlayerAction, cleanChoice, cleanChoices, isNextRound, noteEvent, playerAt, seatOf, startBreak } from "@pbgo/engine-kit"
 import { discardCard, playOn, swapCards, takeCard } from "./effects"
-import { type Ctx, choiceOf, close, open, refuse, roundScore, seatOfCard, stayRefusal, stealable, waitingFor } from "./machine"
+import { type Ctx, choiceOf, close, isOver, open, refuse, roundScore, seatOfCard, stayRefusal, stealable, waitingFor } from "./machine"
 import { receive, run, startRound } from "./round"
-import { type Action, CLIENT_ACTIONS, type FrameOf, type State, type VengeanceStep } from "./types"
+import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type FrameOf, type State, type VengeanceStep } from "./types"
 
 /**
  * What a player does, one function per action, taken from Flip 7's `actions.ts`. Every one of them checks what it is given before it changes
@@ -84,11 +84,29 @@ export function discard(ctx: Ctx, by: string, card: unknown): void {
   run(ctx)
 }
 
-/** The Dealer deals the next round: their board sends it by itself a moment after the count (point 21 of the plan). */
+/** The Dealer deals the next round: for a round that ended with no clock. */
 export function dealRound(ctx: Ctx, by: string): void {
   const { s } = ctx
-  if (s.stack.length > 0 || playerAt(s.seats, s.dealer) !== by) throw refuse("deal")
+  if (s.stack.length > 0 || s.break || playerAt(s.seats, s.dealer) !== by) throw refuse("deal")
   startRound(ctx)
+}
+
+/** The break is over: the clock deals the next round. */
+function nextRound(ctx: Ctx): void {
+  const { s } = ctx
+  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
+  if (s.stack.length > 0) throw refuse("deal")
+  startRound(ctx)
+}
+
+/**
+ * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
+ */
+export function rest(ctx: Ctx, at: number | undefined): void {
+  const { s } = ctx
+  if (s.stack.length > 0 || s.break || isOver(s)) return
+  const timer = startBreak(at, COUNT_SECONDS)
+  if (timer) s.break = timer
 }
 
 function isActionType(type: string): type is Action["type"] {
@@ -101,7 +119,7 @@ function isActionType(type: string): type is Action["type"] {
  */
 export function perform(ctx: Ctx, input: unknown): void {
   const { s } = ctx
-  if (waitingFor(s).length === 0) throw new EngineError("GAME_OVER", "The game is over")
+  if (s.stack.length === 0 && isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
   if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
   const raw = input as Record<string, unknown>
   const { playerId: by, type } = raw
@@ -143,6 +161,10 @@ export function perform(ctx: Ctx, input: unknown): void {
  */
 export function step(state: State, action: Action): VengeanceStep {
   const ctx = open(state)
-  perform(ctx, action)
+  // What a client sends is not checked yet: `perform` refuses what is not an action
+  const sent = action as PlayerAction | null
+  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
+  else perform(ctx, action)
+  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }

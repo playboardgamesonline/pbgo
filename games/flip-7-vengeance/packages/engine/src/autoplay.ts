@@ -1,5 +1,5 @@
 import { EngineError, nextSeat, playerAt } from "@pbgo/engine-kit"
-import { chooseTarget, dealRound, discard, hit, stay, steal, swap } from "./actions"
+import { chooseTarget, dealRound, discard, hit, rest, stay, steal, swap } from "./actions"
 import { isSpecial } from "./catalogue"
 import { type Ctx, canStay, choiceOf, close, isInPlay, lineOf, lineTypes, open, typeOf, waitingFor } from "./machine"
 import { isBust } from "./scoring"
@@ -88,13 +88,14 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
 }
 
 /** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): VengeanceStep {
+export function autoPlayStep(state: State, playerId: string, at?: number): VengeanceStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return close(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }
