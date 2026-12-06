@@ -39,14 +39,14 @@ function SearchBar({ className, layout = "bar", after, send, children, ...props 
           "group/search-bar flex w-full border glass [--card:var(--card-bar)] [--glass-opacity:85%] shadow-float",
           // A box is a pill, and so is the button at its right (the owner's choice, 2026-12-06): its round ends keep the field and the filters 2rem from its left edge. Under 42rem of room (a phone) the
           // button goes under the filters, across its width, and the box is a rounded box again, since a pill that tall would cut into what it holds
-          layout === "bar" ? "h-16 items-center gap-2 rounded-3xl p-2 pl-3" : "flex-col items-stretch gap-3 rounded-3xl p-3 @2xl:flex-row @2xl:gap-4 @2xl:rounded-full @2xl:py-3 @2xl:pr-3 @2xl:pl-8",
+          layout === "bar" ? "h-16 items-center gap-2 rounded-3xl p-2 pl-3" : "flex-col items-stretch gap-2 rounded-3xl p-2 @2xl:flex-row @2xl:rounded-full @2xl:pl-8",
           className
         )}
         {...props}
       >
         {layout === "box" ? (
           <>
-            <div data-slot="search-bar-main" className="flex min-w-0 flex-1 flex-col gap-2">
+            <div data-slot="search-bar-main" className="flex min-w-0 flex-1 flex-col gap-1">
               {children}
             </div>
             {send}
@@ -73,7 +73,7 @@ function SearchBarFooter({ className, ...props }: React.ComponentProps<"div">) {
  */
 function SearchBarAction({ className, children = "Search", ...props }: Omit<React.ComponentProps<typeof Button>, "variant" | "size" | "type" | "asChild">) {
   return (
-    <Button data-slot="search-bar-action" type="submit" size="xl" className={cn("h-12 shrink-0 self-stretch rounded-2xl px-6 text-base @2xl:h-auto @2xl:rounded-full @2xl:px-9 [&_svg:not([class*='size-'])]:size-5", className)} {...props}>
+    <Button data-slot="search-bar-action" type="submit" size="xl" className={cn("h-12 shrink-0 self-stretch rounded-2xl px-6 text-base @2xl:h-auto @2xl:rounded-full @2xl:px-10 [&_svg:not([class*='size-'])]:size-5", className)} {...props}>
       <HugeiconsIcon icon={Search01Icon} strokeWidth={2} aria-hidden="true" />
       {children}
     </Button>
@@ -192,7 +192,7 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
         "group/segment flex shrink-0 items-center gap-2 text-left outline-none select-none hover:bg-input/30 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-foreground/10",
         boxed ? "h-14 rounded-2xl px-4" : "h-12 max-w-3/5 rounded-xl px-3",
         // On the second line of a `box` bar, a size smaller, like every filter there
-        "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2.5",
+        "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2",
         // Picks are tags on their own grey, apart from each other, and the segment behind them is never filled: a little closer to its edge, and it is the tags that go lighter under the pointer and while the panel is open
         picks.length > 0 && "gap-2 px-2 hover:bg-transparent aria-expanded:bg-transparent group-data-[layout=box]/search-bar:px-1",
         className
@@ -243,14 +243,7 @@ function SearchBarFilters({ className, inline = false, ...props }: React.Compone
     <div
       data-slot="search-bar-filters"
       role="group"
-      className={cn(
-        "flex flex-wrap items-center",
-        // In a box, the filters stand apart like the segments of a travel site's search (Airbnb's, Booking's): a thin rule between two, half the gap from each, as tall as the text (from 42rem of room: on a phone they wrap, and a rule would start a line)
-        inline
-          ? "-ml-2 gap-x-3 gap-y-1 [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-y-2.5 [&>*+*]:before:-left-1.5 [&>*+*]:before:w-px [&>*+*]:before:bg-border @max-2xl:[&>*+*]:before:hidden"
-          : "mt-3 justify-center gap-3",
-        className
-      )}
+      className={cn("flex flex-wrap items-center", inline ? "gap-1" : "mt-3 justify-center gap-3", className)}
       {...props}
     />
   )
@@ -290,7 +283,7 @@ function SearchBarGroup({ className, label, ...props }: SearchBarGroupProps) {
       data-slot="search-bar-group"
       role="group"
       aria-label={label}
-      className={cn("flex h-14 items-center gap-2 px-4 group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:px-2", className)}
+      className={cn("flex h-14 items-center gap-2 px-4 group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:px-1.5", className)}
       {...props}
     />
   )
