@@ -1,5 +1,5 @@
 import { localeString, localeText } from "@pbgo/content-kit"
-import type { SeedDoc } from "@pbgo/content-kit"
+import type { LanguageId, SeedDoc } from "@pbgo/content-kit"
 
 export const TEXTS_ID = "texts"
 
@@ -143,14 +143,54 @@ export const BOARD_WORDS = [
 ]
 
 /**
- * The part of the shared `texts` document that the seed fills: the engine's words, the messages of the game's own error codes (one keyed item each, the `_key` the Copy page writes) and the words of the board (one `localeString` each, under the
- * name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and left
- * alone, and the victory phrases come at go-live.
+ * The sentences that crown the winner of a table, one is read when a game ends: the shared `victoryPhrases` of `texts` (a `localeStringList`, the phrases of a language kept or filled together), five in each language, in the shape of Flip 7's.
+ * `{pseudo}` is the winner and `{points}` their total, the way the Copy page names them, and each sentence says both. The announcement of the end shows the words before `{pseudo}` and writes the winner and their points in the line under them
+ * (`winnerAnnouncement` of core), so no sentence starts with `{pseudo}` and `{points}` comes after it. They play on this game's own cards, the ones a player plays on the others (the Steal, the Swap, the Discard, Flip Four, Just One More), and on
+ * the vengeance of its name, in the words of the board: English and French name the cards as their booklets do (Steal, Vol; Flip Four, Quatre à la suite; Just One More, Juste une dernière), Spanish and German say what the cards do with the
+ * board's verbs (robar, intercambiar, descartar, una última; stehlen, tauschen, ablegen, noch eine letzte) and name no card, whose names are not decided in those languages. The Spanish and the German are written to read, for the owner to check
+ * in the Studio.
+ */
+export const VICTORY_PHRASES = {
+  fr: [
+    "Douce vengeance : la partie revient à {pseudo} ({points} pts)",
+    "Pas un Vol pour rien : bien joué, {pseudo} ({points} pts)",
+    "Quatre à la suite pour les autres, la victoire pour {pseudo} ({points} pts)",
+    "Juste une dernière pour les rivaux, et juste assez pour {pseudo} ({points} pts)",
+    "Ni un Échange ni une Défausse n’ont pu arrêter {pseudo} ({points} pts)",
+  ],
+  en: [
+    "Vengeance is sweet: the game goes to {pseudo} ({points} pts)",
+    "Not one Steal went to waste: well played, {pseudo} ({points} pts)",
+    "A Flip Four for the others, the win for {pseudo} ({points} pts)",
+    "Just One More for the rivals, and just enough for {pseudo} ({points} pts)",
+    "Neither a Swap nor a Discard could stop {pseudo} ({points} pts)",
+  ],
+  es: [
+    "La venganza es dulce: la partida es para {pseudo} ({points} pts)",
+    "Ningún robo fue en vano: bien jugado, {pseudo} ({points} pts)",
+    "Cuatro cartas seguidas para los demás, la victoria para {pseudo} ({points} pts)",
+    "Una última para los rivales, y la última palabra para {pseudo} ({points} pts)",
+    "Ni un intercambio ni un descarte pudieron frenar a {pseudo} ({points} pts)",
+  ],
+  de: [
+    "Rache ist süß: Die Partie gewinnt {pseudo} ({points} Pkt.)",
+    "Kein Diebstahl war umsonst: Gut gespielt, {pseudo} ({points} Pkt.)",
+    "Vier Karten am Stück für die anderen, der Sieg für {pseudo} ({points} Pkt.)",
+    "Noch eine letzte für die Gegner, das letzte Wort für {pseudo} ({points} Pkt.)",
+    "Allem Tauschen und Ablegen zum Trotz: Ganz vorn liegt {pseudo} ({points} Pkt.)",
+  ],
+} satisfies Record<LanguageId, string[]>
+
+/**
+ * The part of the shared `texts` document that the seed fills: the victory phrases, the engine's words, the messages of the game's own error codes (one keyed item each, the `_key` the Copy page writes) and the words of the board (one
+ * `localeString` each, under the name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is
+ * set in the Studio and left alone.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
+    victoryPhrases: { _type: "localeStringList", fr: [...VICTORY_PHRASES.fr], en: [...VICTORY_PHRASES.en], es: [...VICTORY_PHRASES.es], de: [...VICTORY_PHRASES.de] },
     errorMessages: ERROR_MESSAGES.map(({ code, ...words }) => ({ _key: code, _type: "errorMessage", code, message: localeString(words) })),
     engineTexts: ENGINE_TEXTS.map(({ key, ...words }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeText(words) })),
     ...Object.fromEntries(BOARD_WORDS.map(({ key, ...words }) => [key, localeString(words)])),

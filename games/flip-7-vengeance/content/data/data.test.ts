@@ -12,7 +12,7 @@ import { buildCards, CARD_LIST, cardId } from "./cards.ts"
 import { buildGame, GAME_ID } from "./game.ts"
 import { buildSettings, SETTINGS_ID } from "./settings.ts"
 import { seedDocs } from "./test-fixtures.ts"
-import { TEXTS_ID } from "./texts.ts"
+import { buildTexts, TEXTS_ID, VICTORY_PHRASES } from "./texts.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
 
@@ -71,11 +71,11 @@ describe("the seed documents", () => {
     ])
   })
 
-  it("write to `texts` the words of the board, the engine's words and the messages of the game's own codes, and nothing to `audio` or `interface`: the victory phrases come at go-live", () => {
+  it("write to `texts` the words of the board, the engine's words, the messages of the game's own codes and the victory phrases, and nothing to `audio` or `interface`", () => {
     expect(docs().filter((doc) => ["audio", "interface"].includes(doc._type))).toEqual([])
     const texts = docs().find((doc) => doc._id === TEXTS_ID) as Doc
-    for (const field of ["engineTexts", "errorMessages"]) expect(texts, field).toHaveProperty(field)
-    for (const field of ["victoryPhrases", "tagline", "homeTitle", "homeIntro"]) expect(texts, field).not.toHaveProperty(field)
+    for (const field of ["engineTexts", "errorMessages", "victoryPhrases"]) expect(texts, field).toHaveProperty(field)
+    for (const field of ["tagline", "homeTitle", "homeIntro"]) expect(texts, field).not.toHaveProperty(field)
   })
 
   it("have unique ids", () => {
@@ -350,6 +350,67 @@ describe("the settings", () => {
     for (const [field, value] of Object.entries(settings())) {
       if (typeof value === "string") expect(value.length, field).toBeLessThan(200)
     }
+  })
+})
+
+describe("the victory phrases", () => {
+  const phrases = () => (buildTexts() as Doc).victoryPhrases as { _type: string } & Record<LanguageId, string[]>
+  const every = (check: (phrase: string, where: string) => void) => {
+    for (const language of LANGUAGE_IDS) for (const phrase of phrases()[language]) check(phrase, `${language}: ${phrase}`)
+  }
+
+  it("are a localeStringList: the four languages and nothing else, each the list of the seed's data", () => {
+    expect(phrases()._type).toBe("localeStringList")
+    expect(Object.keys(phrases()).sort()).toEqual(["_type", ...LANGUAGE_IDS].sort())
+    for (const language of LANGUAGE_IDS) expect(phrases()[language], language).toEqual(VICTORY_PHRASES[language])
+  })
+
+  it("are five in every language, as Flip 7's are", () => {
+    for (const language of LANGUAGE_IDS) expect(phrases()[language], language).toHaveLength(5)
+  })
+
+  it("name the winner and their points once each, and hold no other braces", () => {
+    every((phrase, where) => {
+      expect(phrase.match(/\{pseudo\}/g), where).toHaveLength(1)
+      expect(phrase.match(/\{points\}/g), where).toHaveLength(1)
+      expect(phrase.replace(/\{(pseudo|points)\}/g, ""), where).not.toMatch(/[{}]/)
+    })
+  })
+
+  it("lead into the winner: the announcement of the end shows the words before `{pseudo}` and writes the winner and their points under them, so none starts with it and `{points}` comes after it", () => {
+    every((phrase, where) => {
+      const [before = ""] = phrase.split("{pseudo}")
+      // what core's `winnerAnnouncement` keeps of a phrase as the head of the announcement
+      expect(before.replace(/[\s:,–-]+$/, "").trim(), where).not.toBe("")
+      expect(before, where).not.toContain("{points}")
+    })
+  })
+
+  it("follow the typography of the other texts: trimmed, one line, one space at a time, the typographic apostrophe, no marker", () => {
+    every((phrase, where) => {
+      expect(phrase, where).toBe(phrase.trim())
+      expect(phrase, where).not.toMatch(/ {2}|\t|[\r\n]/)
+      expect(phrase, where).not.toContain("'")
+      expect(phrase, where).not.toMatch(/\bTODO\b|\b(tbd|fixme|lorem|ipsum|placeholder|xxx)\b|\?\?|<\/?[a-z]|https?:\/\//i)
+    })
+  })
+
+  it("put a space before a colon, an exclamation mark or a question mark in French, and none in the other languages", () => {
+    for (const phrase of phrases().fr) expect(phrase, phrase).not.toMatch(/[^ ][!?:]/)
+    for (const language of ["en", "es", "de"] as const) for (const phrase of phrases()[language]) expect(phrase, phrase).not.toMatch(/ [!?:]/)
+  })
+
+  it("never put the winner after a French «de», which a name beginning with a vowel would want as «d’»", () => {
+    for (const phrase of phrases().fr) expect(phrase, phrase).not.toMatch(/\bde \{pseudo\}/)
+  })
+
+  it("differ from one another, in a language and from a language to the next", () => {
+    const all = LANGUAGE_IDS.flatMap((language) => phrases()[language])
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it("stay inside what a screen of the game over can hold", () => {
+    every((phrase, where) => expect(phrase.length, where).toBeLessThanOrEqual(120))
   })
 })
 

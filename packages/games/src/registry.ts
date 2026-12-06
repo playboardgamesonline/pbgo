@@ -176,8 +176,8 @@ export const GAMES = [
     tagline: "Flip 7: With a Vengeance, online with friends.",
     players: { min: 3, max: 8 },
     sanityProjectId: "ztuwgkfd",
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
   },
   {
     slug: "dnup",
