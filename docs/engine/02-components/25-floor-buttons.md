@@ -56,7 +56,7 @@ An action that is the viewer's own and has no object (pass, stay) can be held wi
 </ScreenHand>
 ```
 
-An action that a glyph says better than a word (pass, turn the hand) gives `icon` to `HandAction`: the button is then a quiet round `IconButton` (a faint disc and the icon, no rim, no glow, no words; brighter and a little bigger under the pointer or the focus, sinking when pressed), and `label` is what a screen reader says. The icons are `TABLE_ICONS` (`rotate`, `pass`: a cross), path data of a 24 by 24 grid in the style of the platform's icons (Lucide); a game may give its own the same way. Odin's Pass and dnup's Rotate are such buttons.
+An action that a glyph says better than a word (pass, turn the hand) gives `icon` to `HandAction`: the button is then a quiet round `IconButton` (a faint disc and the icon, no rim, no glow, no words; brighter and a little bigger under the pointer or the focus, sinking when pressed), and `label` is what a screen reader says. The icons are `TABLE_ICONS` (`rotate`, `pass`: a cross, `stay`: an open hand held up, Lucide's `hand`), path data of a 24 by 24 grid in the style of the platform's icons (Lucide); a game may give its own the same way. Odin's Pass, dnup's Rotate and Flip 7: With a Vengeance's Stay are such buttons.
 
 ```tsx
 <HandAction view={screen} count={hand.length} card={CARD} hand={HAND} icon={TABLE_ICONS.pass} label={words.pass} onPress={pass} />

@@ -23,6 +23,7 @@ import {
   screenHandLayout,
   type Spot,
   Table,
+  TABLE_ICONS,
   type TableBox,
   type Touch,
   useLettering,
@@ -309,8 +310,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         cards={held ? [] : discarded.map((card) => cardOf(card))}
       />
 
-      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a small button that
-          lies dim while they may not stay (nothing in front of them, or The Zero) */}
+      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a quiet round button
+          with an open hand on it and no word, no rim, no glow, as Odin's Pass is (the owner, 2026-12-06: «le bouton stay est moche il doit pas y avoir de contour»), which lies dim while they may not stay (nothing in front of them, or The Zero); the
+          word `stay` is what a screen reader says */}
       {meId && (viewerHolds || myTurn) && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => {
@@ -319,7 +321,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
               <>
                 <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, {}, screen.local(dealt)))} />
                 {myTurn && phase.kind === "turn" && (
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.stay} disabled={!phase.canStay} onPress={onStay} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} icon={TABLE_ICONS.stay} label={words.stay} disabled={!phase.canStay} onPress={onStay} />
                 )}
               </>
             )
