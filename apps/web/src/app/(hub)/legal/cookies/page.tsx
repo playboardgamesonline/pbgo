@@ -29,7 +29,7 @@ const STATISTICS: ReactNode[] = [
   </>,
   <>
     <span className={LEGAL_LEAD}>Visits.</span> The pages opened, clicks, loading times and errors are counted without any identifier kept in your browser: nothing links one page load to the next. So are a few actions, by name: the steps of signing in or signing up (how), a search or a filter on a
-    list (how many, never what you typed), the buttons of a game&apos;s page, the tables you open from a list and the settings you change (which, never to what). Table codes are removed from the addresses, and so are the names in the addresses of profiles.
+    list (how many, never what you typed), the buttons of a game&apos;s page, a game to come you ask for, how long you waited for a table if you left the page while searching, the tables you open from a list and the settings you change (which, never to what). Table codes are removed from the addresses, and so are the names in the addresses of profiles.
   </>,
   <>
     <span className={LEGAL_LEAD}>If you accept,</span> PostHog also stores a random identifier in a cookie and in your browser&apos;s local storage (their names start with <span className="font-mono text-sm">ph_</span>). It tells us when the same browser comes back, and at a

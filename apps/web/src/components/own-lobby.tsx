@@ -105,7 +105,7 @@ export function OwnLobby({
     onChange: ({ visibility, minRank, language }: LobbyAccessValue) => save({ visibility, minRank, language: language !== null && isPlatformLanguage(language) ? language : null }),
   }
   // The link is the invitation: counting its copies is what the game's own lobby did
-  const invite = detail.invite && { ...detail.invite, onCopy: () => trackClient("invite_link_copied", { game: slug }), onInvite: () => picker.invite(slug, code) }
+  const invite = detail.invite && { ...detail.invite, onCopy: () => trackClient("invite_link_copied", { game: slug, from: "lobby" }), onInvite: () => picker.invite(slug, code) }
   return (
     <>
       <LobbyDetail key={`${code}:${restart}`} {...detail} settings={settings} access={access} onPlayersChange={detail.playerRange ? (seats) => save({ seats }) : undefined} invite={invite} flat={flat} className={className} />

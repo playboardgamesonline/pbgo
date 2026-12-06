@@ -178,3 +178,31 @@ export async function readPublicTables(game: string | null = null, limit: number
     return []
   }
 }
+
+/** What `readOpenedLately` has counted, by game and mode, with when: a count is good for `OPENED_CACHE_MS`. */
+const openedCache = new Map<string, { at: number; count: number }>()
+const OPENED_CACHE_MS = 10 * 60 * 1000
+
+/**
+ * How many public tables of a game were opened in the last `days` days, ranked or not: each is somebody who wanted to play it, which the estimate of a search's wait is made from (`estimateWait` of `lib/quick-play.ts`). Counted by the database (no row is read), kept ten minutes
+ * by the instance, since a search asks every few seconds. Null when it cannot be read: the search then says no estimate.
+ */
+export async function readOpenedLately(game: string, ranked: boolean, days: number, now: number = Date.now()): Promise<number | null> {
+  const key = `${game}:${ranked ? "ranked" : "normal"}:${days}`
+  const cached = openedCache.get(key)
+  if (cached && now - cached.at < OPENED_CACHE_MS) return cached.count
+  try {
+    const since = new Date(now - days * 24 * 60 * 60 * 1000).toISOString()
+    const { count, error } = await supabaseAdmin().from("games").select("code", { count: "exact", head: true }).eq("game", game).eq("ranked", ranked).eq("settings->>visibility", "public").gte("created_at", since)
+    if (error) {
+      if (!isMissingColumn(error)) console.error("The tables opened lately could not be counted", { game }, error.code, error.message)
+      return null
+    }
+    if (openedCache.size > 500) openedCache.clear()
+    openedCache.set(key, { at: now, count: count ?? 0 })
+    return count ?? 0
+  } catch (error) {
+    console.error("The tables opened lately could not be counted", { game }, error instanceof Error ? error.message : error)
+    return null
+  }
+}

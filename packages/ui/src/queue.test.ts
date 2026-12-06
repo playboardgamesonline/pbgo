@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { QUEUE_EXPANSIONS_MAX, QUEUE_MAX_AGE_MS, QUEUE_MAX_GAMES, QUEUE_MAX_TABLES, QUEUE_MODE_HINTS, QUEUE_MODE_LABELS, QUEUE_MODES, parseCriteria, parseCriteriaOf, parseQueue, queueGamesLabel, queueProgress, queueSeconds, queueTime } from "./queue"
+import { QUEUE_EXPANSIONS_MAX, QUEUE_MAX_AGE_MS, QUEUE_MAX_GAMES, QUEUE_MAX_TABLES, QUEUE_MODE_HINTS, QUEUE_MODE_LABELS, QUEUE_MODES, parseCriteria, parseCriteriaOf, isLongWait, parseQueue, queueEstimate, queueGamesLabel, queueProgress, waitLabel, queueSeconds, queueTime } from "./queue"
 
 const NOW = Date.parse("2026-11-02T18:00:00Z")
 
@@ -220,5 +220,50 @@ describe("parseQueue, what the search asks", () => {
       expect(queue).not.toHaveProperty("criteria")
     }
     expect(parseQueue(raw, NOW)).not.toHaveProperty("criteria")
+  })
+})
+
+describe("queueEstimate", () => {
+  const lobby = (game: string, wait?: number | null) => ({ game, code: "ABC123", status: "lobby" as const, players: 1, seats: 2, ...(wait !== undefined ? { wait } : {}) })
+
+  it("is the table that should fill first, with its estimate", () => {
+    expect(queueEstimate({ tables: [lobby("a", 600), lobby("b", 120), lobby("c", null)] })).toMatchObject({ table: { game: "b" }, seconds: 120 })
+  })
+
+  it("has no number when nobody looked for the games lately, and is null before the server said anything", () => {
+    expect(queueEstimate({ tables: [lobby("a", null)] })).toMatchObject({ seconds: null })
+    expect(queueEstimate({ tables: [lobby("a")] })).toBeNull()
+    expect(queueEstimate({})).toBeNull()
+  })
+})
+
+describe("waitLabel", () => {
+  it("says an order of magnitude", () => {
+    expect(waitLabel(20)).toBe("under a minute")
+    expect(waitLabel(4 * 60 + 10)).toBe("about 4 min")
+    expect(waitLabel(23 * 60)).toBe("about 25 min")
+    expect(waitLabel(2 * 60 * 60 + 100)).toBe("about 2 h")
+    expect(waitLabel(3 * 24 * 60 * 60)).toBe("more than a day")
+    expect(waitLabel(null)).toBe("unknown")
+  })
+})
+
+describe("isLongWait", () => {
+  it("is long from three minutes estimated or waited, and when there is no estimate to give", () => {
+    expect(isLongWait({ seconds: 60 }, 10)).toBe(false)
+    expect(isLongWait({ seconds: 600 }, 0)).toBe(true)
+    expect(isLongWait({ seconds: 60 }, 200)).toBe(true)
+    expect(isLongWait({ seconds: null }, 0)).toBe(true)
+    expect(isLongWait(null, 500)).toBe(false)
+  })
+})
+
+describe("parseQueue, the estimate of a table", () => {
+  const base = { games: [{ slug: "courtisans", name: "Courtisans" }], mode: "normal", since: 1_000 }
+  it("keeps an estimate that is a number of seconds or null, and drops one that is not", () => {
+    const table = { game: "courtisans", code: "ABC123", status: "lobby", players: 1, seats: 2 }
+    expect(parseQueue({ ...base, tables: [{ ...table, wait: 300 }] }, 2_000)?.tables?.[0]?.wait).toBe(300)
+    expect(parseQueue({ ...base, tables: [{ ...table, wait: null }] }, 2_000)?.tables?.[0]?.wait).toBeNull()
+    expect(parseQueue({ ...base, tables: [{ ...table, wait: "soon" }] }, 2_000)?.tables?.[0]).not.toHaveProperty("wait")
   })
 })

@@ -24,6 +24,7 @@ import { useInvitationActions, useReceivedInvitationToasts } from "@/components/
 import { OwnName } from "@/components/own-name"
 import { readFolded, writeFolded } from "@/lib/folded-games"
 import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
+import { searchHelp } from "@/lib/search-help"
 import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
 import { useCopied } from "@/lib/use-copied"
@@ -71,7 +72,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
-  const searching = queue ? { game: queueGamesLabel(queue.games), mode: QUEUE_MODE_LABELS[queue.mode], progress: queueProgress(queue), seconds, onCancel: leaveQueue } : undefined
+  const searching = queue ? { game: queueGamesLabel(queue.games), mode: QUEUE_MODE_LABELS[queue.mode], progress: queueProgress(queue), ...searchHelp(queue, seconds), seconds, onCancel: leaveQueue } : undefined
 
   // The conversations as the visitor has made them in this page: what they sent is in them, what they opened is read, and a friend they wrote to first has one
   const conversations = useMemo<Conversation[]>(() => {
@@ -138,7 +139,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
         games={
           <>
             {/* The bar grows to the left, over the navbar's tabs, in a window narrower than 1024px: there the button of the page and the panel's card show the wait, and the bar has no pill */}
-            {searching && <QueuePill {...searching} className="max-lg:hidden" />}
+            {searching && <QueuePill game={searching.game} mode={searching.mode} progress={searching.progress} seconds={searching.seconds} onCancel={searching.onCancel} className="max-lg:hidden" />}
             <FriendsBar
               friends={social.friends}
               gameIcon={gameIcon}
