@@ -43,6 +43,8 @@ The photos decide the places, within the rules every board keeps ([Rules of the 
 - What a player played lies in their own space, in front of them. What is everybody's lies in the middle.
 - The camera stands as near as the table allows, and the table does not press against the edges of the window.
 
+A card game takes the board every card game has ([The board of a card game](../02-components/32-card-game-board.md)), and the sketch says only what is its own.
+
 One sketch is enough: a top view with a box for each element, at the smallest and at the largest number of players.
 
 ## The gate
