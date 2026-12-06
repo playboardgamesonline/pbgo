@@ -17,6 +17,7 @@ import { postStart } from "../routes/api/games/[code]/start/route"
 import { POST as takeover } from "../routes/api/games/[code]/takeover/route"
 import { POST as tick } from "../routes/api/games/[code]/tick/route"
 import { postGame } from "../routes/api/games/route"
+import { groupOf } from "./analytics"
 import { createGame, stateFingerprint } from "./games"
 import { voteEntry } from "./takeover"
 
@@ -558,7 +559,7 @@ describe("game_started", () => {
     expect((await names())).toEqual([])
     h.playerId = "p2"
     expect((await call(ready)).status).toBe(200)
-    expect((await tracked())).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 2, options: { rounds: 3 }, visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 2, options: { rounds: 3 }, visibility: "private", group: groupOf(SLUG, stored().players) } }])
     expect(stored().status).toBe("playing")
   })
 
@@ -585,7 +586,7 @@ describe("game_started", () => {
     // p3's request wins the race for the next write, so p2's runs again on the table as it is then, and p2 is the last
     race((row) => ({ ready_at: { ...row.ready_at, p3: new Date().toISOString() } }))
     expect((await call(ready)).status).toBe(200)
-    expect((await tracked())).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 3, options: { rounds: 3 }, visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 3, options: { rounds: 3 }, visibility: "private", group: groupOf(SLUG, stored().players) } }])
     expect(stored().status).toBe("playing")
   })
 

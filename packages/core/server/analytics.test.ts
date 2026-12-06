@@ -10,7 +10,7 @@ vi.mock("next/server", () => ({ after: mocks.after }))
 vi.mock("next/headers", () => ({ headers: mocks.headers }))
 vi.mock("@pbgo/analytics/server", () => ({ track: mocks.track }))
 
-import { gameFinishedProperties, trackAfter, trackAnonymously, trackGameFinished } from "./analytics"
+import { gameFinishedProperties, groupOf, trackAfter, trackAnonymously, trackGameFinished } from "./analytics"
 
 /** `after` of a request: the callbacks wait for the response, here for the test to run them */
 const scheduled: Array<() => unknown> = []
@@ -107,6 +107,7 @@ describe("gameFinishedProperties", () => {
   it("describes the table that has just ended, as an approximation it says so", () => {
     expect(gameFinishedProperties("courtisans", row as never)).toEqual({
       game: "courtisans",
+      group: groupOf("courtisans", row.players),
       duration_s: 1530,
       players: 3,
       moves_count: 42,
@@ -135,7 +136,24 @@ describe("gameFinishedProperties", () => {
 
   it("carries nothing a player typed: no name, no table code, no id", () => {
     const keys = Object.keys(gameFinishedProperties("courtisans", { ...row, code: "ABC123", host_id: "a" } as never)).sort()
-    expect(keys).toEqual(["approximate", "duration_s", "ended_by", "game", "moves_count", "players"])
+    expect(keys).toEqual(["approximate", "duration_s", "ended_by", "game", "group", "moves_count", "players"])
+  })
+})
+
+describe("groupOf", () => {
+  it("is the same for the same players, whatever their seats", () => {
+    expect(groupOf("courtisans", [{ id: "a" }, { id: "b" }])).toBe(groupOf("courtisans", [{ id: "b" }, { id: "a" }]))
+    expect(groupOf("courtisans", [{ id: "a" }, { id: "b" }])).toMatch(/^[0-9a-f]{16}$/)
+  })
+
+  it("changes with a player or with the game", () => {
+    const group = groupOf("courtisans", [{ id: "a" }, { id: "b" }])
+    expect(groupOf("courtisans", [{ id: "a" }, { id: "c" }])).not.toBe(group)
+    expect(groupOf("skyjo", [{ id: "a" }, { id: "b" }])).not.toBe(group)
+  })
+
+  it("names no group for a table of one", () => {
+    expect(groupOf("courtisans", [{ id: "a" }])).toBeUndefined()
   })
 })
 
@@ -147,6 +165,7 @@ describe("trackGameFinished", () => {
     await runScheduled()
     expect(mocks.track).toHaveBeenCalledWith("game_finished", "a", {
       game: "courtisans",
+      group: groupOf("courtisans", row.players),
       duration_s: 600,
       players: 2,
       moves_count: 7,
