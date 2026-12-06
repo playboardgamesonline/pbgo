@@ -39,7 +39,7 @@ describe("buildOptions", () => {
         maskAllInputs: true,
         recordHeaders: false,
         recordBody: false,
-        captureCanvas: { recordCanvas: false },
+        captureCanvas: { recordCanvas: true, canvasFps: 4, canvasQuality: "0.4" },
       })
       expect(options).toMatchObject({
         advanced_disable_feature_flags: true,
