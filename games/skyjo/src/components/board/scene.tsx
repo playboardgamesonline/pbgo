@@ -312,7 +312,7 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
 const PLATES_AS_AT = 6
 
 /** The body of Skyjo's cards: thick, with a soft shadow under each one that lies on the table */
-const SKYJO_BODY = { thickness: 0.07, contact: 0.75, spread: 0.16 }
+const SKYJO_BODY = { thickness: 0.035, contact: 0.8, spread: 0.07 }
 
 /** How Skyjo's cards move: a bounce where they land and a hop as they are turned over */
 const SKYJO_MOTION = { land: 1, hop: 0.4, turn: 0.2 }

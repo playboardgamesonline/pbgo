@@ -446,7 +446,7 @@ export function Card({
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
       {contactTex && (
-        <mesh ref={contactRef} position={[width * 0.03, -height * 0.06, 0]} raycast={() => null}>
+        <mesh ref={contactRef} position={[thickness * 0.35, -thickness * 0.6, 0]} raycast={() => null}>
           <planeGeometry args={[width + 2 * contactMargin, height + 2 * contactMargin]} />
           <meshBasicMaterial map={contactTex} color="#000000" transparent opacity={0} depthWrite={false} toneMapped={false} />
         </mesh>
