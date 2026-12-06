@@ -3,7 +3,7 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard } from "@pbgo/table"
+import { type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
@@ -105,6 +105,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         const frame = frameOf(line)
         const pickable = choosing && phase.targets.includes(player.id)
         const seat = said.get(player.id) ?? now.get(player.id)!
+        // In the break between two rounds, once the last move has played out, the plate reads what the round gave the player before their total
+        const roundPoints = phase.kind === "between" && !busy ? (view.rounds.at(-1)?.[view.players.indexOf(player)] ?? null) : null
         // A busted player can no longer play: all their cards go grey and dark until the next round (a frozen or a stayed one has banked their points and keeps the colour of their cards; the word under the name says which)
         const out = seat.status === "busted"
         // A player who can get the action card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
@@ -124,6 +126,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
               above={cardsBox(line)}
               line={pointsText(seat.total)}
               status={statusOf(seat.status, words)}
+              roundPoints={roundPoints}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight }}
               lineStyle={{ weight: lettering.weight }}
@@ -191,6 +194,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   )
 }
 
+/** The table whose plates give the size of the plates of every table: six players */
+const PLATES_AS_AT = 6
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -199,10 +205,12 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The mat is data: the table is its edge colour, flat and endless, with no grain and no picture, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
   const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

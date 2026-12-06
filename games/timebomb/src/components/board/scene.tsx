@@ -15,6 +15,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
+  plateScale,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -198,6 +199,9 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
   )
 }
 
+/** The table whose plates give the size of the plates of every table: six players */
+const PLATES_AS_AT = 6
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -206,10 +210,12 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The table is the settings' dark edge colour, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the cards lie on it, with no mat
   const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

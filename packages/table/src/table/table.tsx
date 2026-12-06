@@ -7,6 +7,7 @@ import { Canvas } from "@react-three/fiber"
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef } from "react"
 import type { CameraIntro, CameraSettings } from "./camera"
 import { DragContext } from "../drag/context"
+import { PlateScaleContext } from "../seat/plate-scale"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
 import { Lights, type LightsProps } from "./lights"
@@ -43,6 +44,11 @@ export type TableProps = {
   onLoaded?: () => void
   /** A press on the table where nothing answers, for a board that lets go of what is picked when the visitor presses elsewhere. A plane under everything takes it, so what lies on the table and takes its own press (a card, a zone, a button) keeps it: only the empty table is left */
   onEmptyPress?: () => void
+  /**
+   * How big the plates of the players are drawn, against the kit's own (default 1): `plateScale(camera, reference)`, which gives a plate the size on the screen that it has at the game's table of six, whatever the number of players. Every `Seat` of the table follows it, on top
+   * of the settings it is given
+   */
+  plates?: number
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
@@ -72,7 +78,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, children }: TableProps) {
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
   // The zones the things of this table are let go on, and the drag that is going on over them
@@ -94,7 +100,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
             <CameraRig settings={camera} intro={intro} playIntro={(playIntro ?? true) && !reduced} held={held} />
             {lights && <Lights {...(lights === true ? {} : lights)} />}
             {photo && <SharePhoto settings={photo} />}
-            {children}
+            <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
             {debugging && (
               <Suspense fallback={null}>
                 <TableDebug camera={camera} intro={intro} photo={photo} lights={lights} surface={surface} />
