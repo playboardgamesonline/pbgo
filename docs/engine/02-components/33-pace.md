@@ -23,6 +23,7 @@ A beat is how long a kind of thing keeps the table busy before the next one begi
 | `landing` | 0.85 | A card needs this long to land once it has set out. A move is not over before its last card has landed |
 | `card` | 0.8 | A card played, drawn, taken or discarded, one at a time: the next thing begins as this card is about to land |
 | `dealCard` | 0.05 | A card of a deal goes out this soon after the one before it, with the first ones still in the air |
+| `dealSeat` | 0.2 | A deal that goes round the table one card at a time, or the seconds between the hands of two seats: slow enough to see who is dealt |
 | `dealTotal` | 2.4 | The longest a whole deal lasts, whatever its number of cards (`dealBeat(count)` packs a bigger deal closer) |
 | `quiet` | 0.4 | Something happened and nothing moves: a pass, a stay, a bust. The plate or the banner says it |
 | `tidy` | 0.6 | A step is over and the table is tidied: a trick gathered, a set sent to the discard |

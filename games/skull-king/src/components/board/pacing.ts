@@ -1,6 +1,6 @@
 import type { Face, SkullKingEvent } from "@skull-king/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -11,23 +11,24 @@ export const PACE_SETTINGS = {
   /** A round dealt: what lay on the table goes back, and the cards come in to every hand */
   round: 1.2,
   /** A bid made: the bid card, face down, comes to the player's seat */
-  bid: 0.35,
+  bid: PACE.quiet,
   /** The bids shown together: the bid cards turn over */
-  bids: 1,
+  bids: PACE.card,
   /** A card played: it flies from the hand to the trick */
-  play: 0.7,
+  play: PACE.card,
   /** A trick won: it stays whole in the middle this long before the next card of the same move comes (Graybeard's ghost, who leads at once when he wins) */
   trick: 1.4,
   /** The round scored: the cards that earned a bonus come up on the tricks of their players, the points on the plates */
-  scored: 0.9,
+  scored: PACE.roundEnd,
   /** A tie for the highest total, and the end of the game */
-  tie: 0.6,
-  over: 0.6,
+  tie: PACE.quiet,
+  over: PACE.over,
   /** How long a trick that lay won in the middle stays there once the next card is played, before it is gathered: a winner who leads at once (a quick player, a fallback, Graybeard's ghost) still lets it be read */
   linger: 0.5,
   /** How long the cards of a trick that is gathered take to reach the tricks of its winner, before the card that leads the next one sets out */
-  gather: 0.6,
+  gather: PACE.tidy,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
+  /** Skull King's own: a card flies a short way to the trick */
   landing: 0.6,
 }
 

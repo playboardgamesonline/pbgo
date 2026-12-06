@@ -1,6 +1,6 @@
 import type { DnupEvent, Face } from "@dnup/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -9,22 +9,22 @@ import type { Field } from "@pbgo/table"
  */
 export const PACE_SETTINGS = {
   /** A round dealt: the seconds before the first card sets out, then between two cards of one hand, and between two hands round the table */
-  round: 0.5,
-  dealCard: 0.045,
-  dealSeat: 0.15,
+  round: PACE.quiet,
+  dealCard: PACE.dealCard,
+  dealSeat: PACE.dealSeat,
   /** A set discarded as a turn begins, a set played, a card added, a set taken, a hand rotated, a set beaten off the table */
-  discard: 0.75,
-  play: 0.85,
-  add: 0.8,
-  take: 0.95,
-  rotate: 0.7,
-  beaten: 0.95,
+  discard: PACE.card,
+  play: PACE.card,
+  add: PACE.card,
+  take: PACE.card,
+  rotate: PACE.card,
+  beaten: PACE.card,
   /** What is quick: a player out of cards, the end of a round and of the game */
-  finish: 0.5,
-  end: 0.5,
-  over: 0.4,
+  finish: PACE.quiet,
+  end: PACE.roundEnd,
+  over: PACE.over,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 0.9,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
