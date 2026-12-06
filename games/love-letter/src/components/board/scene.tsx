@@ -334,7 +334,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         />
       )}
 
-      {/* Between two rounds the player who takes the first turn deals the next one: the one action of the game that has no object */}
+      {/* A round that ended with no clock is dealt by the player who takes the first turn */}
       {step.kind === "deal" && <FloorButton at={dealing} width={dealing.width} depth={dealing.depth} tone="primary" label={words.deal} disabled={busy} onPress={() => apply({ kind: "send", action: { type: "deal" } })} />}
 
       {/* Once a Guard's player is chosen, the nine values it can name lie beside that player's cards, each the medallion of its face: pressing one plays the Guard */}

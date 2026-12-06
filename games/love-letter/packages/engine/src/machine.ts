@@ -112,11 +112,11 @@ export function progress(s: State): number {
 }
 
 /**
- * Who the game waits for. Public: the player of the turn; between two rounds the player who takes the first turn and deals; nobody once the
+ * Who the game waits for. Public: the player of the turn; nobody in the break between two rounds, which its clock ends (the player who takes the first turn, for a round that ended with no clock); nobody once the
  * game is over. Never a player who is out.
  */
 export function waitingFor(s: State): string[] {
-  if (isOver(s)) return []
+  if (isOver(s) || (s.stage.kind === "between" && s.stage.break)) return []
   return [playerAt(s.seats, s.turn)]
 }
 

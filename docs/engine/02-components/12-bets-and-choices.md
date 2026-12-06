@@ -157,7 +157,7 @@ The way with the keyboard is the same as for a bid: the specimen has the platfor
 
 ### Settings
 
-`STEPPER_SETTINGS` is read on every frame by every stepper: how long a held arrow waits before it repeats, how often, how much faster each repeat is, and how far an arrow rises under the pointer and sinks when it is pressed. `SLIDER_SETTINGS` has how far the knob rises under the pointer and when it is held, and how thick the rail is. The debug panel has a Stepper and a Slider folder for them ([Tuning](../04-build-a-game/07-tuning.md)).
+`STEPPER_SETTINGS` is read on every frame by every stepper: how long a held arrow waits before it repeats, how often, how much faster each repeat is, and how far an arrow rises under the pointer and sinks when it is pressed. `SLIDER_SETTINGS` has how far the knob rises under the pointer and when it is held, and how thick the rail is. The debug panel has a Stepper and a Slider folder for them ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ## The windows
 

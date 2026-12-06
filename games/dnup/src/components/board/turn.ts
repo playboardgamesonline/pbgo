@@ -59,7 +59,8 @@ export function validPick(view: PlayerView, pick: Pick): Pick {
 export function stepOf(view: PlayerView, pick: Pick): Step {
   const { me, phase } = view
   if (!me) return { kind: "none" }
-  if (phase.kind === "between") return phase.dealer === me.id ? { kind: "deal" } : { kind: "none" }
+  // the next round is dealt by the clock of the break; only a round that ended with no clock is still dealt by its winner's board
+  if (phase.kind === "between") return !phase.clock && phase.dealer === me.id ? { kind: "deal" } : { kind: "none" }
   if (phase.kind !== "turn" || phase.player !== me.id || !me.moves) return { kind: "none" }
   const moves = me.moves
   const faces = picked(me.hand, validPick(view, pick))

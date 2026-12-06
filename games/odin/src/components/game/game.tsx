@@ -10,7 +10,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -39,6 +39,8 @@ type Props = {
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
+  /** Where the table's clock ends on the page's own clock: the end of the break between two deals */
+  deadlineAt?: number | null
   onLoaded?: () => void
 }
 
@@ -61,13 +63,14 @@ function DealStatus({ catalog }: { catalog: ClientCatalog }) {
   const { words } = catalog
   return (
     <>
-      {fill(words.dealNumber, { number: view.deal })} · {fill(words.target, { count: view.target })}
-      {view.out.length > 0 && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/60">{fill(words.colorsOut, { colors: namesOf(view.out, catalog) })}</div>}
+      <TurnInfo icon="round" text={words.dealNumber} values={{ number: view.deal }} />
+      <TurnInfo icon="goal" text={words.target} values={{ count: view.target }} />
+      {view.out.length > 0 && <TurnInfo text={words.colorsOut} values={{ colors: namesOf(view.out, catalog) }} />}
     </>
   )
 }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -203,7 +206,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <DealStatus catalog={catalog} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : turn}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={prompt}
+          status={!ended && <DealStatus catalog={catalog} />}
+          history={history}
+          // the break between two deals is said once the last move has played out on the table; its clock deals the next hand
+          rest={phase.kind === "between" && !busy ? { round: view.deal, endsAt: deadlineAt } : null}
+        />
+      }
       overlay={
         <>
           {announcement}

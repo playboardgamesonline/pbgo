@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -21,7 +21,6 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
-import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
 import { chooseTold, type ClientAction, clueAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
 import { ClueBar, HandBar } from "./bars"
@@ -77,7 +76,7 @@ export function Game(props: Props) {
 function Status({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   if (view.turnsLeft === null) return null
-  return <>{fill(catalog.words.lastRoundStatus, { count: view.turnsLeft })}</>
+  return <TurnInfo icon="turns" text={catalog.words.lastRoundStatus} values={{ count: view.turnsLeft }} />
 }
 
 function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {

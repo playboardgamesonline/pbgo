@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step, Submissions } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, NextRoundAction, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
 import type { CardKey, Suit } from "./catalogue"
 import type { Declaration } from "./scoring"
 
@@ -46,6 +46,8 @@ export type State = {
   idsRng: number
   /** The round going on (1 to 10, then 11 and on while a tie for the highest total is played off), or the last one between two rounds and once the game is over. */
   round: number
+  /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its next dealer deals). */
+  break?: Timer
   /** The seat that dealt that round: the seat on their left leads its first trick, and deals the next round (p. 11). */
   dealer: number
   /** By seat: the cards in hand. */
@@ -68,15 +70,20 @@ export type State = {
  * What a player can do.
  * - `bid`: while the bids are open, bid `amount` tricks, a whole number from 0 to the cards dealt to each hand this round. A player who has bid may bid again until the last bid is in (reading 9).
  * - `play`: on their turn, play the card `card` (its id) of their hand. `as` says what the Tigress is played as, a Pirate or an Escape; it is read for the Tigress only.
- * - `deal`: between two rounds, the next dealer deals the next round.
+ * - `deal`: between two rounds, the next dealer deals the next round, for a round that ended with no clock.
+ * - `nextRound`: the clock's, at the end of the break between two rounds (`NextRoundAction` of the kit); no player sends it.
  */
 export type Action =
   | { type: "bid"; playerId: string; amount: number }
   | { type: "play"; playerId: string; card: number; as?: Declaration }
   | { type: "deal"; playerId: string }
+  | NextRoundAction
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the last trick is taken, the points go to the plates */
+export const COUNT_SECONDS = 3
 
 /** The actions a client may send. */
 export const CLIENT_ACTIONS = ["bid", "play", "deal"] as const satisfies readonly Action["type"][]
@@ -141,7 +148,7 @@ export type Me = {
  * - `between`: the round is scored; `dealer` deals the next one.
  * - `over`: the game is over.
  */
-export type PublicPhase = { kind: "bid" } | { kind: "play"; player: string; led: Suit | null } | { kind: "between"; dealer: string } | { kind: "over" }
+export type PublicPhase = { kind: "bid" } | { kind: "play"; player: string; led: Suit | null } | { kind: "between"; dealer: string; clock: boolean } | { kind: "over" }
 
 /** A round of the score sheet, as everybody sees it (p. 14): the cards dealt, then by seat the bids, the tricks taken, the bid points, the bonus scored, the round points and the running totals. */
 export type SheetRow = { round: number; cards: number; bids: number[]; tricks: number[]; bidPoints: number[]; bonus: number[]; points: number[]; totals: number[] }

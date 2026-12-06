@@ -120,7 +120,7 @@ The arithmetic is pure and exported, and tested: `toSheet(point, sheet)` says wh
 
 ### Settings
 
-`SKETCH_SETTINGS` is read by every sheet: `tolerance` (how far the thinned line may stray from what was drawn, in points of the grid), `spacing` (the least distance between two points the pen records), `settle` (the seconds a finished stroke waits for the next one before the batch goes), `flush` (the most seconds a stroke waits to be sent) and `pending` (the seconds a sent stroke is kept on the sheet for the board to give it back). The debug panel has a Sketch folder for it ([Tuning](../04-build-a-game/07-tuning.md)), and the Tuning tab of the [playground](/docs/playground) has the same sliders.
+`SKETCH_SETTINGS` is read by every sheet: `tolerance` (how far the thinned line may stray from what was drawn, in points of the grid), `spacing` (the least distance between two points the pen records), `settle` (the seconds a finished stroke waits for the next one before the batch goes), `flush` (the most seconds a stroke waits to be sent) and `pending` (the seconds a sent stroke is kept on the sheet for the board to give it back). The debug panel has a Sketch folder for it ([Tuning](../04-build-a-game/08-tuning.md)), and the Tuning tab of the [playground](/docs/playground) has the same sliders.
 
 ### Not built
 

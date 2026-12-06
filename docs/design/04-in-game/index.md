@@ -9,4 +9,6 @@ Everything about the UI that `@pbgo/core` draws in a game: first what core provi
 - [Players strip](05-players-strip.md)
 - [Announcements](06-announcements.md)
 - [Game over](07-game-over.md)
+- [Turn banner](09-turn-banner.md)
+- [End of a turn and of a round](10-turn-and-round-end.md)
 - [How these docs draw it](08-how-these-docs-draw-it.md)

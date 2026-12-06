@@ -30,7 +30,7 @@ The kit has nothing to add: a hidden roll is a roll, kept in the state, with a v
 - The roll is drawn inside `apply` from the seeded stream, and the state keeps each player's dice as a list of numbers ([Dice](10-dice.md#in-the-engine)).
 - The view of a player carries their own dice and, for the others, how many they hold. A view that lists every player's dice with the others' as `null` and a `counts` list says it all; the same view after a reveal carries the numbers of everyone.
 - A reveal is a step of the game that changes what the views say, and the log says it: the entry of a roll is read in full by the player who rolled and masked for the others ([Events and the log](../01-the-game/12-events-and-the-log.md)).
-- Test the view for every viewer, as for any hidden information: the numbers of another player's dice must not be anywhere in it ([Testing](../04-build-a-game/06-testing.md)).
+- Test the view for every viewer, as for any hidden information: the numbers of another player's dice must not be anywhere in it ([Testing](../04-build-a-game/07-testing.md)).
 
 ```ts
 // The view of a player: their dice, and how many the others hold; everybody's dice once they are shown
@@ -96,7 +96,7 @@ The poses are `CUP_POSES`, and a `CupPose` is one of them:
 
 ### Settings
 
-`CUP_SETTINGS` is read on every frame by every cup: how long each move takes, how far the cup rattles and how often, and its shadow. The debug panel has a Cup folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`CUP_SETTINGS` is read on every frame by every cup: how long each move takes, how far the cup rattles and how often, and its shadow. The debug panel has a Cup folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

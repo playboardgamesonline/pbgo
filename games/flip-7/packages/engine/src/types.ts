@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
 
 /**
  * Flip 7: the types the engine and the board share.
@@ -70,6 +70,8 @@ export type State = {
   /** By seat. */
   status: Status[]
   stack: Frame[]
+  /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its dealer deals). */
+  break?: Timer
   /** What each seat scored in every finished round: `rounds[round][seat]`. The totals come from it (`sumRounds`). */
   rounds: number[][]
   /** By seat. */
@@ -81,13 +83,18 @@ export type State = {
  * - `hit`: draw a card (their turn).
  * - `stay`: bank the points and leave the round (their turn, with at least one card in front of them).
  * - `target`: choose who gets the Freeze, Flip Three or Second Chance they hold. `target` is the id of an active player.
- * - `deal`: between two rounds, the new dealer deals the next one.
+ * - `deal`: between two rounds, the new dealer deals the next one, for a round that ended with no clock.
+ * - `nextRound`: the clock's, at the end of the break between two rounds (`NextRoundAction` of the kit); no player sends it.
  */
 export type Action =
   | { type: "hit"; playerId: string }
   | { type: "stay"; playerId: string }
   | { type: "target"; playerId: string; target: string }
   | { type: "deal"; playerId: string }
+  | NextRoundAction
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the points go to the plates */
+export const COUNT_SECONDS = 2
 
 /** One action, by its type: `ActionOf<"target">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
@@ -120,7 +127,7 @@ export type Flip7ErrorCode = (typeof FLIP7_ERROR_CODES)[number]
 export type PublicPhase =
   | { kind: "turn"; player: string; canStay: boolean }
   | { kind: "target"; player: string; card: CardFace; targets: string[] }
-  | { kind: "between"; dealer: string }
+  | { kind: "between"; dealer: string; clock: boolean }
   | { kind: "over" }
 
 /** A player at the table, as everybody sees them. */

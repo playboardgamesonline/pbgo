@@ -3,7 +3,7 @@ import { conformanceProblems } from "@pbgo/engine-kit/testing"
 import { expect, it } from "vitest"
 import { ERROR_CODES } from "./lib/site"
 
-// The contract of an engine, played the way the server plays it: whole games at every table size, with the checks of every step (docs/engine/04-build-a-game/06-testing.md). The sentences it fails with say which rule of the contract the engine
+// The contract of an engine, played the way the server plays it: whole games at every table size, with the checks of every step (docs/engine/04-build-a-game/07-testing.md). The sentences it fails with say which rule of the contract the engine
 // breaks. It ran from the engine package until the binding came, which took it over (it plays whole games and takes 15 s, so two copies would cost twice for nothing).
 //
 // What a viewer must never see: the deck, the card set aside face down and the hands of the other players (an opaque id is a number, and a number is looked for as a number). Once a round ended on a comparison the players still in laid their hands

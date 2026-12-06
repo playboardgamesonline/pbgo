@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -68,12 +68,9 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const left = view.players.length - view.cutThisRound
   return (
     <>
-      {fill(words.round, { number: view.round, rounds: ROUNDS })} · {fill(words.cutsLeft, { count: left })}
-      {view.me && (
-        <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/70">
-          {words.yourWires} · {fill(words.wireCounts, { safe: view.me.left.safe, defusing: view.me.left.defusing, bomb: view.me.left.bomb })}
-        </div>
-      )}
+      <TurnInfo icon="round" text={words.round} values={{ number: view.round, rounds: ROUNDS }} />
+      <TurnInfo icon="turns" text={words.cutsLeft} values={{ count: left }} />
+      {view.me && <TurnInfo label={words.yourWires} value={fill(words.wireCounts, { safe: view.me.left.safe, defusing: view.me.left.defusing, bomb: view.me.left.bomb })} />}
     </>
   )
 }

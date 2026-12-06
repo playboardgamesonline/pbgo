@@ -1,6 +1,6 @@
 # Writing the engine
 
-An engine is written from the data up to the definition: the box, the state, the rules of a step, then what a player sees. The files are Flip 7's (`games/flip-7/packages/engine/src`); a game with more rules adds files (Exploding Kittens has `effects.ts`, `combos.ts` and `window.ts`) and keeps the parts. A file imports only the ones above it in the table, and a test file sits next to each ([Testing the engine](06-testing.md)). What each Flip 7 file holds is in [Flip 7](../05-examples/01-a-lean-engine.md), and the helpers the parts call are described where they are used: [Options](../01-the-game/07-parameters.md#options), [Turns](../01-the-game/03-turns.md), [Random numbers](../01-the-game/09-state.md#random-numbers), [Decks and piles](../02-components/06-decks-and-piles.md) and [Rounds](../01-the-game/06-victory.md#rounds).
+An engine is written from the data up to the definition: the box, the state, the rules of a step, then what a player sees. The files are Flip 7's (`games/flip-7/packages/engine/src`); a game with more rules adds files (Exploding Kittens has `effects.ts`, `combos.ts` and `window.ts`) and keeps the parts. A file imports only the ones above it in the table, and a test file sits next to each ([Testing the engine](07-testing.md)). What each Flip 7 file holds is in [Flip 7](../05-examples/01-a-lean-engine.md), and the helpers the parts call are described where they are used: [Options](../01-the-game/07-parameters.md#options), [Turns](../01-the-game/03-turns.md), [Random numbers](../01-the-game/09-state.md#random-numbers), [Decks and piles](../02-components/06-decks-and-piles.md) and [Rounds](../01-the-game/06-victory.md#rounds).
 
 ## The order
 
@@ -26,7 +26,7 @@ An engine is written from the data up to the definition: the box, the state, the
 - `game.ts` builds one `GameDefinition<State, Action, PlayerView>` and exports it as `GAME`. Every hook calls a part above, so the file holds no rule ([A minimal engine](../01-the-game/11-the-contract.md#a-minimal-engine)).
 - `index.ts` re-exports the kit with the engine's names, so the binding can import both from `@<slug>/engine`; a name the kit exports cannot be declared again by the engine.
 - A game that wants a history on the screen gives `step` and `autoPlayStep` (and `setupStep` when its setup plays moves) next to `apply` and `autoPlayFor`, and types its events as the last parameter of `GameDefinition`: the platform keeps what they say in the log of the table ([Events and the log](../01-the-game/12-events-and-the-log.md)). `apply` stays, as `step(state, action).state`.
-- The binding re-exports `GAME` ([Wiring the engine into the app](05-wiring-it-in.md)).
+- The binding re-exports `GAME` ([Wiring the engine into the app](06-wiring-it-in.md)).
 
 From `games/flip-7/packages/engine/src/index.ts`:
 
@@ -43,7 +43,7 @@ export { GAME } from "./game"
 - A player's mistake is `throw new EngineError("<CODE>", "<message>")`: the answer carries the code only, and the message is for tests and debugging.
 - The code is a shared one when the refusal means the same in every game (`INVALID_ACTION`, `INVALID_PHASE`, `NOT_YOUR_TURN`…: [The shared codes](../01-the-game/05-actions.md#the-shared-codes)), and a code of the game's own otherwise, always written as a string literal.
 - The codes are one list in `types.ts` (`FLIP7_ERROR_CODES`), the meaning of each in a comment. `game.test.ts` keeps it free of duplicates, and `simulation.test.ts` fails on a refusal whose code is not in it.
-- The binding's `ERROR_CODES` lists the game's own codes only; their messages are written in Sanity, never in the code ([Error codes](05-wiring-it-in.md#error-codes)).
+- The binding's `ERROR_CODES` lists the game's own codes only; their messages are written in Sanity, never in the code ([Error codes](06-wiring-it-in.md#error-codes)).
 - A bug of the game is not an `EngineError`; the kit's helpers throw `RangeError` for it.
 
 From `games/flip-7/packages/engine/src/actions.ts`:

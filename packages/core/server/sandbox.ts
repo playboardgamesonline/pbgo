@@ -1,5 +1,5 @@
 import "server-only"
-import { beginOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
+import { beginOf, deadlineOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
 import type { PlayableGame } from "../lib/binding"
 import type { PublicGame } from "../lib/game-types"
 import { SANDBOX_CODE, SANDBOX_MAX_TURNS, type SandboxSetup, type SandboxStep, type SandboxTable, sandboxPlayers } from "../lib/sandbox"
@@ -40,7 +40,14 @@ function playTurns(game: PlayableGame, table: SandboxTable, turns: number): Sand
   let current = table
   for (let i = 0; i < Math.min(turns, SANDBOX_MAX_TURNS) && !current.over; i++) {
     const [waiting] = waitingPlayers(GAME, current.state)
-    if (waiting === undefined) break
+    if (waiting === undefined) {
+      // The game waits for nobody: a break between two rounds, which its clock ends. It is played at once, at the time it was due
+      const due = GAME.nextDeadline ? deadlineOf(GAME, current.state) : null
+      if (!due) break
+      const step = stepOf(GAME, current.state, { ...due.action, at: due.at })
+      current = moved(game, current, step.state, step.events)
+      continue
+    }
     const step = playStepFor(GAME, current.state, waiting, Date.now())
     current = moved(game, current, step.state, step.events)
   }

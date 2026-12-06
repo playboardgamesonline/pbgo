@@ -3,14 +3,15 @@
 The engineering path of a new game, in the order it is walked. Each step links to the page that explains it and names the skill that does the job (`.claude/skills/README.md`, "A game from A to Z"); `pnpm check:game <slug>` says how far a game has got, and with `--stage` it is the gate before the next step ([How far a game has got](#how-far-a-game-has-got)).
 
 1. **Read the rulebook and write the plan** (skill `engine-rules`, step 2) in the game's `CLAUDE.md`: the rules the engine codes, the cases the rulebook leaves open, what each player may see ([Hidden information](../01-the-game/10-views.md#hidden-information)) and the glossary of the game's words with the English names the code gives them.
-2. **Create the game** with the skill `game-new` (`pnpm new-game <slug>` for the code, `pnpm go-live <slug>` for the Sanity project and its Studio, `pnpm game-rules` for the rulebook PDFs, `pnpm setup-env` for the environment) or `pnpm new-game <slug>` alone (the code). Both register it as not live: [The files of a game](02-files-of-a-game.md), [The registry](05-wiring-it-in.md#the-registry).
-3. **Write the engine and its tests** (skill `engine-rules`) in `games/<slug>/packages/engine/src`, in place of the demo game: [Writing the engine](03-writing-the-engine.md), [Testing the engine](06-testing.md).
-4. **Hand the engine to the app** (skill `engine-board`): export `GAME` from the binding and list the engine's error codes: [Wiring the engine into the app](05-wiring-it-in.md).
-5. **Draw the board** (skill `engine-board`) with the tools of `@pbgo/table`: [Components](../02-components/index.md), [Composing a board](04-composing-a-board.md). Adapt `src/takeover.test.ts` to the new engine, and check the board in a real browser with `pnpm check:board <slug>` (it reads the game's `check-board.config.mjs`; `docs/scripts.md`).
-6. **Fill the content in Sanity**: the fields of the Studio, the seed (`docs/content-pipeline.md`) and the rulebook links are the skills' work (`game-sanity-create`, which `game-new` leads into; `pnpm game-rules` for a rulebook added later).
-7. **Go live** (skill `game-go-live`): `pnpm go-live <slug>` is the Sanity side only and `game-new` already ran it; `live` and `indexable` stay false until they are set in `GAMES` ([`live` and `indexable`](05-wiring-it-in.md#live-and-indexable)).
+2. **Create the game** with the skill `game-new` (`pnpm new-game <slug>` for the code, `pnpm go-live <slug>` for the Sanity project and its Studio, `pnpm game-rules` for the rulebook PDFs, `pnpm setup-env` for the environment) or `pnpm new-game <slug>` alone (the code). Both register it as not live: [The files of a game](02-files-of-a-game.md), [The registry](06-wiring-it-in.md#the-registry).
+3. **Write the engine and its tests** (skill `engine-rules`) in `games/<slug>/packages/engine/src`, in place of the demo game: [Writing the engine](03-writing-the-engine.md), [Testing the engine](07-testing.md).
+4. **Hand the engine to the app** (skill `engine-board`): export `GAME` from the binding and list the engine's error codes: [Wiring the engine into the app](06-wiring-it-in.md).
+5. **Look at a real table** (skill `engine-board`): the photos of the game being played, the list of what lies on the table, a sketch, and the owner's yes: [Before the board](04-before-the-board.md).
+6. **Draw the board** (skill `engine-board`) with the tools of `@pbgo/table`: [Components](../02-components/index.md), [Composing a board](05-composing-a-board.md). Adapt `src/takeover.test.ts` to the new engine, and check the board in a real browser with `pnpm check:board <slug>` (it reads the game's `check-board.config.mjs`; `docs/scripts.md`).
+7. **Fill the content in Sanity**: the fields of the Studio, the seed (`docs/content-pipeline.md`) and the rulebook links are the skills' work (`game-sanity-create`, which `game-new` leads into; `pnpm game-rules` for a rulebook added later).
+8. **Go live** (skill `game-go-live`): `pnpm go-live <slug>` is the Sanity side only and `game-new` already ran it; `live` and `indexable` stay false until they are set in `GAMES` ([`live` and `indexable`](06-wiring-it-in.md#live-and-indexable)).
 
-When the engine is done, [Before you hand the engine over](08-checklist.md) lists what to check.
+When the engine is done, [Before you hand the engine over](09-checklist.md) lists what to check.
 
 ## How far a game has got
 
