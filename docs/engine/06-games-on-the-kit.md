@@ -14,7 +14,7 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Hanabi | yes | n/a | yes | yes | yes | yes | no | no |
 | Trio | yes | n/a | yes | yes | yes | yes | yes | yes |
 | Skull King | yes | yes | yes | yes | yes, and on the clock | yes | yes | yes |
-| Flip 7: With a Vengeance | no board yet | yes | no board yet | n/a | on the clock | n/a | n/a | no board yet |
+| Flip 7: With a Vengeance | yes | yes | yes | n/a | on the clock | yes | n/a | yes |
 
 ## The columns
 
@@ -27,13 +27,13 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Whole games with `simulate` | The kit's driver of a game played at random, and once more on the server's clock | `simulate` in `simulation.test.ts` | [Whole games](04-build-a-game/07-testing.md#whole-games) |
 | Hand on the screen | The viewer's hand held at the bottom left of the screen | `ScreenHand` | [The hand on the screen](02-components/07-zones.md#the-hand-on-the-screen) |
 | Held hands | The other players' cards as a small standing fan of backs | `HeldHand` | [Held hands](02-components/07-zones.md#held-hands) |
-| Seat angles of the kit | Where the seats stand, by number of players | `SEAT_ARCS` | [A table that fills](02-components/03-seats.md#a-table-that-fills) |
+| Seat angles of the kit | Where the seats stand, by number of players; "no" is a variant of the game | `SEAT_ARCS` | [The angles of the kit](02-components/03-seats.md#the-angles-of-the-kit) |
 
 ## What is left
 
 - Courtisans is the oldest board. Its banner has no row: the game has no round and nothing to say that the table does not show. Its beats are its own, the opening above all (the mat unrolls, the hands are dealt, the missions come last), and are gathered in its `pacing.ts`; none is a beat of the kit's `PACE`.
 - Hanabi draws the other players' hands face up, as the game asks, with a zone of its own and not `HeldHand`.
-- The seat angles of the kit are read by Odin, Trio and Skull King; the other boards keep the angles they were tuned with.
+- The seat angles of the kit are read by Odin, Trio, Skull King and Flip 7: With a Vengeance. The other boards have a variant, each for a reason of its table ([Variants](02-components/03-seats.md#variants)).
 - Time Bomb deals inside the move that ends a round and has no break: its flow is its own.
 
 When a game moves onto a block, its row changes in the same pull request.
