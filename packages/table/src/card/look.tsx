@@ -15,12 +15,35 @@ export type CardLookProps = {
   states?: Partial<StateSettings>
   /** The opacity of the shine that follows the pointer over a hovered card, over `CARD_SETTINGS.gloss` (0: none) */
   gloss?: number
+  /** The body of the cards: how thick they are (`CardBody`). Without it a card is a sheet of paper, as thin as `CARD_SETTINGS.thickness` */
+  body?: CardBody
+  /** How the cards move where it is not the table's way: the bounce of a card that lands and the hop of one that is turned over (`CardMotion`) */
+  motion?: CardMotion
   children: ReactNode
 }
 
-type Look = { states: StateSettings; gloss: () => number }
+/** The motion of a card, for a table whose cards move as toys do: they bounce where they land and hop as they turn over. Nothing of it plays for a visitor who asks for less motion */
+export type CardMotion = {
+  /** How much a card that lands is squashed before it springs back, 0 to 1 (default 0: it lands flat) */
+  land?: number
+  /** How high a card rises as it turns over where it lies, as a share of its height (default 0: it turns in place) */
+  hop?: number
+  /** Seconds a card takes to turn over where it lies, about (default: as fast as it glides) */
+  turn?: number
+}
 
-const TABLE_LOOK: Look = { states: CARD_STATE_SETTINGS, gloss: () => CARD_SETTINGS.gloss }
+/** The body of a card, for a table whose cards are thick and stand out of it, as the pieces of a toy do. A card that lies on the table lays no shadow on it: a shadow under a card says that it floats */
+export type CardBody = {
+  /** The thickness of a card, as a share of its width, over `CARD_SETTINGS.thickness` */
+  thickness?: number
+}
+
+type Look = { states: StateSettings; gloss: () => number; body: CardBody; motion: CardMotion }
+
+const NO_BODY: CardBody = {}
+const NO_MOTION: CardMotion = {}
+
+const TABLE_LOOK: Look = { states: CARD_STATE_SETTINGS, gloss: () => CARD_SETTINGS.gloss, body: NO_BODY, motion: NO_MOTION }
 
 const CardLookContext = createContext<Look>(TABLE_LOOK)
 
@@ -30,8 +53,8 @@ export function overStates(own: Partial<StateSettings>): StateSettings {
 }
 
 /** Gives the cards drawn inside it the game's own look (`CardLookProps`) */
-export function CardLook({ states, gloss, children }: CardLookProps) {
-  const look = useMemo<Look>(() => ({ states: states ? overStates(states) : CARD_STATE_SETTINGS, gloss: gloss === undefined ? TABLE_LOOK.gloss : () => gloss }), [states, gloss])
+export function CardLook({ states, gloss, body, motion, children }: CardLookProps) {
+  const look = useMemo<Look>(() => ({ states: states ? overStates(states) : CARD_STATE_SETTINGS, gloss: gloss === undefined ? TABLE_LOOK.gloss : () => gloss, body: body ?? NO_BODY, motion: motion ?? NO_MOTION }), [states, gloss, body, motion])
   return <CardLookContext.Provider value={look}>{children}</CardLookContext.Provider>
 }
 
