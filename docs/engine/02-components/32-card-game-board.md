@@ -67,7 +67,7 @@ Each of the others is one line along the axis of their seat, in the frame of the
 
 - Their hand is a small standing fan of backs that says how many cards they hold and nothing more (`HeldHand`, [Held hands](07-zones.md#held-hands)).
 - A held card is 0.8 of a card that lies on the table (`HELD_CARD_RATIO`, `heldFanFor`): what is played reads first.
-- The seats stand at the angles of `SEAT_ARCS`, by number of players: straight across at two, a half turn at four, a full turn at eight ([A table that fills](03-seats.md#a-table-that-fills)).
+- The seats stand at the angles of `SEAT_ARCS`, by number of players: straight across at two, a half turn at four, a full turn at eight ([The angles of the kit](03-seats.md#the-angles-of-the-kit)), unless the table has a reason for a variant ([Variants](03-seats.md#variants)).
 - A plate has on the screen the size it has at a table of six, whatever the number of players: a table of two does not have bigger names than a full one (`plates` of the `Table`, `plateScale`: [Where the plate stands](03-seats.md#where-the-plate-stands)).
 
 ## The middle

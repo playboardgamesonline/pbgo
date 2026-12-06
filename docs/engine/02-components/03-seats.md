@@ -55,7 +55,9 @@ const ring = seats(ids.length, { ...RING, me: viewer < 0 ? null : viewer })
 
 The angles are in degrees, clockwise from the viewer's seat as the camera sees the table: 0 in front of the viewer, 90 on their left, 180 straight across. At six players the first opponent sits at 67, the last at 293 and the three between at 124, 180 and 236: the first and the last keep 67 degrees off the viewer and the others are spread evenly between them. `seatAt(angle, radiusX, radiusZ)` is the seat for one angle. What else grows with the table, the scale of the opponents' cards for one, is given the same way, `byPlayers(count, [0.62, 0.46])`, and is not a setting of the kit.
 
-`SEAT_ARCS` is the owner's rule for where the seats stand (2026-12-01), to give as `first`. In the angles of a circle with the viewer at the bottom (90° straight across, 0° the viewer's right):
+### The angles of the kit
+
+`SEAT_ARCS` is the rule for where the seats stand, by number of players, and it is what a board gives as `first`: `seats(count, { ...ring, first: SEAT_ARCS })`. In the angles of a circle with the viewer at the bottom (90° straight across, 0° the viewer's right):
 
 | Players | The opponents |
 | --- | --- |
@@ -67,7 +69,38 @@ The angles are in degrees, clockwise from the viewer's seat as the camera sees t
 | 7 | from -45° to 225° |
 | 8 | a full turn, every seat an eighth apart |
 
-In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }`; `layout.test.ts` of the kit checks each angle. From five players the seats on the sides come down toward the viewer, below the middle of the table, so a board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats. Odin follows it; the other games keep their own `first` for now.
+In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }`; `layout.test.ts` of the kit checks each angle.
+
+- From five players the seats on the sides come down toward the viewer, below the middle of the table. A board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats.
+- The radii of the ring stay the game's: the angles say where a seat is around the table, the radii how far from the middle, and that follows the size of what a player lays in front of them.
+- A new board starts on `SEAT_ARCS`. It leaves them only for one of the reasons below, and says which in its `layout.ts`.
+
+### Variants
+
+The angles of the kit are the default, not the only table. A game keeps angles of its own when what lies in front of a player would not fit at the kit's, and the variant is the game's: written in its `layout.ts`, as `first` or as its own places.
+
+| Variant | When | How | Games |
+| --- | --- | --- | --- |
+| The kit's angles | The default: a hand held on the screen, a small play area in front of each player | `first: SEAT_ARCS` | Odin, Trio, Skull King, Flip 7: With a Vengeance |
+| Wider at the sides | What a player lays in front of them is wide or deep (a grid, a long line of cards), and at the kit's angles the seats at the sides would run into the viewer's | A `first` of the game's own, with the first opponent further round than the kit's from five players | Skyjo, Flip 7 |
+| Wider at three | At three players the two opponents sit nearer the far side, so that their areas face the viewer more than each other | A `first` of the game's own, 134 to 156 at three | Love Letter, dnup, Hanabi |
+| Shared out by length | Every player has the same wide row and nobody has a bigger place: the seats are shared out evenly along the ring, the viewer's included | The game's own angles (`seatAt` for each), no `first` | Time Bomb |
+| Fixed places | The table has a mat or a board in its middle that the seats stand around | The game's own list of places by number of opponents | Courtisans |
+
+The angles each board gives, in the degrees of `first` (the first opponent, clockwise from the viewer):
+
+| Game | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| The kit (`SEAT_ARCS`) | 180 | 120 | 90 | 75 | 60 | 45 | 45 |
+| Skyjo | 180 | 152 | 90 | 88 | 67 | 62 | 60 |
+| Flip 7 | | 136 | 90 | 87 | 69 | 60 | 60 |
+| Love Letter | 180 | 154 | 90 | 86 | 80 | | |
+| dnup | 180 | 134 | 90 | 86 | | | |
+| Hanabi | 180 | 156 | 88 | 82 | | | |
+
+- A variant changes the angles only. The ring, the frames turned toward the middle, the turn that passes to the viewer's left and the spectator's empty chair are the kit's at every table.
+- A variant is for a reason of the table, never for taste: two games with the same kind of table have the same angles. A board that has no such reason and still has angles of its own is a board to bring back to `SEAT_ARCS`.
+- A game whose expansion or mode changes what lies in front of a player may give another `first` for it: the angles are read when the layout is made, by number of players.
 
 ## The plate
 
