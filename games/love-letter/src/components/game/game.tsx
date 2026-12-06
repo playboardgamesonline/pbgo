@@ -28,7 +28,7 @@ import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
 import { useHolds, useReveal } from "../board/sequence"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
-import { Lens } from "./lens"
+import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -246,7 +246,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
-          <Lens />
+          <Lens radius="3%" />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
