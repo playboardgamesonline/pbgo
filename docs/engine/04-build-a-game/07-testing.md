@@ -76,7 +76,7 @@ it("keeps the contract of an engine", () => {
 
 ## Whole games
 
-`simulate(GAME, options)` of `@pbgo/engine-kit/testing` plays a whole game at random, and is the driver of a game's `simulation.test.ts` (Odin, Skyjo, Flip 7, Love Letter, dnup, Skull King, Time Bomb, Hanabi and Trio; a game whose players choose with what they know, as Hanabi's and Trio's do, mixes its choosers in `randomAction`). The game gives what only it knows: a state to start from, a legal action at random, and what to check after a move.
+`simulate(GAME, options)` of `@pbgo/engine-kit/testing` plays a whole game at random, and is the driver of a game's `simulation.test.ts` (every game: Courtisans, Odin, Skyjo, Flip 7, Love Letter, dnup, Skull King, Time Bomb, Hanabi and Trio; a game whose players choose with what they know, as Hanabi's and Trio's do, mixes its choosers in `randomAction`). The game gives what only it knows: a state to start from, a legal action at random, and what to check after a move.
 
 ```ts
 import { simulate } from "@pbgo/engine-kit/testing"
