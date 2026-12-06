@@ -6,6 +6,7 @@ import {
   cardScaleOf,
   cardsBox,
   chairsOf,
+  choiceLineBox,
   crownBox,
   dealtFrom,
   fixedBoxes,
@@ -17,6 +18,7 @@ import {
   heldPoses,
   heldShapes,
   LAYOUT_SETTINGS,
+  LIGHT_ROOM,
   lineGap,
   linePoses,
   lines,
@@ -632,6 +634,30 @@ describe("the light of a player that can be chosen", () => {
     expect(first.maxX - first.minX).toBeCloseTo(CARD.width * line.scale)
     expect((first.minX + first.maxX) / 2).toBeCloseTo(0)
     expect(first.maxZ - first.minZ).toBeCloseTo(CARD.height * line.scale)
+  })
+})
+
+describe("the light of a line whose cards can be chosen one by one (a Steal, a Discard, a Swap)", () => {
+  it("goes round every card of the line as it lies, the Modifier cards on the right included, with a little room, and leaves the plate out, since a card is pressed and not the player", () => {
+    for (const n of SIZES) {
+      for (const [id, line] of lines(seatSpots(ids(n), "p0"), "p0")) {
+        for (const [numbers, modifiers] of [
+          [1, 0],
+          [3, 2],
+          [6, 1],
+        ] as const) {
+          const box = choiceLineBox(numbers, modifiers, line)
+          const half = (CARD.width * line.scale) / 2
+          for (const pose of linePoses(numbers, modifiers, line)) {
+            expect(box.minX, `${n} players, ${id}`).toBeLessThan(pose.position.x - half)
+            expect(box.maxX, `${n} players, ${id}`).toBeGreaterThan(pose.position.x + half)
+          }
+          expect(box.maxZ - box.minZ, `${n} players, ${id}`).toBeCloseTo(CARD.height * line.scale + 2 * LIGHT_ROOM)
+          // the plate stands beyond it, toward the middle of the table
+          expect(box.minZ, `${n} players, ${id}`).toBeGreaterThan(plateBox(line).minZ)
+        }
+      }
+    }
   })
 })
 

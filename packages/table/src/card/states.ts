@@ -83,6 +83,27 @@ export const CARD_STATE_FIELDS = {
 /** How far a card rises under the pointer or the keyboard focus, in world units: the share of its height that `hoverLift` says, at the scale it lies at. What names the card (an action label) rises as far with it */
 export const cardRise = (size: { height: number }, scale = 1, S: typeof CARD_STATE_SETTINGS = CARD_STATE_SETTINGS) => S.hoverLift * size.height * scale
 
+/** What the states have put on a card so far, which settles frame by frame on what the state it is drawn in asks: how lit its bloom is, how high it stands and how fast it moves there, how much it has grown and how fast, how dark it is */
+export type Lived = { bloom: number; lift: number; scale: number; dim: number; liftSpeed: number; scaleSpeed: number }
+
+/** A card at rest: no bloom, no lift, no growth, no dark, and still */
+export const AT_REST: Readonly<Lived> = { bloom: 0, lift: 0, scale: 1, dim: 0, liftSpeed: 0, scaleSpeed: 0 }
+
+/**
+ * Whether what the states put on a card is gone, to within `epsilon`. A card the game gives no state is drawn as it lies, but one that loses its state while it stood raised or lit (under the pointer, picked, dark) has to settle back first: it is not at rest
+ * until it has, and a frame that finds it at rest leaves it alone
+ */
+export function atRest(lived: Lived, epsilon = 1e-4): boolean {
+  return (
+    Math.abs(lived.bloom) < epsilon &&
+    Math.abs(lived.lift) < epsilon &&
+    Math.abs(lived.scale - 1) < epsilon &&
+    Math.abs(lived.dim) < epsilon &&
+    Math.abs(lived.liftSpeed) < epsilon * 10 &&
+    Math.abs(lived.scaleSpeed) < epsilon * 10
+  )
+}
+
 /** The key of `UI_THEME.card` that colours a state's bloom, for the states that have one */
 export type BloomKey = "interactive" | "hover" | "pressed" | "selected"
 

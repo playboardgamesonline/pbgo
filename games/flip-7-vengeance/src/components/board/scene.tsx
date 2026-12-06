@@ -42,6 +42,7 @@ import {
   cardScaleOf,
   cardsBox,
   chairsOf,
+  choiceLineBox,
   dealtFrom,
   type Face,
   frameOf,
@@ -234,6 +235,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         const { bust, bonus } = faces.stickers
         const places = stickerPlaces(line, bust?.aspect ?? 1.8, bonus?.aspect ?? 1.65)
         const bonusEarned = seat.status === "stayed" && isFlip7(player.cards.map((card) => cardType(card.type)))
+        // While the viewer chooses a card of a line (to take with a Steal, to discard, to swap), a line that holds one they may choose is lit round its cards (the light of a choice, `ZoneGlow`): the cards themselves are barely lit in this game's
+        // look and the ticker's sentence is for screen readers, so nothing else said which cards to press. The card under the pointer rises, and a press on it counts wherever it is on the card (`Card` of the kit takes the pointer where it lies)
+        const choiceLine = !held && !out && picking !== null && [...numbers, ...modifiers].some((card) => choiceOf(card, player.id).state === "interactive")
         return (
           <group key={player.id}>
             {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there, just above them, and it stays there
@@ -271,6 +275,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
                 <Glow frame={frame} box={playerLightBox(line, { numbers: numbers.length, modifiers: modifiers.length, held: player.held.length }, areas.get(player.id)!.box)} state={areaState ?? "interactive"} />
               </>
             )}
+            {choiceLine && <Glow frame={frame} box={choiceLineBox(numbers.length, modifiers.length, line)} state="interactive" />}
             {!held && out && bust && <Sticker picture={bust} {...places.bust} />}
             {!held && bonusEarned && bonus && <Sticker picture={bonus} {...places.bonus} />}
           </group>

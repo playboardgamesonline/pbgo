@@ -37,7 +37,7 @@ An aura is a glow round a rectangle of the table, such as the zone a player may 
 | `state` | The state of the zone, a `CardState`: a board says `effectiveState("interactive", touch)` with what the visitor does to the `Hotspot` of the zone |
 | `y` | How high above the table it lies (`AURA.height`), under the cards that lie in it |
 
-- **A light of the table, not of a card.** It is as strong in every game, whatever the game's cards look like: a game whose `CardLook` barely lights a card that can be chosen still shows what can be chosen. A player that can be chosen (Flip 7: With a Vengeance: their cards and their plate) is lit with it.
+- **A light of the table, not of a card.** It is as strong in every game, whatever the game's cards look like: a game whose `CardLook` barely lights a card that can be chosen still shows what can be chosen. A player that can be chosen (Flip 7: With a Vengeance: their cards and their plate) is lit with it, and so is a row of cards that can be chosen one by one (its Steal, Discard and Swap: the cards of each line the viewer may take one of, round the cards alone, since a card is pressed and not the player).
 - **It takes no pointer.** The `Hotspot` of the zone, or the cards in it, take it; the board passes the state.
 
 ## Light band

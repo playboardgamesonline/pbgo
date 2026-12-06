@@ -270,6 +270,12 @@ export function playerLightBox(line: Line, cards: { numbers: number; modifiers: 
   return { minX: Math.max(box.minX, area.minX), maxX: Math.min(box.maxX, area.maxX), minZ: Math.max(box.minZ, area.minZ), maxZ: Math.min(box.maxZ, area.maxZ) }
 }
 
+/**
+ * The box the light of a line whose cards can be chosen one by one goes round (a Steal, a Discard, a Swap: `ZoneGlow` of the kit), in the frame of the seat: its cards as they lie, with a little room round them (`LIGHT_ROOM`). The plate is left out,
+ * since a card is pressed, not the player
+ */
+export const choiceLineBox = (numbers: number, modifiers: number, line: Pick<Line, "scale" | "width">): TableBox => roomed(lyingBox(numbers, modifiers, line), LIGHT_ROOM)
+
 /** The corners of a box of the frame of a seat, on the table */
 const shapeOf = (box: TableBox, line: Pick<Line, "at" | "yaw">): Quad => cornersOfBox(box, frameOf(line))
 
