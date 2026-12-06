@@ -315,7 +315,7 @@ const PLATES_AS_AT = 6
 const SKYJO_BODY = { thickness: 0.035, contact: 0.38, spread: 0.1 }
 
 /** How Skyjo's cards move: a bounce where they land and a hop as they are turned over */
-const SKYJO_MOTION = { land: 1, hop: 0.4, turn: 0.2 }
+const SKYJO_MOTION = { land: 0.4, hop: 0.4, turn: 0.2 }
 
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()

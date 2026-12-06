@@ -100,7 +100,7 @@ const BACK = { face: 0.001, halo: 0.006, shadow: 0.012 }
 // The landing of a card that bounces: how hard the spring is kicked at full strength, how long it takes to settle and how much it overshoots
 const LAND_KICK = 2.2
 const LAND_SETTLE = 0.32
-const LAND_BOUNCE = 0.55
+const LAND_BOUNCE = 0.35
 // A card whose face is more than this angle from where it must be, in radians, is being turned over, not straightened
 const TURNING = 1.2
 
