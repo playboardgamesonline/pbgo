@@ -142,6 +142,11 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     const line = placed.get(id)!
     return id === meId ? inFrame(line.seat, onTable(0, 0, { y: 0.4, scale: cardScale })) : heldFrom(line.seat, Math.max(1, view.players.find((player) => player.id === id)?.cards ?? 1), chairs)
   }
+  // where a Guard's question is asked of a player: over the card of another player's hand, which stands, or over the viewer's own place on the table
+  const askedOf = (id: string): { card: Pose; stands: boolean } => {
+    const line = placed.get(id)!
+    return id === meId ? { card: handOf(id), stands: false } : { card: inFrame(line.seat, heldLayout(1, line.seat, chairs)[0]!), stands: true }
+  }
   // the cards of the hands come in from the deck once the table is dealing; none lies on the table while the start screen is up, so that the opening deal is seen
   const entering = deal && !onStartScreen ? dealt : undefined
   // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
@@ -348,7 +353,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} onZoom={zoom} cardScale={cardScale} medallions={medallions} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} askedOf={askedOf} onZoom={zoom} cardScale={cardScale} medallions={medallions} />
       )}
     </>
   )

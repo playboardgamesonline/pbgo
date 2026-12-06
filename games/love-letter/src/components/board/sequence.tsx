@@ -33,6 +33,8 @@ export type RevealProps = {
   faces: Faces
   /** Where a card of a player's hand lies, for the faces that come out of a hand (the Priest's, the Baron's, the King's) */
   originOf: (playerId: string) => Pose
+  /** Where a Guard's question is asked of a player: the card of their hand, and whether it stands (another player's, which the question stands over, in its plane, turned to the middle) or lies (the viewer's, at the foot of their line) */
+  askedOf: (playerId: string) => { card: Pose; stands: boolean }
   /** A face clicked is zoomed to be read (`Lens` of the screen); a back has nothing to read */
   onZoom: (id: number, type: CharacterKey) => void
   /** The size of a card of the table, which a Guard's question is measured by */
@@ -86,8 +88,8 @@ function verdictTexture(hit: boolean): CanvasTexture {
   return texture
 }
 
-/** A Guard's question over the hand it is asked of: how big the medallion is beside a card of the table, how far above the hand's card it floats, and how big the verdict's ring is beside the medallion, which it rings */
-const QUESTION = { width: 0.9, rise: 1.2, ring: 1.3 }
+/** A Guard's question over the hand it is asked of: how big the medallion is beside a card of the table, the gap between the top of the hand's card and the question (in card heights), how high it floats over a card that lies (in card heights), and how big the verdict's ring is beside the medallion, which it rings */
+const QUESTION = { width: 0.9, gap: 0.12, rise: 1.2, ring: 1.3 }
 
 /** The question painted: the medallion of the value named (cut out of its face) and, at its right, a question mark in the gold of the game, in its display font */
 function paintQuestion(medallion: CanvasImageSource | undefined, font: string, colors: { ink: string; outline: string }): HTMLCanvasElement {
@@ -112,7 +114,7 @@ function paintQuestion(medallion: CanvasImageSource | undefined, font: string, c
  * A Guard's guess, asked over the hand of the player it is asked of, as a player would ask it across the table (the owner's call, 2026-12-05): the medallion of the value named, cut out of its face, and a question mark, "do you have it?". Then the answer lands on the
  * medallion with no word, so that every player reads it at once: a ring with a check in the gold of the game is thumped around it when the player held that character, a white cross when they did not. The history of the ticker says it in words.
  */
-function Question({ at, type, hit, cardScale, medallions }: { at: Pose; type: CharacterKey; hit: boolean; cardScale: number; medallions: Medallions }) {
+function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; stands: boolean }; type: CharacterKey; hit: boolean; cardScale: number; medallions: Medallions }) {
   const { theme } = useSiteSettings()
   const { display } = useLettering()
   const medallion = medallions[type]?.color.image as CanvasImageSource | undefined
@@ -125,14 +127,26 @@ function Question({ at, type, hit, cardScale, medallions }: { at: Pose; type: Ch
   const width = QUESTION.width * CARD.width * cardScale
   // the medallion is the left two thirds of the picture: the verdict rings the medallion, not the question mark
   const medallionX = -width / 4
-  return (
-    <group position={[at.position.x, at.position.y + QUESTION.rise * CARD.height * cardScale, at.position.z]}>
+  const { card, stands } = at
+  const picture = (
+    <>
       <Appear>
         <Picture texture={question} width={width * 1.5} />
       </Appear>
       <Stamp delay={VERDICT.delay} duration={VERDICT.duration} drop={VERDICT.drop}>
         <Picture texture={verdict} width={width * QUESTION.ring} at={{ x: medallionX }} lift={0.01} color={hit ? theme.accent : theme.foreground} />
       </Stamp>
+    </>
+  )
+  if (!stands) return <group position={[card.position.x, card.position.y + QUESTION.rise * CARD.height * cardScale, card.position.z]}>{picture}</group>
+  // over another player's hand: in the plane of their card, just above its top edge, and turned over to be read from the middle of the table (the owner's call, 2026-12-06)
+  const above = (CARD.height * card.scale) / 2 + QUESTION.gap * CARD.height * card.scale + (width * QUESTION.ring) / 2
+  return (
+    <group position={card.position} quaternion={card.quaternion}>
+      {/* a card of the table stands in its own x-y plane, its height up y and its face toward +z, its owner: the picture, which lies in x-z with its top toward -z, is stood up in that plane, then turned half round to face the middle */}
+      <group position={[0, above, 0]} rotation-y={Math.PI}>
+        <group rotation-x={Math.PI / 2}>{picture}</group>
+      </group>
     </group>
   )
 }
@@ -141,9 +155,9 @@ function Question({ at, type, hit, cardScale, medallions }: { at: Pose; type: Ch
  * A reveal on the table: the faces it is about (a back for a card the viewer was not told) side by side in the middle, over everything. A Priest's look and a Baron's comparison come out of the hands they are about. A Guard's guess is a question over the hand it
  * is asked of, and no face. What happened is not written here: the history of the ticker says it, as it says every move.
  */
-export function RevealView({ reveal, faces, originOf, onZoom, cardScale, medallions }: RevealProps) {
+export function RevealView({ reveal, faces, originOf, askedOf, onZoom, cardScale, medallions }: RevealProps) {
   const { cards, owners, event } = reveal
-  if (event.kind === "guess") return <Question at={originOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
+  if (event.kind === "guess") return <Question at={askedOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
   return (
     <Zone
       layout={revealPoses(cards.length)}
