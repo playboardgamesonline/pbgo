@@ -59,7 +59,7 @@ Nothing on the board is a button when an object can be pressed instead.
 - There is no Play button and no word written in a zone: the light of the zone is the instruction.
 - Pass is a grey cross (`TABLE_ICONS.pass`). An icon button has no text and no rim; a word is kept for an action no icon says.
 - Nobody deals. A round that ends rests for six seconds, then the clock deals the next one ([The break between two rounds](20-timers.md#the-break-between-two-rounds)).
-- The light of a zone is clean: a crisp line, a faint flat fill and a tight glow, softly rounded, with no halo, no stars and no shimmer (`look` of an `Aura`: `stroke`, `fill`, `blur`, `shimmer: 0`).
+- The light of a zone is clean: a crisp line, a faint flat fill and a tight glow, softly rounded, with no halo, no stars and no shimmer (`look` of an `Aura`: `stroke`, `fill`, `blur`, `shimmer: 0`; the kit's `CLEAN_ZONE`). A player that can be chosen, in a game whose cards are barely lit, is lit the same way, round their cards and their plate, brighter under the pointer (`ZoneGlow`, [Zone lights](29-zone-lights.md#the-light-of-a-zone-that-can-be-chosen)).
 
 ## The other players
 

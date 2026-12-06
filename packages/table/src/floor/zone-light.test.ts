@@ -1,6 +1,7 @@
 import { Color } from "three"
 import { describe, expect, it } from "vitest"
-import { AURA, AURA_FIELDS, AURA_LOOK, AURA_SHAPE, auraPlane, BAND, bandTarget, tint } from "./zone-light"
+import { CARD_STATE_SETTINGS, CARD_STATES, effectiveState, NO_TOUCH, stateLook } from "../card/states"
+import { AURA, AURA_FIELDS, AURA_LOOK, AURA_SHAPE, auraPlane, BAND, bandTarget, CHOICE_GLOW, choiceGlow, CLEAN_ZONE, tint } from "./zone-light"
 
 describe("how big an aura is", () => {
   it("is the zone, bigger by the reach of the glow on every side", () => {
@@ -28,6 +29,47 @@ describe("the look of an aura", () => {
     expect(AURA.hidden).toBeLessThan(0.05)
     expect(AURA.settle).toBeGreaterThan(0)
     expect(AURA.settle).toBeLessThan(1)
+  })
+})
+
+describe("the light of a zone that can be chosen", () => {
+  it("is lit while the zone can be chosen, brighter under the pointer or the keyboard focus, brightest while it is pressed, the states of a card", () => {
+    const at = (touch: Partial<typeof NO_TOUCH>) => choiceGlow(effectiveState("interactive", { ...NO_TOUCH, ...touch }))
+    expect(at({})).toBe(CHOICE_GLOW.interactive)
+    expect(at({ hovered: true })).toBe(CHOICE_GLOW.hover)
+    expect(at({ focused: true })).toBe(CHOICE_GLOW.hover)
+    expect(at({ hovered: true, pressed: true })).toBe(CHOICE_GLOW.pressed)
+    expect(CHOICE_GLOW.interactive).toBeLessThan(CHOICE_GLOW.hover)
+    expect(CHOICE_GLOW.hover).toBeLessThan(CHOICE_GLOW.pressed)
+  })
+
+  it("has no light in a state that is not a choice", () => {
+    for (const state of CARD_STATES) expect(choiceGlow(state) > 0, state).toBe(stateLook(state).theme !== null)
+    expect(choiceGlow("base")).toBe(0)
+    expect(choiceGlow("disabled")).toBe(0)
+    expect(choiceGlow("out")).toBe(0)
+  })
+
+  it("is seen at rest: as strong as an aura's usual glow, whatever the game's cards look like, where a card that can be chosen may be barely lit", () => {
+    // a game may turn the bloom of its cards down to almost nothing (`CardLook`: Odin's look, a twelfth of a full light, then a third of it); the light of a zone that can be chosen does not read the look of the cards
+    const faintCard = 0.12 * 0.35
+    expect(faintCard).toBeLessThan(CARD_STATE_SETTINGS.interactiveBloom * CARD_STATE_SETTINGS.bloomOpacity)
+    expect(CHOICE_GLOW.interactive).toBeGreaterThan(0.5)
+    expect(CHOICE_GLOW.interactive).toBeGreaterThan(faintCard * 10)
+  })
+
+  it("is the clean light of a zone of a card game: a crisp line, a faint flat fill and a tight glow, no halo, no stars, no shimmer", () => {
+    expect(CLEAN_ZONE.stroke).toBeGreaterThan(0)
+    expect(CLEAN_ZONE.fill).toBeGreaterThan(0)
+    expect(CLEAN_ZONE.fill).toBeLessThan(0.3)
+    expect(CLEAN_ZONE.blur).toBeLessThan(AURA_LOOK.blur)
+    expect([CLEAN_ZONE.halo, CLEAN_ZONE.stars, CLEAN_ZONE.shimmer]).toEqual([0, 0, 0])
+    // each value is inside the range of its knob
+    for (const [key, value] of Object.entries(CLEAN_ZONE)) {
+      const [, min, max] = AURA_FIELDS[key as keyof typeof AURA_FIELDS]
+      expect(value, key).toBeGreaterThanOrEqual(min as number)
+      expect(value, key).toBeLessThanOrEqual(max as number)
+    }
   })
 })
 

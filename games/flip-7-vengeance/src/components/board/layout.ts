@@ -8,6 +8,7 @@ import {
   cornersOfBox,
   type Field,
   growAreas,
+  HOTSPOT_HIT_Y,
   joinBoxes,
   onTable,
   plateAbove,
@@ -16,6 +17,7 @@ import {
   pointInFrame,
   polygonsOverlap,
   type Quad,
+  RESTING_HEIGHT,
   row,
   SCREEN_HAND_SETTINGS,
   type ScreenHandSettings,
@@ -222,6 +224,14 @@ export const heldPoses = (n: number, line: Pick<Line, "scale" | "width">): Pose[
  */
 export const cardsBox = (line: Pick<Line, "scale" | "width">, width: number = line.width): TableBox => boxOfRect({ x: 0, z: 0, width, depth: CARD.height * line.scale })
 
+/** The box of the cards of a line as they lie (`linePoses`), in the frame of the seat; for a line with no card, the place of the card that would come first, in the middle of the row */
+export function lyingBox(numbers: number, modifiers: number, line: Pick<Line, "scale" | "width">): TableBox {
+  const [half, depth] = [(CARD.width * line.scale) / 2, (CARD.height * line.scale) / 2]
+  const xs = linePoses(numbers, modifiers, line).map((pose) => pose.position.x)
+  if (xs.length === 0) xs.push(0)
+  return { minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: -depth, maxZ: depth }
+}
+
 /** The box of the cards set aside, four at the most side by side, in the frame of the seat */
 export const heldBox = (line: Pick<Line, "scale" | "width">): TableBox =>
   boxOfRect({ x: 0, z: heldZ(line), width: Math.min(line.width, CARD.width * line.scale * (1 + (HELD_MAX - 1) * LAYOUT_SETTINGS.gap)), depth: CARD.height * line.scale })
@@ -241,6 +251,23 @@ export function crownBox(line: Pick<Line, "scale" | "width">): TableBox {
   const plate = plateAbove(cardsBox(line))
   const box = plateBox(line)
   return { minX: box.minX, maxX: box.maxX, minZ: plate.z - S.avatarSize / 2 - S.crownGap - S.crownSize, maxZ: box.minZ }
+}
+
+/** The room the light of a choice leaves round what it goes round, in world units: a little more than the gap between two cards of a row */
+export const LIGHT_ROOM = 0.22
+
+/** A box grown by `room` on every side */
+const roomed = (box: TableBox, room: number): TableBox => ({ minX: box.minX - room, maxX: box.maxX + room, minZ: box.minZ - room, maxZ: box.maxZ + room })
+
+/**
+ * The box the light of a player that can be chosen goes round (`ZoneGlow` of the kit), in the frame of their seat: their plate and their cards as they lie, the cards a Flip Four set aside included, with a little room round them (`LIGHT_ROOM`), never
+ * past their area (`area`, the box their `Hotspot` stands on, which holds the room their cards may take). A player with no card has their plate and the place of their first card in it
+ */
+export function playerLightBox(line: Line, cards: { numbers: number; modifiers: number; held: number }, area: TableBox): TableBox {
+  const parts = [plateBox(line), lyingBox(cards.numbers, cards.modifiers, line)]
+  if (cards.held > 0) parts.push({ ...lyingBox(cards.held, 0, line), minZ: heldBox(line).minZ, maxZ: heldBox(line).maxZ })
+  const box = roomed(joinBoxes(parts)!, LIGHT_ROOM)
+  return { minX: Math.max(box.minX, area.minX), maxX: Math.min(box.maxX, area.maxX), minZ: Math.max(box.minZ, area.minZ), maxZ: Math.min(box.maxZ, area.maxZ) }
 }
 
 /** The corners of a box of the frame of a seat, on the table */
@@ -351,6 +378,12 @@ export function zones(placed: ReadonlyMap<string, Line>, chairs: number = FULL_T
   }
   return growAreas(seeds, ZONE_PADDING)
 }
+
+/**
+ * How high the plane that takes the press of a player's area lies, at a table whose cards are `cardScale` of the game's and rise `lift` of their height under the pointer (`hoverLift` of the game's `CardLook`): just above the highest such a card rises,
+ * a spring's overshoot included, and never below the kit's own height (`HOTSPOT_HIT_Y`). A card that rose above the plane would take the pointer from the area it lies in, and the light of the area would go out and come back as the pointer crosses it
+ */
+export const areaHitY = (cardScale: number, lift: number): number => Math.max(HOTSPOT_HIT_Y, RESTING_HEIGHT + 1.15 * lift * CARD.height * cardScale + 0.02)
 
 /** The plate of every seat on the table, by id, as the shape it covers */
 const plateShapes = (placed: ReadonlyMap<string, Line>): Map<string, Quad> => new Map([...placed].map(([id, line]) => [id, shapeOf(plateBox(line), line)] as const))

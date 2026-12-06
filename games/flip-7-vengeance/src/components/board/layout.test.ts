@@ -1,6 +1,7 @@
-import { byPlayers, cornersOfArea, cornersOfBox, hotspotOf, type Quad, SEAT_ARCS, SEAT_SETTINGS, seatAt, polygonsOverlap } from "@pbgo/table"
+import { byPlayers, cornersOfArea, cornersOfBox, HOTSPOT_HIT_Y, hotspotOf, type Quad, RESTING_HEIGHT, SEAT_ARCS, SEAT_SETTINGS, seatAt, polygonsOverlap, type TableBox } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import {
+  areaHitY,
   CARD,
   cardScaleOf,
   cardsBox,
@@ -19,9 +20,11 @@ import {
   lineGap,
   linePoses,
   lines,
+  lyingBox,
   modifierSpace,
   pilePlaces,
   plateBox,
+  playerLightBox,
   seatSpots,
   stripShift,
   TABLE_PLAYERS,
@@ -29,6 +32,7 @@ import {
   tableShapes,
   viewerZOf,
   zoneAreas,
+  zones,
 } from "./layout"
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`)
@@ -567,6 +571,83 @@ describe("the areas the viewer presses to play a card on a player", () => {
     for (const n of SIZES) for (const { id, area } of setup(n, true)) expect(Math.min(area.box.maxX - area.box.minX, area.box.maxZ - area.box.minZ), `${n} players, area ${id}`).toBeGreaterThan(CARD.width * 0.8)
   })
 })
+
+describe("the light of a player that can be chosen", () => {
+  /** Whether a box holds another, both in the frame of a seat */
+  const holds = (outer: TableBox, inner: TableBox) => outer.minX <= inner.minX + 1e-9 && outer.maxX >= inner.maxX - 1e-9 && outer.minZ <= inner.minZ + 1e-9 && outer.maxZ >= inner.maxZ - 1e-9
+  const LINES: [number, number, number][] = [
+    [0, 0, 0],
+    [1, 0, 0],
+    [3, 1, 0],
+    [2, 2, 3],
+  ]
+
+  /** What of a box lies in another */
+  const within = (box: TableBox, room: TableBox): TableBox => ({ minX: Math.max(box.minX, room.minX), maxX: Math.min(box.maxX, room.maxX), minZ: Math.max(box.minZ, room.minZ), maxZ: Math.min(box.maxZ, room.maxZ) })
+
+  it("goes round their plate and their cards as they lie, the cards a Flip Four set aside included, as far as their area reaches, at every seat of every table, a spectator's too", () => {
+    const failures: string[] = []
+    for (const seated of SETUPS) {
+      for (const n of SIZES) {
+        const viewer = seated ? "p0" : null
+        const placed = lines(seatSpots(ids(n), viewer), viewer)
+        const areas = zones(placed, chairsOf(n, seated))
+        for (const [id, line] of placed) {
+          const area = areas.get(id)!.box
+          for (const [numbers, modifiers, held] of LINES) {
+            const label = `${n} players${seated ? "" : ", spectator"}, ${id}, ${numbers} + ${modifiers} cards, ${held} set aside`
+            const box = playerLightBox(line, { numbers, modifiers, held }, area)
+            // the area holds the plate whole, so the light does too
+            if (!holds(box, plateBox(line))) failures.push(`${label}: the plate`)
+            if (!holds(box, within(lyingBox(numbers, modifiers, line), area))) failures.push(`${label}: the cards`)
+            if (held > 0 && !holds(box, within({ ...lyingBox(held, 0, line), minZ: heldBox(line).minZ, maxZ: heldBox(line).maxZ }, area))) failures.push(`${label}: the cards set aside`)
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([])
+  })
+
+  it("holds every card of a line at a table with room for it", () => {
+    for (const [id, line] of lines(seatSpots(ids(3), "p0"), "p0")) {
+      const area = zones(lines(seatSpots(ids(3), "p0"), "p0"), 3).get(id)!.box
+      expect(holds(playerLightBox(line, { numbers: 3, modifiers: 1, held: 0 }, area), lyingBox(3, 1, line)), id).toBe(true)
+    }
+  })
+
+  it("never lies past the area that is pressed, so that two players' lights never meet", () => {
+    for (const seated of SETUPS) {
+      for (const n of SIZES) {
+        const viewer = seated ? "p0" : null
+        const placed = lines(seatSpots(ids(n), viewer), viewer)
+        const areas = zones(placed, chairsOf(n, seated))
+        for (const [id, line] of placed) for (const [numbers, modifiers, held] of LINES) expect(holds(areas.get(id)!.box, playerLightBox(line, { numbers, modifiers, held }, areas.get(id)!.box)), `${n} players, ${id}`).toBe(true)
+      }
+    }
+  })
+
+  it("lights a player with no card yet round their plate and the place of their first card, in the middle of their line", () => {
+    const line = lines(seatSpots(ids(3), "p0"), "p0").get("p1")!
+    const first = lyingBox(0, 0, line)
+    expect(first.maxX - first.minX).toBeCloseTo(CARD.width * line.scale)
+    expect((first.minX + first.maxX) / 2).toBeCloseTo(0)
+    expect(first.maxZ - first.minZ).toBeCloseTo(CARD.height * line.scale)
+  })
+})
+
+describe("the plane that takes the press of a player's area", () => {
+  it("lies above the cards under it at every table, however high the pointer raises them (a fifth of their height in this game's look), so that a raised card never takes the pointer from its area, and never below the kit's own", () => {
+    for (let chairs = TABLE_PLAYERS[0]; chairs <= TABLE_PLAYERS[1] + 1; chairs++) {
+      const scale = cardScaleOf(chairs)
+      const raised = RESTING_HEIGHT + 0.2 * CARD.height * scale
+      expect(areaHitY(scale, 0.2), `${chairs} chairs`).toBeGreaterThan(raised * 1.1)
+      expect(areaHitY(scale, 0.2), `${chairs} chairs`).toBeGreaterThanOrEqual(HOTSPOT_HIT_Y)
+    }
+    // a card that does not rise leaves the kit's height
+    expect(areaHitY(cardScaleOf(3), 0)).toBe(HOTSPOT_HIT_Y)
+  })
+})
+
 
 describe("the footprints of a table", () => {
   it("are the plate and the line of each seat, the two piles, the strip between them, and the area and the cards set aside of each seat, whatever the number of players", () => {

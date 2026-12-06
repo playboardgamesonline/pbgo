@@ -12,7 +12,6 @@ import {
   HandAction,
   Hotspot,
   hotspotOf,
-  LightPool,
   NO_TOUCH,
   Pile,
   pile,
@@ -22,13 +21,16 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type Spot,
   Table,
+  type TableBox,
   type Touch,
   useLettering,
   useSettings,
   useViewport,
   Zone,
   type ZoneCard,
+  ZoneGlow,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import { cardName, isModifier } from "../../lib/cards"
@@ -36,6 +38,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
+  areaHitY,
   cardScaleOf,
   cardsBox,
   chairsOf,
@@ -50,6 +53,7 @@ import {
   linePoses,
   lines,
   pilePlaces,
+  playerLightBox,
   seatSpots,
   stickerPlaces,
   stripShift,
@@ -66,7 +70,7 @@ const POOL_RADIUS = 22
  * How the cards stand for the player, over the table's: the owner's look for the boards (Odin's and dnup's, 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
  * under the pointer a card is pushed up, and a card picked (the first card of a Swap) stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
  */
-const VENGEANCE_CARDS: CardLookProps["states"] = {
+const VENGEANCE_CARDS: NonNullable<CardLookProps["states"]> = {
   interactiveBloom: 0.12,
   hoverBloom: 0.22,
   pressedBloom: 0.3,
@@ -113,6 +117,12 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
+/** The light of a choice (`ZoneGlow` of the kit) round a box of the frame of a seat, in the state the choice is in */
+function Glow({ frame, box, state }: { frame: Spot; box: TableBox; state: CardState }) {
+  const lit = hotspotOf({ frame, box })
+  return <ZoneGlow frame={lit.at} size={{ width: lit.width, depth: lit.depth }} state={state} />
+}
+
 /** The word under a player's name when they are out of the turns: bust or stayed. A player still in has none. */
 const statusOf = (status: PublicSeat["status"], words: ClientCatalog["words"]) => (status === "busted" ? words.busted : status === "stayed" ? words.stayed : undefined)
 
@@ -141,6 +151,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   // the chairs of the table, and the size every card of its surface has: the lines, the cards set aside, the piles and the card a player holds
   const chairs = chairsOf(ids.length, meId !== null)
   const cardScale = cardScaleOf(chairs)
+  // the plane that takes the press of an area lies above the cards under it, which rise under the pointer in this game's look
+  const areaY = areaHitY(cardScale, VENGEANCE_CARDS.hoverLift ?? 0)
   const areas = useMemo(() => zones(placed, chairs), [placed, chairs])
   const { deck, discard } = pilePlaces()
   const phase = view.phase
@@ -242,21 +254,21 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
             <Zone frame={frame} layout={linePoses(numbers.length, modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn([...numbers, ...modifiers])} />
             {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
             <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
-            {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible, the cards say that it can be pressed; a player with no card yet is lit by
-                a pool of light where their cards will lie */}
+            {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible. What shows the player the card can be played on is the light that goes
+                round their plate and their cards as they lie (`ZoneGlow` of the kit: the clean light of a zone, the same in every game), lit while they can be chosen, brighter under the pointer, brightest while pressed, a player with no card yet
+                too (their plate and the place of their first card): the cards themselves are barely lit in this game's look (the owner, 2026-12-06: «quand je dois cibler un joueur il faudrait une forme de highlight») */}
             {pickable && (
               <>
                 <Hotspot
                   at={area.at}
                   width={area.width}
                   depth={area.depth}
+                  hitY={areaY}
                   ariaLabel={fill(words.targetPlayer, { target: nickname(player.id) })}
                   onPress={() => onTarget(player.id)}
                   onTouch={(next) => setTouches((all) => ({ ...all, [player.id]: next }))}
                 />
-                {player.cards.length === 0 && player.held.length === 0 && (
-                  <LightPool size={{ width: CARD_SIZE.width * line.scale, height: CARD_SIZE.height * line.scale }} state={areaState ?? "interactive"} position={[line.at.x, 0.012, line.at.z]} yaw={line.yaw} />
-                )}
+                <Glow frame={frame} box={playerLightBox(line, { numbers: numbers.length, modifiers: modifiers.length, held: player.held.length }, areas.get(player.id)!.box)} state={areaState ?? "interactive"} />
               </>
             )}
             {!held && out && bust && <Sticker picture={bust} {...places.bust} />}

@@ -1,4 +1,5 @@
 import type { Color } from "three"
+import type { CardState } from "../card/states"
 import type { Field } from "../debug/settings"
 
 // The pure half of the lights drawn on the table, the aura round a zone and the band of light that lies on a lane: how they look unless a game says another, how big the planes they are drawn on are, and how strong a band is aimed to be at a moment.
@@ -27,6 +28,23 @@ export const AURA_FIELDS = {
   stroke: ["aura stroke width", 0, 0.2, 0.005],
   fill: ["aura fill opacity", 0, 1, 0.01],
 } satisfies Record<keyof AuraLook, Field>
+
+/**
+ * The light of a zone of a card game (`docs/engine/02-components/32-card-game-board.md`): a crisp line on its rim, a faint flat fill inside and a tight glow round the line, softly rounded, with no halo, no stars and no shimmer. dnup's Play Areas first
+ * (the owner: luminous but clean, no big blur, 2026-12-02); the light of a zone that can be chosen (`ZoneGlow`) wears it
+ */
+export const CLEAN_ZONE: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0, edge: 0.45, blur: 0.06, stroke: 0.035, fill: 0.1, radius: 0.18 }
+
+/**
+ * How strong the light of a zone that can be chosen is, by the state the zone is in, the states of `Card`: lit while it can be chosen (`interactive`), brighter under the pointer or the keyboard focus (`hover`), brightest while it is pressed (`pressed`),
+ * and as bright as under the pointer once it is picked (`selected`). A zone that cannot be chosen has no light. A light of the table, not of a card: it is as strong in every game, whatever its cards look like (`CardLook`)
+ */
+export const CHOICE_GLOW = { interactive: 0.7, hover: 1.35, pressed: 1.65, selected: 1.35 }
+
+/** The strength of the light of a zone that can be chosen, for the state it is drawn in (`CHOICE_GLOW`): 0 for a state that is not a choice (`base`, `disabled`, `out`) */
+export function choiceGlow(state: CardState): number {
+  return state === "interactive" || state === "hover" || state === "pressed" || state === "selected" ? CHOICE_GLOW[state] : 0
+}
 
 /** How an aura stands: how far its glow reaches past the zone on every side, and how far inside the zone's edge the rim lies, in world units. How round its corners are is its look's (`AURA_LOOK.radius`) */
 export const AURA_SHAPE = { reach: 0.8, inset: 0.05 } as const
