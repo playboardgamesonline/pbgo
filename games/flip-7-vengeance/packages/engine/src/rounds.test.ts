@@ -1,7 +1,10 @@
+import { NEXT_ROUND, ROUND_BREAK_SECONDS, SYSTEM_PLAYER } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
+import { autoPlayStep } from "./autoplay"
 import { GAME } from "./game"
 import { deal, deckTitles, discardTitles, give, hit, kinds, layout, lineTitles, problems, refusal, statusOf, stay, viewOf, waiting } from "./test-utils"
+import { COUNT_SECONDS, type State } from "./types"
 
 // "End of a round", "Calculate scores", "Starting the next round" and "End of the game" (booklet pages 5 to 7).
 
@@ -48,6 +51,57 @@ describe("the end of a round", () => {
     expect(waiting(state)).toBe("ana")
     expect(refusal(() => deal(state, "bob"))).toBe("NOT_YOUR_TURN")
     expect(refusal(() => hit(state, "ana"))).toBe("INVALID_ACTION")
+  })
+
+  /** A round that ana and bob left by staying: cleo's stay ends it, and the Dealer of the next one is ana. */
+  const lastToStay = () => stay(stay(layout({ dealer: "cleo", lines: { ana: ["number-1"], bob: ["number-2"], cleo: ["number-3"] }, deck: ["number-4", "number-5", "number-6"] }), "ana"), "bob")
+  /** The same round ended at the time `at`: the server tells every action its time, so the break has its clock. */
+  const rested = (at: number): State => step(lastToStay(), { type: "stay", playerId: "cleo", at } as Parameters<typeof step>[1]).state
+  const BREAK = COUNT_SECONDS + ROUND_BREAK_SECONDS
+
+  it("rests between two rounds: the action that ends a round starts the clock of the break, and nobody is waited for", () => {
+    const state = rested(10_000)
+    expect(state.break).toEqual({ endsAt: 10_000 + BREAK * 1000, seconds: BREAK })
+    expect(waiting(state)).toBeUndefined()
+    expect(GAME.isOver(state)).toBe(false)
+    expect(viewOf(state, "bob").phase).toEqual({ kind: "between", dealer: "ana", clock: true })
+    expect(problems(state)).toEqual([])
+    // nobody deals a round that the clock deals, and no player sends the clock's action
+    expect(refusal(() => deal(state, "ana"))).toBe("NOT_YOUR_TURN")
+    expect(refusal(() => step(state, { type: "nextRound", playerId: "ana" } as never))).toBe("INVALID_ACTION")
+  })
+
+  it("deals the next round when the break ends: the clock's action, at the time the break ends", () => {
+    const state = rested(10_000)
+    const due = GAME.nextDeadline!(state)!
+    expect(due).toEqual({ at: 10_000 + BREAK * 1000, action: { type: NEXT_ROUND, playerId: SYSTEM_PLAYER, at: 10_000 + BREAK * 1000 } })
+    const result = step(state, due.action)
+    expect(kinds(result)[0]).toBe("round")
+    expect(result.state.break).toBeUndefined()
+    expect(GAME.nextDeadline!(result.state)).toBeNull()
+    // ana, the new Dealer, dealt from her left: bob plays first
+    expect(lineTitles(result.state, "bob")).toEqual(["number-4"])
+    expect(waiting(result.state)).toBe("bob")
+    expect(problems(result.state)).toEqual([])
+  })
+
+  it("rests too when the move played for an absent player ends the round", () => {
+    const result = autoPlayStep(lastToStay(), "cleo", 10_000)
+    expect(kinds(result).at(-1)).toBe("end")
+    expect(result.state.break).toEqual({ endsAt: 10_000 + BREAK * 1000, seconds: BREAK })
+    expect(waiting(result.state)).toBeUndefined()
+  })
+
+  it("has no clock while a round goes on, nor for a round that ended with no time, nor after the last round", () => {
+    expect(GAME.nextDeadline!(layout({}))).toBeNull()
+    expect(GAME.nextDeadline!(stay(lastToStay(), "cleo"))).toBeNull()
+    // the round that ends the game has no break: the end screen opens after the count
+    const last = stay(stay(layout({ lines: { ana: ["number-12"], bob: ["number-6"], cleo: ["number-7"] }, rounds: [[190, 0, 0]] }), "ana"), "bob")
+    const over = step(last, { type: "stay", playerId: "cleo", at: 10_000 } as Parameters<typeof step>[1]).state
+    expect(GAME.isOver(over)).toBe(true)
+    expect(over.break).toBeUndefined()
+    expect(GAME.nextDeadline!(over)).toBeNull()
+    expect(waiting(over)).toBeUndefined()
   })
 
   it("keeps the lines of the round in front of the players until the next deal, which sends them to the discard pile, never into the draw pile (p. 6)", () => {

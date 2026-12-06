@@ -20,9 +20,10 @@ const PLAYERS = [
 ]
 
 /**
- * What a human does on this board when the game waits for them: deals the next round (their board sends it by itself), hits until they have two
- * cards in front of them and then stays (The Zero makes them hit), plays a card they hold on the first player who can get it, and takes, swaps or
- * discards the first cards they may. The game waits for one player at a time, whatever the step.
+ * What a human does on this board when the game waits for them: hits until they have two cards in front of them and then stays (The Zero makes them
+ * hit), plays a card they hold on the first player who can get it, takes, swaps or discards the first cards they may, and deals the next round,
+ * since the rig tells no move its time: a round that ends with no clock is dealt by its Dealer (on a table, the clock of the break deals it). The game
+ * waits for one player at a time, whatever the step.
  */
 function humanMove(state: State, playerId: string): Action {
   const { phase, players } = GAME.view(state, playerId)

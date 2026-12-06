@@ -174,6 +174,7 @@ export const GAMES = [
     slug: "flip-7-vengeance",
     name: "Flip 7: With a Vengeance",
     tagline: "Flip 7: With a Vengeance, online with friends.",
+    players: { min: 3, max: 8 },
     sanityProjectId: "ztuwgkfd",
     live: false,
     indexable: false,
