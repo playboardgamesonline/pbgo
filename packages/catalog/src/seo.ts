@@ -90,7 +90,7 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
   }
 }
 
-// The phrase a game's page is found by, "Play Courtisans Online" (`playTitle`), and the sentence that opens its description (`playLead`, "Play Courtisans online with friends or rivals.", or "…, coming soon." for a game that is not
+// The phrase a game's page is found by, "Play Courtisans Online" (`playTitle`), and the sentence that opens its description (`playLead`, "Play Courtisans online for free, no download, with friends and players from around the world.", or "…, coming soon." for a game that is not
 // live) are written in `play-phrase.ts`, so that the checks of production (`pnpm check:production`) read the same words. They are exported from here, as ever.
 export { localePath, PAGE_LOCALES, playLead, playTitle, type PageLocale }
 
@@ -119,8 +119,8 @@ function playersPhrase(players: GameSeo["players"], locale: PageLocale): string 
  */
 export function playLine({ name, players, locale = "en" }: Pick<GameSeo, "name" | "players"> & { locale?: PageLocale }): string {
   const howMany = playersPhrase(players, locale)
-  if (locale === "fr") return `Jouez à ${name} en ligne avec vos amis ou contre d'autres joueurs, ${howMany ? `${howMany}, ` : ""}dans votre navigateur.`
-  return `Play ${name} online with friends or rivals, ${howMany ? `${howMany}, ` : ""}in your browser.`
+  if (locale === "fr") return `Jouez à ${name} en ligne avec vos amis et des joueurs du monde entier, ${howMany ? `${howMany}, ` : ""}gratuitement dans votre navigateur.`
+  return `Play ${name} online with friends and players from around the world, ${howMany ? `${howMany}, ` : ""}for free in your browser.`
 }
 
 /** The URL of a game's page on the hub, in a language. */
@@ -234,6 +234,20 @@ export function serializeJsonLd(data: unknown): string {
  * The JSON-LD of the page of a shelf (`/games/<theme>`): a schema.org `CollectionPage` whose `mainEntity` is an `ItemList` of its games, in the order of the page, each by the
  * address of its page and its name. Every game is listed, indexable or not: the list says what the page shows.
  */
+/**
+ * The site itself, on its home only: a `WebSite` with its name, which Google shows as the site's name above a result ("Play Board Games Online" and not
+ * the bare domain), and the shorter names it may use instead.
+ */
+export function siteJsonLd(site: string, name: string, alternateNames: readonly string[] = []) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name,
+    ...(alternateNames.length > 0 ? { alternateName: [...alternateNames] } : {}),
+    url: `${site}/`,
+  }
+}
+
 export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[]) {
   return {
     "@context": "https://schema.org",

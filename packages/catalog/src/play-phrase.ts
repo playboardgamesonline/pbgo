@@ -22,8 +22,8 @@ export const playTitle = (name: string, locale: PageLocale = "en") => (locale ==
 export const playLead = ({ name, live }: { name: string; live: boolean }, locale: PageLocale = "en") =>
   locale === "fr"
     ? live
-      ? `Jouez à ${name} en ligne avec vos amis ou contre d'autres joueurs.`
+      ? `Jouez à ${name} en ligne gratuitement et sans téléchargement, avec vos amis et des joueurs du monde entier.`
       : `Jouer à ${name} en ligne : bientôt disponible.`
     : live
-      ? `Play ${name} online with friends or rivals.`
+      ? `Play ${name} online for free, no download, with friends and players from around the world.`
       : `Play ${name} online, coming soon.`

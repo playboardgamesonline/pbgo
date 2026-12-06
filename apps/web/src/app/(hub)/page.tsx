@@ -1,4 +1,5 @@
 import { categoriesOf, indexEntry } from "@pbgo/catalog/filter"
+import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
 import { getCatalog } from "@pbgo/catalog/server"
 import { Perks } from "@pbgo/ui/platform/stats"
 import { TitleCards, TitlePiece } from "@pbgo/ui/platform/title-piece"
@@ -9,6 +10,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
 import { getHubFigures } from "@/lib/hub-stats"
 import { COMING_SOON } from "@/lib/coming-soon"
+import { SITE_NAME, SITE_URL } from "@/site"
 
 // Plain <a> to the games (GameCard): `@pbgo/ui` is framework-free, and the hub never prefetches a game's code.
 // A card opens the game's page on the hub, `/game/<slug>`.
@@ -32,6 +34,8 @@ export default async function Home() {
   // fixed navbar is two containers with nothing between them, and the backdrop of the hero runs under both (`pt-navbar` keeps its text clear of them)
   return (
     <div className="flex min-h-svh flex-col">
+        {/* The site's name for search results (`siteJsonLd`) */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(siteJsonLd(SITE_URL, SITE_NAME, ["PBGO"])) }} />
         <main className="flex-1">
           {/* The hero, the page of a visitor who is not signed in (a signed-in member is sent to their own home, `/home`, by the proxy): the title in two lines of the same size, in sentence case, in Geist
               at a weight of 720 and a tracking of -0.048em (`display-title`), in which some letters are pieces of a game table that move now and then (`TitlePiece`: a coin that spins, the suits of a deck in turn and a die that turns, for three "o", and two
@@ -45,7 +49,7 @@ export default async function Home() {
                 <span className="block text-display">b<TitlePiece kind="die">o</TitlePiece>ard games <TitleCards />online</span>
               </h1>
               <LiveStats className="mt-8" initial={figures} games={games.length} />
-              <Perks className="mt-6" items={["Free to play", "No sign-up needed"]} />
+              <Perks className="mt-6" items={["Free to play", "No download", "No sign-up needed"]} />
               {/* 64px under what the platform is, which it covers none of; from `sm` no wider than the title (`max-w-hero-bar`) */}
               <div className="mt-16 w-full max-w-3xl sm:max-w-hero-bar">
                 <HomeSearch categories={categoriesOf(games)} />
