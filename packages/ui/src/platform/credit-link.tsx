@@ -9,6 +9,12 @@ import { cn } from "../utils"
 // had, leaves the name alone: the place is given up when the browser says the picture failed. The icon sits on the baseline of the name (so the link stands on the line of the text around it, which
 // a centred icon would lift) and is lowered a little, to the middle of the letters. The server cannot know whether there is an icon, and an `error` that fires before the page is interactive
 // would not be heard (a hole in front of the name that nothing fills), so the picture is only asked for once it is.
+// A publisher whose logo the Studio has shows that instead of its website's icon (`logo`): the logo, 20px high and as wide as its shape asks (up to five times its height), on a small light
+// plate, since a publisher's logo is drawn for a light page and is often black, which the dark platform would hide. Its place is kept from the first paint when its shape is known.
+
+/** The height of a publisher's logo in the credits, in pixels, and the widest it is drawn, as a multiple of that height. */
+const LOGO_HEIGHT = 20
+const LOGO_MAX_RATIO = 5
 
 const subscribe = () => () => {}
 
@@ -17,10 +23,12 @@ type CreditLinkProps = Omit<React.ComponentProps<"a">, "href" | "target" | "rel"
   href: string
   /** The address of its icon, on this site. Without it, or when it cannot be had, the name stands alone. */
   icon?: string
+  /** The address of the publisher's logo and its shape (width over height, null when not known), drawn in place of the icon. */
+  logo?: { url: string; ratio: number | null }
 }
 
 /** A name that is a link to a website, with that website's icon before it. */
-function CreditLink({ href, icon, className, children, ...props }: CreditLinkProps) {
+function CreditLink({ href, icon, logo, className, children, ...props }: CreditLinkProps) {
   const interactive = React.useSyncExternalStore(subscribe, () => true, () => false)
   const [broken, setBroken] = React.useState(false)
   return (
@@ -32,7 +40,19 @@ function CreditLink({ href, icon, className, children, ...props }: CreditLinkPro
       className={cn("inline-flex items-baseline gap-2 text-foreground underline underline-offset-4", className)}
       {...props}
     >
-      {icon && !broken && (
+      {logo && !broken && (
+        <span
+          aria-hidden="true"
+          className="-my-1 inline-flex shrink-0 items-center self-center rounded-sm bg-foreground px-1 py-0.5"
+          style={logo.ratio ? { width: Math.round(LOGO_HEIGHT * Math.min(logo.ratio, LOGO_MAX_RATIO)) + 8 } : undefined}
+        >
+          {interactive && (
+            // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
+            <img src={logo.url} alt="" height={LOGO_HEIGHT} decoding="async" className={logo.ratio ? "block h-5 w-full object-contain" : "block h-5 w-auto max-w-24 object-contain"} onError={() => setBroken(true)} />
+          )}
+        </span>
+      )}
+      {!logo && icon && !broken && (
         <span aria-hidden="true" className="relative top-0.5 size-4 shrink-0">
           {interactive && (
             // eslint-disable-next-line @next/next/no-img-element
