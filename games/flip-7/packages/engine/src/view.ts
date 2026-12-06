@@ -10,7 +10,7 @@ function publicPhase(s: State): PublicPhase {
   if (top?.kind === "target") {
     return { kind: "target", player: playerAt(s.seats, top.seat), card: faceOfId(s.ids, CATALOGUE, top.card), targets: targetsOf(s, top).map((seat) => playerAt(s.seats, seat)) }
   }
-  return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer) }
+  return isOver(s) ? { kind: "over" } : { kind: "between", dealer: playerAt(s.seats, s.dealer), clock: !!s.break }
 }
 
 /** The faces the draw pile still holds, in the order of `CARDS`: public, since it is what is not in front of anyone nor on the discard. */

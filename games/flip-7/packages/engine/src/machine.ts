@@ -121,12 +121,12 @@ export function winnersOf(s: State): string[] {
 }
 
 /**
- * Who the game waits for: the player of the turn, the holder of an action card, or between two rounds the next dealer. Always one
- * player, nobody once the game is over. Public.
+ * Who the game waits for: the player of the turn or the holder of an action card, always one player. Nobody in the break between two rounds, which its clock ends (the next dealer, for a round that ended with no clock), and nobody once
+ * the game is over. Public.
  */
 export function waitingFor(s: State): string[] {
   const top = s.stack.at(-1)
-  if (top === undefined) return isOver(s) ? [] : [playerAt(s.seats, s.dealer)]
+  if (top === undefined) return isOver(s) || s.break ? [] : [playerAt(s.seats, s.dealer)]
   if (top.kind === "turn" || top.kind === "target") return [playerAt(s.seats, top.seat)]
   return []
 }

@@ -42,5 +42,5 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Flip7Eve
 
 ## Testing
 
-- `conformanceProblems` checks a game that says what happens: `step`, `autoPlayStep` and the optional `setupStep` come together, `autoPlayStep` plays what `autoPlayFor` plays and `setupStep` sets up what `setup` sets up, each says the same every time, and the entries are plain data, addressed to players of the table, with no nickname and nothing that `secretsFor` forbids to a viewer who only reads the `masked` version ([The conformance test](../04-build-a-game/06-testing.md#the-conformance-test)).
+- `conformanceProblems` checks a game that says what happens: `step`, `autoPlayStep` and the optional `setupStep` come together, `autoPlayStep` plays what `autoPlayFor` plays and `setupStep` sets up what `setup` sets up, each says the same every time, and the entries are plain data, addressed to players of the table, with no nickname and nothing that `secretsFor` forbids to a viewer who only reads the `masked` version ([The conformance test](../04-build-a-game/07-testing.md#the-conformance-test)).
 - The engine's own tests check `step` against `apply` and the events against the rules, as Flip 7 does in `games/flip-7/packages/engine/src/game.test.ts`.

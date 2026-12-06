@@ -54,6 +54,8 @@ const h = vi.hoisted(() => ({
   ages: {} as Record<string, unknown>,
   /** The games' own settings: the seats they take and the options the admin set */
   settings: {} as Record<string, { minPlayers: number; maxPlayers: number; options: { defaults: Record<string, unknown>; hidden: string[] } }>,
+  /** The public tables opened lately, by game and mode ("alpha:normal"): none is a count that cannot be read */
+  opened: {} as Record<string, number>,
   /** The rate limiter refuses to open a table */
   noCreate: false,
   scheduled: [] as Array<() => unknown>,
@@ -101,6 +103,7 @@ vi.mock("./tables", async () => {
   const seats = (row: StoredRow) => row.players.filter((player) => !player.left)
   const tableOf = (row: StoredRow, seat: string) => ({ game: row.game, code: row.code, status: row.status, hostId: row.host_id, players: row.players, options: row.options, seat, createdAt: row.created_at, updatedAt: row.updated_at })
   return {
+    readOpenedLately: async (game: string, ranked: boolean) => h.opened[`${game}:${ranked ? "ranked" : "normal"}`] ?? null,
     readPublicTables: async (game: string | null = null) =>
       rows()
         .filter((row) => row.status === "lobby" && row.settings?.visibility === "public" && (game === null || row.game === game))
@@ -319,6 +322,7 @@ beforeEach(() => {
   h.birthdates = {}
   h.ages = {}
   h.noCreate = false
+  h.opened = {}
   h.scheduled.length = 0
   h.events.length = 0
   h.seen.length = 0
@@ -332,13 +336,13 @@ beforeEach(() => {
 })
 
 describe("a visitor presses Play and no table waits", () => {
-  it("opens a public table of the game, with the seats between the game's least and most players", async () => {
+  it("opens a public table of the game, set for the game's least players, so that it begins as soon as it can be played", async () => {
     const ann = member("Ann")
     const { tables } = await search(ann, ["alpha"])
     expect(tables).toHaveLength(1)
-    expect(tables[0]).toMatchObject({ game: "alpha", status: "lobby", players: 1, seats: 3, mode: "normal", opened: true })
+    expect(tables[0]).toMatchObject({ game: "alpha", status: "lobby", players: 1, seats: 2, mode: "normal", opened: true })
     const row = stored("alpha", tables[0]!.code)!
-    expect(row.settings).toEqual({ visibility: "public", pace: "normal", seats: 3 })
+    expect(row.settings).toEqual({ visibility: "public", pace: "normal", seats: 2 })
     expect(row.host_id).toBe(ann.id("alpha"))
     expect(row.ranked).toBeUndefined()
     expect(row.member_ids).toEqual({ [ann.id("alpha")]: ann.account!.id })
@@ -397,10 +401,10 @@ describe("a visitor presses Play and a table waits", () => {
   })
 
   it("does not begin a table that has not filled", async () => {
-    const opened = (await search(member("Ann"), ["alpha"])).tables[0]!
-    const found = (await search(member("Bob"), ["alpha"])).tables[0]!
+    const opened = (await search(member("Ann"), ["gamma"])).tables[0]!
+    const found = (await search(member("Bob"), ["gamma"])).tables[0]!
     expect(found).toMatchObject({ code: opened.code, status: "lobby", players: 2, seats: 3 })
-    expect(stored("alpha", opened.code)!.status).toBe("lobby")
+    expect(stored("gamma", opened.code)!.status).toBe("lobby")
   })
 
   it("takes the fullest table of the game first", async () => {
@@ -753,9 +757,9 @@ describe("a ranked search", () => {
     const ann = member("Ann")
     h.ranks[ann.account!.id] = { tier: "Gold", division: 2 }
     const { tables } = await search(ann, ["alpha"], "ranked")
-    expect(tables[0]).toMatchObject({ mode: "ranked", opened: true, seats: 3 })
+    expect(tables[0]).toMatchObject({ mode: "ranked", opened: true, seats: 2 })
     const row = stored("alpha", tables[0]!.code)!
-    expect(row.settings).toEqual({ visibility: "public", pace: "normal", seats: 3, ranked: true, anchor: "Gold" })
+    expect(row.settings).toEqual({ visibility: "public", pace: "normal", seats: 2, ranked: true, anchor: "Gold" })
     expect(row.ranked).toBe(true)
     // The aid is off, whatever the admin set
     expect(row.options).toEqual({ hint: false })
@@ -872,12 +876,13 @@ describe("a visitor stops looking", () => {
   it("leaves the others at a table they sat at, with another host if they were it", async () => {
     const ann = member("Ann")
     const bob = member("Bob")
-    const opened = (await search(ann, ["alpha"])).tables[0]!
-    await search(bob, ["alpha"])
-    await cancel(ann, { tables: [{ game: "alpha", code: opened.code }] })
-    const row = stored("alpha", opened.code)!
+    // A game of three, so that the second does not fill the table and begin it
+    const opened = (await search(ann, ["gamma"])).tables[0]!
+    await search(bob, ["gamma"])
+    await cancel(ann, { tables: [{ game: "gamma", code: opened.code }] })
+    const row = stored("gamma", opened.code)!
     expect(row.players.map((player) => player.nickname)).toEqual(["Bob"])
-    expect(row.host_id).toBe(bob.id("alpha"))
+    expect(row.host_id).toBe(bob.id("gamma"))
   })
 
   it("does not leave a table that has begun, nor one they do not sit at", async () => {
@@ -1045,9 +1050,9 @@ describe("a search that accepts at most some players", () => {
     expect(tables[0]).toMatchObject({ seats: 2, opened: true })
   })
 
-  it("opens a table for the game's usual seats when it accepts more than that", async () => {
+  it("opens a table for the game's least players when it accepts more than that", async () => {
     const { tables } = await search(member("Ann"), ["delta"], "normal", { criteria: { delta: { maxPlayers: 4 } } })
-    expect(stored("delta", tables[0]!.code)!.settings).toMatchObject({ seats: 3 })
+    expect(stored("delta", tables[0]!.code)!.settings).toMatchObject({ seats: 2 })
   })
 
   it("sits at a table set for no more than that and passes the larger ones", async () => {
@@ -1084,3 +1089,22 @@ describe("a search that accepts at most some players", () => {
   })
 })
 
+
+describe("the estimate of a search's wait", () => {
+  it("tells a table that waits about how long it may still wait, from the tables of the game opened lately by others, and keeps it with the start", async () => {
+    // 15 tables in a week, one of them the visitor's own: 14 by others, one every 12 hours
+    h.opened["alpha:normal"] = 15
+    const { tables } = await search(member("Ann"), ["alpha"])
+    expect(tables[0]).toMatchObject({ status: "lobby", wait: 12 * 60 * 60 })
+    await flush()
+    expect(h.events.find((event) => event.event === "quick_play_started")?.properties).toMatchObject({ estimate_s: 12 * 60 * 60 })
+  })
+
+  it("says null when nobody else opened one, and nothing when the count cannot be read", async () => {
+    h.opened["alpha:normal"] = 1
+    expect((await search(member("Ann"), ["alpha"])).tables[0]!.wait).toBeNull()
+    h.rows.clear()
+    delete h.opened["alpha:normal"]
+    expect((await search(member("Bob"), ["alpha"])).tables[0]).not.toHaveProperty("wait")
+  })
+})

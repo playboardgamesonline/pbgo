@@ -54,7 +54,7 @@ export const currentQueue = (): Queue | null => snapshot()
 
 const post = <T>(path: string, body: unknown) => gameRequest<T>(path, { method: "POST", body: JSON.stringify(body) })
 
-const tablesOf = (state: PlayState): QueueTable[] => state.tables.map(({ game, code, status, players, seats }) => ({ game, code, status, players, seats }))
+const tablesOf = (state: PlayState): QueueTable[] => state.tables.map(({ game, code, status, players, seats, wait }) => ({ game, code, status, players, seats, ...(wait !== undefined ? { wait } : {}) }))
 
 /** What every call of the search says: the games, the kind of table, what it asks of the tables of each game (the speed, the expansions) and, for a guest, the nickname they sit down under. */
 const bodyOf = (current: Queue, extra: Record<string, unknown>) => ({ games: current.games.map((game) => game.slug), mode: current.mode, ...(current.criteria ? { criteria: current.criteria } : {}), ...(nickname ? { nickname } : {}), ...extra })

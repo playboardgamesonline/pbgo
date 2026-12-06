@@ -98,6 +98,8 @@ export const UI_TEXTS = [
   { key: "turnOfShort", group: "game", title: "History: turn of a player", fr: "Tour de {name}" },
   { key: "waiting", group: "game", title: "Waiting (no active player)", fr: "La partie se prépare…" },
   { key: "waitingFor", group: "game", title: "Waiting for several players", fr: "En attente de {names}" },
+  { key: "roundOver", group: "game", title: "A round is over (the break before the next)", fr: "Manche {number} terminée" },
+  { key: "unitOver", group: "game", title: "What a game calls a round is over, in the game's own word ({unit}: \"Hand 3\")", fr: "{unit} terminée" },
   { key: "gameOver", group: "game", title: "Game over (ticker)", fr: "Fin de la partie" },
   { key: "leave", group: "game", title: "Leave button", fr: "Quitter" },
   { key: "takeoverPrompt", group: "game", title: "Absent player: prompt", fr: "{name} ne répond plus ?" },

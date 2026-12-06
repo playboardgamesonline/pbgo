@@ -7,6 +7,7 @@ import type { SoundCue } from "@pbgo/core/lib/sound-cues"
 import { playSound as playCoreSound } from "@pbgo/core/lib/sound"
 import type { SoundName } from "../../lib/sounds"
 import type { EndingState } from "./ending"
+import { PACE_SETTINGS } from "./pacing"
 
 /** Core's `playSound`, restricted to the effects declared in `SOUNDS`: a misspelled name no longer compiles. */
 export function playSound(name: SoundName, options?: Parameters<typeof playCoreSound>[1]) {
@@ -16,8 +17,8 @@ export function playSound(name: SoundName, options?: Parameters<typeof playCoreS
 /** What a line of the log sounds like, when no card shows it: an assassin that is played, a card that is eliminated. The cards make the sounds of their own flights. */
 export function cuesOf(line: LogLine<CourtisansEvent>): SoundCue[] {
   const event = line.event
-  if (event.type === "cardPlayed" && event.card.role === "assassin") return [{ name: "assassin", delay: 1.05 }]
-  if (event.type === "cardEliminated") return [{ name: "eliminate", delay: 1.2 }]
+  if (event.type === "cardPlayed" && event.card.role === "assassin") return [{ name: "assassin", delay: PACE_SETTINGS.assassinCue }]
+  if (event.type === "cardEliminated") return [{ name: "eliminate", delay: PACE_SETTINGS.eliminateCue }]
   return []
 }
 

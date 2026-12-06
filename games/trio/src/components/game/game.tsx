@@ -9,7 +9,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -24,7 +24,7 @@ import { actorsOf, goalWords, sentenceOf } from "../../lib/history"
 import { momentOf } from "../board/drawn"
 import { timelineOf } from "../board/pacing"
 import { type ClientAction, modeWords, promptOf } from "../board/turn"
-import { Lens } from "./lens"
+import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -200,7 +200,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : view.turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && modeWords(view, words)} history={history} />}
+      ticker={<Ticker activePlayerId={ended ? null : view.turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <TurnInfo label={modeWords(view, words)} />} history={history} />}
       overlay={
         <>
           {announcement}

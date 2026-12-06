@@ -45,6 +45,7 @@ import {
   missionRestPose,
   BUTTON_PAD,
 } from "./layout"
+import { PACE_SETTINGS } from "./pacing"
 import { CAMERA, INTRO, PHOTO } from "./camera"
 import { type Textures, useTextures } from "./textures"
 
@@ -106,7 +107,7 @@ function LayoutSettings() {
 
 function Ephemeral({ item, tex, onEnd }: { item: Transient; tex: Textures; onEnd: () => void }) {
   useEffect(() => {
-    const t = setTimeout(onEnd, 3000 + (item.origin.delay ?? 0) * 1000)
+    const t = setTimeout(onEnd, (PACE_SETTINGS.leaving + (item.origin.delay ?? 0)) * 1000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -235,7 +236,7 @@ function World({
       const beforeHand = new Set(prevView.me?.hand.map((c) => c.id))
       let rank = 0
       for (const c of hand)
-        if (!beforeHand.has(c.id)) newOnes.set(c.id, { ...deckTopPose(prevView.deckCount - rank), delay: 0.35 + rank++ * 0.28 })
+        if (!beforeHand.has(c.id)) newOnes.set(c.id, { ...deckTopPose(prevView.deckCount - rank), delay: PACE_SETTINGS.drawWait + rank++ * PACE_SETTINGS.drawStep })
     }
     setPrevV(latest)
     setOrigins(newOnes)
@@ -261,13 +262,13 @@ function World({
         view.players.forEach((j, idx) => {
           const k = r * n + idx
           const card = j.id === meId ? hand[r] : undefined
-          if (card) dist.set(card.id, { ...deckTopPose(view.deckCount + total - k), delay: 0.1 + k * settings.dealStep })
+          if (card) dist.set(card.id, { ...deckTopPose(view.deckCount + total - k), delay: PACE_SETTINGS.dealWait + k * settings.dealStep })
         })
       setDeal(dist)
     }
     if (openingStep === "missions") {
       // Where each mission starts, on the table, and how long it waits: the screen frame puts it in the frame of the camera when the card is drawn
-      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(MISSION_PILE.size + i), delay: 0.35 + i * 0.3 }])))
+      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(MISSION_PILE.size + i), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
     }
   }
   const intro = openingStep === "missions"
@@ -528,7 +529,7 @@ function World({
           const order = view.players.findIndex((x) => x.id === j.id)
           return [0, 1].map((k) => {
             const back = tex.missionBack(missions[k % missions.length]!)
-            const origin = openingStep === "missions" ? { ...missionPilePose(MISSION_PILE.size + 2 + k), delay: 0.9 + (order * 2 + k) * 0.25 } : undefined
+            const origin = openingStep === "missions" ? { ...missionPilePose(MISSION_PILE.size + 2 + k), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
             return <Card key={`mission-dos-${j.id}-${k}`} id={`mission-dos-${j.id}-${k}`} target={restPose(zone, j.id, k)} from={origin} front={back} back={back} size={MISSION_SIZE} shadow={false} />
           })
         })}
@@ -609,7 +610,7 @@ function World({
                 layout={(n) => heldLayout(n, seat)}
                 size={CARD_SIZE}
                 back={tex.back}
-                enter={openingStep === "deal" ? { ...deckTopPose(view.deckCount + 3), delay: 0.1 + order * settings.dealStep } : deckTopPose(view.deckCount + 1)}
+                enter={openingStep === "deal" ? { ...deckTopPose(view.deckCount + 3), delay: PACE_SETTINGS.dealWait + order * settings.dealStep } : deckTopPose(view.deckCount + 1)}
                 shadow={HELD_SHADOW}
               />
             )}

@@ -278,8 +278,16 @@ export type Texts = {
   }>;
   hit?: LocaleString;
   stay?: LocaleString;
-  deal?: LocaleString;
   targetPlayer?: LocaleString;
+  targetCard?: LocaleString;
+  promptMustHit?: LocaleString;
+  promptSteal?: LocaleString;
+  promptSwap?: LocaleString;
+  promptSwapSecond?: LocaleString;
+  promptDiscard?: LocaleString;
+  stealCard?: LocaleString;
+  swapCard?: LocaleString;
+  discardCard?: LocaleString;
   round?: LocaleString;
   firstTo?: LocaleString;
   busted?: LocaleString;
@@ -290,9 +298,15 @@ export type Texts = {
   eventDeal?: LocaleString;
   eventHit?: LocaleString;
   eventFlip?: LocaleString;
+  eventMore?: LocaleString;
   eventStay?: LocaleString;
   eventBust?: LocaleString;
   eventPlay?: LocaleString;
+  eventKeep?: LocaleString;
+  eventSteal?: LocaleString;
+  eventSwap?: LocaleString;
+  eventRemove?: LocaleString;
+  eventUnlucky?: LocaleString;
   eventDiscarded?: LocaleString;
   eventReshuffle?: LocaleString;
   eventFlip7?: LocaleString;
@@ -723,3 +737,191 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,    round, firstTo, busted, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver  },  "numbers": *[_type == "numberCard"]{ key, image },  "specials": *[_type == "specialCard"]{ key, name, image },  "actions": *[_type == "actionCard"]{ key, name, image },  "modifiers": *[_type == "modifierCard"]{ key, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+        bust: null;
+        bonus: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        bust: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        bonus: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        hit: null;
+        stay: null;
+        targetPlayer: null;
+        targetCard: null;
+        promptMustHit: null;
+        promptSteal: null;
+        promptSwap: null;
+        promptSwapSecond: null;
+        promptDiscard: null;
+        stealCard: null;
+        swapCard: null;
+        discardCard: null;
+        round: null;
+        firstTo: null;
+        busted: null;
+        stayed: null;
+        start: null;
+        flip7: null;
+        eventRound: null;
+        eventDeal: null;
+        eventHit: null;
+        eventFlip: null;
+        eventMore: null;
+        eventStay: null;
+        eventBust: null;
+        eventPlay: null;
+        eventKeep: null;
+        eventSteal: null;
+        eventSwap: null;
+        eventRemove: null;
+        eventUnlucky: null;
+        eventDiscarded: null;
+        eventReshuffle: null;
+        eventFlip7: null;
+        eventEnd: null;
+        eventOver: null;
+      }
+    | {
+        hit: LocaleString | null;
+        stay: LocaleString | null;
+        targetPlayer: LocaleString | null;
+        targetCard: LocaleString | null;
+        promptMustHit: LocaleString | null;
+        promptSteal: LocaleString | null;
+        promptSwap: LocaleString | null;
+        promptSwapSecond: LocaleString | null;
+        promptDiscard: LocaleString | null;
+        stealCard: LocaleString | null;
+        swapCard: LocaleString | null;
+        discardCard: LocaleString | null;
+        round: LocaleString | null;
+        firstTo: LocaleString | null;
+        busted: LocaleString | null;
+        stayed: LocaleString | null;
+        start: LocaleString | null;
+        flip7: LocaleString | null;
+        eventRound: LocaleString | null;
+        eventDeal: LocaleString | null;
+        eventHit: LocaleString | null;
+        eventFlip: LocaleString | null;
+        eventMore: LocaleString | null;
+        eventStay: LocaleString | null;
+        eventBust: LocaleString | null;
+        eventPlay: LocaleString | null;
+        eventKeep: LocaleString | null;
+        eventSteal: LocaleString | null;
+        eventSwap: LocaleString | null;
+        eventRemove: LocaleString | null;
+        eventUnlucky: LocaleString | null;
+        eventDiscarded: LocaleString | null;
+        eventReshuffle: LocaleString | null;
+        eventFlip7: LocaleString | null;
+        eventEnd: LocaleString | null;
+        eventOver: LocaleString | null;
+      }
+    | null;
+  numbers: Array<{
+    key:
+      | "1"
+      | "10"
+      | "11"
+      | "12"
+      | "13"
+      | "2"
+      | "3"
+      | "4"
+      | "5"
+      | "6"
+      | "7"
+      | "8"
+      | "9"
+      | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  specials: Array<{
+    key: "lucky-13" | "unlucky-7" | "zero" | null;
+    name: LocaleString | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  actions: Array<{
+    key: "discard" | "flip-four" | "just-one-more" | "steal" | "swap" | null;
+    name: LocaleString | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  modifiers: Array<{
+    key:
+      | "divide-2"
+      | "minus-10"
+      | "minus-2"
+      | "minus-4"
+      | "minus-6"
+      | "minus-8"
+      | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,\n    round, firstTo, busted, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver\n  },\n  "numbers": *[_type == "numberCard"]{ key, image },\n  "specials": *[_type == "specialCard"]{ key, name, image },\n  "actions": *[_type == "actionCard"]{ key, name, image },\n  "modifiers": *[_type == "modifierCard"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isOlder, lobbyKey, matchesWanted, olderLobby, openingSettings, parseCancelRequest, parsePlayRequest, rankLobbies, seated, SEARCH_MAX_GAMES, settleOwn, USUAL_WANTED, wantedMaxSeats, wantedPace, type Choice, type Lobby, type Wanted } from "./quick-play"
+import { estimateWait, isOlder, lobbyKey, matchesWanted, olderLobby, openingSettings, parseCancelRequest, parsePlayRequest, rankLobbies, searchSeats, seated, SEARCH_MAX_GAMES, settleOwn, USUAL_WANTED, wantedMaxSeats, wantedPace, type Choice, type Lobby, type Wanted } from "./quick-play"
 import { RANK_GAP_STEP_MS, type TableSettings } from "./table-settings"
 
 const NOW = Date.parse("2026-01-01T12:00:00.000Z")
@@ -61,17 +61,18 @@ describe("parseCancelRequest", () => {
 })
 
 describe("openingSettings", () => {
-  it("opens a normal table public, at the usual speed, with the seats between the game's least and most", () => {
-    expect(openingSettings("normal", { min: 2, max: 4 }, "Gold")).toEqual({ visibility: "public", pace: "normal", seats: 3 })
+  it("opens a normal table public, at the usual speed, for the game's least players, so that it begins as soon as the game can be played", () => {
+    expect(openingSettings("normal", { min: 2, max: 4 }, "Gold")).toEqual({ visibility: "public", pace: "normal", seats: 2 })
+    expect(openingSettings("normal", { min: 3, max: 8 }, "Gold").seats).toBe(3)
   })
 
   it("marks a ranked table and keeps the tier of the member who opens it", () => {
-    expect(openingSettings("ranked", { min: 2, max: 6 }, "Silver")).toEqual({ visibility: "public", pace: "normal", seats: 4, ranked: true, anchor: "Silver" })
+    expect(openingSettings("ranked", { min: 2, max: 6 }, "Silver")).toEqual({ visibility: "public", pace: "normal", seats: 2, ranked: true, anchor: "Silver" })
   })
 
   it("keeps the seats under the most players the search accepts, and never under the game's least", () => {
-    expect(openingSettings("normal", { min: 2, max: 6 }, "Gold", "normal", 3).seats).toBe(3)
-    expect(openingSettings("normal", { min: 2, max: 6 }, "Gold", "normal", 8).seats).toBe(4)
+    expect(openingSettings("normal", { min: 2, max: 6 }, "Gold", "normal", 3).seats).toBe(2)
+    expect(openingSettings("normal", { min: 3, max: 6 }, "Gold", "normal", 8).seats).toBe(3)
     expect(openingSettings("normal", { min: 2, max: 6 }, "Gold", "normal", 1).seats).toBe(2)
     expect(openingSettings("ranked", { min: 2, max: 6 }, "Silver", "normal", 2)).toMatchObject({ seats: 2, ranked: true })
   })
@@ -80,6 +81,35 @@ describe("openingSettings", () => {
     expect(openingSettings("normal", { min: 2, max: 4 }, "Gold", "fast").pace).toBe("fast")
     expect(openingSettings("normal", { min: 2, max: 4 }, "Gold", "none").pace).toBe("none")
     expect(openingSettings("ranked", { min: 2, max: 4 }, "Gold", "fast").pace).toBe("normal")
+  })
+})
+
+describe("searchSeats", () => {
+  it("is the game's least players, never under two nor over the most", () => {
+    expect(searchSeats(2, 5)).toBe(2)
+    expect(searchSeats(3, 8)).toBe(3)
+    expect(searchSeats(1, 4)).toBe(2)
+    expect(searchSeats(1, 1)).toBe(1)
+    expect(searchSeats(4, 4)).toBe(4)
+  })
+})
+
+describe("estimateWait", () => {
+  it("spreads the tables opened in the window over it, once for each seat still free", () => {
+    // 14 tables in a week: one every 12 hours
+    expect(estimateWait(1, 14)).toBe(12 * 60 * 60)
+    expect(estimateWait(2, 14)).toBe(24 * 60 * 60)
+    // 2016 in a week: one every 5 minutes
+    expect(estimateWait(1, 2016)).toBe(5 * 60)
+  })
+
+  it("is 0 for a full table and null when nobody opened one in the window", () => {
+    expect(estimateWait(0, 3)).toBe(0)
+    expect(estimateWait(1, 0)).toBeNull()
+  })
+
+  it("never says more than a week", () => {
+    expect(estimateWait(5, 1)).toBe(7 * 24 * 60 * 60)
   })
 })
 

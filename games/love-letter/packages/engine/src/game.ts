@@ -1,4 +1,4 @@
-import type { GameDefinition } from "@pbgo/engine-kit"
+import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -28,9 +28,11 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, LoveLett
   isOver,
   // The best player's favor tokens over the tokens that win: the platform shows it as how far the game has come
   progress,
-  // The player of the turn; between two rounds the player who takes the first turn and deals; nobody once the game is over
+  // The player of the turn; nobody in the break between two rounds and once the game is over
   waitingFor,
-  // Absent player: they play their whole turn, or deal the next round
+  // The break between two rounds ends with its clock, which deals the next one: nobody presses anything
+  nextDeadline: (state) => (state.stage.kind === "between" ? breakDeadline(state.stage.break) : null),
+  // Absent player: they play their whole turn
   autoPlayFor,
   autoPlayStep,
   // For development: play a turn, a round or the game out, and rig the table to reach a situation of the board at once

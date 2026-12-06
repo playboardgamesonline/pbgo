@@ -8,8 +8,8 @@ import type { GamePage } from "@/lib/game-page"
 import { BggButton } from "./bgg-button"
 
 // The credits of a game, in the head of its page under the buttons, small and quiet (14px, the muted text): the people and the publishers, then the year the game came out, packed in one line that wraps, with no label and a "·" after each term but the last. The labels (Designer, Artist, Publisher, each in the plural when there are
-// several, and Released) are not drawn: a screen reader still has them, before each term, and does not read the dots. At the end of the line come the buttons that belong to them, as small and as quiet: a link to buy the game in a shop, there only when the Studio has a shop's page for the game, and BoardGameGeek's icon, a small button that
-// leads to the game's page there (`BggButton`: its icon and "Powered by BGG", the credit BoardGameGeek asks for the figures it gives the catalog), there only when the Studio has the game's id. A publisher is a link to its website, with the icon of that site before its name, the two being one link. Nothing is drawn when the Studio has none of it: nothing stands in for what is missing.
+// several, and Released) are not drawn: a screen reader still has them, before each term, and does not read the dots. At the end of the line come the buttons that belong to them, as small and as quiet: a link to buy the game in a shop, there only when the Studio has a shop's page for the game, and BoardGameGeek's "Powered by BGG" logo, a small link that
+// leads to the game's page there (`BggButton`: BoardGameGeek's own "Powered by BGG" logo, the credit it asks for the figures it gives the catalog), there only when the Studio has the game's id. A publisher is a link to its website, with its logo before its name (on a small light plate), else the icon of that site, the two being one link. Nothing is drawn when the Studio has none of it: nothing stands in for what is missing.
 
 export type GameCreditsProps = Pick<GamePage, "facts" | "bgg" | "shop"> & { slug: string; className?: string }
 
@@ -27,7 +27,7 @@ export function GameCredits({ slug, facts, bgg, shop, className }: GameCreditsPr
                 <Fragment key={`${value.text}-${valueIndex}`}>
                   {valueIndex > 0 && ", "}
                   {value.href ? (
-                    <CreditLink href={value.href} icon={value.icon} className="text-muted-foreground">
+                    <CreditLink href={value.href} icon={value.icon} logo={value.logo} className="text-muted-foreground">
                       {value.text}
                     </CreditLink>
                   ) : (
@@ -55,7 +55,7 @@ export function GameCredits({ slug, facts, bgg, shop, className }: GameCreditsPr
               </a>
             </Button>
           )}
-          {bgg && <BggButton href={bgg.href} icon={bgg.icon} />}
+          {bgg && <BggButton href={bgg.href} />}
         </div>
       )}
     </div>

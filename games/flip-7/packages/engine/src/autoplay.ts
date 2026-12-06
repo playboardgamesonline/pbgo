@@ -1,5 +1,5 @@
 import { EngineError, nextSeat, playerAt } from "@pbgo/engine-kit"
-import { chooseTarget, dealRound, hit, stay } from "./actions"
+import { chooseTarget, dealRound, hit, rest, stay } from "./actions"
 import { type Ctx, close, effectOf, lineOf, open, targetsOf, waitingFor } from "./machine"
 import type { FrameOf, State, Flip7Step } from "./types"
 
@@ -45,13 +45,14 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
 }
 
 /** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): Flip7Step {
+export function autoPlayStep(state: State, playerId: string, at?: number): Flip7Step {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return close(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }

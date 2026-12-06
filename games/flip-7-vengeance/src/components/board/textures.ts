@@ -1,119 +1,105 @@
 "use client"
 
-import type { Card, CardColor } from "@flip-7-vengeance/engine"
-import { type CardSize, type MatLayer, paintFace } from "@pbgo/table"
-import type { Texture } from "three"
+import { missing } from "@pbgo/core/lib/missing"
+import { type CardSize, faceResolution, standIn } from "@pbgo/table"
+import { use } from "react"
+import { CanvasTexture, SRGBColorSpace, type Texture } from "three"
+import type { ClientCatalog } from "../../lib/catalog"
+import { CARD } from "./layout"
 
-/** Width and height of a card in world units: the same for every card of the game */
-export const CARD_SIZE: CardSize = { width: 1.3, height: 1.9 }
+/** Width and height of a card in world units: the same for every card of the game (the faces of Sanity are 652 by 1024) */
+export const CARD_SIZE: CardSize = CARD
 
-export const CARD_STYLES: Record<CardColor, { bg: string; ink: string; symbol: string }> = {
-  sun: { bg: "#f4c542", ink: "#5a3b00", symbol: "☀" },
-  moon: { bg: "#8fb3e8", ink: "#16305a", symbol: "☾" },
-  star: { bg: "#e88fb3", ink: "#5a1633", symbol: "★" },
-  comet: { bg: "#8fe8c2", ink: "#0f4a36", symbol: "✦" },
+/** Pixels across a face. The faces are SVG files, drawn at this size, so a card stays sharp however big it is on the screen, and the memory it costs stays small */
+const ACROSS = 640
+
+/** A picture of Sanity painted on a canvas, null when it cannot be loaded: the card then shows a stand-in with the key of what is missing, never a blank. */
+async function paint(url: string): Promise<Texture | null> {
+  try {
+    const image = new Image()
+    image.crossOrigin = "anonymous"
+    image.src = url
+    await image.decode()
+    const { width, height } = faceResolution(CARD_SIZE, ACROSS)
+    const canvas = document.createElement("canvas")
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext("2d")!.drawImage(image, 0, 0, width, height)
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    return texture
+  } catch (error) {
+    console.error(`[textures] ${url} could not be loaded`, error)
+    return null
+  }
 }
 
-const FONT = 'ui-rounded, "Avenir Next", "Nunito", system-ui, sans-serif'
+/** A sticker: a picture with its own proportions, painted on a canvas as wide as `STICKER_ACROSS` and as tall as the picture is, with nothing behind it. `aspect` is its width over its height */
+export type StickerPicture = { texture: Texture; aspect: number }
 
-function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, r: number) {
-  ctx.beginPath()
-  ctx.roundRect(x, y, l, h, r)
+/** Pixels across a sticker. The two of them are SVG files, drawn at this size: sharp from a few cards wide to a few more */
+const STICKER_ACROSS = 1024
+
+/** A sticker of Sanity painted at its own proportions, null when it cannot be loaded: nothing is drawn then. */
+async function paintSticker(url: string): Promise<StickerPicture | null> {
+  try {
+    const image = new Image()
+    image.crossOrigin = "anonymous"
+    image.src = url
+    await image.decode()
+    const aspect = image.naturalWidth > 0 && image.naturalHeight > 0 ? image.naturalWidth / image.naturalHeight : 1.6
+    const canvas = document.createElement("canvas")
+    canvas.width = STICKER_ACROSS
+    canvas.height = Math.round(STICKER_ACROSS / aspect)
+    canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    return { texture, aspect }
+  } catch (error) {
+    console.error(`[textures] ${url} could not be loaded`, error)
+    return null
+  }
 }
 
-export function faceTexture(card: Card): Texture {
-  const { bg, ink, symbol } = CARD_STYLES[card.color]
-  return paintFace(card.id, CARD_SIZE, (ctx, w, h) => {
-    ctx.fillStyle = "#fbf8f1"
-    ctx.fillRect(0, 0, w, h)
-    rounded(ctx, 18, 18, w - 36, h - 36, 22)
-    ctx.fillStyle = bg
-    ctx.fill()
-    ctx.fillStyle = ink
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.font = `900 190px ${FONT}`
-    ctx.fillText(String(card.value), w / 2, h / 2 + 8)
-    ctx.font = `700 54px ${FONT}`
-    ctx.fillText(String(card.value), 58, 66)
-    ctx.fillText(symbol, 58, 124)
-    ctx.save()
-    ctx.translate(w - 58, h - 66)
-    ctx.rotate(Math.PI)
-    ctx.fillText(String(card.value), 0, 0)
-    ctx.fillText(symbol, 0, -58)
-    ctx.restore()
-    ctx.globalAlpha = 0.18
-    ctx.font = `400 300px ${FONT}`
-    ctx.fillText(symbol, w / 2, h / 2 + 10)
-  })
+type Pictures = { faces: Record<string, Texture | null>; back: Texture | null; stickers: { bust: StickerPicture | null; bonus: StickerPicture | null } }
+
+const loading = new Map<string, Promise<Pictures>>()
+
+/** The pictures of a catalog, loaded once for the page: the same catalog asked for again gets the promise it had. */
+function load({ faces, backUrl, bustUrl, bonusUrl }: ClientCatalog): Promise<Pictures> {
+  const key = JSON.stringify([faces, backUrl, bustUrl, bonusUrl])
+  let promise = loading.get(key)
+  if (!promise) {
+    promise = (async () => {
+      const entries = await Promise.all(Object.entries(faces).map(async ([card, url]) => [card, url ? await paint(url) : null] as const))
+      const [back, bust, bonus] = await Promise.all([backUrl ? paint(backUrl) : null, bustUrl ? paintSticker(bustUrl) : null, bonusUrl ? paintSticker(bonusUrl) : null])
+      return { faces: Object.fromEntries(entries), back, stickers: { bust, bonus } }
+    })()
+    loading.set(key, promise)
+  }
+  return promise
 }
 
-export function backTexture(accent = "#e8b43a", bg = "#1b2c4a"): Texture {
-  return paintFace(`back:${accent}:${bg}`, CARD_SIZE, (ctx, w, h) => {
-    ctx.fillStyle = "#fbf8f1"
-    ctx.fillRect(0, 0, w, h)
-    rounded(ctx, 18, 18, w - 36, h - 36, 22)
-    ctx.fillStyle = bg
-    ctx.fill()
-    ctx.save()
-    ctx.clip()
-    ctx.strokeStyle = accent
-    ctx.globalAlpha = 0.35
-    ctx.lineWidth = 3
-    for (let d = -h; d < w + h; d += 28) {
-      ctx.beginPath()
-      ctx.moveTo(d, 0)
-      ctx.lineTo(d + h, h)
-      ctx.moveTo(d, h)
-      ctx.lineTo(d + h, 0)
-      ctx.stroke()
-    }
-    ctx.restore()
-    ctx.globalAlpha = 1
-    ctx.strokeStyle = accent
-    ctx.lineWidth = 6
-    rounded(ctx, 42, 42, w - 84, h - 84, 14)
-    ctx.stroke()
-  })
+export type Faces = {
+  /** The texture of the face of a card, by its key in the engine's catalogue: its picture from Sanity, or a stand-in that says `[missing: <key>]` */
+  face: (key: string) => Texture
+  /** The back of every card: the picture of the `game` document, or a stand-in that says `[missing: card back]` */
+  back: Texture
+  /** The two stickers that lie on the table over a line: the BUST! stamp and the "+15 point bonus" badge, each null while the `game` document has none (nothing is drawn then) */
+  stickers: { bust: StickerPicture | null; bonus: StickerPicture | null }
 }
 
-/** The bid cards: a numeral in gold on a dark panel, a vermilion back. They are of the game's own look, drawn like the rest of its cards */
-export function bidFaceTexture(amount: number): Texture {
-  return paintFace(`bid:${amount}`, CARD_SIZE, (ctx, w, h) => {
-    ctx.fillStyle = "#fbf8f1"
-    ctx.fillRect(0, 0, w, h)
-    rounded(ctx, 18, 18, w - 36, h - 36, 22)
-    ctx.fillStyle = "#2b1d1a"
-    ctx.fill()
-    ctx.strokeStyle = "#e0613a"
-    ctx.lineWidth = 6
-    rounded(ctx, 40, 40, w - 80, h - 80, 14)
-    ctx.stroke()
-    ctx.fillStyle = "#f2c14e"
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.font = `900 ${amount > 9 ? 170 : 230}px ${FONT}`
-    ctx.fillText(String(amount), w / 2, h / 2 + 8)
-    ctx.font = `700 46px ${FONT}`
-    ctx.fillText(String(amount), 78, 92)
-    ctx.save()
-    ctx.translate(w - 78, h - 92)
-    ctx.rotate(Math.PI)
-    ctx.fillText(String(amount), 0, 0)
-    ctx.restore()
-  })
+/**
+ * The faces and the back of the cards, and the two stickers, from the pictures of the catalog: Flip 7's (`games/flip-7/src/components/board/textures.ts`), as it is. It suspends until they are all in, so the `Table` reports itself loaded (`onLoaded`) once the cards can be drawn: nothing shows a card half drawn.
+ * Every picture Sanity does not have shows as a stand-in with its key on it, so the gap stays in sight.
+ */
+export function useFaces(catalog: ClientCatalog): Faces {
+  const pictures = use(load(catalog))
+  return {
+    face: (key) => pictures.faces[key] ?? standIn(key, CARD_SIZE, { label: missing(key) }),
+    back: pictures.back ?? standIn("back", CARD_SIZE, { label: missing("card back") }),
+    stickers: pictures.stickers,
+  }
 }
-
-export const bidBackTexture = (): Texture => backTexture("#e0613a", "#2b1d1a")
-
-/** The mat the table lies on: a very dark grey with a diamond lattice a hair lighter, as a printed playing mat has, with no grain; and a pool of light on its middle, so that it is lit there and falls away to black toward its edges, as the table of Courtisans does */
-export const MAT_COLOR = "#0c0c0e"
-export const MAT_LINE = "#17171b"
-export const MAT_LIGHT = { color: "#2c2c31", radius: 20 }
-
-/** What lies on the colour of the mat, from the bottom up: the lattice, which the table bakes once into the picture that repeats over it */
-export const MAT_LAYERS: MatLayer[] = [{ kind: "lattice", line: MAT_LINE, diamonds: 3, width: 2.5 }]
-
-/** Pixels across the baked picture of the mat: the width of a line is given in them, so a larger one would make the lines finer */
-export const MAT_RESOLUTION = 256

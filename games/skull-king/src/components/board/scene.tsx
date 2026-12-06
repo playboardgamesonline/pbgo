@@ -37,8 +37,8 @@ import {
 } from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
+import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { signed } from "../../lib/history"
-import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
@@ -144,12 +144,16 @@ export function sortedHand(hand: readonly Face[]): Face[] {
 
 /** The word under a player's name, after their points: once the bids are shown, their bid; once the round is scored, the points it gave them */
 function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
-  const seat = view.players.findIndex((other) => other.id === player.id)
-  if (view.phase.kind === "between" || view.phase.kind === "over") {
-    const points = view.sheet.at(-1)?.points[seat]
-    return points === undefined ? undefined : fill(words.roundPoints, { points: signed(points) })
-  }
+  // once the round is scored the plate writes its points itself, before the total (`roundPointsOf`)
+  if (view.phase.kind === "between" || view.phase.kind === "over") return undefined
   return player.bid === null ? undefined : fill(words.bidStatus, { count: player.bid })
+}
+
+/** What the round that was just scored gave a player, for their plate: between two rounds and once the game is over */
+function roundPointsOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): { roundPoints?: number; roundPointsText?: string } {
+  if (view.phase.kind !== "between" && view.phase.kind !== "over") return {}
+  const points = view.sheet.at(-1)?.points[view.players.findIndex((other) => other.id === player.id)]
+  return points === undefined ? {} : { roundPoints: points, roundPointsText: fill(words.roundPoints, { points: signed(points) }) }
 }
 
 /** The face of a bid card for the bid it shows: the one that prints 0 to 4, or the one that prints 5 to 9 */
@@ -195,7 +199,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   // a card zoomed to be read is laid back when the board goes
   useEffect(() => () => closeZoom(), [])
   /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number | string, texture: ReturnType<Faces["face"]>) => toggleZoom({ id, source: texture.image as HTMLCanvasElement })
+  const zoom = (id: number | string, texture: ReturnType<Faces["face"]>) => toggleZoom({ id, face: texture.image as HTMLCanvasElement })
   /** What the viewer pressed: a card picked or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -307,7 +311,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the play area, in the frame of the seat, turned as the name reads: the avatar and the name, the points, and the bid once shown or the points of the round once scored */}
-            <PlayerSeat id={player.id} frame={line.seat} above={joinBoxes([line.play, line.hand])!} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={player.id} frame={line.seat} above={joinBoxes([line.play, line.hand])!} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} {...roundPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={beforeDeal ? 0 : holding} frame={line.seat} layout={(n) => heldLayout(n, line.seat, count)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(count)} />}
             {/* The bid card, in the play area: face down and crosswise as soon as the player has bid, a fist on the table (p. 6); face up once every bid is shown, the number bid lit on it, and face down again for a bid of ten (both cards face down, p. 6) */}

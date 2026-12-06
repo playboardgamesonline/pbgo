@@ -4,7 +4,7 @@ import { expect, it } from "vitest"
 import { ERROR_CODES } from "./lib/site"
 
 // The contract of an engine, played the way the server plays it: whole games at every table size and for each option, with the checks of every step
-// (docs/engine/04-build-a-game/06-testing.md). The sentences it fails with say which rule of the contract the engine breaks. It ran from the engine package until
+// (docs/engine/04-build-a-game/07-testing.md). The sentences it fails with say which rule of the contract the engine breaks. It ran from the engine package until
 // the binding came, which took it over (it plays whole games, so two copies would cost twice for nothing). The codes the engine refuses with must be the shared
 // ones or the ones this binding lists.
 //

@@ -1,14 +1,15 @@
 "use client"
 
 import { motion } from "motion/react"
-import { Fragment, useState } from "react"
-import { EASE_STANDARD, fade, travel } from "../../lib/motion-preference"
+import { Fragment, useEffect, useState } from "react"
+import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
 import { shortName } from "../../lib/short-name"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
 import { PromptLine } from "./prompt-line"
+import { BreakRing, ROUND_BREAK_SECONDS } from "./round-break"
 
 /** One turn of the history: its author and the actions shown (each action is rendered by the game). */
 export type HistoryTurn = { key: string | number; playerId: string; entries: { key: string | number; node: React.ReactNode }[] }
@@ -48,11 +49,11 @@ export function PlayerName({ id }: { id: string }) {
   )
 }
 
-function TurnLabel({ playerId, short }: { playerId: string; short?: boolean }) {
+function TurnLabel({ playerId }: { playerId: string }) {
   const t = useText()
   const { game } = useGame()
-  if (playerId === game.meId) return <>{t(short ? "yourTurnShort" : "yourTurn")}</>
-  const [before, after] = t(short ? "turnOfShort" : "turnOf").split("{name}")
+  if (playerId === game.meId) return <>{t("yourTurn")}</>
+  const [before, after] = t("turnOf").split("{name}")
   return (
     <>
       {before}
@@ -60,11 +61,6 @@ function TurnLabel({ playerId, short }: { playerId: string; short?: boolean }) {
       {after}
     </>
   )
-}
-
-/** A player's avatar at the start of a line of the history. A line (`text-base`, 24 px high) puts it level with its first line of text; a heading centres it on its own */
-function TurnAvatar({ playerId, line = false }: { playerId: string; line?: boolean }) {
-  return <PlayerAvatar playerId={playerId} size="sm" className={line ? "mt-0.5 short:mt-1" : undefined} />
 }
 
 /** "Waiting for A, B": several players are expected at once (a simultaneous step), each name in its player's color. */
@@ -85,26 +81,132 @@ function WaitingLabel({ playerIds }: { playerIds: readonly string[] }) {
   )
 }
 
-/** The history fades out at the bottom, and at the top once it has scrolled, so that a line is never cut off sharp under the hairline */
+/** The history fades out at the bottom, and at the top once it has scrolled, so that a line is never cut off sharp */
 const fadeOf = (scrolled: boolean) => `linear-gradient(to bottom, ${scrolled ? "transparent 0%, black 12%" : "black 0%"}, black 55%, transparent 100%)`
 
+/** One turn of the history as the view draws it: the small picture of its player, their name, and what they did */
+export type TickerTurn = { key: string | number; avatar: React.ReactNode; name: React.ReactNode; entries: { key: string | number; node: React.ReactNode }[] }
+
 /**
- * Top-left of the screen, in the game's look: the state of the game, laid straight on the table with no card behind it (`table-ink` keeps it legible over any skin and anything the table shows there) and wide enough for a line of the history to
- * stay on one line. Whose turn it is, what the viewer has to do (`prompt`), what the game says besides (`status`: the round, the tokens), then the history (newest first, fading out as it goes down).
+ * The turn banner as plain markup, with no game behind it: the docs draw this very component (`docs/design/04-in-game`), and `Ticker` fills it from the table.
  *
- * `prompt` is the one place a board's instruction is said, since the table writes no sentence: one sentence in the game's words, in the visitor's language, under the main line while the viewer has something to do ("Choose a card to play"),
- * and nothing when they have not. What lies under it follows it down and up as it comes and goes. It is read out for visitors who do not see the screen (`PromptLine`).
+ * Its head is one block: the picture of the player whose turn it is (`avatar`, ringed in their colour by who gives it), with the main line and, under it, the information of the turn (`info`, rows of `TurnInfo`) beside it. What the viewer has to do (`prompt`) is
+ * never drawn: it is read out for visitors who do not see the screen. The history follows close under, quieter: a turn of one move is one line, a turn of several names its player once and hangs the moves on a thread that runs down from their picture, in the order they were
+ * played. With `sentences`, the lines say who did it themselves and no name is put before them.
+ */
+export function TickerView({
+  headKey,
+  avatar,
+  line,
+  prompt,
+  info,
+  turns,
+  sentences = false,
+  historyLabel,
+  motionMode,
+}: {
+  /** Changes when the main line says something else, so that it plays its entrance again */
+  headKey: string
+  avatar?: React.ReactNode
+  line: React.ReactNode
+  prompt?: React.ReactNode
+  info?: React.ReactNode
+  turns: TickerTurn[]
+  sentences?: boolean
+  historyLabel: string
+  motionMode: Motion
+}) {
+  const [scrolled, setScrolled] = useState(false)
+  const enter = { duration: fade(motionMode, 0.25), ease: EASE_STANDARD }
+  return (
+    <div className="pointer-events-none flex w-full max-w-lg min-w-0 flex-col gap-4 font-sans text-foreground short:max-w-72 short:gap-2.5">
+      <PromptLine prompt={prompt} />
+      <motion.div key={headKey} initial={{ opacity: 0, y: -travel(motionMode, 6) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="flex items-center gap-2.5">
+        {avatar}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p className="font-display text-xl leading-none font-semibold tracking-[-0.01em] short:text-base">{line}</p>
+          {info && <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm leading-none short:text-xs">{info}</div>}
+        </div>
+      </motion.div>
+      {turns.length > 0 && (
+        <motion.div
+          layout="position"
+          transition={enter}
+          // a region that scrolls is reached with the keyboard too
+          tabIndex={0}
+          role="region"
+          aria-label={historyLabel}
+          className="pointer-events-auto max-h-56 w-fit max-w-full overflow-y-auto pb-6 pl-[0.5625rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-28 short:pb-3 [&::-webkit-scrollbar]:hidden"
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
+          style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
+        >
+          <ol className="flex flex-col items-start gap-2.5 text-sm leading-snug text-foreground/75 short:gap-1.5 short:text-xs">
+            {turns.map((turn) => {
+              // One move is one line with its player's picture before it; several hang on a thread under the picture. The entries keep their place in the list when a second one comes, so the first does not play its entrance again
+              const alone = turn.entries.length === 1
+              return (
+                <motion.li key={turn.key} layout="position" initial={{ opacity: 0, y: -travel(motionMode, 8) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="flex max-w-full gap-2">
+                  <span className="flex shrink-0 flex-col items-center pt-px">
+                    {turn.avatar}
+                    {!alone && <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />}
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    {!alone && !sentences && <span>{turn.name}</span>}
+                    {turn.entries.map((entry) => (
+                      <motion.span key={entry.key} initial={{ opacity: 0, y: -travel(motionMode, 6) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="block min-w-0">
+                        {alone && !sentences && <>{turn.name} </>}
+                        {entry.node}
+                      </motion.span>
+                    ))}
+                  </span>
+                </motion.li>
+              )
+            })}
+          </ol>
+        </motion.div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The break between two rounds as a board gives it to the ticker: the round that is over, and where the break ends on the page's own clock (`deadlineAt` of the board, `performance.now()`), null while it is not known. A game that has its own word for a round gives
+ * `unit`, that word with its number in the visitor's language ("Hand 3"), and the line reads "Hand 3 is over"
+ */
+export type TickerBreak = { round: number; endsAt: number | null; unit?: string }
+
+/** The ring of a break, counted down on the page's clock: full while more than the break is left (the count of the round is still playing out on the table), then it empties; it steps once a second where motion is reduced */
+function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: boolean }) {
+  const [now, setNow] = useState(() => performance.now())
+  useEffect(() => {
+    if (endsAt === null) return
+    const timer = window.setInterval(() => setNow(performance.now()), stepped ? 1000 : 100)
+    return () => window.clearInterval(timer)
+  }, [endsAt, stepped])
+  const left = endsAt === null ? ROUND_BREAK_SECONDS : Math.min(ROUND_BREAK_SECONDS, Math.max(0, (endsAt - now) / 1000))
+  return <BreakRing seconds={ROUND_BREAK_SECONDS} left={left} className="short:hidden" />
+}
+
+/**
+ * Top-left of the screen, in the game's look: the state of the game, laid straight on the table with no card behind it. Whose turn it is, with that player's picture; what the game says besides (`status`: the round, what ends the game, as rows of
+ * `TurnInfo`); then the history (newest first, fading out as it goes down).
+ *
+ * The banner writes no instruction: what can be played lights up on the table. `prompt`, one sentence in the game's words, in the visitor's language, is what the viewer has to do, for visitors who do not see the screen: it is read out and never drawn
+ * (`PromptLine`).
+ *
+ * `status` says only what the table does not show: a count that lies on the table is not said again, and what is about one player goes on that player's plate.
  *
  * `waitingFor` (`game.waitingFor`, what the game waits for) decides the main line when it is given: "Your turn" when I am one of
  * the players, "Waiting for A, B" when several others are, that player's turn when it is one. A board that holds the
  * announcement back (Courtisans during its opening animation) leaves it out. Without it, `activePlayerId` is whose turn it is.
  * Who has played and who is still to is the list of the players' (`TablePlayers`): the panel does not list the seats.
  *
- * The history leads each turn with its player's avatar. A turn of one action is one line, `avatar nickname action` (`stays and banks 18`: a line is what the player did, and reads after their name); a turn of several is the avatar with "Ben's
- * turn" as a heading, and the actions under it, in line with the heading's text. A game whose lines already say who did it (`Ben plays Duke`, `You play…`) gives `sentences`, and the ticker puts no nickname in front of them.
+ * A game whose lines already say who did it (`Ben plays Duke`, `You play…`) gives `sentences`, and the ticker puts no nickname in front of them.
  *
- * It is text over the table: the main line and the status let the pointer through to the table, and the history scrolls under the pointer (its box is as wide as its widest line, with no scrollbar, and it fades out at the bottom and, once scrolled, at the top), with nothing to fold. On a short
- * viewport (a phone held sideways) it has less height.
+ * In the break between two rounds (`rest`) it is nobody's turn: the ring of the break takes the place of the picture and the line says which round is over (`docs/design/04-in-game/10-turn-and-round-end.md`).
+ *
+ * It is text over the table: the head lets the pointer through to the table, and the history scrolls under the pointer (its box is as wide as its widest line, with no scrollbar), with nothing to fold. On a short viewport (a phone held sideways) it has
+ * less height.
  */
 export function Ticker({
   activePlayerId,
@@ -114,112 +216,52 @@ export function Ticker({
   status,
   history,
   sentences = false,
+  rest,
 }: {
   activePlayerId: string | null
   waitingFor?: readonly string[]
   /** Text when nobody has to play (default: the "waiting" / "game over" labels) */
   idle?: string
-  /** What the viewer has to do now, in one sentence of the game's words, in the visitor's language: under the main line while they have something to do, nothing (`null`) when they have not. A player named in it is a `PlayerName` */
+  /** What the viewer has to do now, in one sentence of the game's words, in the visitor's language: read out for visitors who do not see the screen, never drawn; nothing (`null`) when they have nothing to do. A player named in it is a `PlayerName` */
   prompt?: React.ReactNode
-  /** Global information under the main line (round, tokens…) */
+  /** The information of the turn beside the main line: rows of `TurnInfo` (the round, what ends the game) and, when a row cannot say it, a component of the game's own */
   status?: React.ReactNode
   history: HistoryTurn[]
-  /** The lines of the history say who did what themselves (`Ben plays Duke`, `You play…`), so a line alone is shown with the player's avatar and no nickname before it. Default: a line is what the player did (`stays and banks 18`) and the ticker names them */
+  /** The lines of the history say who did what themselves (`Ben plays Duke`, `You play…`), so no nickname is put before them. Default: a line is what the player did (`stays and banks 18`) and the ticker names them */
   sentences?: boolean
+  /** The break between two rounds, while it runs: its ring and "Round 3 is over" in place of a player's turn */
+  rest?: TickerBreak | null
 }) {
   const t = useText()
   const motionMode = useMotion()
-  const { game } = useGame()
-  const [scrolled, setScrolled] = useState(false)
+  const { game, color } = useGame()
   const waiting = idle ?? (game.status === "over" ? t("gameOver") : t("waiting"))
   const me = game.meId
   const mine = me && waitingFor?.includes(me) ? me : null
   const several = waitingFor && !mine && waitingFor.length > 1 ? waitingFor : null
   const turn = waitingFor ? (mine ?? (waitingFor.length === 1 ? waitingFor[0]! : null)) : activePlayerId
-  const key = several ? several.join(",") : (turn ?? waiting)
-  const enter = { duration: fade(motionMode, 0.25), ease: EASE_STANDARD }
   return (
-    <div className="table-ink pointer-events-none flex w-full max-w-lg min-w-0 flex-col gap-2 font-sans text-foreground short:max-w-72 short:gap-1.5">
-      <motion.p
-        key={key}
-        initial={{ opacity: 0, y: -travel(motionMode, 6) }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={enter}
-        className="font-display text-xl leading-tight tracking-[0.14em] uppercase md:text-2xl short:text-base"
-      >
-        {several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
-      </motion.p>
-      <PromptLine prompt={prompt} motionMode={motionMode} />
-      {/* what lies under the sentence follows it down and up as it comes and goes, so that the history does not jump */}
-      <motion.div layout="position" transition={enter} className="flex min-w-0 flex-col gap-2 short:gap-1.5">
-        {status && <div className="font-display text-sm tracking-[0.18em] text-foreground/70 uppercase tabular-nums short:text-xs">{status}</div>}
-        {history.length > 0 && (
-          <>
-            <div aria-hidden className="h-px w-full bg-gradient-to-r from-foreground/40 to-transparent" />
-            <div
-              // a region that scrolls is reached with the keyboard too
-              tabIndex={0}
-              role="region"
-              aria-label={t("history")}
-              className="pointer-events-auto max-h-56 w-fit max-w-full overflow-y-auto pb-6 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-28 short:pb-3 [&::-webkit-scrollbar]:hidden"
-              onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
-              style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
-            >
-              <ol className="flex flex-col items-start gap-3 text-base short:gap-2">
-                {history.map((turn) => {
-                  // One action is one line with its player's avatar before it; several are a heading and the actions under it. The entries keep their place in the list when a second one comes, so the first does not play its entrance again
-                  const alone = turn.entries.length === 1
-                  return (
-                    <motion.li
-                      key={turn.key}
-                      layout="position"
-                      initial={{ opacity: 0, y: -travel(motionMode, 8) }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={enter}
-                      className="flex max-w-full flex-col items-start gap-1.5 short:gap-1"
-                    >
-                      {!alone && (
-                        <span className="flex items-center gap-2 text-sm text-foreground/70">
-                          <TurnAvatar playerId={turn.playerId} />
-                          {/* one box, so that the label (text, a nickname, text) is not three items of the row */}
-                          <span>
-                            <TurnLabel playerId={turn.playerId} short />
-                          </span>
-                        </span>
-                      )}
-                      {turn.entries.map((entry) => (
-                        <motion.div
-                          key={entry.key}
-                          initial={{ opacity: 0, y: -travel(motionMode, 6) }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={enter}
-                          className={alone ? "flex max-w-full items-start gap-2" : "max-w-full pl-7 short:pl-6"}
-                        >
-                          {alone ? (
-                            <>
-                              <TurnAvatar playerId={turn.playerId} line />
-                              <span className="min-w-0">
-                                {!sentences && (
-                                  <>
-                                    <PlayerName id={turn.playerId} />{" "}
-                                  </>
-                                )}
-                                {entry.node}
-                              </span>
-                            </>
-                          ) : (
-                            entry.node
-                          )}
-                        </motion.div>
-                      ))}
-                    </motion.li>
-                  )
-                })}
-              </ol>
-            </div>
-          </>
-        )}
-      </motion.div>
-    </div>
+    <TickerView
+      headKey={rest ? `rest-${rest.round}` : several ? several.join(",") : (turn ?? waiting)}
+      avatar={
+        rest ? (
+          <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
+        ) : (
+          turn && (
+            // the picture of the player whose turn it is, ringed in their colour: it says whose turn it is before a word is read
+            <span className="shrink-0 rounded-full p-0.5 ring-2 short:hidden" style={{ "--tw-ring-color": color(turn) } as React.CSSProperties}>
+              <PlayerAvatar playerId={turn} size="md" />
+            </span>
+          )
+        )
+      }
+      line={rest ? (rest.unit ? t("unitOver", { unit: rest.unit }) : t("roundOver", { number: rest.round })) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
+      prompt={prompt}
+      info={status || undefined}
+      turns={history.map((entry) => ({ key: entry.key, avatar: <PlayerAvatar playerId={entry.playerId} size="xs" className="size-[1.125rem]" />, name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
+      sentences={sentences}
+      historyLabel={t("history")}
+      motionMode={motionMode}
+    />
   )
 }

@@ -46,14 +46,16 @@ const SERVER: { [Name in keyof ServerEvents]: ServerEvents[Name] } = {
   takeover_completed: { game: "courtisans" },
   turn_auto_played: { game: "courtisans", reason: "takeover" },
   chat_message_sent: { game: "courtisans", kind: "text" },
-  quick_play_started: { mode: "ranked", games: ["courtisans", "flip-7"] },
+  quick_play_started: { mode: "ranked", games: ["courtisans", "flip-7"], estimate_s: 600 },
   quick_play_matched: { game: "courtisans", mode: "normal", how: "joined", wait_s: 12, players: 3 },
   quick_play_cancelled: { mode: "normal", games: ["courtisans"], wait_s: 30 },
 }
 
 const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   game_opened_from_hub: { game: "courtisans" },
-  invite_link_copied: { game: "courtisans" },
+  invite_link_copied: { game: "courtisans", from: "search" },
+  quick_play_page_left: { mode: "normal", games: ["courtisans"], wait_s: 42 },
+  game_wanted: { game: "dixit" },
   rules_opened: { game: "courtisans" },
   auth_started: { flow: "signup", method: "password" },
   signup_code_sent: { resent: false },

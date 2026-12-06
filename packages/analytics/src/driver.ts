@@ -151,6 +151,21 @@ export function createDriver(env: DriverEnv) {
     },
 
     /**
+     * The PostHog session of this page (`get_session_id()`), for the server to tie its events to the replay: only once the visitor accepted, since a visitor who did not is never recorded. Null before the SDK is ready, without consent, or when
+     * the SDK has none.
+     */
+    sessionId(): string | null {
+      if (!client || applied !== "accepted" || !active()) return null
+      try {
+        const id = client.get_session_id()
+        return typeof id === "string" && id !== "" ? id : null
+      } catch (error) {
+        env.warn(error)
+        return null
+      }
+    },
+
+    /**
      * Ties the events of a visitor who accepted to the player they are at this table. The id is the one the server already uses
      * for its own events (the player id of the game, which the table gives as `meId`), so the two sides line up. Held until the
      * visitor accepts.

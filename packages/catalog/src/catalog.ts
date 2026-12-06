@@ -8,8 +8,8 @@ import type { GameEntry } from "@pbgo/core/lib/binding"
 import type { Locale } from "@pbgo/core/lib/i18n"
 import { CREATOR_ROLES, LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
 
-/** A publisher of a game: its name and, when it has one, its website. */
-export type Publisher = { name: string; url: string | null }
+/** A publisher of a game: its name, its website when it has one, and its logo when the Studio has one (the address of its file in the image CDN of the platform's Sanity project). */
+export type Publisher = { name: string; url: string | null; logo?: string | null }
 
 /** A person credited on a game, and what they did on it (a person is on one line of a game, with all their roles). */
 export type Creator = { name: string; roles: CreatorRole[] }
@@ -215,15 +215,21 @@ export function releaseYear(game: Pick<CatalogGame, "releaseDate">): string | nu
   return game.releaseDate === null ? null : game.releaseDate.slice(0, 4)
 }
 
-/** One line of the credits of a game's page: what the people are to it, and who they are. A publisher whose row has a website is a link to it, with its icon. */
-export type CreditLine = { label: string; values: { text: string; href?: string; icon?: string }[] }
+/** One line of the credits of a game's page: what the people are to it, and who they are. A publisher whose row has a website is a link to it, with its logo, else the icon of its website. */
+export type CreditLine = { label: string; values: { text: string; href?: string; icon?: string; logo?: CreditLogo }[] }
+
+/** A publisher's logo as the credits draw it: the address of its file, sized for the line, and its shape (width over height) when the address says it, so that its place is kept from the first paint. */
+export type CreditLogo = { url: string; ratio: number | null }
+
+/** How wide a publisher's logo is asked of the image CDN: a few times the height the credits draw it at, for a sharp picture on a dense screen. */
+const CREDIT_LOGO_WIDTH = 160
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
 
 /**
  * The credits a game's page shows, in this order and only the lines that have somebody: a line for each role of `CREATOR_ROLES` (designers,
  * solo designers, developers, artists, graphic designers…, the label in the singular for one person and in the plural for more), then
- * the publishers. A publisher whose game has its website is a link to it (`href`) with its icon (`icon`, `publisherIconUrl`); one with none is a name.
+ * the publishers. A publisher whose game has its website is a link to it (`href`) with its logo when the Studio has one (`logo`), else the icon of its website (`icon`, `publisherIconUrl`); one with none is a name.
  */
 export function creditLines(game: Pick<CatalogGame, "slug" | "creators" | "publishers">): CreditLine[] {
   const lines: CreditLine[] = CREATOR_ROLES.map(({ value, title }) => {
@@ -232,9 +238,11 @@ export function creditLines(game: Pick<CatalogGame, "slug" | "creators" | "publi
   })
   lines.push({
     label: plural(game.publishers.length, "Publisher", "Publishers"),
-    values: game.publishers.map(({ name, url }, index) => {
+    values: game.publishers.map(({ name, url, logo }, index) => {
+      if (!url) return { text: name }
+      if (logo) return { text: name, href: url, logo: { url: sizedPictureUrl(logo, CREDIT_LOGO_WIDTH), ratio: pictureRatio(logo) } }
       const icon = publisherIconUrl(game, index)
-      return url ? { text: name, href: url, ...(icon ? { icon } : {}) } : { text: name }
+      return { text: name, href: url, ...(icon ? { icon } : {}) }
     }),
   })
   return lines.filter((line) => line.values.length > 0)

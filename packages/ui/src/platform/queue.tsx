@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Cancel01Icon, Loading03Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, Link01Icon, Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { queueTime } from "../queue"
 import { cn } from "../utils"
@@ -199,6 +199,39 @@ function PartyWait({ size = "xl", label, count, onCancel, stop = "inside", class
   )
 }
 
+/**
+ * What a search offers when its wait is long (`isLongWait` of `queue.ts`): few people look for the game now, and a friend who opens the link of the visitor's table sits down at it, which begins it when it fills. `game` is the name of the game of that table, `onCopy` copies its link
+ * (the page knows it and counts the copy).
+ */
+type QueueInvite = { game: string; onCopy: () => void | Promise<void> }
+
+/** The line that tells a long wait, and the button that copies the link of the table to send a friend: "Link copied" for a moment once it is done. */
+function QueueInviteHint({ invite, className }: { invite: QueueInvite; className?: string }) {
+  const [copied, setCopied] = React.useState(false)
+  React.useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2_000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <div data-slot="queue-invite" className={cn("flex flex-col items-start gap-2", className)}>
+      <p className="text-xs text-pretty text-muted-foreground">Few players are looking for {invite.game} right now. Send a friend the link to your table: the game starts as soon as they sit down.</p>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={async () => {
+          await invite.onCopy()
+          setCopied(true)
+        }}
+      >
+        <HugeiconsIcon icon={copied ? Tick02Icon : Link01Icon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
+        <span aria-live="polite">{copied ? "Link copied" : "Copy invite link"}</span>
+      </Button>
+    </div>
+  )
+}
+
 type QueueCardProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** The games they look for, in a few words ("Courtisans", "Courtisans and Flip 7"). */
   game: string
@@ -206,23 +239,31 @@ type QueueCardProps = Omit<React.ComponentProps<"div">, "children"> & {
   mode?: string
   /** How many sit at the table of the search that is the nearest to beginning, of those it is set for: said after the games. None: the search has sat them nowhere yet. */
   progress?: { players: number; seats: number } | null
+  /** About how long the search may still take, as a few words (`waitLabel` of `queue.ts`: "about 5 min"). None: not known yet. */
+  estimate?: string | null
+  /** When the wait is long: the offer to send a friend the link of the table. */
+  invite?: QueueInvite | null
   seconds: number
   onCancel: () => void
 }
 
-/** The search as the social panel has it, at the top, over the tabs: what it is, which games and what kind of table, how full the nearest table is, the time waited, and the cross that stops it. */
-function QueueCard({ game, mode, progress, seconds, onCancel, className, ...props }: QueueCardProps) {
+/** The search as the social panel has it, at the top, over the tabs: what it is, which games and what kind of table, how full the nearest table is, about how long it may take, the time waited and the cross that stops it, and, when the wait is long, the link of the table to send a friend. */
+function QueueCard({ game, mode, progress, estimate, invite, seconds, onCancel, className, ...props }: QueueCardProps) {
   return (
-    <div data-slot="queue-card" role="group" aria-label={searchingFor(game, mode)} className={cn("flex items-center gap-3 rounded-2xl bg-input/50 py-2 pr-2 pl-4", className)} {...props}>
-      <Searching className="size-5 text-muted-foreground" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-sm text-foreground">Looking for a table</p>
-        <p className="truncate text-xs text-muted-foreground">{[mode, game, progress ? `${progress.players}/${progress.seats}` : null].filter((part) => part).join(" · ")}</p>
+    <div data-slot="queue-card" role="group" aria-label={searchingFor(game, mode)} className={cn("flex flex-col gap-3 rounded-2xl bg-input/50 py-2 pr-2 pl-4", className)} {...props}>
+      <div className="flex items-center gap-3">
+        <Searching className="size-5 text-muted-foreground" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="text-sm text-foreground">Looking for a table</p>
+          <p className="truncate text-xs text-muted-foreground">{[mode, game, progress ? `${progress.players}/${progress.seats}` : null].filter((part) => part).join(" · ")}</p>
+          {estimate && <p className="truncate text-xs text-muted-foreground">Estimated wait: {estimate}</p>}
+        </div>
+        <QueueTimer seconds={seconds} className="text-sm text-muted-foreground" />
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Stop searching" title="Stop searching" onClick={onCancel}>
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
+        </Button>
       </div>
-      <QueueTimer seconds={seconds} className="text-sm text-muted-foreground" />
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Stop searching" title="Stop searching" onClick={onCancel}>
-        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
-      </Button>
+      {invite && <QueueInviteHint invite={invite} className="pr-2 pb-1" />}
     </div>
   )
 }
@@ -256,5 +297,5 @@ function QueuePill({ game, mode, progress, seconds, onCancel, className, ...prop
   )
 }
 
-export { PartyWait, QueueButton, QueueCard, QueuePill }
-export type { PartyWaitProps, QueueButtonProps, QueueCardProps, QueuePillProps }
+export { PartyWait, QueueButton, QueueCard, QueueInviteHint, QueuePill }
+export type { PartyWaitProps, QueueButtonProps, QueueCardProps, QueueInvite, QueuePillProps }

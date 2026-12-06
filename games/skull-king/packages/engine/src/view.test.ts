@@ -88,7 +88,7 @@ describe("the trick and the tricks taken (readings 6 and 11)", () => {
     s = playKey(s, "bob", "chest-1")
     s = playKey(s, "cid", "map-14")
     s = act(s, { type: "play", playerId: "ann", card: cardIn(s, "ann", "map-2") })
-    expect(viewOf(s, null).phase).toEqual({ kind: "between", dealer: "ann" })
+    expect(viewOf(s, null).phase).toEqual({ kind: "between", dealer: "ann", clock: false })
     expect(viewOf(s, null).lastTrick?.winner).toBe("bob")
     s = act(s, { type: "deal", playerId: "ann" })
     expect(viewOf(s, null).lastTrick).toBeNull()

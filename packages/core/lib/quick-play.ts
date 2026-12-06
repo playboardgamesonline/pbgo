@@ -1,6 +1,6 @@
 import { parseCriteriaOf, QUEUE_MODES, type QueueCriteria, type QueueMode } from "@pbgo/ui/queue"
 import type { Tier } from "@pbgo/ui/ranks"
-import { defaultSeats, MAX_SEATS, type Pace } from "@pbgo/ui/tables"
+import { MAX_SEATS, type Pace } from "@pbgo/ui/tables"
 import { effectiveSettings, modeOf, unmetCriteria, type TableSettings, type Viewer } from "./table-settings"
 
 // The search of a visitor who presses Play (PLT-21, phase C): for each game they picked they sit at a public lobby that waits for players, or open one, and the table that fills first is the one they play. These are the rules of it, pure and
@@ -30,6 +30,8 @@ export type PlayTable = {
   seats: number
   mode: PlayMode
   opened: boolean
+  /** While the table waits: about how many seconds the search may still wait for it (`estimateWait`), null when nothing was opened lately to judge from. None on a table that has begun, or when it could not be read. */
+  wait?: number | null
 }
 
 /** What a search answers: the table the visitor sits at for each game they picked (one at most), or the one they are playing. */
@@ -84,11 +86,17 @@ export function parseCancelRequest(raw: unknown): CancelRequest | null {
 }
 
 /**
- * What a search sets a table it opens to: public, the speed it asks (the usual one unless it asks another, and a ranked table is always played at the usual one) and the value between the game's least and most players, kept under the most players the search accepts (`maxSeats`) and never under the
+ * How many players a table that a search opens is set for: the game's least, never under two (a table is for more than one player) nor over its most. Few people look for a table at the same moment, so a search's table begins as soon as the game can be played
+ * (2026-12-06: in the first month 6% of searches found a table, and a Courtisans search opened at 3 seats waited for a third player while two looked); a table of more is opened by hand (`defaultSeats`, the space that opens one).
+ */
+export const searchSeats = (min: number, max: number): number => Math.max(min, Math.min(2, Math.max(min, max)))
+
+/**
+ * What a search sets a table it opens to: public, the speed it asks (the usual one unless it asks another, and a ranked table is always played at the usual one) and the game's least players (`searchSeats`), kept under the most players the search accepts (`maxSeats`) and never under the
  * game's least; a ranked one is marked and keeps the tier of the member who opened it, which the others are measured against.
  */
 export function openingSettings(mode: PlayMode, range: { min: number; max: number }, tier: Tier, pace: Pace = "normal", maxSeats: number = Number.POSITIVE_INFINITY): TableSettings {
-  const seats = Math.max(range.min, Math.min(defaultSeats(range.min, range.max), maxSeats))
+  const seats = Math.max(range.min, Math.min(searchSeats(range.min, range.max), maxSeats))
   return { visibility: "public", pace: mode === "ranked" ? "normal" : pace, seats, ...(mode === "ranked" ? { ranked: true, anchor: tier } : {}) }
 }
 
@@ -187,4 +195,21 @@ export function olderLobby<L extends Lobby>(mine: Pick<Lobby, "createdAt" | "cod
 export function settleOwn<L extends Pick<Lobby, "createdAt" | "code" | "players">>(own: readonly L[]): { stay: L | null; spares: L[] } {
   const [stay = null, ...others] = [...own].sort((a, b) => seated(b) - seated(a) || (isOlder(a, b) ? -1 : isOlder(b, a) ? 1 : 0))
   return { stay, spares: others.filter((lobby) => seated(lobby) <= 1) }
+}
+
+/** How far back the tables of a game are counted to judge how often somebody looks for one (`estimateWait`). */
+export const ESTIMATE_WINDOW_DAYS = 7
+
+/** The longest wait an estimate says: a week. Past it, it is "more than a day" all the same. */
+const ESTIMATE_MAX_S = ESTIMATE_WINDOW_DAYS * 24 * 60 * 60
+
+/**
+ * About how many seconds a table of a search may still wait, from how often a public table of the game, in that mode, was opened in the last `ESTIMATE_WINDOW_DAYS` days (`opened`: each one is somebody who wanted to play it), taken as the rate at which players arrive, and the
+ * seats still free at the table (`missing`). It knows nothing of the hour of the day, so it is an order of magnitude: the screen says it as one ("about 5 min", "more than an hour"). Null when nothing was opened in the window: nobody is known to look for the game. 0 when the table is full.
+ */
+export function estimateWait(missing: number, opened: number, windowDays: number = ESTIMATE_WINDOW_DAYS): number | null {
+  if (missing <= 0) return 0
+  if (!(opened > 0) || !(windowDays > 0)) return null
+  const between = (windowDays * 24 * 60 * 60) / opened
+  return Math.min(ESTIMATE_MAX_S, Math.round(missing * between))
 }

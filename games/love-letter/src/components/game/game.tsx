@@ -11,7 +11,7 @@ import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/co
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
-import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
@@ -26,10 +26,9 @@ import { actorsOf, sentenceOf } from "../../lib/history"
 import { cuesOf } from "../../lib/sounds"
 import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
-import { useReveal } from "../board/sequence"
-import { type Choice, type ClientAction, NO_CHOICE, pickGuess, type Press, pressName, promptOf, type Step, stepOf, validChoice } from "../board/turn"
-import { GuessBar } from "./guess-bar"
-import { Lens } from "./lens"
+import { useHolds, useReveal } from "../board/sequence"
+import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
+import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -56,6 +55,8 @@ type Props = {
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
   held?: boolean
+  /** Where the table's clock ends on the page's own clock: the end of the break between two rounds */
+  deadlineAt?: number | null
   onLoaded?: () => void
 }
 
@@ -72,17 +73,16 @@ export function Game(props: Props) {
 /** Under the main line of the ticker: the round and the favor tokens that win. */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  // a viewer who is out of the round reads the table and waits for it to end: the plate says it of them, and so does the ticker
-  const out = view.me !== null && view.phase.kind !== "between" && view.phase.kind !== "over" && view.players.some((player) => player.id === view.me?.id && player.out)
+  // a viewer who is out of the round reads it on their plate, which says it of every player: the ticker says only what the table does not show
   return (
     <>
-      {fill(catalog.words.round, { number: view.round })} · {fill(catalog.words.tokensToWin, { count: view.target })}
-      {out && <div className="mt-1.5 text-xs tracking-[0.12em] text-foreground/60">{catalog.words.outOfRound}</div>}
+      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo icon="goal" text={catalog.words.tokensToWin} values={{ count: view.target }} />
     </>
   )
 }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -223,26 +223,30 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   }, [log, catalog])
   // What the last move shows to be read waits on the table for the time it takes to read it, and the controls wait for it to go; what the viewer has to do is said by the ticker, the table writes no sentence
   const reveal = useReveal(timeline.v, playing ? timeline.reveals : NO_REVEALS)
+  const holds = useHolds(timeline.v, playing, timeline)
   const step: Step = reveal ? { kind: "none" } : stepOf(view, choice)
-  const prompt = sending ? null : promptOf(step, words)
-  /** What the viewer pressed outside the table: a character of a Guard's row, or its button */
-  const apply = (press: Press | null) => {
-    if (!press || sending) return
-    if (press.kind === "choose") setPicked(press.choice)
-    else void send(press.action)
-  }
+  // a viewer who is out of the round has nothing to do until it ends: their plate says it on the table, and the sentence says it to visitors who do not see the screen (the ticker reads a prompt out and never draws it)
+  const out = view.me !== null && view.phase.kind !== "between" && view.phase.kind !== "over" && view.players.some((player) => player.id === view.me?.id && player.out)
+  const prompt = sending ? null : out ? words.outOfRound : promptOf(step, words)
 
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : turn} waitingFor={ended ? undefined : game.waitingFor} prompt={ended ? null : prompt} status={!ended && <RoundStatus catalog={catalog} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : turn}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={ended ? null : prompt}
+          status={!ended && <RoundStatus catalog={catalog} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round
+          rest={view.phase.kind === "between" && !busy ? { round: view.round, endsAt: view.phase.clock ? deadlineAt : null } : null}
+        />
+      }
       overlay={
         <>
           {announcement}
-          {step.kind === "name" && (
-            <GuessBar catalog={catalog} guess={step.guess} ready={!sending && pressName(step) !== null} disabled={sending} onGuess={(type) => apply(pickGuess(step, type))} onConfirm={() => apply(pressName(step))} />
-          )}
-          <Lens />
+          <Lens radius="3%" />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
@@ -260,6 +264,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         entrances={playing ? timeline.entrances : NO_ENTRANCES}
         drawn={playing ? timeline.drawn : NO_DRAWS}
         reveal={reveal}
+        holds={holds}
         deal={openedAt === 0 || playing}
         held={held}
         onLoaded={onLoaded}

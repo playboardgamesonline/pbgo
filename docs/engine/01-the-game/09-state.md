@@ -23,7 +23,7 @@ The server stores a game as a state and rebuilds from it what every player sees,
 - `jsonb` returns the keys of an object in its own order, shortest first and then alphabetical, not the order they were written in.
 - Every order (seats, turns, who is pending, who plays next) comes from an array of the state, never from `Object.keys` of a record keyed by player. A record can still serve as a lookup.
 - The kit's per-player helpers take the list of seats, or return arrays aligned with it.
-- Test it with ids of different lengths, seated as `long-id`, `x1`, `x0`, or with `reorderKeys` of `@pbgo/engine-kit/testing`, which the [conformance test](../04-build-a-game/06-testing.md#the-conformance-test) applies to every step. From `template/packages/engine/src/demo/game.test.ts`:
+- Test it with ids of different lengths, seated as `long-id`, `x1`, `x0`, or with `reorderKeys` of `@pbgo/engine-kit/testing`, which the [conformance test](../04-build-a-game/07-testing.md#the-conformance-test) applies to every step. From `template/packages/engine/src/demo/game.test.ts`:
 
 ```ts
 const e = demo.setup({ players: seated, options: {}, seed: 7 })

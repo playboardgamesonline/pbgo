@@ -105,18 +105,25 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   })
 }
 
-/** A hand was just dealt and nobody has played from it yet: the hand before it was counted in the same move, since the engine deals the next hand at once */
-const freshHand = (view: PlayerView) => view.phase.kind === "lead" && view.scores.length > 0 && view.discard === 0 && view.players.every((player) => player.cards === HAND_MAX)
+/** The hand before was just counted: the break between two deals runs, or the next hand was dealt and nobody has played from it yet */
+const freshHand = (view: PlayerView) => view.phase.kind === "between" || (view.phase.kind === "lead" && view.scores.length > 0 && view.discard === 0 && view.players.every((player) => player.cards === HAND_MAX))
 
 /** The word under a player's name, after their points: who passed since the set in the middle was placed, and until the first card of a new hand is led, who emptied the hand before or the points it gave the others. A player who is none of them has none */
 function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
   if (freshHand(view)) {
     const seat = view.players.findIndex((other) => other.id === player.id)
     const points = view.scores.at(-1)?.[seat]
-    if (points === undefined) return undefined
-    return points === 0 ? words.dealEnded : fill(words.dealPoints, { points })
+    // the plate writes the points of the hand itself, before the total (`handPointsOf`); the word says who emptied their hand
+    return points === 0 ? words.dealEnded : undefined
   }
   return player.passed && view.phase.kind === "follow" ? words.passed : undefined
+}
+
+/** What the hand that just ended gave a player, for their plate, while the new hand has not begun */
+function handPointsOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): { roundPoints?: number; roundPointsText?: string } {
+  if (!freshHand(view)) return {}
+  const points = view.scores.at(-1)?.[view.players.findIndex((other) => other.id === player.id)]
+  return points === undefined || points === 0 ? {} : { roundPoints: points, roundPointsText: fill(words.dealPoints, { points }) }
 }
 
 function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoice, entrances, departures, dealing, held: onStartScreen }: SceneProps) {
@@ -219,7 +226,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the hand, in the frame of the seat, turned as the name reads: the avatar and the name, the points and whether the player passed */}
-            <PlayerSeat id={player.id} frame={line.seat} above={line.hand} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={player.id} frame={line.seat} above={line.hand} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} {...handPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={beforeDeal ? 0 : player.cards - coming(player.id)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>

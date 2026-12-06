@@ -16,6 +16,7 @@ import { PromptHost } from "./prompt-host"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
 export { groupTurns, PlayerName, Ticker, type HistoryTurn } from "./ticker"
+export { TurnInfo, TurnInfoLabel, TurnInfoValue } from "./turn-info"
 
 /**
  * The top right of the screen, in the platform's look: the dock of the visitor's social panel (the app's, `useHudDock`), whose picture opens the menu of the game (its sound, its language, its setup, its rules, the way out…) with the

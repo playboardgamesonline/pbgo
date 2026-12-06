@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
-import { createRng, isEngineError, playFor, waitingPlayers } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { isEngineError, waitingPlayers } from "@pbgo/engine-kit"
+import { deepFreeze, simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { CATALOGUE } from "./catalogue"
@@ -241,34 +241,21 @@ function checkJunk(state: State, at: string): void {
 function playGame(n: number, seed: number, absent: boolean): void {
   tally.games++
   tally.sizes.add(n)
-  const rng = createRng(seed)
-  let state = newState(n, seedOf(seed))
-  for (let move = 0; move < 20_000 && !GAME.isOver(state); move++) {
-    const at = `${n} players, seed ${seed}, move ${move}`
-    if (move % 37 === 0) checkJunk(state, at)
-    const [mover] = waitingPlayers(GAME, state)
-    const before = deepFreeze(state)
-    let action: Action | null = null
-    let after: State
-    let events: OdinEvent[]
-    if (absent && rng() < 1 / 3) {
-      tally.playedFor++
-      const played = GAME.autoPlayStep!(before, mover!)
-      after = playFor(GAME, before, mover!)
-      if (!isDeepStrictEqual(after, played.state)) flag("autoPlayStep and playFor disagree", at)
-      events = played.events.map((entry) => entry.event)
-    } else {
-      action = randomAction(before, rng)
-      const stepped = step(before, action)
-      after = stepped.state
-      events = stepped.events.map((entry) => entry.event)
-      // a stored copy of the state plays the same move: no order is taken from the keys of an object
-      if (!isDeepStrictEqual(step(reorderKeys(before), action).state, after)) flag("a stored copy plays another move", at)
-    }
-    checkMove({ at, before, action, after, events })
-    state = after
-  }
-  if (!GAME.isOver(state)) flag("a game did not end", `${n} players, seed ${seed}`)
+  const label = `${n} players, seed ${seed}`
+  // the driver is the kit's (`simulate`): it plays for the players who are away, replays each move on a stored copy and says what is wrong whatever the game; this file checks Odin's rules after every move
+  const run = simulate<State, Action, OdinEvent>(GAME, {
+    state: newState(n, seedOf(seed)),
+    seed,
+    label,
+    away: absent ? 1 / 3 : 0,
+    randomAction,
+    onMove: (move) => {
+      if (move.index % 37 === 0) checkJunk(move.before, move.at)
+      if (move.how === "playedFor") tally.playedFor++
+      checkMove({ at: move.at, before: move.before, action: move.action, after: move.after, events: move.events })
+    },
+  })
+  for (const problem of run.problems) flag(problem.replace(/^.*?: /, ""), label)
 }
 
 describe("whole games at random, checked after every move against the rules written again", () => {
@@ -296,5 +283,30 @@ describe("whole games at random, checked after every move against the rules writ
   it("refuses with the game's own codes only what the game lists", () => {
     expect(CLIENT_ACTIONS).toEqual(["play", "pass"])
     for (const code of ["LEAD_ONE_CARD", "CANNOT_PASS", "WRONG_COUNT", "NOT_A_SET", "TOO_LOW"]) expect(ODIN_ERROR_CODES).toContain(code)
+  })
+
+  it("plays to the end on the server's clock too: every deal that ends rests, and the clock deals the next one", () => {
+    for (let n = 2; n <= 6; n++) {
+      let rests = 0
+      const run = simulate<State, Action, OdinEvent>(GAME, {
+        state: newState(n, seedOf(40 + n)),
+        seed: 40 + n,
+        label: `${n} players on the clock`,
+        away: 1 / 4,
+        clock: { start: 1_700_000_000_000, perMove: 1500 },
+        randomAction,
+        onMove: (move) => {
+          for (const problem of problems(move.after)) flag(`state · ${problem}`, move.at)
+          // while a deal rests nobody is waited for, and only the clock ends the rest
+          if (move.after.break !== undefined) expect(waitingPlayers(GAME, move.after)).toEqual([])
+          if (move.how === "deadline") rests++
+        },
+      })
+      expect(run.problems).toEqual([])
+      expect(run.over).toBe(true)
+      expect(rests).toBe(run.deadlines)
+      expect(run.deadlines).toBe(run.state.scores.length - 1)
+    }
+    expect(report()).toEqual([])
   })
 })

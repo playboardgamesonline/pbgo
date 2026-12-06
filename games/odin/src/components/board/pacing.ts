@@ -1,6 +1,6 @@
 import type { Face, OdinEvent } from "@odin/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -8,21 +8,21 @@ import type { Field } from "@pbgo/table"
  * debug panel edits these (`scene.tsx` binds them with `useSettings`); nothing here moves anything, it only says when.
  */
 export const PACE_SETTINGS = {
-  /** A hand dealt: the set left on the table goes back, and the cards come in to every hand */
+  /** A hand dealt: the set left on the table goes back, and the cards come in to every hand. The numbers of this file are Odin's own where its cards ask for it: they are small and fly a short way, so a card lands sooner and a play is quicker than the kit's */
   deal: 1,
   /** The colours out at two players: nothing moves */
-  out: 0.2,
+  out: PACE.quiet,
   /** A round started: the cards fly from the hand to the middle */
   lead: 0.6,
   /** A play on the set in the middle: the cards fly to the middle, then the card taken back to its hand and the rest to the discard */
   play: 0.85,
   /** A pass: nothing moves, the plate says it */
-  pass: 0.4,
+  pass: PACE.quiet,
   /** The round is over: the set in the middle goes to the discard */
-  cleared: 0.6,
+  cleared: PACE.tidy,
   /** The hand is over, and the game: the points on the plates */
-  end: 0.7,
-  over: 0.5,
+  end: PACE.roundEnd,
+  over: PACE.over,
   /** How long after the cards of a play set out the cards of the set they beat leave the middle */
   leave: 0.3,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */

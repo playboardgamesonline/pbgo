@@ -33,11 +33,12 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
+  plateScale,
 } from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { Color as Tint } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
+import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { usePointed } from "./film"
@@ -406,6 +407,9 @@ function MistakeTiles({ art, mistakes, turning, at, place }: { art: Art; mistake
   )
 }
 
+/** The table whose plates give the size of the plates of every table: five players, the fullest table of the game */
+const PLATES_AS_AT = 5
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.hands.length
@@ -414,11 +418,13 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of five, the fullest: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card or a teammate picked is let go by a press on the empty table
   const letGo = props.pick.kind !== "none" ? () => props.onPick(NO_PICK) : undefined
   const surface = useMemo(() => surfaceOf(theme), [theme])
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <World {...props} />
     </Table>
   )

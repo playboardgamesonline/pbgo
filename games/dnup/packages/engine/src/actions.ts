@@ -1,8 +1,8 @@
-import { EngineError, noteEvent, playerAt, removeFrom, seatOf } from "@pbgo/engine-kit"
-import { type Ctx, areasOf, close, dealerOf, faceOf, facesOf, handOf, intoHand, isRoundOver, open, refuse, rotateCard, setAt, setValue, valueOf, waitingFor } from "./machine"
+import { EngineError, type PlayerAction, isNextRound, startBreak, noteEvent, playerAt, removeFrom, seatOf } from "@pbgo/engine-kit"
+import { type Ctx, areasOf, close, dealerOf, faceOf, facesOf, handOf, intoHand, isOver, isRoundOver, open, refuse, rotateCard, setAt, setValue, valueOf, waitingFor } from "./machine"
 import { standing } from "./moves"
 import { beat, endTurn, startRound } from "./round"
-import { type Action, CLIENT_ACTIONS, type DnupStep, type Place, type State } from "./types"
+import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type DnupStep, type Place, type State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the codes
@@ -125,8 +125,26 @@ export function rotate(ctx: Ctx, by: string): void {
 /** Between two rounds, the winner of the round deals the next one (the reading taken with the plan, 8). */
 export function dealRound(ctx: Ctx, by: string): void {
   const { s } = ctx
-  if (!isRoundOver(s) || playerAt(s.seats, dealerOf(s)) !== by) throw refuse("deal")
+  if (!isRoundOver(s) || s.break || playerAt(s.seats, dealerOf(s)) !== by) throw refuse("deal")
   startRound(ctx)
+}
+
+/** The break is over: the clock deals the next round. */
+function nextRound(ctx: Ctx): void {
+  const { s } = ctx
+  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
+  if (!isRoundOver(s)) throw refuse("deal")
+  startRound(ctx)
+}
+
+/**
+ * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
+ */
+export function rest(ctx: Ctx, at: number | undefined): void {
+  const { s } = ctx
+  if (!isRoundOver(s) || s.break || isOver(s)) return
+  const timer = startBreak(at, COUNT_SECONDS)
+  if (timer) s.break = timer
 }
 
 function isActionType(type: string): type is Action["type"] {
@@ -139,7 +157,7 @@ function isActionType(type: string): type is Action["type"] {
  */
 export function perform(ctx: Ctx, input: unknown): void {
   const { s } = ctx
-  if (waitingFor(s).length === 0) throw new EngineError("GAME_OVER", "The game is over")
+  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
   if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
   const raw = input as Record<string, unknown>
   const { playerId: by, type } = raw
@@ -165,6 +183,10 @@ export function perform(ctx: Ctx, input: unknown): void {
  */
 export function step(state: State, action: Action): DnupStep {
   const ctx = open(state)
-  perform(ctx, action)
+  // What a client sends is not checked yet: `perform` refuses what is not an action
+  const sent = action as PlayerAction | null
+  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
+  else perform(ctx, action)
+  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }

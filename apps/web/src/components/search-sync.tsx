@@ -3,7 +3,10 @@
 import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "@pbgo/ui/platform/sonner"
-import { currentQueue, dropQueue, onTablesLeft, pollSearch, useQueue } from "@/lib/matchmaking"
+import { trackClient } from "@pbgo/analytics/client"
+import { queueSeconds } from "@pbgo/ui/queue"
+import { currentQueue, dropQueue, onTablesLeft, pollSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
+import { searchHelp } from "@/lib/search-help"
 import { ENTER_BOARD_EVENT, enterBoard, messageOf } from "@/lib/table-door"
 
 /** How often the browser asks the server where the search is: it keeps the visitor's seats alive, and tells them a table has filled. */
@@ -54,6 +57,32 @@ export function SearchSync() {
       pollSearch().catch((error) => toast.error(messageOf(error)))
     }, POLL_MS)
     return () => clearInterval(timer)
+  }, [since])
+
+  // A wait that turns long says so once per search, on whatever page the visitor is, with the link of their table to send a friend (the panel's card and the home say it too, but a guest has no panel)
+  const seconds = useQueueSeconds(queue)
+  const invite = searchHelp(queue, seconds).invite
+  const told = useRef<number | null>(null)
+  useEffect(() => {
+    if (!invite || since === undefined || told.current === since) return
+    told.current = since
+    toast(`Few players are looking for ${invite.game} right now`, {
+      description: "Send a friend the link to your table: the game starts as soon as they sit down.",
+      duration: 20_000,
+      action: { label: "Copy invite link", onClick: () => void invite.onCopy() },
+    })
+  }, [invite, since])
+
+  // A visitor who leaves the page while they wait (a tab closed, another site, a reload) is counted, so that every search has an end in the numbers: the two others are a table found and a search stopped
+  useEffect(() => {
+    if (since === undefined) return
+    const left = () => {
+      const current = currentQueue()
+      if (current?.since !== since) return
+      trackClient("quick_play_page_left", { mode: current.mode, games: current.games.map((game) => game.slug), wait_s: queueSeconds(current, Date.now()) }, { instant: true })
+    }
+    window.addEventListener("pagehide", left)
+    return () => window.removeEventListener("pagehide", left)
   }, [since])
 
   // The page asks for what it lists again when the tables of the search change, and when the server has answered that the visitor left them

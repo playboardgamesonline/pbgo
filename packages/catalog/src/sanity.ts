@@ -51,7 +51,7 @@ export const CATALOG_QUERY = `{
     rulesFr, rulesEn, rulesEs, rulesDe,
     "categories": categories[]->name,
     "creators": creators[]{ "name": creator->name, roles },
-    "publishers": publishers[]->{ name, "url": website },
+    "publishers": publishers[]->{ name, "url": website, "logo": logo.asset->url },
     "related": related[]->slug.current,
     "baseGame": baseGame->slug.current,
     "logo": coalesce(logo[language == $language][0].value.asset->url, logo[language == "en"][0].value.asset->url, logo.asset->url),
@@ -214,8 +214,14 @@ function creatorsOf(raw: unknown): Creator[] {
   })
 }
 
-const publishersOf = (raw: unknown): Publisher[] =>
-  Array.isArray(raw) ? raw.flatMap((entry): Publisher[] => (isRecord(entry) && nameOf(entry.name) ? [{ name: nameOf(entry.name), url: linkOf(entry.url) }] : [])) : []
+const publishersOf = (raw: unknown, projectId: string, dataset: string): Publisher[] =>
+  Array.isArray(raw)
+    ? raw.flatMap((entry): Publisher[] => {
+        if (!isRecord(entry) || !nameOf(entry.name)) return []
+        const logo = pictureOf(entry.logo, projectId, dataset)
+        return [{ name: nameOf(entry.name), url: linkOf(entry.url), ...(logo ? { logo } : {}) }]
+      })
+    : []
 
 /** The distinct names of a list, in order. */
 const namesOf = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.flatMap((entry) => nameOf(entry) || []))] : [])
@@ -349,7 +355,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
         age: wholeOf(raw.minAge, 1),
         categories: namesOf(raw.categories),
         creators: creatorsOf(raw.creators),
-        publishers: publishersOf(raw.publishers),
+        publishers: publishersOf(raw.publishers, projectId, dataset),
         rules: byLanguage((language) => rulesLinkOf(raw, language)),
         pictures,
         gallery: galleryOf(raw.gallery, projectId, dataset),

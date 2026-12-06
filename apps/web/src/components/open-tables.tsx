@@ -112,7 +112,7 @@ export function OpenTables({
                     key={id}
                     {...entry}
                     onJoin={joinable && code ? () => void sit(code) : undefined}
-                    onCopyInvite={() => trackClient("invite_link_copied", { game: slug })}
+                    onCopyInvite={() => trackClient("invite_link_copied", { game: slug, from: "lobby" })}
                     onInvite={entry.mine && code ? () => picker.invite(slug, code) : undefined}
                     selected={id === selectedId}
                     controls={panelId}

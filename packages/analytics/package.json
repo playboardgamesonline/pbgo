@@ -9,6 +9,7 @@
     "./config": "./src/config.ts",
     "./server": "./src/server.ts",
     "./client": "./src/client.tsx",
+    "./session-header": "./src/session-header.ts",
     "./privacy": "./src/privacy.ts"
   },
   "scripts": {

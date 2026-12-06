@@ -22,19 +22,21 @@ export type PictureProps = {
   opacity?: number
   /** A colour the picture is multiplied by: a white picture takes it whole, as a tinted disc does (default none: the picture as it is) */
   color?: string
+  /** Drawn over everything on the table, whatever stands in front of it (no depth test, drawn last: `PICTURE.above`): for a control that floats over the cards, such as a choice that opens over the card pressed (default false) */
+  above?: boolean
 }
 
 /**
  * A picture that lies flat on the table: a sticker, a stamp, an arrow, a sign, a soft disc under a number. It is a plane with the texture, unlit and not tone mapped like everything on the table, and it takes no press and no pointer, so that what
  * lies under it keeps them. Put it in an `Appear` to fade it in and in a `Stamp` to thump it down; a game gives it nothing else to draw.
  */
-export function Picture({ texture, width, aspect, at, lift = 0, yaw = 0, order = PICTURE.order, opacity = 1, color }: PictureProps) {
+export function Picture({ texture, width, aspect, at, lift = 0, yaw = 0, order = PICTURE.order, opacity = 1, color, above = false }: PictureProps) {
   const ratio = aspect ?? pictureAspect(texture)
   return (
     <group position={[at?.x ?? 0, lift, at?.z ?? 0]} rotation-y={yaw}>
-      <mesh rotation-x={-Math.PI / 2} renderOrder={order} raycast={() => null}>
+      <mesh rotation-x={-Math.PI / 2} renderOrder={above ? PICTURE.above : order} raycast={() => null}>
         <planeGeometry args={[width, width / ratio]} />
-        <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} opacity={opacity} {...(color === undefined ? {} : { color })} />
+        <meshBasicMaterial map={texture} transparent depthWrite={false} depthTest={!above} toneMapped={false} opacity={opacity} {...(color === undefined ? {} : { color })} />
       </mesh>
     </group>
   )

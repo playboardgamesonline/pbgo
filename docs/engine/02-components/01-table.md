@@ -16,6 +16,7 @@ scene-table
 | `intro`, `playIntro` | The camera's entrance, and whether it plays ([The entrance](02-camera.md#the-entrance)) |
 | `held` | The entrance waits at its first frame until this turns false, then plays from there: for a table drawn behind the platform's start screen |
 | `onLoaded` | Called once, when what the children suspend on (`useTexture`, `useLoader`) is in; what a game loads without suspending, it reports itself |
+| `plates` | How big the plates of the players are drawn, against the kit's own (default 1): `plateScale(camera, reference)`, which gives a plate the size on the screen that it has at the game's table of six ([Where the plate stands](03-seats.md#where-the-plate-stands)) |
 | `onEmptyPress` | A press on the table where nothing answers, for a board that lets go of what is picked when the visitor presses elsewhere. A plane under everything takes it, so what lies on the table and takes its own press (a card, a zone, a button) keeps it |
 | `surface` | The table the cards lie on, as `SurfaceProps`. Required: it has no end, the canvas is never transparent and the page behind it never shows through |
 | `lights` | `true` for `DEFAULT_LIGHTS`, or a `LightsProps` that overrides the fields it names; without it, no light |
@@ -176,11 +177,11 @@ At the game over, the share dialog makes an image of the finished table; the pan
 - The photo has a camera of its own, placed by `placeCamera` with no entrance and no backing off: it does not depend on where the live camera stands or on the shape of the screen. It sees as near and as far as the live camera.
 - An object with `userData.hiddenInPhoto` set is left out of the picture: use it for what is not part of the table itself, such as a veil laid over the screen. Only objects visible at that moment are hidden, and they come back right after.
 - The render goes through the live renderer, sized for the photo and not for the screen. The renderer's size, pixel ratio and live view are restored afterwards, even if the render throws.
-- The Share Photo folder of the table's debug panel edits the camera of the photo, and has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/07-tuning.md)).
+- The Share Photo folder of the table's debug panel edits the camera of the photo, and has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ## Debug tools
 
-While the debug panel is open (`?debug` or Shift+D, never on the production deployment), the `Table` mounts its tools in the canvas: the folders for the camera and its entrance, the cards, the seats, the lights, the floor and the glows; the helpers drawn over the table (axes, the frame and slots of every `Zone`, the spot and plate of every `Seat`); an inspector for the card under the pointer; and a slow motion that freezes or slows the canvas's clock. The page [Tuning](../04-build-a-game/07-tuning.md) lists the folders. The `Table` also loads the panel's tools when they are asked for, but the panel itself is the board's `<DebugSlot />`.
+While the debug panel is open (`?debug` or Shift+D, never on the production deployment), the `Table` mounts its tools in the canvas: the folders for the camera and its entrance, the cards, the seats, the lights, the floor and the glows; the helpers drawn over the table (axes, the frame and slots of every `Zone`, the spot and plate of every `Seat`); an inspector for the card under the pointer; and a slow motion that freezes or slows the canvas's clock. The page [Tuning](../04-build-a-game/08-tuning.md) lists the folders. The `Table` also loads the panel's tools when they are asked for, but the panel itself is the board's `<DebugSlot />`.
 
 ## Coordinates
 

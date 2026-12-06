@@ -104,8 +104,8 @@ export type ServerEvents = {
   turn_auto_played: { game: string; reason: "takeover" }
   /** Never the text, never the reaction. */
   chat_message_sent: { game: string; kind: "text" | "reaction" }
-  /** A visitor pressed Play: the slugs of the games they look for and how the table counts. */
-  quick_play_started: { mode: "normal" | "ranked"; games: string[] }
+  /** A visitor pressed Play: the slugs of the games they look for, how the table counts and, when one could be made, the wait the screen estimated for the table that should fill first, in seconds. */
+  quick_play_started: { mode: "normal" | "ranked"; games: string[]; estimate_s?: number }
   /** A search found its table, which has begun: `how` says whether the visitor sat at a lobby that was open or opened it, `wait_s` how long they waited. */
   quick_play_matched: { game: string; mode: "normal" | "ranked"; how: "joined" | "opened"; wait_s: number; players: number }
   /** A visitor stopped looking: the slugs of the games they looked for, and how long they had waited when it is known. */
@@ -115,7 +115,12 @@ export type ServerEvents = {
 /** Events sent by the browser, on top of the pageviews, clicks, web vitals and exceptions PostHog captures by itself. */
 export type ClientEvents = {
   game_opened_from_hub: { game: string }
-  invite_link_copied: { game: string }
+  /** The link of a table was copied: from the visitor's lobby, or from the wait of a search (`search`), which offers it when the wait is long. */
+  invite_link_copied: { game: string; from?: "lobby" | "search" }
+  /** A visitor who looks for a table left the page while they waited (closed the tab, went to another site, or reloaded): the slugs of the games, how the table counts and the seconds waited. With `quick_play_matched` and `quick_play_cancelled` it says how every search ends. */
+  quick_play_page_left: { mode: "normal" | "ranked"; games: string[]; wait_s: number }
+  /** A visitor pressed "I want to play this" on the page of a game that is not live yet: which games are wanted. */
+  game_wanted: { game: string }
   rules_opened: { game: string }
   /** The sign-in or the sign-up was started: the form was sent, or the visitor left for a provider. */
   auth_started: { flow: "signin" | "signup"; method: "password" | AuthProvider }

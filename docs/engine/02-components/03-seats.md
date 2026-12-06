@@ -55,7 +55,9 @@ const ring = seats(ids.length, { ...RING, me: viewer < 0 ? null : viewer })
 
 The angles are in degrees, clockwise from the viewer's seat as the camera sees the table: 0 in front of the viewer, 90 on their left, 180 straight across. At six players the first opponent sits at 67, the last at 293 and the three between at 124, 180 and 236: the first and the last keep 67 degrees off the viewer and the others are spread evenly between them. `seatAt(angle, radiusX, radiusZ)` is the seat for one angle. What else grows with the table, the scale of the opponents' cards for one, is given the same way, `byPlayers(count, [0.62, 0.46])`, and is not a setting of the kit.
 
-`SEAT_ARCS` is the owner's rule for where the seats stand (2026-12-01), to give as `first`. In the angles of a circle with the viewer at the bottom (90° straight across, 0° the viewer's right):
+### The angles of the kit
+
+`SEAT_ARCS` is the rule for where the seats stand, by number of players, and it is what a board gives as `first`: `seats(count, { ...ring, first: SEAT_ARCS })`. In the angles of a circle with the viewer at the bottom (90° straight across, 0° the viewer's right):
 
 | Players | The opponents |
 | --- | --- |
@@ -67,7 +69,38 @@ The angles are in degrees, clockwise from the viewer's seat as the camera sees t
 | 7 | from -45° to 225° |
 | 8 | a full turn, every seat an eighth apart |
 
-In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }`; `layout.test.ts` of the kit checks each angle. From five players the seats on the sides come down toward the viewer, below the middle of the table, so a board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats. Odin follows it; the other games keep their own `first` for now.
+In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }`; `layout.test.ts` of the kit checks each angle.
+
+- From five players the seats on the sides come down toward the viewer, below the middle of the table. A board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats.
+- The radii of the ring stay the game's: the angles say where a seat is around the table, the radii how far from the middle, and that follows the size of what a player lays in front of them.
+- A new board starts on `SEAT_ARCS`. It leaves them only for one of the reasons below, and says which in its `layout.ts`.
+
+### Variants
+
+The angles of the kit are the default, not the only table. A game keeps angles of its own when what lies in front of a player would not fit at the kit's, and the variant is the game's: written in its `layout.ts`, as `first` or as its own places.
+
+| Variant | When | How | Games |
+| --- | --- | --- | --- |
+| The kit's angles | The default: a hand held on the screen, a small play area in front of each player | `first: SEAT_ARCS` | Odin, Trio, Skull King, Flip 7: With a Vengeance |
+| Wider at the sides | What a player lays in front of them is wide or deep (a grid, a long line of cards), and at the kit's angles the seats at the sides would run into the viewer's | A `first` of the game's own, with the first opponent further round than the kit's from five players | Skyjo, Flip 7 |
+| Wider at three | At three players the two opponents sit nearer the far side, so that their areas face the viewer more than each other | A `first` of the game's own, 134 to 156 at three | Love Letter, dnup, Hanabi |
+| Shared out by length | Every player has the same wide row and nobody has a bigger place: the seats are shared out evenly along the ring, the viewer's included | The game's own angles (`seatAt` for each), no `first` | Time Bomb |
+| Fixed places | The table has a mat or a board in its middle that the seats stand around | The game's own list of places by number of opponents | Courtisans |
+
+The angles each board gives, in the degrees of `first` (the first opponent, clockwise from the viewer):
+
+| Game | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| The kit (`SEAT_ARCS`) | 180 | 120 | 90 | 75 | 60 | 45 | 45 |
+| Skyjo | 180 | 152 | 90 | 88 | 67 | 62 | 60 |
+| Flip 7 | | 136 | 90 | 87 | 69 | 60 | 60 |
+| Love Letter | 180 | 154 | 90 | 86 | 80 | | |
+| dnup | 180 | 134 | 90 | 86 | | | |
+| Hanabi | 180 | 156 | 88 | 82 | | | |
+
+- A variant changes the angles only. The ring, the frames turned toward the middle, the turn that passes to the viewer's left and the spectator's empty chair are the kit's at every table.
+- A variant is for a reason of the table, never for taste: two games with the same kind of table have the same angles. A board that has no such reason and still has angles of its own is a board to bring back to `SEAT_ARCS`.
+- A game whose expansion or mode changes what lies in front of a player may give another `first` for it: the angles are read when the layout is made, by number of players.
 
 ## The plate
 
@@ -91,6 +124,8 @@ The props are `SeatProps`:
 | `away` | The player is away: the plate fades |
 | `line` | The info line under the name, already written in the visitor's language: the score ("132 pts") |
 | `status` | A word on the same info line, after the score ("132 pts · Stayed"), side by side, plain text, written the same way |
+| `roundPoints` | The points the round gave the player, for the length of the break between two rounds: written first on the info line, signed and 1.3 times its height ("+18"), and the rest of the line (the total, the status) goes quiet after them. A round that gave nothing reads "0", dimmed. Absent outside a break ([End of a turn and of a round](../../design/04-in-game/10-turn-and-round-end.md)) |
+| `roundPointsText` | The same points as the game writes them, in its own words and the visitor's language ("+18 this hand"): written in place of the signed number |
 | `trailing` | What stands to the right of the plate, in a frame whose origin is the right edge of its lettering (the wider of the two lines), level with the middle of the avatar (`0.2` is just right of the longer line): tokens, an icon. For a game whose players hold things; a player who holds none has nothing drawn |
 | `room` | The widest the name, and the info line, may be, in world units: a longer one shrinks to it with its proportions, never cut. `SEAT_SETTINGS.nameRoom` when not given, which only a name of wide capitals goes beyond ([Long names](#long-names)) |
 | `settings` | The settings the plate follows, `SEAT_SETTINGS` unless the board makes its plates smaller at a bigger table (`scaledSeat`, [Where the plate stands](#where-the-plate-stands)): the layout that places the plates is given the same |
@@ -168,11 +203,19 @@ Everything of a player stands on one line, the axis of their seat: the line from
 
 `SEAT_SETTINGS` is a plain object (its type is `SeatSettings`) that the Seat folder of the table's debug panel edits (`SEAT_FIELDS` lists its knobs, and a `Seat` follows them as they move). With the panel's View folder on, every `Seat` also marks the middle of its plate, the box the plate covers and the box of the cards it stands beyond, in its frame. `plateAbove`, `plateOf`, `plateBoxOf`, `plateRow` and `seatStateOf` are the same numbers and rules as pure functions: `placement.test.ts` checks them (the plate is on the middle's side of the cards, clear of them, the places a plate placed from its spot has, and the block of the avatar and the lettering centred on the plate for every width), and `state.test.ts` checks the states.
 
-A board whose plates should be smaller at a bigger table gives `Seat` the `settings` of `scaledSeat(factor)`, a copy of `SEAT_SETTINGS` with every size and every gap multiplied (the reach factors and the opacity are not), and gives its layout the same (`plateAbove`, `plateBoxOf` and `plateWidth` take them), so that the plate that is drawn and the room that is left for it agree. The kit has no rule for the factor of a table of eight: it is the board's.
+A plate has on the screen the size it has at the game's table of six players, whatever the number of players. The camera of a smaller table stands nearer, so its plates are drawn that much smaller: the board gives its `Table` `plates={plateScale(camera, reference)}`, where `reference` is the camera the same window gives the table of six (the fullest table, for a game that seats fewer), and every `Seat` of the table follows it, on top of the settings it is given. The scale is the ratio of the two distances, never over 1 (a table bigger than the reference keeps the kit's plate) and never under `PLATE_SCALE_LEAST` (0.6). The layout keeps the room of a whole plate, so nothing moves.
+
+```tsx
+const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, 6), viewport, seated)), [camera, players, viewport, seated])
+return <Table camera={camera} plates={plates}>…</Table>
+```
+
+A board that sizes its plates by hand instead gives `Seat` the `settings` of `scaledSeat(factor)`, a copy of `SEAT_SETTINGS` with every size and every gap multiplied (the reach factors and the opacity are not), and gives its layout the same (`plateAbove`, `plateBoxOf` and `plateWidth` take them), so that the plate that is drawn and the room that is left for it agree. The kit has no rule for the factor of a table of eight: it is the board's.
 
 ## Whose turn it is
 
-The crown on the avatar says which player has the turn, and it is all the table says of it. The words belong to the platform's screen around the table: the ticker at the top left says "It's your turn", "Ann's turn" or "Waiting for Ann, Bob" (`yourTurn`, `turnOf`, `waitingFor` of `UI_TEXTS`, from what the table says: `waitingFor` and `meId` of `PublicGame`), and an announcement plays when the turn comes to the viewer. Under that line the ticker says what to do while the viewer has something to do (`prompt` of `Ticker`: one sentence in the game's words, in the visitor's language, `<Ticker prompt={…} />`), and nothing while they have not. A board writes no sentence on the table and keeps no turn marker of its own: there is no line across the table, and no light under a seat. A player who is away fades, and a player is chosen by pressing their cards, which glow ([Choosing a player](25-floor-buttons.md#choosing-a-player)). More on the turn in [Turns](../01-the-game/03-turns.md).
+The crown on the avatar says which player has the turn, and it is all the table says of it. The words belong to the platform's screen around the table: the ticker at the top left says "It's your turn", "Ann's turn" or "Waiting for Ann, Bob" (`yourTurn`, `turnOf`, `waitingFor` of `UI_TEXTS`, from what the table says: `waitingFor` and `meId` of `PublicGame`), and an announcement plays when the turn comes to the viewer. What to do is not written, on the table or around it: what can be pressed lights up, and that is the instruction. The board still gives the ticker a `prompt`, one sentence in the game's words, in the visitor's language, which is read out for visitors who do not see the screen and never drawn ([Turn banner](../../design/04-in-game/09-turn-banner.md)). A board writes no sentence on the table and keeps no turn marker of its own: there is no line across the table, and no light under a seat. A player who is away fades, and a player is chosen by pressing their cards, which glow ([Choosing a player](25-floor-buttons.md#choosing-a-player)). More on the turn in [Turns](../01-the-game/03-turns.md).
 
 ## What stands on a plate
 

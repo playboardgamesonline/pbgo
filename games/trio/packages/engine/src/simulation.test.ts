@@ -1,12 +1,11 @@
-import { type Rng, createRng } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import type { Rng } from "@pbgo/engine-kit"
+import { deepFreeze, simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
-import { autoPlayFor } from "./autoplay"
 import { GAME } from "./game"
 import { afterPutBack, endOf, failed } from "./machine"
 import { results } from "./results"
-import type { Action, End, State } from "./types"
+import type { Action, End, State, TrioEvent } from "./types"
 import { TRIO_ERROR_CODES } from "./types"
 import { handNumbers, legalSources, newState, numberIn, problems, randomAction, refusal, seatIn, seedOf, shownNumbers, trioNumbersOf, turnOf, viewLeaks } from "./test-utils"
 
@@ -61,30 +60,27 @@ function junk(state: State): void {
 
 type Played = { state: State; moves: number; misses: number; trios: number }
 
+/** One whole game, played by the kit's `simulate`: a third of the moves come from a player who sees through the cards, and a share of them are played for a player who is away. */
 function play(n: number, spicy: boolean, i: number): Played {
-  const rng = createRng(seedOf(100 + i))
-  let state = newState(n, seedOf(i), spicy)
-  const away = new Set(state.seats.filter((_, seat) => seat % 3 === 2))
-  let moves = 0
   let misses = 0
   let trios = 0
-  for (; moves < 4000 && !GAME.isOver(state); moves++) {
-    const player = turnOf(state)
-    let next: State
-    if (away.has(player) && rng() < 0.6) next = autoPlayFor(state, player)
-    else {
-      const action = rng() < 0.35 ? knowingAction(state, rng) : randomAction(state, rng)
-      next = step(state, action).state
-      expect(step(reorderKeys(state), action).state, `${n} players, game ${i}, move ${moves}`).toEqual(next)
-    }
-    expect(problems(next), `${n} players, game ${i}, move ${moves}`).toEqual([])
-    expect(viewLeaks(next), `${n} players, game ${i}, move ${moves}`).toEqual([])
-    if (next.turn !== state.turn && next.shown.length > 0) misses++
-    if (next.won.flat().length > state.won.flat().length) trios++
-    if (moves % 37 === 5) junk(next)
-    state = next
-  }
-  return { state, moves, misses, trios }
+  const run = simulate<State, Action, TrioEvent>(GAME, {
+    state: newState(n, seedOf(i), spicy),
+    seed: seedOf(100 + i),
+    label: `${n} players, game ${i}`,
+    maxMoves: 4000,
+    away: 0.2,
+    randomAction: (state, rng) => (rng() < 0.35 ? knowingAction(state, rng) : randomAction(state, rng)),
+    onMove: ({ index, at, before, after }) => {
+      expect(problems(after), at).toEqual([])
+      expect(viewLeaks(after), at).toEqual([])
+      if (after.turn !== before.turn && after.shown.length > 0) misses++
+      if (after.won.flat().length > before.won.flat().length) trios++
+      if (index % 37 === 5 && !GAME.isOver(after)) junk(after)
+    },
+  })
+  expect(run.problems).toEqual([])
+  return { state: run.state, moves: run.moves, misses, trios }
 }
 
 describe("whole games (leaflet pp. 2–5)", () => {

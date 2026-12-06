@@ -1,6 +1,6 @@
 import type { CardFace, SkyjoEvent } from "@skyjo/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -9,16 +9,16 @@ import type { Field } from "@pbgo/table"
  */
 export const PACE_SETTINGS = {
   /** The deal of a round: a card goes out this soon after the one before it, so that the cards go round the table with the first ones still in the air. A table of eight is dealt 96 cards: the whole deal never takes more than `dealTotal` */
-  deal: 0.05,
-  dealTotal: 2.4,
+  deal: PACE.dealCard,
+  dealTotal: PACE.dealTotal,
   /** A card turned over where it lies */
   reveal: 0.5,
   /** The top of the discard taken, a card drawn from the pile into the hand */
-  take: 0.6,
-  draw: 0.7,
+  take: PACE.card,
+  draw: PACE.card,
   /** The card in hand put in a cell (and the card it replaces going to the discard), or thrown away */
-  place: 0.8,
-  discard: 0.6,
+  place: PACE.card,
+  discard: PACE.card,
   /**
    * A column of three equal cards thrown away is one motion in four parts: the three cards wait where they lie, so that the eye reads the column (`columnHold`), slide together into a stack (`columnGather`), the stack flies to the discard and lands on it (`columnTravel`),
    * and the columns left slide together to close the gap and stay centred (`columnClose`, which begins `columnCloseAt` after the stack has set out). The count of a round can throw away several, one after the other: all the columns of a move take `columns` seconds at the most,
@@ -31,14 +31,14 @@ export const PACE_SETTINGS = {
   columnClose: 0.5,
   columns: 5,
   /** The start of the round, the last turn, the discard shuffled into a new pile, the count of a round, the end of the game, the start of a round */
-  start: 0.3,
-  last: 0.4,
-  reshuffle: 0.8,
-  end: 0.8,
-  over: 0.3,
+  start: PACE.quiet,
+  last: PACE.quiet,
+  reshuffle: PACE.card,
+  end: PACE.roundEnd,
+  over: PACE.over,
   round: 0.15,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 0.85,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {

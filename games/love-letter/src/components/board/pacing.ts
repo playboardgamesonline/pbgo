@@ -1,6 +1,6 @@
 import type { CharacterKey, LoveLetterEvent } from "@love-letter/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -8,26 +8,26 @@ import type { Field } from "@pbgo/table"
  * (`scene.tsx` binds them with `useSettings`); nothing here moves anything, it only says when.
  */
 export const PACE_SETTINGS = {
-  /** A card drawn, played, discarded or laid down out of the round, and what is quick: a Handmaid, a card with no effect, the Chancellor's cards, the start of a round, the end of a round and of the game. Slow enough to follow with the eye, the deal of a round above all, which is the first thing a table shows */
-  draw: 0.95,
-  play: 1,
-  discard: 1,
-  out: 0.95,
-  protect: 0.6,
-  chancellor: 0.9,
-  bottom: 0.8,
-  fizzled: 0.7,
-  round: 0.9,
-  end: 0.8,
-  over: 0.5,
+  /** A card drawn, played, discarded or laid down out of the round, and what is quick: a Handmaid, a card with no effect, the Chancellor's cards, the start of a round, the end of a round and of the game: the beats every board shares */
+  draw: PACE.card,
+  play: PACE.card,
+  discard: PACE.card,
+  out: PACE.card,
+  protect: PACE.quiet,
+  chancellor: PACE.card,
+  bottom: PACE.card,
+  fizzled: PACE.quiet,
+  round: PACE.card,
+  end: PACE.roundEnd,
+  over: PACE.over,
   /** What is shown to be read: a Guard's guess and its answer, a Priest's look, a Baron's comparison and a King's trade, the hands laid down when the deck runs out */
-  guess: 3.2,
-  look: 3.4,
-  compare: 3.8,
-  swap: 3.8,
-  reveal: 2.2,
+  guess: PACE.compare,
+  look: PACE.card + PACE.read,
+  compare: PACE.compare,
+  swap: PACE.compare,
+  reveal: PACE.read,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 1,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
@@ -105,6 +105,11 @@ export type Timeline = Pace & {
   drawn: Map<string, number>
   /** What the move shows to be read, in order */
   reveals: Reveal[]
+  /** Who played the move, whose plate keeps the turn crown until `passAt` (the next player draws), so that it does not leave them while what they did is read: `null` for a move nobody played (a deal) */
+  mover: string | null
+  passAt: number
+  /** When each player that the move knocked out of the round lays their hand down, by player: until then the table draws them still in, their hand held and no word Out, so that the answer of a Guard or a Baron is read first */
+  outAt: Map<string, number>
 }
 
 /**
@@ -115,21 +120,27 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
   const entrances = new Map<number, Arrival>()
   const drawn = new Map<string, number>()
   const reveals: Reveal[] = []
+  const outAt = new Map<string, number>()
+  let mover: string | null = null
+  let passAt: number | null = null
   const P = PACE_SETTINGS
   const pace = paceOf(lines, { beat: beatOf, landing: P.landing, instant }, (event, cursor) => {
     const arrive = (id: number, from: Arrival["from"], by: string) => void entrances.set(id, { from, by, delay: cursor.land() })
     switch (event.kind) {
       case "draw":
+        if (mover !== null && event.by !== mover && passAt === null) passAt = cursor.at
         drawn.set(event.by, cursor.land())
         if (event.card) arrive(event.card.id, "deck", event.by)
         break
       case "play":
+        mover ??= event.by
         arrive(event.card.id, "hand", event.by)
         break
       case "discard":
         arrive(event.card.id, "hand", event.player)
         break
       case "out":
+        outAt.set(event.player, cursor.at)
         for (const card of event.cards) arrive(card.id, "hand", event.player)
         break
       case "guess":
@@ -146,5 +157,5 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
         break
     }
   })
-  return { ...pace, entrances, drawn, reveals }
+  return { ...pace, entrances, drawn, reveals, mover, passAt: passAt ?? pace.settle, outAt }
 }

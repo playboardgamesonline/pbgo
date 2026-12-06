@@ -23,7 +23,7 @@ import { LobbyPlayerCount, LobbySettings, type ExpansionOption } from "@pbgo/ui/
 import { ModeSwitch, type ModeOption } from "@pbgo/ui/platform/mode-switch"
 import { AddGameTile, PickedGame } from "@pbgo/ui/platform/picked-game"
 import { PlayerSlots, type SlotPlayer } from "@pbgo/ui/platform/player-slots"
-import { PartyWait, QueueButton } from "@pbgo/ui/platform/queue"
+import { PartyWait, QueueButton, QueueInviteHint } from "@pbgo/ui/platform/queue"
 import { gameSlotsFor, PLAY_ZONE_LABELS, PLAY_ZONE_MODES, placesFor, searchModeOf, type PlayZoneMode } from "@pbgo/ui/play-zone"
 import type { QueueCriteria } from "@pbgo/ui/queue"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
@@ -31,6 +31,7 @@ import type { Pace } from "@pbgo/ui/tables"
 import { cn } from "@pbgo/ui/utils"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
+import { searchHelp } from "@/lib/search-help"
 import { cancelParty, readParty, setParty, startParty, usePartyTable } from "@/lib/party"
 import { enterBoard } from "@/lib/table-door"
 import { useCopied } from "@/lib/use-copied"
@@ -102,6 +103,7 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
   const searching = queue !== null
+  const help = searchHelp(queue, seconds)
   // The table that the leader of the member's group opened for it (PLT-141): the leader's wait for the group, which `PartySync` keeps read, or the member's own at it
   const party = usePartyTable()
   const leadingAt = party !== null && party.host && party.status === "lobby" ? party : null
@@ -395,6 +397,13 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
                   {text}
                 </p>
               ))}
+            </div>
+          )}
+          {searching && (help.estimate || help.invite) && (
+            // While it searches: about how long it may take and, when that is long, the link of the table to send a friend (`searchHelp`)
+            <div role="status" className="flex min-w-0 max-w-md flex-col gap-2 text-sm text-muted-foreground">
+              {help.estimate && <p>Estimated wait: {help.estimate}</p>}
+              {help.invite && <QueueInviteHint invite={help.invite} />}
             </div>
           )}
           {seatedAt && (

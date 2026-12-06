@@ -229,14 +229,14 @@ export default function PrivacyPolicy() {
                 },
                 {
                   name: "Visits",
-                  text: "The pages opened, clicks, loading times and errors are counted without any identifier kept on your device. So are a few actions, by name: the steps of signing in or signing up, a search or a filter on a list (how many, never what you typed), the buttons of a game's page, the tables you open from a list and the settings you change (which, never to what). Table codes are removed from the addresses, and so are the names in the addresses of profiles. A visit to a profile is counted without a name or a tag.",
+                  text: "The pages opened, clicks, loading times and errors are counted without any identifier kept on your device. So are a few actions, by name: the steps of signing in or signing up, a search or a filter on a list (how many, never what you typed), the buttons of a game's page, a game to come you ask for, how long you waited for a table if you left the page while searching, the tables you open from a list and the settings you change (which, never to what). Table codes are removed from the addresses, and so are the names in the addresses of profiles. A visit to a profile is counted without a name or a tag.",
                 },
                 {
                   name: "If you accept",
                   text: (
                     <>
                       PostHog keeps an identifier on your device. It tells us when the same browser comes back and, at a table, it is linked to your player identifier. Your visits may be recorded as session replays, to see where people get stuck: what you type in a field, the chat and
-                      nicknames are masked. If you refuse, none of this happens. You can change your choice at any time with {consent}.
+                      nicknames are masked, and the game statistics of what you do at a table are linked to that replay. If you refuse, none of this happens. You can change your choice at any time with {consent}.
                     </>
                   ),
                 },

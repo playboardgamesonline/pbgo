@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { GAME, waitingPlayers, type Action, type DemoOptions, type GameEvent, type LogEntry, type State } from "@flip-7-vengeance/engine"
+import { GAME, waitingPlayers, type Action, type LogEntry, type State, type VengeanceEvent } from "@flip-7-vengeance/engine"
 import { presentPlayers } from "@pbgo/core/server/takeover"
 import { iso, SECOND, takeoverRig } from "@pbgo/core/server/takeover-rig"
 
 /**
- * Acceptance test of the takeover of absent players (engine contract v2), on the demo game.
+ * Acceptance test of the takeover of absent players (engine contract v2), on Flip 7: With a Vengeance, as Flip 7's.
  *
- * Three players sit at a table with the simultaneous step on (the secret bids at the start of each round). Two of them never come
- * back: the third one plays for them, vote after vote, and finishes the game alone.
+ * Three players sit at a table. Two of them never come back: the third one plays for them, vote after vote, and finishes the game alone.
  *
  * Nothing here needs Supabase. The engine and the voting rules of core are the real ones, and the table, the clock, `jsonb` and the glue of
- * `POST /api/<slug>/games/<code>/takeover` are the rig of core (`takeoverRig`). Adapt this file with the engine: `humanMove` is the only part that knows the demo game.
+ * `POST /api/<slug>/games/<code>/takeover` are the rig of core (`takeoverRig`). `humanMove` is the only part that knows the game.
  */
 
 // Ids of different lengths on purpose: the seat order is not the order `jsonb` gives the keys back in
@@ -20,77 +19,66 @@ const PLAYERS = [
   { id: "charlie", nickname: "Charlie" },
 ]
 
-/** What a human does on this board when the game waits for them: announces a number of tricks, or plays their first card. */
+/**
+ * What a human does on this board when the game waits for them: hits until they have two cards in front of them and then stays (The Zero makes them
+ * hit), plays a card they hold on the first player who can get it, takes, swaps or discards the first cards they may, and deals the next round,
+ * since the rig tells no move its time: a round that ends with no clock is dealt by its Dealer (on a table, the clock of the break deals it). The game
+ * waits for one player at a time, whatever the step.
+ */
 function humanMove(state: State, playerId: string): Action {
-  const view = GAME.view(state, playerId)
-  if (view.phase === "bidding") return { type: "bid", playerId, amount: 1 }
-  return { type: "playCard", playerId, cardId: view.me!.hand[0]!.id }
+  const { phase, players } = GAME.view(state, playerId)
+  switch (phase.kind) {
+    case "between":
+      return { type: "deal", playerId }
+    case "target":
+      return { type: "target", playerId, target: phase.targets[0]! }
+    case "steal":
+      return { type: "steal", playerId, card: phase.cards[0]! }
+    case "discard":
+      return { type: "discard", playerId, card: phase.cards[0]! }
+    case "swap": {
+      const lineOf = (id: number) => players.findIndex((player) => player.cards.some((card) => card.id === id))
+      const [first] = phase.cards
+      return { type: "swap", playerId, cards: [first!, phase.cards.find((id) => lineOf(id) !== lineOf(first!))!] }
+    }
+    case "turn":
+      return { type: players.find((player) => player.id === playerId)!.cards.length < 2 || !phase.canStay ? "hit" : "stay", playerId }
+    case "over":
+      throw new Error("the game is over: nobody is waited for")
+  }
 }
 
 const rig = takeoverRig({ game: GAME, players: PLAYERS, humanMove })
-const { act, takeover, wait, turnTimeout } = rig
+const { takeover, wait, turnTimeout } = rig
 const finishAlone = (table: ReturnType<typeof rig.open>) => rig.finishAlone(table, "charlie")
-/** A table that has just started: Alice and Bob left two minutes ago, Charlie is here. */
-const openTable = (options: Partial<DemoOptions>) => rig.open({ present: ["charlie"], options })
+/** A table that has just started: Alice and Bob left two minutes ago, Charlie is here. A target of 50, the least the option takes, keeps the game short. */
+const openTable = () => rig.open({ present: ["charlie"], options: { targetScore: 50 } })
 
-const cardsPlayedBy = (log: LogEntry<GameEvent>[], playerId: string) => log.filter(({ event }) => event.type === "cardPlayed" && event.playerId === playerId).length
+const playedFor = (log: LogEntry<VengeanceEvent>[], playerId: string) => log.filter(({ event }) => (event.kind === "stay" || event.kind === "draw") && event.by === playerId).length
 
 describe("absent players", () => {
   it("lets the third player finish a game where the other two never came back", () => {
-    let table = openTable({ bids: true })
+    const table = openTable()
     expect(presentPlayers(PLAYERS, table.seen, table.now)).toEqual(["charlie"])
-    expect(table.state.phase).toBe("bidding")
-    expect(waitingPlayers(GAME, table.state)).toEqual(["alice", "bob", "charlie"])
+    // One player at a time, whatever the step: the vote of Charlie is for that one player
+    expect(waitingPlayers(GAME, table.state)).toHaveLength(1)
 
-    // The simultaneous step: Charlie bids, the game now waits for the other two
-    table = act(table, "charlie")
-    expect(waitingPlayers(GAME, table.state)).toEqual(["alice", "bob"])
-
-    // Nobody moves for a whole delay. Charlie is the only present member, so his vote for both is enough: they bid in the same write
-    const { table: playing, play } = takeover(wait(table, turnTimeout * SECOND), "charlie")
-    expect(play).toEqual(["alice", "bob"])
-    expect(playing.state.phase).toBe("playing")
-    expect(Object.values(playing.state.bids).every((amount) => amount !== null)).toBe(true)
-    expect(playing.votes).toEqual([])
-
-    // Then the turns, a round after another, until the end of the game
-    const { table: end, takeovers } = finishAlone(playing)
-    const { rounds, handSize } = end.state.options
-    expect(end.state.phase).toBe("over")
-    expect(end.state.players.every((player) => player.pointsPerRound.length === rounds)).toBe(true)
-    // everybody played every card of every round, the absent players through the takeover
-    expect(PLAYERS.map((player) => cardsPlayedBy(end.log, player.id))).toEqual([rounds * handSize, rounds * handSize, rounds * handSize])
-    // ...and bid in every round after the first one the same way
-    expect(takeovers).toEqual({ alice: rounds * handSize + rounds - 1, bob: rounds * handSize + rounds - 1 })
+    const { table: end, takeovers } = finishAlone(table)
+    expect(GAME.isOver(end.state)).toBe(true)
+    // Round after round, the absent players were played for: they stayed (or hit with nothing in front of them), played the cards they held and dealt
+    expect(takeovers.alice).toBeGreaterThan(0)
+    expect(takeovers.bob).toBeGreaterThan(0)
+    expect(playedFor(end.log, "alice")).toBeGreaterThan(0)
+    expect(playedFor(end.log, "bob")).toBeGreaterThan(0)
+    // ...to the end of the game: everybody has a result and somebody won
     const results = GAME.view(end.state, "charlie").results
     expect(results?.players).toHaveLength(3)
-    expect(results?.winners.length).toBeGreaterThan(0)
-  })
-
-  it("does the same on plain turns, without the simultaneous step", () => {
-    const table = openTable({ bids: false })
-    expect(table.state.phase).toBe("playing")
-    const { table: end, takeovers } = finishAlone(table)
-    const { rounds, handSize } = end.state.options
-    expect(end.state.phase).toBe("over")
-    expect(takeovers).toEqual({ alice: rounds * handSize, bob: rounds * handSize })
-  })
-
-  it("plays for one absent player of the simultaneous step at a time when asked to", () => {
-    const table = act(openTable({ bids: true }), "charlie")
-    const first = takeover(wait(table, turnTimeout * SECOND), "charlie", ["alice"])
-    expect(first.play).toEqual(["alice"])
-    expect(first.table.state.phase).toBe("bidding")
-    expect(waitingPlayers(GAME, first.table.state)).toEqual(["bob"])
-
-    const second = takeover(wait(first.table, turnTimeout * SECOND), "charlie", ["bob"])
-    expect(second.play).toEqual(["bob"])
-    expect(second.table.state.phase).toBe("playing")
+    expect(results?.winners).toHaveLength(1)
   })
 
   it("needs the vote of every present player other than the one played for", () => {
     // Everybody is here this time: the player the game waits for is played for once the two others have voted
-    const start = openTable({ bids: false })
+    const start = openTable()
     const [target] = waitingPlayers(GAME, start.state)
     const [first, second] = PLAYERS.map((player) => player.id).filter((id) => id !== target)
     const seen = Object.fromEntries(PLAYERS.map((player) => [player.id, iso(start.now)]))
