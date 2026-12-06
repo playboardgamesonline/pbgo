@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
 
 /**
  * Flip 7: With a Vengeance: the types the engine and the board share. Taken from Flip 7's engine (`games/flip-7/packages/engine/src/types.ts`) and
@@ -76,6 +76,8 @@ export type State = {
   discard: number[]
   /** Seat of the Dealer: who deals the round that is going on or, between two rounds, the next one. */
   dealer: number
+  /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its Dealer deals). */
+  break?: Timer
   /** The cards in front of each seat, in the order they came. After a round they stay there until the next deal sweeps them up. */
   lines: number[][]
   /** By seat. */
@@ -95,7 +97,8 @@ export type State = {
  * - `steal`: the card they take with the Steal played on them, a card of the line of another player who has not busted.
  * - `swap`: the two cards the Swap they hold exchanges, of two different lines of players who have not busted.
  * - `discard`: the card the Discard they hold sends to the discard pile, of the line of a player who has not busted.
- * - `deal`: between two rounds, the new Dealer deals the next one (the board sends it by itself, with no button).
+ * - `deal`: between two rounds, the new Dealer deals the next one, for a round that ended with no clock.
+ * - `nextRound`: the clock's, at the end of the break between two rounds (`NextRoundAction` of the kit); no player sends it.
  */
 export type Action =
   | { type: "hit"; playerId: string }
@@ -105,6 +108,10 @@ export type Action =
   | { type: "swap"; playerId: string; cards: number[] }
   | { type: "discard"; playerId: string; card: number }
   | { type: "deal"; playerId: string }
+  | NextRoundAction
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the points go to the plates */
+export const COUNT_SECONDS = 2
 
 /** One action, by its type: `ActionOf<"target">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
@@ -136,7 +143,7 @@ export type VengeanceErrorCode = (typeof VENGEANCE_ERROR_CODES)[number]
  * - `steal`: `player` was given the Steal `card` and takes one of `cards` (ids of the lines of the others, in seat order then line order).
  * - `swap`: `player` holds the Swap `card` and exchanges two of `cards`, of two different lines.
  * - `discard`: `player` holds the Discard `card` and sends one of `cards` to the discard pile.
- * - `between`: the round is over, `dealer` deals the next one.
+ * - `between`: the round is over. With a `clock` the break runs and the clock deals the next round; without one `dealer` deals it.
  * - `over`: the game is over.
  */
 export type PublicPhase =
@@ -145,7 +152,7 @@ export type PublicPhase =
   | { kind: "steal"; player: string; card: CardFace; cards: number[] }
   | { kind: "swap"; player: string; card: CardFace; cards: number[] }
   | { kind: "discard"; player: string; card: CardFace; cards: number[] }
-  | { kind: "between"; dealer: string }
+  | { kind: "between"; dealer: string; clock: boolean }
   | { kind: "over" }
 
 /** A player at the table, as everybody sees them. */

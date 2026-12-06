@@ -378,7 +378,7 @@ return { ...state, ids, idsRng: idsRng.save(), deck: insertAt(state.deck, fresh,
 
 ## Tests of a game
 
-`@pbgo/engine-kit/testing` is for the tests of a binding, never for an engine (it reads the disk). `conformanceProblems(GAME, options)` plays an engine the way the server does and returns the rules of the contract it breaks as sentences (see `docs/engine/04-build-a-game/07-testing.md`); `errorVocabularyProblems` checks its error codes against its sources; `deepFreeze`, `reorderKeys` (the way `jsonb` gives a value back), `deepEqual` and `jsonProblems` are the helpers they use.
+`@pbgo/engine-kit/testing` is for the tests of a binding, never for an engine (it reads the disk). `conformanceProblems(GAME, options)` plays an engine the way the server does and returns the rules of the contract it breaks as sentences (see `docs/engine/04-build-a-game/07-testing.md`); `simulate(GAME, options)` plays a whole game at random, with players away and on the server's clock when asked, tells each move to the game's own checks and says what is wrong whatever the game (the driver of a game's `simulation.test.ts`); `errorVocabularyProblems` checks its error codes against its sources; `deepFreeze`, `reorderKeys` (the way `jsonb` gives a value back), `deepEqual` and `jsonProblems` are the helpers they use.
 
 ## Tests
 
