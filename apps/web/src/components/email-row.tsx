@@ -8,13 +8,15 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@pbgo/ui/platfo
 import { Input } from "@pbgo/ui/platform/input"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@pbgo/ui/platform/item"
 import { toast } from "@pbgo/ui/platform/sonner"
+import { AddEmailDialog } from "@/components/add-email-dialog"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { changing, failureOf } from "@/lib/settings-change"
 
 /**
  * The E-mail row of the settings: the address of the account and a button that opens the window to change it. The new address does not replace the old one until the link that Supabase Auth sends there is opened (and, when the project asks both
  * addresses to confirm, the one it sends to the current address too), so the window ends with "check your e-mail" and the row keeps the address it has. The link leads back to the account's settings. A member who signed in with
- * Steam has no address (the stand-in one is never shown), and the button is off: the project would ask the stand-in address to confirm the change too, which nobody can read (docs/accounts.md, "Sign-in with Steam").
+ * Steam has no address (the stand-in one is never shown), so the project cannot ask to confirm a change from it: the button adds one instead, with a password, through our own route and a code sent to the new address
+ * (`AddEmailDialog`, docs/accounts.md, "Adding an address").
  */
 export function EmailRow({ email, demo }: { email: string | null; demo: boolean }) {
   const [open, setOpen] = useState(false)
@@ -22,6 +24,7 @@ export function EmailRow({ email, demo }: { email: string | null; demo: boolean 
   const [problem, setProblem] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   function toggle(next: boolean) {
     setOpen(next)
@@ -57,14 +60,21 @@ export function EmailRow({ email, demo }: { email: string | null; demo: boolean 
       <Item>
         <ItemContent>
           <ItemTitle>E-mail address</ItemTitle>
-          <ItemDescription className="ph-mask">{email ?? "No e-mail address"}</ItemDescription>
+          <ItemDescription className="ph-mask">{email ?? "No e-mail address. Add one, with a password, to sign in with them and to delete your account yourself."}</ItemDescription>
         </ItemContent>
         <ItemActions>
-          <Button variant="outline" onClick={() => toggle(true)} disabled={email === null}>
-            Change
-          </Button>
+          {email === null ? (
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              Add
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => toggle(true)}>
+              Change
+            </Button>
+          )}
         </ItemActions>
       </Item>
+      {email === null && <AddEmailDialog open={adding} onOpenChange={setAdding} demo={demo} />}
       <SettingsDialog
         open={open}
         onOpenChange={toggle}

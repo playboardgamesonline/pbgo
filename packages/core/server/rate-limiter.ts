@@ -54,6 +54,10 @@ export const RATE_LIMITS = {
   play: { limit: 60, windowMs: 60_000, by: "ip" },
   /** The deletion of an account (PLT-36): closing it (the e-mail with the link goes first), then, from that link, reopening it or deleting it now. Per IP, since the route belongs to no game. A person does each of these once or twice; the e-mail costs a send */
   accountDeletion: { limit: 10, windowMs: 60 * 60_000, by: "ip" },
+  /** A member with no address (Steam) asks for the code that adds one to their account (`POST /api/hub/account/email`, intent `send`): each costs an e-mail, and a person asks once or twice, so five an hour per IP */
+  emailCodeSend: { limit: 5, windowMs: 60 * 60_000, by: "ip" },
+  /** The code typed (intent `verify`): ten tries in 10 minutes per IP, against a code of six digits that works 10 minutes and is replaced by the next one */
+  emailCodeVerify: { limit: 10, windowMs: 10 * 60_000, by: "ip" },
   /** The way back from an external provider's sign-in (Steam: `/auth/steam/callback`): it asks the provider, reads and writes the database and makes a member, so per IP, whatever the cookies; a human signs in once, a script is stopped */
   externalSignIn: { limit: 20, windowMs: 60_000, by: "ip" },
   /** A member declaring their date of birth (PLT-125): it is kept once, so a human sends it a few times at most (typos, a refusal); per IP, since the route belongs to no game, with room for a few members behind one address */
