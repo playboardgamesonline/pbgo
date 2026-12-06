@@ -86,4 +86,21 @@ describe("what a move shows to be read", () => {
     expect(P.compare).toBeGreaterThanOrEqual(P.look)
     expect(P.swap).toBeGreaterThanOrEqual(P.look)
   })
+
+  it("keeps the crown on the player who played until the next player draws, and a player knocked out in the round until the answer is read", () => {
+    const P = PACE_SETTINGS
+    const timeline = timelineOf(
+      lines(
+        6,
+        { kind: "play", by: "a", card: face(1, "guard") },
+        { kind: "guess", by: "a", target: "b", guess: "priest", hit: true },
+        { kind: "out", player: "b", cards: [face(2, "priest")], cause: "guard" },
+        { kind: "draw", by: "c" },
+      ),
+    )
+    expect(timeline.mover).toBe("a")
+    expect(timeline.outAt.get("b")).toBeCloseTo(P.play + P.guess)
+    expect(timeline.passAt).toBeCloseTo(P.play + P.guess + P.out)
+    expect(timelineOf(lines(2, { kind: "round", number: 1, first: "a", faceUp: [] })).mover).toBeNull()
+  })
 })

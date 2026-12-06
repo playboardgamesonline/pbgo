@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
+import { signed } from "@pbgo/core/lib/game-over"
 import { shortName } from "@pbgo/core/lib/short-name"
 import type { SeatTheme } from "@pbgo/core/lib/ui-theme"
 import type { TableBox } from "../box"
@@ -11,7 +12,8 @@ import { useSettingsVersion } from "../debug/settings"
 import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import { TurnCrown, type TurnMarker } from "./crown"
-import { plateAbove, plateOf, plateRow, SEAT_SETTINGS, type SeatSettings } from "./placement"
+import { usePlateScale } from "./plate-scale"
+import { plateAbove, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
 import { TableText, type TextStyle, useTextWidth } from "./table-text"
@@ -25,6 +27,9 @@ const ORIGIN: Spot = { x: 0, z: 0 }
 export const PLATE_FONT = '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif'
 /** The weight of the name and of the info line: the platform's 600 */
 export const PLATE_WEIGHT = 600
+
+/** How much bigger than the info line the points of a round are written on it, in a break */
+export const ROUND_POINTS_SCALE = 1.3
 
 export type SeatProps = {
   nickname: string
@@ -58,6 +63,13 @@ export type SeatProps = {
   line?: string
   /** A word on the same info line, after the score (Frozen, Stayed), plain text, written the same way */
   status?: string
+  /**
+   * The points the round gave the player, for the length of the break between two rounds (`docs/design/04-in-game/10-turn-and-round-end.md`): written first on the info line, signed and bigger ("+18"), and what follows it (`line`, the total, and `status`) goes quiet.
+   * A round that gave nothing reads "0", dimmed. Absent or null outside a break
+   */
+  roundPoints?: number | null
+  /** The points of the round as the game writes them, in its own words and the visitor's language ("+18", "+18 this hand"): written in place of the signed number. Read only with `roundPoints` */
+  roundPointsText?: string
   /** What stands to the right of the plate, in a frame whose origin is the right edge of its lettering, level with the middle of the avatar (`0.2` is just right of the longer line): tokens, a count, an icon. For a game whose players hold things (Love Letter's affection tokens) */
   trailing?: ReactNode
   /** The widest the name, and the info line, may be, in world units: a longer one shrinks to it, with its proportions. `SEAT_SETTINGS.nameRoom` by default, which only a name of wide capitals goes beyond */
@@ -94,6 +106,8 @@ export function Seat({
   away = false,
   line,
   status,
+  roundPoints,
+  roundPointsText,
   trailing,
   room,
   settings,
@@ -104,7 +118,10 @@ export function Seat({
 }: SeatProps) {
   // The plate follows `SEAT_SETTINGS` as the knobs of the debug panel move them, and the panel can mark where the seat is
   useSettingsVersion()
-  const S = settings ?? SEAT_SETTINGS
+  // the plates of a table are as big on the screen as at the game's table of six (`plates` of the `Table`): the settings the board gives, made that much smaller
+  const scale = usePlateScale()
+  const given = settings ?? SEAT_SETTINGS
+  const S = scale === 1 ? given : scaledSeat(scale, given)
   const plate = above ? plateAbove(above, S) : plateOf(spot, viewer, S)
   const opacity = away ? S.awayOpacity : 1
   const name: TextStyle = { color, shadow: "rgba(0,0,0,0.6)|12|4", weight: PLATE_WEIGHT, ...nameStyle }
@@ -113,9 +130,15 @@ export function Seat({
   const lineStyleOf: TextStyle = { color: "#f5f2ea", weight: PLATE_WEIGHT, ...lineStyle }
   // the block of the avatar and the two lines of lettering is centred on the plate, so the widths of the lettering place everything: both lines are held to the same room
   const roomOf = room ?? S.nameRoom
+  // in a break the points of the round come first on the info line, bigger, and the rest of the line follows them, quiet
+  const points = roundPoints === undefined || roundPoints === null ? "" : roundPointsText || signed(roundPoints)
+  const pointsHeight = S.lineHeight * ROUND_POINTS_SCALE
+  const pointsWidth = useTextWidth(points, lineStyleOf, pointsHeight, font, roomOf)
+  const pointsGap = points !== "" && info !== "" ? S.lineHeight * 0.6 : 0
   const nameWidth = useTextWidth(nameText, name, S.nameHeight, font, roomOf)
-  const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, roomOf)
-  const row = plateRow(plate, { name: nameWidth, info: info === "" ? null : infoWidth }, S)
+  const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap))
+  const lineWidth = pointsWidth + pointsGap + infoWidth
+  const row = plateRow(plate, { name: nameWidth, info: lineWidth === 0 ? null : lineWidth }, S)
   return (
     <group>
       <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
@@ -124,7 +147,21 @@ export function Seat({
           <TurnCrown show={active} size={S.crownSize} position={[0, 0, 0]} reach={S.avatarSize / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
         </group>
         <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
-        {info !== "" && <TableText text={info} style={lineStyleOf} height={S.lineHeight} maxWidth={roomOf} position={[row.textX + infoWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity} capsCentred />}
+        {points !== "" && (
+          <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
+        )}
+        {info !== "" && (
+          <TableText
+            text={info}
+            style={lineStyleOf}
+            height={S.lineHeight}
+            maxWidth={Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap)}
+            position={[row.textX + pointsWidth + pointsGap + infoWidth / 2, TEXT_Y, plate.lineZ]}
+            font={font}
+            opacity={opacity * (points !== "" ? 0.6 : 1)}
+            capsCentred
+          />
+        )}
         {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
         {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above} />}
       </group>

@@ -1,14 +1,17 @@
 import { useSyncExternalStore } from "react"
 
 /**
- * The card the player zoomed on to read it (`Lens` of `components/game`): a card of the table or of the hand that does nothing when pressed is zoomed by a click, out of the place it lies, and a click on it or anywhere else lays it back there. Nothing comes up on
- * hover (the owner's call, 2026-11-28: no preview of a card under the pointer, in any game). The badges and the names of a face cannot be read at the size a card has on the table at eight players, so a face is read here. A store of its own, so that a zoom never
- * draws the whole board again. No three.js in here: the face is the canvas the table painted it on.
+ * The card the player zoomed on to read it (`Lens` of `components/game/lens`): a card that does nothing when pressed is zoomed by a click, out of the place it lies, and a click on it or anywhere else lays it back there. Nothing comes up on hover (the owner's
+ * call, 2026-11-28: no preview of a card under the pointer, in any game). What is printed small on a face cannot be read at the size a card has on the table, so a face is read here, at the size of the page. One store for the page, the same in every game, so that
+ * a zoom never draws the whole board again. No three.js in here: the face is the canvas the table painted it on.
  */
 export type LensCard = {
   /** The card zoomed: the id of a card of the view, or a name of the board's own for a card that has none (a bid card) */
   id: number | string
-  source: HTMLCanvasElement
+  /** The canvas the face (or the back) is painted on: the lens is drawn in its proportions */
+  face: HTMLCanvasElement
+  /** A canvas drawn over the face, with where it lies on it (`top` or `bottom`) and the share of the card's height it takes: the notes of a card of Hanabi. None for a card that has none */
+  notes?: { canvas: HTMLCanvasElement; at: "top" | "bottom"; height: number } | null
   /** Where the card was clicked, in pixels of the window: the zoom comes out of there and goes back to it */
   from: { x: number; y: number }
 }
@@ -34,7 +37,7 @@ export function toggleZoom(card: Omit<LensCard, "from">) {
 /** Lay the card zoomed back on the table */
 export const closeZoom = () => set(null)
 
-/** The card zoomed is no longer on the table (a card that is played, a trick that is gathered): it is laid back, unless it is one of the cards `ids` that are */
+/** The card zoomed is no longer where it was zoomed from (a card that is played, a reveal that ends, a card that can now be pressed): it is laid back, unless it is one of the cards `ids` that still lie there with nothing else to do */
 export const closeZoomUnless = (ids: ReadonlySet<number | string>) => {
   if (zoomed && !ids.has(zoomed.id)) set(null)
 }
@@ -46,4 +49,9 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-export const useLens = (): LensCard | null => useSyncExternalStore(subscribe, () => zoomed, () => null)
+export const useLens = (): LensCard | null =>
+  useSyncExternalStore(
+    subscribe,
+    () => zoomed,
+    () => null,
+  )

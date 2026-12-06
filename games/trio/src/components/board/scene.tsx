@@ -35,7 +35,7 @@ import {
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { Color as Tint, Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
+import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { type Drawn, drawnOf, type Moment } from "./drawn"

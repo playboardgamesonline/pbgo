@@ -91,6 +91,8 @@ The props are `SeatProps`:
 | `away` | The player is away: the plate fades |
 | `line` | The info line under the name, already written in the visitor's language: the score ("132 pts") |
 | `status` | A word on the same info line, after the score ("132 pts · Stayed"), side by side, plain text, written the same way |
+| `roundPoints` | The points the round gave the player, for the length of the break between two rounds: written first on the info line, signed and 1.3 times its height ("+18"), and the rest of the line (the total, the status) goes quiet after them. A round that gave nothing reads "0", dimmed. Absent outside a break ([End of a turn and of a round](../../design/04-in-game/10-turn-and-round-end.md)) |
+| `roundPointsText` | The same points as the game writes them, in its own words and the visitor's language ("+18 this hand"): written in place of the signed number |
 | `trailing` | What stands to the right of the plate, in a frame whose origin is the right edge of its lettering (the wider of the two lines), level with the middle of the avatar (`0.2` is just right of the longer line): tokens, an icon. For a game whose players hold things; a player who holds none has nothing drawn |
 | `room` | The widest the name, and the info line, may be, in world units: a longer one shrinks to it with its proportions, never cut. `SEAT_SETTINGS.nameRoom` when not given, which only a name of wide capitals goes beyond ([Long names](#long-names)) |
 | `settings` | The settings the plate follows, `SEAT_SETTINGS` unless the board makes its plates smaller at a bigger table (`scaledSeat`, [Where the plate stands](#where-the-plate-stands)): the layout that places the plates is given the same |
@@ -168,7 +170,15 @@ Everything of a player stands on one line, the axis of their seat: the line from
 
 `SEAT_SETTINGS` is a plain object (its type is `SeatSettings`) that the Seat folder of the table's debug panel edits (`SEAT_FIELDS` lists its knobs, and a `Seat` follows them as they move). With the panel's View folder on, every `Seat` also marks the middle of its plate, the box the plate covers and the box of the cards it stands beyond, in its frame. `plateAbove`, `plateOf`, `plateBoxOf`, `plateRow` and `seatStateOf` are the same numbers and rules as pure functions: `placement.test.ts` checks them (the plate is on the middle's side of the cards, clear of them, the places a plate placed from its spot has, and the block of the avatar and the lettering centred on the plate for every width), and `state.test.ts` checks the states.
 
-A board whose plates should be smaller at a bigger table gives `Seat` the `settings` of `scaledSeat(factor)`, a copy of `SEAT_SETTINGS` with every size and every gap multiplied (the reach factors and the opacity are not), and gives its layout the same (`plateAbove`, `plateBoxOf` and `plateWidth` take them), so that the plate that is drawn and the room that is left for it agree. The kit has no rule for the factor of a table of eight: it is the board's.
+A plate has on the screen the size it has at the game's table of six players, whatever the number of players. The camera of a smaller table stands nearer, so its plates are drawn that much smaller: the board gives its `Table` `plates={plateScale(camera, reference)}`, where `reference` is the camera the same window gives the table of six (the fullest table, for a game that seats fewer), and every `Seat` of the table follows it, on top of the settings it is given. The scale is the ratio of the two distances, never over 1 (a table bigger than the reference keeps the kit's plate) and never under `PLATE_SCALE_LEAST` (0.6). The layout keeps the room of a whole plate, so nothing moves.
+
+```tsx
+const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, 6), viewport, seated)), [camera, players, viewport, seated])
+return <Table camera={camera} plates={plates}>…</Table>
+```
+
+A board that sizes its plates by hand instead gives `Seat` the `settings` of `scaledSeat(factor)`, a copy of `SEAT_SETTINGS` with every size and every gap multiplied (the reach factors and the opacity are not), and gives its layout the same (`plateAbove`, `plateBoxOf` and `plateWidth` take them), so that the plate that is drawn and the room that is left for it agree. The kit has no rule for the factor of a table of eight: it is the board's.
 
 ## Whose turn it is
 

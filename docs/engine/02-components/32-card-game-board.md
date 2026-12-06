@@ -53,6 +53,7 @@ Nothing on the board is a button when an object can be pressed instead.
 | Play several cards | The cards, which stay picked, then their own space, which is lit while the picked cards can be played ([Zone lights](29-zone-lights.md)) |
 | Draw, or take the discard | The pile, under its action label ([Over a pile](27-action-labels.md#over-a-pile)) |
 | Choose a player | That player's cards ([Choosing a player](25-floor-buttons.md#choosing-a-player)) |
+| Read a card that does nothing when pressed | The card: it is zoomed into the middle of the screen, and a click lays it back ([Lens](34-lens.md)) |
 | Pass, turn the hand, stay: an action with no object | A small round icon button just right of the hand: `HandAction` with an `icon` ([Beside the hand on the screen](25-floor-buttons.md#beside-the-hand-on-the-screen)) |
 
 - There is no Play button and no word written in a zone: the light of the zone is the instruction.
@@ -67,7 +68,7 @@ Each of the others is one line along the axis of their seat, in the frame of the
 - Their hand is a small standing fan of backs that says how many cards they hold and nothing more (`HeldHand`, [Held hands](07-zones.md#held-hands)).
 - A held card is 0.8 of a card that lies on the table (`HELD_CARD_RATIO`, `heldFanFor`): what is played reads first.
 - The seats stand at the angles of `SEAT_ARCS`, by number of players: straight across at two, a half turn at four, a full turn at eight ([A table that fills](03-seats.md#a-table-that-fills)).
-- A plate has on the screen the size it has at a table of six, whatever the number of players: a table of two does not have bigger names than a full one.
+- A plate has on the screen the size it has at a table of six, whatever the number of players: a table of two does not have bigger names than a full one (`plates` of the `Table`, `plateScale`: [Where the plate stands](03-seats.md#where-the-plate-stands)).
 
 ## The middle
 

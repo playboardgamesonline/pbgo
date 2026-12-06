@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
-import { type Rng, createRng, isEngineError, playFor, viewLog, waitingPlayers } from "@pbgo/engine-kit"
-import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
+import { type Rng, createRng, isEngineError, viewLog, waitingPlayers } from "@pbgo/engine-kit"
+import { deepFreeze, reorderKeys, simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import type { TeamKey, WireKey } from "./catalogue"
@@ -165,28 +165,19 @@ function checkMove({ at, before, action, after, entries }: Move): void {
 }
 
 function play(n: number, seed: number, away: number): void {
-  const rng = createRng(seed)
-  let state = newState(n, seed)
   tally.games++
   tally.sizes.add(n)
-  for (let i = 0; i < 100 && !GAME.isOver(state); i++) {
-    const waits = waitingPlayers(GAME, state)
-    const at = `${n}p seed ${seed} move ${i}`
-    if (rng() < away) {
-      const who = waits[0]!
-      const stepped = GAME.autoPlayStep!(deepFreeze(structuredClone(state)), who)
-      const after = playFor(GAME, state, who)
-      if (!isDeepStrictEqual(after, stepped.state)) flag("autoPlayStep and playFor disagree", at)
-      checkMove({ at, before: state, action: null, after, entries: stepped.events })
-      state = after
-      continue
-    }
-    const action = randomAction(state, rng)
-    const stepped = GAME.step!(deepFreeze(structuredClone(state)), action)
-    checkMove({ at, before: state, action, after: stepped.state, entries: stepped.events })
-    state = stepped.state
-  }
-  if (!GAME.isOver(state)) flag("a game did not end within four rounds", `${n}p seed ${seed}`)
+  // the driver is the kit's (`simulate`): it plays for the players who are away, replays each move on a stored copy and says what is wrong whatever the game; this file checks the rules after every move
+  const run = simulate<State, Action, TimeBombEvent>(GAME, {
+    state: newState(n, seed),
+    seed,
+    label: `${n}p seed ${seed}`,
+    away,
+    maxMoves: 100,
+    randomAction,
+    onMove: (move) => checkMove({ at: move.at.replace(", move", " move"), before: move.before, action: move.action, after: move.after, entries: move.entries }),
+  })
+  for (const problem of run.problems) flag(run.over ? problem.replace(/^.*?: /, "") : "a game did not end within four rounds", `${n}p seed ${seed}`)
 }
 
 /** Games for each table size: as many with nobody away as with players away a third of the time. */

@@ -2,7 +2,7 @@
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { ActionLabel, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard } from "@pbgo/table"
+import { ActionLabel, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -235,12 +235,15 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
         const roundScore = view.rounds.at(-1)?.[mine]
         // the points of the round just counted, doubled when the count is not what the cards show (the ender's penalty)
         const doubled = roundScore !== undefined && roundScore !== player.score
-        const status = roundOver && roundScore !== undefined ? fill(doubled ? words.roundPointsDoubled : words.roundPoints, { points: roundScore > 0 ? `+${roundScore}` : roundScore }) : lastTurnOf(seat.lastTurn, words)
+        // the plate writes them first on its info line, before the total (`roundPoints` of the kit's plate), in the game's words
+        const counted = roundOver && roundScore !== undefined
+        const status = counted ? undefined : lastTurnOf(seat.lastTurn, words)
+        const round = counted ? { roundPoints: roundScore, roundPointsText: fill(doubled ? words.roundPointsDoubled : words.roundPoints, { points: roundScore > 0 ? `+${roundScore}` : roundScore }) } : {}
         const { shown, cells } = seatsGrid.get(player.id)!
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the grid, in the frame of the seat, turned as the name is */}
-            <PlayerSeat id={player.id} frame={place.frame} above={place.above} line={pointsText(seat.total)} status={status} settings={plateSettings()} />
+            <PlayerSeat id={player.id} frame={place.frame} above={place.above} line={pointsText(seat.total)} status={status} {...round} settings={plateSettings()} />
             {/* What lies in front of the player: twelve cells of three rows by four columns, face down until turned, in the frame of the seat, so that the grid faces the middle as the name does. A column that was thrown away leaves no cell, and the grid is closed over it,
                 centred on the axis of the seat: the columns slide together when the column has gone (`shown`). The cards of the opening deal are not on the table while the start screen is up: they mount, and are dealt round the table, when it goes (a card that is already
                 there when its entrance is given does not fly) */}
@@ -305,6 +308,9 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
   )
 }
 
+/** The table whose plates give the size of the plates of every table: six players */
+const PLATES_AS_AT = 6
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -313,10 +319,12 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The mat is data, from the colours of the game's settings: the table bakes the mosaic once and lights its middle
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark }), [theme.surface, theme.surfaceDark])
   return (
-    <Table camera={camera} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

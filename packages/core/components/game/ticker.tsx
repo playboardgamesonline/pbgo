@@ -169,8 +169,11 @@ export function TickerView({
   )
 }
 
-/** The break between two rounds as a board gives it to the ticker: the round that is over, and where the break ends on the page's own clock (`deadlineAt` of the board, `performance.now()`), null while it is not known */
-export type TickerBreak = { round: number; endsAt: number | null }
+/**
+ * The break between two rounds as a board gives it to the ticker: the round that is over, and where the break ends on the page's own clock (`deadlineAt` of the board, `performance.now()`), null while it is not known. A game that has its own word for a round gives
+ * `unit`, that word with its number in the visitor's language ("Hand 3"), and the line reads "Hand 3 is over"
+ */
+export type TickerBreak = { round: number; endsAt: number | null; unit?: string }
 
 /** The ring of a break, counted down on the page's clock: full while more than the break is left (the count of the round is still playing out on the table), then it empties; it steps once a second where motion is reduced */
 function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: boolean }) {
@@ -252,7 +255,7 @@ export function Ticker({
           )
         )
       }
-      line={rest ? t("roundOver", { number: rest.round }) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
+      line={rest ? (rest.unit ? t("unitOver", { unit: rest.unit }) : t("roundOver", { number: rest.round })) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={prompt}
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, avatar: <PlayerAvatar playerId={entry.playerId} size="xs" className="size-[1.125rem]" />, name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}

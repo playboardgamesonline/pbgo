@@ -84,14 +84,14 @@ export function discard(ctx: Ctx, by: string, card: unknown): void {
   run(ctx)
 }
 
-/** The Dealer deals the next round: for a round that ended with no clock (point 21 of the plan). */
+/** The Dealer deals the next round: for a round that ended with no clock. */
 export function dealRound(ctx: Ctx, by: string): void {
   const { s } = ctx
   if (s.stack.length > 0 || s.break || playerAt(s.seats, s.dealer) !== by) throw refuse("deal")
   startRound(ctx)
 }
 
-/** The break is over: the clock deals the next round (Flip 7's). */
+/** The break is over: the clock deals the next round. */
 function nextRound(ctx: Ctx): void {
   const { s } = ctx
   if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
@@ -100,8 +100,7 @@ function nextRound(ctx: Ctx): void {
 }
 
 /**
- * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`).
- * Nothing when the game is over, when the time is not known, and for a break that runs already (Flip 7's).
+ * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
  */
 export function rest(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx

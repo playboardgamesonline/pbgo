@@ -214,7 +214,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
           status={!ended && <DealStatus catalog={catalog} />}
           history={history}
           // the break between two deals is said once the last move has played out on the table; its clock deals the next hand
-          rest={phase.kind === "between" && !busy ? { round: view.deal, endsAt: deadlineAt } : null}
+          rest={phase.kind === "between" && !busy ? { round: view.deal, endsAt: deadlineAt, unit: fill(words.dealNumber, { number: view.deal }) } : null}
         />
       }
       overlay={

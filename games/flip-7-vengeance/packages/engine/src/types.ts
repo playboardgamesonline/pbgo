@@ -76,13 +76,13 @@ export type State = {
   discard: number[]
   /** Seat of the Dealer: who deals the round that is going on or, between two rounds, the next one. */
   dealer: number
+  /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its Dealer deals). */
+  break?: Timer
   /** The cards in front of each seat, in the order they came. After a round they stay there until the next deal sweeps them up. */
   lines: number[][]
   /** By seat. */
   status: Status[]
   stack: Frame[]
-  /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its Dealer deals). */
-  break?: Timer
   /** What each seat scored in every finished round: `rounds[round][seat]`. The totals come from it (`sumRounds`). */
   rounds: number[][]
   /** By seat. */
@@ -110,7 +110,7 @@ export type Action =
   | { type: "deal"; playerId: string }
   | NextRoundAction
 
-/** How long the board takes to show what a round gave before the break is counted, in seconds: the points go to the plates (Flip 7's) */
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the points go to the plates */
 export const COUNT_SECONDS = 2
 
 /** One action, by its type: `ActionOf<"target">`. */
@@ -143,7 +143,7 @@ export type VengeanceErrorCode = (typeof VENGEANCE_ERROR_CODES)[number]
  * - `steal`: `player` was given the Steal `card` and takes one of `cards` (ids of the lines of the others, in seat order then line order).
  * - `swap`: `player` holds the Swap `card` and exchanges two of `cards`, of two different lines.
  * - `discard`: `player` holds the Discard `card` and sends one of `cards` to the discard pile.
- * - `between`: the round is over; the clock of its break deals the next one (`clock`), else `dealer` does, for a round that ended with no clock.
+ * - `between`: the round is over. With a `clock` the break runs and the clock deals the next round; without one `dealer` deals it.
  * - `over`: the game is over.
  */
 export type PublicPhase =

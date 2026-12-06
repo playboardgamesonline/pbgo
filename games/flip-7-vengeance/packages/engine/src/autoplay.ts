@@ -58,7 +58,7 @@ function linesFrom(s: State, holder: number): number[][] {
  * - a Steal played on them: see `cardToSteal`
  * - a Discard: the first card of the next line clockwise that holds one, their own line last
  * - a Swap: the first card of each of the first two lines clockwise that hold one, their own line last
- * - between two rounds that ended with no clock: they deal (the clock deals the others, and nobody is waited for meanwhile)
+ * - between two rounds: they deal
  * `NOT_WAITING` when the game is not waiting for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
@@ -87,7 +87,7 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
   throw new RangeError("The round is not settled")
 }
 
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. A move that ends a round at the time `at` starts the break. */
+/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
 export function autoPlayStep(state: State, playerId: string, at?: number): VengeanceStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)

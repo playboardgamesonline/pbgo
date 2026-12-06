@@ -33,17 +33,18 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
+  plateScale,
 } from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
+import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
 import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, revealedPoses } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
-import { RevealView } from "./sequence"
+import { type Holds, RevealView } from "./sequence"
 import { CARD_SIZE, useFaces } from "./textures"
 import { nameable } from "./guess-hints"
 import { GuessRow } from "./guess-row"
@@ -74,6 +75,8 @@ export type SceneProps = {
   drawn: ReadonlyMap<string, number>
   /** What the last move shows to be read, while it is on the table: the faces in the middle, for the time it takes to read them */
   reveal: Reveal | null
+  /** What the table still draws as it was while the last move is read (`useHolds`): the crown on the player who played, the players knocked out still in */
+  holds: Holds
   /** The cards of the hands come in from the deck: the opening deal and every deal after it, and every card drawn once a move has been played, but not the cards of a table that was just opened in the middle of a game, which are where they lie */
   deal: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
@@ -83,7 +86,8 @@ export type SceneProps = {
 }
 
 /** The word under a player's name: out of the round, or a winner of the round that has just been counted, or protected by a Handmaid. A player who is none of them has none. */
-function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
+function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"], still: boolean): string | undefined {
+  if (still) return undefined
   if (player.out) return words.out
   if (view.phase.kind === "between" && view.phase.winners.includes(player.id)) return words.roundWinner
   if (player.shielded) return words.shielded
@@ -95,7 +99,7 @@ function Tokens({ id, count, color }: { id: string; count: number; color: string
   return <Stack id={`tokens-${id}`} count={count} cap={8} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
 }
 
-function World({ view, catalog, onAction, busy, choice, step, onChoice, entrances, drawn, reveal, deal, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, onAction, busy, choice, step, onChoice, entrances, drawn, reveal, holds, deal, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the kit's Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -119,7 +123,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   // a card zoomed to be read is laid back when the board goes
   useEffect(() => () => closeZoom(), [])
   /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number, type: Face["type"]) => toggleZoom({ id, type, source: faces.source(type) })
+  const zoom = (id: number, type: Face["type"]) => toggleZoom({ id, face: faces.source(type) })
   /** What the viewer pressed: a card held or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -260,7 +264,9 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         // what stays in front of the player: a Spy, a Handmaid that protects, and for the viewer the card they have picked; everything else they played is in the middle
         const inFront = front.get(player.id) ?? []
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
-        const flat = !viewer && player.hand !== null
+        // a player that the move knocks out is drawn still in until they lay their hand down (`holds`): their card held, no word Out
+        const still = holds.still.has(player.id)
+        const flat = !viewer && !still && player.hand !== null
         const middle = pointInFrame(line.seat, centreOf(line.play))
         return (
           <group key={player.id}>
@@ -269,7 +275,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               id={player.id}
               frame={line.seat}
               above={line.cards}
-              status={statusOf(player, view, words)}
+              status={statusOf(player, view, words, still)}
+              {...(holds.crown !== null ? { active: player.id === holds.crown } : {})}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
@@ -288,7 +295,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
                 <Zone frame={line.seat} layout={revealedPoses(player.hand!.length, line)} size={CARD_SIZE} cards={player.hand!.map((face) => cardOf(face))} />
               ) : (
                 <HeldHand
-                  count={onStartScreen ? 0 : player.cards}
+                  count={onStartScreen ? 0 : still ? Math.max(1, player.cards) : player.cards}
                   frame={line.seat}
                   layout={(n) => heldLayout(n, line.seat, chairs)}
                   size={CARD_SIZE}
@@ -359,6 +366,9 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   )
 }
 
+/** The table whose plates give the size of the plates of every table: six players */
+const PLATES_AS_AT = 6
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -367,12 +377,14 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card picked that picks a player lies in front of the viewer: a press on the empty table puts it back in the hand, as pressing it again or pressing another card does (the Prince's own area answers a press, so it is the way back when the Prince is the card)
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
-    <Table camera={camera} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <World {...props} />
     </Table>
   )
