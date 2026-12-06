@@ -27,7 +27,8 @@ export async function settleClock(game: PlayableGame, row: GameRow, now = Date.n
   })
   if (!outcome.played) return next
   const playedFor = outcome.playedFor
-  if (next.status === "over") trackGameFinished(game.slug, next, next.host_id)
+  // Named for the host, but played by whichever request looked at the table: no browser's session is the host's for sure
+  if (next.status === "over") trackGameFinished(game.slug, next, next.host_id, { session: "none" })
   if (playedFor.length || next.status === "over") {
     after(async () => {
       await markTakenOver(game, next.code, playedFor)

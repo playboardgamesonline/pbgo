@@ -33,6 +33,7 @@ function setup(overrides: Partial<DriverEnv> = {}) {
     reset: vi.fn((hard?: boolean) => {
       calls.push(`reset ${hard}`)
     }),
+    get_session_id: vi.fn(() => "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b"),
   }
   let release!: () => void
   let fail!: (error: unknown) => void
@@ -251,6 +252,44 @@ describe("createDriver", () => {
       release()
       await flush()
       expect(sdk.capture).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe("sessionId", () => {
+    it("is the SDK's session once the visitor accepted", async () => {
+      const { driver, ready } = setup()
+      driver.sync(accepted)
+      await ready()
+      expect(driver.sessionId()).toBe("019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b")
+    })
+
+    it("is null before the SDK is ready", () => {
+      const { driver } = setup()
+      driver.sync(accepted)
+      expect(driver.sessionId()).toBeNull()
+    })
+
+    it("is null for a visitor who has not answered, refused or withdrew", async () => {
+      const { driver, ready } = setup()
+      driver.sync(null)
+      await ready()
+      expect(driver.sessionId()).toBeNull()
+      driver.sync(refused)
+      expect(driver.sessionId()).toBeNull()
+      driver.sync(accepted)
+      driver.sync(refused)
+      expect(driver.sessionId()).toBeNull()
+    })
+
+    it("is null, with a warning, when the SDK throws", async () => {
+      const { driver, sdk, warn, ready } = setup()
+      driver.sync(accepted)
+      await ready()
+      sdk.get_session_id.mockImplementation(() => {
+        throw new Error("boom")
+      })
+      expect(driver.sessionId()).toBeNull()
+      expect(warn).toHaveBeenCalled()
     })
   })
 

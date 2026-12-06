@@ -54,3 +54,6 @@ export const trackClient = driver.track
 
 /** Ties the visitor to the player they are at this table, once they accepted. */
 export const identifyPlayer = driver.identify
+
+/** The PostHog session of this page, once the visitor accepted (null otherwise): the server's events of a request carry it, so they land in the replay. */
+export const currentSessionId = driver.sessionId

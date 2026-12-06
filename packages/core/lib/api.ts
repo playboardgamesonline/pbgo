@@ -1,3 +1,4 @@
+import { sessionHeaders } from "@pbgo/analytics/session-header"
 import type { OptionValues } from "@pbgo/engine-kit"
 import type { PublicGame, SavedState } from "./game-types"
 import type { ChatMessage, ChatReaction } from "./chat"
@@ -135,10 +136,13 @@ export class ApiClientError extends Error {
   }
 }
 
-/** Admin previews: calls are not sent (the promise stays pending, no error shown). */
+/**
+ * Admin previews: calls are not sent (the promise stays pending, no error shown). Every call carries the PostHog session of the page when the visitor accepted (`sessionHeaders`), so the server's events of that request (a table opened, joined,
+ * started, a search) land in the session's replay.
+ */
 async function apiRequest<T = PublicGame>(path: string, init?: RequestInit): Promise<T> {
   if (isPreviewWindow()) return new Promise<T>(() => {})
-  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json" }, cache: "no-store" })
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...sessionHeaders() }, cache: "no-store" })
   const data = await response.json().catch(() => ({ error: "SERVER_ERROR" }))
   if (!response.ok) throw new ApiClientError(data.error ?? "SERVER_ERROR")
   return data as T
