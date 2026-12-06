@@ -207,7 +207,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the Modifier cards, the Number cards, the cards set aside
         const frame = frameOf(line)
         const seat = said.get(player.id) ?? now.get(player.id)!
-        // In the break between two rounds, once the last move has played out, the plate reads what the round gave the player before their total (#384, as in Flip 7)
+        // In the break between two rounds, once the last move has played out, the plate reads what the round gave the player before their total, as in Flip 7's board
         const roundPoints = view.phase.kind === "between" && !busy ? (view.rounds.at(-1)?.[view.players.indexOf(player)] ?? null) : null
         // A busted player turns their cards face down (the booklet, p. 3 of the French edition; open point 20) until the next round
         const out = seat.status === "busted"
@@ -317,7 +317,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   )
 }
 
-/** The table whose plates give the size of the plates of every table: six players (#384, as in Flip 7) */
+/** The table whose plates give the size of the plates of every table: six players, as in Flip 7's board */
 const PLATES_AS_AT = 6
 
 export function Scene(props: SceneProps) {
