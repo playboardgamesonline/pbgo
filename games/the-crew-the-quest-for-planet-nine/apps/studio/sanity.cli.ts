@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: process.env.SANITY_STUDIO_HOST ?? "the-crew-the-quest-for-planet-nine",
   deployment: {
+    appId: "u4ieb2hbybnb5mvta2lek6ht",
     autoUpdates: true,
   },
   typegen: {
