@@ -1,34 +1,34 @@
 import type { VengeanceEvent } from "@flip-7-vengeance/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
- * The pace of a move, in seconds: how long each thing that happened keeps the table busy before the next one begins. Flip 7's (`games/flip-7/src/components/board/pacing.ts`), with this game's events. A card turned over takes about as long as it
+ * The pace of a move, in seconds: how long each thing that happened keeps the table busy before the next one begins. Flip 7's (`games/flip-7/src/components/board/pacing.ts`), with this game's events, on the beats every board shares (`PACE` of core, `docs/engine/02-components/33-pace.md`): only the card played on a player and the start of a round keep values of their own, as in Flip 7. A card turned over takes about as long as it
  * needs to land, so the four cards of a Flip Four come one after the other, and a stay or a bust is quick. The Pace folder of the debug panel edits these (`scene.tsx` binds them with `useSettings`); nothing here moves anything, it only says when.
  */
 export const PACE_SETTINGS = {
   /** The opening deal: a card goes out this soon after the one before it, so that the cards go round the table with the first ones still in the air */
-  deal: 0.25,
+  deal: PACE.dealSeat,
   /** A card turned over by a hit */
-  hit: 0.8,
+  hit: PACE.card,
   /** Each of the four cards of a Flip Four, and the card of a Just One More: the next is turned over when this one is about to land */
-  flip: 0.7,
+  flip: PACE.card,
   /** A card played on a player: what it makes them do starts when it has arrived */
   play: 0.5,
   /** A card that changes line (a Steal, a Swap) or leaves one (a Discard, the Unlucky 7): it flies from where it lay, and the next thing waits for it */
-  move: 0.6,
+  move: PACE.card,
   /** A bust, a card nobody can get, the discard pile shuffled into a new draw pile, a stay, a Flip 7, the end of a round and of the game, and the start of a round */
-  bust: 0.4,
-  discarded: 0.4,
-  reshuffle: 0.8,
-  stay: 0.3,
-  flip7: 0.5,
-  end: 0.3,
-  over: 0.3,
+  bust: PACE.quiet,
+  discarded: PACE.quiet,
+  reshuffle: PACE.card,
+  stay: PACE.quiet,
+  flip7: PACE.quiet,
+  end: PACE.roundEnd,
+  over: PACE.over,
   round: 0.15,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 0.85,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
