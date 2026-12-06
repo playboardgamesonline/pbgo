@@ -29,8 +29,9 @@ export default async function Home() {
   // The registry decides the card's variant alone. The search bar of the hero takes the visitor to the results, `/games` (`HomeSearch`):
   // only the categories the games have go to the browser, for its category filter, and this page stays static.
   const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry) }))
-  // What the field of the search suggests from (`HomeSearch`): the index of each game, its small picture and its figures, never its card
-  const suggestions = entries.map((entry) => ({ ...indexEntry(entry), ...suggestionProps(entry) }))
+  // What the field of the search suggests from (`HomeSearch`): the index of each game, its small picture, its figures and its badge ("New" counted from the moment the page is rendered), never its card
+  const now = new Date()
+  const suggestions = entries.map((entry) => ({ ...indexEntry(entry), ...suggestionProps(entry, now) }))
 
   // The consent banner floats over the page and takes no room from it. The page starts at the top of the window: the
   // fixed navbar is two containers with nothing between them, and the backdrop of the hero runs under both (`pt-navbar` keeps its text clear of them)

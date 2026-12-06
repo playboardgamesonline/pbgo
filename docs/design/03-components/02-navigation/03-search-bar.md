@@ -32,7 +32,7 @@ search-bar-states
 
 ## The box, with its filters
 
-The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the filters go on another line when the room runs out and the button stays where it is. Everything on that line is a size smaller than under a bar (40px high, the button `lg`), so that the five filters and the button fit on one line of the home's box. These filters filter nothing: they only step, slide, fill, open and search.
+The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the filters go on another line when the room runs out and the button stays where it is. The filters on that line are a size smaller than under a bar (40px high, closer together) and the button is `xl`, larger than them, so that it stands out at the bottom right and the five filters and the button still fit on one line of the home's box. These filters filter nothing: they only step, slide, fill, open and search.
 
 ```specimen
 search-bar-filters
@@ -40,7 +40,7 @@ search-bar-filters
 
 ## The suggestions
 
-While the visitor types, the field can suggest what its text finds, in `SearchBarSuggestions` (the `after` of `SearchBar`): a glass panel as wide as the box, 8px under it, over the page. Each `SearchBarSuggestion` is a link, 56px high: a small square picture (`rounded-tile`, a plain tile when there is none), the title and a dimmed line after it, and a word at its end ("Coming soon"); its corner is the panel's less its padding (`rounded-nested`). It is grey under the pointer and while it is `active`.
+While the visitor types, the field can suggest what its text finds, in `SearchBarSuggestions` (the `after` of `SearchBar`): a glass panel as wide as the box, 8px under it, over the page. Each `SearchBarSuggestion` is a link: its picture at the left, 96px wide in a 4:3 frame (`rounded-tile`; a cover fills it, a logo sits whole on it with `pictureFit="contain"`, a plain frame when there is none), then, from the left, the title with its badge just after it (an outline `Badge`: "Coming soon", "New") and a dimmed line under them; its corner is the panel's less its padding (`rounded-nested`). It is grey under the pointer and while it is `active`.
 
 The field keeps the focus: it is a `combobox` whose `aria-controls` names the list and whose `aria-activedescendant` names the active suggestion. The arrow keys move the active one, Enter follows it (Enter with none active sends the search), Escape and leaving the field close the list. A press on a suggestion must not take the focus from the field first (`onMouseDown` prevents it), or the list would close before the link is followed.
 

@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon, MinusSignIcon, PlusSignIcon, Search01Icon } from "@hugeicons/core-free-icons"
 import { cn } from "../utils"
 
+import { Badge } from "./badge"
 import { Button } from "./button"
 
 // The big search bar of a page: one glass bar (85% of its own grey, `--card-bar`, a step lighter than the other containers, a little more transparent than the glass of the navbar, which keeps 92%), rounded by the step of a bar of 4rem (`rounded-3xl`) and not a pill, with the magnifier at its start (a plain icon that is the button that sends the search), the text, a
@@ -168,7 +169,7 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
         "group/segment flex shrink-0 items-center gap-2 text-left outline-none select-none hover:bg-input/30 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-foreground/10",
         boxed ? "h-14 rounded-2xl px-4" : "h-12 max-w-3/5 rounded-xl px-3",
         // On the second line of a `box` bar, a size smaller, like every filter there
-        "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2.5",
+        "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2",
         // Picks are tags on their own grey, apart from each other, and the segment behind them is never filled: a little closer to its edge, and it is the tags that go lighter under the pointer and while the panel is open
         picks.length > 0 && "gap-2 px-2 hover:bg-transparent aria-expanded:bg-transparent",
         className
@@ -259,7 +260,7 @@ function SearchBarGroup({ className, label, ...props }: SearchBarGroupProps) {
       data-slot="search-bar-group"
       role="group"
       aria-label={label}
-      className={cn("flex h-14 items-center gap-2 px-4 group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:px-2", className)}
+      className={cn("flex h-14 items-center gap-2 px-4 group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:px-1.5", className)}
       {...props}
     />
   )
@@ -336,7 +337,7 @@ function SearchBarSuggestions({ className, ...props }: React.ComponentProps<"div
       data-slot="search-bar-suggestions"
       role="listbox"
       className={cn(
-        "absolute inset-x-0 top-full z-30 mt-2 flex flex-col gap-0.5 border glass [--glass-opacity:92%] nest-3xl/2 shadow-float animate-in fade-in-0 slide-in-from-top-1 duration-fast",
+        "absolute inset-x-0 top-full z-30 mt-2 flex flex-col gap-0.5 border glass [--glass-opacity:97%] nest-3xl/2 shadow-float animate-in fade-in-0 slide-in-from-top-1 duration-fast",
         className
       )}
       {...props}
@@ -345,42 +346,51 @@ function SearchBarSuggestions({ className, ...props }: React.ComponentProps<"div
 }
 
 type SearchBarSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"> & {
-  /** The picture that stands for it, small and square (a game's icon), or nothing: a plain tile then. */
+  /** The picture that stands for it (a game's cover), in a small 4:3 frame, or nothing: a plain frame then. */
   picture?: string
+  /** `cover` (the default): the picture fills the frame (a cover). `contain`: it sits whole on the plain frame (a logo, an icon). */
+  pictureFit?: "cover" | "contain"
   /** What it is: the name of the game. */
   title: string
-  /** A line after the title, dimmed: "2–8 players · 45 min". */
+  /** A line under the title, dimmed: "2–8 players · 45 min". */
   detail?: string
-  /** A word at the end of the row: "Coming soon". */
+  /** A word in a badge just after the title: "Coming soon", "New". */
   badge?: string
   /** The one the arrow keys are on: it is drawn as under the pointer, and Enter follows it. */
   active?: boolean
 }
 
 /**
- * One suggestion: a link with its picture, its title, a line after it and, at its end, a word. Its corner is the panel's less its padding (`rounded-nested`), grey under the pointer and while it is `active`.
+ * One suggestion: a link with its picture at the left, 96px wide in a 4:3 frame (`rounded-tile`), then, from the left, its title with its badge just after it and a line under them. Its corner is
+ * the panel's less its padding (`rounded-nested`). It is grey under the pointer and while it is `active`.
  */
-function SearchBarSuggestion({ className, picture, title, detail, badge, active = false, ...props }: SearchBarSuggestionProps) {
+function SearchBarSuggestion({ className, picture, pictureFit = "cover", title, detail, badge, active = false, ...props }: SearchBarSuggestionProps) {
   return (
     <a
       data-slot="search-bar-suggestion"
       role="option"
       aria-selected={active}
       data-active={active ? "" : undefined}
-      className={cn("flex h-14 items-center gap-3 rounded-nested px-2 text-left outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
+      className={cn("flex items-center gap-4 rounded-nested p-2 text-left outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
       {...props}
     >
-      {picture ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
-        <img src={picture} alt="" className="size-10 shrink-0 rounded-tile bg-foreground/5 object-contain" />
-      ) : (
-        <span aria-hidden="true" className="size-10 shrink-0 rounded-tile bg-foreground/10" />
-      )}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm text-foreground">{title}</span>
-        {detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
+      <span aria-hidden="true" className="flex aspect-4/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
+        {picture && (
+          // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
+          <img src={picture} alt="" className={cn("size-full", pictureFit === "cover" ? "object-cover" : "object-contain p-2")} />
+        )}
       </span>
-      {badge && <span className="shrink-0 text-xs text-muted-foreground">{badge}</span>}
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <span className="flex max-w-full items-center gap-2">
+          <span className="truncate text-base text-foreground">{title}</span>
+          {badge && (
+            <Badge variant="outline" className="shrink-0">
+              {badge}
+            </Badge>
+          )}
+        </span>
+        {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+      </span>
     </a>
   )
 }

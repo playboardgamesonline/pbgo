@@ -23,6 +23,7 @@ import {
   filterGames,
   filterToParams,
   indexEntry,
+  isNewGame,
   isFiltered,
   normalize,
   optionOf,
@@ -1050,5 +1051,19 @@ describe("searchAsCategory", () => {
     expect(searchAsCategory(search, OFFERED)).toBe(search)
     expect(searchAsCategory(NO_FILTER, OFFERED)).toBe(NO_FILTER)
     expect(searchAsCategory({ ...NO_FILTER, query: "games" }, OFFERED)).toEqual({ ...NO_FILTER, query: "games" })
+  })
+})
+
+describe("isNewGame", () => {
+  const now = new Date("2026-12-06T12:00:00Z")
+  it("is new for 30 days after the game was added", () => {
+    expect(isNewGame({ addedAt: "2026-12-05T10:00:00Z" }, now)).toBe(true)
+    expect(isNewGame({ addedAt: "2026-11-07T13:00:00Z" }, now)).toBe(true)
+    expect(isNewGame({ addedAt: "2026-11-06T11:00:00Z" }, now)).toBe(false)
+  })
+  it("is not new without a date, with a date that is none, or with a date to come", () => {
+    expect(isNewGame({ addedAt: null }, now)).toBe(false)
+    expect(isNewGame({ addedAt: "soon" }, now)).toBe(false)
+    expect(isNewGame({ addedAt: "2026-12-07T00:00:00Z" }, now)).toBe(false)
   })
 })

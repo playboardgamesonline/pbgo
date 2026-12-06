@@ -1,4 +1,5 @@
 import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@pbgo/catalog"
+import { isNewGame } from "@pbgo/catalog/filter"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
 
 /** "2–5 players", "2 players", "2+ players" (a game whose maximum is not known). The platform speaks English; a game's own pages are localized by the game. */
@@ -60,16 +61,19 @@ export function catalogCardProps(entry: CatalogEntry): GameCardProps {
   }
 }
 
-/** How wide the image CDN is asked for the small square picture of a suggestion of the search field: 40px, twice that for a dense screen. */
-const SUGGESTION_PICTURE_WIDTH = 80
+/** How wide the image CDN is asked for the picture of a suggestion of the search field: 96px, twice that for a dense screen. */
+const SUGGESTION_PICTURE_WIDTH = 192
 
 /**
- * What a suggestion of the search field of the home draws of a game (`GameSearchBox`): its icon, else its logo, small and contained in a square (none: a plain tile), and its players and its
- * duration in one line ("2–8 players · 45 min").
+ * What a suggestion of the search field of the home draws of a game (`GameSearchBox`): its cover, else its background, filling a small 4:3 frame, else its logo or its icon contained on it (none: a
+ * plain frame), its players and its duration in one line ("2–8 players · 45 min"), and a badge beside its name: "Coming soon" for a game to come, "New" for a live game added in the last
+ * `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered).
  */
-export function suggestionProps(entry: CatalogEntry): { picture?: string; detail?: string } {
+export function suggestionProps(entry: CatalogEntry, now: Date): { picture?: string; pictureFills?: boolean; detail?: string; badge?: string } {
   const { game } = entry
-  const picture = pictureUrl(game, "icon", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "logo", SUGGESTION_PICTURE_WIDTH) ?? undefined
+  const filling = pictureUrl(game, "cover", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "background", SUGGESTION_PICTURE_WIDTH)
+  const picture = filling ?? pictureUrl(game, "logo", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "icon", SUGGESTION_PICTURE_WIDTH) ?? undefined
   const detail = [playersLabel(game.players), durationLabel(game.duration)].filter(Boolean).join(" · ") || undefined
-  return { picture, detail }
+  const badge = !entry.live ? "Coming soon" : isNewGame(game, now) ? "New" : undefined
+  return { picture, pictureFills: filling !== null, detail, badge }
 }

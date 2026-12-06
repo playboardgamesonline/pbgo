@@ -213,6 +213,17 @@ export function searchAsCategory(filter: GameFilter, offered: readonly string[])
   return { ...filter, query: "", categories: filter.categories.includes(category) ? filter.categories : [...filter.categories, category] }
 }
 
+/** How long a game is new on the hub: the days since it was added (`addedAt`). */
+export const NEW_GAME_DAYS = 30
+
+/** Whether a game is new at `now`: added in the last `NEW_GAME_DAYS` days (a game that says no date, or a date to come, is not). */
+export function isNewGame(game: Pick<GameIndex, "addedAt">, now: Date): boolean {
+  const time = game.addedAt === null ? NaN : Date.parse(game.addedAt)
+  if (Number.isNaN(time)) return false
+  const age = now.getTime() - time
+  return age >= 0 && age < NEW_GAME_DAYS * 24 * 60 * 60 * 1000
+}
+
 /** The most games the suggestions under a search field offer. */
 export const SUGGESTION_COUNT = 6
 

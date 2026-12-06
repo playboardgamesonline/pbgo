@@ -16,8 +16,8 @@ import {
   SearchBarSuggestions,
 } from "@pbgo/ui/platform/search-bar"
 
-/** A game as the suggestions of the field draw it: what the search reads of it, its small square picture (its icon, else its logo) and its players and duration ("2–8 players · 45 min"). */
-export type SuggestedGame = GameIndex & { picture?: string; detail?: string }
+/** A game as the suggestions of the field draw it: what the search reads of it, its picture (its cover, which fills the frame, else its logo, contained), its players and duration ("2–8 players · 45 min") and its badge ("Coming soon", "New"). */
+export type SuggestedGame = GameIndex & { picture?: string; pictureFills?: boolean; detail?: string; badge?: string }
 
 /**
  * The search of the games, in a `box` search bar (`SearchBar` of `@pbgo/ui`): the field on the first line, then, on the second, the filters at the left (`filters`: the category first) and the
@@ -81,9 +81,10 @@ export function GameSearchBox({
                 href={`/game/${game.slug}`}
                 data-game={game.live ? game.slug : undefined}
                 picture={game.picture}
+                pictureFit={game.pictureFills ? "cover" : "contain"}
                 title={game.name}
                 detail={game.detail}
-                badge={game.live ? undefined : "Coming soon"}
+                badge={game.badge}
                 active={index === active}
                 // The field keeps the focus, so the list is still there when the press ends and the link is followed
                 onMouseDown={(event) => event.preventDefault()}
@@ -148,7 +149,7 @@ export function GameSearchBox({
       </SearchBarField>
       <SearchBarFooter
         end={
-          <Button type="submit" size="lg" className="shrink-0">
+          <Button type="submit" size="xl" className="shrink-0">
             Search
           </Button>
         }

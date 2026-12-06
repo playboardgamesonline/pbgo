@@ -54,10 +54,10 @@ type QueueButtonProps = Omit<React.ComponentProps<typeof Button>, "variant" | "s
   stop?: "inside" | "aside"
 }
 
-/** The square cross of a counter whose cross is `aside`: a filled button (`secondary`) of the counter's height, at its left, its cross a size larger than a button's icon. */
+/** The square cross of a counter whose cross is `aside`: a filled button (`secondary`) of the counter's height, at its left, its cross a size larger than a button's icon. Its fill runs under its border (`bg-clip-border`), so that it is as tall as the counter, whose fill has no border. */
 function AsideStop({ size, label, onClick, ref }: { size: keyof typeof SEARCH_SIZES; label: string; onClick: () => void; ref?: React.Ref<HTMLButtonElement> }) {
   return (
-    <Button ref={ref} type="button" variant="secondary" size={ASIDE_STOPS[size]} aria-label={label} title={label} onClick={onClick}>
+    <Button ref={ref} type="button" variant="secondary" size={ASIDE_STOPS[size]} className="bg-clip-border" aria-label={label} title={label} onClick={onClick}>
       <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" className={ASIDE_ICONS[size]} />
     </Button>
   )
