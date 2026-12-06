@@ -54,4 +54,5 @@ export type {
 export { cookieValue, isLocale, LOCALE_COOKIE, pickLocale } from "./locale"
 export { RESERVED_HEIGHT_VAR, reserveSpace } from "./reserve"
 export { CODE_PLACEHOLDER, HANDLE_PLACEHOLDER, scrubCapture, scrubDeep, scrubText, type Capture } from "./scrub"
+export { SESSION_HEADER, sessionIdOf } from "./session"
 export { BANNER_TEXTS, type BannerTexts } from "./texts"

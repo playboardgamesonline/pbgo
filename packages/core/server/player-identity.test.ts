@@ -64,6 +64,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock("server-only", () => ({}))
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }))
 vi.mock("next/server", () => ({ after: (callback: () => unknown) => void h.scheduled.push(callback) }))
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -225,8 +226,8 @@ function seat(people: Array<{ id: string; nickname: string }>, partial: Partial<
 }
 
 /** What was sent to PostHog since the last call, once the responses have left (the `after` callbacks run). */
-function distinctIds() {
-  h.scheduled.splice(0).forEach((callback) => callback())
+async function distinctIds() {
+  await Promise.all(h.scheduled.splice(0).map((callback) => callback()))
   return h.track.mock.calls.map(([, distinctId]) => distinctId)
 }
 
@@ -269,7 +270,7 @@ describe("the player id", () => {
     expect(ids).toEqual(secrets.map((secret) => playerIdOf(SLUG, secret)))
 
     // The statistics are told the public id, and nothing the server said, stored or broadcast holds a secret
-    const tracked = distinctIds()
+    const tracked = await distinctIds()
     expect(tracked.length).toBeGreaterThan(0)
     for (const id of tracked) expect(ids).toContain(id)
     const everything = JSON.stringify([h.answers, h.broadcasts, h.track.mock.calls, [...h.rows.values()]])

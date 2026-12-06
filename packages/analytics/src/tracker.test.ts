@@ -39,6 +39,17 @@ describe("createTracker", () => {
     })
   })
 
+  it("ties the event to the browser's session when it has one, and leaves the property out when it has none", async () => {
+    const { client, captureImmediate } = fakeClient()
+    const track = createTracker(client, "preview")
+    await track("game_started", "id-1", { game: "hanabi", players: 2, options: {}, visibility: "public" }, "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b")
+    await track("game_started", "id-1", { game: "hanabi", players: 2, options: {}, visibility: "public" }, null)
+    await track("game_started", "id-1", { game: "hanabi", players: 2, options: {}, visibility: "public" })
+    expect(captureImmediate.mock.calls[0][0].properties).toMatchObject({ $session_id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b" })
+    expect(captureImmediate.mock.calls[1][0].properties).not.toHaveProperty("$session_id")
+    expect(captureImmediate.mock.calls[2][0].properties).not.toHaveProperty("$session_id")
+  })
+
   it("does not let a property take the place of the fields it adds", async () => {
     const { client, captureImmediate } = fakeClient()
     const track = createTracker(client, "production")

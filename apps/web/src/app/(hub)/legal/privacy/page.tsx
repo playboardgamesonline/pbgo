@@ -236,7 +236,7 @@ export default function PrivacyPolicy() {
                   text: (
                     <>
                       PostHog keeps an identifier on your device. It tells us when the same browser comes back and, at a table, it is linked to your player identifier. Your visits may be recorded as session replays, to see where people get stuck: what you type in a field, the chat and
-                      nicknames are masked. If you refuse, none of this happens. You can change your choice at any time with {consent}.
+                      nicknames are masked, and the game statistics of what you do at a table are linked to that replay. If you refuse, none of this happens. You can change your choice at any time with {consent}.
                     </>
                   ),
                 },
