@@ -1,10 +1,12 @@
 import { type Rng, createRng } from "@pbgo/engine-kit"
+import { simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { CATALOGUE, FAMILIES, weight } from "./catalogue"
+import { GAME } from "./game"
 import { activePlayerId, domainOf, handOf, isOver, typeOf } from "./machine"
 import { newState, problems, seedOf } from "./test-utils"
-import { type Action, COURTISANS_ERROR_CODES, type State, type Target } from "./types"
+import { type Action, COURTISANS_ERROR_CODES, type CourtisansEvent, type State, type Target } from "./types"
 import { playerView } from "./view"
 
 /** A random legal move, picked through the public view only (a card of the hand, a free zone, a level or an opponent, a victim that is not a guard). */
@@ -41,23 +43,32 @@ function domainPointsAgain(state: State, seat: number): number {
 describe("simulation", () => {
   it.each([2, 3, 4, 5])("plays full random games with %i players, sound at every move", (n) => {
     for (let i = 0; i < 20; i++) {
-      const rng = createRng(seedOf(i) + n)
-      let state = newState(n, seedOf(i * 7 + n))
-      for (const id of state.seats) state = step(state, { type: "readMissions", playerId: id }).state
+      let start = newState(n, seedOf(i * 7 + n))
+      for (const id of start.seats) start = step(start, { type: "readMissions", playerId: id }).state
 
-      let moves = 0
-      while (!isOver(state)) {
-        state = step(state, randomMove(state, rng)).state
-        expect(problems(state), `after move ${moves}`).toEqual([])
-        expect(++moves).toBeLessThan(200)
-      }
+      // the kit's driver plays the game: random legal moves, a third of them played for a player who is away, and what holds whatever the game is checked there
+      const run = simulate<State, Action, CourtisansEvent>(GAME, {
+        state: start,
+        seed: seedOf(i) + n,
+        label: `${n} players, game ${i}`,
+        maxMoves: 200,
+        away: i % 2 === 1 ? 1 / 3 : 0,
+        randomAction: (state, rng) => randomMove(state, rng),
+        onMove: ({ at, after }) => expect(problems(after), at).toEqual([]),
+      })
+      expect(run.problems).toEqual([])
+      expect(run.over).toBe(true)
+      const { state, moves } = run
 
       // every card of the box is somewhere, and every card in play was played
       const places = [state.deck, state.setAside, state.eliminated, ...state.hands, ...state.domains, state.table.map((placed) => placed.card)].flat()
       expect(places).toHaveLength(CATALOGUE.length)
       expect(state.hands.every((hand) => hand.length === 0)).toBe(true)
       expect(state.deck).toHaveLength(0)
-      expect(moves).toBe(CATALOGUE.length - state.setAside.length)
+      // a move is a card played, but for a player who is away, whose whole turn is played in one move
+      const cards = CATALOGUE.length - state.setAside.length
+      if (run.playedFor === 0) expect(moves).toBe(cards)
+      else expect(moves).toBeLessThan(cards)
 
       const results = playerView(state, null).results!
       expect(results.winners.length).toBeGreaterThan(0)
