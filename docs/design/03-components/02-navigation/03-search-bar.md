@@ -32,7 +32,7 @@ search-bar-states
 
 ## The box, with its filters
 
-The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the filters go on another line when the room runs out and the button stays where it is. The filters on that line are a size smaller than under a bar (40px high, closer together) and the button is as tall as them (`lg`, 40px) and wide (`px-10`, `text-base`), so that it stands out at the bottom right by its width, not its height; the home's box is 52rem wide (`max-w-hero-bar`) so that the five filters and the button fit on one line. These filters filter nothing: they only step, slide, fill, open and search.
+The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the filters go on another line when the room runs out and the button stays where it is. The filters on that line are a size smaller than under a bar (40px high, closer together) and the button is as tall as them (`lg`, 40px) and fits its word (`px-5`, `text-base`); the home's box is 52rem wide (`max-w-hero-bar`) so that the five filters and the button fit on one line. These filters filter nothing: they only step, slide, fill, open and search.
 
 ```specimen
 search-bar-filters
