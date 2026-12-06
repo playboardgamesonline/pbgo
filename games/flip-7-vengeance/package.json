@@ -13,7 +13,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content && tsc --noEmit -p content/parity",
     "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts",
     "dev:studio": "pnpm --filter flip-7-vengeance-studio dev",
     "deploy:studio": "pnpm --filter flip-7-vengeance-studio run deploy"

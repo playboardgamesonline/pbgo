@@ -12,12 +12,12 @@ import { playerView } from "./view"
 // The game as the platform reads it: the `GameDefinition` of @pbgo/engine-kit.
 
 describe("the game definition", () => {
-  it("says who it is: Love Letter, 2 to 6 players, no option (p. 2)", () => {
+  it("says who it is: Love Letter, 2 to 6 players, one aid (p. 2)", () => {
     expect(GAME.id).toBe("love-letter")
     expect(GAME.name).toBe("Love Letter")
     expect([GAME.minPlayers, GAME.maxPlayers]).toEqual([2, 6])
-    expect(Object.keys(GAME.options)).toEqual([])
-    expect(defaultOptions(GAME.options)).toEqual({})
+    expect(Object.keys(GAME.options)).toEqual(["guess-hints"])
+    expect(defaultOptions(GAME.options)).toEqual({ "guess-hints": true })
     expect(GAME.options).toBe(OPTIONS)
   })
 

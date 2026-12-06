@@ -31,7 +31,7 @@ export const LAYOUT_SETTINGS = {
    * a little toward the viewer, not on the line across the table: there they would lie under the log of the turns that the platform draws at the top left of the window.
    */
   first3: 154,
-  first4: 80,
+  first4: 90,
   first5: 86,
   first6: 80,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */

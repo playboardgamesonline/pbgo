@@ -27,8 +27,7 @@ import { cuesOf } from "../../lib/sounds"
 import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
 import { useReveal } from "../board/sequence"
-import { type Choice, type ClientAction, NO_CHOICE, pickGuess, type Press, pressName, promptOf, type Step, stepOf, validChoice } from "../board/turn"
-import { GuessBar } from "./guess-bar"
+import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
 import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -228,12 +227,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   // a viewer who is out of the round has nothing to do until it ends: their plate says it on the table, and the sentence says it to visitors who do not see the screen (the ticker reads a prompt out and never draws it)
   const out = view.me !== null && view.phase.kind !== "between" && view.phase.kind !== "over" && view.players.some((player) => player.id === view.me?.id && player.out)
   const prompt = sending ? null : out ? words.outOfRound : promptOf(step, words)
-  /** What the viewer pressed outside the table: a character of a Guard's row, or its button */
-  const apply = (press: Press | null) => {
-    if (!press || sending) return
-    if (press.kind === "choose") setPicked(press.choice)
-    else void send(press.action)
-  }
 
   return (
     <GameHud
@@ -252,9 +245,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
-          {step.kind === "name" && (
-            <GuessBar catalog={catalog} guess={step.guess} ready={!sending && pressName(step) !== null} disabled={sending} onGuess={(type) => apply(pickGuess(step, type))} onConfirm={() => apply(pressName(step))} />
-          )}
           <Lens radius="3%" />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}

@@ -54,8 +54,8 @@ describe("the Studio and the seed against the engine", () => {
 })
 
 describe("the options", () => {
-  it("are none: the number of favor tokens that wins is the rules' and no setting moves it", () => {
-    expect(OPTIONS).toEqual({})
+  it("are the one aid of a Guard's guess: the number of favor tokens that wins is the rules' and no setting moves it", () => {
+    expect(Object.keys(OPTIONS)).toEqual(["guess-hints"])
   })
 })
 
@@ -67,9 +67,9 @@ describe("the seed's words of the engine", () => {
     expect([...keysInSeed()].sort()).toEqual([...required, ...optional].sort())
   })
 
-  it("are the lines of the score the engine lists, in its order: the rounds played, the rounds won and the Spy's tokens", () => {
+  it("are the words of the aid, then the lines of the score the engine lists, in its order: the rounds played, the rounds won and the Spy's tokens", () => {
     expect(GAME.scoreLines).toEqual(["rounds", "won", "spy"])
-    expect(keysInSeed()).toEqual(GAME.scoreLines!.map((line) => `score.${line}`))
+    expect(keysInSeed()).toEqual(["option.guess-hints.label", "option.guess-hints.help", ...GAME.scoreLines!.map((line) => `score.${line}`)])
   })
 
   it("name each text once, with a key of its own to merge by", () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createMoveClock, type MoveClock, type Pace } from "../../lib/move-pace"
 
 /**
@@ -17,6 +17,20 @@ import { createMoveClock, type MoveClock, type Pace } from "../../lib/move-pace"
  *
  * `busy` comes from the version, in the very render that receives it: a board that holds back what the view says needs to know before the first draw, which an effect (`busy` of `usePlayLog`) cannot say until a render later.
  */
+/**
+ * Whether a board of the page is still playing a move out, for what plays without a person: the made-up players of the preview (`sandbox.tsx`) wait for it, so that a reveal is read to its end before the next move takes it off the table, as a person would.
+ */
+let boardsBusy = 0
+const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((listener) => listener())
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+export function useBoardBusy(): boolean {
+  return useSyncExternalStore(subscribe, () => boardsBusy > 0, () => false)
+}
+
 export function useMoveClock(pace: Pace, held = false): { busy: boolean; playing: boolean; openedAt: number } {
   const [opened] = useState(() => (held ? 0 : pace.v))
   const [played, setPlayed] = useState(opened)
@@ -36,5 +50,16 @@ export function useMoveClock(pace: Pace, held = false): { busy: boolean; playing
     if (!held) clock.current?.note(pace.v, pace.settle)
   }, [pace.v, pace.settle, held])
 
-  return { busy: played < pace.v, playing: pace.v > opened, openedAt: opened }
+  const busy = played < pace.v
+  useEffect(() => {
+    if (!busy) return
+    boardsBusy += 1
+    tell()
+    return () => {
+      boardsBusy -= 1
+      tell()
+    }
+  }, [busy])
+
+  return { busy, playing: pace.v > opened, openedAt: opened }
 }
