@@ -43,7 +43,7 @@ import { matOf } from "./mat"
 import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, revealedPoses } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
-import { RevealView } from "./sequence"
+import { type Holds, RevealView } from "./sequence"
 import { CARD_SIZE, useFaces } from "./textures"
 import { nameable } from "./guess-hints"
 import { GuessRow } from "./guess-row"
@@ -74,6 +74,8 @@ export type SceneProps = {
   drawn: ReadonlyMap<string, number>
   /** What the last move shows to be read, while it is on the table: the faces in the middle, for the time it takes to read them */
   reveal: Reveal | null
+  /** What the table still draws as it was while the last move is read (`useHolds`): the crown on the player who played, the players knocked out still in */
+  holds: Holds
   /** The cards of the hands come in from the deck: the opening deal and every deal after it, and every card drawn once a move has been played, but not the cards of a table that was just opened in the middle of a game, which are where they lie */
   deal: boolean
   /** The start screen is up: the camera's entrance waits for it to go (`held` of the shared `Table`) */
@@ -83,7 +85,8 @@ export type SceneProps = {
 }
 
 /** The word under a player's name: out of the round, or a winner of the round that has just been counted, or protected by a Handmaid. A player who is none of them has none. */
-function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
+function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"], still: boolean): string | undefined {
+  if (still) return undefined
   if (player.out) return words.out
   if (view.phase.kind === "between" && view.phase.winners.includes(player.id)) return words.roundWinner
   if (player.shielded) return words.shielded
@@ -95,7 +98,7 @@ function Tokens({ id, count, color }: { id: string; count: number; color: string
   return <Stack id={`tokens-${id}`} count={count} cap={8} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
 }
 
-function World({ view, catalog, onAction, busy, choice, step, onChoice, entrances, drawn, reveal, deal, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, onAction, busy, choice, step, onChoice, entrances, drawn, reveal, holds, deal, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the kit's Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -260,7 +263,9 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         // what stays in front of the player: a Spy, a Handmaid that protects, and for the viewer the card they have picked; everything else they played is in the middle
         const inFront = front.get(player.id) ?? []
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
-        const flat = !viewer && player.hand !== null
+        // a player that the move knocks out is drawn still in until they lay their hand down (`holds`): their card held, no word Out
+        const still = holds.still.has(player.id)
+        const flat = !viewer && !still && player.hand !== null
         const middle = pointInFrame(line.seat, centreOf(line.play))
         return (
           <group key={player.id}>
@@ -269,7 +274,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               id={player.id}
               frame={line.seat}
               above={line.cards}
-              status={statusOf(player, view, words)}
+              status={statusOf(player, view, words, still)}
+              {...(holds.crown !== null ? { active: player.id === holds.crown } : {})}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
@@ -288,7 +294,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
                 <Zone frame={line.seat} layout={revealedPoses(player.hand!.length, line)} size={CARD_SIZE} cards={player.hand!.map((face) => cardOf(face))} />
               ) : (
                 <HeldHand
-                  count={onStartScreen ? 0 : player.cards}
+                  count={onStartScreen ? 0 : still ? Math.max(1, player.cards) : player.cards}
                   frame={line.seat}
                   layout={(n) => heldLayout(n, line.seat, chairs)}
                   size={CARD_SIZE}
