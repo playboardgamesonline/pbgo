@@ -32,10 +32,12 @@ export type CardMotion = {
   turn?: number
 }
 
-/** The body of a card, for a table whose cards are thick and stand out of it, as the pieces of a toy do. A card that lies on the table lays no shadow on it: a shadow under a card says that it floats */
+/** The body of a card, for a table whose cards are thick and stand out of it, as the pieces of a toy do. A card that lies on the table lays no shadow on it, since a shadow under a card says that it floats: what casts one is what stands above the table (`cast`) */
 export type CardBody = {
   /** The thickness of a card, as a share of its width, over `CARD_SETTINGS.thickness` */
   thickness?: number
+  /** How dark the shadow a card casts on the table is at the most, 0 to 1 (default 0: none). It is in proportion to how high the card is: none under a card that lies on the table, a soft one round a pile, which grows with the pile, a wide and faint one under a card in the air */
+  cast?: number
 }
 
 type Look = { states: StateSettings; gloss: () => number; body: CardBody; motion: CardMotion }

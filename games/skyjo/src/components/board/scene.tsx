@@ -311,8 +311,8 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
 /** The table whose plates give the size of the plates of every table: six players */
 const PLATES_AS_AT = 6
 
-/** The body of Skyjo's cards: thick enough for their edge to be seen. They lie on the table, so they lay no shadow on it */
-const SKYJO_BODY = { thickness: 0.035 }
+/** The body of Skyjo's cards: thick enough for their edge to be seen. One that lies on the table lays no shadow on it; a pile and a card in the air cast a soft one */
+const SKYJO_BODY = { thickness: 0.035, cast: 0.32 }
 
 /** How Skyjo's cards move: a bounce where they land and a hop as they are turned over */
 const SKYJO_MOTION = { land: 0.4, hop: 0.4, turn: 0.2 }
