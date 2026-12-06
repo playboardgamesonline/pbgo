@@ -33,6 +33,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
+  plateScale,
 } from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -365,6 +366,9 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   )
 }
 
+/** The table whose plates give the size of the plates of every table: six players */
+const PLATES_AS_AT = 6
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -373,12 +377,14 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card picked that picks a player lies in front of the viewer: a press on the empty table puts it back in the hand, as pressing it again or pressing another card does (the Prince's own area answers a press, so it is the way back when the Prince is the card)
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
-    <Table camera={camera} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <World {...props} />
     </Table>
   )

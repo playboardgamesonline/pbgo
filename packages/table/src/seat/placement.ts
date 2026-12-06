@@ -54,6 +54,19 @@ export function scaledSeat(factor: number, base: SeatSettings = SEAT_SETTINGS): 
   }
 }
 
+/** The smallest a plate is made for a camera that stands near (`plateScale`): under it a name is hard to read however near the camera is */
+export const PLATE_SCALE_LEAST = 0.6
+
+/**
+ * How big the plates of a table are drawn so that they have on the screen the size they have at the table of reference, the game's table of six players (or its fullest, when it seats fewer): the camera of a smaller table stands nearer, so its plates are
+ * made as much smaller as it is nearer. `camera` is the camera of the table that is drawn and `reference` the one the same window gives the table of reference. Never bigger than the plate of the kit (a table bigger than the reference keeps it), never under
+ * `PLATE_SCALE_LEAST`. A board gives it to its `Table` (`plates`), and every plate of the table follows it.
+ */
+export function plateScale(camera: { distance: number }, reference: { distance: number }): number {
+  if (!(camera.distance > 0) || !(reference.distance > 0)) return 1
+  return Math.min(1, Math.max(PLATE_SCALE_LEAST, camera.distance / reference.distance))
+}
+
 /** A knob of a debug panel: its label, its least, its greatest and its step */
 type Knob = [label: string, min: number, max: number, step: number]
 

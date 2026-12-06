@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { boxesOverlap, boxOfPoses, boxOfRect, centreOf } from "../box"
 import { row, seats } from "../layout"
-import { PLATE_LETTERS, plateAbove, plateBoxOf, plateOf, plateRow, plateWidth, SEAT_SETTINGS, scaledSeat } from "./placement"
+import { PLATE_LETTERS, plateAbove, plateBoxOf, plateOf, plateRow, plateWidth, SEAT_SETTINGS, scaledSeat, PLATE_SCALE_LEAST, plateScale } from "./placement"
 
 // Where the plate of a seat placed from its spot stands, worked out again from the settings: the spot of the ring stretched by the reach factors (the viewer's level with it), the name lifted and the info line dropped from its middle. The numbers the template's scene wrote
 // inline before the plate moved here are not pinned: the sizes were changed on purpose since, the way the pieces stand from the settings was not.
@@ -232,5 +232,19 @@ describe("plateRow", () => {
     const row = plateRow(plate, { name: PLATE_LETTERS * 0.5 * SEAT_SETTINGS.nameHeight, info: null })
     expect(row.minX).toBeCloseTo(box.minX, 10)
     expect(row.maxX).toBeCloseTo(box.maxX, 10)
+  })
+})
+
+describe("plateScale", () => {
+  it("makes the plates of a table whose camera stands nearer as much smaller", () => {
+    expect(plateScale({ distance: 15 }, { distance: 20 })).toBeCloseTo(0.75)
+  })
+  it("never makes a plate bigger than the kit's, nor too small to read", () => {
+    expect(plateScale({ distance: 24 }, { distance: 20 })).toBe(1)
+    expect(plateScale({ distance: 5 }, { distance: 20 })).toBe(PLATE_SCALE_LEAST)
+  })
+  it("leaves the plates alone when a distance is not known", () => {
+    expect(plateScale({ distance: 0 }, { distance: 20 })).toBe(1)
+    expect(plateScale({ distance: 12 }, { distance: Number.NaN })).toBe(1)
   })
 })
