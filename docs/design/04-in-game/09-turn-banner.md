@@ -37,7 +37,7 @@ Under the turn line, a game says what holds for everybody this turn or this roun
 | Time Bomb | The round, the cuts left, the viewer's own wires |
 | Love Letter | The round, the tokens to win |
 | dnup | The round, the goal |
-| Flip 7: With a Vengeance | The round (the tricks and the bids are on the plates) |
+| Flip 7: With a Vengeance | The round, the score that ends the game (Flip 7's rows) |
 | Trio | The mode of the game |
 | Courtisans | Nothing |
 

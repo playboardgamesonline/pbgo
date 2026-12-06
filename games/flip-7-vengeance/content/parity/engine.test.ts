@@ -1,8 +1,9 @@
-import { CARDS, DECK, defaultOptions, OPTIONS } from "@flip-7-vengeance/engine"
+import { CARDS, DECK, defaultOptions, engineTextKeys, GAME, isSharedErrorCode, OPTIONS } from "@flip-7-vengeance/engine"
 import type { CardKind } from "@flip-7-vengeance/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { CATEGORIES, CATEGORY_KEYS, titleOf } from "../../apps/studio/schemaTypes/constants.ts"
 import type { CategoryKey } from "../../apps/studio/schemaTypes/constants.ts"
+import { ERROR_CODES } from "../../src/lib/site.ts"
 import { CARD_LIST } from "../data/cards.ts"
 import { seedDocs } from "../data/test-fixtures.ts"
 
@@ -11,8 +12,7 @@ import { seedDocs } from "../data/test-fixtures.ts"
 //
 // This folder has its own tsconfig. The engine is a dependency that only Vitest reads here: the seed runs directly with Node and never imports
 // it. The engine loads `@pbgo/engine-kit`, whose `EngineError` has a parameter property: not the erasable syntax the rest of `content/` keeps
-// for Node. The words of the engine (its option and its score lines) and the messages of its error codes are seeded by the next steps: this test
-// grows with them.
+// for Node. The words of the engine (its option and its score lines) and the messages of its error codes are held to it too, as Flip 7's are.
 
 const engineKeys = Object.keys(CARDS)
 const engineCard = (key: string) => CARDS[key as keyof typeof CARDS]
@@ -73,5 +73,49 @@ describe("the seed against the engine", () => {
   it("reads the score of 200 the rules say, and no other, as the default of the only option", () => {
     // If the engine's default changes, the lobby, the rules text and the share image change with it
     expect(defaultOptions(OPTIONS)).toEqual({ targetScore: 200 })
+  })
+})
+
+describe("the seed's words of the engine", () => {
+  const keysInSeed = () => ((docsById().get("texts")?.engineTexts as { key: string }[] | undefined) ?? []).map((item) => item.key)
+
+  it("hold the keys the engine asks of the game's Sanity, no more and no fewer", () => {
+    const { required, optional } = engineTextKeys(GAME)
+    expect([...keysInSeed()].sort()).toEqual([...required, ...optional].sort())
+  })
+
+  it("name each text once, with a key of its own to merge by", () => {
+    const items = (docsById().get("texts")?.engineTexts ?? []) as { _key: string; key: string }[]
+    expect(new Set(items.map((item) => item._key)).size).toBe(items.length)
+    expect(new Set(items.map((item) => item.key)).size).toBe(items.length)
+  })
+
+  it("are keyed as the Copy page of the gamemaster keys them, so that a text edited there is not added a second time", () => {
+    // Every character outside letters, digits, `_` and `-` becomes `_` (`core/server/settings.ts`): the items are paired by `_key` when the seed merges
+    const items = (docsById().get("texts")?.engineTexts ?? []) as { _key: string; key: string }[]
+    for (const item of items) expect(item._key, item.key).toBe(item.key.replace(/[^A-Za-z0-9_-]/g, "_"))
+  })
+
+  it("leave the engine with no word of its own: an option and a line of the score say none", () => {
+    for (const definition of Object.values(OPTIONS)) {
+      expect(definition).not.toHaveProperty("label")
+      expect(definition).not.toHaveProperty("help")
+    }
+  })
+})
+
+describe("the seed's messages of the game's own error codes", () => {
+  const messages = () => (docsById().get("texts")?.errorMessages ?? []) as { _key: string; code: string }[]
+
+  it("word the codes the binding lists in `ERROR_CODES`, no more and no fewer", () => {
+    expect(messages().map((message) => message.code).sort()).toEqual([...ERROR_CODES].sort())
+  })
+
+  it("leave the shared codes to the platform, which words them", () => {
+    for (const { code } of messages()) expect(isSharedErrorCode(code), code).toBe(false)
+  })
+
+  it("are keyed by their code, as the Copy page keys them", () => {
+    for (const message of messages()) expect(message._key, message.code).toBe(message.code)
   })
 })

@@ -1330,9 +1330,15 @@ importers:
       '@react-three/fiber':
         specifier: 'catalog:'
         version: 9.8.2(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@sanity/client':
+        specifier: 'catalog:'
+        version: 8.14.1(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
       maath:
         specifier: 'catalog:'
         version: 0.10.8(@types/three@0.186.0)(three@0.187.0)
+      next-sanity:
+        specifier: 'catalog:'
+        version: 13.4.0(ec9662633267e9593b911c137ed304d4)
       server-only:
         specifier: 'catalog:'
         version: 0.0.1

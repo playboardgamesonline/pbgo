@@ -71,10 +71,11 @@ describe("the seed documents", () => {
     ])
   })
 
-  it("write to `texts` the words of the board only, and nothing to `audio` or `interface`: the engine's words and the victory phrases come later", () => {
+  it("write to `texts` the words of the board, the engine's words and the messages of the game's own codes, and nothing to `audio` or `interface`: the victory phrases come at go-live", () => {
     expect(docs().filter((doc) => ["audio", "interface"].includes(doc._type))).toEqual([])
     const texts = docs().find((doc) => doc._id === TEXTS_ID) as Doc
-    for (const field of ["engineTexts", "errorMessages", "victoryPhrases", "tagline", "homeTitle", "homeIntro"]) expect(texts, field).not.toHaveProperty(field)
+    for (const field of ["engineTexts", "errorMessages"]) expect(texts, field).toHaveProperty(field)
+    for (const field of ["victoryPhrases", "tagline", "homeTitle", "homeIntro"]) expect(texts, field).not.toHaveProperty(field)
   })
 
   it("have unique ids", () => {
@@ -355,8 +356,8 @@ describe("the settings", () => {
 describe("every text", () => {
   it("is in the four languages, but the Spanish and the German of the eight names, which no source gives", () => {
     const objects = allLocaleObjects()
-    // the names of the 3 special numbers and of the 5 action cards, the description and the credits, and the 22 words of the board
-    expect(objects).toHaveLength(32)
+    // the names of the 3 special numbers and of the 5 action cards, the description and the credits, the 36 words of the board, the 6 words of the engine and the messages of its 2 own codes
+    expect(objects).toHaveLength(54)
     for (const { path, value } of objects) {
       const languages = path.startsWith("special-card-") || path.startsWith("action-card-") ? ["en", "fr"] : LANGUAGE_IDS
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())

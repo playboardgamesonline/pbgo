@@ -1,23 +1,112 @@
-import { localeString } from "@pbgo/content-kit"
+import { localeString, localeText } from "@pbgo/content-kit"
 import type { SeedDoc } from "@pbgo/content-kit"
 
 export const TEXTS_ID = "texts"
 
 /**
- * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which a test keeps equal to this list and to the Studio). They are Flip 7's own, word for word in the four languages, as its
- * seed writes them and as they are published in its Sanity project (read on 2026-11-29: the same): the 22 of its 28 that this game keeps, its six words of the Freeze, the Flip Three and the Second Chance being left out, and nothing is written
- * for the new cards, which get their words with the board. The `{placeholders}` are filled in by the board: `{target}` is a player, `{card}` a card (its figure, or the name of a card named by words), `{points}` and `{number}` numbers. Flip 7's
- * English is the base, its French follows its glossary (encore, stop, manche, doublon), and its Spanish and German were written by an agent and published by the owner. Two of them read as Flip 7 plays, for the owner to look at: `eventStay`
- * says the player banks their points, where here a stay banks nothing before the end of the round, and `busted` and `eventBust` say "doublon" in French, where this game's French booklet says "sauter".
+ * The `_key` of an item of `engineTexts`, as the Copy page of the gamemaster writes it (`core/server/settings.ts`: every character outside letters, digits, `_` and `-` becomes `_`). A seed that wrote another one would add each text a second time to a
+ * list the Copy page had already saved, since the merge pairs the items by `_key`.
+ */
+const engineTextKey = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_")
+
+/**
+ * The words the engine names by key instead of carrying them (docs/engine/01-the-game/07-parameters.md, "The words of options and scores"): the one option of a table and the four lines of the score of a player. The keys are the engine's
+ * (`option.<option>.label`, `option.<option>.help`, `score.<line>`), and `parity/engine.test.ts` keeps this list equal to what `engineTextKeys` asks of the engine. They are Flip 7's words, word for word (its `content/data/texts.ts`), since the
+ * option and the lines of the score are Flip 7's: French is its booklet's, English the base every language falls back to, Spanish and German were written to read, for the owner to check in the Studio.
+ */
+export const ENGINE_TEXTS = [
+  {
+    key: "option.targetScore.label",
+    fr: "Score à atteindre",
+    en: "Target score",
+    es: "Puntuación objetivo",
+    de: "Zielpunktzahl",
+  },
+  {
+    key: "option.targetScore.help",
+    fr: "À la fin d’une manche, le premier à atteindre ce total remporte la partie : 200 points dans les règles, moins pour une partie plus courte.",
+    en: "At the end of a round, the first player to reach this total wins the game: 200 points in the rules, fewer for a shorter game.",
+    es: "Al final de una ronda, el primero en alcanzar este total gana la partida: 200 puntos según las reglas, menos para una partida más corta.",
+    de: "Am Ende einer Runde gewinnt, wer als Erstes diese Punktzahl erreicht: 200 Punkte nach den Regeln, weniger für ein kürzeres Spiel.",
+  },
+  { key: "score.rounds", fr: "Manches jouées", en: "Rounds played", es: "Rondas jugadas", de: "Gespielte Runden" },
+  { key: "score.bestRound", fr: "Meilleure manche", en: "Best round", es: "Mejor ronda", de: "Beste Runde" },
+  { key: "score.flip7", fr: "Flip 7 réussis", en: "Flip 7s made", es: "Flip 7 logrados", de: "Geschaffte Flip 7" },
+  { key: "score.busts", fr: "Manches ratées", en: "Busted rounds", es: "Rondas fallidas", de: "Verpatzte Runden" },
+]
+
+/**
+ * The messages of the codes the binding lists in `ERROR_CODES` (`src/lib/site.ts`): the refusals only this game can explain, the others being worded by the platform. `parity/engine.test.ts` keeps this list equal to `ERROR_CODES`. A player only
+ * meets them through a screen that is out of date, since the board does not offer a stay that the view says is impossible (`canStay`). `CANNOT_STAY` is Flip 7's word for word; `MUST_HIT` says the booklets' own words of The Zero (EN p. 8: "You must
+ * continue to hit on your turn"; FR: "Vous ne pouvez pas stopper à votre tour"). French has the platform's "vous", Spanish and German its "tú" and "du"; Spanish and German are written to read, for the owner to check in the Studio.
+ */
+export const ERROR_MESSAGES = [
+  {
+    code: "CANNOT_STAY",
+    fr: "Vous ne pouvez pas vous arrêter tant que vous n’avez aucune carte devant vous : piochez d’abord.",
+    en: "You can’t stay with nothing in front of you: hit first.",
+    es: "No puedes plantarte sin ninguna carta delante: roba una primero.",
+    de: "Du kannst nicht aufhören, solange keine Karte vor dir liegt: zieh zuerst eine.",
+  },
+  {
+    code: "MUST_HIT",
+    fr: "Le Zéro est devant vous : vous ne pouvez pas stopper à votre tour.",
+    en: "The Zero is in front of you: you must keep hitting on your turn.",
+    es: "Tienes el Cero delante: debes seguir pidiendo carta en tu turno.",
+    de: "Die Null liegt vor dir: du musst in deinem Zug weiterziehen.",
+  },
+]
+
+/**
+ * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which a test keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{target}` and `{player}` are
+ * players, `{card}` and `{other}` cards (a figure, a sign, or the name of a card named by words; a list of them for the cards a line loses), `{points}` and `{number}` numbers. Every language has the same ones. The sentences of the history say what a
+ * player did and leave out who: the ticker of the HUD shows the player's name as the heading of their turn, so each reads after it ("Alex" then "stays at 21").
+ *
+ * Flip 7's words come first, word for word as its seed writes them and as they are published in its Sanity project, but for its Deal (the clock of the break deals the next round) and three the owner asked to word again (2026-12-04): `eventStay`, since a
+ * stay banks nothing before the end of the round, in the four languages, and `busted` and `eventBust` in French, which say "sauter" as this game's French booklet does where Flip 7's say "doublon". Then the words of this game's own cards. French
+ * follows the French booklet (encore, stop, sauter, manche, cibler un joueur), English is the base every language falls back to, Spanish and German are written to read: they are for the owner to check in the Studio. No sentence ends on an
+ * ellipsis, none has a gender to agree with (a card may be a figure or the name of a card named by words), and none puts a name after a French "de", which a name beginning with a vowel would want as "d’".
  */
 export const BOARD_WORDS = [
   { key: "hit", fr: "Encore", en: "Hit", es: "Pedir carta", de: "Ziehen" },
   { key: "stay", fr: "Stop", en: "Stay", es: "Plantarse", de: "Halten" },
-  { key: "deal", fr: "Distribuer", en: "Deal", es: "Repartir", de: "Geben" },
   { key: "targetPlayer", fr: "Donner à {target}", en: "Give it to {target}", es: "Dárselo a {target}", de: "An {target} geben" },
+  {
+    key: "targetCard",
+    fr: "Choisis le joueur qui reçoit {card}",
+    en: "Choose the player who gets {card}",
+    es: "Elige al jugador que recibe {card}",
+    de: "Wähle den Spieler, der {card} bekommt",
+  },
+  {
+    key: "promptMustHit",
+    fr: "Avec {card} devant toi, tu ne peux pas stopper",
+    en: "With {card} in front of you, you can’t stay",
+    es: "Con {card} delante, no puedes plantarte",
+    de: "Mit {card} vor dir kannst du nicht halten",
+  },
+  { key: "promptSteal", fr: "Choisis la carte que tu voles", en: "Choose the card you steal", es: "Elige la carta que robas", de: "Wähle die Karte, die du stiehlst" },
+  {
+    key: "promptSwap",
+    fr: "Choisis deux cartes de deux joueurs à échanger",
+    en: "Choose two cards of two players to swap",
+    es: "Elige dos cartas de dos jugadores para intercambiarlas",
+    de: "Wähle zwei Karten von zwei Spielern zum Tauschen",
+  },
+  {
+    key: "promptSwapSecond",
+    fr: "Choisis la carte à échanger avec {card}",
+    en: "Choose the card to swap with {card}",
+    es: "Elige la carta que intercambias por {card}",
+    de: "Wähle die Karte, die du gegen {card} tauschst",
+  },
+  { key: "promptDiscard", fr: "Choisis la carte à défausser", en: "Choose the card to discard", es: "Elige la carta que se descarta", de: "Wähle die Karte, die abgelegt wird" },
+  { key: "stealCard", fr: "Voler {card} à {target}", en: "Steal {card} from {target}", es: "Robar {card} a {target}", de: "{card} von {target} stehlen" },
+  { key: "swapCard", fr: "Échanger {card} ({target})", en: "Swap {card} ({target})", es: "Intercambiar {card} ({target})", de: "{card} ({target}) tauschen" },
+  { key: "discardCard", fr: "Défausser {card} ({target})", en: "Discard {card} ({target})", es: "Descartar {card} ({target})", de: "{card} ({target}) ablegen" },
   { key: "round", fr: "Manche {number}", en: "Round {number}", es: "Ronda {number}", de: "Runde {number}" },
   { key: "firstTo", fr: "Premier à {points}", en: "First to {points}", es: "Primero a {points}", de: "Erster bei {points}" },
-  { key: "busted", fr: "Doublon", en: "Bust", es: "Repetida", de: "Doppelt" },
+  { key: "busted", fr: "Sauté", en: "Bust", es: "Repetida", de: "Doppelt" },
   { key: "stayed", fr: "Arrêté", en: "Stayed", es: "Plantado", de: "Gehalten" },
   { key: "start", fr: "On retourne !", en: "Let’s flip!", es: "¡A voltear!", de: "Los geht’s!" },
   { key: "flip7", fr: "Flip 7 !", en: "Flip 7!", es: "¡Flip 7!", de: "Flip 7!" },
@@ -25,9 +114,21 @@ export const BOARD_WORDS = [
   { key: "eventDeal", fr: "reçoit {card}", en: "is dealt {card}", es: "recibe {card}", de: "bekommt {card}" },
   { key: "eventHit", fr: "en reprend une et retourne {card}", en: "hits and turns over {card}", es: "pide carta y voltea {card}", de: "zieht und deckt {card} auf" },
   { key: "eventFlip", fr: "retourne {card}", en: "flips {card}", es: "voltea {card}", de: "deckt {card} auf" },
-  { key: "eventStay", fr: "s’arrête et met {points} en banque", en: "stays and banks {points}", es: "se planta y guarda {points}", de: "hält und sichert {points}" },
-  { key: "eventBust", fr: "fait un doublon avec {card}", en: "busts on {card}", es: "repite {card} y queda fuera", de: "hat {card} doppelt und scheidet aus" },
+  { key: "eventMore", fr: "en prend une dernière : {card}", en: "takes just one more: {card}", es: "toma una última: {card}", de: "nimmt noch eine letzte: {card}" },
+  { key: "eventStay", fr: "s’arrête à {points}", en: "stays at {points}", es: "se planta con {points}", de: "hält bei {points}" },
+  { key: "eventBust", fr: "saute avec {card}", en: "busts on {card}", es: "repite {card} y queda fuera", de: "hat {card} doppelt und scheidet aus" },
   { key: "eventPlay", fr: "donne {card} à {target}", en: "gives {card} to {target}", es: "da {card} a {target}", de: "gibt {card} an {target}" },
+  { key: "eventKeep", fr: "garde {card}", en: "keeps {card}", es: "se queda con {card}", de: "behält {card}" },
+  { key: "eventSteal", fr: "vole {card} à {target}", en: "steals {card} from {target}", es: "roba {card} a {target}", de: "stiehlt {card} von {target}" },
+  {
+    key: "eventSwap",
+    fr: "échange {card} et {other} entre {target} et {player}",
+    en: "swaps {card} and {other} between {target} and {player}",
+    es: "intercambia {card} y {other} entre {target} y {player}",
+    de: "tauscht {card} und {other} zwischen {target} und {player}",
+  },
+  { key: "eventRemove", fr: "fait défausser {card} à {target}", en: "makes {target} discard {card}", es: "hace descartar {card} a {target}", de: "lässt {target} {card} ablegen" },
+  { key: "eventUnlucky", fr: "défausse {card} à cause de {other}", en: "discards {card} because of {other}", es: "descarta {card} por {other}", de: "legt {card} wegen {other} ab" },
   { key: "eventDiscarded", fr: "défausse {card}", en: "discards {card}", es: "descarta {card}", de: "legt {card} ab" },
   {
     key: "eventReshuffle",
@@ -42,14 +143,16 @@ export const BOARD_WORDS = [
 ]
 
 /**
- * The part of the shared `texts` document that the seed fills: the words of the board, one `localeString` each under the name of its field, so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of
- * Copy (the interface labels, the messages of the codes, the words of the engine, the victory phrases) is set in the Studio or comes in a later pass of the skill `game-sanity-create` (the engine's words after the engine, the victory phrases at
- * go-live), and is left alone.
+ * The part of the shared `texts` document that the seed fills: the engine's words, the messages of the game's own error codes (one keyed item each, the `_key` the Copy page writes) and the words of the board (one `localeString` each, under the
+ * name of its field), so that the seed adds the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the messages of the shared codes, which the platform words) is set in the Studio and left
+ * alone, and the victory phrases come at go-live.
  */
 export function buildTexts(): SeedDoc {
   return {
     _id: TEXTS_ID,
     _type: "texts",
+    errorMessages: ERROR_MESSAGES.map(({ code, ...words }) => ({ _key: code, _type: "errorMessage", code, message: localeString(words) })),
+    engineTexts: ENGINE_TEXTS.map(({ key, ...words }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: localeText(words) })),
     ...Object.fromEntries(BOARD_WORDS.map(({ key, ...words }) => [key, localeString(words)])),
   }
 }
