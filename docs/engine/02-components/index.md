@@ -91,6 +91,7 @@ What each component is, what the engine holds of it, what the board draws, and w
 - [Sounds](28-sounds.md): the effects a game declares, the sounds a card makes by itself and the sounds of the lines of the log.
 - [Rules of the board](26-rules-of-the-board.md): what holds for every board, whatever the game.
 - [The board of a card game](32-card-game-board.md): the one board of every card game as a whole: the viewer's hand in the corner of the screen, what each player played in front of them, what is everybody's in the middle.
+- [Pace](33-pace.md): how long each thing of a move takes, with the beats every board shares, a game's own values over them, and what waits for a move to end.
 - [Action labels](27-action-labels.md): the word over an object that says what pressing it does, with a small arrow that points down at it, pressed and lit like the object.
 
 What no tool draws or holds yet is on [Not built yet](../03-not-built-yet.md), with what holds instead. The players and the turn are in [The game](../01-the-game/index.md).

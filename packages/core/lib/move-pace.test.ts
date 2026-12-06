@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { LogLine } from "./game-types"
-import { createMoveClock, paceOf } from "./move-pace"
+import { createMoveClock, dealBeat, PACE, paceOf } from "./move-pace"
 
 type Event = { kind: "draw" | "stay" | "deal"; id?: number }
 const line = (v: number, kind: Event["kind"], id?: number): LogLine<Event> => ({ v, event: { kind, id } })
@@ -197,5 +197,27 @@ describe("createMoveClock", () => {
     expect(timers.waiting).toBe(0)
     timers.advance(5000)
     expect(played).toEqual([])
+  })
+})
+
+describe("the shared beats", () => {
+  it("sends the cards of a small deal one beat apart", () => {
+    expect(dealBeat(10)).toBe(PACE.dealCard)
+  })
+  it("packs the cards of a big deal so that it lasts no longer than the longest deal", () => {
+    const count = 96
+    expect(dealBeat(count) * (count - 1)).toBeCloseTo(PACE.dealTotal, 12)
+  })
+  it("has no beat for a deal of one card or none", () => {
+    expect(dealBeat(1)).toBe(0)
+    expect(dealBeat(0)).toBe(0)
+  })
+  it("takes a game's own values", () => {
+    expect(dealBeat(5, { dealCard: 0.2, dealTotal: 0.4 })).toBeCloseTo(0.1, 12)
+  })
+  it("keeps a move that shows nothing to read short, and a card played about as long as it flies", () => {
+    expect(PACE.card).toBeLessThanOrEqual(PACE.landing)
+    expect(PACE.quiet).toBeLessThan(PACE.card)
+    expect(PACE.read).toBeLessThan(PACE.compare)
   })
 })
