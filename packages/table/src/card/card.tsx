@@ -97,6 +97,13 @@ const JUMP = 4
 const FRONT = { face: 0.001, overlay: 0.002, gloss: 0.003 }
 const BACK = { face: 0.001, halo: 0.006, shadow: 0.012 }
 
+// The landing of a card that bounces: how hard the spring is kicked at full strength, how long it takes to settle and how much it overshoots
+const LAND_KICK = 2.2
+const LAND_SETTLE = 0.32
+const LAND_BOUNCE = 0.55
+// A card whose face is more than this angle from where it must be, in radians, is being turned over, not straightened
+const TURNING = 1.2
+
 // What the pressing of a card without a name cannot do: the keyboard has no way to it. Said once, in development
 let warnedNoName = false
 
@@ -184,6 +191,10 @@ export function Card({
   const glossRef = useRef<Mesh>(null)
   const overlayRef = useRef<Group>(null)
   const flight = useRef<Flight | null>(null)
+  // The bounce of a landing (a spring about 0, added to the card's size) and the hop of a turn (a height), for a game whose cards move so (`CardMotion`)
+  const pop = useRef({ value: 0, velocity: 0 })
+  const hop = useRef(0)
+  const moved = useRef(false)
   const lastOne = useRef(new Vector3())
   useCursor(hovered && (pressable || draggable), draggable ? "grab" : "pointer")
   const memory = usePoseMemory()
@@ -310,14 +321,20 @@ export function Card({
     if (flight.current) {
       if (stepFlight(flight.current, dt, g, target, S, fold.current)) {
         flight.current = null
+        if (!reduced) pop.current.velocity = -LAND_KICK * (cardLook.motion.land ?? 0)
         onArrive?.()
       }
+      hop.current = 0
     } else {
       fold.current.value *= Math.max(0, 1 - dt * 8)
       const smooth = held ? followSeconds(drag.reduced) : speed
       targetTmp.copy(aim.position)
       easing.damp3(g.position, targetTmp, smooth, dt)
-      easing.dampQ(g.quaternion, aim.quaternion, smooth, dt)
+      // A card that is turned over where it lies rises as it turns, highest when it stands on its side, and takes the time the game gives a turn
+      const angle = held || reduced ? 0 : g.quaternion.angleTo(aim.quaternion)
+      const turning = angle > TURNING
+      hop.current = (cardLook.motion.hop ?? 0) * height * Math.sin(Math.min(angle, Math.PI)) ** 2
+      easing.dampQ(g.quaternion, aim.quaternion, turning ? (cardLook.motion.turn ?? smooth) : smooth, dt)
       easing.damp3(g.scale, scaleTmp.setScalar(aim.scale), smooth, dt)
     }
     // A card in a state takes on its look; a card that has lost its state while it stood raised, grown or dark settles back as a card at rest, and is then left alone
@@ -346,12 +363,6 @@ export function Card({
       move("scale", "scaleSpeed", look.scale)
       settle("dim", look.dim)
       if (!stated && atRest(now)) Object.assign(now, AT_REST)
-      // The state's rise: the card stands higher and grows about its middle, whichever way it faces. Its place on the table, and the memory of it, stay as they were
-      if (rise.current) {
-        g.getWorldQuaternion(quatTmp)
-        rise.current.position.set(0, now.lift * height, 0).applyQuaternion(quatTmp.invert())
-        rise.current.scale.setScalar(now.scale)
-      }
       // The bloom lies behind the card, away from the camera, so it reaches out round the card whichever way it faces: a card face up, standing up, or a pile face down
       const light = bloomsRef.current[now.key]
       if (bloomMat.current && bloomSide.current) {
@@ -370,6 +381,23 @@ export function Card({
       frontMat.current?.color.setScalar(1 - now.dim)
       backMat.current?.color.setScalar(1 - now.dim)
     }
+    // The bounce of a landing: a spring that was kicked when the card landed, at rest the rest of the time
+    const bounce = pop.current
+    if (bounce.value !== 0 || bounce.velocity !== 0) {
+      const next = springStep(bounce.value, bounce.velocity, 0, LAND_SETTLE, LAND_BOUNCE, dt)
+      const still = Math.abs(next.value) < 0.0005 && Math.abs(next.velocity) < 0.005
+      bounce.value = still ? 0 : next.value
+      bounce.velocity = still ? 0 : next.velocity
+    }
+    // The rise of the card over its place: the state's lift and the hop of a turn, with the state's growth and the bounce of a landing about its middle, whichever way it faces. Its place on the table, and the memory of it, stay as they were
+    const up = lived.current.lift * height + hop.current
+    const grown = lived.current.scale * (1 + bounce.value)
+    if (rise.current && (stated || moved.current || up !== 0 || grown !== 1)) {
+      g.getWorldQuaternion(quatTmp)
+      rise.current.position.set(0, up, 0).applyQuaternion(quatTmp.invert())
+      rise.current.scale.setScalar(grown)
+      moved.current = up !== 0 || grown !== 1
+    }
     // The face arches by up to `fold * height / 2` towards the viewer: lift what is drawn on it by as much, or the arch would hide it
     if (overlayRef.current) overlayRef.current.position.z = thickness / 2 + FRONT.overlay + Math.max(0, fold.current.value) * (height / 2)
     if (shadowRef.current) {
@@ -378,10 +406,10 @@ export function Card({
     }
     if (contactRef.current) {
       // The shadow of a card that lies on the table: under it, whichever side is up, gone for a card that stands and fading as the card rises
-      const up = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y
-      const flat = Math.max(0, (Math.abs(up) - 0.7) / 0.3)
-      contactRef.current.position.z = up >= 0 ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
-      ;(contactRef.current.material as MeshBasicMaterial).opacity = (contact * flat) / (1 + Math.max(0, g.position.y - RESTING_HEIGHT) * 3)
+      const faces = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y
+      const flat = Math.max(0, (Math.abs(faces) - 0.7) / 0.3)
+      contactRef.current.position.z = faces >= 0 ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
+      ;(contactRef.current.material as MeshBasicMaterial).opacity = (contact * flat) / (1 + Math.max(0, g.position.y + up - RESTING_HEIGHT) * 3)
     }
   })
 

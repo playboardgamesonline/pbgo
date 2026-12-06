@@ -312,7 +312,10 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
 const PLATES_AS_AT = 6
 
 /** The body of Skyjo's cards: thick, with a soft shadow under each one that lies on the table */
-const SKYJO_BODY = { thickness: 0.06, contact: 0.7, spread: 0.2 }
+const SKYJO_BODY = { thickness: 0.07, contact: 0.75, spread: 0.16 }
+
+/** How Skyjo's cards move: a bounce where they land and a hop as they are turned over */
+const SKYJO_MOTION = { land: 1, hop: 0.4, turn: 0.2 }
 
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
@@ -328,7 +331,7 @@ export function Scene(props: SceneProps) {
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark }), [theme.surface, theme.surfaceDark])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook body={SKYJO_BODY}>
+      <CardLook body={SKYJO_BODY} motion={SKYJO_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

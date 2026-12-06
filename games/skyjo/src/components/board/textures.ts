@@ -74,7 +74,7 @@ export function useFaces(catalog: ClientCatalog): Faces {
 }
 
 /** What lies on the colour of the mat: the cracked-glass mosaic of the card back, low in contrast so that the cards and the plates keep theirs. The table bakes it once into the picture that repeats over it */
-const MAT_LAYERS: readonly MatLayer[] = [{ kind: "mosaic", ...MOSAIC }, { kind: "grain", strength: 0.4 }]
+const MAT_LAYERS: readonly MatLayer[] = [{ kind: "mosaic", ...MOSAIC, shade: 0.15, crack: 0.1 }, { kind: "grain", strength: 0.25 }]
 
 /** How many world units one repeat of the mosaic covers: nine cells across, so a cell is about half a world unit, a bit more than a card's width */
 const MAT_TILE = 5
