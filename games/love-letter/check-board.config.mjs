@@ -49,7 +49,7 @@ const config = {
   },
 
   // What the viewer presses, in the order the game offers it. Objects are pressed, so a move is one press or a few: a card that picks nobody is played by pressing it (`play`), a card that picks a player is held by pressing it (`card`, a `local` press: the table does not
-  // move) and then played by pressing the player's cards (`target`); for a Guard the window that the board opens is used: its player (`name`, local, a `dom` control), then one of the nine characters (`guess`, local) and Play (`validate`). After a Chancellor the card to keep is pressed (`keep`: held when there are three cards, sent at once
+  // move) and then played by pressing the player's cards (`target`); for a Guard the window that the board opens is used: its player (`name`, local, a `dom` control), then one of the nine medallions beside that player's cards, which plays it (`guess`). After a Chancellor the card to keep is pressed (`keep`: held when there are three cards, sent at once
   // when there are two) and then the card that goes under the deck first (`order`). Deal is the one button, when it is the viewer's to deal. Everything else the viewer does is played through the API.
   presses: {
     expect: ["card", "play", "target", "name", "guess", "validate", "keep", "order", "deal"],
@@ -100,18 +100,14 @@ const config = {
           }
           return { label: "card", local: true, prepare }
         }
-        // after the card: a player to press (a Prince can always press its own player); for a Guard the player is pressed on the table too (`name`, unless there is one only, chosen already), then the character in the row at the foot of the screen (`guess`), then its button (`validate`)
+        // after the card: a player to press (a Prince can always press its own player); for a Guard the player is pressed by their cards too (`name`, unless there is one only, chosen already), then a value in the line of medallions in front of that player.s cards (`guess`: each is a `Hotspot`, whose hidden button says "Guess · <name> · <value>"), which plays it
         if (move.type === "guard") {
           if (move.stage === "picked" && phase.targets.length > 1) {
             move.stage = "named"
             return { label: "name", local: true }
           }
-          if (move.stage === "picked" || move.stage === "named") {
-            move.stage = "guessed"
-            return { label: "guess", local: true, dom: { selector: '[data-guess-bar] button[data-guess]', index: 2 } }
-          }
           move.final = true
-          return { label: "validate", dom: { selector: '[data-guess-bar] button[data-guess-confirm]', index: 0 } }
+          return { label: "guess", dom: { selector: 'button[aria-label^="Guess · "]', index: 2 } }
         }
         move.final = true
         return { label: "target" }

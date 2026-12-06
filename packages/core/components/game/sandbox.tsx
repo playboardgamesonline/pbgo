@@ -13,8 +13,9 @@ import { NO_RANK_CHANGE } from "../../lib/rank-change"
 import { type SandboxAnswer, type SandboxRequest, type SandboxSetup, type SandboxTable, SANDBOX_TURNS, sandboxSearch } from "../../lib/sandbox"
 import { ContinueProvider } from "./continue-context"
 import { BoardEntry } from "./ready-screen"
+import { useBoardBusy } from "./use-move-clock"
 
-/** How long a made-up player takes to play, in milliseconds: long enough to see the move the board draws before the next one */
+/** How long a made-up player takes to play once the board has played the last move out (`useBoardBusy`), in milliseconds */
 const BOT_DELAY_MS = 1400
 
 /** A debug command's name as a label: `princessInHand` → "Princess in hand" */
@@ -95,11 +96,13 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   // The made-up players play their turns, one move at a time: everybody the game waits for but the seat looked from
   const others = game.status === "playing" ? game.waitingFor.filter((id) => id !== viewer) : []
   const othersKey = others.join(",")
+  // a made-up player waits for the board to play the last move out, a reveal read to its end, as a person would
+  const boardBusy = useBoardBusy()
   useEffect(() => {
-    if (!bots || !othersKey) return
+    if (!bots || !othersKey || boardBusy) return
     const timer = setTimeout(() => void send({ op: "playFor", ids: othersKey.split(",") } as SandboxRequest).catch((e: Error) => setError(e.message)), BOT_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [bots, othersKey, game.version, send])
+  }, [bots, othersKey, boardBusy, game.version, send])
 
   /** A new table for this setup; the address says it, so that it opens again as it is */
   const deal = useCallback(
