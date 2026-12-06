@@ -4,11 +4,11 @@ import { useId, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { MAX_QUERY_LENGTH, suggestGames, type GameIndex } from "@pbgo/catalog/filter"
+import { Button } from "@pbgo/ui/platform/button"
 import {
   SearchBar,
   SearchBarClear,
   SearchBarField,
-  SearchBarAction,
   SearchBarFooter,
   SearchBarInput,
   SearchBarSubmit,
@@ -64,7 +64,6 @@ export function GameSearchBox({
     <SearchBar
       layout="box"
       aria-label={label}
-      send={<SearchBarAction />}
       onSubmit={(event) => {
         event.preventDefault()
         setOpen(false)
@@ -148,7 +147,15 @@ export function GameSearchBox({
           />
         )}
       </SearchBarField>
-      <SearchBarFooter>{filters}</SearchBarFooter>
+      <SearchBarFooter
+        end={
+          <Button type="submit" size="xl" className="shrink-0">
+            Search
+          </Button>
+        }
+      >
+        {filters}
+      </SearchBarFooter>
     </SearchBar>
   )
 }

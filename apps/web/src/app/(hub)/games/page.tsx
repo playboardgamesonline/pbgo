@@ -32,7 +32,7 @@ export default async function GamesPage() {
     <GameSearch games={games}>
       <div className="flex min-h-svh flex-col">
         <main className="flex-1">
-          <ListPageHeader title="Games" searchClassName="max-w-hero-bar">
+          <ListPageHeader title="Games">
             <HeroSearch />
           </ListPageHeader>
 

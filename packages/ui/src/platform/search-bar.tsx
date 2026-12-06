@@ -6,7 +6,7 @@ import { cn } from "../utils"
 import { Badge } from "./badge"
 import { Button } from "./button"
 
-// The big search bar of a page: one glass bar (85% of its own grey, `--card-bar`, a step lighter than the other containers, a little more transparent than the glass of the navbar, which keeps 92%), rounded by the step of a bar of 4rem (`rounded-3xl`) and not a pill (a `box` is one, from 42rem of room), with the magnifier at its start (a plain icon that is the button that sends the search), the text, a
+// The big search bar of a page: one glass bar (85% of its own grey, `--card-bar`, a step lighter than the other containers, a little more transparent than the glass of the navbar, which keeps 92%), rounded by the step of a bar of 4rem (`rounded-3xl`) and not a pill, with the magnifier at its start (a plain icon that is the button that sends the search), the text, a
 // button that clears it once there is one and, at its end, what a page puts there: the category of the games, a button that opens a panel
 // (`SearchBarSegment`). The other filters are not in the bar: they stand bare under it, centred on a line of their own (`SearchBarFilters`), each in
 // a place of its own with no background, no outline and no shadow (`SearchBarGroup`, with its `SearchBarIcon` and, where a filter has a value to
@@ -15,20 +15,17 @@ import { Button } from "./button"
 // page owns the text, the picks and what they find. A filter shows what it is set to, so what is picked is read from the control itself, and
 // nothing is filled in to say it.
 
-type SearchBarProps = Omit<React.ComponentProps<"form">, "action"> & {
+type SearchBarProps = React.ComponentProps<"form"> & {
   /**
    * `bar`, one line of 4rem: the field, then what the page puts at its end. `box`, the search of the public home and of `/games`: a taller glass box with the field on its first line and,
-   * on its second (`SearchBarFooter`), the filters, and at its right, across both lines, the big button that sends the search (`send`, a `SearchBarAction`; under 42rem
-   * of room, a phone, under the filters, across the box).
+   * on its second (`SearchBarFooter`), the filters at the left and the button that sends the search at the right; what is in it is a size smaller, so that the five filters fit on one line.
    */
   layout?: "bar" | "box"
-  /** In a `box`: what stands at its right across its whole height, the button that sends the search (`SearchBarAction`). */
-  send?: React.ReactNode
   /** What hangs under the bar, over the page, outside its glass: the suggestions of the field (`SearchBarSuggestions`). */
   after?: React.ReactNode
 }
 
-function SearchBar({ className, layout = "bar", after, send, children, ...props }: SearchBarProps) {
+function SearchBar({ className, layout = "bar", after, ...props }: SearchBarProps) {
   return (
     <div data-slot="search-bar-container" className="@container relative w-full">
       <form
@@ -36,53 +33,33 @@ function SearchBar({ className, layout = "bar", after, send, children, ...props 
         data-layout={layout}
         role="search"
         className={cn(
-          "group/search-bar flex w-full border glass [--card:var(--card-bar)] [--glass-opacity:85%] shadow-float",
-          // A box is a pill, and so is the button at its right (the owner's choice, 2026-12-06): its round ends keep the field and the filters 2rem from its left edge. Under 42rem of room (a phone) the
-          // button goes under the filters, across its width, and the box is a rounded box again, since a pill that tall would cut into what it holds
-          layout === "bar" ? "h-16 items-center gap-2 rounded-3xl p-2 pl-3" : "flex-col items-stretch gap-2 rounded-3xl p-2 @2xl:flex-row @2xl:rounded-full @2xl:pl-8",
+          "group/search-bar flex w-full rounded-3xl border glass [--card:var(--card-bar)] [--glass-opacity:85%] shadow-float",
+          layout === "bar" ? "h-16 items-center gap-2 p-2 pl-3" : "flex-col items-stretch gap-1 p-2",
           className
         )}
         {...props}
-      >
-        {layout === "box" ? (
-          <>
-            <div data-slot="search-bar-main" className="flex min-w-0 flex-1 flex-col gap-1">
-              {children}
-            </div>
-            {send}
-          </>
-        ) : (
-          children
-        )}
-      </form>
+      />
       {after}
     </div>
   )
 }
 
 /**
- * The second line of a `box` search bar: the filters, the category first, in a `SearchBarFilters` that is `inline`, a size smaller than under a bar. They go on another line when the room runs out.
+ * The second line of a `box` search bar: what the page puts at its left (the filters, the category first, in a `SearchBarFilters` that is `inline`), and at its right
+ * the button that sends the search (`end`). The filters go on another line when the room runs out; the button stays at the bottom right.
  */
-function SearchBarFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-bar-footer" className={cn("flex min-w-0 flex-wrap items-center gap-1", className)} {...props} />
-}
-
-/**
- * The button that sends the search of a `box` (its `send`): the primary button, as tall as the box's two lines, at its right, a pill like the box, with the magnifier and "Search".
- * Under 42rem of room (a phone) it is a 48px line under the filters, across the box, rounded one step less than it.
- */
-function SearchBarAction({ className, children = "Search", ...props }: Omit<React.ComponentProps<typeof Button>, "variant" | "size" | "type" | "asChild">) {
+function SearchBarFooter({ className, children, end, ...props }: React.ComponentProps<"div"> & { end?: React.ReactNode }) {
   return (
-    <Button data-slot="search-bar-action" type="submit" size="xl" className={cn("h-12 shrink-0 self-stretch rounded-2xl px-6 text-base @2xl:h-auto @2xl:rounded-full @2xl:px-10 [&_svg:not([class*='size-'])]:size-5", className)} {...props}>
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} aria-hidden="true" />
-      {children}
-    </Button>
+    <div data-slot="search-bar-footer" className={cn("flex items-end justify-between gap-2", className)} {...props}>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{children}</div>
+      {end}
+    </div>
   )
 }
 
 /** What the text is made of: the magnifier that sends it, the input and, once there is a text, its clear button. The input takes the room the others leave. */
 function SearchBarField({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-bar-field" className={cn("flex h-12 min-w-0 flex-1 items-center gap-2 group-data-[layout=box]/search-bar:flex-none", className)} {...props} />
+  return <div data-slot="search-bar-field" className={cn("flex h-12 min-w-0 flex-1 items-center gap-2 group-data-[layout=box]/search-bar:flex-none group-data-[layout=box]/search-bar:px-1", className)} {...props} />
 }
 
 /**
@@ -194,7 +171,7 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
         // On the second line of a `box` bar, a size smaller, like every filter there
         "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2",
         // Picks are tags on their own grey, apart from each other, and the segment behind them is never filled: a little closer to its edge, and it is the tags that go lighter under the pointer and while the panel is open
-        picks.length > 0 && "gap-2 px-2 hover:bg-transparent aria-expanded:bg-transparent group-data-[layout=box]/search-bar:px-1",
+        picks.length > 0 && "gap-2 px-2 hover:bg-transparent aria-expanded:bg-transparent",
         className
       )}
       {...props}
@@ -421,7 +398,6 @@ function SearchBarSuggestion({ className, picture, pictureFit = "cover", title, 
 export {
   SearchBar,
   SearchBarFooter,
-  SearchBarAction,
   SearchBarSuggestions,
   SearchBarSuggestion,
   SearchBarField,

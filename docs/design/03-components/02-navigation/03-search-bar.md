@@ -2,15 +2,14 @@
 
 Module: `@pbgo/ui/platform/search-bar`
 
-The big search of a page, in one of two layouts. `bar` is one line of glass: the magnifier at its start (the button that sends the search), the field, a button that clears the text and, at its end, what the page puts there; the filters, if any, stand under it in a row of their own. `box` is the search of the games (the home and `/games`): a taller glass box with the field on its first line and, on its second (`SearchBarFooter`), the filters at the left, the category first, and at its right, across both lines, the big button that sends the search (`SearchBarAction`). From 42rem of room the box and the button are pills. A filter is a stepper for a number, a slider for a limit, bars for a level, or a button that opens a panel or a menu. The field can suggest what its text finds in a list under the box (`SearchBarSuggestions`). It only draws; the page owns the text, the picks, the suggestions and what they find.
+The big search of a page, in one of two layouts. `bar` is one line of glass: the magnifier at its start (the button that sends the search), the field, a button that clears the text and, at its end, what the page puts there; the filters, if any, stand under it in a row of their own. `box` is the search of the games (the home and `/games`): a taller glass box with the field on its first line and, on its second (`SearchBarFooter`), the filters at the left, the category first, and the button that sends the search at the right. A filter is a stepper for a number, a slider for a limit, bars for a level, or a button that opens a panel or a menu. The field can suggest what its text finds in a list under the box (`SearchBarSuggestions`). It only draws; the page owns the text, the picks, the suggestions and what they find.
 
 ## Parts of the search bar
 
 | Part | What it draws |
 | --- | --- |
-| `SearchBar` | The glass bar (`layout="bar"`) or box (`layout="box"`), what stands at the right of a box (`send`) and what hangs under it (`after`) |
-| `SearchBarFooter` | The second line of a box: the filters |
-| `SearchBarAction` | The big button that sends the search of a box, at its right across both lines (`send`) |
+| `SearchBar` | The glass bar (`layout="bar"`) or box (`layout="box"`), and what hangs under it (`after`) |
+| `SearchBarFooter` | The second line of a box: the filters at the left, the button that sends the search at the right (`end`) |
 | `SearchBarSuggestions` | The list of suggestions under the box, over the page |
 | `SearchBarSuggestion` | One suggestion: a link with its picture, its title, a line after it and a word at its end |
 | `SearchBarField` | The text: the magnifier, the input and its clear button |
@@ -33,7 +32,7 @@ search-bar-states
 
 ## The box, with its filters
 
-The field is on the first line. On the second, the filters, the category first, then the players, the duration, the complexity and the age, a size smaller than under a bar (40px high, closer together); they go on another line when the room runs out. At the right of the two lines, as tall as both, the Search button (`SearchBarAction`, the primary button with the magnifier). From 42rem of room the box is a pill (`rounded-full`, 2rem of room at its left so its round end cuts into nothing) and so is the button: the one capsule of the platform, the owner's choice (2026-12-06). Under 42rem (a phone) the box is `rounded-3xl` and the button a 48px line under the filters, across the box, `rounded-2xl`. The home's box is 56rem wide (`max-w-hero-bar`) so that the filters and the button fit on one line; `/games` gives its search the same width. These filters filter nothing: they only step, slide, fill, open and search.
+The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the filters go on another line when the room runs out and the button stays where it is. The filters on that line are a size smaller than under a bar (40px high, closer together) and the button is `xl`, larger than them, so that it stands out at the bottom right and the five filters and the button still fit on one line of the home's box. These filters filter nothing: they only step, slide, fill, open and search.
 
 ```specimen
 search-bar-filters
@@ -68,7 +67,7 @@ With nothing picked, the segment leaves out its value on a narrow bar, so that t
 
 ## The filters
 
-Under a bar, the filters stand in `SearchBarFilters`, centred on a line of their own that wraps when the room runs out; in a box, they are `inline`, from the start of its second line. Name the row with an `aria-label`. Each filter is in a `SearchBarGroup`, which under a bar is only a place: no background, no outline, no shadow . Only the age, a button that opens a menu, goes grey under the pointer.
+Under a bar, the filters stand in `SearchBarFilters`, centred on a line of their own that wraps when the room runs out; in a box, they are `inline`, from the start of its second line. Name the row with an `aria-label`. Each filter is in a `SearchBarGroup`, which is only a place: no background, no outline, no shadow. Only the age, a button that opens a menu, goes grey under the pointer.
 
 | Filter | Control | Icon |
 | --- | --- | --- |
