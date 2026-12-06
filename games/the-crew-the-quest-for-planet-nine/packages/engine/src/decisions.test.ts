@@ -176,7 +176,7 @@ describe("handing a task over at five players (pp. 18–19)", () => {
   it("comes after the tasks in a gold mission with task cards, at five players only", () => {
     expect(at(5, 25, "handover").phase).toBe("handover")
     expect(playUntil(newState(4, seedOf(1), 25), (s) => s.phase !== "take").phase).toBe("distress")
-    expect(playUntil(newState(5, seedOf(1), 24), (s) => s.phase !== "take").phase).toBe("distress")
+    expect(playUntil(newState(5, seedOf(1), 10), (s) => s.phase !== "take").phase).toBe("distress")
   })
 
   it("moves one task, with its token, from its owner to the member the crew agreed on", () => {

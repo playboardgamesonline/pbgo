@@ -1,4 +1,5 @@
 import { pendingSubmissions } from "@pbgo/engine-kit"
+import { askerOf } from "./commander"
 import { decidersOf } from "./decisions"
 import { doneOf, verdictOf } from "./judge"
 import { actorOf, nextToPlayOf, tricksPerAttempt } from "./machine"
@@ -23,13 +24,21 @@ export const isLost = (s: State): boolean => verdictOf(s)?.kind === "lost"
 export const isOver = (s: State): boolean => verdictOf(s)?.kind === "won"
 
 /**
- * The seats the step going on waits for, in no order. Before a trick, the window waits for every player who may still communicate and has not said "nothing more" (the one who plays the lead among them
- * when they may), then for the lead; during a trick, for the player of the next card.
+ * The seats the step going on waits for, in no order. The commander's steps wait for the commander, once the members asked have answered, one at a time. Before a trick, the window waits for every player
+ * who may still communicate and has not said "nothing more" (the one who plays the lead among them when they may), then for the lead; during a trick, for the player of the next card.
  */
 function waitingSeats(s: State): number[] {
   switch (s.phase) {
     case "seat":
+    case "tokens":
+    case "silence":
       return [s.commander]
+    case "decision":
+    case "distribution":
+    case "question": {
+      const member = askerOf(s)
+      return [member === undefined ? s.commander : actorOf(s, member)]
+    }
     case "take":
       return [actorOf(s, takerOf(s))]
     case "handover":
@@ -47,14 +56,12 @@ function waitingSeats(s: State): number[] {
       const next = nextToPlayOf(s)
       return next === undefined ? [] : [actorOf(s, next)]
     }
-    default:
-      return []
   }
 }
 
 /**
- * Who the game waits for, in seat order: the commander on the commander's steps and on JARVIS's turns, the player whose turn it is; between two attempts the commander of the lost one when there is no
- * clock, nobody while the clock runs; nobody once the mission is completed. Public: it names nobody from a hidden fact.
+ * Who the game waits for, in seat order: the commander on the commander's steps and on JARVIS's turns (an answer included), the player whose turn it is; between two attempts the commander of the lost one
+ * when there is no clock, nobody while the clock runs; nobody once the mission is completed. Public: it names nobody from a hidden fact.
  */
 export function waitingFor(s: State): string[] {
   const outcome = verdictOf(s)

@@ -1,6 +1,7 @@
 import { EngineError, seatOf } from "@pbgo/engine-kit"
 import { perform, rest } from "./actions"
 import { isRocket } from "./catalogue"
+import { askerOf, pickableOf } from "./commander"
 import { close, keyOf, membersOf, nextToPlayOf, open, playableOf } from "./machine"
 import { windowOpen } from "./radio"
 import { isLost, waitingFor } from "./turns"
@@ -8,7 +9,8 @@ import type { Action, CrewStep, State } from "./types"
 
 /**
  * Playing for a player who is away: one move, legal and always the same for the same state, with no strategy (the owner's word: no seat is played by an AI). A fallback that keeps the table moving.
- * - JARVIS seated after the commander; the first task card left; the first card the rules let them play.
+ * - JARVIS seated after the commander; the tokens kept as laid; the first task card left; the answer no; the first member the commander may pick, clockwise from the commander's left; the first card the
+ *   rules let them play.
  * - Nothing proposed to the crew, a proposal accepted; for mission 50's roles, which cannot be passed, the first two members of the crew.
  * - The first card of the hand that is not a rocket, in the distress signal's pass; nothing to communicate before a trick.
  * - After an attempt lost with no clock, the deal of the next one.
@@ -21,8 +23,17 @@ export function plainAction(s: State, playerId: string): Action {
   switch (s.phase) {
     case "seat":
       return { type: "seatJarvis", playerId, after: "commander" }
+    case "tokens":
+      return { type: "skip", playerId }
     case "take":
       return { type: "take", playerId, task: s.tasks.findIndex((task) => task.owner === null) }
+    case "decision":
+    case "distribution":
+    case "question":
+      if (askerOf(s) !== undefined) return { type: "answer", playerId, yes: false }
+      return { type: "pick", playerId, member: pickableOf(s)[0]! }
+    case "silence":
+      return { type: "pick", playerId, member: pickableOf(s)[0]! }
     case "handover":
     case "distress":
       return s.proposal ? { type: "accept", playerId } : { type: "skip", playerId }
@@ -35,8 +46,6 @@ export function plainAction(s: State, playerId: string): Action {
     case "tricks":
       if (windowOpen(s)) return { type: "skip", playerId }
       return { type: "play", playerId, card: playableOf(s, nextToPlayOf(s)!)[0]! }
-    default:
-      throw new RangeError(`No move for an absent player at the step ${s.phase}`)
   }
 }
 

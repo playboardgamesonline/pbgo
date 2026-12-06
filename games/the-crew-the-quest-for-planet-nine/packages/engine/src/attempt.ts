@@ -3,6 +3,7 @@ import { CATALOGUE, COMMANDER_CARD, TASK_KEYS } from "./catalogue"
 import { verdictOf } from "./judge"
 import { type Ctx, faceOf, hasJarvis, idOf, isJarvis, keyOf, membersOf, missionOfState, winnerOf } from "./machine"
 import { allowsHandover } from "./missions"
+import { announcePinkNine, drawAfterFirstTrick } from "./specials"
 import type { Face, Phase, Play, State } from "./types"
 
 /**
@@ -22,8 +23,17 @@ export function applies(s: State, phase: Phase): boolean {
   switch (phase) {
     case "seat":
       return hasJarvis(s)
+    case "tokens":
+      return m.tokenMove !== null
     case "take":
-      return m.tasks > 0
+      return m.deal === "take" && m.tasks > 0
+    case "decision":
+    case "distribution":
+      return m.deal === phase
+    case "question":
+      return m.named !== null
+    case "silence":
+      return m.silence
     case "handover":
       return allowsHandover(m, s.seats.length)
     // The crew may send the distress signal at the start of any attempt, or pass again once it was sent (open points "after the first attempt", "passing a card")
@@ -35,12 +45,17 @@ export function applies(s: State, phase: Phase): boolean {
       return m.roles
     case "tricks":
       return true
-    default:
-      return false
   }
 }
 
-/** Sets up `phase`: what it starts from. */
+/** The commander's distribution turns up the next task card, in the order they were laid (p. 18, reading 9). */
+export function turnUp(ctx: Ctx): void {
+  const { s } = ctx
+  const at = s.tasks.findIndex((task) => task.owner === null)
+  noteEvent(ctx, { kind: "turnUp", task: at, card: s.tasks[at]!.card })
+}
+
+/** Sets up `phase`: what it starts from, and what it does as it starts (the distribution's first card turned up, mission 46's announcement before the first trick). */
 function enter(ctx: Ctx, phase: Phase): void {
   const { s } = ctx
   s.phase = phase
@@ -48,6 +63,8 @@ function enter(ctx: Ctx, phase: Phase): void {
   s.proposal = null
   s.accepted = []
   if (phase === "give") s.gifts = openSubmissions(s.seats)
+  if (phase === "distribution") turnUp(ctx)
+  if (phase === "tricks" && missionOfState(s).pinkNine) announcePinkNine(ctx)
 }
 
 /** Goes to the first step of the opening, from the `from`th on, that the mission has. */
@@ -125,7 +142,7 @@ function turnJarvis(ctx: Ctx): void {
 
 /**
  * The trick going on is complete: its winner takes it face down and leads the next one (p. 4), JARVIS turns its cards up, the tasks it fulfils are fulfilled (p. 10), and the attempt is judged: lost at
- * once by a rule broken, won at once by the last task or goal, or settled by its last trick.
+ * once by a rule broken, won at once by the last task or goal, or settled by its last trick. In mission 12 the first trick is followed by the draws.
  */
 function completeTrick(ctx: Ctx): void {
   const { s } = ctx
@@ -142,6 +159,7 @@ function completeTrick(ctx: Ctx): void {
   const outcome = verdictOf(s)
   if (outcome?.kind === "lost") noteEvent(ctx, { kind: "lost", reason: outcome.reason, trick: outcome.trick })
   if (outcome?.kind === "won") noteEvent(ctx, { kind: "won", attempts: s.attempt, distress: s.distress })
+  if (outcome === null && s.tricks.length === 1 && missionOfState(s).draws) drawAfterFirstTrick(ctx)
 }
 
 /** `play` joins the trick going on: the card leaves its member's hand, or JARVIS's face-up row (pp. 4, 20). The last card of the trick completes it. */

@@ -1,4 +1,5 @@
 import { seatOf } from "@pbgo/engine-kit"
+import { askerOf, dealtTaskOf, pickableOf } from "./commander"
 import { decisionOf } from "./decisions"
 import { doneOf, verdictOf } from "./judge"
 import { actorOf, faceOf, heldBy, isJarvis, ledOf, membersOf, missionOfState, nextToPlayOf, playableOf, playerOf, trickCountsOf, tricksPerAttempt, winnerOf } from "./machine"
@@ -15,13 +16,18 @@ const playsOf = (s: State, plays: readonly { member: number; card: number }[]): 
 
 /**
  * Whether the task card at `at` lies face down to everybody: in the commander's decision until the pick turns them all up (p. 17), in the commander's distribution until it is turned up, one at a time
- * (p. 18).
+ * (p. 18), JARVIS's seat at two players coming before either.
  */
 function faceDown(s: State, at: number): boolean {
   if (s.tasks[at]!.owner !== null) return false
-  if (s.phase === "decision") return true
-  if (s.phase === "distribution") return s.tasks.findIndex((task) => task.owner === null) !== at
-  return false
+  switch (missionOfState(s).deal) {
+    case "decision":
+      return true
+    case "distribution":
+      return s.phase !== "distribution" || dealtTaskOf(s) !== at
+    case "take":
+      return false
+  }
 }
 
 function tasksView(s: State): TaskView[] {
@@ -60,8 +66,20 @@ function phaseView(s: State): PhaseView {
   switch (s.phase) {
     case "seat":
       return { kind: "seat" }
+    case "tokens":
+      return { kind: "tokens", move: missionOfState(s).tokenMove! }
     case "take":
       return { kind: "take", member: takerOf(s) }
+    case "decision":
+    case "distribution":
+    case "question": {
+      const task = s.phase === "distribution" ? dealtTaskOf(s) : null
+      const member = askerOf(s)
+      if (member !== undefined) return { kind: "answer", member, about: s.phase, task }
+      return { kind: "pick", about: s.phase, task, allowed: pickableOf(s) }
+    }
+    case "silence":
+      return { kind: "pick", about: "silence", task: null, allowed: pickableOf(s) }
     case "give":
       return { kind: "give", side: s.side!, given: s.seats.filter((playerId) => s.gifts[playerId] !== null && s.gifts[playerId] !== undefined) }
     default:

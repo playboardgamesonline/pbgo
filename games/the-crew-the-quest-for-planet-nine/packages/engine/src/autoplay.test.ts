@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { autoPlayFor, plainAction } from "./autoplay"
 import { GAME } from "./game"
 import { verdictOf } from "./judge"
-import { act, card, idAt, newState, playOne, playTrick, refusal, rigged, seedOf, toPlay, viewOf, waiting } from "./test-utils"
+import { act, card, idAt, newState, playOne, playTrick, playUntil, refusal, rigged, seedOf, toPlay, viewOf, waiting } from "./test-utils"
 import type { State } from "./types"
 
 describe("playing for an absent player", () => {
@@ -24,6 +24,21 @@ describe("playing for an absent player", () => {
     expect(plainAction(s, who)).toEqual({ type: "take", playerId: who, task: 0 })
     const t = act(s, { type: "take", playerId: who, task: 0 })
     expect(plainAction(t, waiting(t)[0]!)).toMatchObject({ type: "take", task: 1 })
+  })
+
+  it("keeps the tokens as laid, answers no, and picks the first member the commander may pick, clockwise from the commander's left", () => {
+    const tokens = newState(4, seedOf(1), 23)
+    const commander = idAt(tokens, tokens.commander)
+    expect(plainAction(tokens, commander)).toEqual({ type: "skip", playerId: commander })
+    const decision = newState(4, seedOf(1), 20)
+    const left = (decision.commander + 1) % 4
+    expect(plainAction(decision, idAt(decision, left))).toEqual({ type: "answer", playerId: idAt(decision, left), yes: false })
+    const pick = playUntil(decision, (s) => viewOf(s, null).phase.kind === "pick")
+    expect(plainAction(pick, idAt(pick, pick.commander))).toEqual({ type: "pick", playerId: idAt(pick, pick.commander), member: left })
+    // In the distribution, the first member who keeps it even: the member on the left has the two tasks of the larger share already
+    const distribution = playUntil(newState(4, seedOf(1), 24), (s) => s.tasks[1]!.owner !== null && viewOf(s, null).phase.kind === "pick")
+    expect(distribution.tasks.map((task) => task.owner).slice(0, 2)).toEqual([left, left])
+    expect(plainAction(distribution, idAt(distribution, distribution.commander))).toMatchObject({ type: "pick", member: (left + 1) % 4 })
   })
 
   it("plays the first card the rules let them play, JARVIS's for the commander on its turn", () => {

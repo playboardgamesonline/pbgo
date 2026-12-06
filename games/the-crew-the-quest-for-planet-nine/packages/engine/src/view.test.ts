@@ -32,8 +32,18 @@ const publicPart = (view: PlayerView) => ({ ...view, me: null })
 
 describe("who sees what", () => {
   it("shows a player their own hand, in the order it came, and no card of another hand nor of JARVIS's face-down row, at every step", () => {
-    for (const n of [2, 3, 4, 5]) {
-      let s = newState(n, seedOf(n), 3)
+    // Mission 3 at every table, then the commander's decision and distribution, mission 12's draws and mission 46's announcement
+    for (const [n, mission] of [
+      [2, 3],
+      [3, 3],
+      [4, 3],
+      [5, 3],
+      [2, 20],
+      [5, 24],
+      [3, 12],
+      [4, 46],
+    ] as const) {
+      let s = newState(n, seedOf(n), mission)
       for (let move = 0; move < 150 && !GAME.isOver(s); move++) {
         s.seats.forEach((playerId, seat) => {
           const view = viewOf(s, playerId)

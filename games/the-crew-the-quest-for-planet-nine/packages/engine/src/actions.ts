@@ -1,6 +1,7 @@
 import { EngineError, type PlayerAction, cleanChoice, isNextRound, noteEvent, seatOf, startBreak } from "@pbgo/engine-kit"
 import { advance, dealAttempt, place } from "./attempt"
 import { expectCommander, expectPhase, wholeNumber } from "./checks"
+import { answer, keepTokens, moveToken, pick } from "./commander"
 import { accept, decisionOf, give, propose, refuse, skipDecision } from "./decisions"
 import { verdictOf } from "./judge"
 import { type Ctx, JARVIS, actorOf, close, isJarvis, jarvisUp, nextToPlayOf, open, playableOf } from "./machine"
@@ -58,9 +59,10 @@ function play(ctx: Ctx, seat: number, card: unknown): void {
   place(ctx, { member, card: id })
 }
 
-/** A player has nothing more to do: in the window before a trick, or in a decision of the crew with nothing proposed. */
+/** A player has nothing more to do: in the window before a trick, or in a decision of the crew with nothing proposed; the commander keeps the tokens as they were laid. */
 function skip(ctx: Ctx, seat: number): void {
   if (decisionOf(ctx.s)) return skipDecision(ctx, seat)
+  if (ctx.s.phase === "tokens") return keepTokens(ctx, seat)
   skipWindow(ctx, seat)
 }
 
@@ -115,8 +117,14 @@ export function perform(ctx: Ctx, input: unknown): void {
   switch (type) {
     case "seatJarvis":
       return seatJarvis(ctx, seat, raw.after)
+    case "moveToken":
+      return moveToken(ctx, seat, raw.from, raw.to)
     case "take":
       return take(ctx, seat, raw.task)
+    case "answer":
+      return answer(ctx, seat, raw.yes)
+    case "pick":
+      return pick(ctx, seat, raw.member)
     case "propose":
       return propose(ctx, seat, raw)
     case "accept":
