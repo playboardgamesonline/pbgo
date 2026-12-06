@@ -139,8 +139,8 @@ describe("the texts", () => {
     expect(Object.keys(texts()).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", "ui_game", "victoryPhrases", ...BOARD_WORDS.map((word) => word.key)].sort())
   })
 
-  it("name the three lines of the score once each, and the one code the game refuses with", () => {
-    expect(ENGINE_TEXTS.map(({ key }) => key)).toEqual(["score.rounds", "score.won", "score.spy"])
+  it("name the one aid and the three lines of the score once each, and the one code the game refuses with", () => {
+    expect(ENGINE_TEXTS.map(({ key }) => key)).toEqual(["option.guess-hints.label", "option.guess-hints.help", "score.rounds", "score.won", "score.spy"])
     expect(ERROR_MESSAGES.map(({ code }) => code)).toEqual(["MUST_PLAY_COUNTESS"])
   })
 

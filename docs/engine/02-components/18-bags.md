@@ -85,7 +85,7 @@ const fill = view.left / view.total
 
 ### Settings
 
-`BAG_SETTINGS` is read on every frame by every bag: how far and how long it rocks, how fast it slumps, and its shadow. The debug panel has a Bag folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`BAG_SETTINGS` is read on every frame by every bag: how far and how long it rocks, how fast it slumps, and its shadow. The debug panel has a Bag folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

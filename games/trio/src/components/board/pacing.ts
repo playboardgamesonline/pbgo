@@ -1,6 +1,6 @@
 import type { CardNumber, Source, TrioEvent } from "@trio/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -10,16 +10,17 @@ import type { Field } from "@pbgo/table"
  */
 export const PACE_SETTINGS = {
   /** The opening deal: the seconds between two cards dealt, the middle first, then the hands */
-  deal: 0.035,
+  deal: PACE.dealCard,
   /** A card revealed: from the middle, turned face up in its place, or from a hand, laid face up in front of its player */
-  reveal: 0.75,
+  reveal: PACE.card,
   /** A turn that failed: how long its cards stay face up once the last one has landed, before they go back */
-  missHold: 2,
+  missHold: PACE.read,
   /** A trio won: how long its three cards stay where they were revealed, face up, before they go to the player who won it */
   trioHold: 1.1,
   /** The end of the game, after the trio that won it */
-  end: 0.6,
+  end: PACE.over,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
+  /** Trio's own: a card is turned over where it lies or laid just in front of its player */
   landing: 0.7,
 }
 

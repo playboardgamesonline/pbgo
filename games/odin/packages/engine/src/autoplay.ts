@@ -1,5 +1,6 @@
 import { EngineError } from "@pbgo/engine-kit"
 import { pass, play } from "./actions"
+import { rest } from "./deal"
 import { cardType } from "./catalogue"
 import { type Ctx, close, handOf, keyOf, keysOf, open, phaseOf, waitingFor } from "./machine"
 import { canLeadWhole, legalPlays, setValue } from "./sets"
@@ -41,13 +42,14 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
 }
 
 /** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): OdinStep {
+export function autoPlayStep(state: State, playerId: string, at?: number): OdinStep {
   const ctx = open(state)
   autoPlay(ctx, playerId)
+  rest(ctx, at)
   return close(ctx)
 }
 
 /** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
 }

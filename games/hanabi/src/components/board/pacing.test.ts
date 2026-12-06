@@ -18,7 +18,7 @@ describe("the pace of a move", () => {
     const timeline = timelineOf([line(1, { kind: "start", first: "ana" }), line(2, { kind: "play", by: "ana", card: card(3, "red-1") }), line(2, { kind: "draw", by: "ana", card: 9 })], 15)
     expect(timeline.opening).toBe(false)
     expect(timeline.drawn.get(9)).toBeCloseTo(PACE_SETTINGS.play, 9)
-    expect(timeline.settle).toBeCloseTo(PACE_SETTINGS.play + PACE_SETTINGS.draw, 9)
+    expect(timeline.settle).toBeCloseTo(PACE_SETTINGS.play + Math.max(PACE_SETTINGS.draw, PACE_SETTINGS.landing), 9)
   })
 
   it("lifts the cards a piece of information points at for the time it takes to see them", () => {

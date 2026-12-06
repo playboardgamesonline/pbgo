@@ -125,7 +125,7 @@ return <group ref={group} {...drag.bind}>{/* the thing */}</group>
 
 ### Settings
 
-`DRAG_SETTINGS` is read on every frame by every drag and every zone: how far the pointer goes before a press is a drag, how high a held thing floats and how fast it follows, how much a card grows, the farthest a drag goes from the middle of the table, and the line, glow, pulse and inside of a zone. The debug panel has a Drag folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`DRAG_SETTINGS` is read on every frame by every drag and every zone: how far the pointer goes before a press is a drag, how high a held thing floats and how fast it follows, how much a card grows, the farthest a drag goes from the middle of the table, and the line, glow, pulse and inside of a zone. The debug panel has a Drag folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

@@ -12,11 +12,13 @@ type Said = { fr: string; en: string }
 const engineTextKey = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_")
 
 /**
- * The words the engine names by key instead of carrying them (docs/engine/01-the-game/07-parameters.md, "The words of options and scores"): the game has no option, so only the lines of the score of a player, listed in `scoreLines` of `GAME`: the
+ * The words the engine names by key instead of carrying them (docs/engine/01-the-game/07-parameters.md, "The words of options and scores"): the label and the help of the one aid, the hints of a Guard (`option.guess-hints.*`), and the lines of the score of a player, listed in `scoreLines` of `GAME`: the
  * rounds played, the rounds won and the Spy's tokens (`score.<line>`). `parity/engine.test.ts` keeps this list equal to what `engineTextKeys` asks of the engine. English is the base every language falls back to, French follows the leaflet's terms
  * (manche, pion): both are written for the platform, for the owner to read. Spanish and German have no source.
  */
 export const ENGINE_TEXTS: (Said & { key: string })[] = [
+  { key: "option.guess-hints.label", fr: "Aide de la Garde", en: "Guard hints" },
+  { key: "option.guess-hints.help", fr: "Valeurs sorties grisées", en: "Greys played-out values" },
   { key: "score.rounds", fr: "Manches jouées", en: "Rounds played" },
   { key: "score.won", fr: "Manches gagnées", en: "Rounds won" },
   { key: "score.spy", fr: "Pions de l’Espionne", en: "Spy tokens" },

@@ -100,7 +100,7 @@ const meeple = makeFlatPiece({ name: "meeple", outline: fitOutline(corners), hei
 
 ### Settings
 
-`PIECE_SETTINGS` is read on every frame by every piece: how fast a piece glides, its shadow, and how high and how long it hops when it is turned over. The debug panel has a Piece folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`PIECE_SETTINGS` is read on every frame by every piece: how fast a piece glides, its shadow, and how high and how long it hops when it is turned over. The debug panel has a Piece folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

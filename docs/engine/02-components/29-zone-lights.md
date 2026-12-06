@@ -23,7 +23,7 @@ An aura is a glow round a rectangle of the table, such as the zone a player may 
 | `look` | A `Partial<AuraLook>`: how bright its `edge` is, how far its `halo` goes, how many `stars` there are, how closely they lie (`density`), how big they are (`size`), how fast it all moves (`speed`), how much the wave and the chase of light play over the rim (`shimmer`, 0 for a steady rim), how round its corners are (`radius`), an `intensity` over it all, and for a clean zone how tight the rim's glow is (`blur`, in world units), a crisp line on the rim (`stroke`, its width, 0 for none) and a flat fill inside (`fill`, its opacity, 0 for none). What is not given is `AURA_LOOK`, whose `stroke` and `fill` are 0, so a game that gives neither keeps the soft glow |
 
 - **Strength is a state.** A game says what the aura should be (0 for a zone that cannot be played on, 0.55 for one that can, 1 for one the pointer is over), and the aura follows. It never snaps.
-- **Tuning.** The look is read on every frame, so the knobs a debug panel offers for it (`AURA_FIELDS`, with `useSettings`: [Tuning](../04-build-a-game/07-tuning.md)) move it live.
+- **Tuning.** The look is read on every frame, so the knobs a debug panel offers for it (`AURA_FIELDS`, with `useSettings`: [Tuning](../04-build-a-game/08-tuning.md)) move it live.
 - **Reduced motion.** A visitor who asks for less motion (`usePrefersReducedMotion`) gets the glow still, at its strength at once: the wave, the chase and the twinkle stop, and it does not fade in.
 
 ## Light band

@@ -1,4 +1,4 @@
-import type { GameDefinition } from "@pbgo/engine-kit"
+import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -28,8 +28,10 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, OdinEven
   isOver,
   // The highest total over the 15 points that end the game: the platform shows it as how far the game has come
   progress,
-  // The player of the turn; nobody once the game is over
+  // The player of the turn; nobody in the break between two deals and once the game is over
   waitingFor,
+  // The break between two deals ends with its clock, which deals the next one: nobody presses anything
+  nextDeadline: (state) => breakDeadline(state.break),
   // Absent player: they play their whole turn
   autoPlayFor,
   autoPlayStep,

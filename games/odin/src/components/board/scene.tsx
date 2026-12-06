@@ -105,8 +105,8 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   })
 }
 
-/** A hand was just dealt and nobody has played from it yet: the hand before it was counted in the same move, since the engine deals the next hand at once */
-const freshHand = (view: PlayerView) => view.phase.kind === "lead" && view.scores.length > 0 && view.discard === 0 && view.players.every((player) => player.cards === HAND_MAX)
+/** The hand before was just counted: the break between two deals runs, or the next hand was dealt and nobody has played from it yet */
+const freshHand = (view: PlayerView) => view.phase.kind === "between" || (view.phase.kind === "lead" && view.scores.length > 0 && view.discard === 0 && view.players.every((player) => player.cards === HAND_MAX))
 
 /** The word under a player's name, after their points: who passed since the set in the middle was placed, and until the first card of a new hand is led, who emptied the hand before or the points it gave the others. A player who is none of them has none */
 function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {

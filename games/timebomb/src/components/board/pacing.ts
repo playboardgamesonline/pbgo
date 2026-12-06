@@ -1,6 +1,6 @@
 import type { TimeBombEvent } from "@timebomb/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -11,18 +11,18 @@ export const PACE_SETTINGS = {
   /** A role card dealt at the start of the game: the next goes out this soon after it */
   role: 0.14,
   /** A wire card dealt: the next goes out this soon after it, so that the cards go round the table with the first ones still in the air */
-  deal: 0.07,
+  deal: PACE.dealCard,
   /** The start of a round, before its first card goes out: the wire just cut has landed */
   round: 0.25,
   /** A player looks at their wires, which takes no time of the table */
   look: 0,
   /** A wire cut: it flies from its place to the middle, turning over, and what comes after waits for it to land */
-  cut: 1,
+  cut: PACE.card,
   /** The end: every role and every wire still face down is turned over, then the game is over */
-  reveal: 1.1,
-  over: 0.5,
+  reveal: PACE.card,
+  over: PACE.over,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 0.85,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {

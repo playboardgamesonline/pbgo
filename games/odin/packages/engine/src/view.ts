@@ -13,6 +13,8 @@ function publicPhase(s: State): PublicPhase {
       return { kind: "lead", player }
     case "follow":
       return { kind: "follow", player, passes: s.passes }
+    case "between":
+      return { kind: "between", next: player }
     case "over":
       return { kind: "over" }
   }

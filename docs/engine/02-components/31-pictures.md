@@ -23,6 +23,7 @@ Shared: `packages/table/src/floor/picture.tsx`, with the pure `pictureAspect` an
 | `order` | What it is drawn after, its `renderOrder`: `PICTURE.order`, 4, over the mat and what lies flat on it |
 | `opacity` | How much of it shows, 0 to 1 (1) |
 | `color` | A colour the picture is multiplied by: a white picture takes it whole, as a tinted disc does. Not given, the picture is as it is |
+| `above` | Drawn over everything on the table, whatever stands in front of it: no depth test, drawn last (`PICTURE.above`). For a control that floats over the cards, such as the values a Love Letter Guard names over the card pressed (false) |
 
 - **It is a plane with the texture** and nothing else: no light, no tone mapping, no shadow, and no depth written, so its transparent edge never hides what lies under it. It takes the `raycast` away, so a press goes through it to what lies under.
 - **It is cut out by the alpha of its texture.** A soft disc is a picture whose texture fades to nothing at its edge, tinted by `color`; a game that needs a round shape, or any other, paints it into the texture.

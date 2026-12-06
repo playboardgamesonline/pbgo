@@ -4,12 +4,12 @@ import type { Vocabulary } from "../../lib/words"
 /**
  * What the viewer does with the mouse, as plain data, so that the rules of it are tested without a browser. The engine decides and the board offers: `me.playable` says which cards can be played (the Countess rule) and `phase.targets` which players can be
  * picked, and the board never offers a move the engine would refuse. A choice between objects is made by pressing the objects: a card is pressed to play it (at once when it picks nobody, else it is held until the player it picks is pressed), a player by their
- * cards, the card to keep and then the card that goes under the deck first by the cards themselves. A Guard's player is pressed on the table too, and the character it names in the row of the nine characters that takes the place of the hand at the foot of the
- * screen, with the button that plays it. A button is for the actions with no object: dealing, and playing the Guard once its player and its character are chosen.
+ * cards, the card to keep and then the card that goes under the deck first by the cards themselves. A Guard's player is pressed by their cards too, and once they are chosen the character it names is one of the nine values in a row of discs at the foot of the
+ * screen, which plays the Guard when pressed. A button is for the one action with no object: dealing.
  */
 
-/** What the viewer has picked so far: a card of their hand (the card to play that picks a player, or after a Chancellor the card to keep), and for a Guard the player it picks and the character it names, each until it is chosen */
-export type Choice = { card: number | null; target?: string | null; guess?: CharacterKey | null }
+/** What the viewer has picked so far: a card of their hand (the card to play that picks a player, or after a Chancellor the card to keep), and for a Guard the player it picks, until it is chosen */
+export type Choice = { card: number | null; target?: string | null }
 
 export const NO_CHOICE: Choice = { card: null }
 
@@ -18,7 +18,7 @@ export const NO_CHOICE: Choice = { card: null }
  * - `none`: nothing to do (not the viewer's move, a spectator, a player who is out).
  * - `pick`: on their turn, a card of the hand to play. `forced`: the Countess is the only one that can be played. A card that picks nobody is played by pressing it, and so is one that picks another player when nobody can be picked (it is played with no effect).
  * - `target`: the card picked (a Priest, a Baron, a King, a Prince) picks a player: `targets` are the ones that can be picked, the viewer included for a Prince (`self`), pressed on the table.
- * - `name`: a Guard is picked: its player is pressed on the table among `targets` (`target`, chosen already when there is one), the character it names in the row of the nine others at the foot of the screen (`guess`), and the Guard is played by its button once both are chosen.
+ * - `name`: a Guard is picked: its player is pressed by their cards among `targets` (`target`, chosen already when there is one), then the character it names is pressed in the row of the nine values at the foot of the screen, which plays the Guard.
  * - `keep`: a Chancellor was played: the card of the hand to keep.
  * - `order`: `kept` was picked: the `others` go under the deck, and the one that is pressed goes first.
  * - `deal`: the round is counted and the viewer takes the first turn of the next one: a Deal button.
@@ -27,7 +27,7 @@ export type Step =
   | { kind: "none" }
   | { kind: "pick"; forced: boolean }
   | { kind: "target"; card: Face; targets: string[]; self: boolean }
-  | { kind: "name"; card: Face; targets: string[]; target: string | null; guess: CharacterKey | null }
+  | { kind: "name"; card: Face; targets: string[]; target: string | null }
   | { kind: "keep" }
   | { kind: "order"; kept: Face; others: Face[] }
   | { kind: "deal" }
@@ -58,7 +58,7 @@ export function stepOf(view: PlayerView, choice: Choice): Step {
   if (CARDS[card.type].target === "any") return { kind: "target", card, targets: [me.id, ...phase.targets], self: true }
   if (card.type === "guard") {
     const target = choice.target && phase.targets.includes(choice.target) ? choice.target : phase.targets.length === 1 ? phase.targets[0]! : null
-    return { kind: "name", card, targets: phase.targets, target, guess: choice.guess && GUESSES.includes(choice.guess) ? choice.guess : null }
+    return { kind: "name", card, targets: phase.targets, target }
   }
   return { kind: "target", card, targets: phase.targets, self: false }
 }
@@ -125,14 +125,12 @@ export const pressPlayer = (step: Extract<Step, { kind: "target" }>, id: string)
 
 type Naming = Extract<Step, { kind: "name" }>
 
-/** What pressing a player does while a Guard is picked: they are the player it picks, and pressed again they are not any more; the character named stays */
-export const pickPlayer = (step: Naming, id: string): Press => ({ kind: "choose", choice: { card: step.card.id, target: step.target === id && step.targets.length > 1 ? null : id, guess: step.guess } })
+/** What pressing a player does while a Guard is picked: they are the player it picks, and pressed again they are not any more */
+export const pickPlayer = (step: Naming, id: string): Press => ({ kind: "choose", choice: { card: step.card.id, target: step.target === id && step.targets.length > 1 ? null : id } })
 
-/** What pressing a character of the row does while a Guard is picked: it is the one named, and pressed again it is not any more; the player chosen stays */
-export const pickGuess = (step: Naming, type: CharacterKey): Press => ({ kind: "choose", choice: { card: step.card.id, target: step.target, guess: step.guess === type ? null : type } })
-
-/** What the button of a Guard does: the Guard is played, naming the character to the player chosen, once both are chosen; nothing before */
-export const pressName = (step: Naming): Press | null => (step.target && step.guess ? { kind: "send", action: playAction(step.card, step.target, step.guess) } : null)
+/** What pressing a value of the row does while a Guard is picked: the Guard is played, naming that character to the player chosen; nothing while no player is chosen, nor for the Guard itself */
+export const pressGuess = (step: Naming, type: CharacterKey): Press | null =>
+  step.target && GUESSES.includes(type) ? { kind: "send", action: playAction(step.card, step.target, type) } : null
 
 /** What the viewer is told to do, in the game's words, for the ticker: nothing when there is nothing to press but a button that says it itself (Deal) */
 export function promptOf(step: Step, words: Vocabulary): string | null {

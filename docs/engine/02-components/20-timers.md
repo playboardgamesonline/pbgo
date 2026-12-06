@@ -112,7 +112,7 @@ How it moves:
 
 ### Settings
 
-`TIMER_SETTINGS` is read on every frame by every hourglass: how long it takes to turn over, how high it hops, how many seconds before the end the warning begins, how far the hourglass trembles and its shadow. The debug panel has a Timer folder for it ([Tuning](../04-build-a-game/07-tuning.md)).
+`TIMER_SETTINGS` is read on every frame by every hourglass: how long it takes to turn over, how high it hops, how many seconds before the end the warning begins, how far the hourglass trembles and its shadow. The debug panel has a Timer folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ### Not built
 

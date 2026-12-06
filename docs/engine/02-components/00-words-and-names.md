@@ -26,7 +26,7 @@ GameHud                          DOM, shared: ticker, announcements, game over
                 └── Card …       a front, a back, a glow, a shadow
 ```
 
-`GameHud` is core's ([In-game UI](../../design/04-in-game/index.md)). `Scene` and `World` are the names the template gives the two halves of its `board/scene.tsx` ([Composing a board](../04-build-a-game/04-composing-a-board.md)).
+`GameHud` is core's ([In-game UI](../../design/04-in-game/index.md)). `Scene` and `World` are the names the template gives the two halves of its `board/scene.tsx` ([Composing a board](../04-build-a-game/05-composing-a-board.md)).
 
 ## Die and dice
 

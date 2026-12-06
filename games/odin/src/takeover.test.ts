@@ -30,8 +30,9 @@ function humanMove(state: State, playerId: string): Action {
       return { type: "play", playerId, cards: [me!.hand[0]!.id] }
     case "follow":
       return { type: "pass", playerId }
+    case "between":
     case "over":
-      throw new Error("the game is over: nobody is waited for")
+      throw new Error("nobody is waited for between two deals nor once the game is over")
   }
 }
 

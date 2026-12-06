@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, Standing, Step, NextRoundAction, Timer } from "@pbgo/engine-kit"
 import type { CardKey, ColorKey } from "./catalogue"
 
 /**
@@ -48,6 +48,8 @@ export type State = {
   aside: number[]
   /** The points of each finished deal, by seat: `scores[deal][seat]`. The totals are their sums, never stored. */
   scores: number[][]
+  /** The clock of the break between two deals, from the move that ended a deal to the next deal: nobody is waited for while it runs. A move played with no time deals the next deal at once, so it is never there then. */
+  break?: Timer
 }
 
 /**
@@ -57,9 +59,12 @@ export type State = {
  *   set has several cards, left out when it has one (you take it) and never given when nothing is taken (a lead, or a play that empties your hand).
  * - `pass`: on your turn, play nothing. Not when you start a round.
  *
- * Nobody deals: the next deal is dealt by the engine in the move that ends a deal.
+ * Nobody deals: the move that ends a deal starts the break between two deals, and the clock deals the next one at its end (`nextRound`, the `NextRoundAction` of the kit, which no player sends).
  */
-export type Action = { type: "play"; playerId: string; cards: number[]; pick?: number } | { type: "pass"; playerId: string }
+export type Action = { type: "play"; playerId: string; cards: number[]; pick?: number } | { type: "pass"; playerId: string } | NextRoundAction
+
+/** How long the board takes to show what a deal gave before the break is counted, in seconds: the last set lands, the points go to the plates */
+export const COUNT_SECONDS = 2
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
@@ -117,11 +122,13 @@ export type PublicMiddle = { cards: Face[]; value: number; by: string }
  * Where the game stands, as everybody sees it.
  * - `lead`: `player` starts a round, in the empty middle: one card, or the whole hand when it is all of one number or one colour.
  * - `follow`: `player` plays on the set in the middle or passes; `passes` have passed in a row since it was placed.
+ * - `between`: the break between two deals, which its clock ends; `next` starts the next deal.
  * - `over`: the game is over.
  */
 export type PublicPhase =
   | { kind: "lead"; player: string }
   | { kind: "follow"; player: string; passes: number }
+  | { kind: "between"; next: string }
   | { kind: "over" }
 
 export type PlayerView = {

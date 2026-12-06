@@ -13,7 +13,7 @@ The engine reaches the app through the binding, the package `@pbgo-game/<slug>`,
 
 - `exports` in the binding's `package.json` are the entries of the contract: `.` (`GameBinding`), `./ui` (`UiBinding`), `./server` (`ServerBinding`), `./runtime` and `./styles.css`.
 - `GAME` is optional in `GameBinding`, and a binding without it is not playable ([How an engine is wired in](#exporting-game)).
-- `Game` takes `BoardProps` (`game`, `data`, `onUpdate`, `onLeave`) and is loaded with `dynamic` and no server render, so the screens around the board pull in no three.js ([Lazy loading](04-composing-a-board.md#lazy-loading)).
+- `Game` takes `BoardProps` (`game`, `data`, `onUpdate`, `onLeave`) and is loaded with `dynamic` and no server render, so the screens around the board pull in no three.js ([Lazy loading](05-composing-a-board.md#lazy-loading)).
 - The binding draws a logo and the board; the rest of what a table shows is core's ([In-game UI](../../design/04-in-game/index.md)).
 
 From `template/src/runtime.tsx`:
