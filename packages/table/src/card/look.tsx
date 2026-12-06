@@ -15,12 +15,26 @@ export type CardLookProps = {
   states?: Partial<StateSettings>
   /** The opacity of the shine that follows the pointer over a hovered card, over `CARD_SETTINGS.gloss` (0: none) */
   gloss?: number
+  /** The body of the cards: how thick they are and the shadow they lay on the table where they rest (`CardBody`). Without it a card is a sheet of paper, as thin as `CARD_SETTINGS.thickness` and with no shadow under it */
+  body?: CardBody
   children: ReactNode
 }
 
-type Look = { states: StateSettings; gloss: () => number }
+/** The body of a card, for a table whose cards are thick and stand out of it, as the pieces of a toy do */
+export type CardBody = {
+  /** The thickness of a card, as a share of its width, over `CARD_SETTINGS.thickness` */
+  thickness?: number
+  /** How dark the shadow under a card that lies on the table is, 0 to 1 (default 0: none). It has the shape of the card, softened, and fades as the card rises */
+  contact?: number
+  /** How far that shadow spreads past the card, as a share of its smaller side (default 0.1) */
+  spread?: number
+}
 
-const TABLE_LOOK: Look = { states: CARD_STATE_SETTINGS, gloss: () => CARD_SETTINGS.gloss }
+type Look = { states: StateSettings; gloss: () => number; body: CardBody }
+
+const NO_BODY: CardBody = {}
+
+const TABLE_LOOK: Look = { states: CARD_STATE_SETTINGS, gloss: () => CARD_SETTINGS.gloss, body: NO_BODY }
 
 const CardLookContext = createContext<Look>(TABLE_LOOK)
 
@@ -30,8 +44,8 @@ export function overStates(own: Partial<StateSettings>): StateSettings {
 }
 
 /** Gives the cards drawn inside it the game's own look (`CardLookProps`) */
-export function CardLook({ states, gloss, children }: CardLookProps) {
-  const look = useMemo<Look>(() => ({ states: states ? overStates(states) : CARD_STATE_SETTINGS, gloss: gloss === undefined ? TABLE_LOOK.gloss : () => gloss }), [states, gloss])
+export function CardLook({ states, gloss, body, children }: CardLookProps) {
+  const look = useMemo<Look>(() => ({ states: states ? overStates(states) : CARD_STATE_SETTINGS, gloss: gloss === undefined ? TABLE_LOOK.gloss : () => gloss, body: body ?? NO_BODY }), [states, gloss, body])
   return <CardLookContext.Provider value={look}>{children}</CardLookContext.Provider>
 }
 

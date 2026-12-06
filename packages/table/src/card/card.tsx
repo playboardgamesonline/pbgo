@@ -14,7 +14,7 @@ import { dragGoal } from "../drag/reach"
 import { DRAG_SETTINGS, followSeconds } from "../drag/settings"
 import type { ZoneId } from "../drag/store"
 import { type Drop, useDrag } from "../drag/use-drag"
-import type { Pose } from "../pose"
+import { type Pose, RESTING_HEIGHT } from "../pose"
 import type { CardId } from "../table/memory"
 import { usePoseMemory } from "../table/memory-context"
 import { type Flight, startFlight, stepFlight } from "./flight"
@@ -146,7 +146,8 @@ export function Card({
   const blooms = useCardBlooms()
   const stated = state !== undefined
   const out = state === "out"
-  const thickness = width * CARD_SETTINGS.thickness
+  const cardLook = useCardLook()
+  const thickness = width * (cardLook.body.thickness ?? CARD_SETTINGS.thickness)
   const stride = Math.min(width, height) / 5
   const geo = useMemo(() => foldable(cardGeometry(width, height, radius), stride), [width, height, radius, stride])
   const edge = useMemo(() => foldable(edgeGeometry(width, height, thickness, radius), stride), [width, height, thickness, radius, stride])
@@ -173,10 +174,13 @@ export function Card({
   const lived = useRef<Lived & { key: BloomKey }>({ ...AT_REST, key: "interactive" })
   // Where the card lies, which takes the pointer as well as the card drawn, for a card in a state: it neither rises nor grows with the state, so the card keeps the pointer as it rises from under it, and a press where it lies counts (`restingPlace`)
   const resting = useMemo(() => restingPlace(geo), [geo])
-  const cardLook = useCardLook()
   const [glossTex] = useState(glossTexture)
   const [shadowTex] = useState(shadowTexture)
   const shadowRef = useRef<Mesh>(null)
+  const contactRef = useRef<Mesh>(null)
+  const contact = cardLook.body.contact ?? 0
+  const contactMargin = Math.min(width, height) * (cardLook.body.spread ?? 0.1)
+  const contactTex = contact > 0 ? haloTexture(width, height, contactMargin, radius) : null
   const glossRef = useRef<Mesh>(null)
   const overlayRef = useRef<Group>(null)
   const flight = useRef<Flight | null>(null)
@@ -372,6 +376,13 @@ export function Card({
       const top = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y >= 0
       shadowRef.current.position.z = top ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
     }
+    if (contactRef.current) {
+      // The shadow of a card that lies on the table: under it, whichever side is up, gone for a card that stands and fading as the card rises
+      const up = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y
+      const flat = Math.max(0, (Math.abs(up) - 0.7) / 0.3)
+      contactRef.current.position.z = up >= 0 ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
+      ;(contactRef.current.material as MeshBasicMaterial).opacity = (contact * flat) / (1 + Math.max(0, g.position.y - RESTING_HEIGHT) * 3)
+    }
   })
 
   return (
@@ -406,6 +417,12 @@ export function Card({
         <planeGeometry args={[width * 1.18, height * 1.1]} />
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
+      {contactTex && (
+        <mesh ref={contactRef} position={[width * 0.03, -height * 0.06, 0]} raycast={() => null}>
+          <planeGeometry args={[width + 2 * contactMargin, height + 2 * contactMargin]} />
+          <meshBasicMaterial map={contactTex} color="#000000" transparent opacity={0} depthWrite={false} toneMapped={false} />
+        </mesh>
+      )}
       {stated && <primitive object={resting} />}
       <group ref={rise} renderOrder={above ? 20 : 0}>
         <mesh geometry={geo} position-z={thickness / 2 + FRONT.face}>

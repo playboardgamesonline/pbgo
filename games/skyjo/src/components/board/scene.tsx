@@ -2,7 +2,7 @@
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { ActionLabel, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { ActionLabel, CardLook, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -311,6 +311,9 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
 /** The table whose plates give the size of the plates of every table: six players */
 const PLATES_AS_AT = 6
 
+/** The body of Skyjo's cards: thick, with a soft shadow under each one that lies on the table */
+const SKYJO_BODY = { thickness: 0.06, contact: 0.7, spread: 0.2 }
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -325,7 +328,9 @@ export function Scene(props: SceneProps) {
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark }), [theme.surface, theme.surfaceDark])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded}>
-      <World {...props} />
+      <CardLook body={SKYJO_BODY}>
+        <World {...props} />
+      </CardLook>
     </Table>
   )
 }
