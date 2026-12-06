@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CARD_STATE_FIELDS, CARD_STATE_SETTINGS, CARD_STATES, type CardState, cardRise, effectiveState, haloSide, isPressable, stateLook, type Touch } from "./states"
+import { AT_REST, atRest, CARD_STATE_FIELDS, CARD_STATE_SETTINGS, CARD_STATES, type CardState, cardRise, effectiveState, haloSide, isPressable, stateLook, type Touch } from "./states"
 
 const NONE: Touch = { hovered: false, focused: false, pressed: false }
 
@@ -122,5 +122,22 @@ describe("how far a card rises under the pointer", () => {
 
   it("follows the settings it is given: a debug panel that tunes the lift tunes what names the card too", () => {
     expect(cardRise({ height: 2 }, 1, { ...CARD_STATE_SETTINGS, hoverLift: 0.3 })).toBeCloseTo(0.6)
+  })
+})
+
+describe("a card at rest", () => {
+  it("has no bloom, no lift, no growth and no dark, and is still", () => {
+    expect(atRest(AT_REST)).toBe(true)
+    expect(atRest({ ...AT_REST, lift: 0.00001 })).toBe(true)
+  })
+
+  it("is not, while what a state put on it is still there: a card that loses its state while it stands raised under the pointer, picked or dark settles back first", () => {
+    const hover = stateLook("hover")
+    expect(atRest({ ...AT_REST, lift: hover.lift, scale: hover.scale })).toBe(false)
+    expect(atRest({ ...AT_REST, scale: stateLook("selected").scale })).toBe(false)
+    expect(atRest({ ...AT_REST, dim: stateLook("disabled").dim })).toBe(false)
+    expect(atRest({ ...AT_REST, bloom: stateLook("interactive").bloom })).toBe(false)
+    // passing through its place at speed is not resting there
+    expect(atRest({ ...AT_REST, liftSpeed: 0.5 })).toBe(false)
   })
 })

@@ -145,7 +145,7 @@ const config = {
     flipfour: (context) => drawAndPlay(context, "flipFourOnTop", (state) => ({ type: "target", target: state.view.phase.targets.at(-1) }), 9),
     // Ben draws a Just One More and plays it on the last player, who takes one card and stays
     justonemore: (context) => drawAndPlay(context, "justOneMoreOnTop", (state) => ({ type: "target", target: state.view.phase.targets.at(-1) })),
-    // Ben draws a −N or the ÷2 and plays it on the last player: it goes into the row of Modifier cards above their Number cards, and their plate glides up a row
+    // Ben draws a −N or the ÷2 and plays it on the last player: it goes on the right of their Number cards, a little apart, in the same row, and their plate stays where it is
     modifier: (context) => drawAndPlay(context, "divideOnTop", (state) => ({ type: "target", target: state.view.phase.targets.at(-1) })),
     // Ben draws a Steal and plays it on himself, then takes the first card he may from another line
     async steal(context) {

@@ -1,9 +1,13 @@
-import { byPlayers, cornersOfArea, cornersOfBox, hotspotOf, plateAbove, plateBoxOf, type Quad, SEAT_ARCS, SEAT_SETTINGS, seatAt, polygonsOverlap } from "@pbgo/table"
+import { byPlayers, cornersOfArea, cornersOfBox, HOTSPOT_HIT_Y, hotspotOf, type Quad, RESTING_HEIGHT, SEAT_ARCS, SEAT_SETTINGS, seatAt, polygonsOverlap, type TableBox } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import {
+  areaHitY,
   CARD,
   cardScaleOf,
+  cardsBox,
   chairsOf,
+  choiceLineBox,
+  crownBox,
   dealtFrom,
   fixedBoxes,
   FLOOR,
@@ -14,15 +18,15 @@ import {
   heldPoses,
   heldShapes,
   LAYOUT_SETTINGS,
+  LIGHT_ROOM,
   lineGap,
   linePoses,
   lines,
-  linesBox,
-  modifierPoses,
-  numbersBox,
+  lyingBox,
+  modifierSpace,
   pilePlaces,
   plateBox,
-  plateLift,
+  playerLightBox,
   seatSpots,
   stripShift,
   TABLE_PLAYERS,
@@ -30,6 +34,7 @@ import {
   tableShapes,
   viewerZOf,
   zoneAreas,
+  zones,
 } from "./layout"
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`)
@@ -75,8 +80,7 @@ describe("the cards that lie on the table", () => {
         const viewer = seated ? "p0" : null
         for (const [id, line] of lines(seatSpots(ids(n), viewer), viewer)) {
           if (line.scale !== scale) failures.push(`${label}: the line of ${id} is at ${line.scale}, not ${scale}`)
-          for (const pose of linePoses(6, line)) if (pose.scale !== scale) failures.push(`${label}: a Number card of ${id} is at ${pose.scale}`)
-          for (const pose of modifierPoses(3, line)) if (pose.scale !== scale) failures.push(`${label}: a Modifier card of ${id} is at ${pose.scale}`)
+          for (const pose of linePoses(6, 3, line)) if (pose.scale !== scale) failures.push(`${label}: a card of the line of ${id} is at ${pose.scale}`)
           for (const pose of heldPoses(4, line)) if (pose.scale !== scale) failures.push(`${label}: a card set aside by ${id} is at ${pose.scale}`)
         }
         if (floorPlan(chairs).card.scale !== scale) failures.push(`${label}: the card a player holds is at ${floorPlan(chairs).card.scale}`)
@@ -203,26 +207,59 @@ describe("the lines of the players", () => {
   })
 })
 
-describe("the two rows of a line", () => {
-  const line = { at: { x: 0, z: 4 }, yaw: 0, scale: 0.8, width: 8 }
+describe("the line of a player", () => {
+  const line = { at: { x: 0, z: 4 }, yaw: 0, scale: 0.8, width: 12 }
+  const card = CARD.width * line.scale
 
-  it("lay the Modifier cards above the Number cards (p. 5): toward the middle of the table, a row of their own that never lies over them", () => {
-    const numbers = linePoses(3, line)
-    const modifiers = modifierPoses(2, line)
-    for (const pose of modifiers) for (const number of numbers) expect(pose.position.z).toBeLessThan(number.position.z - CARD.height * line.scale + 1e-9)
-    expect(linesBox(line).minZ).toBeCloseTo(modifiers[0]!.position.z - (CARD.height * line.scale) / 2)
-    expect(linesBox(line).maxZ).toBeCloseTo(numbersBox(line).maxZ)
+  it("lays the Modifier cards on the right of the Number cards, in the same row, a little apart, never above them nor over another card (the owner, 2026-12-06)", () => {
+    const poses = linePoses(3, 2, line)
+    const [numbers, modifiers] = [poses.slice(0, 3), poses.slice(3)]
+    // one row: every card lies at the same depth of the frame of the seat, none toward the middle of the table
+    for (const pose of poses) expect(pose.position.z).toBeCloseTo(0)
+    // the Modifier cards come after the Number cards, on their right
+    for (const modifier of modifiers) for (const number of numbers) expect(modifier.position.x).toBeGreaterThan(number.position.x)
+    // no card lies over another while the row fits its room
+    for (let i = 1; i < poses.length; i++) expect(poses[i]!.position.x - poses[i - 1]!.position.x).toBeGreaterThanOrEqual(card - 1e-9)
+    // a little apart: the space before the first Modifier card is the gap of the row and the space of `modifierGap`
+    const gap = numbers[1]!.position.x - numbers[0]!.position.x
+    expect(modifiers[0]!.position.x - numbers[2]!.position.x).toBeCloseTo(gap + card * LAYOUT_SETTINGS.modifierGap)
+    expect(modifiers[1]!.position.x - modifiers[0]!.position.x).toBeCloseTo(gap)
+    expect(modifierSpace(3, 2, line)).toBeGreaterThan(0)
   })
 
-  it("spread the Modifier cards as the Number cards are spread", () => {
-    expect(modifierPoses(3, line).map((pose) => pose.position.x)).toEqual(linePoses(3, line).map((pose) => pose.position.x))
+  it("is the Number cards alone, or the Modifier cards alone, with no space, while the line holds only one kind", () => {
+    expect(linePoses(3, 0, line).map((pose) => pose.position.x)).toEqual(linePoses(0, 3, line).map((pose) => pose.position.x))
+    expect(modifierSpace(3, 0, line)).toBe(0)
+    expect(modifierSpace(0, 2, line)).toBe(0)
   })
 
-  it("lie face down, both of them, for a player who busted (open point 20)", () => {
-    const down = linePoses(2, line, "down")
-    const up = linePoses(2, line)
-    expect(down[0]!.quaternion.angleTo(up[0]!.quaternion)).toBeCloseTo(Math.PI)
-    expect(modifierPoses(1, line, "down")[0]!.quaternion.angleTo(modifierPoses(1, line)[0]!.quaternion)).toBeCloseTo(Math.PI)
+  it("is centred on the axis of the seat, the space before the Modifier cards included", () => {
+    for (const [numbers, modifiers] of [
+      [1, 0],
+      [4, 1],
+      [2, 3],
+      [7, 6],
+    ] as const) {
+      const xs = linePoses(numbers, modifiers, line).map((pose) => pose.position.x)
+      expect(Math.min(...xs) + Math.max(...xs), `${numbers} and ${modifiers}`).toBeCloseTo(0)
+    }
+  })
+
+  it("draws its cards closer, over one another, when it does not fit its room, and keeps the space before the Modifier cards", () => {
+    const narrow = { ...line, width: card * 5 }
+    const poses = linePoses(7, 3, narrow)
+    const xs = poses.map((pose) => pose.position.x)
+    const gap = xs[1]! - xs[0]!
+    expect(gap).toBeLessThan(card)
+    expect(xs[7]! - xs[6]!).toBeCloseTo(gap + modifierSpace(7, 3, narrow))
+    // the whole row, the last card included, is no wider than the room it has
+    expect(xs.at(-1)! - xs[0]! + card).toBeLessThanOrEqual(narrow.width + 1e-9)
+  })
+
+  it("lies face down, every card of it, for a player who busted (open point 20)", () => {
+    const down = linePoses(2, 1, line, "down")
+    const up = linePoses(2, 1, line)
+    down.forEach((pose, i) => expect(pose.quaternion.angleTo(up[i]!.quaternion)).toBeCloseTo(Math.PI))
   })
 })
 
@@ -232,12 +269,12 @@ describe("the plates", () => {
     return lines(seatSpots(ids(n), viewer), viewer)
   }
 
-  it("stand on the side of the line that faces the middle of the table, at every seat and the viewer's too: above both rows in the frame of the seat, where the room of the table is kept for them", () => {
+  it("stand on the side of the line that faces the middle of the table, at every seat and the viewer's too: just above its row in the frame of the seat, centred on the axis of the seat", () => {
     for (const seated of SETUPS) {
       for (const n of SIZES) {
         for (const [id, line] of placed(n, seated)) {
           const plate = plateBox(line)
-          expect(plate.maxZ, `${n} players: ${id}`).toBeLessThanOrEqual(linesBox(line).minZ + 1e-9)
+          expect(plate.maxZ, `${n} players: ${id}`).toBeLessThanOrEqual(cardsBox(line).minZ + 1e-9)
           // the plate is centred on the axis of the seat, like the line
           expect((plate.minX + plate.maxX) / 2, `${n} players: ${id}`).toBeCloseTo(0)
         }
@@ -245,23 +282,9 @@ describe("the plates", () => {
     }
   })
 
-  it("stand just above the Number cards while the line holds no Modifier card, and glide a row toward the middle when it holds one, which then lies between the name and the Number cards", () => {
+  it("stay just above the cards whatever the line holds: a Modifier card lies on the right of the Number cards, so no row comes between the name and the cards and the plate never moves", () => {
     for (const n of SIZES) {
-      for (const [id, line] of placed(n)) {
-        const near = plateBoxOf(plateAbove(numbersBox(line)))
-        expect(numbersBox(line).minZ - near.maxZ, `${n} players: ${id}`).toBeCloseTo(SEAT_SETTINGS.plateGap)
-        expect(plateLift(line, false), `${n} players: ${id}`).toEqual({ x: 0, z: 0 })
-        // lifted, the plate is the one kept room for: the near one moved along the axis of the seat by the depth of the row of the Modifier cards
-        const lift = plateLift(line, true)
-        const far = cornersOfBox(plateBox(line), frameOf(line))
-        const moved = cornersOfBox(near, frameOf(line)).map((corner) => ({ x: corner.x + lift.x, z: corner.z + lift.z }))
-        moved.forEach((corner, k) => {
-          expect(corner.x, `${n} players: ${id}`).toBeCloseTo(far[k]!.x, 6)
-          expect(corner.z, `${n} players: ${id}`).toBeCloseTo(far[k]!.z, 6)
-        })
-        // toward the middle of the table
-        expect(Math.hypot(line.at.x + lift.x, line.at.z + lift.z), `${n} players: ${id}`).toBeLessThan(Math.hypot(line.at.x, line.at.z))
-      }
+      for (const [id, line] of placed(n)) expect(cardsBox(line).minZ - plateBox(line).maxZ, `${n} players: ${id}`).toBeCloseTo(SEAT_SETTINGS.plateGap)
     }
   })
 
@@ -300,7 +323,7 @@ describe("a row of cards", () => {
   })
 
   it("is a row centred on its seat, the first card on the left and each one a hair above the one before", () => {
-    const poses = linePoses(5, line)
+    const poses = linePoses(5, 0, line)
     expect(poses).toHaveLength(5)
     expect(poses.map((pose) => pose.position.x).reduce((sum, x) => sum + x, 0)).toBeCloseTo(0)
     for (let i = 1; i < poses.length; i++) {
@@ -311,8 +334,7 @@ describe("a row of cards", () => {
   })
 
   it("is nothing for no card", () => {
-    expect(linePoses(0, line)).toEqual([])
-    expect(modifierPoses(0, line)).toEqual([])
+    expect(linePoses(0, 0, line)).toEqual([])
   })
 })
 
@@ -323,8 +345,8 @@ describe("the cards a Flip Four sets aside", () => {
     const poses = heldPoses(4, line)
     expect(poses).toHaveLength(4)
     // in the frame of the seat, whose least z is toward the middle: beyond the line is a greater z
-    for (const pose of poses) expect(pose.position.z).toBeGreaterThan(linesBox(line).maxZ)
-    expect(heldBox(line).minZ).toBeGreaterThanOrEqual(linesBox(line).maxZ)
+    for (const pose of poses) expect(pose.position.z).toBeGreaterThan(cardsBox(line).maxZ)
+    expect(heldBox(line).minZ).toBeGreaterThanOrEqual(cardsBox(line).maxZ)
     expect(plateBox(line).maxZ).toBeLessThan(heldBox(line).minZ)
   })
 
@@ -332,7 +354,7 @@ describe("the cards a Flip Four sets aside", () => {
     const poses = heldPoses(4, line)
     expect(poses.every((pose) => pose.scale === line.scale)).toBe(true)
     expect(heldBox(line).maxZ - heldBox(line).minZ).toBeCloseTo(CARD.height * line.scale)
-    expect(heldBox(line).minZ).toBeGreaterThanOrEqual(linesBox(line).maxZ - 1e-9)
+    expect(heldBox(line).minZ).toBeGreaterThanOrEqual(cardsBox(line).maxZ - 1e-9)
   })
 
   it("spread as the cards of the line do: closer, over one another, when the room of the line is narrow, and never wider than it", () => {
@@ -448,6 +470,22 @@ describe("the draw pile while the discard pile has no card", () => {
     expect(failures).toEqual([])
   })
 
+  it("keeps the turn crown of the viewer's plate, which rises toward the middle of the table, clear of the piles, the count under the draw pile and the word over it and the card between them, shifted or not, at every table", () => {
+    const failures: string[] = []
+    for (const n of SIZES) {
+      const chairs = chairsOf(n)
+      const line = lines(seatSpots(ids(n), "p0"), "p0").get("p0")!
+      const crown = cornersOfBox(crownBox(line), frameOf(line))
+      for (const shift of [0, stripShift()]) {
+        for (const { name, box } of fixedBoxes(chairs)) {
+          const moved = name === "discard" ? box : { ...box, minX: box.minX + shift, maxX: box.maxX + shift }
+          if (polygonsOverlap(crown, cornersOfBox(moved, { x: 0, z: 0 }), 0.1)) failures.push(`${n} players, shift ${shift}: the crown and the ${name}`)
+        }
+      }
+    }
+    expect(failures).toEqual([])
+  })
+
   it("deals from above the draw pile where it lies: the shift moves the place the cards come from, and no shift leaves it", () => {
     for (const chairs of CHAIRS) {
       const shift = stripShift()
@@ -503,7 +541,7 @@ describe("the areas the viewer presses to play a card on a player", () => {
     }
   })
 
-  it("hold the plate of their seat, whole, and the cards of both rows of its line: one area for the play area and the name", () => {
+  it("hold the plate of their seat, whole, and the cards of its line: one area for the play area and the name", () => {
     for (const seated of SETUPS) {
       for (const n of SIZES) {
         for (const { id, area, line } of setup(n, seated)) {
@@ -511,8 +549,8 @@ describe("the areas the viewer presses to play a card on a player", () => {
           expect(area.box.minX, `${n} players, seated ${seated}, area ${id}: the plate`).toBeLessThanOrEqual(plate.minX + 1e-9)
           expect(area.box.maxX, `${n} players, seated ${seated}, area ${id}: the plate`).toBeGreaterThanOrEqual(plate.maxX - 1e-9)
           expect(area.box.minZ, `${n} players, seated ${seated}, area ${id}: the plate`).toBeLessThanOrEqual(plate.minZ + 1e-9)
-          // a few cards of both rows, at least
-          const cards = linesBox(line, Math.min(line.width, CARD.width * line.scale * 3))
+          // a few cards of the line, at least
+          const cards = cardsBox(line, Math.min(line.width, CARD.width * line.scale * 3))
           expect(area.box.minX, `${n} players, seated ${seated}, area ${id}: the cards`).toBeLessThanOrEqual(cards.minX + 1e-9)
           expect(area.box.maxX, `${n} players, seated ${seated}, area ${id}: the cards`).toBeGreaterThanOrEqual(cards.maxX - 1e-9)
           expect(area.box.maxZ, `${n} players, seated ${seated}, area ${id}: the cards`).toBeGreaterThanOrEqual(cards.maxZ - 1e-9)
@@ -521,13 +559,12 @@ describe("the areas the viewer presses to play a card on a player", () => {
     }
   })
 
-  it("take a press on the name, wherever the plate stands: the middle of the plate near the Number cards and lifted over the Modifier cards are both inside the area", () => {
+  it("take a press on the name: the middle of the plate is inside the area", () => {
     for (const n of SIZES) {
       for (const { id, area, line } of setup(n, true)) {
-        for (const plate of [plateBox(line), plateBoxOf(plateAbove(numbersBox(line)))]) {
-          const [x, z] = [(plate.minX + plate.maxX) / 2, (plate.minZ + plate.maxZ) / 2]
-          expect(x >= area.box.minX && x <= area.box.maxX && z >= area.box.minZ && z <= area.box.maxZ, `${n} players, area ${id}`).toBe(true)
-        }
+        const plate = plateBox(line)
+        const [x, z] = [(plate.minX + plate.maxX) / 2, (plate.minZ + plate.maxZ) / 2]
+        expect(x >= area.box.minX && x <= area.box.maxX && z >= area.box.minZ && z <= area.box.maxZ, `${n} players, area ${id}`).toBe(true)
       }
     }
   })
@@ -536,6 +573,107 @@ describe("the areas the viewer presses to play a card on a player", () => {
     for (const n of SIZES) for (const { id, area } of setup(n, true)) expect(Math.min(area.box.maxX - area.box.minX, area.box.maxZ - area.box.minZ), `${n} players, area ${id}`).toBeGreaterThan(CARD.width * 0.8)
   })
 })
+
+describe("the light of a player that can be chosen", () => {
+  /** Whether a box holds another, both in the frame of a seat */
+  const holds = (outer: TableBox, inner: TableBox) => outer.minX <= inner.minX + 1e-9 && outer.maxX >= inner.maxX - 1e-9 && outer.minZ <= inner.minZ + 1e-9 && outer.maxZ >= inner.maxZ - 1e-9
+  const LINES: [number, number, number][] = [
+    [0, 0, 0],
+    [1, 0, 0],
+    [3, 1, 0],
+    [2, 2, 3],
+  ]
+
+  /** What of a box lies in another */
+  const within = (box: TableBox, room: TableBox): TableBox => ({ minX: Math.max(box.minX, room.minX), maxX: Math.min(box.maxX, room.maxX), minZ: Math.max(box.minZ, room.minZ), maxZ: Math.min(box.maxZ, room.maxZ) })
+
+  it("goes round their plate and their cards as they lie, the cards a Flip Four set aside included, as far as their area reaches, at every seat of every table, a spectator's too", () => {
+    const failures: string[] = []
+    for (const seated of SETUPS) {
+      for (const n of SIZES) {
+        const viewer = seated ? "p0" : null
+        const placed = lines(seatSpots(ids(n), viewer), viewer)
+        const areas = zones(placed, chairsOf(n, seated))
+        for (const [id, line] of placed) {
+          const area = areas.get(id)!.box
+          for (const [numbers, modifiers, held] of LINES) {
+            const label = `${n} players${seated ? "" : ", spectator"}, ${id}, ${numbers} + ${modifiers} cards, ${held} set aside`
+            const box = playerLightBox(line, { numbers, modifiers, held }, area)
+            // the area holds the plate whole, so the light does too
+            if (!holds(box, plateBox(line))) failures.push(`${label}: the plate`)
+            if (!holds(box, within(lyingBox(numbers, modifiers, line), area))) failures.push(`${label}: the cards`)
+            if (held > 0 && !holds(box, within({ ...lyingBox(held, 0, line), minZ: heldBox(line).minZ, maxZ: heldBox(line).maxZ }, area))) failures.push(`${label}: the cards set aside`)
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([])
+  })
+
+  it("holds every card of a line at a table with room for it", () => {
+    for (const [id, line] of lines(seatSpots(ids(3), "p0"), "p0")) {
+      const area = zones(lines(seatSpots(ids(3), "p0"), "p0"), 3).get(id)!.box
+      expect(holds(playerLightBox(line, { numbers: 3, modifiers: 1, held: 0 }, area), lyingBox(3, 1, line)), id).toBe(true)
+    }
+  })
+
+  it("never lies past the area that is pressed, so that two players' lights never meet", () => {
+    for (const seated of SETUPS) {
+      for (const n of SIZES) {
+        const viewer = seated ? "p0" : null
+        const placed = lines(seatSpots(ids(n), viewer), viewer)
+        const areas = zones(placed, chairsOf(n, seated))
+        for (const [id, line] of placed) for (const [numbers, modifiers, held] of LINES) expect(holds(areas.get(id)!.box, playerLightBox(line, { numbers, modifiers, held }, areas.get(id)!.box)), `${n} players, ${id}`).toBe(true)
+      }
+    }
+  })
+
+  it("lights a player with no card yet round their plate and the place of their first card, in the middle of their line", () => {
+    const line = lines(seatSpots(ids(3), "p0"), "p0").get("p1")!
+    const first = lyingBox(0, 0, line)
+    expect(first.maxX - first.minX).toBeCloseTo(CARD.width * line.scale)
+    expect((first.minX + first.maxX) / 2).toBeCloseTo(0)
+    expect(first.maxZ - first.minZ).toBeCloseTo(CARD.height * line.scale)
+  })
+})
+
+describe("the light of a line whose cards can be chosen one by one (a Steal, a Discard, a Swap)", () => {
+  it("goes round every card of the line as it lies, the Modifier cards on the right included, with a little room, and leaves the plate out, since a card is pressed and not the player", () => {
+    for (const n of SIZES) {
+      for (const [id, line] of lines(seatSpots(ids(n), "p0"), "p0")) {
+        for (const [numbers, modifiers] of [
+          [1, 0],
+          [3, 2],
+          [6, 1],
+        ] as const) {
+          const box = choiceLineBox(numbers, modifiers, line)
+          const half = (CARD.width * line.scale) / 2
+          for (const pose of linePoses(numbers, modifiers, line)) {
+            expect(box.minX, `${n} players, ${id}`).toBeLessThan(pose.position.x - half)
+            expect(box.maxX, `${n} players, ${id}`).toBeGreaterThan(pose.position.x + half)
+          }
+          expect(box.maxZ - box.minZ, `${n} players, ${id}`).toBeCloseTo(CARD.height * line.scale + 2 * LIGHT_ROOM)
+          // the plate stands beyond it, toward the middle of the table
+          expect(box.minZ, `${n} players, ${id}`).toBeGreaterThan(plateBox(line).minZ)
+        }
+      }
+    }
+  })
+})
+
+describe("the plane that takes the press of a player's area", () => {
+  it("lies above the cards under it at every table, however high the pointer raises them (a fifth of their height in this game's look), so that a raised card never takes the pointer from its area, and never below the kit's own", () => {
+    for (let chairs = TABLE_PLAYERS[0]; chairs <= TABLE_PLAYERS[1] + 1; chairs++) {
+      const scale = cardScaleOf(chairs)
+      const raised = RESTING_HEIGHT + 0.2 * CARD.height * scale
+      expect(areaHitY(scale, 0.2), `${chairs} chairs`).toBeGreaterThan(raised * 1.1)
+      expect(areaHitY(scale, 0.2), `${chairs} chairs`).toBeGreaterThanOrEqual(HOTSPOT_HIT_Y)
+    }
+    // a card that does not rise leaves the kit's height
+    expect(areaHitY(cardScaleOf(3), 0)).toBe(HOTSPOT_HIT_Y)
+  })
+})
+
 
 describe("the footprints of a table", () => {
   it("are the plate and the line of each seat, the two piles, the strip between them, and the area and the cards set aside of each seat, whatever the number of players", () => {

@@ -26,6 +26,20 @@ An aura is a glow round a rectangle of the table, such as the zone a player may 
 - **Tuning.** The look is read on every frame, so the knobs a debug panel offers for it (`AURA_FIELDS`, with `useSettings`: [Tuning](../04-build-a-game/08-tuning.md)) move it live.
 - **Reduced motion.** A visitor who asks for less motion (`usePrefersReducedMotion`) gets the glow still, at its strength at once: the wave, the chase and the twinkle stop, and it does not fade in.
 
+## The light of a zone that can be chosen
+
+`ZoneGlow` (`zone-glow.tsx`) is an aura in the clean look of a card game (`CLEAN_ZONE`: a crisp line, a faint flat fill inside and a tight glow, softly rounded, no halo, no stars, no shimmer: dnup's Play Areas, the owner's "luminous but clean, no big blur" of 2026-12-02) round a zone that can be chosen, whose strength is the state of the zone, the states of `Card` (`choiceGlow`: `CHOICE_GLOW.interactive` while it can be chosen, `hover` under the pointer or the keyboard focus, `pressed` while it is down, `selected` once picked, nothing in any other state) and whose colour is the game's colour of a card in that state (`UI_THEME.card`, as `useCardBlooms` reads it), its bright colour that one taken toward white. A game gives it the size, the place and the state, never a colour.
+
+| Prop of `ZoneGlowProps` | Role |
+| --- | --- |
+| `size` | `{ width, depth }`: the rectangle it goes round, in world units |
+| `frame` | Where it lies and which way it faces, a `Spot` (`hotspotOf({ frame, box })` gives it for a box of a seat) |
+| `state` | The state of the zone, a `CardState`: a board says `effectiveState("interactive", touch)` with what the visitor does to the `Hotspot` of the zone |
+| `y` | How high above the table it lies (`AURA.height`), under the cards that lie in it |
+
+- **A light of the table, not of a card.** It is as strong in every game, whatever the game's cards look like: a game whose `CardLook` barely lights a card that can be chosen still shows what can be chosen. A player that can be chosen (Flip 7: With a Vengeance: their cards and their plate) is lit with it, and so is a row of cards that can be chosen one by one (its Steal, Discard and Swap: the cards of each line the viewer may take one of, round the cards alone, since a card is pressed and not the player).
+- **It takes no pointer.** The `Hotspot` of the zone, or the cards in it, take it; the board passes the state.
+
 ## Light band
 
 A band of light is a strip that lies on the table and is at its fullest at one end and fades away toward the other: the lane a card may be played along, the column of a table that is lit or put out. A light band adds its light to the table; a dark one lies over it (`additive` false) and is black or a deep colour.

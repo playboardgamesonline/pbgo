@@ -22,8 +22,9 @@ import { applyFold, foldable } from "./fold"
 import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
 import { springStep, useCardLook } from "./look"
 import { CARD_SETTINGS } from "./settings"
+import { restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
-import { CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, stateLook } from "./states"
+import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, type Lived, stateLook } from "./states"
 import { glossTexture, haloTexture, shadowTexture } from "./textures"
 import { useCardBlooms } from "./theme"
 
@@ -169,7 +170,9 @@ export function Card({
   const frontMat = useRef<MeshBasicMaterial | null>(null)
   const backMat = useRef<MeshBasicMaterial | null>(null)
   // What the state has put on the card so far: how lit its bloom is, how high it stands, how much it has grown, how dark it is. Each settles on what the state asks, at once for a visitor who asks for less motion
-  const lived = useRef({ bloom: 0, lift: 0, scale: 1, dim: 0, key: "interactive" as BloomKey, liftSpeed: 0, scaleSpeed: 0 })
+  const lived = useRef<Lived & { key: BloomKey }>({ ...AT_REST, key: "interactive" })
+  // Where the card lies, which takes the pointer as well as the card drawn, for a card in a state: it neither rises nor grows with the state, so the card keeps the pointer as it rises from under it, and a press where it lies counts (`restingPlace`)
+  const resting = useMemo(() => restingPlace(geo), [geo])
   const cardLook = useCardLook()
   const [glossTex] = useState(glossTexture)
   const [shadowTex] = useState(shadowTexture)
@@ -313,9 +316,10 @@ export function Card({
       easing.dampQ(g.quaternion, aim.quaternion, smooth, dt)
       easing.damp3(g.scale, scaleTmp.setScalar(aim.scale), smooth, dt)
     }
-    if (stated) {
+    // A card in a state takes on its look; a card that has lost its state while it stood raised, grown or dark settles back as a card at rest, and is then left alone
+    if (stated || !atRest(lived.current)) {
       const SS = cardLook.states
-      const look = stateLook(drawnRef.current, SS)
+      const look = stateLook(stated ? drawnRef.current : "base", SS)
       const now = lived.current
       if (look.theme) now.key = look.theme
       const settle = (name: "bloom" | "lift" | "scale" | "dim", to: number) => {
@@ -337,6 +341,7 @@ export function Card({
       move("lift", "liftSpeed", look.lift)
       move("scale", "scaleSpeed", look.scale)
       settle("dim", look.dim)
+      if (!stated && atRest(now)) Object.assign(now, AT_REST)
       // The state's rise: the card stands higher and grows about its middle, whichever way it faces. Its place on the table, and the memory of it, stay as they were
       if (rise.current) {
         g.getWorldQuaternion(quatTmp)
@@ -401,6 +406,7 @@ export function Card({
         <planeGeometry args={[width * 1.18, height * 1.1]} />
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
+      {stated && <primitive object={resting} />}
       <group ref={rise} renderOrder={above ? 20 : 0}>
         <mesh geometry={geo} position-z={thickness / 2 + FRONT.face}>
           <meshBasicMaterial

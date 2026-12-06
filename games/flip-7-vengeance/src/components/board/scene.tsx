@@ -12,7 +12,6 @@ import {
   HandAction,
   Hotspot,
   hotspotOf,
-  LightPool,
   NO_TOUCH,
   Pile,
   pile,
@@ -22,13 +21,17 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type Spot,
   Table,
+  TABLE_ICONS,
+  type TableBox,
   type Touch,
   useLettering,
   useSettings,
   useViewport,
   Zone,
   type ZoneCard,
+  ZoneGlow,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import { cardName, isModifier } from "../../lib/cards"
@@ -36,8 +39,11 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
+  areaHitY,
   cardScaleOf,
+  cardsBox,
   chairsOf,
+  choiceLineBox,
   dealtFrom,
   type Face,
   frameOf,
@@ -48,10 +54,8 @@ import {
   LAYOUT_SETTINGS,
   linePoses,
   lines,
-  modifierPoses,
-  numbersBox,
   pilePlaces,
-  plateLift,
+  playerLightBox,
   seatSpots,
   stickerPlaces,
   stripShift,
@@ -68,7 +72,7 @@ const POOL_RADIUS = 22
  * How the cards stand for the player, over the table's: the owner's look for the boards (Odin's and dnup's, 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
  * under the pointer a card is pushed up, and a card picked (the first card of a Swap) stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
  */
-const VENGEANCE_CARDS: CardLookProps["states"] = {
+const VENGEANCE_CARDS: NonNullable<CardLookProps["states"]> = {
   interactiveBloom: 0.12,
   hoverBloom: 0.22,
   pressedBloom: 0.3,
@@ -115,6 +119,12 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
+/** The light of a choice (`ZoneGlow` of the kit) round a box of the frame of a seat, in the state the choice is in */
+function Glow({ frame, box, state }: { frame: Spot; box: TableBox; state: CardState }) {
+  const lit = hotspotOf({ frame, box })
+  return <ZoneGlow frame={lit.at} size={{ width: lit.width, depth: lit.depth }} state={state} />
+}
+
 /** The word under a player's name when they are out of the turns: bust or stayed. A player still in has none. */
 const statusOf = (status: PublicSeat["status"], words: ClientCatalog["words"]) => (status === "busted" ? words.busted : status === "stayed" ? words.stayed : undefined)
 
@@ -143,6 +153,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   // the chairs of the table, and the size every card of its surface has: the lines, the cards set aside, the piles and the card a player holds
   const chairs = chairsOf(ids.length, meId !== null)
   const cardScale = cardScaleOf(chairs)
+  // the plane that takes the press of an area lies above the cards under it, which rise under the pointer in this game's look
+  const areaY = areaHitY(cardScale, VENGEANCE_CARDS.hoverLift ?? 0)
   const areas = useMemo(() => zones(placed, chairs), [placed, chairs])
   const { deck, discard } = pilePlaces()
   const phase = view.phase
@@ -204,7 +216,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
     <>
       {view.players.map((player) => {
         const line = placed.get(player.id)!
-        // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the Modifier cards, the Number cards, the cards set aside
+        // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the line (the Number cards, then the Modifier cards on their right), the cards set aside
         const frame = frameOf(line)
         const seat = said.get(player.id) ?? now.get(player.id)!
         // In the break between two rounds, once the last move has played out, the plate reads what the round gave the player before their total, as in Flip 7's board
@@ -224,45 +236,47 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         const { bust, bonus } = faces.stickers
         const places = stickerPlaces(line, bust?.aspect ?? 1.8, bonus?.aspect ?? 1.65)
         const bonusEarned = seat.status === "stayed" && isFlip7(player.cards.map((card) => cardType(card.type)))
+        // While the viewer chooses a card of a line (to take with a Steal, to discard, to swap), a line that holds one they may choose is lit round its cards (the light of a choice, `ZoneGlow`): the cards themselves are barely lit in this game's
+        // look and the ticker's sentence is for screen readers, so nothing else said which cards to press. The card under the pointer rises, and a press on it counts wherever it is on the card (`Card` of the kit takes the pointer where it lies)
+        const choiceLine = !held && !out && picking !== null && [...numbers, ...modifiers].some((card) => choiceOf(card, player.id).state === "interactive")
         return (
           <group key={player.id}>
-            {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there. It stands just above the Number cards, and
-                glides a row toward the middle when the line gets a Modifier card, which lies between the name and the Number cards (p. 5) */}
-            <Glide at={plateLift(line, modifiers.length > 0)}>
-              <PlayerSeat
-                id={player.id}
-                frame={frame}
-                above={numbersBox(line)}
-                line={pointsText(seat.total)}
-                status={statusOf(seat.status, words)}
-                roundPoints={roundPoints}
-                font={lettering.display}
-                nameStyle={{ weight: lettering.weight }}
-                lineStyle={{ weight: lettering.weight }}
-              />
-            </Glide>
-            {/* The Number cards in a row, in the order they came, and the Modifier cards in a row above them (p. 5): every card is face up, but a busted line's */}
-            <Zone frame={frame} layout={linePoses(numbers.length, line, face)} size={CARD_SIZE} cards={cardsIn(numbers)} />
-            <Zone frame={frame} layout={modifierPoses(modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn(modifiers)} />
+            {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there, just above them, and it stays there
+                whatever the line holds (the room the line may take places it) */}
+            <PlayerSeat
+              id={player.id}
+              frame={frame}
+              above={cardsBox(line)}
+              line={pointsText(seat.total)}
+              status={statusOf(seat.status, words)}
+              roundPoints={roundPoints}
+              font={lettering.display}
+              nameStyle={{ weight: lettering.weight }}
+              lineStyle={{ weight: lettering.weight }}
+            />
+            {/* The line, one row: the Number cards in the order they came, then the Modifier cards in the order they came on their right, a little apart, never over another card (the owner, 2026-12-06). Every card is face up, but a busted
+                line's */}
+            <Zone frame={frame} layout={linePoses(numbers.length, modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn([...numbers, ...modifiers])} />
             {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
             <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
-            {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible, the cards say that it can be pressed; a player with no card yet is lit by
-                a pool of light where their cards will lie */}
+            {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible. What shows the player the card can be played on is the light that goes
+                round their plate and their cards as they lie (`ZoneGlow` of the kit: the clean light of a zone, the same in every game), lit while they can be chosen, brighter under the pointer, brightest while pressed, a player with no card yet
+                too (their plate and the place of their first card): the cards themselves are barely lit in this game's look (the owner, 2026-12-06: «quand je dois cibler un joueur il faudrait une forme de highlight») */}
             {pickable && (
               <>
                 <Hotspot
                   at={area.at}
                   width={area.width}
                   depth={area.depth}
+                  hitY={areaY}
                   ariaLabel={fill(words.targetPlayer, { target: nickname(player.id) })}
                   onPress={() => onTarget(player.id)}
                   onTouch={(next) => setTouches((all) => ({ ...all, [player.id]: next }))}
                 />
-                {player.cards.length === 0 && player.held.length === 0 && (
-                  <LightPool size={{ width: CARD_SIZE.width * line.scale, height: CARD_SIZE.height * line.scale }} state={areaState ?? "interactive"} position={[line.at.x, 0.012, line.at.z]} yaw={line.yaw} />
-                )}
+                <Glow frame={frame} box={playerLightBox(line, { numbers: numbers.length, modifiers: modifiers.length, held: player.held.length }, areas.get(player.id)!.box)} state={areaState ?? "interactive"} />
               </>
             )}
+            {choiceLine && <Glow frame={frame} box={choiceLineBox(numbers.length, modifiers.length, line)} state="interactive" />}
             {!held && out && bust && <Sticker picture={bust} {...places.bust} />}
             {!held && bonusEarned && bonus && <Sticker picture={bonus} {...places.bonus} />}
           </group>
@@ -296,8 +310,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         cards={held ? [] : discarded.map((card) => cardOf(card))}
       />
 
-      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a small button that
-          lies dim while they may not stay (nothing in front of them, or The Zero) */}
+      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a quiet round button
+          with an open hand on it and no word, no rim, no glow, as Odin's Pass is (the owner, 2026-12-06: «le bouton stay est moche il doit pas y avoir de contour»), which lies dim while they may not stay (nothing in front of them, or The Zero); the
+          word `stay` is what a screen reader says */}
       {meId && (viewerHolds || myTurn) && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => {
@@ -306,7 +321,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
               <>
                 <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, {}, screen.local(dealt)))} />
                 {myTurn && phase.kind === "turn" && (
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" label={words.stay} disabled={!phase.canStay} onPress={onStay} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} icon={TABLE_ICONS.stay} label={words.stay} disabled={!phase.canStay} onPress={onStay} />
                 )}
               </>
             )
