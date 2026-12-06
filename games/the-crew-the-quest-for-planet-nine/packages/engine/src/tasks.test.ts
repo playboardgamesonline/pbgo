@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Token } from "./catalogue"
 import { comesBefore, verdictOf } from "./judge"
 import { JARVIS } from "./machine"
-import { type RigTask, act, idAt, newState, playTrick, refusal, rigged, said, seedOf, viewOf, waiting } from "./test-utils"
+import { type RigTask, act, idAt, newState, playTrick, refusal, rigged, said, seedOf, toPlay, viewOf, waiting } from "./test-utils"
 import { progress } from "./turns"
 import type { State } from "./types"
 
@@ -58,12 +58,13 @@ describe("taking the task cards in turn (pp. 8–9)", () => {
     expect(refusal(() => act(t, { type: "play", playerId: next, card: t.hands[t.seats.indexOf(next)]![0]! }))).toBe("INVALID_PHASE")
   })
 
-  it("ends with the last card taken: the commander leads the first trick (p. 10)", () => {
+  it("ends with the last card taken: the crew may send the distress signal, then the commander leads the first trick (pp. 10, 12)", () => {
     const s = newState(4, seedOf(2), 10)
     const t = takeFirst(s, 4)
-    expect(t.phase).toBe("tricks")
-    expect(waiting(t)).toEqual([idAt(t, s.commander)])
-    expect(viewOf(t, null).phase).toMatchObject({ kind: "play", trick: 1, member: s.commander, led: null })
+    expect(t.phase).toBe("distress")
+    const u = toPlay(t)
+    expect(waiting(u)).toEqual([idAt(u, s.commander)])
+    expect(viewOf(u, null).phase).toMatchObject({ kind: "play", trick: 1, member: s.commander, led: null })
   })
 
   it("lets the commander take JARVIS's cards on its turn, at two players (p. 20)", () => {

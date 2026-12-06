@@ -24,7 +24,7 @@ const winnerOfLast = (s: State) => viewOf(s, null).lastTrick!.winner
 
 describe("a trick (pp. 3–4)", () => {
   it("is led by the commander first, with any card (p. 10)", () => {
-    const s = fourHands()
+    const s = toPlay(fourHands())
     expect(waiting(s)).toEqual([idAt(s, 0)])
     expect(viewOf(s, idAt(s, 0)).me!.playable.sort()).toEqual([card(s, "pink-5"), card(s, "rocket-4"), card(s, "blue-2")].sort())
   })
@@ -44,7 +44,7 @@ describe("a trick (pp. 3–4)", () => {
   it("is won by the highest card of the suit led when no rocket is played, and its winner leads the next one (p. 4)", () => {
     const s = playTrick(fourHands(), ["pink-5", "pink-9", "yellow-7", "pink-1"])
     expect(winnerOfLast(s)).toBe(1)
-    expect(waiting(s)).toEqual([idAt(s, 1)])
+    expect(waiting(toPlay(s))).toEqual([idAt(s, 1)])
     expect(viewOf(s, null).trick).toEqual([])
     expect(viewOf(s, null).lastTrick!.plays.map((play) => play.card.type)).toEqual(["pink-5", "pink-9", "yellow-7", "pink-1"])
   })
@@ -167,7 +167,7 @@ describe("JARVIS at two players (pp. 19–20)", () => {
     let s = playTrick(jarvisTable(), ["pink-3", "pink-6", "pink-8"])
     s = playTrick(s, ["green-2", "blue-5"])
     expect(viewOf(s, idAt(s, 0)).me!.playable).toHaveLength(7)
-    s = playCard(s, "rocket-1")
+    s = toPlay(playCard(s, "rocket-1"))
     expect(winnerOfLast(s)).toBe(JARVIS)
     expect(waiting(s)).toEqual([idAt(s, 0)])
     expect(viewOf(s, null).phase).toMatchObject({ kind: "play", member: JARVIS })

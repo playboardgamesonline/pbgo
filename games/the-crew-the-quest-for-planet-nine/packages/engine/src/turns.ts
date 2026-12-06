@@ -1,5 +1,8 @@
+import { pendingSubmissions } from "@pbgo/engine-kit"
+import { decidersOf } from "./decisions"
 import { doneOf, verdictOf } from "./judge"
 import { actorOf, nextToPlayOf, tricksPerAttempt } from "./machine"
+import { leadSeatOf, pendingOf } from "./radio"
 import type { State } from "./types"
 
 /**
@@ -19,14 +22,28 @@ export const isLost = (s: State): boolean => verdictOf(s)?.kind === "lost"
 /** The mission is completed: the game is over, won by the whole crew (p. 10). */
 export const isOver = (s: State): boolean => verdictOf(s)?.kind === "won"
 
-/** The seats the step going on waits for, in no order. */
+/**
+ * The seats the step going on waits for, in no order. Before a trick, the window waits for every player who may still communicate and has not said "nothing more" (the one who plays the lead among them
+ * when they may), then for the lead; during a trick, for the player of the next card.
+ */
 function waitingSeats(s: State): number[] {
   switch (s.phase) {
     case "seat":
       return [s.commander]
     case "take":
       return [actorOf(s, takerOf(s))]
+    case "handover":
+    case "distress":
+    case "roles":
+      return decidersOf(s)
+    case "give":
+      return pendingSubmissions(s.gifts, s.seats).map((playerId) => s.seats.indexOf(playerId))
     case "tricks": {
+      if (s.trick.length === 0) {
+        const lead = leadSeatOf(s)
+        const pending = pendingOf(s)
+        return pending.some((seat) => seat !== lead) ? pending : [lead]
+      }
       const next = nextToPlayOf(s)
       return next === undefined ? [] : [actorOf(s, next)]
     }

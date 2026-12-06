@@ -1,12 +1,16 @@
-import { EngineError } from "@pbgo/engine-kit"
+import { EngineError, seatOf } from "@pbgo/engine-kit"
 import { perform, rest } from "./actions"
-import { close, nextToPlayOf, open, playableOf } from "./machine"
+import { isRocket } from "./catalogue"
+import { close, keyOf, membersOf, nextToPlayOf, open, playableOf } from "./machine"
+import { windowOpen } from "./radio"
 import { isLost, waitingFor } from "./turns"
 import type { Action, CrewStep, State } from "./types"
 
 /**
  * Playing for a player who is away: one move, legal and always the same for the same state, with no strategy (the owner's word: no seat is played by an AI). A fallback that keeps the table moving.
  * - JARVIS seated after the commander; the first task card left; the first card the rules let them play.
+ * - Nothing proposed to the crew, a proposal accepted; for mission 50's roles, which cannot be passed, the first two members of the crew.
+ * - The first card of the hand that is not a rocket, in the distress signal's pass; nothing to communicate before a trick.
  * - After an attempt lost with no clock, the deal of the next one.
  */
 
@@ -19,7 +23,17 @@ export function plainAction(s: State, playerId: string): Action {
       return { type: "seatJarvis", playerId, after: "commander" }
     case "take":
       return { type: "take", playerId, task: s.tasks.findIndex((task) => task.owner === null) }
+    case "handover":
+    case "distress":
+      return s.proposal ? { type: "accept", playerId } : { type: "skip", playerId }
+    case "roles": {
+      const [first, last] = membersOf(s)
+      return s.proposal ? { type: "accept", playerId } : { type: "propose", playerId, first: first!, last: last! }
+    }
+    case "give":
+      return { type: "give", playerId, card: s.hands[seatOf(s.seats, playerId)]!.find((card) => !isRocket(keyOf(s, card)))! }
     case "tricks":
+      if (windowOpen(s)) return { type: "skip", playerId }
       return { type: "play", playerId, card: playableOf(s, nextToPlayOf(s)!)[0]! }
     default:
       throw new RangeError(`No move for an absent player at the step ${s.phase}`)

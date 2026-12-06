@@ -1,7 +1,8 @@
-import { deal, issueIds, noteEvent, removeFrom, shuffle } from "@pbgo/engine-kit"
+import { deal, issueIds, noteEvent, openSubmissions, removeFrom, shuffle } from "@pbgo/engine-kit"
 import { CATALOGUE, COMMANDER_CARD, TASK_KEYS } from "./catalogue"
 import { verdictOf } from "./judge"
 import { type Ctx, faceOf, hasJarvis, idOf, isJarvis, keyOf, membersOf, missionOfState, winnerOf } from "./machine"
+import { allowsHandover } from "./missions"
 import type { Face, Phase, Play, State } from "./types"
 
 /**
@@ -15,7 +16,7 @@ export const JARVIS_COLUMNS = 7
 /** The steps of an attempt, in order (see `Phase`). */
 export const OPENING: readonly Phase[] = ["seat", "tokens", "take", "decision", "distribution", "question", "silence", "handover", "distress", "give", "roles", "tricks"]
 
-/** Whether the mission has this step of the opening. */
+/** Whether the attempt has this step of its opening: by the mission, the table, or what was decided before it. */
 export function applies(s: State, phase: Phase): boolean {
   const m = missionOfState(s)
   switch (phase) {
@@ -23,6 +24,15 @@ export function applies(s: State, phase: Phase): boolean {
       return hasJarvis(s)
     case "take":
       return m.tasks > 0
+    case "handover":
+      return allowsHandover(m, s.seats.length)
+    // The crew may send the distress signal at the start of any attempt, or pass again once it was sent (open points "after the first attempt", "passing a card")
+    case "distress":
+      return true
+    case "give":
+      return s.side !== null
+    case "roles":
+      return m.roles
     case "tricks":
       return true
     default:
@@ -37,6 +47,7 @@ function enter(ctx: Ctx, phase: Phase): void {
   s.passed = []
   s.proposal = null
   s.accepted = []
+  if (phase === "give") s.gifts = openSubmissions(s.seats)
 }
 
 /** Goes to the first step of the opening, from the `from`th on, that the mission has. */

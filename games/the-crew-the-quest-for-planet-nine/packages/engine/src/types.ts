@@ -260,6 +260,8 @@ export type Me = {
   playable: number[]
   /** The cards they may communicate now, with the place the token would take (`null` in a dead zone); none when they may not communicate. */
   communicable: { card: number; place: Place | null }[]
+  /** The card of their hand they gave in the distress signal's pass going on, `null` until given: it leaves the hand once every player has given. */
+  gift: number | null
 }
 
 export type PlayerView = {

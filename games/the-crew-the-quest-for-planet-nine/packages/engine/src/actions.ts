@@ -1,30 +1,17 @@
 import { EngineError, type PlayerAction, cleanChoice, isNextRound, noteEvent, seatOf, startBreak } from "@pbgo/engine-kit"
 import { advance, dealAttempt, place } from "./attempt"
+import { expectCommander, expectPhase, wholeNumber } from "./checks"
+import { accept, decisionOf, give, propose, refuse, skipDecision } from "./decisions"
 import { verdictOf } from "./judge"
 import { type Ctx, JARVIS, actorOf, close, isJarvis, jarvisUp, nextToPlayOf, open, playableOf } from "./machine"
+import { communicate, skipWindow, windowOpen } from "./radio"
 import { isLost, isOver, takerOf } from "./turns"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type CrewStep, JARVIS_SEATS, type Phase, type State } from "./types"
+import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type CrewStep, JARVIS_SEATS, type State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the codes are `CREW_ERROR_CODES`): `step` works on a
  * copy, so a refusal leaves the state as it was.
  */
-
-/** The attempt is at `phase`, or the action is refused. */
-export function expectPhase(s: State, ...phases: Phase[]): void {
-  if (!phases.includes(s.phase)) throw new EngineError("INVALID_PHASE", "The attempt is not at that step")
-}
-
-/** The commander does it, or the action is refused. */
-export function expectCommander(s: State, seat: number): void {
-  if (seat !== s.commander) throw new EngineError("NOT_YOUR_TURN", "The commander does that")
-}
-
-/** A whole number, or the action is refused as malformed. */
-export function wholeNumber(value: unknown, what: string): number {
-  if (typeof value !== "number" || !Number.isInteger(value)) throw new EngineError("INVALID_ACTION", `${what} is a whole number`)
-  return value
-}
 
 /**
  * At two players, the commander seats JARVIS after themselves or after the other player, for the task selection and every trick of the attempt (open point "where it sits").
@@ -55,18 +42,26 @@ function take(ctx: Ctx, seat: number, task: unknown): void {
 }
 
 /**
- * The member whose turn it is plays a card (pp. 3–4): from their hand, or, for the commander on JARVIS's turn, one of JARVIS's face-up cards (p. 20); the suit led when they hold it.
+ * The member whose turn it is plays a card (pp. 3–4): from their hand, or, for the commander on JARVIS's turn, one of JARVIS's face-up cards (p. 20); the suit led when they hold it. The lead waits for
+ * the window before the trick to close.
  */
 function play(ctx: Ctx, seat: number, card: unknown): void {
   const { s } = ctx
   expectPhase(s, "tricks")
   const member = nextToPlayOf(s)
   if (member === undefined || actorOf(s, member) !== seat) throw new EngineError("NOT_YOUR_TURN", "Another member plays now")
+  if (windowOpen(s)) throw new EngineError("NOT_YOUR_TURN", "The window before the trick waits for the others")
   const id = wholeNumber(card, "A card")
   const held = isJarvis(s, member) ? jarvisUp(s) : s.hands[member]!
   if (!held.includes(id)) throw new EngineError("UNKNOWN_CARD", isJarvis(s, member) ? "That card is not one of JARVIS's face-up cards" : "That card is not in your hand")
   if (!playableOf(s, member).includes(id)) throw new EngineError("MUST_FOLLOW_SUIT", "Follow the suit led while you hold it")
   place(ctx, { member, card: id })
+}
+
+/** A player has nothing more to do: in the window before a trick, or in a decision of the crew with nothing proposed. */
+function skip(ctx: Ctx, seat: number): void {
+  if (decisionOf(ctx.s)) return skipDecision(ctx, seat)
+  skipWindow(ctx, seat)
 }
 
 /** After an attempt lost with no clock, its commander deals the next one (reading 1 of the plan). */
@@ -122,6 +117,18 @@ export function perform(ctx: Ctx, input: unknown): void {
       return seatJarvis(ctx, seat, raw.after)
     case "take":
       return take(ctx, seat, raw.task)
+    case "propose":
+      return propose(ctx, seat, raw)
+    case "accept":
+      return accept(ctx, seat)
+    case "refuse":
+      return refuse(ctx, seat)
+    case "skip":
+      return skip(ctx, seat)
+    case "give":
+      return give(ctx, seat, raw.card)
+    case "communicate":
+      return communicate(ctx, seat, raw.card)
     case "play":
       return play(ctx, seat, raw.card)
     default:

@@ -106,12 +106,12 @@ describe("the task cards (pp. 8, 15)", () => {
 })
 
 describe("the first step", () => {
-  it("is JARVIS's seat at two players, the tasks at three to five players, the tricks in a mission with no task card", () => {
+  it("is JARVIS's seat at two players, the tasks at three to five players, the distress signal in a mission with no task card", () => {
     expect(newState(2).phase).toBe("seat")
     expect(newState(3).phase).toBe("take")
     expect(newState(5).phase).toBe("take")
-    expect(newState(4, seedOf(0), 9).phase).toBe("tricks")
-    expect(phaseOf(newState(4, seedOf(0), 9))).toBe("play")
+    expect(newState(4, seedOf(0), 9).phase).toBe("distress")
+    expect(phaseOf(newState(4, seedOf(0), 9))).toBe("decide")
   })
 
   it("is the first attempt, the distress signal not sent, no pass, no communication, no trick", () => {

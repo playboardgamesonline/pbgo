@@ -1,6 +1,8 @@
 import { seatOf } from "@pbgo/engine-kit"
+import { decisionOf } from "./decisions"
 import { doneOf, verdictOf } from "./judge"
 import { actorOf, faceOf, heldBy, isJarvis, ledOf, membersOf, missionOfState, nextToPlayOf, playableOf, playerOf, trickCountsOf, tricksPerAttempt, winnerOf } from "./machine"
+import { communicableOf, pendingOf, windowOpen } from "./radio"
 import { results, standingsOf } from "./results"
 import { takerOf } from "./turns"
 import type { Me, MemberView, PhaseView, PlayerView, PublicPlay, State, TaskView } from "./types"
@@ -43,29 +45,45 @@ function membersView(s: State): MemberView[] {
   })
 }
 
+/** Player ids, in seat order, of a list of seats. */
+const idsOf = (s: State, seats: readonly number[]): string[] => [...seats].sort((a, b) => a - b).map((seat) => s.seats[seat]!)
+
 function phaseView(s: State): PhaseView {
   const outcome = verdictOf(s)
   if (outcome?.kind === "won") return { kind: "won" }
   if (outcome?.kind === "lost") return { kind: "lost", reason: outcome.reason, trick: outcome.trick, clock: s.break !== undefined, dealer: s.seats[s.commander]! }
+  const about = decisionOf(s)
+  if (about) {
+    const proposal = s.proposal && { by: s.seats[s.proposal.by]!, choice: s.proposal.choice }
+    return { kind: "decide", about, proposal, accepted: idsOf(s, s.accepted), passed: idsOf(s, s.passed) }
+  }
   switch (s.phase) {
     case "seat":
       return { kind: "seat" }
     case "take":
       return { kind: "take", member: takerOf(s) }
+    case "give":
+      return { kind: "give", side: s.side!, given: s.seats.filter((playerId) => s.gifts[playerId] !== null && s.gifts[playerId] !== undefined) }
     default:
+      if (windowOpen(s)) return { kind: "window", trick: s.tricks.length + 1, pending: idsOf(s, pendingOf(s)) }
       return { kind: "play", trick: s.tricks.length + 1, member: nextToPlayOf(s)!, led: ledOf(s) }
   }
 }
 
-/** What the viewer may do, for a seated viewer: their hand, and the cards they may play now (their own, or JARVIS's for the commander on its turn). */
+/**
+ * What the viewer may do, for a seated viewer: their hand, the cards they may play now (their own, or JARVIS's for the commander on its turn; none while the window before the trick is open), the cards
+ * they may communicate now, and the card they gave in the pass going on.
+ */
 function meOf(s: State, seat: number): Me {
-  const next = s.phase === "tricks" && verdictOf(s) === null ? nextToPlayOf(s) : undefined
+  const next = s.phase === "tricks" && verdictOf(s) === null && !windowOpen(s) ? nextToPlayOf(s) : undefined
+  const playerId = s.seats[seat]!
   return {
-    playerId: s.seats[seat]!,
+    playerId,
     member: seat,
     hand: s.hands[seat]!.map((card) => faceOf(s, card)),
     playable: next !== undefined && actorOf(s, next) === seat ? playableOf(s, next) : [],
-    communicable: [],
+    communicable: communicableOf(s, seat),
+    gift: s.phase === "give" ? (s.gifts[playerId] ?? null) : null,
   }
 }
 

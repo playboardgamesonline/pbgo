@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { autoPlayFor, plainAction } from "./autoplay"
 import { GAME } from "./game"
 import { verdictOf } from "./judge"
-import { act, card, idAt, newState, playOne, playTrick, refusal, rigged, seedOf, viewOf, waiting } from "./test-utils"
+import { act, card, idAt, newState, playOne, playTrick, refusal, rigged, seedOf, toPlay, viewOf, waiting } from "./test-utils"
 import type { State } from "./types"
 
 describe("playing for an absent player", () => {
@@ -27,10 +27,12 @@ describe("playing for an absent player", () => {
   })
 
   it("plays the first card the rules let them play, JARVIS's for the commander on its turn", () => {
-    const s = rigged(4, {
-      hands: [["pink-5", "rocket-4"], ["blue-9", "pink-9"], ["green-3", "yellow-7"], ["pink-1", "yellow-9"]],
-      tasks: [{ card: "yellow-1", owner: 2 }],
-    })
+    const s = toPlay(
+      rigged(4, {
+        hands: [["pink-5", "rocket-4"], ["blue-9", "pink-9"], ["green-3", "yellow-7"], ["pink-1", "yellow-9"]],
+        tasks: [{ card: "yellow-1", owner: 2 }],
+      }),
+    )
     expect(plainAction(s, idAt(s, 0))).toEqual({ type: "play", playerId: idAt(s, 0), card: card(s, "pink-5") })
     const t = playTrick(s, ["pink-5"])
     expect(plainAction(t, idAt(t, 1))).toEqual({ type: "play", playerId: idAt(t, 1), card: card(t, "pink-9") })
