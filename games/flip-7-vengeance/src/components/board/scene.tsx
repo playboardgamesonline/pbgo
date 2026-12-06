@@ -16,6 +16,7 @@ import {
   NO_TOUCH,
   Pile,
   pile,
+  plateScale,
   PlayerSeat,
   type Pose,
   SCREEN_HAND_FIELDS,
@@ -206,6 +207,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the Modifier cards, the Number cards, the cards set aside
         const frame = frameOf(line)
         const seat = said.get(player.id) ?? now.get(player.id)!
+        // In the break between two rounds, once the last move has played out, the plate reads what the round gave the player before their total (#384, as in Flip 7)
+        const roundPoints = view.phase.kind === "between" && !busy ? (view.rounds.at(-1)?.[view.players.indexOf(player)] ?? null) : null
         // A busted player turns their cards face down (the booklet, p. 3 of the French edition; open point 20) until the next round
         const out = seat.status === "busted"
         const face: Face = out ? "down" : "up"
@@ -232,6 +235,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
                 above={numbersBox(line)}
                 line={pointsText(seat.total)}
                 status={statusOf(seat.status, words)}
+                roundPoints={roundPoints}
                 font={lettering.display}
                 nameStyle={{ weight: lettering.weight }}
                 lineStyle={{ weight: lettering.weight }}
@@ -313,6 +317,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   )
 }
 
+/** The table whose plates give the size of the plates of every table: six players (#384, as in Flip 7) */
+const PLATES_AS_AT = 6
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -321,10 +328,12 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // No mat (the owner's word, 2026-12-04): the table is its edge colour, flat and endless, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
   const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
       <CardLook states={VENGEANCE_CARDS} gloss={0}>
         <World {...props} />
       </CardLook>
