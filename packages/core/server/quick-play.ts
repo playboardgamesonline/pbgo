@@ -5,7 +5,7 @@ import { TIERS, type Tier } from "@pbgo/ui/ranks"
 import type { AgeRulesSource } from "../lib/age-rules"
 import type { PlayableGame } from "../lib/binding"
 import type { GameStatus } from "../lib/game-types"
-import { matchesWanted, olderLobby, openingSettings, rankLobbies, seated, settleOwn, wantedMaxSeats, wantedPace, type CancelRequest, type Lobby, type PlayCriteria, type PlayMode, type PlayRequest, type PlayState, type PlayTable, type Wanted } from "../lib/quick-play"
+import { ESTIMATE_WINDOW_DAYS, estimateWait, matchesWanted, olderLobby, openingSettings, rankLobbies, seated, settleOwn, wantedMaxSeats, wantedPace, type CancelRequest, type Lobby, type PlayCriteria, type PlayMode, type PlayRequest, type PlayState, type PlayTable, type Wanted } from "../lib/quick-play"
 import { gameOptions } from "../lib/settings"
 import { loadSettings } from "../lib/settings-server"
 import { asksSomething, effectiveSettings, modeOf, tierOf, type TableSettings, type Viewer } from "../lib/table-settings"
@@ -21,7 +21,7 @@ import { rateLimit } from "./rate-limit"
 import { readPlayerStanding } from "./standings"
 import { joinTable, leaveLobby, openTable, startWhenFull, type Sitter } from "./table-seat"
 import { readTableSettings, visitorLanguage } from "./table-settings"
-import { readMemberTables, readPlayerTables, readPublicTables, type MemberTable } from "./tables"
+import { readMemberTables, readOpenedLately, readPlayerTables, readPublicTables, type MemberTable } from "./tables"
 import { SEEN_WRITE_EVERY_MS } from "./takeover"
 
 // The search of a visitor who presses Play (PLT-21, phase C). For each game they picked, they sit at a public lobby that waits for players, or open one, so that the first table to fill is the one they play: it begins by itself (`startWhenFull`), and the
@@ -250,6 +250,24 @@ async function searchGame(search: Search, game: PlayableGame): Promise<Found> {
 }
 
 /**
+ * A table of the search that waits, with about how long it may still wait (`estimateWait`): from the public tables of its game and mode opened in the last days, less the one the visitor opened, if they did. A table that has begun, or whose count cannot be read, is told as it is.
+ */
+async function withEstimate(found: Found): Promise<Found> {
+  const { table } = found
+  if (table.status !== "lobby") return found
+  const opened = await readOpenedLately(table.game, table.mode === "ranked", ESTIMATE_WINDOW_DAYS)
+  if (opened === null) return found
+  const byOthers = Math.max(0, opened - (found.hostId === found.seat ? 1 : 0))
+  return { ...found, table: { ...table, wait: estimateWait(table.seats - table.players, byOthers) } }
+}
+
+/** The shortest wait the tables of a search were told, in seconds: the table that should fill first. Undefined when none was told one, or none of them has a number (nobody looked for those games lately). */
+function shortestWait(found: readonly Found[]): number | undefined {
+  const waits = found.flatMap(({ table }) => (typeof table.wait === "number" ? [table.wait] : []))
+  return waits.length > 0 ? Math.min(...waits) : undefined
+}
+
+/**
  * `POST /api/hub/play`: the visitor looks for a table of each game they picked, in the mode they chose. The answer is the table they sit at for each game (one at most), or the one they are playing when they are in a game: the browser takes them to its board
  * once a table has begun. Asking again changes nothing while the tables are as they were, which is how the browser keeps the search alive. Refused: a ranked search for somebody who is not a member (403 `RANKED_MEMBERS_ONLY`), no game that can be played
  * (404 `GAME_NOT_FOUND`) and, when no game could be sat at, the first reason that was given (the age of a game, a guest's missing nickname, the limit on opening tables).
@@ -278,8 +296,10 @@ export async function playSearch(deps: PlayDeps, request: Request, input: PlayRe
       const refused = results.find((result): result is PromiseRejectedResult => result.status === "rejected")
       throw refused?.reason ?? new ApiError("GAME_NOT_FOUND", 404)
     }
-    // The same events as the other routes say where a table came from; these say a search began, and that one was matched
-    if (!input.poll) trackAfter("quick_play_started", found[0]!.seat, { mode: input.mode, games: games.map((game) => game.slug) })
+    found = await Promise.all(found.map(withEstimate))
+    // The same events as the other routes say where a table came from; these say a search began, and that one was matched. The estimate the visitor was shown is kept with the start, to be compared with the wait they had
+    const estimate = shortestWait(found)
+    if (!input.poll) trackAfter("quick_play_started", found[0]!.seat, { mode: input.mode, games: games.map((game) => game.slug), ...(estimate !== undefined ? { estimate_s: estimate } : {}) })
   }
   const matched = found.find(({ table }) => table.status !== "lobby")
   if (matched && input.waited !== undefined) {

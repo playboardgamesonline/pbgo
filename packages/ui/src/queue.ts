@@ -29,8 +29,11 @@ export type QueueCriteria = { pace?: Pace; expansions?: string[]; maxPlayers?: n
 /** The most expansions a game's criteria hold: a game has a few, and what a browser keeps is anybody's. */
 export const QUEUE_EXPANSIONS_MAX = 20
 
-/** A table that a search has sat the visitor at: which one (a game and a code), where it is (`lobby` waits for players, the others have begun) and how many sit at it of those it is set for. */
-export type QueueTable = { game: string; code: string; status: "lobby" | "starting" | "playing"; players: number; seats: number }
+/**
+ * A table that a search has sat the visitor at: which one (a game and a code), where it is (`lobby` waits for players, the others have begun) and how many sit at it of those it is set for, and, while it waits, about how many seconds the server thinks it may still wait (`wait`: null when nobody
+ * looked for the game lately, none when the server said nothing).
+ */
+export type QueueTable = { game: string; code: string; status: "lobby" | "starting" | "playing"; players: number; seats: number; wait?: number | null }
 
 /** The games a visitor looks for (at least one), the kind of table they want, what they ask of the tables of each game (by slug: only the games that ask for something have an entry), the moment they started (milliseconds since the epoch) and, once the server has sat them down, the table they have for each game. */
 export type Queue = { games: QueueGame[]; mode: QueueMode; since: number; criteria?: Record<string, QueueCriteria>; tables?: QueueTable[] }
@@ -54,6 +57,40 @@ export function queueProgress(queue: Pick<Queue, "tables">): { players: number; 
   const fullest = waiting.reduce((best, table) => (table.players / Math.max(1, table.seats) > best.players / Math.max(1, best.seats) ? table : best))
   return { players: fullest.players, seats: fullest.seats }
 }
+
+/** The longest estimate of a wait that a kept queue is believed with: a week, the longest the server says. */
+const WAIT_MAX_S = 7 * 24 * 60 * 60
+
+/**
+ * What a search says of how long it may take: the table of it that should fill first (the shortest estimate of the tables that wait), with its estimate. `seconds` is null when no table has one with a number (nobody looked for those games lately); the whole answer is null while the search
+ * waits at no table, or the server has said nothing of the wait.
+ */
+export function queueEstimate(queue: Pick<Queue, "tables">): { table: QueueTable; seconds: number | null } | null {
+  const waiting = (queue.tables ?? []).filter((table) => table.status === "lobby" && table.wait !== undefined)
+  if (waiting.length === 0) return null
+  const known = waiting.filter((table): table is QueueTable & { wait: number } => typeof table.wait === "number")
+  if (known.length === 0) return { table: waiting[0]!, seconds: null }
+  const first = known.reduce((best, table) => (table.wait < best.wait ? table : best))
+  return { table: first, seconds: first.wait }
+}
+
+/** An estimate as the screens say it, an order of magnitude and never a promise: "under a minute", "about 5 min", "about 2 h", "more than a day"; "unknown" when there is none to give. */
+export function waitLabel(seconds: number | null): string {
+  if (seconds === null) return "unknown"
+  if (seconds < 60) return "under a minute"
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 10) return `about ${minutes} min`
+  if (minutes < 60) return `about ${Math.round(minutes / 5) * 5} min`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `about ${hours} h`
+  return "more than a day"
+}
+
+/** From how many seconds an estimated wait is long: the screens then say that few people look for the game and offer the link of the table to send a friend. A wait with no estimate is long too. */
+export const QUEUE_LONG_WAIT_S = 3 * 60
+
+/** Whether a search's wait is long (`QUEUE_LONG_WAIT_S`), or has lasted long: then the visitor is offered to invite a friend to their table. */
+export const isLongWait = (estimate: { seconds: number | null } | null, waited: number): boolean => estimate !== null && (estimate.seconds === null || estimate.seconds >= QUEUE_LONG_WAIT_S || waited >= QUEUE_LONG_WAIT_S)
 
 /** How long the visitor has waited, in whole seconds: never negative, whatever their clock says. */
 export function queueSeconds(queue: Pick<Queue, "since">, now: number): number {
@@ -132,7 +169,8 @@ function parseTables(raw: unknown): QueueTable[] {
   for (const table of raw) {
     if (!isRecord(table) || !isLine(table.game) || !isLine(table.code) || table.code.length > 12) return []
     if (!STATUSES.some((status) => status === table.status) || !isCount(table.players) || !isCount(table.seats)) return []
-    tables.push({ game: table.game, code: table.code, status: table.status as QueueTable["status"], players: table.players, seats: table.seats })
+    const wait = table.wait === null ? null : typeof table.wait === "number" && Number.isInteger(table.wait) && table.wait >= 0 && table.wait <= WAIT_MAX_S ? table.wait : undefined
+    tables.push({ game: table.game, code: table.code, status: table.status as QueueTable["status"], players: table.players, seats: table.seats, ...(wait !== undefined ? { wait } : {}) })
   }
   return tables
 }
