@@ -1,0 +1,96 @@
+import { seatOf } from "@pbgo/engine-kit"
+import { doneOf, verdictOf } from "./judge"
+import { actorOf, faceOf, heldBy, isJarvis, ledOf, membersOf, missionOfState, nextToPlayOf, playableOf, playerOf, trickCountsOf, tricksPerAttempt, winnerOf } from "./machine"
+import { results, standingsOf } from "./results"
+import { takerOf } from "./turns"
+import type { Me, MemberView, PhaseView, PlayerView, PublicPlay, State, TaskView } from "./types"
+
+/**
+ * What a viewer sees (see "Who sees what" in the game's notes): their own hand and no other, JARVIS's face-up cards, the task cards face up, the trick going on and the last one won.
+ */
+
+const playsOf = (s: State, plays: readonly { member: number; card: number }[]): PublicPlay[] => plays.map((play) => ({ member: play.member, card: faceOf(s, play.card) }))
+
+/**
+ * Whether the task card at `at` lies face down to everybody: in the commander's decision until the pick turns them all up (p. 17), in the commander's distribution until it is turned up, one at a time
+ * (p. 18).
+ */
+function faceDown(s: State, at: number): boolean {
+  if (s.tasks[at]!.owner !== null) return false
+  if (s.phase === "decision") return true
+  if (s.phase === "distribution") return s.tasks.findIndex((task) => task.owner === null) !== at
+  return false
+}
+
+function tasksView(s: State): TaskView[] {
+  const done = doneOf(s)
+  return s.tasks.map((task, at) => ({ card: faceDown(s, at) ? null : task.card, token: task.token, owner: task.owner, done: done[at]! }))
+}
+
+function membersView(s: State): MemberView[] {
+  const counts = trickCountsOf(s)
+  return membersOf(s).map((member) => {
+    const radio = isJarvis(s, member) ? null : s.radio[member]!
+    const held = heldBy(s, member)
+    return {
+      member,
+      playerId: playerOf(s, member),
+      cards: held.length,
+      tricks: counts[member]!,
+      radio: radio && { card: held.includes(radio.card) ? faceOf(s, radio.card) : null, place: radio.place, red: radio.place === null || !held.includes(radio.card) },
+      rows: isJarvis(s, member) ? { up: s.jarvis!.up.map((card) => (card === null ? null : faceOf(s, card))), down: s.jarvis!.down.map((card) => card !== null) } : null,
+    }
+  })
+}
+
+function phaseView(s: State): PhaseView {
+  const outcome = verdictOf(s)
+  if (outcome?.kind === "won") return { kind: "won" }
+  if (outcome?.kind === "lost") return { kind: "lost", reason: outcome.reason, trick: outcome.trick, clock: s.break !== undefined, dealer: s.seats[s.commander]! }
+  switch (s.phase) {
+    case "seat":
+      return { kind: "seat" }
+    case "take":
+      return { kind: "take", member: takerOf(s) }
+    default:
+      return { kind: "play", trick: s.tricks.length + 1, member: nextToPlayOf(s)!, led: ledOf(s) }
+  }
+}
+
+/** What the viewer may do, for a seated viewer: their hand, and the cards they may play now (their own, or JARVIS's for the commander on its turn). */
+function meOf(s: State, seat: number): Me {
+  const next = s.phase === "tricks" && verdictOf(s) === null ? nextToPlayOf(s) : undefined
+  return {
+    playerId: s.seats[seat]!,
+    member: seat,
+    hand: s.hands[seat]!.map((card) => faceOf(s, card)),
+    playable: next !== undefined && actorOf(s, next) === seat ? playableOf(s, next) : [],
+    communicable: [],
+  }
+}
+
+export function playerView(s: State, playerId: string | null): PlayerView {
+  const seat = playerId === null ? -1 : seatOf(s.seats, playerId)
+  const last = s.tricks.at(-1)
+  return {
+    options: s.options,
+    mission: missionOfState(s).number,
+    attempt: s.attempt,
+    distress: s.distress,
+    side: s.side,
+    commander: s.commander,
+    tricksPerAttempt: tricksPerAttempt(s),
+    me: seat < 0 ? null : meOf(s, seat),
+    members: membersView(s),
+    order: [...s.order],
+    tasks: tasksView(s),
+    answers: [...s.answers],
+    named: [...s.named],
+    phase: phaseView(s),
+    trick: playsOf(s, s.trick),
+    lastTrick: last ? { plays: playsOf(s, last), winner: winnerOf(s, last).member } : null,
+    outcome: verdictOf(s),
+    standings: standingsOf(s),
+    results: results(s),
+  }
+}

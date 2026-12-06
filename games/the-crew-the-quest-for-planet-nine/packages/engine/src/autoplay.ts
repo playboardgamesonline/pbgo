@@ -1,0 +1,41 @@
+import { EngineError } from "@pbgo/engine-kit"
+import { perform, rest } from "./actions"
+import { close, nextToPlayOf, open, playableOf } from "./machine"
+import { isLost, waitingFor } from "./turns"
+import type { Action, CrewStep, State } from "./types"
+
+/**
+ * Playing for a player who is away: one move, legal and always the same for the same state, with no strategy (the owner's word: no seat is played by an AI). A fallback that keeps the table moving.
+ * - JARVIS seated after the commander; the first task card left; the first card the rules let them play.
+ * - After an attempt lost with no clock, the deal of the next one.
+ */
+
+/** The move played for `playerId`, who is away. `NOT_WAITING` when the game does not wait for them. */
+export function plainAction(s: State, playerId: string): Action {
+  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
+  if (isLost(s)) return { type: "deal", playerId }
+  switch (s.phase) {
+    case "seat":
+      return { type: "seatJarvis", playerId, after: "commander" }
+    case "take":
+      return { type: "take", playerId, task: s.tasks.findIndex((task) => task.owner === null) }
+    case "tricks":
+      return { type: "play", playerId, card: playableOf(s, nextToPlayOf(s)!)[0]! }
+    default:
+      throw new RangeError(`No move for an absent player at the step ${s.phase}`)
+  }
+}
+
+/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
+export function autoPlayStep(state: State, playerId: string, at?: number): CrewStep {
+  const action = plainAction(state, playerId)
+  const ctx = open(state)
+  perform(ctx, action)
+  rest(ctx, at)
+  return close(ctx)
+}
+
+/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
+export function autoPlayFor(state: State, playerId: string, at?: number): State {
+  return autoPlayStep(state, playerId, at).state
+}

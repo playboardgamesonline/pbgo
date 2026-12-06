@@ -1,0 +1,60 @@
+import { doneOf, verdictOf } from "./judge"
+import { actorOf, nextToPlayOf, tricksPerAttempt } from "./machine"
+import type { State } from "./types"
+
+/**
+ * Who the game waits for, and how far it is. Worked out from the state, never stored.
+ */
+
+/** The member whose turn it is to take a task card: the commander first, then clockwise, round after round (pp. 8–9). */
+export function takerOf(s: State): number {
+  const taken = s.tasks.filter((task) => task.owner !== null).length
+  const at = s.order.indexOf(s.commander)
+  return s.order[(at + taken) % s.order.length]!
+}
+
+/** The attempt is lost and waits for the next one: the break of the clock, or its commander's deal. */
+export const isLost = (s: State): boolean => verdictOf(s)?.kind === "lost"
+
+/** The mission is completed: the game is over, won by the whole crew (p. 10). */
+export const isOver = (s: State): boolean => verdictOf(s)?.kind === "won"
+
+/** The seats the step going on waits for, in no order. */
+function waitingSeats(s: State): number[] {
+  switch (s.phase) {
+    case "seat":
+      return [s.commander]
+    case "take":
+      return [actorOf(s, takerOf(s))]
+    case "tricks": {
+      const next = nextToPlayOf(s)
+      return next === undefined ? [] : [actorOf(s, next)]
+    }
+    default:
+      return []
+  }
+}
+
+/**
+ * Who the game waits for, in seat order: the commander on the commander's steps and on JARVIS's turns, the player whose turn it is; between two attempts the commander of the lost one when there is no
+ * clock, nobody while the clock runs; nobody once the mission is completed. Public: it names nobody from a hidden fact.
+ */
+export function waitingFor(s: State): string[] {
+  const outcome = verdictOf(s)
+  if (outcome?.kind === "won") return []
+  if (outcome?.kind === "lost") return s.break ? [] : [s.seats[s.commander]!]
+  return [...new Set(waitingSeats(s))].sort((a, b) => a - b).map((seat) => s.seats[seat]!)
+}
+
+/**
+ * How far the game has come, from 0 to 100: the share of the tasks fulfilled in the attempt going on, or of its tricks played in a mission with no task card. A lost attempt starts again from 0; the
+ * platform shows 99 until the end (`progressOf`).
+ */
+export function progress(s: State): number {
+  if (isOver(s)) return 100
+  if (s.tasks.length > 0) {
+    const done = doneOf(s).filter(Boolean).length
+    return Math.floor((100 * done) / s.tasks.length)
+  }
+  return Math.floor((100 * s.tricks.length) / tricksPerAttempt(s))
+}

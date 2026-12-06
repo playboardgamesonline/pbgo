@@ -1,0 +1,85 @@
+import type { SeedDoc } from "@pbgo/content-kit"
+import type { Word } from "./colors.ts"
+
+export const TEXTS_ID = "texts"
+
+/**
+ * The `_key` of an item of `engineTexts`, as the Copy page of the gamemaster writes it (`core/server/settings.ts`: every character outside letters, digits, `_` and `-` becomes `_`). A seed that wrote another
+ * one would add each text a second time to a list the Copy page had already saved, since the merge pairs the items by `_key`.
+ */
+const engineTextKey = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_")
+
+/**
+ * The words the engine names by key instead of carrying them (docs/engine/01-the-game/07-parameters.md, "The words of options and scores"): the one option of a table, the mission it plays (one game is one
+ * mission, the spec's open point "What a game is on the platform"), and the two lines of the crew's score on the end screen, the attempts and the distress signal (pp. 10, 13). `parity/engine.test.ts` keeps
+ * this list equal to what `engineTextKeys` asks of the engine, in its order: the words a table reads first (the option's label, the score lines), then the help. English is the base, in the booklet's words (mission, attempt, distress signal); French is a DRAFT for the owner to read (the owner's material
+ * has no French rulebook); Spanish and German have no source and stay empty, as for the names of the colors.
+ */
+export const ENGINE_TEXTS: (Word & { key: string })[] = [
+  { key: "option.mission.label", en: "Mission", fr: "Mission" },
+  { key: "score.attempts", en: "Attempts", fr: "Tentatives" },
+  { key: "score.distress", en: "Distress signal", fr: "Signal de détresse" },
+  {
+    key: "option.mission.help",
+    en: "The mission of the logbook the crew plays, 1 to 50. The game ends when the crew completes it.",
+    fr: "La mission du journal de bord que joue l’équipage, de 1 à 50. La partie se termine quand l’équipage l’accomplit.",
+  },
+]
+
+/**
+ * The messages of the codes the binding lists in `ERROR_CODES` (`src/lib/site.ts`): the refusals only The Crew can explain, the others being worded by the platform. `parity/engine.test.ts` keeps this list
+ * equal to `ERROR_CODES` and to the engine's own codes. Each says the rule of the booklet that was broken (following suit, pp. 3–4; the radio communication, pp. 5–7; the disruption, p. 17; the commander's
+ * distribution, p. 18; the distress signal, p. 13; mission 11's member with no radio). English is the base, French a DRAFT with the platform's "vous", for the owner to read; Spanish and German stay empty.
+ * A player only meets one through a screen that is out of date, since the board offers only what the view allows.
+ */
+export const ERROR_MESSAGES: (Word & { code: string })[] = [
+  {
+    code: "MUST_FOLLOW_SUIT",
+    en: "You hold a card of the suit that was led: you must play one.",
+    fr: "Vous avez une carte de la couleur demandée : vous devez en jouer une.",
+  },
+  {
+    code: "CANNOT_COMMUNICATE",
+    en: "Communicate a color card that is the highest, the only or the lowest of its color in your hand, never a rocket.",
+    fr: "Communiquez une carte de couleur qui est la plus haute, la seule ou la plus basse de sa couleur dans votre main, jamais une fusée.",
+  },
+  {
+    code: "RADIO_USED",
+    en: "You have already communicated in this attempt.",
+    fr: "Vous avez déjà communiqué pendant cette tentative.",
+  },
+  {
+    code: "RADIO_DISRUPTED",
+    en: "The radio is disrupted: nobody may communicate before the trick the mission names.",
+    fr: "La radio est perturbée : personne ne peut communiquer avant le pli que la mission indique.",
+  },
+  {
+    code: "RADIO_SILENCED",
+    en: "The commander named you: you may not communicate in this attempt.",
+    fr: "Le commandant vous a désigné : vous ne pouvez pas communiquer pendant cette tentative.",
+  },
+  {
+    code: "UNEVEN_DISTRIBUTION",
+    en: "Nobody may end up with two tasks more than another crew member: give this task to someone else.",
+    fr: "Personne ne doit finir avec deux tâches de plus qu’un autre membre de l’équipage : donnez cette tâche à quelqu’un d’autre.",
+  },
+  {
+    code: "ROCKET_NOT_PASSED",
+    en: "A rocket card is never passed: give another card.",
+    fr: "Une carte fusée ne se passe jamais : donnez une autre carte.",
+  },
+]
+
+/**
+ * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), so that the seed adds
+ * the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the words of the board, the victory phrases, the messages of the shared codes, which the
+ * platform words) is set in the Studio or comes with the board and go-live. The content kit's builders refuse an empty language, so a text is written by hand, without its Spanish and German.
+ */
+export function buildTexts(): SeedDoc {
+  return {
+    _id: TEXTS_ID,
+    _type: "texts",
+    errorMessages: ERROR_MESSAGES.map(({ code, en, fr }) => ({ _key: code, _type: "errorMessage", code, message: { _type: "localeString", en, fr } })),
+    engineTexts: ENGINE_TEXTS.map(({ key, en, fr }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: { _type: "localeText", en, fr } })),
+  }
+}

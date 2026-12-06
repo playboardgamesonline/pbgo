@@ -26,6 +26,7 @@ import { buildRocketCards, rocketCardId } from "./rocket-cards.ts"
 import { AUTHOR, buildSettings, DESCRIPTION_EN, PUBLISHER, SETTINGS_ID } from "./settings.ts"
 import { buildTaskCards, TASK_CARD_LIST, taskCardId } from "./task-cards.ts"
 import { buildTaskTokens, taskTokenId } from "./task-tokens.ts"
+import { ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
@@ -80,9 +81,9 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes the 4 colors, the 36 color cards, the 4 rocket cards, the 36 task cards, the 10 task tokens, the game and the settings, each with an id of its own", () => {
+  it("writes the 4 colors, the 36 color cards, the 4 rocket cards, the 36 task cards, the 10 task tokens, the game, the settings and the texts, each with an id of its own", () => {
     const docs = buildSeedDocs()
-    expect(docs).toHaveLength(4 + 36 + 4 + 36 + 10 + 2)
+    expect(docs).toHaveLength(4 + 36 + 4 + 36 + 10 + 3)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
     for (const doc of docs) assertSeedId(doc._id)
     const count = (type: string) => docs.filter((doc) => doc._type === type).length
@@ -94,11 +95,12 @@ describe("the seed", () => {
       taskToken: count("taskToken"),
       game: count("game"),
       settings: count("settings"),
-    }).toEqual({ color: 4, colorCard: 36, rocketCard: 4, taskCard: 36, taskToken: 10, game: 1, settings: 1 })
+      texts: count("texts"),
+    }).toEqual({ color: 4, colorCard: 36, rocketCard: 4, taskCard: 36, taskToken: 10, game: 1, settings: 1, texts: 1 })
   })
 
-  it("keeps the two singletons under the name of their type, which is how the Studio addresses them", () => {
-    for (const type of ["game", "settings"]) expect(seedDocs().find((doc) => doc._type === type)?._id).toBe(type)
+  it("keeps the three singletons under the name of their type, which is how the Studio addresses them", () => {
+    for (const type of ["game", "settings", "texts"]) expect(seedDocs().find((doc) => doc._type === type)?._id).toBe(type)
   })
 
   it("gives fresh objects on every build, so a run that completes them changes nothing for the next", () => {
@@ -112,8 +114,8 @@ describe("the seed", () => {
     for (const doc of seedDocs()) expect(doc._id.startsWith("drafts.") || doc._id.startsWith("versions."), doc._id).toBe(false)
   })
 
-  it("seeds no rules document, no sounds, no visual settings and no texts: the rules are the publisher's PDF, and the words of the board come with the engine and the board", () => {
-    for (const type of ["rules", "audio", "interface", "texts", "mission"]) expect(seedDocs().map((doc) => doc._type), type).not.toContain(type)
+  it("seeds no rules document, no sounds and no visual settings: the rules are the publisher's PDF, and the sounds and the look come with the board", () => {
+    for (const type of ["rules", "audio", "interface", "mission"]) expect(seedDocs().map((doc) => doc._type), type).not.toContain(type)
   })
 
   it("carries nothing but content: no revision, no date, no image reference, and plain JSON", () => {
@@ -300,15 +302,17 @@ describe("the settings", () => {
 describe("every text", () => {
   /** The names of the colors, words of the game: English and a French draft, Spanish and German left empty on purpose. */
   const WORD_PATHS = COLOR_KEYS.map((key) => `${colorId(key)}.name`)
+  /** The words of the engine and the messages of the game's own error codes, in `texts`: English and a French draft, Spanish and German left empty on purpose. */
+  const TEXT_PATHS = [...ENGINE_TEXTS.map((_, at) => `${TEXTS_ID}.engineTexts[${at}].text`), ...ERROR_MESSAGES.map((_, at) => `${TEXTS_ID}.errorMessages[${at}].message`)]
 
-  it("is a name of a color, the description or the credits", () => {
+  it("is a name of a color, the description, the credits, a word of the engine or the message of an error code", () => {
     const paths = allLocaleObjects().map(({ path }) => path)
-    expect([...paths].sort()).toEqual([...WORD_PATHS, "settings.creditsAuthorsI18n", "settings.descriptionI18n"].sort())
+    expect([...paths].sort()).toEqual([...WORD_PATHS, ...TEXT_PATHS, "settings.creditsAuthorsI18n", "settings.descriptionI18n"].sort())
   })
 
-  it("is in the four languages, but the names of the colors, in English with a French draft, and the description, in English only", () => {
+  it("is in the four languages, but the names of the colors and the words of the engine, in English with a French draft, and the description, in English only", () => {
     for (const { path, value } of allLocaleObjects()) {
-      const languages = WORD_PATHS.includes(path) ? ["en", "fr"] : path === "settings.descriptionI18n" ? ["en"] : LANGUAGE_IDS
+      const languages = WORD_PATHS.includes(path) || TEXT_PATHS.includes(path) ? ["en", "fr"] : path === "settings.descriptionI18n" ? ["en"] : LANGUAGE_IDS
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())
     }
   })
