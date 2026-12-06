@@ -6,7 +6,7 @@ import type { QueueInvite } from "@pbgo/ui/platform/queue"
 import { isLongWait, queueEstimate, waitLabel, type Queue, type QueueTable } from "@pbgo/ui/queue"
 
 // What a search tells the visitor while they wait, besides the time (2026-12-06): about how long it may take (`queueEstimate`, from what the server estimated for each table of the search) and, when that is long, that few people look for the game now and that a friend who opens
-// the link of their table sits down at it, which begins it as soon as it fills (a search's table is set for the game's least players). The panel's card, the home's line and the toast of `SearchSync` read it here, so that they say the same.
+// the link of their table sits down at it, which begins it as soon as it fills (a search's table is set for the game's least players). The panel's card and the home's block read it here, so that they say the same (no toast: the owner wants no notification for it, 2026-12-06).
 
 /** The link of a table of the search, for a friend: the hub's page of the table, where they sit down. */
 export const inviteUrl = (table: Pick<QueueTable, "game" | "code">): string => `${window.location.origin}${tablePath(table.game, table.code)}`

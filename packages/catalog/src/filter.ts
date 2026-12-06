@@ -201,6 +201,59 @@ export function filterGames<T extends GameIndex>(games: readonly T[], filter: Ga
   )
 }
 
+/**
+ * A search whose text is the name of a category ("party", "Party games", "co-op"), sent as that category: the text is a filter then, not words to find in the names, which would find
+ * no game. The category must be one of `offered`, spelled any way that `normalize` takes as the same, with "game" or "games" after it or not. Any other search is given back as it is.
+ */
+export function searchAsCategory(filter: GameFilter, offered: readonly string[]): GameFilter {
+  const typed = words(filter.query).join(" ").replace(/ games?$/, "")
+  if (typed === "") return filter
+  const category = offered.find((name) => words(name).join(" ") === typed)
+  if (category === undefined) return filter
+  return { ...filter, query: "", categories: filter.categories.includes(category) ? filter.categories : [...filter.categories, category] }
+}
+
+/** How long a game is new on the hub: the days since it was added (`addedAt`). */
+export const NEW_GAME_DAYS = 30
+
+/** Whether a game is new at `now`: added in the last `NEW_GAME_DAYS` days (a game that says no date, or a date to come, is not). */
+export function isNewGame(game: Pick<GameIndex, "addedAt">, now: Date): boolean {
+  const time = game.addedAt === null ? NaN : Date.parse(game.addedAt)
+  if (Number.isNaN(time)) return false
+  const age = now.getTime() - time
+  return age >= 0 && age < NEW_GAME_DAYS * 24 * 60 * 60 * 1000
+}
+
+/** The most games the suggestions under a search field offer. */
+export const SUGGESTION_COUNT = 6
+
+/**
+ * How close the name of a game is to a query, for the suggestions: 0 when the name starts with it ("sky" for Skyjo), 1 when a word of the
+ * name does ("hol" for Werewolves of Miller's Hollow), 2 when the name holds it elsewhere, 3 when only the people or the publishers do.
+ */
+function suggestionRank(name: string, query: string): number {
+  const named = normalize(name)
+  if (named.startsWith(query)) return 0
+  const nameWords = words(name)
+  if (words(query).every((term) => nameWords.some((word) => word.startsWith(term)))) return 1
+  return named.includes(query) ? 2 : 3
+}
+
+/**
+ * The games a search field suggests while a visitor types, before they send the search: the games whose text holds every word of the query
+ * (the rule of `filterGames`, so a suggestion is always one of the results), the ones whose name starts with the query first, then the ones a
+ * word of whose name does, then the others; in the order they came in within each (Trending, for the hub). `limit` at most, and none for a query with no word.
+ */
+export function suggestGames<T extends GameIndex>(games: readonly T[], query: string, limit: number = SUGGESTION_COUNT): T[] {
+  if (words(query).length === 0) return []
+  const typed = normalize(query.trim())
+  return filterGames(games, { ...NO_FILTER, query })
+    .map((game, index) => ({ game, index, rank: suggestionRank(game.name, typed) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .slice(0, limit)
+    .map(({ game }) => game)
+}
+
 // ---------- The order ----------
 
 /** The orders the list can be in, as a visitor is offered them: the catalog's own, by name, by the day a game was added. */

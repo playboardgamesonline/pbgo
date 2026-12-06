@@ -13,6 +13,7 @@ import { engineOptionKeys, getExpansions, getTournaments } from "@/lib/game-acti
 import { expansionOption } from "@/lib/game-activity-props"
 import { gamePicture } from "@/lib/game-card-props"
 import { gameThumb } from "@/lib/game-thumb"
+import { getHubFigures } from "@/lib/hub-stats"
 import { DEMO_ARTICLE, demoTournaments, openTournaments, type AsideGame } from "@/lib/home-aside"
 import { memberGames } from "@/lib/member-games"
 
@@ -26,12 +27,12 @@ export const dynamic = "force-dynamic"
  * What a member opens the hub on: what to play now, in two spaces side by side. The larger, on the left, is the play zone, one central interface with no title and no surface (`HomePlay`: a switch of Normal, Ranked and Custom, the games as tiles with their settings, the row of players with the
  * member in the middle, and the button; the games that can be played, each with its cover, the member's rank in it, how many may play and its expansions, which the game's page offers the same way). The smaller, on the right, is `HomeAside`: what's new and the open tournaments, which stack under
  * the zone on a screen too narrow for two spaces. Nothing else is on it: the announcements, the tables, the member's games and ranks and the footer are not here, they are the pages of their own tabs, a game's page and the member's profile (docs/accounts.md, PLT-21). It has no title and no search bar:
- * the title and the figures are the public home's.
+ * the title and the figures are the public home's, but for the players online and the members, at the foot of the play zone while no search runs (`OnlineCount`).
  */
 export default async function MemberHome() {
   const { account, secondStep } = await getSessionState()
   if (!account) redirect(secondStep ? `/login?next=${encodeURIComponent("/home")}` : "/")
-  const catalog = await getCatalog()
+  const [catalog, figures] = await Promise.all([getCatalog(), getHubFigures()])
 
   // The games the hub has, the ones that can be played now being those a search looks for and a table can be opened on
   const live = catalog.entries.filter((entry) => entry.live)
@@ -70,7 +71,7 @@ export default async function MemberHome() {
       <main className="flex flex-1 flex-col pt-navbar">
         <h1 className="sr-only">Home</h1>
         <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
-          <HomePlay className="flex-1" games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
+          <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
           <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
         </div>
       </main>

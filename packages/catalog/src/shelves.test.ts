@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfSlug, shelvesWithPages } from "./shelves"
+import { SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfQuery, shelfOfSlug, shelvesWithPages } from "./shelves"
 
 type Game = Parameters<typeof gameShelves>[0][number] & { slug: string }
 
@@ -79,5 +79,23 @@ describe("the pages of the shelves", () => {
     const few = Array.from({ length: SHELF_MIN - 1 }, (_, n) => game(`bluff-${n}`, { categories: ["Bluff"], players: { min: 3, max: 5 } }))
     expect(shelvesWithPages([...coop, ...few]).map((page) => page.id)).toEqual(["coop"])
     expect(gameShelves([...coop, ...few]).map((shelf) => [shelf.id, shelf.href])).toEqual([["coop", "/games/cooperative"]])
+  })
+})
+
+describe("shelfOfQuery", () => {
+  it("finds the shelf a search names, however it is written", () => {
+    expect(shelfOfQuery("party")?.slug).toBe("party")
+    expect(shelfOfQuery("  Party Games ")?.slug).toBe("party")
+    expect(shelfOfQuery("co-op")?.slug).toBe("cooperative")
+    expect(shelfOfQuery("2 players")?.slug).toBe("two-player")
+    expect(shelfOfQuery("Hidden roles")?.slug).toBe("bluff")
+    expect(shelfOfQuery("expert game")?.slug).toBe("expert")
+  })
+
+  it("finds none for any other search", () => {
+    expect(shelfOfQuery("")).toBeUndefined()
+    expect(shelfOfQuery("games")).toBeUndefined()
+    expect(shelfOfQuery("party animals")).toBeUndefined()
+    expect(shelfOfQuery("skyjo")).toBeUndefined()
   })
 })

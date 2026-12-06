@@ -1,4 +1,4 @@
-import { DEFAULT_SORT, type GameIndex, sortGames } from "./filter"
+import { DEFAULT_SORT, type GameIndex, sortGames, words } from "./filter"
 
 // The shelves of the home: rows of games picked for one kind of player or one kind of evening, each from what the catalog says of a game (its players,
 // its weight on BoardGameGeek and its categories), so that a game the Studio fills in lands on its shelves by itself.
@@ -127,4 +127,24 @@ export function gameShelves<T extends ShelfGame>(games: readonly T[]): Shelf<T>[
   return SHELVES.map((id): Shelf<T> => ({ id, title: SHELF_PAGES[id].heading, href: shelfHref(id), games: shelfGames(games, id) }))
     .filter((shelf) => shelf.games.length >= SHELF_MIN)
     .map((shelf) => ({ ...shelf, games: shelf.games.slice(0, SHELF_MAX) }))
+}
+
+/** What a visitor types for each shelf, in the words of `words` (lower case, no accent, no punctuation), "game" or "games" after it or not. */
+const SHELF_QUERIES: Record<ShelfId, readonly string[]> = {
+  party: ["party"],
+  coop: ["cooperative", "coop", "co op"],
+  bluff: ["bluff", "bluffing", "hidden role", "hidden roles", "bluff and hidden roles"],
+  expert: ["expert"],
+  duo: ["two player", "two players", "2 player", "2 players", "duo"],
+}
+
+/**
+ * The shelf a search sent from the home is the name of ("party", "Party games", "co-op", "2 players"), whose page is its results (`/games/party`), or none. Only a text alone: a search that
+ * also picks a filter is not a shelf.
+ */
+export function shelfOfQuery(query: string): ShelfPage | undefined {
+  const typed = words(query).join(" ").replace(/ games?$/, "")
+  if (typed === "") return undefined
+  const id = SHELVES.find((shelf) => SHELF_QUERIES[shelf].includes(typed))
+  return id === undefined ? undefined : SHELF_PAGES[id]
 }

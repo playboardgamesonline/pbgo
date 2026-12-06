@@ -23,13 +23,16 @@ import {
   filterGames,
   filterToParams,
   indexEntry,
+  isNewGame,
   isFiltered,
   normalize,
   optionOf,
   sortFromParams,
   sortGames,
   sortToParams,
+  searchAsCategory,
   stepOption,
+  suggestGames,
   words,
   type GameFilter,
 } from "./filter"
@@ -999,5 +1002,68 @@ describe("a filter in a link", () => {
       expect(new URLSearchParams(link).has("q")).toBe(false)
       expect(filterFromParams(new URLSearchParams(link), offered)).toEqual(filter)
     }
+  })
+})
+
+describe("suggestGames", () => {
+  const suggested = (query: string, limit?: number) => slugs(suggestGames(games, query, limit))
+
+  it("suggests nothing for a query with no word", () => {
+    expect(suggested("")).toEqual([])
+    expect(suggested("  !! ")).toEqual([])
+  })
+
+  it("suggests the games a search would find, the names that start with the query first", () => {
+    expect(suggested("sky")).toEqual(["skyjo"])
+    // Solo Quest and Skyjo start with "s"; the others only hold it, in the order of the catalog
+    const found = suggested("s", 20)
+    expect(found.slice(0, 2).sort()).toEqual(["skyjo", "solo-quest"])
+    expect([...found].sort()).toEqual(slugs(filterGames(games, { ...NO_FILTER, query: "s" })).sort())
+  })
+
+  it("puts a word of the name before a name that only holds the query, and the credits last", () => {
+    // "Hollow" starts a word of Werewolves of Miller's Hollow; "Hervé Marly" is only credited on Mystery Night
+    expect(suggested("hol")).toEqual(["millers-hollow"])
+    expect(suggested("herve")).toEqual(["mystery-night"])
+    // "of" starts a word of Werewolves of Miller's Hollow, and Solo Quest only holds an "o"
+    expect(suggested("of")).toEqual(["millers-hollow"])
+  })
+
+  it("keeps to the limit", () => {
+    expect(suggested("e", 2)).toHaveLength(2)
+  })
+})
+
+describe("searchAsCategory", () => {
+  it("sends the name of a category as that category, with or without \"games\" after it", () => {
+    expect(searchAsCategory({ ...NO_FILTER, query: "party" }, OFFERED)).toEqual({ ...NO_FILTER, categories: ["Party"] })
+    expect(searchAsCategory({ ...NO_FILTER, query: " Party Games " }, OFFERED)).toEqual({ ...NO_FILTER, categories: ["Party"] })
+    expect(searchAsCategory({ ...NO_FILTER, query: "co op game" }, OFFERED)).toEqual({ ...NO_FILTER, categories: ["Co-op"] })
+  })
+
+  it("keeps the other picks, and a category picked already once", () => {
+    expect(searchAsCategory({ ...NO_FILTER, query: "cards", categories: ["Party"], players: 4 }, OFFERED)).toEqual({ ...NO_FILTER, categories: ["Party", "Cards"], players: 4 })
+    expect(searchAsCategory({ ...NO_FILTER, query: "cards", categories: ["Cards"] }, OFFERED)).toEqual({ ...NO_FILTER, categories: ["Cards"] })
+  })
+
+  it("gives any other search back as it is", () => {
+    const search = { ...NO_FILTER, query: "party animals" }
+    expect(searchAsCategory(search, OFFERED)).toBe(search)
+    expect(searchAsCategory(NO_FILTER, OFFERED)).toBe(NO_FILTER)
+    expect(searchAsCategory({ ...NO_FILTER, query: "games" }, OFFERED)).toEqual({ ...NO_FILTER, query: "games" })
+  })
+})
+
+describe("isNewGame", () => {
+  const now = new Date("2026-12-06T12:00:00Z")
+  it("is new for 30 days after the game was added", () => {
+    expect(isNewGame({ addedAt: "2026-12-05T10:00:00Z" }, now)).toBe(true)
+    expect(isNewGame({ addedAt: "2026-11-07T13:00:00Z" }, now)).toBe(true)
+    expect(isNewGame({ addedAt: "2026-11-06T11:00:00Z" }, now)).toBe(false)
+  })
+  it("is not new without a date, with a date that is none, or with a date to come", () => {
+    expect(isNewGame({ addedAt: null }, now)).toBe(false)
+    expect(isNewGame({ addedAt: "soon" }, now)).toBe(false)
+    expect(isNewGame({ addedAt: "2026-12-07T00:00:00Z" }, now)).toBe(false)
   })
 })

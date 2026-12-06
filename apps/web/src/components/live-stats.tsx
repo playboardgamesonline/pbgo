@@ -1,15 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { FIGURES_PATH, FIGURES_REFRESH_MS, type HubFigures, parseFigures, statsItems } from "@pbgo/core/lib/hub-figures"
-import { Stats } from "@pbgo/ui/platform/stats"
+import { FIGURES_PATH, FIGURES_REFRESH_MS, figure, type HubFigures, parseFigures, statsItems } from "@pbgo/core/lib/hub-figures"
+import { LiveCount, Stats } from "@pbgo/ui/platform/stats"
 
 /**
- * The figures under the title of the home (`Stats`), kept alive. The page is static, so it brings the figures it was built with, and the browser asks for fresh ones when the page opens and every half minute
- * while it is in view (`GET /api/hub/figures`): the players online and the members follow the database, not the last time the page was built. A figure that cannot be refreshed stays as it was, and one that the server could
- * not count keeps its last value; the page never makes one up.
+ * The figures of the hub, kept alive: a page brings the figures it was built with, and the browser asks for fresh ones when the page opens and every half minute while it is in view
+ * (`GET /api/hub/figures`). A figure that cannot be refreshed stays as it was, and one that the server could not count keeps its last value; the page never makes one up.
  */
-export function LiveStats({ initial, games, className }: { initial: HubFigures; games: number; className?: string }) {
+function useLiveFigures(initial: HubFigures): HubFigures {
   const [figures, setFigures] = useState(initial)
 
   useEffect(() => {
@@ -36,5 +35,30 @@ export function LiveStats({ initial, games, className }: { initial: HubFigures; 
     }
   }, [])
 
+  return figures
+}
+
+/**
+ * The figures under the title of the home (`Stats`), kept alive (`useLiveFigures`): the players online and the members follow the database, not the last time the page was built.
+ */
+export function LiveStats({ initial, games, className }: { initial: HubFigures; games: number; className?: string }) {
+  const figures = useLiveFigures(initial)
   return <Stats className={className} items={statsItems(figures, games)} />
+}
+
+/**
+ * The players online with the green dot, and the members after them (`LiveCount`), kept alive like the figures of the public home: the foot of the play zone of a signed-in member, while no search runs.
+ * Nothing while the server cannot count the players online.
+ */
+export function OnlineCount({ initial, className }: { initial: HubFigures; className?: string }) {
+  const { online, members } = useLiveFigures(initial)
+  if (online === null) return null
+  return (
+    <LiveCount
+      className={className}
+      value={figure(online)}
+      label={online === 1 ? "player online" : "players online"}
+      more={members === null ? undefined : { value: figure(members), label: members === 1 ? "member" : "members" }}
+    />
+  )
 }

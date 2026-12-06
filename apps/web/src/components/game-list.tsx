@@ -1,6 +1,6 @@
 "use client"
 
-import { DEFAULT_FILTER } from "@pbgo/catalog/filter"
+import { DEFAULT_FILTER, countFilters, isFiltered } from "@pbgo/catalog/filter"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard } from "@pbgo/ui/platform/game-card"
@@ -51,5 +51,25 @@ export function GameList() {
         </Empty>
       )}
     </>
+  )
+}
+
+/**
+ * What the list of `/games` is, at the left of its sort menu: "All games" and their number while nothing is typed or picked, else the page of results of a search, "Results for “azul”"
+ * (or "Results" for picks alone) with how many games match and how many filters are on ("5 games · 2 filters"). It is where the search of the home lands.
+ */
+export function ResultsHeading() {
+  const { games, shown, filter } = useGameSearch()
+  const text = filter.query.trim()
+  const filters = countFilters({ ...filter, query: "" })
+  const searched = isFiltered(filter)
+  const count = `${shown.length} ${shown.length === 1 ? "game" : "games"}`
+  return (
+    <div className="flex min-w-0 flex-col">
+      <h2 className="truncate font-heading text-lg text-foreground">{searched ? (text !== "" ? `Results for “${text}”` : "Results") : "All games"}</h2>
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {searched ? [count, filters > 0 && `${filters} ${filters === 1 ? "filter" : "filters"}`].filter(Boolean).join(" · ") : countText(games.length, games.length)}
+      </p>
+    </div>
   )
 }
