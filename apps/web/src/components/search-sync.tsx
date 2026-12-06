@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { trackClient } from "@pbgo/analytics/client"
 import { queueSeconds } from "@pbgo/ui/queue"
-import { currentQueue, dropQueue, onTablesLeft, pollSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
-import { searchHelp } from "@/lib/search-help"
+import { currentQueue, dropQueue, onTablesLeft, pollSearch, useQueue } from "@/lib/matchmaking"
 import { ENTER_BOARD_EVENT, enterBoard, messageOf } from "@/lib/table-door"
 
 /** How often the browser asks the server where the search is: it keeps the visitor's seats alive, and tells them a table has filled. */
@@ -58,20 +57,6 @@ export function SearchSync() {
     }, POLL_MS)
     return () => clearInterval(timer)
   }, [since])
-
-  // A wait that turns long says so once per search, on whatever page the visitor is, with the link of their table to send a friend (the panel's card and the home say it too, but a guest has no panel)
-  const seconds = useQueueSeconds(queue)
-  const invite = searchHelp(queue, seconds).invite
-  const told = useRef<number | null>(null)
-  useEffect(() => {
-    if (!invite || since === undefined || told.current === since) return
-    told.current = since
-    toast(`Few players are looking for ${invite.game} right now`, {
-      description: "Send a friend the link to your table: the game starts as soon as they sit down.",
-      duration: 20_000,
-      action: { label: "Copy invite link", onClick: () => void invite.onCopy() },
-    })
-  }, [invite, since])
 
   // A visitor who leaves the page while they wait (a tab closed, another site, a reload) is counted, so that every search has an end in the numbers: the two others are a table found and a search stopped
   useEffect(() => {

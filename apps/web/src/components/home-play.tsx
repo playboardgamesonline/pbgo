@@ -388,7 +388,7 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
         </section>
         <div aria-hidden="true" className="min-h-6 grow" />
         {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). Under `xl` a card taller than the screen keeps it in view at the foot of the window (the consent banner floats over it), over what scrolls under it (the fade is the card's own grey); from `xl` the card is made to fit the screen and it stays at its foot. It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on the card's content and, under `xl`, on this wrapper, which cancels the content's) */}
-        <div className="sticky bottom-0 z-10 -mx-6 -mb-7 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-b-4xl bg-gradient-to-t from-card from-70% to-transparent px-6 pt-4 pb-7 xl:static xl:m-0 xl:bg-none xl:p-0">
+        <div className={cn("sticky bottom-0 z-10 -mx-6 -mb-7 flex flex-wrap gap-x-6 gap-y-3 rounded-b-4xl bg-gradient-to-t from-card from-70% to-transparent px-6 pt-4 pb-7 xl:static xl:m-0 xl:bg-none xl:p-0", searching && help.invite ? "items-end" : "items-center")}>
           {notices.length > 0 && (
             <div role="status" className="flex min-w-0 max-w-md flex-col gap-1 text-sm text-muted-foreground">
               {notices.map((text) => (
@@ -400,10 +400,13 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
             </div>
           )}
           {searching && (help.estimate || help.invite) && (
-            // While it searches: about how long it may take and, when that is long, the link of the table to send a friend (`searchHelp`)
-            <div role="status" className="flex min-w-0 max-w-md flex-col gap-2 text-sm text-muted-foreground">
-              {help.estimate && <p>Estimated wait: {help.estimate}</p>}
-              {help.invite && <QueueInviteHint invite={help.invite} />}
+            // While it searches: about how long it may take and, when that is long, the link of the table to send a friend (`searchHelp`), one block whose heading is the estimate
+            <div role="status" className="flex min-w-0 max-w-md flex-col">
+              {help.invite ? (
+                <QueueInviteHint invite={help.invite} heading={help.estimate ? `Estimated wait: ${help.estimate}` : "Long wait"} />
+              ) : (
+                <p className="text-sm text-foreground">Estimated wait: {help.estimate}</p>
+              )}
             </div>
           )}
           {seatedAt && (

@@ -23,16 +23,42 @@ function Stats({ items, className, ...props }: StatsProps) {
         <div key={item.label} className="flex flex-row-reverse items-baseline gap-2 rounded-xl bg-foreground/10 px-4 py-2">
           <dt className="text-sm text-foreground/80">{item.label}</dt>
           <dd className="flex items-baseline gap-2 text-sm text-foreground tabular-nums">
-            {item.live && (
-              <svg aria-hidden="true" viewBox="0 0 8 8" className="size-2 shrink-0 self-center fill-current text-presence-online">
-                <circle cx="4" cy="4" r="4" />
-              </svg>
-            )}
+            {item.live && <LiveDot />}
             {item.value}
           </dd>
         </div>
       ))}
     </dl>
+  )
+}
+
+/** The green dot of what is happening now: the green of a friend who is online (`text-presence-online`). */
+function LiveDot() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 8 8" className="size-2 shrink-0 self-center fill-current text-presence-online">
+      <circle cx="4" cy="4" r="4" />
+    </svg>
+  )
+}
+
+type LiveCountProps = Omit<React.ComponentProps<"p">, "children"> & {
+  /** The number as it is written (`128`) and what it counts (`players online`). */
+  value: string
+  label: string
+}
+
+/**
+ * One figure of what is happening now, alone and quiet, with no pill: the green dot, the number in the colour of the text and what it counts at 70%, `text-sm`, on one line ("● 12 players online").
+ * The home of a signed-in member has it in a corner, where the figures of the public home would be too loud.
+ */
+function LiveCount({ value, label, className, ...props }: LiveCountProps) {
+  return (
+    <p data-slot="live-count" className={cn("flex items-center gap-2 text-sm text-foreground/70", className)} {...props}>
+      <LiveDot />
+      <span>
+        <span className="text-foreground tabular-nums">{value}</span> {label}
+      </span>
+    </p>
   )
 }
 
@@ -55,4 +81,4 @@ function Perks({ items, className, ...props }: PerksProps) {
   )
 }
 
-export { Perks, Stats }
+export { Perks, Stats, LiveCount }

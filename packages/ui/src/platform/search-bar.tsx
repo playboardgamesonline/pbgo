@@ -14,25 +14,51 @@ import { Button } from "./button"
 // page owns the text, the picks and what they find. A filter shows what it is set to, so what is picked is read from the control itself, and
 // nothing is filled in to say it.
 
-function SearchBar({ className, ...props }: React.ComponentProps<"form">) {
+type SearchBarProps = React.ComponentProps<"form"> & {
+  /**
+   * `bar`, one line of 4rem: the field, then what the page puts at its end. `box`, the search of the public home and of `/games`: a taller glass box with the field on its first line and,
+   * on its second (`SearchBarFooter`), the filters at the left and the button that sends the search at the right; what is in it is a size smaller, so that the five filters fit on one line.
+   */
+  layout?: "bar" | "box"
+  /** What hangs under the bar, over the page, outside its glass: the suggestions of the field (`SearchBarSuggestions`). */
+  after?: React.ReactNode
+}
+
+function SearchBar({ className, layout = "bar", after, ...props }: SearchBarProps) {
   return (
-    <div data-slot="search-bar-container" className="@container w-full">
+    <div data-slot="search-bar-container" className="@container relative w-full">
       <form
         data-slot="search-bar"
+        data-layout={layout}
         role="search"
         className={cn(
-          "group/search-bar flex h-16 w-full items-center gap-2 rounded-3xl border glass [--card:var(--card-bar)] [--glass-opacity:85%] p-2 pl-3 shadow-float",
+          "group/search-bar flex w-full rounded-3xl border glass [--card:var(--card-bar)] [--glass-opacity:85%] shadow-float",
+          layout === "bar" ? "h-16 items-center gap-2 p-2 pl-3" : "flex-col items-stretch gap-1 p-2",
           className
         )}
         {...props}
       />
+      {after}
+    </div>
+  )
+}
+
+/**
+ * The second line of a `box` search bar: what the page puts at its left (the filters, the category first, in a `SearchBarFilters` that is `inline`), and at its right
+ * the button that sends the search (`end`). The filters go on another line when the room runs out; the button stays at the bottom right.
+ */
+function SearchBarFooter({ className, children, end, ...props }: React.ComponentProps<"div"> & { end?: React.ReactNode }) {
+  return (
+    <div data-slot="search-bar-footer" className={cn("flex items-end justify-between gap-2", className)} {...props}>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{children}</div>
+      {end}
     </div>
   )
 }
 
 /** What the text is made of: the magnifier that sends it, the input and, once there is a text, its clear button. The input takes the room the others leave. */
 function SearchBarField({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-bar-field" className={cn("flex h-12 min-w-0 flex-1 items-center gap-2", className)} {...props} />
+  return <div data-slot="search-bar-field" className={cn("flex h-12 min-w-0 flex-1 items-center gap-2 group-data-[layout=box]/search-bar:flex-none group-data-[layout=box]/search-bar:px-1", className)} {...props} />
 }
 
 /**
@@ -141,6 +167,8 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
       className={cn(
         "group/segment flex shrink-0 items-center gap-2 text-left outline-none select-none hover:bg-input/30 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-foreground/10",
         boxed ? "h-14 rounded-2xl px-4" : "h-12 max-w-3/5 rounded-xl px-3",
+        // On the second line of a `box` bar, a size smaller, like every filter there
+        "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2.5",
         // Picks are tags on their own grey, apart from each other, and the segment behind them is never filled: a little closer to its edge, and it is the tags that go lighter under the pointer and while the panel is open
         picks.length > 0 && "gap-2 px-2 hover:bg-transparent aria-expanded:bg-transparent",
         className
@@ -183,10 +211,18 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
 
 /**
  * The filters that stand under the bar: a row, centred, on a line of its own, that goes on another line when the room runs out. Each is in a place of
- * its own with no background of its own (a `SearchBarGroup`, a `SearchBarStepper`, or a `SearchBarSegment` that is `boxed`). Name the group with an `aria-label`.
+ * its own with no background of its own (a `SearchBarGroup`, a `SearchBarStepper`, or a `SearchBarSegment` that is `boxed`). Name the group with an `aria-label`. `inline`, it is the left of the second
+ line of a `box` bar (`SearchBarFooter`): from its start, closer together, and the filters in it a size smaller.
  */
-function SearchBarFilters({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-bar-filters" role="group" className={cn("mt-3 flex flex-wrap items-center justify-center gap-3", className)} {...props} />
+function SearchBarFilters({ className, inline = false, ...props }: React.ComponentProps<"div"> & { inline?: boolean }) {
+  return (
+    <div
+      data-slot="search-bar-filters"
+      role="group"
+      className={cn("flex flex-wrap items-center", inline ? "gap-1" : "mt-3 justify-center gap-3", className)}
+      {...props}
+    />
+  )
 }
 
 type SearchBarStepperProps = Omit<React.ComponentProps<"div">, "children" | "role"> & {
@@ -218,7 +254,15 @@ type SearchBarGroupProps = Omit<React.ComponentProps<"div">, "role" | "aria-labe
  * and, where there is a value to read, a `SearchBarValue`. A group, so a screen reader names it.
  */
 function SearchBarGroup({ className, label, ...props }: SearchBarGroupProps) {
-  return <div data-slot="search-bar-group" role="group" aria-label={label} className={cn("flex h-14 items-center gap-2 px-4", className)} {...props} />
+  return (
+    <div
+      data-slot="search-bar-group"
+      role="group"
+      aria-label={label}
+      className={cn("flex h-14 items-center gap-2 px-4 group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:px-2", className)}
+      {...props}
+    />
+  )
 }
 
 type SearchBarIconProps = Omit<React.ComponentProps<typeof HugeiconsIcon>, "icon" | "strokeWidth"> & {
@@ -281,8 +325,71 @@ function SearchBarStepper({
   )
 }
 
+/**
+ * The suggestions of the field, under the bar and over the page (the `after` of `SearchBar`): a list of what the text finds so far, each a link (`SearchBarSuggestion`), in a glass panel as wide as
+ * the bar. The page owns what is suggested, which one is active (the arrow keys move it: the field keeps the focus, `aria-activedescendant`) and when the list shows. Give it the `id` the field's
+ * `aria-controls` names, and a `label`.
+ */
+function SearchBarSuggestions({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="search-bar-suggestions"
+      role="listbox"
+      className={cn(
+        "absolute inset-x-0 top-full z-30 mt-2 flex flex-col gap-0.5 border glass [--glass-opacity:92%] nest-3xl/2 shadow-float animate-in fade-in-0 slide-in-from-top-1 duration-fast",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+type SearchBarSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"> & {
+  /** The picture that stands for it, small and square (a game's icon), or nothing: a plain tile then. */
+  picture?: string
+  /** What it is: the name of the game. */
+  title: string
+  /** A line after the title, dimmed: "2–8 players · 45 min". */
+  detail?: string
+  /** A word at the end of the row: "Coming soon". */
+  badge?: string
+  /** The one the arrow keys are on: it is drawn as under the pointer, and Enter follows it. */
+  active?: boolean
+}
+
+/**
+ * One suggestion: a link with its picture, its title, a line after it and, at its end, a word. Its corner is the panel's less its padding (`rounded-nested`), grey under the pointer and while it is `active`.
+ */
+function SearchBarSuggestion({ className, picture, title, detail, badge, active = false, ...props }: SearchBarSuggestionProps) {
+  return (
+    <a
+      data-slot="search-bar-suggestion"
+      role="option"
+      aria-selected={active}
+      data-active={active ? "" : undefined}
+      className={cn("flex h-14 items-center gap-3 rounded-nested px-2 text-left outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
+      {...props}
+    >
+      {picture ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
+        <img src={picture} alt="" className="size-10 shrink-0 rounded-tile bg-foreground/5 object-contain" />
+      ) : (
+        <span aria-hidden="true" className="size-10 shrink-0 rounded-tile bg-foreground/10" />
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm text-foreground">{title}</span>
+        {detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
+      </span>
+      {badge && <span className="shrink-0 text-xs text-muted-foreground">{badge}</span>}
+    </a>
+  )
+}
+
 export {
   SearchBar,
+  SearchBarFooter,
+  SearchBarSuggestions,
+  SearchBarSuggestion,
   SearchBarField,
   SearchBarInput,
   SearchBarClear,
@@ -294,4 +401,4 @@ export {
   SearchBarValue,
   SearchBarStepper,
 }
-export type { SearchBarPick }
+export type { SearchBarPick, SearchBarProps }

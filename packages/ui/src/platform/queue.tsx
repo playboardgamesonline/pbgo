@@ -54,17 +54,19 @@ type QueueButtonProps = Omit<React.ComponentProps<typeof Button>, "variant" | "s
   stop?: "inside" | "aside"
 }
 
-/** The square cross of a counter whose cross is `aside`: an outline button of the counter's height, at its left. */
+/** The square cross of a counter whose cross is `aside`: a filled button (`secondary`) of the counter's height, at its left, its cross a size larger than a button's icon. */
 function AsideStop({ size, label, onClick, ref }: { size: keyof typeof SEARCH_SIZES; label: string; onClick: () => void; ref?: React.Ref<HTMLButtonElement> }) {
   return (
-    <Button ref={ref} type="button" variant="outline" size={ASIDE_STOPS[size]} aria-label={label} title={label} onClick={onClick}>
-      <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
+    <Button ref={ref} type="button" variant="secondary" size={ASIDE_STOPS[size]} aria-label={label} title={label} onClick={onClick}>
+      <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" className={ASIDE_ICONS[size]} />
     </Button>
   )
 }
 
 /** The size of the square cross of each size of counter: the counter's height. */
 const ASIDE_STOPS = { "2xl": "icon-2xl", xl: "icon-xl", lg: "icon-lg" } as const
+/** The size of its cross. */
+const ASIDE_ICONS = { "2xl": "size-6", xl: "size-5", lg: "size-4" } as const
 
 /**
  * The button that starts a search, "Play ranked", "Play normal" or "Play" (its children: a play icon and its name). A press starts the search and the button becomes, in the same place and at the same width so that nothing next to it moves,
@@ -205,17 +207,28 @@ function PartyWait({ size = "xl", label, count, onCancel, stop = "inside", class
  */
 type QueueInvite = { game: string; onCopy: () => void | Promise<void> }
 
-/** The line that tells a long wait, and the button that copies the link of the table to send a friend: "Link copied" for a moment once it is done. */
-function QueueInviteHint({ invite, className }: { invite: QueueInvite; className?: string }) {
+/**
+ * The line that tells a long wait, and the button that copies the link of the table to send a friend: "Link copied" for a moment once it is done. With a `heading` (the home: "Estimated wait: more than a
+ * day"), it is a block of its own: the heading in the colour of the text, the line under it, then the button, a step further down; without, the line in small type and the button (the card of the social panel).
+ */
+function QueueInviteHint({ invite, heading, className }: { invite: QueueInvite; heading?: string; className?: string }) {
   const [copied, setCopied] = React.useState(false)
   React.useEffect(() => {
     if (!copied) return
     const timer = setTimeout(() => setCopied(false), 2_000)
     return () => clearTimeout(timer)
   }, [copied])
+  const message = `Few players are looking for ${invite.game} right now. Send a friend the link to your table: the game starts as soon as they sit down.`
   return (
-    <div data-slot="queue-invite" className={cn("flex flex-col items-start gap-2", className)}>
-      <p className="text-xs text-pretty text-muted-foreground">Few players are looking for {invite.game} right now. Send a friend the link to your table: the game starts as soon as they sit down.</p>
+    <div data-slot="queue-invite" className={cn("flex flex-col items-start", heading ? "gap-4" : "gap-2", className)}>
+      {heading ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-foreground">{heading}</p>
+          <p className="text-sm text-pretty text-muted-foreground">{message}</p>
+        </div>
+      ) : (
+        <p className="text-xs text-pretty text-muted-foreground">{message}</p>
+      )}
       <Button
         type="button"
         variant="secondary"

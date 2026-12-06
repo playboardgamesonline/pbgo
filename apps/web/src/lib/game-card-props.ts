@@ -59,3 +59,17 @@ export function catalogCardProps(entry: CatalogEntry): GameCardProps {
     duration: durationLabel(game.duration),
   }
 }
+
+/** How wide the image CDN is asked for the small square picture of a suggestion of the search field: 40px, twice that for a dense screen. */
+const SUGGESTION_PICTURE_WIDTH = 80
+
+/**
+ * What a suggestion of the search field of the home draws of a game (`GameSearchBox`): its icon, else its logo, small and contained in a square (none: a plain tile), and its players and its
+ * duration in one line ("2–8 players · 45 min").
+ */
+export function suggestionProps(entry: CatalogEntry): { picture?: string; detail?: string } {
+  const { game } = entry
+  const picture = pictureUrl(game, "icon", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "logo", SUGGESTION_PICTURE_WIDTH) ?? undefined
+  const detail = [playersLabel(game.players), durationLabel(game.duration)].filter(Boolean).join(" · ") || undefined
+  return { picture, detail }
+}

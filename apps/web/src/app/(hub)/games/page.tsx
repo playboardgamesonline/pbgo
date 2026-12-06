@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { indexEntry } from "@pbgo/catalog/filter"
 import { getCatalog } from "@pbgo/catalog/server"
-import { GameList } from "@/components/game-list"
+import { GameList, ResultsHeading } from "@/components/game-list"
 import { GameSearch } from "@/components/game-search"
 import { HeroSearch } from "@/components/hero-search"
 import { ListPageHeader } from "@/components/list-page-header"
@@ -33,11 +33,12 @@ export default async function GamesPage() {
       <div className="flex min-h-svh flex-col">
         <main className="flex-1">
           <ListPageHeader title="Games">
-            <HeroSearch label="Search games" placeholder="Search games..." />
+            <HeroSearch />
           </ListPageHeader>
 
           <section id="results" aria-label="Games" className="w-full scroll-mt-navbar px-gutter pt-10 pb-section">
-            <div className="mb-4 flex justify-end">
+            <div className="mb-4 flex items-end justify-between gap-4">
+              <ResultsHeading />
               <SortGames />
             </div>
             <GameList />

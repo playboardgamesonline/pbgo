@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type ComponentProps } from "react"
+import { useId, type ComponentProps, type ReactNode } from "react"
 
 import { Brain02Icon, ChildIcon, GridViewIcon, HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import {
@@ -143,7 +143,7 @@ export function CategoryFilter({
           picks={picked.map((name) => ({ label: name, icon: categoryIcon(name) }))}
         />
       </PopoverTrigger>
-      <PopoverContent aria-labelledby={titleId} align="end" className="w-52 gap-0 p-0">
+      <PopoverContent aria-labelledby={titleId} align="start" className="w-52 gap-0 p-0">
         <PopoverHeader className="pt-2 pr-2 pb-1 pl-4">
           <PopoverTitle id={titleId}>Categories</PopoverTitle>
           <Button type="button" variant="ghost" size="sm" disabled={none} onClick={() => onPick([])}>
@@ -256,9 +256,24 @@ function AgeFilter({ current, onPick }: { current: number | null; onPick: (next:
  * thumb that starts on 1h+; the complexity, as bars that fill and start all filled; and the age of the youngest player, from a menu that starts on "All ages". None asks for
  * anything where it starts, so every game is listed; a pick filters the list at once and goes into the address. The rules are `@pbgo/catalog/filter`'s. See docs/catalog.md.
  */
-export function MoreFilters({ filter, onFilterChange, className }: { filter: GameFilter; onFilterChange: (next: GameFilter) => void; className?: string }) {
+export function MoreFilters({
+  filter,
+  onFilterChange,
+  className,
+  inline = false,
+  before,
+}: {
+  filter: GameFilter
+  onFilterChange: (next: GameFilter) => void
+  className?: string
+  /** In the second line of a `box` search bar, at its left (`SearchBarFilters` `inline`), rather than in a row under the bar. */
+  inline?: boolean
+  /** What comes first in the row: the category (`CategoryFilter`). */
+  before?: ReactNode
+}) {
   return (
-    <SearchBarFilters aria-label="More filters" className={className}>
+    <SearchBarFilters aria-label={before ? "Filters" : "More filters"} inline={inline} className={className}>
+      {before}
       <NumberStepper
         icon={UserMultipleIcon}
         label="Players"
@@ -280,14 +295,23 @@ export function MoreFilters({ filter, onFilterChange, className }: { filter: Gam
   )
 }
 
-/** The category filter of the search of the page (`GameSearch`), for the end of the bar. */
-export function SearchCategory() {
-  const { categories, filter, pick } = useGameSearch()
-  return <CategoryFilter categories={categories} picked={filter.categories} onPick={(next) => pick({ ...filter, categories: next })} />
+/**
+ * Every filter of a games search in the second line of its `box` bar, at its left: the category first, then the players, the duration, the complexity and the age. The home holds
+ * its own picks (`HomeSearch`), `/games` those of its search (`SearchFilters`).
+ */
+export function InlineFilters({ categories, filter, onFilterChange }: { categories: readonly string[]; filter: GameFilter; onFilterChange: (next: GameFilter) => void }) {
+  return (
+    <MoreFilters
+      inline
+      filter={filter}
+      onFilterChange={onFilterChange}
+      before={<CategoryFilter categories={categories} picked={filter.categories} onPick={(next) => onFilterChange({ ...filter, categories: next })} />}
+    />
+  )
 }
 
-/** The other filters of the search of the page (`GameSearch`), for the row under the bar. */
-export function SearchMoreFilters() {
-  const { filter, pick } = useGameSearch()
-  return <MoreFilters filter={filter} onFilterChange={pick} />
+/** Every filter of the search of the page (`GameSearch`), for the second line of its bar. */
+export function SearchFilters() {
+  const { categories, filter, pick } = useGameSearch()
+  return <InlineFilters categories={categories} filter={filter} onFilterChange={pick} />
 }
