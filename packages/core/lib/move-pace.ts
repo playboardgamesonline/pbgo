@@ -128,6 +128,8 @@ export const PACE = {
   card: 0.8,
   /** A card of a deal goes out this soon after the one before it, with the first ones still in the air */
   dealCard: 0.05,
+  /** A deal that goes round the table one card at a time, or the seconds between the hands of two seats: slow enough to see who is dealt */
+  dealSeat: 0.2,
   /** The longest a whole deal lasts, whatever its number of cards: a bigger deal sends its cards closer together */
   dealTotal: 2.4,
   /** Something happened and nothing moves: a pass, a stay, a bust. The plate or the banner says it */

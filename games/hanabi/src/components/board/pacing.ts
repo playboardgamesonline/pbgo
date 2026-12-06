@@ -1,6 +1,6 @@
 import type { Color, HanabiEvent } from "@hanabi/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -9,21 +9,21 @@ import type { Field } from "@pbgo/table"
  */
 export const PACE_SETTINGS = {
   /** The opening deal: the seconds between two cards dealt, one card to each player in turn, round after round */
-  deal: 0.22,
+  deal: PACE.dealSeat,
   /** A piece of information: how long the cards it points at stand out of their hand */
-  clue: 2.6,
+  clue: PACE.read,
   /** A card discarded or played, and what it brings: the firework complete (its burst laid), a mistake (the Error tiles turned) */
-  discard: 1,
-  play: 1,
-  complete: 1.1,
-  mistake: 1.3,
+  discard: PACE.card,
+  play: PACE.card,
+  complete: PACE.card + 0.3,
+  mistake: PACE.card + 0.5,
   /** A card drawn, from the draw pile to the left end of a hand */
-  draw: 1,
+  draw: PACE.card,
   /** The last card drawn, and the end of the game */
-  lastRound: 0.6,
-  end: 0.6,
+  lastRound: PACE.quiet,
+  end: PACE.over,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 1,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {

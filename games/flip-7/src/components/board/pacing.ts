@@ -1,6 +1,6 @@
 import type { Flip7Event } from "@flip-7/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
-import { type Pace, paceOf } from "@pbgo/core/lib/move-pace"
+import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
 
 /**
@@ -9,25 +9,25 @@ import type { Field } from "@pbgo/table"
  */
 export const PACE_SETTINGS = {
   /** The opening deal: a card goes out this soon after the one before it, so that the cards go round the table with the first ones still in the air */
-  deal: 0.25,
+  deal: PACE.dealSeat,
   /** A card turned over by a hit */
-  hit: 0.8,
+  hit: PACE.card,
   /** Each of the three cards of a Flip Three: the next is turned over when this one is about to land */
-  flip: 0.7,
+  flip: PACE.card,
   /** An action card given to a player: what it makes them do starts when it has arrived */
   play: 0.5,
   /** A bust, a Second Chance that saves, an action card nobody can get, the discard shuffled into a new deck, a stay, a Flip 7, the end of a round and of the game, and the start of a round */
-  bust: 0.4,
-  saved: 0.5,
-  discarded: 0.4,
-  reshuffle: 0.8,
-  stay: 0.3,
-  flip7: 0.5,
-  end: 0.3,
-  over: 0.3,
+  bust: PACE.quiet,
+  saved: PACE.quiet,
+  discarded: PACE.quiet,
+  reshuffle: PACE.card,
+  stay: PACE.quiet,
+  flip7: PACE.quiet,
+  end: PACE.roundEnd,
+  over: PACE.over,
   round: 0.15,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
-  landing: 0.85,
+  landing: PACE.landing,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
