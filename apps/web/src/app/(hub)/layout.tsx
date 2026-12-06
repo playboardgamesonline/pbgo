@@ -17,7 +17,7 @@ const SITE_ICON = "/favicon.ico?v=2"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} · Free board games in your browser, no download`, template: `%s · ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} · Your favorite board games in your browser, free, no download`, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
   icons: { icon: SITE_ICON },
