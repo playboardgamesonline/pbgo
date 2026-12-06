@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { boxesOverlap, boxOfPoses, boxOfRect, centreOf } from "../box"
 import { row, seats } from "../layout"
-import { PLATE_LETTERS, plateAbove, plateBoxOf, plateOf, plateRow, plateWidth, SEAT_SETTINGS, scaledSeat, PLATE_SCALE_LEAST, plateScale } from "./placement"
+import { avatarOf, PLATE_LETTERS, plateAbove, plateBoxOf, plateOf, plateRow, plateWidth, SEAT_SETTINGS, scaledSeat, PLATE_SCALE_LEAST, plateScale } from "./placement"
 
 // Where the plate of a seat placed from its spot stands, worked out again from the settings: the spot of the ring stretched by the reach factors (the viewer's level with it), the name lifted and the info line dropped from its middle. The numbers the template's scene wrote
 // inline before the plate moved here are not pinned: the sizes were changed on purpose since, the way the pieces stand from the settings was not.
@@ -143,7 +143,7 @@ describe("the room of a name", () => {
 })
 
 describe("scaledSeat", () => {
-  const SIZES = ["nameHeight", "nameLift", "lineHeight", "lineDrop", "nameRoom", "avatarSize", "avatarGap", "crownSize", "crownGap", "plateGap"] as const
+  const SIZES = ["nameHeight", "nameLift", "lineHeight", "lineDrop", "nameRoom", "avatarSize", "avatarGap", "avatarAlone", "crownSize", "crownGap", "plateGap"] as const
 
   it("multiplies every size and every gap, and leaves the reach factors and the opacity", () => {
     const small = scaledSeat(0.5)
@@ -182,7 +182,7 @@ describe("plateRow", () => {
   it("puts the avatar to the left of the lettering, whatever the widths", () => {
     for (const [name, info] of [[0.4, 2.4], [2.4, 0.4], [3.1, null], [1, 1]] as const) {
       const row = plateRow(plate, { name, info })
-      expect(row.avatarX + SEAT_SETTINGS.avatarSize / 2 + SEAT_SETTINGS.avatarGap).toBeCloseTo(row.textX, 10)
+      expect(row.avatarX + avatarOf({ name, info }) / 2 + SEAT_SETTINGS.avatarGap).toBeCloseTo(row.textX, 10)
       expect(row.avatarX).toBeLessThan(row.textX)
     }
   })
@@ -191,7 +191,7 @@ describe("plateRow", () => {
     for (const [name, info] of [[0.4, 2.4], [2.4, 0.4], [3.1, null], [1, 1], [3.8, 3.8]] as const) {
       const row = plateRow(plate, { name, info })
       expect((row.minX + row.maxX) / 2, `a name ${name} wide, an info line ${info}`).toBeCloseTo(plate.x, 10)
-      expect(row.minX + SEAT_SETTINGS.avatarSize / 2).toBeCloseTo(row.avatarX, 10)
+      expect(row.minX + avatarOf({ name, info }) / 2).toBeCloseTo(row.avatarX, 10)
       expect(row.maxX).toBeCloseTo(row.endX, 10)
     }
   })
@@ -214,6 +214,13 @@ describe("plateRow", () => {
     expect(plate.z).toBeLessThan(plate.lineZ)
   })
 
+  it("gives a name that stands alone a smaller avatar, about its height, and keeps the full one beside two lines", () => {
+    expect(avatarOf({ name: 1, info: null })).toBe(SEAT_SETTINGS.avatarAlone)
+    expect(avatarOf({ name: 1, info: 1 })).toBe(SEAT_SETTINGS.avatarSize)
+    expect(SEAT_SETTINGS.avatarAlone).toBeLessThan(SEAT_SETTINGS.avatarSize)
+    expect(SEAT_SETTINGS.avatarAlone).toBeLessThanOrEqual(SEAT_SETTINGS.nameHeight * 1.1)
+  })
+
   it("puts a name that stands alone level with the avatar's centre, so that it is aligned with it", () => {
     expect(plateRow(plate, { name: 1.5, info: null }).nameZ).toBe(plate.z)
   })
@@ -229,9 +236,13 @@ describe("plateRow", () => {
 
   it("leaves the block, with a name of the width a layout expects, within the box a layout leaves for a plate", () => {
     const box = plateBoxOf(plate)
-    const row = plateRow(plate, { name: PLATE_LETTERS * 0.5 * SEAT_SETTINGS.nameHeight, info: null })
-    expect(row.minX).toBeCloseTo(box.minX, 10)
-    expect(row.maxX).toBeCloseTo(box.maxX, 10)
+    // with an info line the block is exactly that box; a name alone has a smaller avatar, so its block is narrower and stays inside it
+    const full = plateRow(plate, { name: PLATE_LETTERS * 0.5 * SEAT_SETTINGS.nameHeight, info: 0.1 })
+    expect(full.minX).toBeCloseTo(box.minX, 10)
+    expect(full.maxX).toBeCloseTo(box.maxX, 10)
+    const alone = plateRow(plate, { name: PLATE_LETTERS * 0.5 * SEAT_SETTINGS.nameHeight, info: null })
+    expect(alone.minX).toBeGreaterThanOrEqual(box.minX)
+    expect(alone.maxX).toBeLessThanOrEqual(box.maxX)
   })
 })
 

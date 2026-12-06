@@ -6,16 +6,14 @@ import {
   CARD,
   chairsOf,
   deckPlace,
-  discardBox,
   discardPoses,
-  discardStep,
+  discardPlace,
   fireworkPoses,
   fireworksBox,
   HAND_MAX,
   handPoses,
   handScaleOf,
   LAYOUT_SETTINGS,
-  matPlace,
   MIDDLE,
   middleBoxes,
   middleCard,
@@ -23,7 +21,8 @@ import {
   quadOf,
   seats,
   tableLines,
-  tokenPlaces,
+  tokenSpot,
+  tokenStacks,
 } from "./layout"
 
 const ids = (count: number) => Array.from({ length: count }, (_, i) => `p${i}`)
@@ -69,38 +68,43 @@ describe("the seats of the table", () => {
 })
 
 describe("the hand of another player", () => {
-  it("is a row of faces turned to be read from the middle of the table: the top of each card points at its holder", () => {
-    for (const pose of handPoses(5, 3)) {
-      const top = topOf(pose)
-      // in the frame of the seat, +z is toward its holder
-      expect(top.z).toBeGreaterThan(0.99)
+  it("is held up, its faces turned to the viewer whichever way the seat is turned: each card stands, leaning back a little", () => {
+    for (const table of TABLES) {
+      for (const seat of seats(ids(table.count), table.seated ? "p0" : null).values()) {
+        for (const pose of handPoses(5, 3, [], seat)) {
+          const placed = inFrame(seat, pose)
+          // the face of a card is its +z: in the world it looks toward the viewer, a little up
+          const facing = new Vector3(0, 0, 1).applyQuaternion(placed.quaternion)
+          expect(facing.z, where(table)).toBeGreaterThan(0.8)
+          expect(facing.y).toBeGreaterThan(0)
+          expect(Math.abs(facing.x)).toBeLessThan(1e-9)
+          expect(topOf(placed).y).toBeGreaterThan(0.8)
+        }
+      }
     }
   })
 
-  it("reads from its left end as it is seen from the middle: the first card of the row lies on the reader's left, which is the holder's right", () => {
-    const poses = handPoses(5, 3)
-    const xs = poses.map((pose) => pose.position.x)
-    // the reader looks toward +z: their left is +x
-    expect(xs).toEqual([...xs].sort((a, b) => b - a))
-    // seen across the table (the seat across turns its frame half a turn), the first card is on the viewer's left on the screen
-    const across = seats(ids(2), "p0").get("p1")!
-    const placed = poses.map((pose) => inFrame(across, pose).position.x)
-    expect(placed).toEqual([...placed].sort((a, b) => a - b))
+  it("reads from its left end: the first card of the row is on the viewer's left on the screen, at every seat", () => {
+    for (const seat of seats(ids(5), "p0").values()) {
+      const xs = handPoses(5, 5, [], seat).map((pose) => inFrame(seat, pose).position.x)
+      expect(xs).toEqual([...xs].sort((a, b) => a - b))
+    }
   })
 
   it("never lays two cards over one another: the faces are what the others read", () => {
     for (const chairs of [2, 3, 4, 5, 6]) {
-      const poses = handPoses(HAND_MAX, chairs)
+      const seat = { x: -5, z: 0, yaw: -Math.PI / 2 }
+      const poses = handPoses(HAND_MAX, chairs, [], seat).map((pose) => inFrame(seat, pose))
       const width = CARD.width * handScaleOf(chairs)
       for (let i = 1; i < poses.length; i++) expect(Math.abs(poses[i]!.position.x - poses[i - 1]!.position.x), `${chairs} chairs`).toBeGreaterThan(width)
     }
   })
 
-  it("stands a card its holder shifted out of line toward its holder, the others in line", () => {
-    const lying = handPoses(4, 4)
+  it("stands a card its holder shifted out of line above the others, the others in line", () => {
+    const level = handPoses(4, 4)
     const shifted = handPoses(4, 4, [false, true, false, false])
-    expect(shifted[1]!.position.z).toBeGreaterThan(lying[1]!.position.z + 0.05)
-    for (const i of [0, 2, 3]) expect(shifted[i]!.position.z).toBeCloseTo(lying[i]!.position.z, 9)
+    expect(shifted[1]!.position.y).toBeGreaterThan(level[1]!.position.y + 0.05)
+    for (const i of [0, 2, 3]) expect(shifted[i]!.position.y).toBeCloseTo(level[i]!.position.y, 9)
   })
 
   it("has bigger cards at a small table than at a full one", () => {
@@ -159,12 +163,10 @@ describe("the line of every player", () => {
 describe("the middle of the table", () => {
   const card = middleCard()
 
-  it("lays the five fireworks in five columns side by side on the mat, the 1 at the top and each card a hair lower and higher than the one before", () => {
-    const mat = matPlace()
+  it("lays the five fireworks in five columns side by side at the top, the 1 at the top and each card a hair lower and higher than the one before", () => {
     for (let column = 0; column < 5; column++) {
       const poses = fireworkPoses(column, 5)
       for (const [i, pose] of poses.entries()) {
-        expect(Math.abs(pose.position.x - mat.x) + card.width / 2, `column ${column}`).toBeLessThan(mat.width / 2)
         if (i > 0) {
           expect(pose.position.z).toBeGreaterThan(poses[i - 1]!.position.z)
           expect(pose.position.y).toBeGreaterThan(poses[i - 1]!.position.y)
@@ -172,10 +174,6 @@ describe("the middle of the table", () => {
       }
       if (column > 0) expect(fireworkPoses(column, 1)[0]!.position.x - fireworkPoses(column - 1, 1)[0]!.position.x).toBeGreaterThan(card.width)
     }
-    // the fireworks and their bursts lie on the mat
-    const box = fireworksBox()
-    expect(box.minZ).toBeGreaterThan(mat.z - mat.depth / 2)
-    expect(box.maxZ).toBeLessThan(mat.z + mat.depth / 2)
   })
 
   it("lays the burst of a firework above its column, inside the fireworks' area", () => {
@@ -188,32 +186,50 @@ describe("the middle of the table", () => {
     }
   })
 
-  it("lays the discard pile in a column for each colour, the value of every card in sight, within its room even when the ten cards of a colour are all in it", () => {
-    expect(discardStep([1, 2, 0, 1, 3])).toBe(MIDDLE.discard.stepMax)
-    expect(discardStep([10, 0, 0, 0, 0])).toBeGreaterThanOrEqual(MIDDLE.discard.stepMin)
-    for (const counts of [[1, 0, 0, 0, 0], [3, 3, 3, 3, 3], [7, 6, 5, 4, 3], [10, 10, 10, 10, 10]]) {
-      const poses = discardPoses(counts)
-      expect(poses).toHaveLength(counts.reduce((sum, count) => sum + count, 0))
-      const box = discardBox()
-      for (const pose of poses) {
-        expect(pose.position.z + card.height / 2, `${counts}`).toBeLessThanOrEqual(box.maxZ + 0.02)
-        expect(pose.position.z - card.height / 2).toBeGreaterThanOrEqual(box.minZ - 1e-9)
-      }
+  it("stacks the discard pile on the right of the draw pile, the last card on top", () => {
+    const poses = discardPoses(6)
+    expect(discardPlace().x).toBeGreaterThan(deckPlace().x + card.width)
+    expect(discardPlace().z).toBeCloseTo(deckPlace().z, 9)
+    for (let i = 1; i < poses.length; i++) {
+      expect(poses[i]!.position.y).toBeGreaterThan(poses[i - 1]!.position.y)
+      expect(poses[i]!.position.x).toBeCloseTo(poses[0]!.position.x, 9)
     }
   })
 
-  it("keeps the draw pile, the blue tokens, the Error tiles, the mat and the discard pile clear of one another", () => {
-    const [mat, deck, tokens, mistakes, discard] = middleBoxes()
-    const boxes = { mat: mat!, deck: deck!, tokens: tokens!, mistakes: mistakes!, discard: discard! }
+  it("keeps the fireworks, the discard pile, the Error tiles, the draw pile and the blue tokens clear of one another", () => {
+    const [fireworks, discard, mistakes, deck, tokens] = middleBoxes()
+    const boxes = { fireworks: fireworks!, discard: discard!, mistakes: mistakes!, deck: deck!, tokens: tokens! }
     const names = Object.keys(boxes) as (keyof typeof boxes)[]
     for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) expect(boxesOverlap(boxes[a], boxes[b]), `${a} and ${b}`).toBe(false)
   })
 
-  it("lays the eight blue tokens in two rows of four that do not touch, under the draw pile, and the Error tiles under them", () => {
-    const places = tokenPlaces()
-    expect(places).toHaveLength(8)
-    for (const [i, a] of places.entries()) for (const b of places.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(MIDDLE.left.token)
-    expect(places[0]!.z).toBeGreaterThan(deckPlace().z)
-    expect(mistakesPlace().z).toBeGreaterThan(places[7]!.z)
+  it("lays the Error tiles above the draw pile, and the two stacks of blue tokens on its left, the lid's first", () => {
+    const { lid, out } = tokenStacks()
+    expect(mistakesPlace().z).toBeLessThan(deckPlace().z)
+    expect(lid.z).toBeCloseTo(deckPlace().z, 9)
+    expect(out.x).toBeLessThan(deckPlace().x - card.width / 2)
+    expect(out.x - lid.x).toBeGreaterThan(MIDDLE.left.token)
+  })
+
+  it("stacks the tokens in the lid and the ones taken out, and a token given goes from the top of the one to the top of the other", () => {
+    const h = 0.05
+    for (let clues = 0; clues <= 8; clues++) {
+      const spots = Array.from({ length: 8 }, (_, i) => tokenSpot(i, clues, h))
+      expect(spots.filter((spot) => spot.inLid)).toHaveLength(clues)
+      // no two tokens of a stack at the same height
+      for (const inLid of [true, false]) {
+        const ys = spots.filter((spot) => spot.inLid === inLid).map((spot) => spot.y)
+        expect(new Set(ys).size).toBe(ys.length)
+        expect(Math.min(...ys, 0)).toBe(0)
+      }
+      if (clues > 0) {
+        // the token given is the top of the lid's stack, and it lands on the top of the other
+        const given = tokenSpot(clues - 1, clues - 1, h)
+        const others = spots.filter((spot) => !spot.inLid).map((spot) => spot.y)
+        expect(given.inLid).toBe(false)
+        expect(given.y).toBeCloseTo(others.length * h, 9)
+        expect(tokenSpot(clues - 1, clues, h).y).toBeCloseTo((clues - 1) * h, 9)
+      }
+    }
   })
 })

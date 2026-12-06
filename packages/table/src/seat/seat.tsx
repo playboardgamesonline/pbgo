@@ -13,7 +13,7 @@ import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import { TurnCrown, type TurnMarker } from "./crown"
 import { usePlateScale } from "./plate-scale"
-import { plateAbove, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
+import { avatarOf, plateAbove, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
 import { TableText, type TextStyle, useTextWidth } from "./table-text"
@@ -138,13 +138,17 @@ export function Seat({
   const nameWidth = useTextWidth(nameText, name, S.nameHeight, font, roomOf)
   const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap))
   const lineWidth = pointsWidth + pointsGap + infoWidth
-  const row = plateRow(plate, { name: nameWidth, info: lineWidth === 0 ? null : lineWidth }, S)
+  const text = { name: nameWidth, info: lineWidth === 0 ? null : lineWidth }
+  const row = plateRow(plate, text, S)
+  // a name alone has a smaller avatar beside it (`avatarAlone`), and the crown over it shrinks with it
+  const avatar = avatarOf(text, S)
+  const crown = (S.crownSize * avatar) / S.avatarSize
   return (
     <group>
       <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
         <group position={[row.avatarX, TEXT_Y, plate.z]}>
-          <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={S.avatarSize} position={[0, 0, 0]} opacity={opacity} />
-          <TurnCrown show={active} size={S.crownSize} position={[0, 0, 0]} reach={S.avatarSize / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
+          <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
+          <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
         </group>
         <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
         {points !== "" && (
