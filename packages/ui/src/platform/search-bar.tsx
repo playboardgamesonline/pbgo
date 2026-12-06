@@ -6,7 +6,7 @@ import { cn } from "../utils"
 import { Badge } from "./badge"
 import { Button } from "./button"
 
-// The big search bar of a page: one glass bar (85% of its own grey, `--card-bar`, a step lighter than the other containers, a little more transparent than the glass of the navbar, which keeps 92%), rounded by the step of a bar of 4rem (`rounded-3xl`) and not a pill, with the magnifier at its start (a plain icon that is the button that sends the search), the text, a
+// The big search bar of a page: one glass bar (85% of its own grey, `--card-bar`, a step lighter than the other containers, a little more transparent than the glass of the navbar, which keeps 92%), rounded by the step of a bar of 4rem (`rounded-3xl`) and not a pill (a `box` is one, from 42rem of room), with the magnifier at its start (a plain icon that is the button that sends the search), the text, a
 // button that clears it once there is one and, at its end, what a page puts there: the category of the games, a button that opens a panel
 // (`SearchBarSegment`). The other filters are not in the bar: they stand bare under it, centred on a line of their own (`SearchBarFilters`), each in
 // a place of its own with no background, no outline and no shadow (`SearchBarGroup`, with its `SearchBarIcon` and, where a filter has a value to
@@ -18,7 +18,7 @@ import { Button } from "./button"
 type SearchBarProps = Omit<React.ComponentProps<"form">, "action"> & {
   /**
    * `bar`, one line of 4rem: the field, then what the page puts at its end. `box`, the search of the public home and of `/games`: a taller glass box with the field on its first line and,
-   * on its second (`SearchBarFooter`), the filters as pills with their icons, and at its right, across both lines, the big button that sends the search (`send`, a `SearchBarAction`; under 42rem
+   * on its second (`SearchBarFooter`), the filters, and at its right, across both lines, the big button that sends the search (`send`, a `SearchBarAction`; under 42rem
    * of room, a phone, under the filters, across the box).
    */
   layout?: "bar" | "box"
@@ -37,9 +37,9 @@ function SearchBar({ className, layout = "bar", after, send, children, ...props 
         role="search"
         className={cn(
           "group/search-bar flex w-full border glass [--card:var(--card-bar)] [--glass-opacity:85%] shadow-float",
-          // A box says its corner and its padding once (`nest-3xl/2`), so that the button at its right takes the corner that fits inside it (`rounded-nested`)
-          // a box under 42rem of room (a phone) has its button under the filters, across its width
-          layout === "bar" ? "h-16 items-center gap-2 rounded-3xl p-2 pl-3" : "flex-col items-stretch gap-2 nest-3xl/2 @2xl:flex-row",
+          // A box is a pill, and so is the button at its right (the owner's choice, 2026-12-06): its round ends keep the field and the filters 2rem from its left edge. Under 42rem of room (a phone) the
+          // button goes under the filters, across its width, and the box is a rounded box again, since a pill that tall would cut into what it holds
+          layout === "bar" ? "h-16 items-center gap-2 rounded-3xl p-2 pl-3" : "flex-col items-stretch gap-2 rounded-3xl p-2 @2xl:flex-row @2xl:rounded-full @2xl:pl-8",
           className
         )}
         {...props}
@@ -61,19 +61,19 @@ function SearchBar({ className, layout = "bar", after, send, children, ...props 
 }
 
 /**
- * The second line of a `box` search bar: the filters, the category first, in a `SearchBarFilters` that is `inline`, each a pill with its icon. They go on another line when the room runs out.
+ * The second line of a `box` search bar: the filters, the category first, in a `SearchBarFilters` that is `inline`, a size smaller than under a bar. They go on another line when the room runs out.
  */
 function SearchBarFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-bar-footer" className={cn("flex min-w-0 flex-wrap items-center gap-2 px-1 pb-1", className)} {...props} />
+  return <div data-slot="search-bar-footer" className={cn("flex min-w-0 flex-wrap items-center gap-1", className)} {...props} />
 }
 
 /**
- * The button that sends the search of a `box` (its `send`): the primary button, as tall as the box's two lines, at its right, its corner the box's less its padding (`rounded-nested`), with
- * the magnifier and "Search". Under 42rem of room (a phone) it is a 48px line under the filters, across the box.
+ * The button that sends the search of a `box` (its `send`): the primary button, as tall as the box's two lines, at its right, a pill like the box, with the magnifier and "Search".
+ * Under 42rem of room (a phone) it is a 48px line under the filters, across the box, rounded one step less than it.
  */
 function SearchBarAction({ className, children = "Search", ...props }: Omit<React.ComponentProps<typeof Button>, "variant" | "size" | "type" | "asChild">) {
   return (
-    <Button data-slot="search-bar-action" type="submit" size="xl" className={cn("h-12 shrink-0 self-stretch rounded-nested px-6 text-base @2xl:h-auto [&_svg:not([class*='size-'])]:size-5", className)} {...props}>
+    <Button data-slot="search-bar-action" type="submit" size="xl" className={cn("h-12 shrink-0 self-stretch rounded-2xl px-6 text-base @2xl:h-auto @2xl:rounded-full @2xl:px-10 [&_svg:not([class*='size-'])]:size-5", className)} {...props}>
       <HugeiconsIcon icon={Search01Icon} strokeWidth={2} aria-hidden="true" />
       {children}
     </Button>
@@ -82,7 +82,7 @@ function SearchBarAction({ className, children = "Search", ...props }: Omit<Reac
 
 /** What the text is made of: the magnifier that sends it, the input and, once there is a text, its clear button. The input takes the room the others leave. */
 function SearchBarField({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-bar-field" className={cn("flex h-12 min-w-0 flex-1 items-center gap-2 group-data-[layout=box]/search-bar:flex-none group-data-[layout=box]/search-bar:px-1", className)} {...props} />
+  return <div data-slot="search-bar-field" className={cn("flex h-12 min-w-0 flex-1 items-center gap-2 group-data-[layout=box]/search-bar:flex-none", className)} {...props} />
 }
 
 /**
@@ -191,8 +191,8 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
       className={cn(
         "group/segment flex shrink-0 items-center gap-2 text-left outline-none select-none hover:bg-input/30 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-foreground/10",
         boxed ? "h-14 rounded-2xl px-4" : "h-12 max-w-3/5 rounded-xl px-3",
-        // On the second line of a `box` bar, a pill with its icon, like every filter there: a grey of its own that goes lighter under the pointer and while its panel is open
-        "group-data-[layout=box]/search-bar:h-9 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-nested group-data-[layout=box]/search-bar:bg-foreground/10 group-data-[layout=box]/search-bar:px-2.5 group-data-[layout=box]/search-bar:hover:bg-foreground/15 group-data-[layout=box]/search-bar:aria-expanded:bg-foreground/20",
+        // On the second line of a `box` bar, a size smaller, like every filter there
+        "group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:max-w-none group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:px-2",
         // Picks are tags on their own grey, apart from each other, and the segment behind them is never filled: a little closer to its edge, and it is the tags that go lighter under the pointer and while the panel is open
         picks.length > 0 && "gap-2 px-2 hover:bg-transparent aria-expanded:bg-transparent group-data-[layout=box]/search-bar:px-1",
         className
@@ -211,7 +211,7 @@ function SearchBarSegment({ className, icon, label, value, idle = false, boxed =
                 data-slot="search-bar-pick"
                 title={pick.label}
                 className={cn(
-                  "flex h-8 min-w-0 items-center gap-1.5 rounded-lg bg-foreground/15 px-2 transition-colors duration-fast group-hover/segment:bg-foreground/25 group-aria-expanded/segment:bg-foreground/25 group-data-[layout=box]/search-bar:h-7 group-data-[layout=box]/search-bar:rounded-xl",
+                  "flex h-8 min-w-0 items-center gap-1.5 rounded-lg bg-foreground/15 px-2 transition-colors duration-fast group-hover/segment:bg-foreground/25 group-aria-expanded/segment:bg-foreground/25",
                   index === 2 && "hidden @3xl:flex"
                 )}
               >
@@ -243,7 +243,7 @@ function SearchBarFilters({ className, inline = false, ...props }: React.Compone
     <div
       data-slot="search-bar-filters"
       role="group"
-      className={cn("flex flex-wrap items-center", inline ? "gap-2" : "mt-3 justify-center gap-3", className)}
+      className={cn("flex flex-wrap items-center", inline ? "gap-1" : "mt-3 justify-center gap-3", className)}
       {...props}
     />
   )
@@ -283,12 +283,7 @@ function SearchBarGroup({ className, label, ...props }: SearchBarGroupProps) {
       data-slot="search-bar-group"
       role="group"
       aria-label={label}
-      className={cn(
-        "flex h-14 items-center gap-2 px-4",
-        // On the second line of a `box` bar, a pill with its icon, on a grey of its own
-        "group-data-[layout=box]/search-bar:h-9 group-data-[layout=box]/search-bar:rounded-nested group-data-[layout=box]/search-bar:bg-foreground/10 group-data-[layout=box]/search-bar:px-2.5",
-        className
-      )}
+      className={cn("flex h-14 items-center gap-2 px-4 group-data-[layout=box]/search-bar:h-10 group-data-[layout=box]/search-bar:px-1.5", className)}
       {...props}
     />
   )
@@ -313,14 +308,10 @@ function SearchBarValue({ className, ...props }: React.ComponentProps<"span">) {
   return <span data-slot="search-bar-value" className={cn("text-sm whitespace-nowrap tabular-nums", className)} {...props} />
 }
 
-/** In the pill of a `box` bar, the stepper's buttons have no outline of their own: the pill is the frame, and they go grey under the pointer. */
-const PILL_STEP =
-  "group-data-[layout=box]/search-bar:rounded-xl group-data-[layout=box]/search-bar:border-transparent group-data-[layout=box]/search-bar:bg-transparent group-data-[layout=box]/search-bar:hover:bg-foreground/15"
-
 /**
  * A filter that is a number, which needs no panel, in a place of its own under the bar: a minus button, the number with the icon that says what it is
  * just after it, and a plus button. No label is drawn and no background is painted, under the pointer or anywhere; the buttons are outlined so they
- * read as buttons (in the pill of a `box` bar they are bare). The value is plain text and is never empty: it says the number, or that there is none ("Any"), and the buttons move it.
+ * read as buttons. The value is plain text and is never empty: it says the number, or that there is none ("Any"), and the buttons move it.
  * The page owns the options and what a press does. A group, so a screen reader names it.
  */
 function SearchBarStepper({
@@ -339,7 +330,7 @@ function SearchBarStepper({
   return (
     <SearchBarGroup label={label} {...props} data-slot="search-bar-stepper">
       <span className="flex min-w-0 items-center gap-1">
-        <Button type="button" variant="outline" size="icon-xs" className={PILL_STEP} aria-label={decreaseLabel} disabled={!canDecrease} onClick={onDecrease}>
+        <Button type="button" variant="outline" size="icon-xs" aria-label={decreaseLabel} disabled={!canDecrease} onClick={onDecrease}>
           <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
         </Button>
         <span className="flex items-center gap-1 px-1">
@@ -350,7 +341,7 @@ function SearchBarStepper({
           </SearchBarValue>
           <SearchBarIcon icon={icon} />
         </span>
-        <Button type="button" variant="outline" size="icon-xs" className={PILL_STEP} aria-label={increaseLabel} disabled={!canIncrease} onClick={onIncrease}>
+        <Button type="button" variant="outline" size="icon-xs" aria-label={increaseLabel} disabled={!canIncrease} onClick={onIncrease}>
           <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
         </Button>
       </span>
