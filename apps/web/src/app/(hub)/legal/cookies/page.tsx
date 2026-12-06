@@ -33,7 +33,7 @@ const STATISTICS: ReactNode[] = [
   </>,
   <>
     <span className={LEGAL_LEAD}>If you accept,</span> PostHog also stores a random identifier in a cookie and in your browser&apos;s local storage (their names start with <span className="font-mono text-sm">ph_</span>). It tells us when the same browser comes back, and at a
-    table it is linked to your player identifier. Your visits may be recorded as session replays, to see where people get stuck: what you type in a field, the chat and nicknames are masked. The game statistics of what you do at a table are then linked to that replay.
+    table it is linked to your player identifier. Your visits may be recorded as session replays, to see where people get stuck: what you type in a field, the chat and nicknames are masked, but a game board is recorded as it is drawn, with the nicknames of its players. The game statistics of what you do at a table are then linked to that replay.
   </>,
   <>
     <span className={LEGAL_LEAD}>If you refuse,</span> nothing is stored for statistics and nothing is recorded. The counts above carry on.

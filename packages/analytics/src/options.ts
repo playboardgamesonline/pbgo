@@ -55,7 +55,9 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
       maskAllInputs: true,
       recordHeaders: false,
       recordBody: false,
-      captureCanvas: { recordCanvas: false },
+      // The boards are WebGL canvases (`preserveDrawingBuffer` on, which the capture needs): recorded as a few low-quality
+      // frames a second, enough to see where a player gets stuck. The nicknames a board draws are in those frames.
+      captureCanvas: { recordCanvas: true, canvasFps: 4, canvasQuality: "0.4" },
       // The recorder asks this function to mask the address of the page it records (the `href` of its first event): the
       // table code is removed at the source, the compressed chunks are not something `before_send` can read.
       maskCapturedNetworkRequestFn: (request) => ({ ...request, name: scrubText(request.name) }),
