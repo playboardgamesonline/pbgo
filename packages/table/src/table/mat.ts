@@ -1,4 +1,5 @@
 import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, type Texture } from "three"
+import { velvetField, weaveField } from "./cloth-field"
 import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
@@ -39,13 +40,26 @@ export type MatLayer =
   | { kind: "grain"; strength?: number; seed?: number; opacity?: number }
   /** A felt: fibres matted over one another and lit from one side, over a cloth whose colour is slightly uneven (`FeltOptions`). `strength` 0 to 1 is how deep it reads (default 0.5, a fibre moving the colour by about a sixth of itself). The cloth of a card table: bake it at 1024 pixels or more, so that a fibre is finer than a letter of a card */
   | ({ kind: "felt"; strength?: number; seed?: number; opacity?: number } & FeltOptions)
+  /** A velvet: the pile catches the light in broad soft patches and goes dark between them, `patches` across one repeat (default 3), with no grain. `strength` 0 to 1 is how far the colour moves (default 0.5). Lay a fine `felt` over it for the pile seen up close */
+  | { kind: "velvet"; strength?: number; patches?: number; seed?: number; opacity?: number }
+  /** A woven cloth: a plain weave of round threads that go over and under one another, `threads` across one repeat (default 96), as a linen. `strength` 0 to 1 is how deep it reads (default 0.5). Bake it at 1024 pixels or more, so that a thread is several pixels wide */
+  | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
 
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
 
+/**
+ * The felt of the platform's tables, as the part of a `Surface` that draws it: one layer of fibres over the table's colour, baked large enough for a fibre to be about a twentieth of a card's width long, one repeat every four world units.
+ * A game spreads it into its surface and keeps its own colour and pool of light
+ */
+export const FELT_MAT: { layers: readonly MatLayer[]; resolution: number; tile: number } = { layers: [{ kind: "felt", strength: 0.75, fibre: 18 }], resolution: 1024, tile: 4 }
+
 /** How much of its colour a fibre moves the cloth by at a strength of 1, and the light, of 255, it adds to what is lit */
 const FELT_DEPTH = 0.7
 const FELT_LIFT = 14
+
+/** How much of its colour a velvet or a weave moves the cloth by at a strength of 1 */
+const CLOTH_DEPTH = 0.5
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 
@@ -146,6 +160,23 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       const image = ctx.getImageData(0, 0, size, size)
       for (let i = 0; i < size * size; i++) {
         // The cloth is lit and shaded as a share of its own colour, so a dark felt stays dark and keeps its hue, with a hair of plain light on what is lit, which a very dark cloth needs to show at all
+        const value = field[i]!
+        const gain = 1 + value * depth
+        const lift = Math.max(0, value) * depth * FELT_LIFT
+        const o = i * 4
+        image.data[o] = image.data[o]! * gain + lift
+        image.data[o + 1] = image.data[o + 1]! * gain + lift
+        image.data[o + 2] = image.data[o + 2]! * gain + lift
+      }
+      ctx.putImageData(image, 0, 0)
+      return
+    }
+    case "velvet":
+    case "weave": {
+      const field = layer.kind === "velvet" ? velvetField(size, layer.seed ?? 11, layer.patches) : weaveField(size, layer.seed ?? 5, layer.threads)
+      const depth = (layer.strength ?? 0.5) * clamp(layer.opacity ?? 1) * CLOTH_DEPTH
+      const image = ctx.getImageData(0, 0, size, size)
+      for (let i = 0; i < size * size; i++) {
         const value = field[i]!
         const gain = 1 + value * depth
         const lift = Math.max(0, value) * depth * FELT_LIFT

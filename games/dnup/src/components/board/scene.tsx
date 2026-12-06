@@ -4,10 +4,13 @@ import type { Face, PlayerView, PublicSeat } from "@dnup/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  FELT_MAT,
   ActionLabel,
   Aura,
   type AuraLook,
   type CardState,
+  CARD_BODY,
+  CARD_MOTION,
   CardLook,
   type CardLookProps,
   cardRise,
@@ -393,12 +396,12 @@ export function Scene(props: SceneProps) {
   // A plate has on the screen the size it has at a table of five, the fullest: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The table is the settings' black of the box at its edge, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
-  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
+  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={DNUP_CARDS} gloss={0}>
+      <CardLook states={DNUP_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

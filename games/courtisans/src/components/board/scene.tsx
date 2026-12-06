@@ -681,12 +681,16 @@ export default function Scene3D(props: {
   settings: OpeningSettings
 }) {
   const { theme } = useSiteSettings()
-  // The endless table: the colour of the edge of the table, a lattice a hair off it, and a pool of light at the middle that falls away to it
+  // The endless table: a velvet of the colour of the edge of the table, its pile shaded in soft patches, a lattice a hair off it, and a pool of light at the middle that falls away to it
   const surface = useMemo<SurfaceProps>(
     () => ({
       color: theme.surfaceDark,
-      layers: [{ kind: "lattice", line: mixed(theme.surfaceDark, theme.accent, 0.12), diamonds: 3, width: 1 }],
-      resolution: 512,
+      layers: [
+        { kind: "velvet", strength: 0.6 },
+        { kind: "felt", strength: 0.35, fibre: 9, density: 1.4 },
+        { kind: "lattice", line: mixed(theme.surfaceDark, theme.accent, 0.12), diamonds: 3, width: 2 },
+      ],
+      resolution: 1024,
       tile: 8,
       light: { center: theme.surface, radius: 22 },
     }),

@@ -3,6 +3,8 @@
 import { CARDS, COLORS, type Face, type PlayerView, type PublicSeat } from "@odin/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  type MatLayer,
+  FELT_MAT,
   type CardState,
   effectiveState,
   HandAction,
@@ -15,8 +17,9 @@ import {
   LightPool,
   NO_TOUCH,
   onTable,
+  CARD_BODY,
+  CARD_MOTION,
   CardLook,
-  type SurfaceMatcap,
   TABLE_ICONS,
   type CardLookProps,
   Pile,
@@ -42,8 +45,11 @@ import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./paci
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
-/** The table is a felt of its own colour in a matcap: lit from the far side, darker toward the viewer, with the relief of a cloth (`SurfaceMatcap` of the kit; the sphere is painted from `surfaceDark`, so the colours stay the settings') */
-const ODIN_MATCAP: SurfaceMatcap = {}
+/** The table is a woven cloth of its own colour: a plain weave whose threads are seen up close, under a slow unevenness of the dye */
+const ODIN_CLOTH: readonly MatLayer[] = [
+  { kind: "velvet", strength: 0.3, patches: 4 },
+  { kind: "weave", strength: 0.4, threads: 64 },
+]
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its edge colour */
 const POOL_RADIUS = 16
@@ -275,12 +281,12 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond
-  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS }, matcap: ODIN_MATCAP }), [theme.surface, theme.surfaceDark])
+  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, layers: ODIN_CLOTH, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
   // A press on the empty table puts back the cards picked
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={ODIN_CARDS} gloss={0}>
+      <CardLook states={ODIN_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
