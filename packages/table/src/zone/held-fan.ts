@@ -29,7 +29,7 @@ export const HELD_FAN_SETTINGS = {
   /** The small round shadow under the hand: how far it reaches for no card, how much more for each, and how dark it is at its middle */
   shadowBase: 0.45,
   shadowPerCard: 0.07,
-  shadowOpacity: 0.55,
+  shadowOpacity: 0.26,
 }
 export type HeldFanSettings = typeof HELD_FAN_SETTINGS
 
