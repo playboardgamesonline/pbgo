@@ -1,12 +1,12 @@
 "use client"
 
-import { type CameraSettings, seats, type Spot } from "@pbgo/table"
+import { type CameraSettings, SEAT_ARCS, seats, type Spot } from "@pbgo/table"
 import { label, palette } from "./art"
 import { Stage } from "./parts"
 
 // The ring `seats` gives, drawn as it is: one spot for each player on an ellipse, indexed like the players. Each seat is a disc with its number (upright for the viewer) and an arrow along the frame of the spot, the way a layout drawn in it
-// points: the top edge of a face-up card, toward the middle of the table at every seat. The viewer's seat is the one in front with a yaw of zero; the others follow around the far half, the turn passing to the left. Without a viewer (a spectator) everyone sits on
-// the far half.
+// points: the top edge of a face-up card, toward the middle of the table at every seat. The viewer's seat is the one in front with a yaw of zero; the others follow around the table at the angles of the kit (`SEAT_ARCS`), the turn passing to the left: within the far half up to four players, and round more
+// than a half turn from five.
 
 const CAMERA: CameraSettings = { tilt: 44, yaw: 0, distance: 20, fov: 34, targetX: 0, targetZ: 0.9 }
 
@@ -42,7 +42,7 @@ function Seat({ spot, index, you }: { spot: Required<Spot>; index: number; you: 
 }
 
 export function SeatsScene({ count, me }: { count: number; me: number | null }) {
-  const ring = seats(count, { ...RING, me })
+  const ring = seats(count, { ...RING, first: SEAT_ARCS, me })
   return (
     <Stage id="scene-seats" camera={CAMERA} playIntro={false}>
       {ring.map((spot, i) => (

@@ -10,19 +10,19 @@ A seat is a place at the table where a player sits, and it faces the middle of t
 | --- | --- |
 | `radiusX`, `radiusZ` | Half the width and half the depth of the ring: a number, or a pair for the fewest players and for the most (`players`), which the ring goes between in steps as the table fills ([A table that fills](#a-table-that-fills)) |
 | `me` | The index of the viewer's seat. Without it, or when it is not a seat (the -1 of an `indexOf`, an index past the players), nobody is the viewer |
-| `margin` | The angle kept free at each end of the far half, so the outer seats do not close in on the viewer's sides (0.35 radians by default). `first` replaces it for the numbers of players it gives |
+| `margin` | The angle kept free at each end of the far half for a ring that is given no `first`, which then keeps every opponent in the far half (0.35 radians by default). `first` replaces it for the numbers of players it gives, and is how the seats go beyond a half turn |
 | `first` | Where the player after the viewer sits, in degrees, for each number of players ([A table that fills](#a-table-that-fills)) |
 | `players` | The fewest and the most players that the pairs and `first` are given for (2 and 8 by default): a table of fewer or more takes the nearest end |
 | `viewerZ` | How far toward the viewer their own seat lies (the depth of the ring by default): less when the viewer's cards are bigger than the others' and want to stand nearer the middle |
 | `widen` | How much wider the ring of a spectator of a full table is (1.25 by default) |
 
 - The viewer sits in front, on the +z side, with a yaw of zero: their frame is the world's, and what lies there reads upright.
-- The others share the far half of the ring in turn order, starting with the player after the viewer, who sits at the viewer's left: the turn passes to the left. A single opponent sits straight across.
+- The others sit around the ring in turn order, starting with the player after the viewer, who sits at the viewer's left: the turn passes to the left. A single opponent sits straight across. Up to four players they share the far half of the ring. From five (four opponents and the viewer) they take more than a half turn: the seats at the sides come down toward the viewer, and at eight they go all the way round ([The angles of the kit](#the-angles-of-the-kit)).
 - Without a viewer, as at a spectator's view, the players take the chairs of a table of one more player, the viewer's chair in front staying empty: nobody sits where the viewer would, and the front keeps the room for the piles and the buttons. A spectator of a full table gets a ring `widen` times wider, since nine chairs on the ring of eight are closer together than a plate allows.
 - Every seat faces the middle of the table: the top of its frame, its least z, points at the middle, so that whatever a game lays in the frame of a seat is laid as the player who sits there sees it. The cards of a seat across from the viewer lie upside down for the viewer and upright for that player, and those of a seat at the side lie on their side. The viewer's seat has the yaw of zero, and the others the yaw that turns the top of their frame toward the middle.
 - The ring is symmetric: the opponents mirror each other.
 
-The ring for two to eight players, with the viewer's seat in front or with none; the arrow is the top of the frame, the way a layout drawn in the seat's frame points: toward the middle of the table, at every seat.
+The ring for two to eight players at the angles of the kit, with the viewer's seat in front or with none: from five players the opponents take more than a half turn. The arrow is the top of the frame, the way a layout drawn in the seat's frame points: toward the middle of the table, at every seat.
 
 ```specimen
 scene-seats
@@ -64,20 +64,20 @@ The angles are in degrees, clockwise from the viewer's seat as the camera sees t
 | 2 | 90° (straight across) |
 | 3 | 30° and 150° |
 | 4 | 0°, 90° and 180°: a half turn |
-| 5 | from -15° to 195° |
-| 6 | from -30° to 210° |
-| 7 | from -45° to 225° |
+| 5 | from -15° to 195°: 210° of the table |
+| 6 | from -30° to 210°: 240° |
+| 7 | from -45° to 225°: 270° |
 | 8 | a full turn, every seat an eighth apart |
 
 In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }`; `layout.test.ts` of the kit checks each angle.
 
-- From five players the seats on the sides come down toward the viewer, below the middle of the table. A board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats.
+- Up to four players the opponents stay within a half turn. From five (four opponents and the viewer) they take more than 180°: the seats on the sides come down toward the viewer, below the middle of the table. A board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats.
 - The radii of the ring stay the game's: the angles say where a seat is around the table, the radii how far from the middle, and that follows the size of what a player lays in front of them.
-- A new board starts on `SEAT_ARCS`. It leaves them only for one of the reasons below, and says which in its `layout.ts`.
+- A new board starts on `SEAT_ARCS`, and keeps angles of its own when its table reads better with them ([Variants](#variants)).
 
 ### Variants
 
-The angles of the kit are the default, not the only table. A game keeps angles of its own when what lies in front of a player would not fit at the kit's, and the variant is the game's: written in its `layout.ts`, as `first` or as its own places.
+The angles of the kit are the default, not the only table. A game keeps angles of its own when its table reads better with them, and the variant is the game's: written in its `layout.ts`, as `first` or as its own places. The list below is the variants the boards have today, not a closed one: a new game may bring another, and it is added here. A variant may also take more than a half turn, as the kit does from five players.
 
 | Variant | When | How | Games |
 | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ The angles each board gives, in the degrees of `first` (the first opponent, cloc
 | Hanabi | 180 | 156 | 88 | 82 | | | |
 
 - A variant changes the angles only. The ring, the frames turned toward the middle, the turn that passes to the viewer's left and the spectator's empty chair are the kit's at every table.
-- A variant is for a reason of the table, never for taste: two games with the same kind of table have the same angles. A board that has no such reason and still has angles of its own is a board to bring back to `SEAT_ARCS`.
+- A variant is the game's own choice. Nothing brings a board back to `SEAT_ARCS`: a game that takes a variant says so in its `layout.ts`, and its row is added to the tables above.
 - A game whose expansion or mode changes what lies in front of a player may give another `first` for it: the angles are read when the layout is made, by number of players.
 
 ## The plate

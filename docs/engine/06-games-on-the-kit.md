@@ -33,7 +33,7 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 
 - Courtisans is the oldest board. Its banner has no row: the game has no round and nothing to say that the table does not show. Its beats are its own, the opening above all (the mat unrolls, the hands are dealt, the missions come last), and are gathered in its `pacing.ts`; none is a beat of the kit's `PACE`.
 - Hanabi draws the other players' hands face up, as the game asks, with a zone of its own and not `HeldHand`.
-- The seat angles of the kit are read by Odin, Trio, Skull King and Flip 7: With a Vengeance. The other boards have a variant, each for a reason of its table ([Variants](02-components/03-seats.md#variants)).
+- The seat angles of the kit are read by Odin, Trio, Skull King and Flip 7: With a Vengeance. The other boards have a variant of their own, and a new game may bring another ([Variants](02-components/03-seats.md#variants)).
 - Time Bomb deals inside the move that ends a round and has no break: its flow is its own.
 
 When a game moves onto a block, its row changes in the same pull request.
