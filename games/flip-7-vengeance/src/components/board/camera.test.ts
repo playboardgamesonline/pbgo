@@ -99,7 +99,7 @@ describe("the camera fitted to a window", () => {
       for (const players of PLAYERS) {
         const { covered } = fitFor(players, viewport)
         // the share of the worst-covered thing that is seen: the log of the turns and the list of the players lie over the far corners of a table in a small window. The camera is Odin's closer one (a tenth of a thing may lie under a box before it
-        // backs off), and at seven seats in a laptop window the box kept for the log of the turns, 320 px wide, lies over a part of the two rows of the seat at the top left, whose Modifier row is empty most of the time
+        // backs off), and at seven and eight seats in a laptop window the box kept for the log of the turns, 320 px wide, lies over a part of the line of the seat at the top left (70 % of its row at 1280 by 800)
         const most = viewport.height >= 1000 ? 0.1 : viewport.height >= 860 ? 0.3 : 0.7
         expect(covered, `${players} players in ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(most + 1e-9)
       }

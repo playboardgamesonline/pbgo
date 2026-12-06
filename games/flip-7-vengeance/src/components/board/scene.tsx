@@ -37,6 +37,7 @@ import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
   cardScaleOf,
+  cardsBox,
   chairsOf,
   dealtFrom,
   type Face,
@@ -48,10 +49,7 @@ import {
   LAYOUT_SETTINGS,
   linePoses,
   lines,
-  modifierPoses,
-  numbersBox,
   pilePlaces,
-  plateLift,
   seatSpots,
   stickerPlaces,
   stripShift,
@@ -204,7 +202,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
     <>
       {view.players.map((player) => {
         const line = placed.get(player.id)!
-        // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the Modifier cards, the Number cards, the cards set aside
+        // Everything of the player lies in the frame of their seat, which faces the middle of the table: from the middle outward, the plate, the line (the Number cards, then the Modifier cards on their right), the cards set aside
         const frame = frameOf(line)
         const seat = said.get(player.id) ?? now.get(player.id)!
         // In the break between two rounds, once the last move has played out, the plate reads what the round gave the player before their total, as in Flip 7's board
@@ -226,24 +224,22 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         const bonusEarned = seat.status === "stayed" && isFlip7(player.cards.map((card) => cardType(card.type)))
         return (
           <group key={player.id}>
-            {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there. It stands just above the Number cards, and
-                glides a row toward the middle when the line gets a Modifier card, which lies between the name and the Number cards (p. 5) */}
-            <Glide at={plateLift(line, modifiers.length > 0)}>
-              <PlayerSeat
-                id={player.id}
-                frame={frame}
-                above={numbersBox(line)}
-                line={pointsText(seat.total)}
-                status={statusOf(seat.status, words)}
-                roundPoints={roundPoints}
-                font={lettering.display}
-                nameStyle={{ weight: lettering.weight }}
-                lineStyle={{ weight: lettering.weight }}
-              />
-            </Glide>
-            {/* The Number cards in a row, in the order they came, and the Modifier cards in a row above them (p. 5): every card is face up, but a busted line's */}
-            <Zone frame={frame} layout={linePoses(numbers.length, line, face)} size={CARD_SIZE} cards={cardsIn(numbers)} />
-            <Zone frame={frame} layout={modifierPoses(modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn(modifiers)} />
+            {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there, just above them, and it stays there
+                whatever the line holds (the room the line may take places it) */}
+            <PlayerSeat
+              id={player.id}
+              frame={frame}
+              above={cardsBox(line)}
+              line={pointsText(seat.total)}
+              status={statusOf(seat.status, words)}
+              roundPoints={roundPoints}
+              font={lettering.display}
+              nameStyle={{ weight: lettering.weight }}
+              lineStyle={{ weight: lettering.weight }}
+            />
+            {/* The line, one row: the Number cards in the order they came, then the Modifier cards in the order they came on their right, a little apart, never over another card (the owner, 2026-12-06). Every card is face up, but a busted
+                line's */}
+            <Zone frame={frame} layout={linePoses(numbers.length, modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn([...numbers, ...modifiers])} />
             {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
             <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
             {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible, the cards say that it can be pressed; a player with no card yet is lit by

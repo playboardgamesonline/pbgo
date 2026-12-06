@@ -20,13 +20,14 @@ import {
   SCREEN_HAND_SETTINGS,
   type ScreenHandSettings,
   SEAT_ARCS,
+  SEAT_SETTINGS,
   seats as ringOf,
   type Spot,
   type TableBox,
 } from "@pbgo/table"
 
 /**
- * Where everything lies on the table: Flip 7's layout (`games/flip-7/src/components/board/layout.ts`), with this game's line of two rows, no button on the table and the seats at the owner's angles (`SEAT_ARCS` of the kit). Pure: the tests and the camera
+ * Where everything lies on the table: Flip 7's layout (`games/flip-7/src/components/board/layout.ts`), with this game's line of Number cards and Modifier cards, no button on the table and the seats at the owner's angles (`SEAT_ARCS` of the kit). Pure: the tests and the camera
  * read it as the scene does.
  */
 
@@ -38,38 +39,41 @@ export type Place = { x: number; z: number }
 
 /**
  * The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`). The seats stand all around the table like the chairs of a real one, the viewer in front, and everything of a seat lies in the
- * frame of the seat, which faces the middle of the table: from the middle outward, the plate (the name, then the total), the row of the Modifier cards, the row of the Number cards, the cards a Flip Four sets aside.
+ * frame of the seat, which faces the middle of the table: from the middle outward, the plate (the name, then the total), the line (the Number cards, then the Modifier cards on their right), the cards a Flip Four sets aside.
  */
 export const LAYOUT_SETTINGS = {
   /** The ellipse the seats stand on, for a table of three and for a table of eight (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
-  radiusX3: 6.839,
-  radiusX8: 6.448,
-  radiusZ3: 7.503,
-  radiusZ8: 6.488,
+  radiusX3: 5.393,
+  radiusX8: 6.534,
+  radiusZ3: 4.004,
+  radiusZ8: 7.141,
   /**
    * The size of every card on the table, a share of the card of the game, for a table of three chairs and for a table of eight (in between, in steps): the lines, the cards set aside, the draw pile, the discard and the card a player holds are all of
    * one size, as at a real table. The two stickers that lie by a line are pictures sized in the cards of the line, so they follow
    */
-  cardScale3: 0.853,
-  cardScale8: 0.585,
+  cardScale3: 0.979,
+  cardScale8: 0.725,
   /** How far toward the viewer their own row of Number cards lies, at three and at eight players: from five players the seats at the sides come down toward the viewer (`SEAT_ARCS`), so the viewer's line comes down with them */
-  viewerZ3: 6.786,
-  viewerZ8: 7.79,
+  viewerZ3: 5.8,
+  viewerZ8: 8.596,
   /** How wide the viewer's line may spread */
   viewerWidth: 12,
   /** How much of the distance to the next seat along the ring a line may take as its width: below 1 two neighbours leave a gap between them */
-  share: 0.725,
+  share: 0.969,
   /** The widest a gap between two cards of a row may be, as a share of the width of a card: a row that does not fit its room draws its cards closer, over one another */
   gap: 1.06,
   /** The closest two cards of a row may come, as a share of the width of a card, so that the figure of each stays readable */
   closest: 0.22,
-  /** The row of the Modifier cards lies above the Number cards (p. 5), toward the middle of the table: its middle this far from the middle of the Number cards, in cards (1 is a card's height, the two rows touching) */
-  modifierRise: 1.06,
+  /**
+   * The Modifier cards lie on the right of the Number cards, in the same row, a little apart from them and never over another card (the owner, 2026-12-06: «à droite avec un peu d'espace mais pas au dessus des autres cartes»): the space
+   * between the last Number card and the first Modifier card, over the gap of the row, in cards (a share of the width of a card)
+   */
+  modifierGap: 0.4,
   /** The cards a Flip Four sets aside lie in a row of their own beyond the Number cards, on the side of the player, the middle of the row this far from the middle of the Number cards, in cards */
   heldDrop: 1.2,
   /** The draw pile and the discard pile, either side of the middle, with the card a player holds between them: a little below the middle, so that the word over the draw pile clears the plates of the seats beside it */
   pilesX: 1.754,
-  pilesZ: 0.565,
+  pilesZ: 1.236,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -85,7 +89,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   share: ["line share of the ring", 0.4, 1.2, 0.01],
   gap: ["gap (cards)", 0.8, 1.4, 0.01],
   closest: ["closest (cards)", 0.05, 0.6, 0.01],
-  modifierRise: ["modifier row rise (cards)", 1, 1.6, 0.01],
+  modifierGap: ["space before the modifiers (cards)", 0, 1.5, 0.01],
   heldDrop: ["set aside drop (cards)", 1, 2, 0.01],
   pilesX: ["piles x", 1, 5, 0.05],
   pilesZ: ["piles z", -3, 3, 0.05],
@@ -158,10 +162,10 @@ export function lines(spots: ReadonlyMap<string, SeatSpot>, meId: string | null)
     // the viewer's line stretches until it meets the nearest thing beside it: the line of an opponent, its plate and the cards it sets aside, each as the shape it covers on the table
     const z = viewerZOf(chairs)
     let half = R.viewerWidth / 2
-    const own = linesBox({ scale, width: R.viewerWidth })
+    const own = cardsBox({ scale, width: R.viewerWidth })
     const band = { min: z + own.minZ, max: z + heldBox({ scale, width: R.viewerWidth }).maxZ }
     for (const other of out.values()) {
-      for (const shape of [shapeOf(linesBox(other), other), shapeOf(plateBox(other), other), shapeOf(heldBox(other), other)]) {
+      for (const shape of [shapeOf(cardsBox(other), other), shapeOf(plateBox(other), other), shapeOf(heldBox(other), other)]) {
         // only a shape that reaches the band of the viewer's rows is in its way
         if (Math.max(...shape.map((corner) => corner.z)) > band.min && Math.min(...shape.map((corner) => corner.z)) < band.max) half = Math.min(half, Math.max(CARD.width * scale, Math.min(...shape.map((corner) => Math.abs(corner.x))) - 0.3))
       }
@@ -171,28 +175,37 @@ export function lines(spots: ReadonlyMap<string, SeatSpot>, meId: string | null)
   return out
 }
 
-/** The gap between two cards of a row of `n` that has `width` to spread in: as wide as `gap` allows, closer when the row does not fit, and never closer than `closest`. */
-export function lineGap(n: number, { scale, width }: Pick<Line, "scale" | "width">): number {
+/**
+ * The gap between two cards of a row of `n` that has `width` to spread in, `apart` of it kept for a space that is not a gap (the space before the Modifier cards): as wide as `gap` allows, closer when the row does not fit, and never closer than
+ * `closest`.
+ */
+export function lineGap(n: number, { scale, width }: Pick<Line, "scale" | "width">, apart = 0): number {
   const R = LAYOUT_SETTINGS
   const card = CARD.width * scale
   const widest = card * R.gap
   if (n <= 1) return widest
-  return Math.max(card * R.closest, Math.min(widest, (width - card) / (n - 1)))
+  return Math.max(card * R.closest, Math.min(widest, (width - card - apart) / (n - 1)))
 }
 
 /** How a row lies: face up, or face down for a player who busted (the booklet: "turn your cards face down to show you are out of the round", open point 20) */
 export type Face = "up" | "down"
 
-/** The slots of the row of the Number cards of a line of `n`, in the frame of its seat: a row centred on x = 0, the first on the left, each card a hair higher than the one before so that the ones that overlap never fight for a pixel. */
-export function linePoses(n: number, line: Pick<Line, "scale" | "width">, face: Face = "up"): Pose[] {
-  return row(n, { gap: lineGap(n, line), rise: 0.012, scale: line.scale, face })
+/** The space between the last Number card of a line and its first Modifier card, over the gap of the row, in world units: none while the line holds only one kind */
+export const modifierSpace = (numbers: number, modifiers: number, line: Pick<Line, "scale">): number => (numbers > 0 && modifiers > 0 ? CARD.width * line.scale * LAYOUT_SETTINGS.modifierGap : 0)
+
+/**
+ * The slots of a line, in the frame of its seat: its `numbers` Number cards (the Special Number cards with them) in the order they came, then its `modifiers` Modifier cards in the order they came, on the right of the Number cards, a little apart
+ * (`modifierGap`), in the same row and never over another card (the owner, 2026-12-06). The row is centred on x = 0, the first card on the left, each card a hair higher than the one before so that the ones that overlap never fight for a pixel, and
+ * it draws its cards closer, over one another, when it does not fit the room the line may take, the space before the Modifier cards kept.
+ */
+export function linePoses(numbers: number, modifiers: number, line: Pick<Line, "scale" | "width">, face: Face = "up"): Pose[] {
+  const n = numbers + modifiers
+  const apart = modifierSpace(numbers, modifiers, line)
+  return row(n, { gap: lineGap(n, line, apart), rise: 0.012, scale: line.scale, face }).map((pose, i) => {
+    pose.position.x += (i < numbers ? 0 : apart) - apart / 2
+    return pose
+  })
 }
-
-/** How far toward the middle of the table, from the middle of the Number cards, the row of the Modifier cards lies, in the frame of the seat */
-const modifierZ = (line: Pick<Line, "scale">): number => -CARD.height * line.scale * LAYOUT_SETTINGS.modifierRise
-
-/** The slots of the row of the Modifier cards of a line, above the Number cards (p. 5): toward the middle of the table, spread as the Number cards are */
-export const modifierPoses = (n: number, line: Pick<Line, "scale" | "width">, face: Face = "up"): Pose[] => row(n, { gap: lineGap(n, line), z: modifierZ(line), rise: 0.012, scale: line.scale, face })
 
 /** How far beyond the middle of the Number cards, away from the middle of the table, the cards set aside lie, in the frame of the seat */
 const heldZ = (line: Pick<Line, "scale">): number => CARD.height * line.scale * LAYOUT_SETTINGS.heldDrop
@@ -203,33 +216,31 @@ const HELD_MAX = 4
 /** The slots of the cards a Flip Four sets aside, in the frame of their seat: a row beyond the line, on the side of the player, away from the middle of the table, where the plate is not. The cards are the size of those of the line and spread as they do */
 export const heldPoses = (n: number, line: Pick<Line, "scale" | "width">): Pose[] => row(n, { gap: lineGap(n, line), z: heldZ(line), rise: 0.012, scale: line.scale })
 
-/** The box of the two rows of a line at the room it may take, in the frame of the seat: the Number cards and the Modifier cards above them, what the plate stands above (the `above` of the seat) */
-export const linesBox = (line: Pick<Line, "scale" | "width">, width: number = line.width): TableBox => {
-  const depth = CARD.height * line.scale
-  return { minX: -width / 2, maxX: width / 2, minZ: modifierZ(line) - depth / 2, maxZ: depth / 2 }
-}
-
-/** The box of the row of the Number cards alone, in the frame of the seat: where the BUST! stamp lies */
-export const numbersBox = (line: Pick<Line, "scale" | "width">, width: number = line.width): TableBox => boxOfRect({ x: 0, z: 0, width, depth: CARD.height * line.scale })
+/**
+ * The box of the row of a line at the room it may take (`width`, all of it by default), in the frame of the seat: the Number cards and the Modifier cards on their right, what the plate stands above (the `above` of the seat), so that the plate does
+ * not move as cards come. Flip 7's `cardsBox`
+ */
+export const cardsBox = (line: Pick<Line, "scale" | "width">, width: number = line.width): TableBox => boxOfRect({ x: 0, z: 0, width, depth: CARD.height * line.scale })
 
 /** The box of the cards set aside, four at the most side by side, in the frame of the seat */
 export const heldBox = (line: Pick<Line, "scale" | "width">): TableBox =>
   boxOfRect({ x: 0, z: heldZ(line), width: Math.min(line.width, CARD.width * line.scale * (1 + (HELD_MAX - 1) * LAYOUT_SETTINGS.gap)), depth: CARD.height * line.scale })
 
 /**
- * The box of the plate of a seat, in its frame, where it stands when the line holds a Modifier card: the kit's plate, which stands on the side of the line that faces the middle of the table, above the row of the Modifier cards, centred on it, clear
- * of it by `plateGap`. A line with no Modifier card has its plate a row nearer, just above the Number cards (`plateLift`): the room of the row is kept all the same, so this is the box the other seats, the piles and the camera keep clear of
+ * The box of the plate of a seat, in its frame: the kit's plate, which stands on the side of the line that faces the middle of the table, just above its row (`cardsBox`), centred on it, clear of it by `plateGap`. It stays there whatever the line
+ * holds: a Modifier card lies on the right of the Number cards, so no row comes between the name and the cards (Flip 7's `plateBox`)
  */
-export const plateBox = (line: Pick<Line, "scale" | "width">): TableBox => plateBoxOf(plateAbove(linesBox(line)))
+export const plateBox = (line: Pick<Line, "scale" | "width">): TableBox => plateBoxOf(plateAbove(cardsBox(line)))
 
 /**
- * How far the plate of a seat stands from where it stands above the Number cards alone (`above` of the plate: `numbersBox`), on the table: nowhere while the line holds no Modifier card, so that the name is read just above the cards, and a row
- * toward the middle of the table when it holds one, so that the row of the Modifier cards lies between the name and the Number cards (p. 5). The scene glides the plate there (`Glide`)
+ * The room the turn crown of a plate takes on the table beyond the plate, in the frame of its seat: the crown stands up from the far edge of the avatar, centred over it as the camera sees it (`crownSize`, `crownGap` of the kit's `SEAT_SETTINGS`),
+ * and hides about as much of the table behind it as it is tall. The box of the plate does not hold it (`plateBoxOf`): the viewer's crown rises toward the middle of the table, where the piles lie with the count under the draw pile
  */
-export function plateLift(line: Pick<Line, "at" | "yaw" | "scale">, modifiers: boolean): Place {
-  if (!modifiers) return { x: 0, z: 0 }
-  const lifted = pointInFrame(frameOf(line), { x: 0, z: modifierZ(line) })
-  return { x: lifted.x - line.at.x, z: lifted.z - line.at.z }
+export function crownBox(line: Pick<Line, "scale" | "width">): TableBox {
+  const S = SEAT_SETTINGS
+  const plate = plateAbove(cardsBox(line))
+  const box = plateBox(line)
+  return { minX: box.minX, maxX: box.maxX, minZ: plate.z - S.avatarSize / 2 - S.crownGap - S.crownSize, maxZ: box.minZ }
 }
 
 /** The corners of a box of the frame of a seat, on the table */
@@ -310,14 +321,14 @@ export const ZONE_PADDING = 0.5
 export const ZONE_MAX_WIDTH = 7
 
 /**
- * The play area of a seat, in its frame: the room of its two rows (at the widest `ZONE_MAX_WIDTH`), the cards set aside when the box that holds them too is free of `avoid`, and the plate with the name, wherever it stands beyond the rows. The plate
- * is inside: it is part of the area, so a press on the name counts.
+ * The play area of a seat, in its frame: the room of its row (at the widest `ZONE_MAX_WIDTH`), the cards set aside when the box that holds them too is free of `avoid`, and the plate with the name, which stands just beyond the row. The plate is
+ * inside: it is part of the area, so a press on the name counts.
  */
 function playArea(line: Line, avoid: readonly Quad[], withHeld = true): TableBox {
   const R = LAYOUT_SETTINGS
   // with no padding left to give (`withHeld` false), the line counts at the room of a few cards: the room the line may take is wider than the cards that lie on it, and may reach the next seat's area
   const room = withHeld ? Math.min(line.width, ZONE_MAX_WIDTH) : Math.min(line.width, CARD.width * line.scale * (1 + 3 * R.gap))
-  const own = linesBox(line, room)
+  const own = cardsBox(line, room)
   const plate = plateBox(line)
   const withCards = withHeld ? joinBoxes([own, heldBox(line), plate])! : joinBoxes([own, plate])!
   return avoid.some((shape) => polygonsOverlap(shapeOf(withCards, line), shape)) ? joinBoxes([own, plate])! : withCards
@@ -353,7 +364,7 @@ export function zoneAreas(n: number, seated = true): Area[] {
 }
 
 /**
- * Where things stand on a table of `n` players, as the shapes they cover on it: the plate of each seat and its line (two rows of three cards for an opponent and of four for the viewer, or all the room the line may take when `full`), the draw pile
+ * Where things stand on a table of `n` players, as the shapes they cover on it: the plate of each seat and its line (a row of three cards for an opponent and of four for the viewer, or all the room the line may take when `full`), the draw pile
  * with its count and the word over it, the discard pile and the strip between the piles (the card a player holds). The viewer is the first seat; a spectator (`seated` false) has none.
  */
 export function tableShapes(n: number, full = false, seated = true): { name: string; shape: Quad }[] {
@@ -366,7 +377,7 @@ export function tableShapes(n: number, full = false, seated = true): { name: str
     const line = placed.get(id)!
     out.push({ name: `plate of seat ${id}`, shape: shapeOf(plateBox(line), line) })
     const nominal = CARD.width * line.scale * (1 + (id === viewer ? 3 : 2) * R.gap)
-    out.push({ name: `line of seat ${id}`, shape: shapeOf(linesBox(line, full ? line.width : Math.min(nominal, line.width)), line) })
+    out.push({ name: `line of seat ${id}`, shape: shapeOf(cardsBox(line, full ? line.width : Math.min(nominal, line.width)), line) })
   }
   return [...out, ...fixedShapes(chairsOf(n, seated))]
 }
@@ -380,8 +391,7 @@ export function heldShapes(n: number, seated = true): { name: string; shape: Qua
 }
 
 /**
- * What the camera centres the window on (`fitCamera`): the corners of each shape of the table (`tableShapes`) at their nominal sizes, the plates where they stand when the lines hold Modifier cards, so that a plate lifted over them is in sight. A
- * longer line spreads, and may reach farther than this.
+ * What the camera centres the window on (`fitCamera`): the corners of each shape of the table (`tableShapes`) at their nominal sizes. A longer line, Modifier cards on the right of its Number cards, spreads, and may reach farther than this.
  */
 export const seenQuads = (n: number, seated = true): Quad[] => tableShapes(n, false, seated).map(({ shape }) => shape)
 
