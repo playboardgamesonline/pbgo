@@ -149,7 +149,7 @@ export function GameSearchBox({
       </SearchBarField>
       <SearchBarFooter
         end={
-          <Button type="submit" size="xl" className="shrink-0">
+          <Button type="submit" size="lg" className="shrink-0 px-10 text-base">
             Search
           </Button>
         }
