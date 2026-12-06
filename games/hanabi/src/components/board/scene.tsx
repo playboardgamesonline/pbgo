@@ -4,6 +4,10 @@ import { COLORS, type Face, type HandCard, partsOf, type PlayerView, TOP_VALUE }
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  FELT_MAT,
+  CardLook,
+  CARD_MOTION,
+  CARD_BODY,
   ActionLabel,
   type CardState,
   centreOf,
@@ -79,7 +83,7 @@ const DARKER = 0.35
 const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
 
 /** The table: the edge colour of the settings taken toward black, with no layer (no grain, no pattern), and a pool of light of the settings' surface colour round the middle, where the cards lie */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
+const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
 
 export type SceneProps = {
   view: PlayerView
@@ -425,7 +429,9 @@ export function Scene(props: SceneProps) {
   const surface = useMemo(() => surfaceOf(theme), [theme])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <World {...props} />
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+        <World {...props} />
+      </CardLook>
     </Table>
   )
 }

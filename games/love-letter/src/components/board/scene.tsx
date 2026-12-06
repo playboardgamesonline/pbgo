@@ -5,6 +5,9 @@ import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { isMissing } from "@pbgo/core/lib/missing"
 import {
+  CardLook,
+  CARD_MOTION,
+  CARD_BODY,
   type CardState,
   centreOf,
   effectiveState,
@@ -385,7 +388,9 @@ export function Scene(props: SceneProps) {
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <World {...props} />
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+        <World {...props} />
+      </CardLook>
     </Table>
   )
 }

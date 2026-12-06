@@ -2,7 +2,7 @@
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { ActionLabel, CardLook, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -311,12 +311,6 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
 /** The table whose plates give the size of the plates of every table: six players */
 const PLATES_AS_AT = 6
 
-/** The body of Skyjo's cards: thick enough for their edge to be seen. They lie on the table, so they lay no shadow on it */
-const SKYJO_BODY = { thickness: 0.035 }
-
-/** How Skyjo's cards move: a bounce where they land and a hop as they are turned over */
-const SKYJO_MOTION = { land: 0.4, hop: 0.4, turn: 0.2 }
-
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -331,7 +325,7 @@ export function Scene(props: SceneProps) {
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark }), [theme.surface, theme.surfaceDark])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook body={SKYJO_BODY} motion={SKYJO_MOTION}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
