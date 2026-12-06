@@ -29,6 +29,8 @@ import type { QueueCriteria } from "@pbgo/ui/queue"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
 import type { Pace } from "@pbgo/ui/tables"
 import { cn } from "@pbgo/ui/utils"
+import type { HubFigures } from "@pbgo/core/lib/hub-figures"
+import { OnlineCount } from "@/components/live-stats"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
@@ -94,7 +96,18 @@ function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyT
  * by itself and everybody is taken to the board's start screen when it fills (`PartySync`, `lib/party.ts`); alone, in a game that takes one player, the table is started at once. The search is the platform's one queue (`lib/matchmaking.ts`): while one is on, whichever page began it, the zone shows
  * its games and its kind and cannot be changed until it is stopped, and so does the wait for a group's table.
  */
-export function HomePlay({ games, account, className }: { games: readonly PlayGame[]; account: { id: string; nickname: string; avatarUrl?: string | null }; className?: string }) {
+export function HomePlay({
+  games,
+  account,
+  figures,
+  className,
+}: {
+  games: readonly PlayGame[]
+  account: { id: string; nickname: string; avatarUrl?: string | null }
+  /** The players online and the members, which the foot of the zone says while no search runs (`OnlineCount`). */
+  figures: HubFigures
+  className?: string
+}) {
   const router = useRouter()
   const { friends, group } = useSocial(account)
   const groups = useGroupActions()
@@ -389,14 +402,20 @@ export function HomePlay({ games, account, className }: { games: readonly PlayGa
         <div aria-hidden="true" className="min-h-6 grow" />
         {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). Under `xl` a card taller than the screen keeps it in view at the foot of the window (the consent banner floats over it), over what scrolls under it (the fade is the card's own grey); from `xl` the card is made to fit the screen and it stays at its foot. It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on the card's content and, under `xl`, on this wrapper, which cancels the content's) */}
         <div className={cn("sticky bottom-0 z-10 -mx-6 -mb-7 flex flex-wrap gap-x-6 gap-y-3 rounded-b-4xl bg-gradient-to-t from-card from-70% to-transparent px-6 pt-4 pb-7 xl:static xl:m-0 xl:bg-none xl:p-0", searching && help.invite ? "items-end" : "items-center")}>
-          {notices.length > 0 && (
-            <div role="status" className="flex min-w-0 max-w-md flex-col gap-1 text-sm text-muted-foreground">
-              {notices.map((text) => (
-                <p key={text} className="ph-mask flex items-start gap-2">
-                  <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
-                  {text}
-                </p>
-              ))}
+          {((!searching && !seatedAt && !leadingAt) || notices.length > 0) && (
+            // While nothing runs: the players online and the members, a green dot before them, refreshed every half minute, over what says why the button is off
+            <div className="flex min-w-0 max-w-md flex-col gap-3">
+              {!searching && !seatedAt && !leadingAt && <OnlineCount initial={figures} />}
+              {notices.length > 0 && (
+                <div role="status" className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  {notices.map((text) => (
+                    <p key={text} className="ph-mask flex items-start gap-2">
+                      <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
+                      {text}
+                    </p>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {searching && (help.estimate || help.invite) && (

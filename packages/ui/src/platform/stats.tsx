@@ -45,18 +45,26 @@ type LiveCountProps = Omit<React.ComponentProps<"p">, "children"> & {
   /** The number as it is written (`128`) and what it counts (`players online`). */
   value: string
   label: string
+  /** Another figure after it, quieter, after a dot: the members (`34`, `members`). */
+  more?: { value: string; label: string }
 }
 
 /**
- * One figure of what is happening now, alone and quiet, with no pill: the green dot, the number in the colour of the text and what it counts at 70%, `text-sm`, on one line ("● 12 players online").
- * The home of a signed-in member has it in a corner, where the figures of the public home would be too loud.
+ * One figure of what is happening now, alone and quiet, with no pill: the green dot, the number in the colour of the text and what it counts at 70%, `text-sm`, on one line ("● 12 players online"), and another
+ * figure after a dot when there is `more` ("· 34 members"). The play zone of the home of a signed-in member has it at the left of its button, where the figures of the public home would be too loud.
  */
-function LiveCount({ value, label, className, ...props }: LiveCountProps) {
+function LiveCount({ value, label, more, className, ...props }: LiveCountProps) {
   return (
     <p data-slot="live-count" className={cn("flex items-center gap-2 text-sm text-foreground/70", className)} {...props}>
       <LiveDot />
       <span>
         <span className="text-foreground tabular-nums">{value}</span> {label}
+        {more && (
+          <>
+            <span aria-hidden="true"> · </span>
+            <span className="text-foreground tabular-nums">{more.value}</span> {more.label}
+          </>
+        )}
       </span>
     </p>
   )

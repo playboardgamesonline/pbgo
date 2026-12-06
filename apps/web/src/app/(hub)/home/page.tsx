@@ -7,7 +7,6 @@ import { NO_AGE_STATES } from "@pbgo/core/lib/age-rules"
 import { playerRange } from "@pbgo/ui/tables"
 import { HomeAside } from "@/components/home-aside"
 import { HomePlay, type PlayGame } from "@/components/home-play"
-import { OnlineCount } from "@/components/live-stats"
 import { ageStatesOf, lockedExpansions } from "@/lib/age-state"
 import { lockUnplayed } from "@/lib/expansion-locks"
 import { engineOptionKeys, getExpansions, getTournaments } from "@/lib/game-activity"
@@ -28,7 +27,7 @@ export const dynamic = "force-dynamic"
  * What a member opens the hub on: what to play now, in two spaces side by side. The larger, on the left, is the play zone, one central interface with no title and no surface (`HomePlay`: a switch of Normal, Ranked and Custom, the games as tiles with their settings, the row of players with the
  * member in the middle, and the button; the games that can be played, each with its cover, the member's rank in it, how many may play and its expansions, which the game's page offers the same way). The smaller, on the right, is `HomeAside`: what's new and the open tournaments, which stack under
  * the zone on a screen too narrow for two spaces. Nothing else is on it: the announcements, the tables, the member's games and ranks and the footer are not here, they are the pages of their own tabs, a game's page and the member's profile (docs/accounts.md, PLT-21). It has no title and no search bar:
- * the title and the figures are the public home's, but for the players online, a green dot and their number at the bottom left of the page (`OnlineCount`).
+ * the title and the figures are the public home's, but for the players online and the members, at the foot of the play zone while no search runs (`OnlineCount`).
  */
 export default async function MemberHome() {
   const { account, secondStep } = await getSessionState()
@@ -69,14 +68,12 @@ export default async function MemberHome() {
   // The page ends above the consent banner (`--consent-h`, set on <body>; 0px without a banner), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `xl`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does
   return (
     <div className="flex min-h-svh flex-col">
-      <main className="relative flex flex-1 flex-col pt-navbar">
+      <main className="flex flex-1 flex-col pt-navbar">
         <h1 className="sr-only">Home</h1>
         <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
-          <HomePlay className="flex-1" games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
+          <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
           <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
         </div>
-        {/* The players online, a green dot and their number, at the bottom left of the page, in the room under the card (`OnlineCount`, refreshed every half minute like the public home's figures) */}
-        <OnlineCount initial={figures} className="absolute bottom-6 left-gutter" />
       </main>
     </div>
   )

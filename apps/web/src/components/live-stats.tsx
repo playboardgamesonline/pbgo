@@ -47,10 +47,18 @@ export function LiveStats({ initial, games, className }: { initial: HubFigures; 
 }
 
 /**
- * The players online, alone, with the green dot (`LiveCount`), kept alive like the figures of the public home: the corner of the home of a signed-in member. Nothing while the server cannot count them.
+ * The players online with the green dot, and the members after them (`LiveCount`), kept alive like the figures of the public home: the foot of the play zone of a signed-in member, while no search runs.
+ * Nothing while the server cannot count the players online.
  */
 export function OnlineCount({ initial, className }: { initial: HubFigures; className?: string }) {
-  const { online } = useLiveFigures(initial)
+  const { online, members } = useLiveFigures(initial)
   if (online === null) return null
-  return <LiveCount className={className} value={figure(online)} label={online === 1 ? "player online" : "players online"} />
+  return (
+    <LiveCount
+      className={className}
+      value={figure(online)}
+      label={online === 1 ? "player online" : "players online"}
+      more={members === null ? undefined : { value: figure(members), label: members === 1 ? "member" : "members" }}
+    />
+  )
 }
