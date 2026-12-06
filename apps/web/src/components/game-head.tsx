@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowLeft01Icon, Brain02Icon, ChildIcon, HourglassIcon, PlusSignIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
-import { playTitle } from "@pbgo/catalog/seo"
+import { playTitle, type PageLocale } from "@pbgo/catalog/seo"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
 import { categoryIcon } from "@/lib/category-icons"
@@ -41,9 +41,11 @@ const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
   ageRefusal?: AgeRefusal | null
+  /** The language of the page: its heading ("Jouer à <name> en ligne" on the French page) and the words of its head that are the page's own. The buttons are the hub's, in English until the language pass. */
+  locale?: PageLocale
 }
 
-export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, shop, ageRefusal = null }: GameHeadProps) {
+export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, shop, ageRefusal = null, locale = "en" }: GameHeadProps) {
   const figures = [
     { icon: UserMultipleIcon, text: players },
     { icon: HourglassIcon, text: duration },
@@ -75,7 +77,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={hero.logo}
-                alt={playTitle(name)}
+                alt={playTitle(name, locale)}
                 fetchPriority="high"
                 decoding="async"
                 className="h-auto max-h-20 w-auto max-w-72 object-contain object-left drop-shadow-lg md:max-h-28 md:max-w-96"
@@ -83,9 +85,9 @@ export function GameHead({ slug, name, live, description, players, duration, com
             ) : (
               // The written name keeps its look; the two words around it, which make the same heading, are for a screen reader and a search engine
               <>
-                <span className="sr-only">Play </span>
+                <span className="sr-only">{locale === "fr" ? "Jouer à " : "Play "}</span>
                 {name}
-                <span className="sr-only"> Online</span>
+                <span className="sr-only">{locale === "fr" ? " en ligne" : " Online"}</span>
               </>
             )}
           </h1>
@@ -95,7 +97,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-foreground/90">
               {!live && (
                 <li>
-                  <Badge variant="outline">Coming soon</Badge>
+                  {locale === "fr" ? <Badge variant="outline">Bientôt disponible</Badge> : <Badge variant="outline">Coming soon</Badge>}
                 </li>
               )}
               {figures.map(({ icon, text }) => (

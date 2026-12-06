@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { DEFAULT_SORT, sortGames } from "@pbgo/catalog/filter"
+import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard } from "@pbgo/ui/platform/game-card"
 import { gameShelves } from "@pbgo/catalog/shelves"
@@ -65,7 +66,18 @@ export function GameShelves({ games }: { games: readonly SearchedGame[] }) {
   return (
     <Section aria-label="Games by kind" className="gap-12">
       {shelves.map((shelf) => (
-        <ScrollRow key={shelf.id} title={shelf.title} data-shelf={shelf.id}>
+        <ScrollRow
+          key={shelf.id}
+          title={shelf.title}
+          data-shelf={shelf.id}
+          action={
+            <Button asChild variant="ghost" size="sm">
+              <Link href={shelf.href} aria-label={`See all ${shelf.title.toLowerCase()}`}>
+                See all
+              </Link>
+            </Button>
+          }
+        >
           {/* `data-game` only on the live games, as in the grid above: analytics counts the games opened from the home */}
           {shelf.games.map(({ slug, live, props }) => (
             <GameCard key={slug} {...props} data-game={live ? slug : undefined} />

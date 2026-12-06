@@ -1,7 +1,7 @@
 import "server-only"
 import { cache } from "react"
 import { bggIconUrl, bggUrl, creditLines, pickLocalized, registryRow, releaseYear, type CatalogEntry, type CreditLine } from "@pbgo/catalog"
-import { gameSeo, type GameSeo } from "@pbgo/catalog/seo"
+import { gameSeo, type GameSeo, type PageLocale } from "@pbgo/catalog/seo"
 import { getCatalog } from "@pbgo/catalog/server"
 import { LOCALES, type Locale } from "@pbgo/core/lib/i18n"
 import { getLocale } from "@pbgo/core/lib/locale-server"
@@ -84,23 +84,25 @@ function bggLink(game: CatalogEntry["game"]): GamePage["bgg"] {
  * The page of one entry of the catalog, the same for every game: its game in the Studio worded for the visitor, then the cards of its related
  * games. `entry.related` is already ranked (`rankRelated`), listed games only, never the entry itself.
  */
-function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale): GamePage {
+function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, page: PageLocale): GamePage {
   const { game } = entry
-  const description = pickLocalized(game.descriptions, locale)
+  // The text is in the language of the page (its address), else English: the English page reads English whatever the visitor's cookie says, so that a crawler and a visitor see the same page
+  const description = pickLocalized(game.descriptions, page)
   const year = releaseYear(game)
+  const fr = page === "fr"
   return {
     slug: entry.slug,
     name: game.name,
     live: entry.live,
     description,
-    players: playersLabel(game.players) ?? null,
+    players: playersLabel(game.players, page) ?? null,
     minPlayers: game.players?.min ?? null,
     maxPlayers: game.players?.max ?? null,
     duration: durationLabel(game.duration) ?? null,
-    complexity: game.complexity === null ? null : `Complexity ${game.complexity.toFixed(1)}/5`,
-    age: game.age === null ? null : `Ages ${game.age}+`,
+    complexity: game.complexity === null ? null : `${fr ? "Complexité" : "Complexity"} ${game.complexity.toFixed(1)}/5`,
+    age: game.age === null ? null : fr ? `Dès ${game.age} ans` : `Ages ${game.age}+`,
     categories: game.categories.map((name) => ({ name, href: `/games?${new URLSearchParams({ category: name })}` })),
-    facts: [...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])],
+    facts: [...creditLines(game), ...(year === null ? [] : [{ label: fr ? "Sortie" : "Released", values: [{ text: year }] }])],
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
     shop: game.buyUrl,
@@ -110,7 +112,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale):
       const related = entries.find((candidate) => candidate.slug === slug)
       return related ? [{ slug, card: catalogCardProps(related) }] : []
     }),
-    seo: gameSeo(entry, description),
+    seo: gameSeo(entry, description, page),
   }
 }
 
@@ -126,11 +128,12 @@ function developmentEntry(slug: string): CatalogEntry | null {
 /**
  * The page of a game of the catalog (`/game/<slug>`), null when the catalog does not list the slug: the page then answers 404.
  * Every game's page is its game in the Studio, so while the platform's Sanity project cannot be read only the live games have a page, from the registry.
- * Read once per request, however many times the page and its metadata ask. Reading the visitor's language makes the page dynamic.
+ * Read once per request, however many times the page and its metadata ask. `page` is the language of the page's address (`/game/<slug>` English, `/fr/game/<slug>` French): its text, its figures and its SEO. The visitor's own language
+ * (their cookie) only orders the rulebooks, and reading it makes the page dynamic.
  */
-export const getGamePage = cache(async (slug: string): Promise<GamePage | null> => {
+export const getGamePage = cache(async (slug: string, page: PageLocale = "en"): Promise<GamePage | null> => {
   const { entries } = await getCatalog()
   const entry = entries.find((candidate) => candidate.slug === slug) ?? developmentEntry(slug)
   if (!entry) return null
-  return gamePage(entry, entries, await getLocale())
+  return gamePage(entry, entries, await getLocale(), page)
 })

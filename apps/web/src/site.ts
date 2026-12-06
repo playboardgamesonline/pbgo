@@ -9,7 +9,7 @@ export const COPYRIGHT_YEAR = 2026
 /** Who built the site, and the page that credits them in the footer. */
 export const AUTHOR = { name: "oré ˖ ࣪⊹)", url: "https://aurelienlouvel.space" }
 
-export const SITE_DESCRIPTION = "Play board and card games online, with friends or against rivals, right in your browser. Pick a game, open a table, share the link."
+export const SITE_DESCRIPTION = "Play board and card games online in your browser, with no download and for free, with friends and players from around the world. Pick a game, open a table, share the link."
 
 /** Publisher of the site (legal notice); each game's own notice (toolbar menu) names it too. */
 export const PUBLISHER = { name: "oré", url: "https://ore.today" }

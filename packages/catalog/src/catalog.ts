@@ -45,7 +45,7 @@ export type GameHelper = { key: string; title: string }
 export type CatalogGame = {
   slug: string
   name: string
-  /** A description per language, only the languages the game has one in: English for now. Pick one with `pickLocalized`. */
+  /** A description per language, only the languages the game has one in: each of the four languages of the games the Studio has a text in. Pick one with `pickLocalized`. */
   descriptions: Partial<Record<Locale, string>>
   /** `max: null` is "N or more". */
   players: { min: number; max: number | null } | null

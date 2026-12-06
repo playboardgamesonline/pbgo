@@ -78,19 +78,20 @@ describe("a game with its texts and pictures in rows", () => {
   it("is read in English by default: the row of English, whatever other languages the game has", async () => {
     const game = await only(translated())
     expect(HUB_LANGUAGE).toBe("en")
-    expect(game.descriptions).toEqual({ en: "The text of the game." })
+    expect(game.descriptions).toEqual({ en: "The text of the game.", fr: "Le texte du jeu." })
     expect(game.pictures.logo).toBe(LOGO_EN.url)
   })
 
   it("is read in the language asked for, when the game has a row in it", async () => {
     const game = await only(translated(), "fr")
-    expect(game.descriptions).toEqual({ en: "Le texte du jeu." })
+    // The descriptions are every language's row, each under its own language, whatever the language of the read
+    expect(game.descriptions).toEqual({ en: "The text of the game.", fr: "Le texte du jeu." })
     expect(game.pictures.logo).toBe(LOGO_FR.url)
   })
 
   it("falls back on English when the game has nothing in the language asked for", async () => {
     const game = await only(translated(), "ja")
-    expect(game.descriptions).toEqual({ en: "The text of the game." })
+    expect(game.descriptions).toEqual({ en: "The text of the game.", fr: "Le texte du jeu." })
     expect(game.pictures.logo).toBe(LOGO_EN.url)
   })
 
@@ -127,10 +128,10 @@ describe("a game that was converted", () => {
     expect(game.pictures).toEqual({ logo: null, icon: ICON.url, background: BACKGROUND.url, cover: null })
   })
 
-  it("has no text in a language that has a row when English has none: the hub reads English, and English is missing", async () => {
+  it("has the text of a language under that language alone: a French text is never read as the English one, whatever the language of the read", async () => {
     const game = await only(after("odd", { description: [row("Text", "en"), row("Text", "fr", "Le texte.")] }))
-    expect(game.descriptions).toEqual({})
-    expect((await only(after("odd", { description: [row("Text", "en"), row("Text", "fr", "Le texte.")] }), "fr")).descriptions).toEqual({ en: "Le texte." })
+    expect(game.descriptions).toEqual({ fr: "Le texte." })
+    expect((await only(after("odd", { description: [row("Text", "en"), row("Text", "fr", "Le texte.")] }), "fr")).descriptions).toEqual({ fr: "Le texte." })
   })
 })
 
