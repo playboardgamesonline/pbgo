@@ -23,6 +23,7 @@ import { CourtisansProvider, useCourtisans } from "./context"
 import { renderFamilyCards } from "./score-details"
 import { Message } from "./message"
 import { useEndingSequence } from "../board/ending"
+import { PACE_SETTINGS } from "../board/pacing"
 import { cuesOf, useBoardSounds } from "../board/sounds"
 import { useCheat } from "../board/cheat"
 import { type Assassination, type Interaction, InteractionContext } from "./interaction"
@@ -212,11 +213,11 @@ function BoardContent({
     // The start screen holds the opening: it starts the moment the screen goes
     if (!ready || held) return
     if (openingStep === "unroll") {
-      const t = setTimeout(() => setOpeningStep("deal"), (openingSettings.matDuration + 0.3) * 1000)
+      const t = setTimeout(() => setOpeningStep("deal"), (openingSettings.matDuration + PACE_SETTINGS.afterMat) * 1000)
       return () => clearTimeout(t)
     }
     if (openingStep === "deal") {
-      const t = setTimeout(() => setOpeningStep("missions"), (0.1 + playerCount * 3 * openingSettings.dealStep) * 1000 + 1300)
+      const t = setTimeout(() => setOpeningStep("missions"), (PACE_SETTINGS.dealWait + playerCount * 3 * openingSettings.dealStep + PACE_SETTINGS.afterDeal) * 1000)
       return () => clearTimeout(t)
     }
     if (openingStep === "missions") {
