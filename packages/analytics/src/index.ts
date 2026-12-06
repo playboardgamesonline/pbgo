@@ -33,6 +33,7 @@ export {
 } from "./consent"
 export { isGameSlug } from "./cta"
 export { errorCodeOf, type ErrorCode } from "./error-code"
+export { groupIdOf, type GroupId } from "./group-id"
 export type {
   AccountChange,
   AccountService,

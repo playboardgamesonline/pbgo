@@ -1,6 +1,6 @@
 import "server-only"
 import { createHash, randomUUID } from "node:crypto"
-import { ANALYTICS_ENABLED, errorCodeOf, SESSION_HEADER, sessionIdOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
+import { ANALYTICS_ENABLED, errorCodeOf, groupIdOf, type GroupId, SESSION_HEADER, sessionIdOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
 import { track } from "@pbgo/analytics/server"
 import { headers } from "next/headers"
 import { after } from "next/server"
@@ -117,10 +117,10 @@ export function reportRefusal(args: readonly unknown[], code: string, status: nu
  * The group a table is played by: a hash of the player ids seated at it, sorted, so that the same people at another table of the same game (a new table, the same devices) are the same group. The ids are already the events' distinct ids, hashes
  * of a random cookie, so the group says nothing more about anyone; it is never the table's code. Lets the project count the groups that play and see which of them come back. Absent for a table of one.
  */
-export function groupOf(slug: string, players: readonly { id: string }[]): string | undefined {
+export function groupOf(slug: string, players: readonly { id: string }[]): GroupId | undefined {
   if (players.length < 2) return undefined
   const ids = players.map((player) => player.id).sort()
-  return createHash("sha256").update(`${slug}:${ids.join(",")}`).digest("hex").slice(0, 16)
+  return groupIdOf(createHash("sha256").update(`${slug}:${ids.join(",")}`).digest("hex").slice(0, 16)) ?? undefined
 }
 
 /**

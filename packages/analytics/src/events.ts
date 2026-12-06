@@ -1,5 +1,6 @@
 import type { LANGUAGES, PLATFORM_LANGUAGES } from "@pbgo/studio-kit/constants"
 import type { ErrorCode } from "./error-code"
+import type { GroupId } from "./group-id"
 
 /** `fr` | `en` | `es` | `de`: derived from the single source of the languages. */
 export type Locale = (typeof LANGUAGES)[number]["id"]
@@ -53,7 +54,7 @@ export type ServerEvents = {
   /** `seat` is 0-based, `players` counts the table after the join. */
   player_joined: { game: string; seat: number; players: number; visibility: TableVisibility }
   /** The game begins: the last player has said they are ready (PLT-107; before it, the host's start). Sent for the host, whoever was the last. */
-  game_started: { game: string; players: number; options: Record<string, unknown>; visibility: TableVisibility; group?: string }
+  game_started: { game: string; players: number; options: Record<string, unknown>; visibility: TableVisibility; group?: GroupId }
   /**
    * `duration_s` and `moves_count` are approximations: a table has no start date and no move counter, so they come from the
    * row (`updated_at - created_at` and `version`, which every write bumps: joins, options, votes too). `approximate` says so.
@@ -62,7 +63,7 @@ export type ServerEvents = {
   game_finished: {
     game: string
     /** The group that played it: a hash of the sorted player ids of the table (`groupOf` of core), never its code. The same people at another table of the game are the same group. Absent for a table of one. */
-    group?: string
+    group?: GroupId
     duration_s?: number
     players: number
     moves_count: number

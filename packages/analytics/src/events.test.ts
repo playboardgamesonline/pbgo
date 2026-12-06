@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { errorCodeOf } from "./error-code"
+import { groupIdOf } from "./group-id"
 import type { ClientEvents, ServerEvents } from "./events"
 import { assertNoPersonalData, PERSONAL_KEYS } from "./privacy"
 
@@ -28,8 +29,8 @@ const noFreeTextInTheBrowser: [EventsWithFreeText<ClientEvents>] extends [never]
 const SERVER: { [Name in keyof ServerEvents]: ServerEvents[Name] } = {
   game_created: { game: "courtisans", options: { speed: "fast", expansion: true }, max_players: 4, locale: "en", visibility: "public" },
   player_joined: { game: "courtisans", seat: 1, players: 2, visibility: "private" },
-  game_started: { game: "courtisans", players: 2, options: {}, visibility: "public" },
-  game_finished: { game: "courtisans", duration_s: 600, players: 2, moves_count: 42, ended_by: "natural", approximate: true },
+  game_started: { game: "courtisans", players: 2, options: {}, visibility: "public", group: groupIdOf("0123456789abcdef") ?? undefined },
+  game_finished: { game: "courtisans", group: groupIdOf("0123456789abcdef") ?? undefined, duration_s: 600, players: 2, moves_count: 42, ended_by: "natural", approximate: true },
   game_left: { game: "courtisans", phase: "playing" },
   table_deleted: { game: "courtisans", reason: "lobby_left" },
   feedback_sent: { game: "courtisans", type: "bug", with_screenshot: true, with_email: false },
@@ -99,6 +100,10 @@ describe("assertNoPersonalData", () => {
     expect(() => assertNoPersonalData({ game: "flip-7", players: 3, approximate: true, kind: "text", options: { fast: true, mode: "ranked" }, code: errorCodeOf("GAME_FULL") })).not.toThrow()
   })
 
+  it("lets the hash of a group of players through", () => {
+    expect(() => assertNoPersonalData({ game: "courtisans", group: "0a1b2c3d4e5f6789" })).not.toThrow()
+  })
+
   it.each([
     ["a nickname", { nickname: "Marly" }],
     ["an e-mail address", { reason: "marly@example.com" }],
@@ -110,6 +115,7 @@ describe("assertNoPersonalData", () => {
     ["an object that holds a name", { options: { host: "Marly dit bonjour" } }],
     ["a number that is not a count", { seats: -1 }],
     ["a number with decimals", { wait: 1.5 }],
+    ["a hash in upper case, which could hide a table code", { group: "0A1B2C3D4E5F6789" }],
   ])("refuses %s", (_what, properties) => {
     expect(() => assertNoPersonalData(properties)).toThrow()
   })
