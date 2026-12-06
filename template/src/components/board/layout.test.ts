@@ -2,7 +2,7 @@ import { aspectScale, boxesOverlap, cornersOfBox, frameBoxOfPoses, HELD_FAN_SETT
 import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { CAMERA } from "./camera"
-import { BID, bidPose, bidRowPose, CLOCK, collectedPose, HAND_MAX, HAND_SETTINGS, handBox, heldFrom, HELD_SHADOW, heldLayout, isViewerSeat, playBox, type SeatSpot, seatBox, seatFrame, seats, trickPose } from "./layout"
+import { BID, bidPose, bidRowFit, bidRowPose, CLOCK, collectedPose, HAND_MAX, HAND_SETTINGS, handBox, heldFrom, HELD_SHADOW, heldLayout, isViewerSeat, playBox, type SeatSpot, seatBox, seatFrame, seats, trickPose } from "./layout"
 import { CARD_SIZE } from "./textures"
 
 type Rect = { x: number; z: number; yaw: number; width: number; depth: number }
@@ -55,7 +55,7 @@ describe("the bid cards of the table", () => {
 
   it("never touch one another in the row, however many there are", () => {
     for (const count of [1, 2, 6, 11]) {
-      const row = Array.from({ length: count }, (_, k) => cardAt(bidRowPose(k, count), 0, BID.scale))
+      const row = Array.from({ length: count }, (_, k) => cardAt(bidRowPose(k, count), 0, BID.scale * bidRowFit(count)))
       for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) expect(overlap(row[i]!, row[j]!), `${i} and ${j} of ${count}`).toBe(false)
     }
   })
@@ -94,7 +94,7 @@ describe("the bid cards of the table", () => {
         const ring = seats(players, players[viewer]!)
         const bids = players.map((id) => cardAt(bidPose(ring.get(id)!, true), ring.get(id)!.yaw, BID.scale))
         // The most bids a viewer can make: eleven cards, from none to ten
-        const row = Array.from({ length: 11 }, (_, k) => cardAt(bidRowPose(k, 11), 0, BID.scale))
+        const row = Array.from({ length: 11 }, (_, k) => cardAt(bidRowPose(k, 11), 0, BID.scale * bidRowFit(11)))
         for (let i = 0; i < bids.length; i++) {
           for (let j = i + 1; j < bids.length; j++) expect(overlap(bids[i]!, bids[j]!), `bids of ${i} and ${j}, ${count} players, viewer ${viewer}`).toBe(false)
           row.forEach((card, k) => expect(overlap(bids[i]!, card), `bid of ${i} and row card ${k}, ${count} players, viewer ${viewer}`).toBe(false))
@@ -393,6 +393,20 @@ describe("the plates of the table", () => {
         for (const b of all) {
           b.cards.forEach((card, i) => polygonsOverlap(a.plate, card) && over.push(`plate of ${a.id} and card ${i} of ${b.id}, ${count} players, viewer ${viewer}, aspect ${aspect}`))
           if (a.id < b.id && polygonsOverlap(a.plate, b.plate)) over.push(`plates of ${a.id} and ${b.id}, ${count} players, viewer ${viewer}, aspect ${aspect}`)
+        }
+      }
+    }
+    expect(over).toEqual([])
+  })
+
+  it("leave every hand clear of the others: no card of a hand lies over a card of another, the hand the viewer holds on the screen included, in any window", () => {
+    const over: string[] = []
+    for (const { count, viewer, aspect } of TABLES) {
+      const all = hands(count, viewer, aspect)
+      for (const a of all) {
+        for (const b of all) {
+          if (a.id >= b.id) continue
+          if (a.cards.some((card) => b.cards.some((other) => polygonsOverlap(card, other)))) over.push(`hands of ${a.id} and ${b.id}, ${count} players, viewer ${viewer}, aspect ${aspect}`)
         }
       }
     }
