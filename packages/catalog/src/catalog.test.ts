@@ -636,6 +636,13 @@ describe("publisherIconUrl", () => {
 describe("creditLines", () => {
   const person = (name: string, ...roles: (typeof CREATOR_ROLES)[number]["value"][]) => ({ name, roles })
 
+  it("gives a publisher with a website its logo when the Studio has one, sized for the line and with its shape, in place of the icon of its website", () => {
+    const logo = "https://cdn.sanity.io/images/mhgqs6fe/production/abc-400x100.png"
+    const [line] = creditLines(catalogGame("hanabi", { publishers: [{ name: "Cocktail Games", url: "https://www.cocktailgames.com", logo }, { name: "Other", url: null, logo }] }))
+    expect(line?.values[0]).toEqual({ text: "Cocktail Games", href: "https://www.cocktailgames.com", logo: { url: `${logo}?w=160&fit=max&auto=format&q=85`, ratio: 4 } })
+    expect(line?.values[1]).toEqual({ text: "Other" })
+  })
+
   it("is the designers, the artists and the publishers, in that order", () => {
     const lines = creditLines(catalogGame("hanabi", { creators: [person("Antoine Bauza", "designer"), person("Laura Michaud", "artist")], publishers: [{ name: "Cocktail Games", url: null }] }))
     expect(lines.map((line) => line.label)).toEqual(["Designer", "Artist", "Publisher"])
