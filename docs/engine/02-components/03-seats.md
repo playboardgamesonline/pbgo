@@ -34,7 +34,7 @@ From `template/src/components/board/layout.ts`, the seats of a table, by player 
 export function seats(ids: string[], meId: string | null): Map<string, SeatSpot> {
   const R = LAYOUT_SETTINGS
   const viewer = ids.indexOf(meId ?? "")
-  const ring = ringOf(ids.length, { radiusX: R.radiusX, radiusZ: R.radiusZ, me: viewer < 0 ? null : viewer })
+  const ring = ringOf(ids.length, { radiusX: R.radiusX, radiusZ: R.radiusZ, first: SEAT_ARCS, me: viewer < 0 ? null : viewer })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]]))
 }
 ```
@@ -73,7 +73,8 @@ In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45,
 
 - Up to four players the opponents stay within a half turn. From five (four opponents and the viewer) they take more than 180°: the seats on the sides come down toward the viewer, below the middle of the table. A board whose viewer holds a hand on the screen keeps the foot of the viewer's line further toward them at a full table (Odin: `viewerZ2` and `viewerZ6`), so that the band the hand is held over stays below those seats.
 - The radii of the ring stay the game's: the angles say where a seat is around the table, the radii how far from the middle, and that follows the size of what a player lays in front of them.
-- A new board starts on `SEAT_ARCS`, and keeps angles of its own when its table reads better with them ([Variants](#variants)).
+- A new board starts on `SEAT_ARCS`: the template's does, so a game made from it has them from its first day, and keeps angles of its own when its table reads better with them ([Variants](#variants)).
+- With seats on the near half, a board cannot tell the viewer's seat by its side of the table: the viewer's is the one straight in front, at a yaw of zero (`isViewerSeat` of the template). What stands in the corners by the viewer moves too: the template's clock stands at the viewer's right, between their seat and the first seat on that side, and a pile beside a hand lies on the side of it that is farther from the viewer, clear of the hand held on the screen.
 
 ### Variants
 
@@ -81,7 +82,7 @@ The angles of the kit are the default, not the only table. A game keeps angles o
 
 | Variant | When | How | Games |
 | --- | --- | --- | --- |
-| The kit's angles | The default: a hand held on the screen, a small play area in front of each player | `first: SEAT_ARCS` | Odin, Trio, Skull King, Flip 7: With a Vengeance |
+| The kit's angles | The default: a hand held on the screen, a small play area in front of each player | `first: SEAT_ARCS` | Odin, Trio, Skull King, Flip 7: With a Vengeance, and the template that a new game starts from |
 | Wider at the sides | What a player lays in front of them is wide or deep (a grid, a long line of cards), and at the kit's angles the seats at the sides would run into the viewer's | A `first` of the game's own, with the first opponent further round than the kit's from five players | Skyjo, Flip 7 |
 | Wider at three | At three players the two opponents sit nearer the far side, so that their areas face the viewer more than each other | A `first` of the game's own, 134 to 156 at three | Love Letter, dnup, Hanabi |
 | Shared out by length | Every player has the same wide row and nobody has a bigger place: the seats are shared out evenly along the ring, the viewer's included | The game's own angles (`seatAt` for each), no `first` | Time Bomb |
