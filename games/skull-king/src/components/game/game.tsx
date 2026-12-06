@@ -23,7 +23,7 @@ import { actorsOf, sentenceOf } from "../../lib/history"
 import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, stepOf, validChoice } from "../board/turn"
-import { Lens } from "./lens"
+import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 

@@ -24,7 +24,7 @@ import { actorsOf, goalWords, sentenceOf } from "../../lib/history"
 import { momentOf } from "../board/drawn"
 import { timelineOf } from "../board/pacing"
 import { type ClientAction, modeWords, promptOf } from "../board/turn"
-import { Lens } from "./lens"
+import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 

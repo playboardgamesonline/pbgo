@@ -29,7 +29,7 @@ import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
 import { useReveal } from "../board/sequence"
 import { type Choice, type ClientAction, NO_CHOICE, pickGuess, type Press, pressName, promptOf, type Step, stepOf, validChoice } from "../board/turn"
 import { GuessBar } from "./guess-bar"
-import { Lens } from "./lens"
+import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -255,7 +255,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
           {step.kind === "name" && (
             <GuessBar catalog={catalog} guess={step.guess} ready={!sending && pressName(step) !== null} disabled={sending} onGuess={(type) => apply(pickGuess(step, type))} onConfirm={() => apply(pressName(step))} />
           )}
-          <Lens />
+          <Lens radius="3%" />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

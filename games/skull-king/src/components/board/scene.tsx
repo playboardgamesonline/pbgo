@@ -38,7 +38,7 @@ import {
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { signed } from "../../lib/history"
-import { closeZoom, closeZoomUnless, toggleZoom } from "../../lib/lens"
+import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
@@ -195,7 +195,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   // a card zoomed to be read is laid back when the board goes
   useEffect(() => () => closeZoom(), [])
   /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number | string, texture: ReturnType<Faces["face"]>) => toggleZoom({ id, source: texture.image as HTMLCanvasElement })
+  const zoom = (id: number | string, texture: ReturnType<Faces["face"]>) => toggleZoom({ id, face: texture.image as HTMLCanvasElement })
   /** What the viewer pressed: a card picked or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return

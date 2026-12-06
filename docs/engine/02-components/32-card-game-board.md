@@ -53,6 +53,7 @@ Nothing on the board is a button when an object can be pressed instead.
 | Play several cards | The cards, which stay picked, then their own space, which is lit while the picked cards can be played ([Zone lights](29-zone-lights.md)) |
 | Draw, or take the discard | The pile, under its action label ([Over a pile](27-action-labels.md#over-a-pile)) |
 | Choose a player | That player's cards ([Choosing a player](25-floor-buttons.md#choosing-a-player)) |
+| Read a card that does nothing when pressed | The card: it is zoomed into the middle of the screen, and a click lays it back ([Lens](34-lens.md)) |
 | Pass, turn the hand, stay: an action with no object | A small round icon button just right of the hand: `HandAction` with an `icon` ([Beside the hand on the screen](25-floor-buttons.md#beside-the-hand-on-the-screen)) |
 
 - There is no Play button and no word written in a zone: the light of the zone is the instruction.
