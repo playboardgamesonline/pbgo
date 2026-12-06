@@ -56,7 +56,7 @@ describe("the seed's words of the board", () => {
   it("are in the `texts` document under the name of their field, each a localeString", () => {
     const texts = seedDocs().find((doc) => doc._id === "texts")!
     for (const word of BOARD_WORDS) expect((texts[word.key] as { _type: string })._type, word.key).toBe("localeString")
-    expect(Object.keys(texts).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", ...WORD_FIELDS].sort())
+    expect(Object.keys(texts).sort()).toEqual(["_id", "_type", "engineTexts", "errorMessages", "victoryPhrases", ...WORD_FIELDS].sort())
   })
 })
 
