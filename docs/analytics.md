@@ -27,8 +27,8 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 | --- | --- | --- | --- |
 | `game_created` | server, player id | game, options, max_players, locale, visibility | How many tables are opened, with which options, and how many to everyone? |
 | `player_joined` | server, player id | game, seat, players, visibility | How full do tables get, public or private? |
-| `game_started` | server, player id | game, players, options, visibility | How many tables begin, public or private? |
-| `game_finished` | server, player id | game, duration_s, players, moves_count | How long do games last, how many end? |
+| `game_started` | server, player id | game, players, options, visibility, group | How many tables begin, public or private? How many groups play, and which come back? |
+| `game_finished` | server, player id | game, group, duration_s, players, moves_count | How long do games last, how many end, how many games does a group play? |
 | `game_left`, `rematch_started`, `chat_message_sent` | server, player id | game, phase (starting, playing, over) or kind | Where do players leave (the ready check, a game in progress, the end screen's Continue), do they play again, is the chat used? |
 | `takeover_vote_started`, `takeover_completed`, `turn_auto_played` | server, player id | game | How often is somebody played for? |
 | `table_deleted` | server, no id | game, reason | How do tables end up empty (lobby left, ready check left, game left, nobody ready)? |
@@ -47,6 +47,8 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 | `list_searched` | browser | list, with_text, filters, results, sort | Do visitors search, filter, sort? Do they find something? After a one second pause, never the text |
 | `game_page_clicked` | browser | game, target | Do visitors create a table or buy the game from a game's page? |
 | `game_opened_from_hub`, `invite_link_copied`, `rules_opened`, `language_changed`, `cookie_consent` | browser | see `events.ts` | Which cards are opened, are invitations and rules used, which languages, how many accept? |
+
+`group` (on `game_started` and `game_finished`) is `groupOf` of `@pbgo/core/server/analytics`: the first 16 hex of a sha256 of the game and the sorted player ids of the table, never its code. The same people (the same devices) at another table of the game are the same group, so the dashboard "Player groups" counts the groups that play and the ones that come back. A player id changes with the device, the game and the cookie (30 days), so a group does too.
 
 A button of a game's page that is a link of a server component counts itself from its markup: `data-cta` and `data-cta-game`, read by the listener of `AnalyticsProvider` and checked before they are sent (`cta.ts`). A change of the account that a row of the settings keeps goes through `changing` (`apps/web/src/lib/settings-change.ts`), which counts it once it is kept and never for the demo account.
 

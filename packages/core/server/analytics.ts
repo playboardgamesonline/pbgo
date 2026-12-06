@@ -1,6 +1,6 @@
 import "server-only"
-import { randomUUID } from "node:crypto"
-import { ANALYTICS_ENABLED, errorCodeOf, SESSION_HEADER, sessionIdOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
+import { createHash, randomUUID } from "node:crypto"
+import { ANALYTICS_ENABLED, errorCodeOf, groupIdOf, type GroupId, SESSION_HEADER, sessionIdOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
 import { track } from "@pbgo/analytics/server"
 import { headers } from "next/headers"
 import { after } from "next/server"
@@ -114,6 +114,16 @@ export function reportRefusal(args: readonly unknown[], code: string, status: nu
 }
 
 /**
+ * The group a table is played by: a hash of the player ids seated at it, sorted, so that the same people at another table of the same game (a new table, the same devices) are the same group. The ids are already the events' distinct ids, hashes
+ * of a random cookie, so the group says nothing more about anyone; it is never the table's code. Lets the project count the groups that play and see which of them come back. Absent for a table of one.
+ */
+export function groupOf(slug: string, players: readonly { id: string }[]): GroupId | undefined {
+  if (players.length < 2) return undefined
+  const ids = players.map((player) => player.id).sort()
+  return groupIdOf(createHash("sha256").update(`${slug}:${ids.join(",")}`).digest("hex").slice(0, 16)) ?? undefined
+}
+
+/**
  * What `game_finished` says about a table that has just reached `over`. Both numbers are approximations, flagged as such: a table
  * stores no start date and no move counter, so the duration is the time since the table was created (`created_at` survives the
  * rematches, so it also counts the lobby and the earlier rounds) and the moves are `version`, which every write bumps (joins,
@@ -124,8 +134,10 @@ export function gameFinishedProperties(
   row: Pick<GameRow, "players" | "version" | "created_at" | "updated_at">,
 ): ServerEvents["game_finished"] {
   const seconds = Math.round((Date.parse(row.updated_at ?? "") - Date.parse(row.created_at ?? "")) / 1000)
+  const group = groupOf(slug, row.players)
   return {
     game: slug,
+    ...(group ? { group } : {}),
     ...(Number.isFinite(seconds) && seconds >= 0 ? { duration_s: seconds } : {}),
     players: row.players.length,
     moves_count: row.version,
