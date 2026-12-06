@@ -6,7 +6,7 @@ import { useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { AdditiveBlending, type Color, Euler, type Group, type Mesh, type MeshBasicMaterial, Quaternion, type Texture, Vector3 } from "three"
+import { AdditiveBlending, type Color, type Group, type Mesh, type MeshBasicMaterial, Quaternion, type Texture, Vector3 } from "three"
 import { type CardReading, inspector } from "../debug/inspector"
 import { DEBUG_VIEW } from "../debug/view"
 import { useStandIn } from "../floor/stand-in"
@@ -14,10 +14,9 @@ import { dragGoal } from "../drag/reach"
 import { DRAG_SETTINGS, followSeconds } from "../drag/settings"
 import type { ZoneId } from "../drag/store"
 import { type Drop, useDrag } from "../drag/use-drag"
-import { type Pose, RESTING_HEIGHT } from "../pose"
+import type { Pose } from "../pose"
 import type { CardId } from "../table/memory"
 import { usePoseMemory } from "../table/memory-context"
-import { castAt, castOwner, isTop } from "./cast"
 import { type Flight, startFlight, stepFlight } from "./flight"
 import { applyFold, foldable } from "./fold"
 import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
@@ -89,10 +88,6 @@ const scaleTmp = new Vector3()
 const normalTmp = new Vector3()
 const toCamera = new Vector3()
 const quatTmp = new Quaternion()
-const flatTmp = new Quaternion()
-const eulerTmp = new Euler()
-const worldTmp = new Vector3()
-const axisTmp = new Vector3()
 
 // A target that moves farther than this in one go sends the card flying instead of gliding
 const JUMP = 4
@@ -106,9 +101,6 @@ const BACK = { face: 0.001, halo: 0.006, shadow: 0.012 }
 const LAND_KICK = 2.2
 const LAND_SETTLE = 0.32
 const LAND_BOUNCE = 0.35
-// The shadow a card casts: how far past the card its soft edge reaches, as a share of the card's smaller side, and how high above the table it is laid, a hair, under every card
-const CAST_MARGIN = 0.32
-const CAST_HEIGHT = 0.006
 // A card whose face is more than this angle from where it must be, in radians, is being turned over, not straightened
 const TURNING = 1.2
 
@@ -193,13 +185,6 @@ export function Card({
   const [shadowTex] = useState(shadowTexture)
   const shadowRef = useRef<Mesh>(null)
   const glossRef = useRef<Mesh>(null)
-  // The shadow the card casts on the table, for a game whose cards cast one (`CardBody.cast`): a picture of the card, softened, laid flat on the table under it
-  const cast = cardLook.body.cast ?? 0
-  const castMargin = Math.min(width, height) * CAST_MARGIN
-  const castTex = cast > 0 ? haloTexture(width, height, castMargin, radius) : null
-  const castRef = useRef<Mesh>(null)
-  const castYaw = useRef(0)
-  const [castKey] = useState(castOwner)
   const overlayRef = useRef<Group>(null)
   const flight = useRef<Flight | null>(null)
   // The bounce of a landing (a spring about 0, added to the card's size) and the hop of a turn (a height), for a game whose cards move so (`CardMotion`)
@@ -411,27 +396,6 @@ export function Card({
     }
     // The face arches by up to `fold * height / 2` towards the viewer: lift what is drawn on it by as much, or the arch would hide it
     if (overlayRef.current) overlayRef.current.position.z = thickness / 2 + FRONT.overlay + Math.max(0, fold.current.value) * (height / 2)
-    if (castRef.current) {
-      const shade = castRef.current
-      g.getWorldPosition(worldTmp)
-      g.getWorldQuaternion(quatTmp)
-      const lying = castAt(worldTmp.y - RESTING_HEIGHT, cast)
-      // Only the highest card of a pile casts the pile's shadow
-      const shown = lying.opacity > 0.004 && isTop(castKey, worldTmp.x, worldTmp.z, worldTmp.y, t)
-      shade.visible = shown
-      if (shown) {
-        // Flat on the table and turned as the card is: the way its width points, kept while the card stands on its side as it is turned over
-        axisTmp.set(1, 0, 0).applyQuaternion(quatTmp)
-        if (axisTmp.x * axisTmp.x + axisTmp.z * axisTmp.z > 0.05) castYaw.current = Math.atan2(-axisTmp.z, axisTmp.x)
-        flatTmp.setFromEuler(eulerTmp.set(-Math.PI / 2, castYaw.current, 0, "YXZ"))
-        // Away from the light of the table, which comes from its far left
-        worldTmp.set(worldTmp.x + lying.shift * 0.6, CAST_HEIGHT, worldTmp.z + lying.shift * 0.8)
-        shade.position.copy(g.worldToLocal(worldTmp))
-        shade.quaternion.copy(quatTmp.invert()).multiply(flatTmp)
-        shade.scale.setScalar(lying.grow)
-        ;(shade.material as MeshBasicMaterial).opacity = lying.opacity
-      }
-    }
     if (shadowRef.current) {
       const top = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y >= 0
       shadowRef.current.position.z = top ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
@@ -470,12 +434,6 @@ export function Card({
         <planeGeometry args={[width * 1.18, height * 1.1]} />
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
-      {castTex && (
-        <mesh ref={castRef} raycast={() => null} visible={false} renderOrder={-0.5}>
-          <planeGeometry args={[width + 2 * castMargin, height + 2 * castMargin]} />
-          <meshBasicMaterial map={castTex} color="#000000" transparent opacity={0} depthWrite={false} toneMapped={false} />
-        </mesh>
-      )}
       {stated && <primitive object={resting} />}
       <group ref={rise} renderOrder={above ? 20 : 0}>
         <mesh geometry={geo} position-z={thickness / 2 + FRONT.face}>
