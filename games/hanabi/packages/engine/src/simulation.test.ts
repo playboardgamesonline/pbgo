@@ -1,5 +1,5 @@
-import { type OptionValues, type Rng, createRng, isEngineError, keyOfId, playStepFor, stepOf } from "@pbgo/engine-kit"
-import { reorderKeys } from "@pbgo/engine-kit/testing"
+import { type OptionValues, type Rng, createRng, isEngineError, keyOfId } from "@pbgo/engine-kit"
+import { simulate } from "@pbgo/engine-kit/testing"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { CATALOGUE, COLORS, TOP_SCORE, partsOf, ratingOf } from "./catalogue"
 import { GAME } from "./game"
@@ -45,70 +45,74 @@ function junkFor(s: State, rng: Rng): Record<string, unknown>[] {
 
 type Seen = { endings: Set<string>; lastRounds: number; mistakesLost: number }
 
-/**
- * A player of the table, whoever's turn it is, moves a card of their hand or shifts one (p. 7): no turn passes, no token moves, nothing is said in the log
- * (the reading validated for the order of a hand).
- */
-function rearrange(s: State, rng: Rng): State {
+/** A move of a hand out of turn (p. 7): a player of the table, whoever's turn it is, moves a card of their hand or shifts one. */
+function rearrangement(s: State, rng: Rng): Action {
   const seat = Math.floor(rng() * s.seats.length)
   const hand = s.hands[seat]!
   const card = hand[Math.floor(rng() * hand.length)]!.id
   const playerId = s.seats[seat]!
-  const action: Action = rng() < 0.5 ? { type: "move", playerId, card, position: Math.floor(rng() * hand.length) } : { type: "shift", playerId, card, shifted: rng() < 0.5 }
-  const moved = stepOf(GAME, s, action)
-  expect(moved.events).toEqual([])
-  expect(waiting(moved.state)).toEqual(waiting(s))
-  expect([moved.state.clues, moved.state.mistakes, moved.state.deck, moved.state.turnsLeft]).toEqual([s.clues, s.mistakes, s.deck, s.turnsLeft])
-  expect(moved.state.hands[seat]!.map((held) => held.id).sort()).toEqual(hand.map((held) => held.id).sort())
-  return moved.state
+  return rng() < 0.5 ? { type: "move", playerId, card, position: Math.floor(rng() * hand.length) } : { type: "shift", playerId, card, shifted: rng() < 0.5 }
+}
+
+/** No move of the game is accepted from the junk a client could send, and each is refused with a code of the game. */
+function refusesJunk(s: State, rng: Rng): void {
+  for (const junk of junkFor(s, rng)) {
+    try {
+      GAME.apply(s, junk as Action)
+      throw new Error(`accepted ${JSON.stringify(junk)}`)
+    } catch (error) {
+      expect(isEngineError(error), String(error)).toBe(true)
+      expect(HANABI_ERROR_CODES as readonly string[]).toContain((error as { code: string }).code)
+    }
+  }
 }
 
 /**
- * Plays one whole game: at each move, the player of the turn plays a random legal action of a turn, or is played for when the seat is away, and now and then a
- * player rearranges their hand out of turn. After every move the state is sound, a stored copy of it plays the same, and the end is the booklet's.
+ * Plays one whole game with the kit's `simulate`: at each move, the player of the turn plays a random legal action of a turn, or is played for when the game has players away, and now and then a player rearranges their hand out of turn. After every move the
+ * state is sound, and the end is the booklet's. What holds whatever the game (no write into the state, a stored copy plays the same, the game ends) is the kit's.
  */
 function playGame(n: number, game: number, seen: Seen): void {
-  const rng = createRng(seedOf(game) + n)
-  const away = new Set(Array.from({ length: n }, (_, seat) => seat).filter((seat) => seat % 2 === 1 && game % 2 === 1))
+  const junk = createRng(seedOf(game) + n + 500)
   // a quarter of the games are played with the notes of the cards off: the rules are the same
   const options: OptionValues = game % 4 === 1 ? { "clue-notes": false } : {}
-  let s: State = GAME.setup({ players: Array.from({ length: n }, (_, i) => ({ id: `seat-${i}-${"x".repeat(i)}`, nickname: `Player ${i}` })), options, seed: seedOf(game + 100) })
+  const start: State = GAME.setup({ players: Array.from({ length: n }, (_, i) => ({ id: `seat-${i}-${"x".repeat(i)}`, nickname: `Player ${i}` })), options, seed: seedOf(game + 100) })
+  const choose = game % 3 === 0 ? randomAction : knowingAction
   let lastRoundTurns: number | null = null
-  for (let move = 0; ; move++) {
-    expect(move, "a game ends within 200 moves").toBeLessThan(200)
-    expect(problems(s), `move ${move}`).toEqual([])
-    if (GAME.isOver(s)) break
-    for (const junk of junkFor(s, rng)) {
-      try {
-        GAME.apply(s, junk as Action)
-        throw new Error(`accepted ${JSON.stringify(junk)}`)
-      } catch (error) {
-        expect(isEngineError(error), String(error)).toBe(true)
-        expect(HANABI_ERROR_CODES as readonly string[]).toContain((error as { code: string }).code)
+  expect(problems(start)).toEqual([])
+  refusesJunk(start, junk)
+  const run = simulate<State, Action, HanabiEvent>(GAME, {
+    state: start,
+    seed: seedOf(game) + n,
+    label: `${n} players, game ${game}`,
+    maxMoves: 400,
+    away: game % 2 === 1 ? 0.17 : 0,
+    randomAction: (s, rng) => (rng() < 0.23 ? rearrangement(s, rng) : choose(s, rng)),
+    onMove: ({ at, before, action, after, events }) => {
+      expect(problems(after), at).toEqual([])
+      if (action && (action.type === "move" || action.type === "shift")) {
+        // the order of a hand: no turn passes, no token moves, nothing is said in the log (the reading validated for the order of a hand)
+        const seat = before.seats.indexOf(action.playerId)
+        expect(events, at).toEqual([])
+        expect(waiting(after), at).toEqual(waiting(before))
+        expect([after.clues, after.mistakes, after.deck, after.turnsLeft], at).toEqual([before.clues, before.mistakes, before.deck, before.turnsLeft])
+        expect(after.hands[seat]!.map((held) => held.id).sort(), at).toEqual(before.hands[seat]!.map((held) => held.id).sort())
+        return
       }
-    }
-    if (rng() < 0.3) s = rearrange(s, rng)
-    const [mover] = waiting(s)
-    const seat = s.seats.indexOf(mover!)
-    const choose = game % 3 === 0 ? randomAction : knowingAction
-    const action = away.has(seat) && rng() < 0.34 ? null : choose(s, rng)
-    const played = action === null ? playStepFor(GAME, s, mover!) : stepOf(GAME, s, action)
-    // the same move on the state as jsonb gives it back: the same game
-    const stored = reorderKeys(s)
-    expect(waiting(stored)).toEqual(waiting(s))
-    expect(action === null ? playStepFor(GAME, stored, mover!) : stepOf(GAME, stored, action)).toEqual(played)
-    const kinds = played.events.map(({ event }) => event.kind)
-    if (lastRoundTurns !== null) lastRoundTurns += 1
-    if (kinds.includes("lastRound")) {
-      expect(lastRoundTurns, "the last card is drawn once").toBeNull()
-      expect(played.state.deck).toEqual([])
-      lastRoundTurns = 0
-      seen.lastRounds += 1
-    }
-    s = played.state
-    const end = played.events.find(({ event }) => event.kind === "end")?.event as Extract<HanabiEvent, { kind: "end" }> | undefined
-    expect(end !== undefined, "an end is said when, and only when, the game ends").toBe(GAME.isOver(s))
-  }
+      const kinds = events.map((event) => event.kind)
+      if (lastRoundTurns !== null) lastRoundTurns += 1
+      if (kinds.includes("lastRound")) {
+        expect(lastRoundTurns, "the last card is drawn once").toBeNull()
+        expect(after.deck).toEqual([])
+        lastRoundTurns = 0
+        seen.lastRounds += 1
+      }
+      expect(kinds.includes("end"), "an end is said when, and only when, the game ends").toBe(GAME.isOver(after))
+      if (!GAME.isOver(after)) refusesJunk(after, junk)
+    },
+  })
+  expect(run.problems).toEqual([])
+  expect(run.over).toBe(true)
+  const s = run.state
 
   // the end the booklet says (p. 6): the third red token, the five fireworks, or the last round played by every player once, the drawer last
   const ended = results(s)!

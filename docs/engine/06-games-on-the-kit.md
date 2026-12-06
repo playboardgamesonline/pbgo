@@ -11,8 +11,8 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Time Bomb | yes | n/a | yes | n/a | yes | n/a | n/a | no |
 | Odin | yes | yes | yes | n/a | yes, and on the clock | yes | yes | yes |
 | dnup | yes | yes | yes | n/a | yes, and on the clock | yes | yes | no |
-| Hanabi | yes | n/a | yes | yes | no | yes | no | no |
-| Trio | yes | n/a | yes | yes | no | yes | yes | yes |
+| Hanabi | yes | n/a | yes | yes | yes | yes | no | no |
+| Trio | yes | n/a | yes | yes | yes | yes | yes | yes |
 | Skull King | yes | yes | yes | yes | yes, and on the clock | yes | yes | yes |
 | Flip 7: With a Vengeance | no board yet | yes | no board yet | n/a | on the clock | n/a | n/a | no board yet |
 
@@ -32,7 +32,6 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 ## What is left
 
 - Courtisans is the oldest board: its banner, its pace and its whole-game test are its own.
-- Hanabi and Trio play their whole games with a loop of their own, since their players choose with what they know: `simulate` takes them once it is given a chooser for each seat.
 - Hanabi draws the other players' hands face up, as the game asks, with a zone of its own and not `HeldHand`.
 - The seat angles of the kit are read by Odin, Trio and Skull King; the other boards keep the angles they were tuned with.
 - Time Bomb deals inside the move that ends a round and has no break: its flow is its own.
