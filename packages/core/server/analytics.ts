@@ -1,9 +1,25 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import { ANALYTICS_ENABLED, errorCodeOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
+import { ANALYTICS_ENABLED, errorCodeOf, SESSION_HEADER, sessionIdOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
 import { track } from "@pbgo/analytics/server"
+import { headers } from "next/headers"
 import { after } from "next/server"
 import type { GameRow } from "./games"
+
+/** How an event is tied to the browser's PostHog session: `own` (the default) when the player it names is the one whose request caused it, `none` when it names somebody else or nobody. */
+export type SessionLink = "own" | "none"
+
+/**
+ * The PostHog session of the browser whose request is being answered (`SESSION_HEADER`, which `apiRequest` sends once the visitor accepted), or null. Read while the request is in scope; outside one (a job with no request) it is null. Never
+ * throws.
+ */
+function requestSession(): Promise<string | null> {
+  try {
+    return headers().then((list) => sessionIdOf(list.get(SESSION_HEADER)), () => null)
+  } catch {
+    return Promise.resolve(null)
+  }
+}
 
 /**
  * Sends a game event from the server once the response has left (`after`), so statistics never slow a request down. Call it
@@ -14,11 +30,18 @@ import type { GameRow } from "./games"
  *   Without a player, nothing is sent.
  * - Never throws: a callback that cannot be scheduled is logged and the game goes on. Without a PostHog configuration `track`
  *   does nothing.
+ * - The event carries the PostHog session of the request's browser (`$session_id`), when it sent one, so it shows in that session's replay. `session: "none"` leaves it out: for an event that names another player than the one who asked (the
+ *   host's `game_started`, sent from the last player's "ready"), or nobody.
  */
-export function trackAfter<E extends keyof ServerEvents>(event: E, distinctId: string | null, properties: ServerEvents[E]): void {
+export function trackAfter<E extends keyof ServerEvents>(event: E, distinctId: string | null, properties: ServerEvents[E], { session = "own" }: { session?: SessionLink } = {}): void {
   if (!distinctId) return
   try {
-    after(() => track(event, distinctId, properties))
+    if (session === "none") after(() => track(event, distinctId, properties, null))
+    else {
+      // Asked for now, while the request is in scope, and awaited once the response has left
+      const sessionId = requestSession()
+      after(async () => track(event, distinctId, properties, await sessionId))
+    }
   } catch (error) {
     console.error(`[analytics] could not schedule ${event}`, error instanceof Error ? error.message : error)
   }
@@ -29,7 +52,7 @@ export function trackAfter<E extends keyof ServerEvents>(event: E, distinctId: s
  * leaves once the response has, and it never throws.
  */
 export function trackAnonymously<E extends keyof ServerEvents>(event: E, properties: ServerEvents[E]): void {
-  trackAfter(event, randomUUID(), properties)
+  trackAfter(event, randomUUID(), properties, { session: "none" })
 }
 
 /** The routes a request is told apart by, apart from creating a table, reading one and the feedback; the others are the ones a game adds. */
@@ -111,7 +134,7 @@ export function gameFinishedProperties(
   }
 }
 
-/** `game_finished` for the player whose request ended the game (a move, or a takeover that played the last turn). */
-export function trackGameFinished(slug: string, row: Parameters<typeof gameFinishedProperties>[1], distinctId: string | null): void {
-  trackAfter("game_finished", distinctId, gameFinishedProperties(slug, row))
+/** `game_finished` for the player whose request ended the game (a move, or a takeover that played the last turn); `session: "none"` when the player it names is not the one who asked (a clock that ran out, played by whoever looked at the table). */
+export function trackGameFinished(slug: string, row: Parameters<typeof gameFinishedProperties>[1], distinctId: string | null, options: { session?: SessionLink } = {}): void {
+  trackAfter("game_finished", distinctId, gameFinishedProperties(slug, row), options)
 }

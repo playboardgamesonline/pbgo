@@ -91,6 +91,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}))
 vi.mock("next/server", () => ({ after: (callback: () => unknown) => void h.scheduled.push(callback) }))
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }))
 vi.mock("@pbgo/analytics/server", () => ({ track: h.track }))
 vi.mock("../sanity/client", () => ({ sanityClient: () => null }))
 vi.mock("../lib/settings-server", () => ({ loadSettings: async () => h.settings }))
@@ -368,13 +369,13 @@ async function call(handler: Handler, body: unknown = {}, code: string | null = 
 }
 
 /** What was sent to PostHog since the last call, once the responses have left (the `after` callbacks run). */
-function tracked() {
-  h.scheduled.splice(0).forEach((callback) => callback())
+async function tracked() {
+  await Promise.all(h.scheduled.splice(0).map((callback) => callback()))
   const sent = h.track.mock.calls.map(([event, distinctId, properties]) => ({ event, distinctId, properties }))
   h.track.mockClear()
   return sent
 }
-const names = () => tracked().map((entry) => entry.event)
+const names = async () => (await tracked()).map((entry) => entry.event)
 
 /** Runs what the routes left for after the response (`after`), and waits for it: the writes that tell the database how a game began and ended. */
 async function afterResponse() {
@@ -412,13 +413,13 @@ describe("game_created", () => {
     const response = await call(create, { nickname: "Ann" }, null)
     expect(response.status).toBe(200)
     expect(h.track).not.toHaveBeenCalled()
-    expect(tracked()).toEqual([{ event: "game_created", distinctId: "p1", properties: { game: SLUG, options: { rounds: 3 }, max_players: 3, locale: "en", visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "game_created", distinctId: "p1", properties: { game: SLUG, options: { rounds: 3 }, max_players: 3, locale: "en", visibility: "private" } }])
   })
 
   it("is not sent when the nickname is refused", async () => {
     h.playerId = "p1"
     expect((await call(create, { nickname: "  " }, null)).status).toBe(400)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 })
 
@@ -427,7 +428,7 @@ describe("player_joined", () => {
     seed()
     h.playerId = "p2"
     expect((await call(join, { nickname: "Bob" })).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "player_joined", distinctId: "p2", properties: { game: SLUG, seat: 1, players: 2, visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "player_joined", distinctId: "p2", properties: { game: SLUG, seat: 1, players: 2, visibility: "private" } }])
   })
 
   it("is sent once, for the seat really taken, when the write lost a race", async () => {
@@ -435,7 +436,7 @@ describe("player_joined", () => {
     h.playerId = "p2"
     race((row) => ({ players: [...row.players, cy] }))
     expect((await call(join, { nickname: "Bob" })).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "player_joined", distinctId: "p2", properties: { game: SLUG, seat: 2, players: 3, visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "player_joined", distinctId: "p2", properties: { game: SLUG, seat: 2, players: 3, visibility: "private" } }])
     expect(stored().players.map((player) => player.id)).toEqual(["p1", "p3", "p2"])
   })
 
@@ -444,7 +445,7 @@ describe("player_joined", () => {
     h.playerId = "p2"
     race((row) => ({ players: [...row.players, bob] }))
     expect((await call(join, { nickname: "Bobby" })).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
     expect(stored().players).toEqual([ann, { id: "p2", nickname: "Bobby" }])
   })
 
@@ -459,7 +460,7 @@ describe("player_joined", () => {
 
     playing(["p1", "p2"], 0)
     expect((await call(join, { nickname: "Dee" })).status).toBe(409)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 })
 
@@ -551,13 +552,13 @@ describe("game_started", () => {
     h.playerId = "p1"
     expect((await call(start)).status).toBe(200)
     expect(stored().status).toBe("starting")
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
 
     expect((await call(ready)).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
     h.playerId = "p2"
     expect((await call(ready)).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 2, options: { rounds: 3 }, visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 2, options: { rounds: 3 }, visibility: "private" } }])
     expect(stored().status).toBe("playing")
   })
 
@@ -575,7 +576,7 @@ describe("game_started", () => {
 
     starting(["p1", "p2"], [])
     expect((await call(start)).status).toBe(409)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("is sent once when the last two players say they are ready at the same time", async () => {
@@ -584,7 +585,7 @@ describe("game_started", () => {
     // p3's request wins the race for the next write, so p2's runs again on the table as it is then, and p2 is the last
     race((row) => ({ ready_at: { ...row.ready_at, p3: new Date().toISOString() } }))
     expect((await call(ready)).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 3, options: { rounds: 3 }, visibility: "private" } }])
+    expect((await tracked())).toEqual([{ event: "game_started", distinctId: "p1", properties: { game: SLUG, players: 3, options: { rounds: 3 }, visibility: "private" } }])
     expect(stored().status).toBe("playing")
   })
 
@@ -593,21 +594,21 @@ describe("game_started", () => {
     h.playerId = "p2"
     race(() => ({ status: "playing", ready_at: {}, ready_deadline: null }))
     expect((await call(ready)).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
     expect(stored().status).toBe("playing")
   })
 })
 
 describe("who may find the table, in the counts", () => {
   const PUBLIC = { visibility: "public", minRank: null, language: null, pace: "normal", seats: 3 }
-  const visibilities = () => tracked().map((entry) => [entry.event, (entry.properties as { visibility?: unknown }).visibility])
+  const visibilities = async () => (await tracked()).map((entry) => [entry.event, (entry.properties as { visibility?: unknown }).visibility])
 
   it("is told when a table opens: public for one opened to everyone, private for one that sets nothing", async () => {
     h.playerId = "p1"
     await call(create, { nickname: "Ann", settings: PUBLIC }, null)
     await call(create, { nickname: "Ann" }, null)
     await call(create, { nickname: "Ann", settings: { ...PUBLIC, visibility: "private" } }, null)
-    expect(visibilities()).toEqual([
+    expect(await visibilities()).toEqual([
       ["game_created", "public"],
       ["game_created", "private"],
       ["game_created", "private"],
@@ -618,28 +619,28 @@ describe("who may find the table, in the counts", () => {
     seed({ settings: PUBLIC })
     h.playerId = "p2"
     await call(join, { nickname: "Bob" })
-    expect(visibilities()).toEqual([["player_joined", "public"]])
+    expect(await visibilities()).toEqual([["player_joined", "public"]])
   })
 
   it("is told when the game begins, from what the host set for the table", async () => {
     starting(["p1", "p2"], ["p1"], 30_000, { settings: PUBLIC })
     h.playerId = "p2"
     expect((await call(ready)).status).toBe(200)
-    expect(visibilities()).toEqual([["game_started", "public"]])
+    expect(await visibilities()).toEqual([["game_started", "public"]])
   })
 
   it("is private for a table that kept no setting: a table of before", async () => {
     starting(["p1", "p2"], ["p1"])
     h.playerId = "p2"
     await call(ready)
-    expect(visibilities()).toEqual([["game_started", "private"]])
+    expect(await visibilities()).toEqual([["game_started", "private"]])
   })
 
   it("is nothing but the word, and the settings of the table do not go with it", async () => {
     seed({ settings: { ...PUBLIC, minRank: "Silver", language: "fr" } })
     h.playerId = "p2"
     await call(join, { nickname: "Bob" })
-    for (const entry of tracked()) {
+    for (const entry of (await tracked())) {
       assertNoPersonalData(entry.properties)
       expect(Object.keys(entry.properties).sort()).toEqual(["game", "players", "seat", "visibility"])
     }
@@ -716,7 +717,7 @@ describe("the ready check", () => {
     expect(table).toMatchObject({ status: "lobby", ready: [], readyInMs: null, meId: "p3", view: null })
     expect(table.players.map((player) => player.id)).toEqual(["p1", "p3"])
     expect(stored()).toMatchObject({ status: "lobby", host_id: "p1", state: null, ready_at: {}, ready_deadline: null })
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("gives the unseated player a table they are not at any more, and hands the table to the first seat left when the host was not ready", async () => {
@@ -733,7 +734,7 @@ describe("the ready check", () => {
     h.playerId = "p2"
     expect(await body(await call(ready))).toMatchObject({ status: "lobby", meId: null })
     expect(stored().players.map((player) => player.id)).toEqual(["p1"])
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("does not touch a ready check that still has time, whoever looks at it", async () => {
@@ -799,11 +800,11 @@ describe("game_finished", () => {
     playing(["p1", "p2"], 1, 3)
     h.playerId = "p2"
     expect((await call(action, { type: "move" })).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
 
     h.playerId = "p1"
     expect((await call(action, { type: "move" })).status).toBe(200)
-    const [finished, ...others] = tracked()
+    const [finished, ...others] = (await tracked())
     expect(others).toEqual([])
     expect(finished).toMatchObject({
       event: "game_finished",
@@ -818,7 +819,7 @@ describe("game_finished", () => {
     playing(["p1", "p2"], 2, 3)
     h.playerId = "p2"
     expect((await call(action, { type: "move" })).status).toBe(400)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 })
 
@@ -828,12 +829,12 @@ describe("rematch_started", () => {
     h.playerId = "p1"
     expect((await call(replay)).status).toBe(200)
     expect((await call(replay)).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
     expect(stored().status).toBe("over")
 
     h.playerId = "p2"
     expect((await call(replay)).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "rematch_started", distinctId: "p2", properties: { game: SLUG } }])
+    expect((await tracked())).toEqual([{ event: "rematch_started", distinctId: "p2", properties: { game: SLUG } }])
     expect(stored().status).toBe("playing")
   })
 
@@ -841,7 +842,7 @@ describe("rematch_started", () => {
     playing(["p1", "p2"], 0)
     h.playerId = "p1"
     expect((await call(replay)).status).toBe(409)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 })
 
@@ -850,22 +851,22 @@ describe("takeover events", () => {
     stalled(["p1", "p2", "p3"], 1)
     h.playerId = "p1"
     expect((await call(takeover)).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "takeover_vote_started", distinctId: "p1", properties: { game: SLUG } }])
+    expect((await tracked())).toEqual([{ event: "takeover_vote_started", distinctId: "p1", properties: { game: SLUG } }])
     expect(stored().takeover_votes).toHaveLength(1)
 
     expect((await call(takeover)).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("sends takeover_completed and turn_auto_played, not started again, for the vote that completes the takeover", async () => {
     stalled(["p1", "p2", "p3"], 1)
     h.playerId = "p1"
     await call(takeover)
-    expect(names()).toEqual(["takeover_vote_started"])
+    expect((await names())).toEqual(["takeover_vote_started"])
 
     h.playerId = "p3"
     expect((await call(takeover)).status).toBe(200)
-    expect(tracked()).toEqual([
+    expect((await tracked())).toEqual([
       { event: "takeover_completed", distinctId: "p3", properties: { game: SLUG } },
       { event: "turn_auto_played", distinctId: "p3", properties: { game: SLUG, reason: "takeover" } },
     ])
@@ -877,7 +878,7 @@ describe("takeover events", () => {
     stalled(["p1", "p2"], 1)
     h.playerId = "p1"
     expect((await call(takeover)).status).toBe(200)
-    expect(names()).toEqual(["takeover_vote_started", "takeover_completed", "turn_auto_played"])
+    expect((await names())).toEqual(["takeover_vote_started", "takeover_completed", "turn_auto_played"])
   })
 
   it("sends one turn_auto_played per player played for when a step owed by several players is taken over", async () => {
@@ -892,7 +893,7 @@ describe("takeover events", () => {
     h.playerId = "p1"
     expect((await call(takeover, {}, CODE, gameOf(SIMULTANEOUS))).status).toBe(200)
     const played = { event: "turn_auto_played", distinctId: "p1", properties: { game: SLUG, reason: "takeover" } }
-    expect(tracked()).toEqual([
+    expect((await tracked())).toEqual([
       { event: "takeover_vote_started", distinctId: "p1", properties: { game: SLUG } },
       { event: "takeover_completed", distinctId: "p1", properties: { game: SLUG } },
       played,
@@ -905,7 +906,7 @@ describe("takeover events", () => {
     stalled(["p1", "p2"], 1, 2)
     h.playerId = "p1"
     expect((await call(takeover)).status).toBe(200)
-    expect(names()).toEqual(["takeover_vote_started", "takeover_completed", "turn_auto_played", "game_finished"])
+    expect((await names())).toEqual(["takeover_vote_started", "takeover_completed", "turn_auto_played", "game_finished"])
     expect(stored().status).toBe("over")
   })
 
@@ -915,14 +916,14 @@ describe("takeover events", () => {
     const fingerprint = stateFingerprint(row.state)
     race(() => ({ takeover_votes: [voteEntry(fingerprint, { voter: "p1", target: "p2" })] }))
     expect((await call(takeover)).status).toBe(200)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("sends nothing when the turn is not stalled yet", async () => {
     playing(["p1", "p2", "p3"], 1, 10, { updated_at: new Date().toISOString() })
     h.playerId = "p1"
     expect((await call(takeover)).status).toBe(409)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 })
 
@@ -1150,7 +1151,7 @@ describe("chat_message_sent", () => {
     seed({ players: [ann, bob] })
     h.playerId = "p1"
     expect((await call(chat, { text: "the password is swordfish" })).status).toBe(200)
-    const sent = tracked()
+    const sent = (await tracked())
     expect(sent).toEqual([{ event: "chat_message_sent", distinctId: "p1", properties: { game: SLUG, kind: "text" } }])
     expect(JSON.stringify(sent)).not.toContain("swordfish")
   })
@@ -1160,7 +1161,7 @@ describe("chat_message_sent", () => {
     h.playerId = "p2"
     const reaction = [...DEFAULT_REACTION_IDS][0]!
     expect((await call(chat, { reaction })).status).toBe(200)
-    expect(tracked()).toEqual([{ event: "chat_message_sent", distinctId: "p2", properties: { game: SLUG, kind: "reaction" } }])
+    expect((await tracked())).toEqual([{ event: "chat_message_sent", distinctId: "p2", properties: { game: SLUG, kind: "reaction" } }])
   })
 
   it("sends nothing for a message that is refused", async () => {
@@ -1171,7 +1172,7 @@ describe("chat_message_sent", () => {
     expect((await call(chat, { text: "hello" })).status).toBe(403)
     h.playerId = "p1"
     expect((await call(chat, { text: "   " })).status).toBe(400)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 })
 
@@ -1783,13 +1784,13 @@ describe("a table that nobody sits at any more is deleted (PLT-21)", () => {
 describe("table_deleted", () => {
   const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
   /** What the deletions told PostHog since the last look */
-  const deletions = () => tracked().filter((entry) => entry.event === "table_deleted")
+  const deletions = async () => (await tracked()).filter((entry) => entry.event === "table_deleted")
 
   it("says that the last player left the lobby, for nobody: the identifier is one that is used once", async () => {
     seed({ players: [ann], version: 4 })
     h.playerId = "p1"
     await call(leave)
-    const [only, ...more] = deletions()
+    const [only, ...more] = (await deletions())
     expect(more).toEqual([])
     expect(only).toEqual({ event: "table_deleted", distinctId: expect.stringMatching(ID), properties: { game: SLUG, reason: "lobby_left" } })
     expect(only?.distinctId).not.toBe("p1")
@@ -1799,24 +1800,24 @@ describe("table_deleted", () => {
     starting(["p1"], [])
     h.playerId = "p1"
     await call(leave)
-    expect(deletions().map((entry) => entry.properties)).toEqual([{ game: SLUG, reason: "ready_check_left" }])
+    expect((await deletions()).map((entry) => entry.properties)).toEqual([{ game: SLUG, reason: "ready_check_left" }])
   })
 
   it("says that everybody left the game in progress", async () => {
     withLeftPlayers(["p1", "p2"], ["p1"])
     h.playerId = "p2"
     await call(leave)
-    expect(deletions().map((entry) => entry.properties)).toEqual([{ game: SLUG, reason: "game_left" }])
+    expect((await deletions()).map((entry) => entry.properties)).toEqual([{ game: SLUG, reason: "game_left" }])
   })
 
   it("says that a ready check ended with nobody ready, at the first look at the table", async () => {
     starting(["p1", "p2"], [], -1000)
     h.playerId = "p1"
     await call(read)
-    expect(deletions().map((entry) => entry.properties)).toEqual([{ game: SLUG, reason: "nobody_ready" }])
+    expect((await deletions()).map((entry) => entry.properties)).toEqual([{ game: SLUG, reason: "nobody_ready" }])
     // The next look finds no table, and has nothing to say
     await call(read)
-    expect(deletions()).toEqual([])
+    expect((await deletions())).toEqual([])
   })
 
   it("uses an identifier of its own for each table", async () => {
@@ -1825,7 +1826,7 @@ describe("table_deleted", () => {
     await call(leave)
     seed({ players: [ann], version: 4 })
     await call(leave)
-    const ids = deletions().map((entry) => entry.distinctId)
+    const ids = (await deletions()).map((entry) => entry.distinctId)
     expect(ids).toHaveLength(2)
     expect(new Set(ids).size).toBe(2)
   })
@@ -1834,20 +1835,20 @@ describe("table_deleted", () => {
     seed({ players: [ann, bob] })
     h.playerId = "p1"
     await call(leave)
-    expect(deletions()).toEqual([])
+    expect((await deletions())).toEqual([])
 
     vi.spyOn(console, "error").mockImplementation(() => {})
     seed({ players: [ann], version: 4 })
     h.deleteError = { code: "57P01", message: "terminating connection" }
     await call(leave)
-    expect(deletions()).toEqual([])
+    expect((await deletions())).toEqual([])
   })
 
   it("holds nothing personal", async () => {
     seed({ players: [ann], version: 4 })
     h.playerId = "p1"
     await call(leave)
-    for (const entry of deletions()) assertNoPersonalData(entry.properties)
+    for (const entry of (await deletions())) assertNoPersonalData(entry.properties)
   })
 })
 
@@ -1875,7 +1876,7 @@ describe("leaving a game in progress", () => {
     ])
     expect(stored().players[1]).toEqual({ id: "p2", nickname: "P2", left: true })
     expect(turn()).toBe(0)
-    expect(tracked()).toEqual([{ event: "game_left", distinctId: "p2", properties: { game: SLUG, phase: "playing" } }])
+    expect((await tracked())).toEqual([{ event: "game_left", distinctId: "p2", properties: { game: SLUG, phase: "playing" } }])
     await afterResponse()
     expect(h.takenOver).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), CODE, ["p2"])
     expect(h.record).not.toHaveBeenCalled()
@@ -1907,7 +1908,7 @@ describe("leaving a game in progress", () => {
     expect(turn()).toBe(3)
     expect(answer.status).toBe("over")
     expect(stored().status).toBe("over")
-    expect(names()).toEqual(["game_left", "game_finished"])
+    expect((await names())).toEqual(["game_left", "game_finished"])
     await afterResponse()
     expect(h.takenOver).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), CODE, ["p3"])
     expect(h.record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), expect.objectContaining({ status: "over" }), { takenOver: ["p3"] })
@@ -1938,7 +1939,7 @@ describe("leaving a game in progress", () => {
     h.playerId = null
     await call(leave)
     expect(stored().version).toBe(version)
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("marks the seat of a player who leaves a table that is over and tells PostHog, without playing, writing the game down again or deleting the table", async () => {
@@ -1948,7 +1949,7 @@ describe("leaving a game in progress", () => {
     expect(answer).toMatchObject({ status: "over", meId: null })
     expect(stored()).toMatchObject({ status: "over", version: 10 })
     expect(stored().players).toEqual([{ ...ann, left: true }, bob])
-    expect(tracked()).toEqual([{ event: "game_left", distinctId: "p1", properties: { game: SLUG, phase: "over" } }])
+    expect((await tracked())).toEqual([{ event: "game_left", distinctId: "p1", properties: { game: SLUG, phase: "over" } }])
     await afterResponse()
     expect(h.takenOver).not.toHaveBeenCalled()
     expect(h.record).not.toHaveBeenCalled()
@@ -1966,14 +1967,14 @@ describe("leaving a game in progress", () => {
     await call(leave)
     expect(stored()).toMatchObject({ host_id: "p3" })
     // A lobby that is left is no event: the ready check and the game are
-    expect(names()).toEqual([])
+    expect((await names())).toEqual([])
   })
 
   it("tells PostHog the player left from the ready check", async () => {
     starting(["p1", "p2", "p3"], [])
     h.playerId = "p3"
     await call(leave)
-    expect(tracked()).toEqual([{ event: "game_left", distinctId: "p3", properties: { game: SLUG, phase: "starting" } }])
+    expect((await tracked())).toEqual([{ event: "game_left", distinctId: "p3", properties: { game: SLUG, phase: "starting" } }])
     await afterResponse()
     expect(h.takenOver).not.toHaveBeenCalled()
   })
@@ -2050,7 +2051,7 @@ describe("the rematch of a table", () => {
     expect(stored()).toMatchObject({ status: "playing", host_id: "p1", replay: [] })
     expect(stored().players).toEqual([ann, cy])
     expect((stored().state as TestState).players).toEqual(["p1", "p3"])
-    expect(names()).toEqual(["rematch_started"])
+    expect((await names())).toEqual(["rematch_started"])
   })
 
   it("does not wait for a player who went on from the finished game (the leave route): the others' vote begins it without them", async () => {

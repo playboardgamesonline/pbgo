@@ -38,7 +38,8 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   // The host is the one who started it, whoever was the last to be ready. Who may find the table is kept apart from it: it is read once, for the count, when the game begins
   if (outcome.began) {
     const kept = await readTableSettingsOf(game.slug, row.code)
-    trackAfter("game_started", row.host_id, { game: game.slug, players: row.players.length, options: row.options, visibility: visibilityOf(kept) })
+    // The session of this request is the host's only when the host was the last to be ready
+    trackAfter("game_started", row.host_id, { game: game.slug, players: row.players.length, options: row.options, visibility: visibilityOf(kept) }, { session: row.host_id === id ? "own" : "none" })
     after(() => markGameStarted(game, row))
     // The people who play leave the other lobbies where they sit: a player in a game cannot begin another, so they would only block them
     after(() => leaveOtherLobbies(game, row))

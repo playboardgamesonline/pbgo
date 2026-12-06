@@ -30,4 +30,4 @@ function build(): Tracker {
  * Sends a game event from the server: `after(() => track("game_created", playerId, { game, … }))` once the write is done,
  * never inside a retried modifier. Does nothing without `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`, and never throws.
  */
-export const track: Tracker = (event, distinctId, properties) => (tracker ??= build())(event, distinctId, properties)
+export const track: Tracker = (event, distinctId, properties, sessionId) => (tracker ??= build())(event, distinctId, properties, sessionId)

@@ -20,6 +20,8 @@ export type Tracker = <E extends keyof ServerEvents>(
   event: E,
   distinctId: string,
   properties: ServerEvents[E],
+  /** The PostHog session of the browser whose request the event describes (`session.ts`): it ties the event to that session's replay. Null or absent: the event goes without it. */
+  sessionId?: string | null,
 ) => Promise<void>
 
 /** Only a message is printed, never an object that could hold the event, its properties or the player id. */
@@ -40,6 +42,7 @@ function logFailure(message: string, error: unknown): void {
  * - The events create no person profile and carry no geolocation; `identity_stable: false` tells an analyst that the same
  *   human gets a new id in another game or after the cookie expires.
  * - `env` says where the event comes from, so the project can keep previews and local runs out of its numbers.
+ * - `sessionId`, when there is one, goes as `$session_id`, which links the event to the replay of the browser that caused it.
  */
 export function createTracker(
   client: CaptureClient | null,
@@ -47,7 +50,7 @@ export function createTracker(
   log: (message: string, error: unknown) => void = logFailure,
 ): Tracker {
   client?.on?.("error", (error) => log("[analytics] could not send an event", error))
-  return async (event, distinctId, properties) => {
+  return async (event, distinctId, properties, sessionId) => {
     if (!client || !distinctId) return
     try {
       await client.captureImmediate({
@@ -55,6 +58,7 @@ export function createTracker(
         event,
         properties: {
           ...properties,
+          ...(sessionId ? { $session_id: sessionId } : {}),
           env,
           identity_stable: false,
           $process_person_profile: false,
