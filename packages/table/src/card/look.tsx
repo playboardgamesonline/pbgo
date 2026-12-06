@@ -36,7 +36,7 @@ export type CardMotion = {
 export type CardBody = {
   /** The thickness of a card, as a share of its width, over `CARD_SETTINGS.thickness` */
   thickness?: number
-  /** How dark the shadow under a card that lies on the table is, 0 to 1 (default 0: none). It has the shape of the card, softened, and fades as the card rises */
+  /** How dark the shadow under a card that lies on the table is, 0 to 1 (default 0: none). It has the shape of the card, softened, and only a card that lies on the table has it: one higher up, in a pile or in the air, lays none */
   contact?: number
   /** How far that shadow spreads past the card, as a share of its smaller side (default 0.1) */
   spread?: number

@@ -101,6 +101,8 @@ const BACK = { face: 0.001, halo: 0.006, shadow: 0.012 }
 const LAND_KICK = 2.2
 const LAND_SETTLE = 0.32
 const LAND_BOUNCE = 0.35
+// The shadow of a card is the shadow of a card that lies on the table: whole up to this height above the resting height, then gone over the next stretch. A card higher up, in a pile, in the air or in a hand, lays none, or a pile of forty would lay forty
+const CONTACT_REACH = { from: 0.02, over: 0.05 }
 // A card whose face is more than this angle from where it must be, in radians, is being turned over, not straightened
 const TURNING = 1.2
 
@@ -409,7 +411,7 @@ export function Card({
       const faces = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y
       const flat = Math.max(0, (Math.abs(faces) - 0.7) / 0.3)
       contactRef.current.position.z = faces >= 0 ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
-      ;(contactRef.current.material as MeshBasicMaterial).opacity = (contact * flat) / (1 + Math.max(0, g.position.y + up - RESTING_HEIGHT) * 3)
+      ;(contactRef.current.material as MeshBasicMaterial).opacity = contact * flat * Math.max(0, 1 - Math.max(0, g.position.y + up - RESTING_HEIGHT - CONTACT_REACH.from) / CONTACT_REACH.over)
     }
   })
 
