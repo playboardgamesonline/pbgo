@@ -1,5 +1,5 @@
 import { COLUMNS, ROWS } from "@skyjo/engine"
-import { boxOfPoses, byPlayers, cornersOfBox, type Field, onAxis, onTable, type Place, plateAbove, plateBoxOf, type Pose, pointInFrame, SEAT_SETTINGS, type SeatSettings, seats, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfPoses, byPlayers, cornersOfBox, type Field, onAxis, onTable, type Place, plateAbove, plateBoxOf, type Pose, pointInFrame, SEAT_ARCS, SEAT_SETTINGS, type SeatSettings, seats, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0, the one across at half a turn, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
@@ -57,10 +57,10 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
 export const CARD = { width: 1.2, height: 1.93, radius: (1.2 * 29.3) / 296 }
 
 /**
- * Where the player after the viewer sits, in degrees clockwise from the viewer's seat, for a table of each number of players (`first` of `seats`): the viewer's grid and plate need the room in front, and the more players the less each of them needs. It is also how far from
- * the viewer's seat the first and the last opponent keep: the others are spread evenly between them. At five and more players the seats on the viewer's left stand where they leave the log of the turns at the top left of the window clear, so that the camera can stand near.
+ * Where the player after the viewer sits, in degrees clockwise from the viewer's seat (`first` of `seats`): the angles of the kit at four, five and six players, and the game's own where a grid of twelve cards has no room at them. At three the plates of the two
+ * opponents would stand in the strip of the piles, and at seven and eight the grids next to the viewer's would lie over it, so those seats keep farther from the viewer
  */
-const FIRST_OPPONENT: Readonly<Record<number, number>> = { 2: 180, 3: 149, 4: 65, 5: 66, 6: 80, 7: 58, 8: 58 }
+const FIRST_OPPONENT: Readonly<Record<number, number>> = { ...SEAT_ARCS, 3: 149, 7: 58, 8: 58 }
 
 /** The chairs of a table: its players, and one more for a spectator, who has none in front (the ring of `seats` is that of the table with one more player) */
 export const chairsOf = (players: number, seated = true) => (seated ? players : players + 1)

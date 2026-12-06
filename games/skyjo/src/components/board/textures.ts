@@ -5,7 +5,6 @@ import { type CardSize, faceResolution, type MatLayer, standIn, type SurfaceProp
 import { use } from "react"
 import { CanvasTexture, SRGBColorSpace, type Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { MOSAIC } from "../../lib/palette"
 import { CARD } from "./layout"
 
 /** Width and height of a card in world units: the same for every card of the game (the faces of Sanity are 296 by 476) */
@@ -73,11 +72,14 @@ export function useFaces(catalog: ClientCatalog): Faces {
   }
 }
 
-/** What lies on the colour of the mat: the cracked-glass mosaic of the card back, low in contrast so that the cards and the plates keep theirs. The table bakes it once into the picture that repeats over it */
-const MAT_LAYERS: readonly MatLayer[] = [{ kind: "mosaic", ...MOSAIC, shade: 0.15, crack: 0.1 }, { kind: "grain", strength: 0.25 }]
+/** What lies on the colour of the mat: a felt, its fibres lit from the far left of the table. The table bakes it once into the picture that repeats over it */
+const MAT_LAYERS: readonly MatLayer[] = [{ kind: "felt", strength: 0.75, fibre: 18 }]
 
 /** How many world units one repeat of the mosaic covers: nine cells across, so a cell is about half a world unit, a bit more than a card's width */
-const MAT_TILE = 5
+const MAT_TILE = 4
+
+/** Pixels across one repeat of the felt: a fibre is then about a twentieth of a card's width long */
+const MAT_RESOLUTION = 1024
 
 /** How far the pool of light spreads, in world units: past it the table is the plain colour it fades into. The window of a table of three reaches about 11 of them from the middle, so the green is the middle of the screen and the teal its edges: a wider pool keeps the table green all over */
 const MAT_LIGHT_RADIUS = 14
@@ -89,6 +91,7 @@ const MAT_LIGHT_RADIUS = 14
 export const matOf = ({ surface, surfaceDark }: { surface: string; surfaceDark: string }): SurfaceProps => ({
   color: surfaceDark,
   layers: MAT_LAYERS,
+  resolution: MAT_RESOLUTION,
   tile: MAT_TILE,
   light: { center: surface, radius: MAT_LIGHT_RADIUS },
 })

@@ -1,4 +1,5 @@
 import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, type Texture } from "three"
+import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
 
@@ -36,9 +37,15 @@ export type MatLayer =
   | { kind: "mosaic"; cells?: number; shade?: number; crack?: number; grain?: number; seed?: number; opacity?: number }
   /** A felt-like grain: a fine speckle and a slow mottling that move the colour up or down, `strength` 0 to 1 (default 0.5, the finest speckle moving a dark colour by about 6 % of the range). A table need not have one */
   | { kind: "grain"; strength?: number; seed?: number; opacity?: number }
+  /** A felt: fibres matted over one another and lit from one side, over a cloth whose colour is slightly uneven (`FeltOptions`). `strength` 0 to 1 is how deep it reads (default 0.5, a fibre moving the colour by about a sixth of itself). The cloth of a card table: bake it at 1024 pixels or more, so that a fibre is finer than a letter of a card */
+  | ({ kind: "felt"; strength?: number; seed?: number; opacity?: number } & FeltOptions)
 
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
+
+/** How much of its colour a fibre moves the cloth by at a strength of 1, and the light, of 255, it adds to what is lit */
+const FELT_DEPTH = 0.7
+const FELT_LIFT = 14
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 
@@ -128,6 +135,24 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
           image.data[o + 1] = Math.min(255, image.data[o + 1]! * lift + light)
           image.data[o + 2] = Math.min(255, image.data[o + 2]! * lift + light)
         }
+      }
+      ctx.putImageData(image, 0, 0)
+      return
+    }
+    case "felt": {
+      const { kind: _kind, strength = 0.5, seed = 7, opacity = 1, ...options } = layer
+      const field = feltField(size, seed, options)
+      const depth = strength * clamp(opacity) * FELT_DEPTH
+      const image = ctx.getImageData(0, 0, size, size)
+      for (let i = 0; i < size * size; i++) {
+        // The cloth is lit and shaded as a share of its own colour, so a dark felt stays dark and keeps its hue, with a hair of plain light on what is lit, which a very dark cloth needs to show at all
+        const value = field[i]!
+        const gain = 1 + value * depth
+        const lift = Math.max(0, value) * depth * FELT_LIFT
+        const o = i * 4
+        image.data[o] = image.data[o]! * gain + lift
+        image.data[o + 1] = image.data[o + 1]! * gain + lift
+        image.data[o + 2] = image.data[o + 2]! * gain + lift
       }
       ctx.putImageData(image, 0, 0)
       return
