@@ -15,7 +15,7 @@ export type CardLookProps = {
   states?: Partial<StateSettings>
   /** The opacity of the shine that follows the pointer over a hovered card, over `CARD_SETTINGS.gloss` (0: none) */
   gloss?: number
-  /** The body of the cards: how thick they are and the shadow they lay on the table where they rest (`CardBody`). Without it a card is a sheet of paper, as thin as `CARD_SETTINGS.thickness` and with no shadow under it */
+  /** The body of the cards: how thick they are (`CardBody`). Without it a card is a sheet of paper, as thin as `CARD_SETTINGS.thickness` */
   body?: CardBody
   /** How the cards move where it is not the table's way: the bounce of a card that lands and the hop of one that is turned over (`CardMotion`) */
   motion?: CardMotion
@@ -32,14 +32,10 @@ export type CardMotion = {
   turn?: number
 }
 
-/** The body of a card, for a table whose cards are thick and stand out of it, as the pieces of a toy do */
+/** The body of a card, for a table whose cards are thick and stand out of it, as the pieces of a toy do. A card that lies on the table lays no shadow on it: a shadow under a card says that it floats */
 export type CardBody = {
   /** The thickness of a card, as a share of its width, over `CARD_SETTINGS.thickness` */
   thickness?: number
-  /** How dark the shadow under a card that lies on the table is, 0 to 1 (default 0: none). It has the shape of the card, softened, and only a card that lies on the table has it: one higher up, in a pile or in the air, lays none */
-  contact?: number
-  /** How far that shadow spreads past the card, as a share of its smaller side (default 0.1) */
-  spread?: number
 }
 
 type Look = { states: StateSettings; gloss: () => number; body: CardBody; motion: CardMotion }

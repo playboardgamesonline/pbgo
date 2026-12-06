@@ -6,7 +6,7 @@ import { useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { AdditiveBlending, type Color, DoubleSide, type Group, type Mesh, type MeshBasicMaterial, Quaternion, type Texture, Vector3 } from "three"
+import { AdditiveBlending, type Color, type Group, type Mesh, type MeshBasicMaterial, Quaternion, type Texture, Vector3 } from "three"
 import { type CardReading, inspector } from "../debug/inspector"
 import { DEBUG_VIEW } from "../debug/view"
 import { useStandIn } from "../floor/stand-in"
@@ -14,7 +14,7 @@ import { dragGoal } from "../drag/reach"
 import { DRAG_SETTINGS, followSeconds } from "../drag/settings"
 import type { ZoneId } from "../drag/store"
 import { type Drop, useDrag } from "../drag/use-drag"
-import { type Pose, RESTING_HEIGHT } from "../pose"
+import type { Pose } from "../pose"
 import type { CardId } from "../table/memory"
 import { usePoseMemory } from "../table/memory-context"
 import { type Flight, startFlight, stepFlight } from "./flight"
@@ -101,8 +101,6 @@ const BACK = { face: 0.001, halo: 0.006, shadow: 0.012 }
 const LAND_KICK = 2.2
 const LAND_SETTLE = 0.32
 const LAND_BOUNCE = 0.35
-// The shadow of a card is the shadow of a card that lies on the table: whole up to this height above the resting height, then gone over the next stretch. A card higher up, in a pile, in the air or in a hand, lays none, or a pile of forty would lay forty
-const CONTACT_REACH = { from: 0.02, over: 0.05 }
 // A card whose face is more than this angle from where it must be, in radians, is being turned over, not straightened
 const TURNING = 1.2
 
@@ -186,10 +184,6 @@ export function Card({
   const [glossTex] = useState(glossTexture)
   const [shadowTex] = useState(shadowTexture)
   const shadowRef = useRef<Mesh>(null)
-  const contactRef = useRef<Mesh>(null)
-  const contact = cardLook.body.contact ?? 0
-  const contactMargin = Math.min(width, height) * (cardLook.body.spread ?? 0.1)
-  const contactTex = contact > 0 ? haloTexture(width, height, contactMargin, radius) : null
   const glossRef = useRef<Mesh>(null)
   const overlayRef = useRef<Group>(null)
   const flight = useRef<Flight | null>(null)
@@ -406,13 +400,6 @@ export function Card({
       const top = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y >= 0
       shadowRef.current.position.z = top ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
     }
-    if (contactRef.current) {
-      // The shadow of a card that lies on the table: under it, whichever side is up, gone for a card that stands and fading as the card rises
-      const faces = normalTmp.set(0, 0, 1).applyQuaternion(g.quaternion).y
-      const flat = Math.max(0, (Math.abs(faces) - 0.7) / 0.3)
-      contactRef.current.position.z = faces >= 0 ? -thickness / 2 - BACK.shadow : thickness / 2 + BACK.shadow
-      ;(contactRef.current.material as MeshBasicMaterial).opacity = contact * flat * Math.max(0, 1 - Math.max(0, g.position.y + up - RESTING_HEIGHT - CONTACT_REACH.from) / CONTACT_REACH.over)
-    }
   })
 
   return (
@@ -447,13 +434,6 @@ export function Card({
         <planeGeometry args={[width * 1.18, height * 1.1]} />
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
-      {contactTex && (
-        <mesh ref={contactRef} raycast={() => null}>
-          <planeGeometry args={[width + 2 * contactMargin, height + 2 * contactMargin]} />
-          {/* Seen from both sides and centred under the card: a card lying face down turns the plane over with it, and its shadow must be the one of a card lying face up */}
-          <meshBasicMaterial map={contactTex} color="#000000" transparent opacity={0} depthWrite={false} side={DoubleSide} toneMapped={false} />
-        </mesh>
-      )}
       {stated && <primitive object={resting} />}
       <group ref={rise} renderOrder={above ? 20 : 0}>
         <mesh geometry={geo} position-z={thickness / 2 + FRONT.face}>
