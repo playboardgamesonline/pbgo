@@ -6,7 +6,7 @@ import { useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { AdditiveBlending, type Color, type Group, type Mesh, type MeshBasicMaterial, Quaternion, type Texture, Vector3 } from "three"
+import { AdditiveBlending, type Color, DoubleSide, type Group, type Mesh, type MeshBasicMaterial, Quaternion, type Texture, Vector3 } from "three"
 import { type CardReading, inspector } from "../debug/inspector"
 import { DEBUG_VIEW } from "../debug/view"
 import { useStandIn } from "../floor/stand-in"
@@ -446,9 +446,10 @@ export function Card({
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
       {contactTex && (
-        <mesh ref={contactRef} position={[thickness * 0.35, -thickness * 0.6, 0]} raycast={() => null}>
+        <mesh ref={contactRef} raycast={() => null}>
           <planeGeometry args={[width + 2 * contactMargin, height + 2 * contactMargin]} />
-          <meshBasicMaterial map={contactTex} color="#000000" transparent opacity={0} depthWrite={false} toneMapped={false} />
+          {/* Seen from both sides and centred under the card: a card lying face down turns the plane over with it, and its shadow must be the one of a card lying face up */}
+          <meshBasicMaterial map={contactTex} color="#000000" transparent opacity={0} depthWrite={false} side={DoubleSide} toneMapped={false} />
         </mesh>
       )}
       {stated && <primitive object={resting} />}
