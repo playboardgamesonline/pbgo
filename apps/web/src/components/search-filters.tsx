@@ -185,7 +185,7 @@ function DurationFilter({ current, onPick }: { current: number | null; onPick: (
         </SearchBarValue>
       </span>
       <Slider
-        className="mx-1 w-16"
+        className="mx-1 w-16 group-data-[layout=box]/search-bar:w-12"
         min={0}
         max={LAST_STEP}
         step={1}

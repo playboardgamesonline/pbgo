@@ -117,8 +117,8 @@
   /* Layout widths: `max-w-page` (a page that keeps a limit on a wide screen, up to a 1536px window: the pages of the tabs; the hub's lists of games have none, they take the whole window), `max-w-reading` (legal text, forms) */
   --container-page: 96rem;
   --container-reading: 40rem;
-  /* How wide the search bar of the home's hero can be, from the `sm` breakpoint: a little narrower than the title, whose longest line is about 9 times its size wide (`--text-display`), so that on a tablet the bar is never wider than the title; 56rem at most, the width it has on a desktop, where the filters fit on one line beside the Search button */
-  --container-hero-bar: min(56rem, calc(var(--text-display) * 8.6));
+  /* How wide the search bar of the home's hero can be, from the `sm` breakpoint: as wide as the title, whose longest line is about 9 times its size wide (`--text-display`), so that on a tablet the bar is never wider than the title; 60rem at most, the width it has on a desktop, where the filters fit on one line beside the Search button */
+  --container-hero-bar: min(60rem, calc(var(--text-display) * 9));
 
   /* Height of the fixed navbar: its two 3.5rem containers in 1.5rem of padding all around (`p-6`), so 1.5rem from the top and from the sides of the window and 1.5rem of air under them: `h-navbar`, and `pt-navbar` / `scroll-mt-navbar` on what sits under it */
   --spacing-navbar: 6.5rem;
