@@ -4,7 +4,10 @@ import { CARDS, type CardKey, type Face, type PlayerView, type PublicPlay, type 
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  FELT_MAT,
   Card,
+  CARD_BODY,
+  CARD_MOTION,
   CardLook,
   type CardLookProps,
   type CardState,
@@ -519,12 +522,12 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond, with no grain: the leather of the rulebook as colours
-  const surface = useMemo(() => ({ color: theme.surfaceDark, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
+  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={SKULL_KING_CARDS} gloss={0}>
+      <CardLook states={SKULL_KING_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

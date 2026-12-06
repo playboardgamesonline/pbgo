@@ -43,6 +43,12 @@ export type MatLayer =
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
 
+/**
+ * The felt of the platform's tables, as the part of a `Surface` that draws it: one layer of fibres over the table's colour, baked large enough for a fibre to be about a twentieth of a card's width long, one repeat every four world units.
+ * A game spreads it into its surface and keeps its own colour and pool of light
+ */
+export const FELT_MAT: { layers: readonly MatLayer[]; resolution: number; tile: number } = { layers: [{ kind: "felt", strength: 0.75, fibre: 18 }], resolution: 1024, tile: 4 }
+
 /** How much of its colour a fibre moves the cloth by at a strength of 1, and the light, of 255, it adds to what is lit */
 const FELT_DEPTH = 0.7
 const FELT_LIFT = 14

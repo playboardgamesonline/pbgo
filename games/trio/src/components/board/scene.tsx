@@ -3,8 +3,11 @@
 import type { End, Face, PlayerView, ShownCard } from "@trio/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  FELT_MAT,
   ActionLabel,
   CARD_STATE_SETTINGS,
+  CARD_BODY,
+  CARD_MOTION,
   CardLook,
   type CardLookProps,
   effectiveState,
@@ -75,10 +78,10 @@ const DARKER = 0.55
 const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
 
 /**
- * The table: the edge colour of the settings (the black of the box), with no layer and no matcap (no grain, no cloth: the owner's word for every table, dark, with little or no visible noise), and a pool of light round the middle, where the cards lie, of the
+ * The table: the edge colour of the settings (the black of the box), under the felt of the platform's tables (`FELT_MAT` of the kit), and a pool of light round the middle, where the cards lie, of the
  * settings' surface colour (the grey of the papel picado of the back of the cards) taken toward black, so that the black border of every card still reads against the table
  */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ color: theme.surfaceDark, light: { center: darker(theme.surface, DARKER), radius: POOL_RADIUS } })
+const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, color: theme.surfaceDark, light: { center: darker(theme.surface, DARKER), radius: POOL_RADIUS } })
 
 /**
  * How Trio's cards stand for the player, over the table's: a card that can be revealed is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, with a little spring, as a card
@@ -401,7 +404,7 @@ export function Scene(props: SceneProps) {
   const surface = useMemo(() => surfaceOf(theme), [theme])
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook states={TRIO_CARDS} gloss={0}>
+      <CardLook states={TRIO_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
