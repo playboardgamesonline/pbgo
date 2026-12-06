@@ -189,6 +189,14 @@ export const GAMES = [
     live: true,
     indexable: true,
   },
+  {
+    slug: "the-crew-the-quest-for-planet-nine",
+    name: "The Crew: The Quest for Planet Nine",
+    tagline: "The Crew: The Quest for Planet Nine, online with friends.",
+    sanityProjectId: "x7wvowjt",
+    live: false,
+    indexable: false,
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
