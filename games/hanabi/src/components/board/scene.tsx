@@ -84,13 +84,13 @@ const TOKEN_THICKNESS = pieceModel("disc").height * MIDDLE.left.token
 const POOL_RADIUS = 20
 
 /** How far the table and its pool of light are taken toward black from the colours of the settings: the owner's call for every table, dark, with no grain */
-const DARKER = 0.35
+const DARKER = 0.2
 
 /** A colour of the settings taken toward black by a share */
 const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
 
 /** The felt of the table: the kit's (`FELT_MAT`), its light in the cloth's own hue (`hue`) so that the table keeps its colour (a deeper, longer fibre was too loud: the owner, 2026-12-07) */
-const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 0.75, fibre: 18, hue: true }]
+const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 0.4, fibre: 16, mottle: 0.1, hue: true }]
 
 /** The table: the edge colour of the settings taken toward black, under the felt of the platform's tables, and a pool of light of the settings' surface colour round the middle, where the cards lie */
 const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, layers: HANABI_FELT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
@@ -412,23 +412,13 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   )
 }
 
-/** How far from a teammate's cards or plate the choices of a piece of information for them stand, in world units */
-const CLUE_REACH = { beside: 0.35, inward: 0.6 }
-
 /**
- * Where the choices of a piece of information for a teammate are pinned, so that they stand next to the player they are about. A hand that lies across the screen (the player across the table) has them beside it, at its end on the right of
- * the screen, where the table is free; a hand that runs up the screen (a player at a side) has them on the middle's side of the plate, in line with the cards, their edge nearest the player pinned there
+ * Where the choices of a piece of information for a teammate are pinned: over the middle of their hand, so that they stand on the player they are about (the owner, 2026-12-07: the panel may cover the cards). The cards it points at stay lit
+ * round it
  */
 function clueAnchor(line: Line): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
-  const middle = (line.hand.minZ + line.hand.maxZ) / 2
-  const start = pointInFrame(line.seat, { x: line.hand.minX, z: middle })
-  const end = pointInFrame(line.seat, { x: line.hand.maxX, z: middle })
-  if (Math.abs(end.x - start.x) > Math.abs(end.z - start.z)) {
-    const right = end.x > start.x ? line.hand.maxX + CLUE_REACH.beside : line.hand.minX - CLUE_REACH.beside
-    return { at: { ...pointInFrame(line.seat, { x: right, z: middle }), y: 0.05 }, anchor: "left" }
-  }
-  const at = pointInFrame(line.seat, { x: (line.hand.minX + line.hand.maxX) / 2, z: line.plateBox.minZ - CLUE_REACH.inward })
-  return { at: { ...at, y: 0.05 }, anchor: start.x > 0 ? "right" : "left" }
+  const at = pointInFrame(line.seat, { x: (line.hand.minX + line.hand.maxX) / 2, z: (line.hand.minZ + line.hand.maxZ) / 2 })
+  return { at: { ...at, y: 0.6 }, anchor: "center" }
 }
 
 /** The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat */
