@@ -33,22 +33,22 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
   radiusX2: 6.8,
-  radiusX5: 6.8,
+  radiusX5: 7.4,
   radiusZ2: 6.6,
-  radiusZ5: 6.6,
+  radiusZ5: 7.2,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
-  first3: 130,
+  first3: 134,
   first4: 88,
   first5: 82,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
   viewerZ: 3.5,
   /** The size of the cards of the hands of the others, a share of the card of the kit, for a table of two and for a table of five: the bigger, the better they read */
-  handScale2: 0.72,
-  handScale5: 0.6,
+  handScale2: 1,
+  handScale5: 0.85,
   /** The gap between two cards of a hand, as a share of a card's width: the faces must be read, so they never overlap */
   handGap: 0.35,
   /** How far back from upright the cards of a hand lean, in degrees (0 stands straight up, 90 lies flat): a hand is held up, its faces turned to the viewer */
-  handLean: 35,
+  handLean: 10,
   /** How far a card shifted out of line by its holder stands above the others, as a share of a card's height */
   shiftOut: 0.14,
   /** The room round a player's cards and plate that a press counts in, in world units */
@@ -332,7 +332,54 @@ export function seenQuads(n: number, seated = true): Place[][] {
 }
 
 /** What the camera has to have in the window too, without it weighing on the centre: the areas that the viewer presses to choose a player, which reach a little past the plates and the cards, and must never lie under a box of the platform */
-export const reachQuads = (n: number, seated = true): Place[][] => tableLines(n, seated).flatMap((line) => (line.viewer ? [] : [quadOf(padBox(line.press, [REACH_MARGIN, REACH_MARGIN, REACH_MARGIN, REACH_MARGIN]), line.seat)]))
+export const reachQuads = (n: number, seated = true): Place[][] => {
+  // a hand held upright near the side of the window leans outward on the screen (the perspective of the camera), which the box of its foot does not hold: the camera keeps a share of a card's height more room on the outer side
+  const outer = REACH_MARGIN + CARD.height * handScaleOf(chairsOf(n, seated)) * OUTWARD_LEAN
+  return tableLines(n, seated).flatMap((line) => (line.viewer ? [] : [quadOf(padBox(line.press, [REACH_MARGIN, REACH_MARGIN, REACH_MARGIN, outer]), line.seat)]))
+}
+
+/** The share of the height of a card of another player's hand that the camera keeps on the outer side of their hand */
+const OUTWARD_LEAN = 0.6
 
 /** How far past the area of a seat the camera keeps the window, in world units: the viewer's finger has no aim to lose */
 const REACH_MARGIN = 0.1
+
+/**
+ * The room the panel of a piece of information takes on the table, in world units, as the camera shows it at the size of the page (the panel is HTML of a fixed size: this is what it covers seen from a seat far from the camera, the most it can cover), and how far
+ * from the box of the teammate it stands
+ */
+export const CLUE_PANEL = { width: 3.6, depth: 2.6, reach: 0.3 }
+
+/** Which edge of the panel is pinned to its point: its left or right edge (it stands beside a hand) or its top edge (it hangs in front of a hand, toward the viewer) */
+export type ClueSide = "left" | "right" | "top"
+
+/** The box of the world that a box of a seat's frame covers */
+const worldBoxOf = (box: TableBox, seat: Spot): TableBox => {
+  const corners = quadOf(box, seat)
+  return { minX: Math.min(...corners.map((c) => c.x)), maxX: Math.max(...corners.map((c) => c.x)), minZ: Math.min(...corners.map((c) => c.z)), maxZ: Math.max(...corners.map((c) => c.z)) }
+}
+
+const overlap = (a: TableBox, b: TableBox) => Math.max(0, Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX)) * Math.max(0, Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ))
+
+/**
+ * Where the panel of a piece of information for the teammate of `line` stands, among the players `all` of the table: beside their hand, to its right or to its left, or in front of it toward the viewer, whichever covers the least of the cards and the plates of
+ * the table (theirs included: every card stays readable, the owner, 2026-12-07) and of its middle, and keeps the most within the table; in that order when two are alike. The point is the edge of the panel that is pinned (`side`), and the box is what it covers
+ */
+export function clueSpot(line: Line, all: readonly Line[]): { x: number; z: number; side: ClueSide; covers: TableBox } {
+  const P = CLUE_PANEL
+  const own = worldBoxOf(line.press, line.seat)
+  const middleZ = (own.minZ + own.maxZ) / 2
+  const middleX = (own.minX + own.maxX) / 2
+  const candidates: { x: number; z: number; side: ClueSide; covers: TableBox }[] = [
+    { x: own.maxX + P.reach, z: middleZ, side: "left", covers: { minX: own.maxX + P.reach, maxX: own.maxX + P.reach + P.width, minZ: middleZ - P.depth / 2, maxZ: middleZ + P.depth / 2 } },
+    { x: own.minX - P.reach, z: middleZ, side: "right", covers: { minX: own.minX - P.reach - P.width, maxX: own.minX - P.reach, minZ: middleZ - P.depth / 2, maxZ: middleZ + P.depth / 2 } },
+    { x: middleX, z: own.maxZ + P.reach, side: "top", covers: { minX: middleX - P.width / 2, maxX: middleX + P.width / 2, minZ: own.maxZ + P.reach, maxZ: own.maxZ + P.reach + P.depth } },
+  ]
+  const things = [...all.map((other) => worldBoxOf(other.viewer ? other.plateBox : other.press, other.seat)), ...middleBoxes()]
+  const table = joinBoxes(things)!
+  const cost = (covers: TableBox) => things.reduce((sum, box) => sum + overlap(covers, box), 0) + ((covers.maxX - covers.minX) * (covers.maxZ - covers.minZ) - overlap(covers, table)) * OUT_OF_TABLE
+  return candidates.reduce((best, next) => (cost(next.covers) < cost(best.covers) - 1e-6 ? next : best))
+}
+
+/** What a share of the panel off the table costs against a share over a card: off the table it may lie under the platform's boxes at the corners of the window */
+const OUT_OF_TABLE = 0.5

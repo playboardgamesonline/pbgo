@@ -63,6 +63,7 @@ import {
   handPoses,
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
+  clueSpot,
   type Line,
   lines,
   MIDDLE,
@@ -313,7 +314,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
               />
             )}
             {!viewer && offer.clue?.player === hand.playerId && (
-              <TableOverlay {...clueAnchor(line)} name="clue">
+              <TableOverlay {...clueOverlay(line, [...placed.values()])} name="clue">
                 <ClueBar
                   catalog={catalog}
                   player={nickname(hand.playerId)}
@@ -412,13 +413,10 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   )
 }
 
-/**
- * Where the choices of a piece of information for a teammate are pinned: over the middle of their hand, so that they stand on the player they are about (the owner, 2026-12-07: the panel may cover the cards). The cards it points at stay lit
- * round it
- */
-function clueAnchor(line: Line): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
-  const at = pointInFrame(line.seat, { x: (line.hand.minX + line.hand.maxX) / 2, z: (line.hand.minZ + line.hand.maxZ) / 2 })
-  return { at: { ...at, y: 0.6 }, anchor: "center" }
+/** The panel of a piece of information for a teammate, pinned next to them where it covers no card (`clueSpot`) */
+function clueOverlay(line: Line, all: readonly Line[]): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
+  const spot = clueSpot(line, all)
+  return { at: { x: spot.x, z: spot.z, y: 0.05 }, anchor: spot.side }
 }
 
 /** The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat */

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import {
   burstPlace,
   CARD,
+  clueSpot,
   chairsOf,
   deckPlace,
   discardPoses,
@@ -225,5 +226,23 @@ describe("the middle of the table", () => {
     expect(tokenSpot(5, 6, h).inLid).toBe(true)
     expect(tokenSpot(5, 5, h).inLid).toBe(false)
     expect(tokenSpot(7, 5, h)).toEqual(tokenSpot(7, 4, h))
+  })
+})
+
+describe("the panel of a piece of information", () => {
+  it("stands next to the teammate and covers no other player's cards or plate, at every table", () => {
+    for (const n of [2, 3, 4, 5]) {
+      const all = tableLines(n)
+      for (const line of all.filter((l) => !l.viewer)) {
+        const { covers } = clueSpot(line, all)
+        for (const other of all) {
+          if (other.viewer) continue
+          const corners = quadOf(other.hand, other.seat)
+          const box = { minX: Math.min(...corners.map((c) => c.x)), maxX: Math.max(...corners.map((c) => c.x)), minZ: Math.min(...corners.map((c) => c.z)), maxZ: Math.max(...corners.map((c) => c.z)) }
+          const hits = box.minX < covers.maxX && covers.minX < box.maxX && box.minZ < covers.maxZ && covers.minZ < box.maxZ
+          expect(hits, `${n} players, panel of seat ${all.indexOf(line)} over the hand of seat ${all.indexOf(other)}`).toBe(false)
+        }
+      }
+    }
   })
 })
