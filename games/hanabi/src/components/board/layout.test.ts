@@ -22,7 +22,7 @@ import {
   seats,
   tableLines,
   tokenSpot,
-  tokenStacks,
+  tokenStack,
 } from "./layout"
 
 const ids = (count: number) => Array.from({ length: count }, (_, i) => `p${i}`)
@@ -68,33 +68,31 @@ describe("the seats of the table", () => {
 })
 
 describe("the hand of another player", () => {
-  it("is held up, its faces turned to the viewer whichever way the seat is turned: each card stands, leaning back a little", () => {
+  it("is held up, its faces turned to the middle of the table at every seat: each card stands, leaning back a little toward its holder", () => {
     for (const table of TABLES) {
       for (const seat of seats(ids(table.count), table.seated ? "p0" : null).values()) {
         for (const pose of handPoses(5, 3, [], seat)) {
           const placed = inFrame(seat, pose)
-          // the face of a card is its +z: in the world it looks toward the viewer, a little up
+          // the face of a card is its +z: in the world it looks at the middle of the table, a little up
           const facing = new Vector3(0, 0, 1).applyQuaternion(placed.quaternion)
-          expect(facing.z, where(table)).toBeGreaterThan(0.8)
+          const length = Math.hypot(seat.x, seat.z)
+          expect(facing.x * (-seat.x / length) + facing.z * (-seat.z / length), where(table)).toBeGreaterThan(0.8)
           expect(facing.y).toBeGreaterThan(0)
-          expect(Math.abs(facing.x)).toBeLessThan(1e-9)
           expect(topOf(placed).y).toBeGreaterThan(0.8)
         }
       }
     }
   })
 
-  it("reads from its left end: the first card of the row is on the viewer's left on the screen, at every seat", () => {
-    for (const seat of seats(ids(5), "p0").values()) {
-      const xs = handPoses(5, 5, [], seat).map((pose) => inFrame(seat, pose).position.x)
-      expect(xs).toEqual([...xs].sort((a, b) => a - b))
-    }
+  it("reads from its left end as it is seen from the middle: across the table, the first card is on the viewer's left", () => {
+    const across = seats(ids(2), "p0").get("p1")!
+    const xs = handPoses(5, 2, [], across).map((pose) => inFrame(across, pose).position.x)
+    expect(xs).toEqual([...xs].sort((a, b) => a - b))
   })
 
   it("never lays two cards over one another: the faces are what the others read", () => {
     for (const chairs of [2, 3, 4, 5, 6]) {
-      const seat = { x: -5, z: 0, yaw: -Math.PI / 2 }
-      const poses = handPoses(HAND_MAX, chairs, [], seat).map((pose) => inFrame(seat, pose))
+      const poses = handPoses(HAND_MAX, chairs)
       const width = CARD.width * handScaleOf(chairs)
       for (let i = 1; i < poses.length; i++) expect(Math.abs(poses[i]!.position.x - poses[i - 1]!.position.x), `${chairs} chairs`).toBeGreaterThan(width)
     }
@@ -203,33 +201,29 @@ describe("the middle of the table", () => {
     for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) expect(boxesOverlap(boxes[a], boxes[b]), `${a} and ${b}`).toBe(false)
   })
 
-  it("lays the Error tiles above the draw pile, and the two stacks of blue tokens on its left, the lid's first", () => {
-    const { lid, out } = tokenStacks()
-    expect(mistakesPlace().z).toBeLessThan(deckPlace().z)
-    expect(lid.z).toBeCloseTo(deckPlace().z, 9)
-    expect(out.x).toBeLessThan(deckPlace().x - card.width / 2)
-    expect(out.x - lid.x).toBeGreaterThan(MIDDLE.left.token)
+  it("lays the Error tiles at the top of the column, the tokens under them, and the draw pile at its foot with the discard pile on its right", () => {
+    expect(mistakesPlace().z).toBeLessThan(tokenStack().z)
+    expect(tokenStack().z).toBeLessThan(deckPlace().z)
+    expect(discardPlace().x).toBeGreaterThan(deckPlace().x + card.width)
   })
 
-  it("stacks the tokens in the lid and the ones taken out, and a token given goes from the top of the one to the top of the other", () => {
+  it("stacks the tokens in the lid, and lays the ones taken out on its right, each in a place of its own, none on another", () => {
     const h = 0.05
     for (let clues = 0; clues <= 8; clues++) {
       const spots = Array.from({ length: 8 }, (_, i) => tokenSpot(i, clues, h))
-      expect(spots.filter((spot) => spot.inLid)).toHaveLength(clues)
-      // no two tokens of a stack at the same height
-      for (const inLid of [true, false]) {
-        const ys = spots.filter((spot) => spot.inLid === inLid).map((spot) => spot.y)
-        expect(new Set(ys).size).toBe(ys.length)
-        expect(Math.min(...ys, 0)).toBe(0)
+      const lid = spots.filter((spot) => spot.inLid)
+      const out = spots.filter((spot) => !spot.inLid)
+      expect(lid).toHaveLength(clues)
+      expect(new Set(lid.map((spot) => spot.y)).size).toBe(lid.length)
+      for (const spot of out) {
+        expect(spot.y).toBe(0)
+        expect(spot.x).toBeGreaterThan(tokenStack().x + MIDDLE.left.token)
       }
-      if (clues > 0) {
-        // the token given is the top of the lid's stack, and it lands on the top of the other
-        const given = tokenSpot(clues - 1, clues - 1, h)
-        const others = spots.filter((spot) => !spot.inLid).map((spot) => spot.y)
-        expect(given.inLid).toBe(false)
-        expect(given.y).toBeCloseTo(others.length * h, 9)
-        expect(tokenSpot(clues - 1, clues, h).y).toBeCloseTo((clues - 1) * h, 9)
-      }
+      for (const [i, a] of out.entries()) for (const b of out.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(MIDDLE.left.token)
     }
+    // a token given leaves the top of the stack, and the others taken out keep their places
+    expect(tokenSpot(5, 6, h).inLid).toBe(true)
+    expect(tokenSpot(5, 5, h).inLid).toBe(false)
+    expect(tokenSpot(7, 5, h)).toEqual(tokenSpot(7, 4, h))
   })
 })

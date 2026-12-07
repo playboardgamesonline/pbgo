@@ -32,6 +32,9 @@ import {
   Table,
   type TableBox,
   type Touch,
+  TableOverlay,
+  type OverlayAnchor,
+  pointInFrame,
   useLettering,
   useSettings,
   useViewport,
@@ -71,7 +74,8 @@ import {
 } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
-import { type ClientAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
+import { ClueBar } from "../game/bars"
+import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
 
 /** How thick a blue token is, in world units: a disc of the kit (`pieceModel`) as wide as the tokens of the middle, so that the tokens of a stack lie on one another */
 const TOKEN_THICKNESS = pieceModel("disc").height * MIDDLE.left.token
@@ -85,8 +89,8 @@ const DARKER = 0.35
 /** A colour of the settings taken toward black by a share */
 const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
 
-/** The felt of the table: the kit's (`FELT_MAT`), made deeper and longer in the fibre, since on a table this dark the kit's own barely shows */
-const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 1, fibre: 22, density: 1.2 }]
+/** The felt of the table: the kit's (`FELT_MAT`), made deeper and longer in the fibre, since on a table this dark the kit's own barely shows, its light in the cloth's own hue (`hue`) so that the table keeps its colour */
+const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 1, fibre: 22, density: 1.2, hue: true }]
 
 /** The table: the edge colour of the settings taken toward black, under the felt of the platform's tables, and a pool of light of the settings' surface colour round the middle, where the cards lie */
 const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, layers: HANABI_FELT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
@@ -308,6 +312,23 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
                 cards={onStartScreen ? [] : hand.cards.map((card, index) => otherCard(card, hand.playerId, seat, index, hand.cards))}
               />
             )}
+            {!viewer && offer.clue?.player === hand.playerId && (
+              <TableOverlay {...clueAnchor(line)} name="clue">
+                <ClueBar
+                  catalog={catalog}
+                  player={nickname(hand.playerId)}
+                  hand={hand.cards}
+                  told={offer.clue.told}
+                  disabled={false}
+                  onTell={(told) => onPick(chooseTold(pick, told))}
+                  onGive={() => {
+                    if (!offer.clue?.told) return
+                    onAction(clueAction(hand.playerId, offer.clue.told))
+                    onPick(NO_PICK)
+                  }}
+                />
+              </TableOverlay>
+            )}
             {!viewer && offer.teammates.includes(hand.playerId) && <TeammateArea line={line} label={fill(words.teammate, { player: nickname(hand.playerId) })} onPress={() => onPick(pressTeammate(pick, hand.playerId))} onTouch={touch(`player:${hand.playerId}`)} />}
           </group>
         )
@@ -318,8 +339,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => {
             const seat = ids.indexOf(meId)
-            // while a teammate is picked, the foot of the screen is what they can be told (`ClueBar`): the hand steps aside for it and comes back when the information is given or the teammate let go
-            const cards = onStartScreen || offer.clue ? [] : (view.hands[seat]?.cards ?? [])
+            const cards = onStartScreen ? [] : (view.hands[seat]?.cards ?? [])
             return <Zone layout={ownLayout(cards, screen)} size={CARD_SIZE} cards={cards.map((card, index) => ownCard(card, seat, index, screen.local))} />
           }}
         </ScreenHand>
@@ -366,7 +386,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       {/* The draw pile: only its size is known, so it is a count, face down, which the pile writes under itself */}
       <Pile frame={deckPlace()} count={view.deck} size={CARD_SIZE} back={art.back} scale={MIDDLE.cardScale} limit={14} />
 
-      {/* The eight blue tokens in two stacks beside the draw pile: the ones in the lid, and the ones taken out of it, turned over; a token given or brought back glides from the top of one stack to the top of the other */}
+      {/* The eight blue tokens under the Error tiles: the ones in the lid in a stack, the ones taken out of it lying turned over here and there on its right; a token given glides from the top of the stack to its place, and back */}
       {Array.from({ length: 8 }, (_, i) => {
         const spot = tokenSpot(i, view.clues, TOKEN_THICKNESS)
         return (
@@ -374,7 +394,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
             key={`clue-${i}`}
             id={`clue-${i}`}
             model="disc"
-            at={{ x: spot.x, z: spot.z }}
+            at={{ x: spot.x, z: spot.z, yaw: spot.yaw }}
             y={spot.y}
             size={MIDDLE.left.token}
             color={theme.background}
@@ -390,6 +410,25 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
     </>
   )
+}
+
+/** How far from a teammate's cards or plate the choices of a piece of information for them stand, in world units */
+const CLUE_REACH = { beside: 0.35, inward: 0.6 }
+
+/**
+ * Where the choices of a piece of information for a teammate are pinned, so that they stand next to the player they are about. A hand that lies across the screen (the player across the table) has them beside it, at its end on the right of
+ * the screen, where the table is free; a hand that runs up the screen (a player at a side) has them on the middle's side of the plate, in line with the cards, their edge nearest the player pinned there
+ */
+function clueAnchor(line: Line): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
+  const middle = (line.hand.minZ + line.hand.maxZ) / 2
+  const start = pointInFrame(line.seat, { x: line.hand.minX, z: middle })
+  const end = pointInFrame(line.seat, { x: line.hand.maxX, z: middle })
+  if (Math.abs(end.x - start.x) > Math.abs(end.z - start.z)) {
+    const right = end.x > start.x ? line.hand.maxX + CLUE_REACH.beside : line.hand.minX - CLUE_REACH.beside
+    return { at: { ...pointInFrame(line.seat, { x: right, z: middle }), y: 0.05 }, anchor: "left" }
+  }
+  const at = pointInFrame(line.seat, { x: (line.hand.minX + line.hand.maxX) / 2, z: line.plateBox.minZ - CLUE_REACH.inward })
+  return { at: { ...at, y: 0.05 }, anchor: start.x > 0 ? "right" : "left" }
 }
 
 /** The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat */

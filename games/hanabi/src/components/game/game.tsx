@@ -22,8 +22,8 @@ import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { timelineOf } from "../board/pacing"
-import { chooseTold, type ClientAction, clueAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
-import { ClueBar, HandBar } from "./bars"
+import { type ClientAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
+import { HandBar } from "./bars"
 import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -201,7 +201,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
 
   // What the viewer has to do is said by the ticker; the table writes no sentence. Nothing while a move is on its way
   const prompt = sending ? null : promptOf(view, offer, words, nickname)
-  const clueHand = offer.clue ? (view.hands.find((hand) => hand.playerId === offer.clue?.player)?.cards ?? []) : []
   const pickedCard = pick.kind === "card" ? handOfViewer(view).find((card) => card.id === pick.card) : undefined
 
   return (
@@ -211,21 +210,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       overlay={
         <>
           {announcement}
-          {offer.clue && (
-            <ClueBar
-              catalog={catalog}
-              player={nickname(offer.clue.player)}
-              hand={clueHand}
-              told={offer.clue.told}
-              disabled={sending}
-              onTell={(told) => setPicked(chooseTold(pick, told))}
-              onGive={() => {
-                if (!offer.clue?.told) return
-                void send(clueAction(offer.clue.player, offer.clue.told))
-                setPicked(NO_PICK)
-              }}
-            />
-          )}
           {offer.move && pickedCard && (
             <HandBar
               catalog={catalog}

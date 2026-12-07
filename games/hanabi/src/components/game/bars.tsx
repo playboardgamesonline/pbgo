@@ -9,11 +9,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { pointedBy, sameTold, type Told } from "../board/turn"
 
-/**
- * The rows at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right. One of two at a time: what a teammate picked can be told, in the place of the viewer's hand, which steps aside for
- * it while a teammate is picked (Love Letter's row of the characters a Guard names); or the buttons of a card of the viewer's hand that is picked, at the right of the hand.
- */
-const CLUE_ROW = "pointer-events-none absolute bottom-6 left-6 right-[24rem] z-20 flex justify-center"
+/** The row at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right: the buttons of a card of the viewer's hand that is picked, at the right of the hand */
 const HAND_ROW = "pointer-events-none absolute bottom-6 left-[max(32%,24rem)] right-[24rem] z-20 flex justify-center"
 
 type ClueProps = {
@@ -29,8 +25,9 @@ type ClueProps = {
 }
 
 /**
- * What to tell a teammate picked on the table: the five colours, each its pictogram as the owner's faces print it over the colour of its numbers, then the five values, each with the number of the teammate's cards it would point at (none is a piece of
- * information too, 2019 booklet, p. 3), and the button that gives it once one is chosen. The cards it would point at stand out on the table, and the others are dimmed.
+ * What to tell a teammate picked on the table, drawn next to them (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram as the owner's faces print it over the colour
+ * of its numbers, the five values on the row under it, each with the number of the teammate's cards it would point at (none is a piece of information too, 2019 booklet, p. 3), and the button that gives it once one is chosen. The cards it would point at
+ * stand out on the table, and the others are dimmed.
  */
 export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive }: ClueProps) {
   const { words, suits } = catalog
@@ -47,46 +44,43 @@ export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive 
         aria-label={`${label} · ${count}`}
         onClick={() => onTell(choice)}
         className={cn(
-          "group relative flex size-14 shrink-0 items-center justify-center rounded-xl bg-background/90 shadow-lg ring-offset-2 ring-offset-background outline-none transition-[transform,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+          "group relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-background/90 shadow-lg ring-offset-2 ring-offset-background outline-none transition-[transform,box-shadow] duration-200 ease-out motion-reduce:transition-none",
           "focus-visible:ring-2 focus-visible:ring-ring enabled:hover:-translate-y-1 disabled:opacity-60",
           chosen && "-translate-y-2 ring-3 ring-primary enabled:hover:-translate-y-2",
         )}
       >
         {content}
         {accent && <span aria-hidden className="absolute inset-x-2 bottom-1 h-1 rounded-full" style={{ background: accent }} />}
-        <span className={cn("absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-foreground font-display text-xs text-background", count === 0 && "opacity-50")}>{count}</span>
+        <span className={cn("absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground font-display text-[0.65rem] text-background", count === 0 && "opacity-50")}>{count}</span>
       </button>
     )
   }
   return (
-    <div className={CLUE_ROW}>
-      <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="pointer-events-auto flex flex-col items-center gap-4">
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {COLORS.map((color) => {
-            const suit = suits[color]
-            return option(
-              { color },
-              suit.name,
-              suit.pictogram ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a picture of the game's Sanity project, drawn at the size of the button
-                <img src={suit.pictogram} alt="" draggable={false} className="max-h-8 max-w-10 select-none" />
-              ) : suit.color ? (
-                <span className="size-6 rounded-full" style={{ background: suit.color }} />
-              ) : (
-                // nothing of the colour in Sanity yet: its name, which says what is missing
-                <span className="max-w-12 truncate text-[0.55rem] text-foreground/70">{suit.name}</span>
-              ),
-              suit.color,
-              color,
-            )
-          })}
-          <span aria-hidden className="mx-1 h-10 w-px bg-foreground/20" />
-          {VALUES.map((value) => option({ value }, String(value), <span className="font-display text-2xl text-foreground">{value}</span>, null, String(value)))}
-        </div>
-        <Button data-clue-give size="lg" disabled={disabled || told === null} onClick={onGive} className="min-w-48 font-display text-base tracking-wide">
-          {words.give}
-        </Button>
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2.5 rounded-2xl bg-background/70 p-3 shadow-xl backdrop-blur">
+      <div className="flex items-center gap-2">
+        {COLORS.map((color) => {
+          const suit = suits[color]
+          return option(
+            { color },
+            suit.name,
+            suit.pictogram ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a picture of the game's Sanity project, drawn at the size of the button
+              <img src={suit.pictogram} alt="" draggable={false} className="max-h-6 max-w-8 select-none" />
+            ) : suit.color ? (
+              <span className="size-5 rounded-full" style={{ background: suit.color }} />
+            ) : (
+              // nothing of the colour in Sanity yet: its name, which says what is missing
+              <span className="max-w-10 truncate text-[0.5rem] text-foreground/70">{suit.name}</span>
+            ),
+            suit.color,
+            color,
+          )
+        })}
       </div>
+      <div className="flex items-center gap-2">{VALUES.map((value) => option({ value }, String(value), <span className="font-display text-xl text-foreground">{value}</span>, null, String(value)))}</div>
+      <Button data-clue-give size="sm" disabled={disabled || told === null} onClick={onGive} className="w-full font-display tracking-wide">
+        {words.give}
+      </Button>
     </div>
   )
 }

@@ -62,6 +62,18 @@ An action that a glyph says better than a word (pass, turn the hand) gives `icon
 <HandAction view={screen} count={hand.length} card={CARD} hand={HAND} icon={TABLE_ICONS.pass} label={words.pass} onPress={pass} />
 ```
 
+## A panel next to a player
+
+A choice that is not one press on the table (a colour or a value told to a teammate, out of ten) can be a small panel of the page's own buttons, pinned to the point of the table it is about: `TableOverlay` draws its HTML at `at` (world units), follows the point as the camera moves, stays upright and at the size of the page, and takes the pointer, so a press on it never reaches the table under it. `anchor` says which edge of the panel the point is: `center` (default), `top` (it hangs under the point), `left` or `right` (it stands beside the point, on its right or its left), so that the panel opens away from what it is about. `name` is its `data-table-overlay`, for the browser checks. Hanabi's clue is one: the teammate is pressed (`Hotspot`), then the panel stands beside their hand.
+
+```tsx
+{picked && (
+  <TableOverlay at={{ x, z, y: 0.05 }} anchor="left" name="clue">
+    <ClueBar ... />
+  </TableOverlay>
+)}
+```
+
 ## Tones
 
 A button has one of two tones, and the game's theme gives each its colour: `primary` for the action that goes on (Deal, Play) and `neutral` for the quieter ones (Stay, Keep, Swap). By default `primary` is the accent of the game's theme and `neutral` its text colour, which the settings change in the gamemaster, so a button follows the colours of the game without a board typing one. A game that wants others says it once, in its `UI_THEME`:

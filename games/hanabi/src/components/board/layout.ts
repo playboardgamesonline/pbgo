@@ -27,7 +27,7 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
 
 /**
  * The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`). Every other player is one line along the axis of their seat, which faces the middle of the table: from the middle outward their plate
- * and their hand, held up with its faces turned to the viewer. The ring is where each line starts, its outer end. The middle of the table is the five fireworks at the top with the discard pile under them, and on their left the Error tiles, the draw pile
+ * and their hand, held up with its faces turned to the middle. The ring is where each line starts, its outer end. The middle of the table is the five fireworks at the top with the discard pile under them, and on their left the Error tiles, the draw pile
  * and the blue tokens.
  */
 export const LAYOUT_SETTINGS = {
@@ -73,20 +73,23 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
 }
 
 /**
- * The middle of the table, in world units, with no mat: the five fireworks at the top, a column for each colour; on their left, the Error tiles, and under them, in one row, the two stacks of blue tokens (the ones in the lid and the ones taken out), the draw
- * pile and, on its right, the discard pile, the cards stacked on one another. Every card of the middle is the size of the cards of the fireworks.
+ * The middle of the table, in world units, with no mat: the five fireworks, a column for each colour; on their left, a column of three: the Error tiles at the top, the blue tokens under them (a stack of the ones in the lid, and the ones taken out lying here
+ * and there on its right), and the draw pile at the foot, with the discard pile on its right, the cards stacked on one another. Every card of the middle is the size of the cards of the fireworks.
  */
 export const MIDDLE = {
-  /** How far to the right the whole middle is moved, so that the fireworks and the group on their left are centred together on the table */
-  x: 1.25,
+  /** How far to the right the whole middle is moved, so that the fireworks and the column on their left are centred together on the table */
+  x: 1.1,
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.6,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
-  fireworks: { pitch: 1.3, step: 0.05, top: -1.6 },
+  fireworks: { pitch: 1.3, step: 0.05, top: -2.1 },
   /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
   burst: { width: 0.75, above: 0.5 },
-  /** The group on the left of the fireworks: how far it lies from them; the Error tiles at its top (their width, the z of their middle); under them the row of the two stacks of blue tokens (their diameter), the draw pile and the discard pile (the z of its middle), and the gap between two things of the row */
-  left: { gap: 0.45, mistakesWidth: 1.9, mistakesZ: -1.5, rowZ: 0.05, token: 0.46, gap2: 0.22 },
+  /**
+   * The column on the left of the fireworks: how far it lies from them and how wide it is; the Error tiles at its top (the z of their middle; they are as wide as the column); the blue tokens under them (their diameter, the z of the middle of their row, the gap
+   * between the stack and the ones taken out, and the room those lie in, a grid of three by three of which they take eight places, each a little askew); the draw pile and the discard pile at its foot (the z of their middle, the gap between them)
+   */
+  left: { gap: 0.55, width: 1.9, mistakesZ: -2.25, token: 0.4, tokensZ: -0.95, stackGap: 0.2, spread: 0.47, rowZ: 0.6, pileGap: 0.3 },
 }
 
 /** The owner's picture of one state of the three Error tiles, width over height (a quarter of 600 by 1248) */
@@ -112,47 +115,47 @@ const WITH_NOTES = { width: CARD.width, height: CARD.height * (1 + 2 * NOTES_ROO
 
 const Y = new Vector3(0, 1, 0)
 
-/** A hand of `n` cards held up at a seat turned by `yaw`, as the world sees it from the seat's spot: a row along the world's x, each card standing, leaning back by `handLean`, its face to the viewer; then turned into the frame of the seat */
-function heldRow(n: number, chairs: number, yaw: number, shifted: readonly boolean[]): Pose[] {
+/** A hand of `n` cards held up by the player of a seat, in the frame of that seat: a row across the seat, each card standing, leaning back toward its holder by `handLean`, its face turned to the middle of the table, the first card of the row on the left as it is read from the middle */
+function heldRow(n: number, chairs: number, shifted: readonly boolean[]): Pose[] {
   const R = LAYOUT_SETTINGS
   const scale = handScaleOf(chairs)
   const height = CARD.height * scale
   const gap = CARD.width * scale * (1 + R.handGap)
   const lean = (R.handLean * Math.PI) / 180
-  const unturn = new Quaternion().setFromAxisAngle(Y, -yaw)
-  const standing = new Quaternion().setFromEuler(new Euler(-lean, 0, 0))
+  // half a turn faces the card to the middle (the least z of the frame), then it leans back, its top toward its holder
+  const standing = new Quaternion().setFromEuler(new Euler(lean, 0, 0)).multiply(new Quaternion().setFromAxisAngle(Y, Math.PI))
   return Array.from({ length: n }, (_, i) => {
     const up = shifted[i] ? height * R.shiftOut : 0
-    // the card's middle, half its height up its lean from its foot on the table
-    const world = new Vector3((i - (n - 1) / 2) * gap, (height / 2) * Math.cos(lean) + up + 0.01, -(height / 2) * Math.sin(lean))
-    return { position: world.applyQuaternion(unturn), quaternion: unturn.clone().multiply(standing), scale }
+    // read from the middle, the reader looks toward +z: their left is +x, where the first card stands
+    const position = new Vector3(((n - 1) / 2 - i) * gap, (height / 2) * Math.cos(lean) + up + 0.01, (height / 2) * Math.sin(lean))
+    return { position, quaternion: standing.clone(), scale }
   })
 }
 
 /** Where a hand's row is moved in the frame of its seat so that the hand, as the camera sees it with its notes, is centred on the seat's spot: the same for every size of hand, from the fullest */
 function heldOffset(chairs: number, yaw: number): { x: number; z: number } {
-  const box = frameBoxOfPoses(heldRow(HAND_MAX, chairs, yaw, Array.from({ length: HAND_MAX }, () => true)), WITH_NOTES, { x: 0, z: 0, yaw }, { tilt: VIEW_TILT })!
+  const box = frameBoxOfPoses(heldRow(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true)), WITH_NOTES, { x: 0, z: 0, yaw }, { tilt: VIEW_TILT })!
   return centreOf(box)
 }
 
 /**
- * The slots of a hand of `n` cards held by another player, in the frame of their seat (`seat`): the cards stand up, leaning back a little, their faces turned to the viewer whichever way the seat is turned, in a row that runs across the screen, the first card of
- * the row on the left, so that every hand reads from its left end, where a drawn card goes, as every player sees it. A card its holder shifted out of line stands above the others.
+ * The slots of a hand of `n` cards held by another player, in the frame of their seat (`seat`): the cards stand up, leaning back a little, their faces turned to the middle of the table, in a row across the seat, the first card of the row on the left as it is
+ * read from the middle, so that every hand reads from its left end, where a drawn card goes, as every player sees it. A card its holder shifted out of line stands above the others.
  */
 export function handPoses(n: number, chairs: number, shifted: readonly boolean[] = [], seat: Spot = { x: 0, z: 0, yaw: 0 }): Pose[] {
   const yaw = seat.yaw ?? 0
   const offset = heldOffset(chairs, yaw)
-  return heldRow(n, chairs, yaw, shifted).map((pose) => ({ ...pose, position: pose.position.clone().sub(new Vector3(offset.x, 0, offset.z)) }))
+  return heldRow(n, chairs, shifted).map((pose) => ({ ...pose, position: pose.position.clone().sub(new Vector3(offset.x, 0, offset.z)) }))
 }
 
 /** Where a card that comes in to the left end of a hand of another player lies, for the cards that are drawn: the slot of the first card of a hand of `n` */
 export const handFirstSlot = (n: number, chairs: number, seat?: Spot): Pose => handPoses(Math.max(1, n), chairs, [], seat)[0]!
 
 /**
- * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but for its height, since the notes of a card are what the viewer reads of it and they lie on the upper part of the back, and the room it may take, which stops
- * short of the viewer's name in front of the middle of the table
+ * The viewer's hand, held at the bottom left of the screen (`ScreenHand`): the cards straight, side by side, none turned and none cut by the edge of the screen, the block barely turned, as Odin holds its own (the owner, 2026-12-07); higher than the kit's, since the
+ * notes of a card stand over its top edge, and stopping short of the viewer's name in front of the middle of the table
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.6, y: 0.34, step: 1.12, room: 0.3 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.6, x: 0.03, y: 0.34, step: 1.08, room: 0.34, fan: 0, curve: 0, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
 
 /** How far a card of the viewer's hand that is shifted out of line stands above the others, as a share of a card's height on the screen */
 export const SCREEN_SHIFT = 0.12
@@ -225,20 +228,17 @@ export function fireworksBox(): TableBox {
   return { minX: fireworkX(0) - width / 2, maxX: fireworkX(4) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
 }
 
-/** The x of the things of the row under the Error tiles, from the left: the two stacks of blue tokens, the draw pile and the discard pile; and the right edge of the group, which stands `MIDDLE.left.gap` left of the fireworks */
-function leftRow(): { lid: number; out: number; deck: number; discard: number; minX: number; maxX: number } {
-  const L = MIDDLE.left
-  const card = middleCard().width
-  const maxX = fireworkX(0) - card / 2 - L.gap
-  const discard = maxX - card / 2
-  const deck = discard - card - L.gap2
-  const out = deck - card / 2 - L.gap2 - L.token / 2
-  const lid = out - L.token - L.gap2
-  return { lid, out, deck, discard, minX: lid - L.token / 2, maxX }
+/** The left and right edges of the column on the left of the fireworks */
+function leftSpan(): { minX: number; maxX: number } {
+  const maxX = fireworkX(0) - middleCard().width / 2 - MIDDLE.left.gap
+  return { minX: maxX - MIDDLE.left.width, maxX }
 }
 
+/** Where the draw pile lies: at the foot of the column, on its left */
+export const deckPlace = (): Place => ({ x: leftSpan().minX + middleCard().width / 2, z: MIDDLE.left.rowZ })
+
 /** Where the discard pile lies: on the right of the draw pile */
-export const discardPlace = (): Place => ({ x: leftRow().discard, z: MIDDLE.left.rowZ })
+export const discardPlace = (): Place => ({ x: deckPlace().x + middleCard().width + MIDDLE.left.pileGap, z: MIDDLE.left.rowZ })
 
 /** The slots of the discard pile, `count` cards stacked on one another, the oldest at the bottom, each a hair askew, the last one discarded on top and face up */
 export function discardPoses(count: number): Pose[] {
@@ -253,28 +253,41 @@ export function discardBox(): TableBox {
   return boxOfRect({ x: at.x, z: at.z, width: width + 0.1, depth: height + 0.1 })
 }
 
-/** Where the draw pile lies: under the Error tiles, between the tokens and the discard pile */
-export const deckPlace = (): Place => ({ x: leftRow().deck, z: MIDDLE.left.rowZ })
+/** Where the stack of the blue tokens in the lid stands: under the Error tiles, on the left of the column */
+export const tokenStack = (): Place => ({ x: leftSpan().minX + MIDDLE.left.token / 2, z: MIDDLE.left.tokensZ })
 
-/** Where the two stacks of blue tokens stand, on the left of the draw pile: the ones in the lid, then the ones taken out of it */
-export function tokenStacks(): { lid: Place; out: Place } {
-  const row = leftRow()
-  return { lid: { x: row.lid, z: MIDDLE.left.rowZ }, out: { x: row.out, z: MIDDLE.left.rowZ } }
+/** The middle of the room the tokens taken out of the lid lie in, on the right of the stack, and its side: three places by three */
+function spreadRoom(): Place & { side: number } {
+  const L = MIDDLE.left
+  const side = L.spread * 3
+  return { x: tokenStack().x + L.token / 2 + L.stackGap + side / 2, z: L.tokensZ, side }
 }
 
-/** Where blue token `i` (0 to 7) stands with `clues` of them in the lid, and how high: the first `clues` in the lid's stack, from the bottom up; the others in the stack of the ones taken out, the last one taken out on its top, so that a token goes from the top of one stack to the top of the other */
-export function tokenSpot(i: number, clues: number, thickness: number): Place & { y: number; inLid: boolean } {
-  const { lid, out } = tokenStacks()
-  if (i < clues) return { ...lid, y: i * thickness, inLid: true }
-  return { ...out, y: (7 - i) * thickness, inLid: false }
+/** The eight places of the room of the tokens taken out, in the order they are taken: a grid of three by three less its middle, each place moved a hair and turned, the same every time, so that they lie here and there */
+function spreadPlaces(): (Place & { yaw: number })[] {
+  const room = spreadRoom()
+  const L = MIDDLE.left
+  const cells = [0, 5, 7, 2, 6, 1, 8, 3]
+  // a hair of a place, the same every time: a number from -1 to 1 for each place and each axis
+  const jitter = (i: number, k: number) => Math.sin(i * 12.9898 + k * 78.233) * 0.5 + Math.sin(i * 4.1 + k * 1.7) * 0.5
+  return cells.map((cell, i) => ({
+    x: room.x + ((cell % 3) - 1) * L.spread + jitter(i, 1) * L.spread * 0.06,
+    z: room.z + (Math.floor(cell / 3) - 1) * L.spread + jitter(i, 2) * L.spread * 0.06,
+    yaw: jitter(i, 3) * Math.PI,
+  }))
 }
 
-/** Where the Error tiles lie, above the tokens and the draw pile: their middle and their width; their depth follows the owner's picture */
+/** Where blue token `i` (0 to 7) lies with `clues` of them in the lid: the first `clues` in the stack, from the bottom up; the others lying on the table on its right, here and there, the first one taken out in the first place */
+export function tokenSpot(i: number, clues: number, thickness: number): Place & { y: number; yaw: number; inLid: boolean } {
+  if (i < clues) return { ...tokenStack(), y: i * thickness, yaw: 0, inLid: true }
+  return { ...spreadPlaces()[7 - i]!, y: 0, inLid: false }
+}
+
+/** Where the Error tiles lie, at the top of the column: their middle and their width; their depth follows the owner's picture */
 export const mistakesPlace = (): Place & { width: number; depth: number } => {
-  const row = leftRow()
-  const width = MIDDLE.left.mistakesWidth
-  const right = row.deck + middleCard().width / 2
-  return { x: (row.minX + right) / 2, z: MIDDLE.left.mistakesZ, width, depth: width / MISTAKES_ASPECT }
+  const span = leftSpan()
+  const width = MIDDLE.left.width
+  return { x: (span.minX + span.maxX) / 2, z: MIDDLE.left.mistakesZ, width, depth: width / MISTAKES_ASPECT }
 }
 
 /** Where the cards are dealt from and drawn from: above the draw pile, face down */
@@ -287,15 +300,16 @@ export function dealtFrom(): Pose {
 export function middleBoxes(): TableBox[] {
   const { width, height } = middleCard()
   const deck = deckPlace()
-  const { lid, out } = tokenStacks()
+  const stack = tokenStack()
+  const room = spreadRoom()
   const half = MIDDLE.left.token / 2
   return [
     fireworksBox(),
     discardBox(),
     boxOfRect(mistakesPlace()),
     boxOfRect({ x: deck.x, z: deck.z + 0.3, width, depth: height + 0.6 }),
-    // a stack of eight tokens stands up from the table: its top shows a little farther up the screen
-    { minX: lid.x - half, maxX: out.x + half, minZ: lid.z - half - 0.4, maxZ: lid.z + half },
+    // the stack of eight tokens stands up from the table, so its top shows a little farther up the screen; the ones taken out lie in their room
+    { minX: stack.x - half, maxX: room.x + room.side / 2, minZ: Math.min(stack.z - half - 0.4, room.z - room.side / 2), maxZ: Math.max(stack.z + half, room.z + room.side / 2) },
   ]
 }
 

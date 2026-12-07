@@ -74,6 +74,7 @@ export { TABLE_FONT, TableText, type TextStyle, useTextWidth } from "./seat/tabl
 export { aspectScale, CAMERA_FIELDS, CAMERA_INTRO, type CameraIntro, type CameraSettings, INTRO_FIELDS, placeCamera } from "./table/camera"
 export { ScreenHand, type ScreenHandView, type ScreenPointer } from "./table/screen-hand"
 export { HandAction, type HandActionProps } from "./table/hand-action"
+export { type OverlayAnchor, TableOverlay, type TableOverlayProps } from "./table/table-overlay"
 export { HAND_ACTION_SETTINGS, type HandActionPlace, type HandActionSettings, handActionPlace } from "./table/hand-action-layout"
 export { SCREEN_HAND_FIELDS, SCREEN_HAND_SETTINGS, type ScreenHandSettings, type ScreenView, screenHandFit, screenHandLayout, screenViewOf } from "./table/screen-hand-layout"
 export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
