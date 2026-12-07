@@ -1,6 +1,7 @@
 import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { debugCommands } from "./debug"
 import { OPTIONS } from "./options"
 import { SCORE_LINES } from "./results"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
@@ -36,4 +37,6 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, CrewEven
   // Absent player: a plain legal move, no strategy
   autoPlayFor,
   autoPlayStep,
+  // Development only: situations of the board reached by moves of the rules (the panel's buttons, the sandbox's scenarios)
+  debug: debugCommands,
 }
