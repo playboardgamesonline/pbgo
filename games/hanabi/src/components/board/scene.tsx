@@ -34,7 +34,6 @@ import {
   type Touch,
   TableOverlay,
   type OverlayAnchor,
-  pointInFrame,
   useLettering,
   useSettings,
   useViewport,
