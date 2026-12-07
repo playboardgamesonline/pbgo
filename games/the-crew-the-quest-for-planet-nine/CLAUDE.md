@@ -6,7 +6,7 @@ The Crew: The Quest for Planet Nine, served by `apps/web` at `/the-crew-the-ques
 - Rules spec: validated on 2026-11-17 with its open points (`docs/games/the-crew-the-quest-for-planet-nine/rules.md`)
 - Folder (GAM-41) and the Studio's forms with the seed of its content (GAM-42): written; the documents are drafts the owner publishes
 - Engine (GAM-44): planned below on 2026-12-06 and written in its five slices, one local commit each, on the branch `gam-41-the-crew-the-quest-for-planet-nine-folder` (the owner asked for the whole of `/add-game` to run on its own: the plan's defaults are taken without a stop, and the readings it adds to the spec's are marked "to validate"): the whole game, its 50 missions at two to five players, with its debug commands and a simulation of every mission at every table size. `pnpm check:game the-crew-the-quest-for-planet-nine --stage engine` passes
-- Board (`engine-board`) and the engine's words in Sanity (`game-sanity-create`): the next steps
+- Board (`engine-board`, GAM-45): planned on 2026-12-07 below ("Board"), every default of the skill taken (the owner's word: the whole of `/add-game` on its own); built in local commits on the same branch
 
 ## Code conventions
 - **All code is in English**, the game's vocabulary included: functions, variables, types, files, folders, API routes, URLs, SQL tables and columns, storage keys, error codes, comments.
@@ -221,6 +221,97 @@ Derived, never stored: who wins each trick and leads the next, the tasks fulfill
 - `engine-board`: the binding's board (`src/components/board`, `Game` in `src/ui.tsx`), drawn on `@pbgo/table`: the hands, JARVIS's two rows, the task cards and their tokens, the radio, the trick and the last trick, the commander's and the crew's choices, the prompt of the window, the distress signal's "no" in one press; the game's `check-board.config.mjs`, whose frames are the debug commands (`opening`, `trick`, `communicate`, `distress`, `lost`, `over` with mission 1)
 - `game-sanity-create`: the words of the option and of the score lines (`option.mission.label`, `option.mission.help`, `score.attempts`, `score.distress`) and the messages of the game's own codes, seeded in `texts` by this step as drafts; the words of the board, and Spanish and German, come with it
 
+## Board (`engine-board`)
+The plan of `engine-board`, step 2, written from the engine's view and the rulebook, before the scene. The owner asked for the whole of `/add-game` to run on its own (relayed by the orchestrator): every question of the skill takes its default, the plan is kept here and the work goes on without a stop. Each slice is a local commit on `gam-41-the-crew-the-quest-for-planet-nine-folder` (no push, no pull request: the owner's word). The owner approves the look from what is written here, never from a screenshot.
+
+### The questions and the defaults taken
+1. **Art**: the game's Sanity holds the logo and the favicon only, as drafts (read on 2026-12-06: `SOURCES.md` of the game's art folder lists 2 of its 101 slots filled). No file of the 40 playing cards, the 36 task cards, their backs, the tokens or the pictograms exists yet, so every card and token is a plain stand-in drawn with the kit's own pieces: the card body of `@pbgo/table` painted with its colour (from Sanity), its value and its key (`[missing: color-card-pink-7]`), and the pictogram of its color only when Sanity has the picture. Nothing is drawn, cropped or traced by the code: each picture takes its slot of the seed when the owner hands it over (`game-assets`) and the board reads it as it is
+2. **Colours and fonts**: the settings' theme and the skin, each a colour read on official material (The look below), set as the binding's defaults for the owner to keep or change in `/gamemaster/the-crew-the-quest-for-planet-nine`; no hex in the board. The four colors of the cards and the black of the rockets are the game's Sanity: a `color` field on `color` and on `rocketCard` (as Hanabi's `suit` has one), seeded with the values read on the rulebook. The rulebook's fonts (City, Vista Sans Narrow) are commercial and the owner has no file of them: the board keeps the platform's lettering, and a font stays a choice of the Studio (Visual)
+3. **What the table shows**: the kit's look of today (the felt and the card bodies of Skyjo, #399; the seat angles of the template, `SEAT_ARCS`, #397), no mat (the box has none), and the zones below. 2 to 5 players: 3 chairs (2 players and JARVIS, or 3 players) to 5, checked at 2, 3 and 5 from the first slice
+4. **What is written**: the Board tab of `texts`, by key, English first, French drafts for the owner to read, Spanish and German empty; one sentence for each event of the log
+5. **Aids and sounds**: none. The reminder cards and the logbook are not drawn
+
+### The table
+- References (links only, nothing copied): the publisher's press kit, `~/Companies/PBGO/_ASSETS/catalog/games/the-crew/691868_TheCrew_Images_140920/` (`691868_The_Crew_Contents.jpg`: the cards, the task cards, the tokens and the reminder cards laid out; `691868_The_Crew_3DBox.png`, `691868_The_Crew_BoxBack.jpg`), and the rulebook (`rules.pdf`): p. 2 (the game materials), p. 6 (a communicated card and the three places of its token), p. 9 (the task cards laid in a row in the middle, at four players), pp. 14–15 (the tokens on the task cards), p. 20 (JARVIS's double row of 14 cards at two players). BoardGameGeek's gallery was not consulted (the step runs without the web)
+- What a player has in front of them: their task cards, each with its token, turned over once fulfilled; their radio communication token, and once they communicate the card laid face up with the token on it; the tricks they won, stacked face down
+- What lies in the middle: the task cards while they are given out, in a row; then the trick, a card from each member in turn
+- What a player holds: their hand, 13 cards at two and three players, 10 at four, 8 at five. At two players JARVIS holds nothing: its 14 cards lie in seven columns, a face-up card on a face-down one
+
+| Element | Count | Whose | Where | Drawn with | Seen by | Pressed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Playing cards: 36 color cards (pink, blue, green, yellow, 1 to 9) and 4 rocket cards (1 to 4) | 40, all dealt at each attempt | each member | in the hand; one at a time into the trick in the middle; the tricks won in front of their winner | `ScreenHand` (the viewer), `HeldHand` (the others), `Card` in a `Zone` | the hand its owner; the trick everybody; a trick won nobody (a back) | a card of the hand: played, given in the distress pass, or communicated; a card that does nothing when pressed is zoomed |
+| JARVIS's rows (two players) | 14: 7 face down, 7 face up on them | JARVIS | where a hand stands at its chair | `Card` in a `Zone`, the face-down card a hair behind the face-up one | the face-up cards everybody, the face-down ones nobody | the commander, on JARVIS's turn: a face-up card it may play |
+| Task cards (small cards) | 36 in the box, the mission's (0 to 10) on the table | the table, then their owner | in the middle while given out (face down in the commander's decision, and in the distribution until turned up), then in front of their owner, face down once fulfilled | `Card` (the Studio's task faces and their back) | everybody | a task left to take; a task card whose token the commander moves (missions 23, 40); a task to hand over (five players) |
+| Task tokens | 10 in the box (1 to 5, Ω, one to four chevrons), as the mission lists them | on a task card | on its task card, which they never leave but in missions 23 and 40 | `Piece` (`square`) with the Studio's pictures of the tokens | everybody | nothing: its task card is pressed |
+| Radio communication tokens | 5, one each (a player) | each player | on the card communicated, at its top, middle or bottom, green side up; red once the card is played (it stays in front of the player), red beside the card in a dead zone | `Piece` (`disc`), its two sides the Studio's `radioTokenGreen` and `radioTokenRed` | everybody | nothing |
+| Commander token | 1 | the commander | — | not drawn: the plate of the commander says it ("Commander") | everybody | nothing |
+| Distress signal token | 1 | the table | — | not drawn: it only keeps count for the score; the ticker says it when it is active | everybody | nothing |
+| Reminder cards | 5 | each player | — | not drawn: an aid | — | — |
+| Rulebook / logbook | 1 | — | — | not on the table: the mission is the option of the table, the ticker says it | — | — |
+
+No mat: the box has none. The sketch, a top view at the smallest and the largest table:
+
+```text
+Two players (three chairs: the viewer, the other player, JARVIS where the commander seated it)
+
+        JARVIS: [▣][▣][▣][▣][▣][▣][▣]          Bob: ▥▥▥ (held, backs)
+        tricks ▯▯▯  tasks ▭▭                    tricks ▯▯▯  radio ▯°  tasks ▭▭
+        plate: JARVIS                           plate: Bob · Commander
+                         ┌──────── the middle ─────────┐
+                         │ the task cards while given   │
+                         │ out (rows of five), then the │
+                         │ trick: a card toward each    │
+                         │ chair, the last trick won    │
+                         └──────────────────────────────┘
+                          plate: Anne
+                          tasks ▭▭  radio ▯°  tricks ▯▯▯
+  ┌──┬──┬──┬──┬──┬──┐ (yes) (no) (✕)
+  │  │  │  │  │  │  │  the viewer's hand, held at the bottom left, its actions beside it
+
+Five players: four opponents round the far side of the ring (SEAT_ARCS: from the viewer's left to their right), each the same line from the middle outward: plate, own space (tasks, radio, tricks), held hand.
+```
+
+### The zones
+Every member is one line along the axis of their chair, which faces the middle: from the middle outward the plate, their own space and their hand. The chairs go round in the crew's order (`view.order`, clockwise from the viewer, the turn passing to the viewer's left); at two players JARVIS has a chair of its own where the commander seated it.
+
+| Zone | Block | A player can press there |
+| --- | --- | --- |
+| The plate of each member: the avatar with the turn crown, the name, then on the info line "Commander" for the commander and a status: their answer to the commander, what the commander named them for (missions 5, 11, 33, 41), their role in mission 50, the holder of the pink 9's partner in mission 46, and in a decision of the crew whether they propose, accept or pass | `PlayerSeat` (`Seat` for JARVIS, crowned on its turn) | nothing |
+| Their own space, between the plate and the hand: their task cards in a row, each with its token, face down once fulfilled; their radio card face up with its token at its top, middle or bottom (the red token alone once the card is played, red beside the card in a dead zone); the tricks they won, a row of backs counted by their edges | `Card`, `Zone`, `Piece` | a face-up card is zoomed; in a handover (five players) a task card of a member, to hand it over |
+| An opponent's hand: a small fan of backs that stands | `HeldHand` | nothing |
+| JARVIS's seven columns at two players, where a hand stands: each face-up card on its face-down one; a column whose face-down card turned up has one card | `Card`, `Zone` | the commander, on JARVIS's turn: a face-up card it may play (the others dark) |
+| The viewer's hand, held at the bottom left of the screen, sorted by color in the rulebook's order (pink, blue, green, yellow, then the rockets), each by its value | `ScreenHand`, `Zone`, `Card` states | on their turn a card they may play (`me.playable`: following suit lives in the engine); in the distress pass a card that is not a rocket; while they communicate, a card they may communicate (`me.communicable`); else a click zooms a card |
+| Beside the hand, the actions that have no object (`HandAction`): JARVIS's seat ("After you", "After Bob"); an answer (Yes, No; in mission 5 Well, Not well); the distress signal (Send it: to the left, to the right; one button at two players) and its "no" in one press (the pass icon); a proposal on the table, Accept and Refuse; "Communicate" and, in the window before a trick, "nothing more" (the pass icon); in missions 23 and 40 the tokens kept as they lie (the pass icon); in a handover, no task handed over (the pass icon) | `HandAction` (`TABLE_ICONS.pass` for the pass icon) | the button |
+| The middle, during the opening: the task cards not yet given out, in rows of five, face up, or face down in the commander's decision and in the distribution until turned up, each with its token | `Card`, `Zone`, `Piece` | a task left to take (the commander takes JARVIS's); in missions 23 and 40 the task whose token moves, then where it goes |
+| The middle, during the tricks: the trick, each card toward the chair that played it; the last trick won lies there until the next card is played, its winning card lifted and lit | `Zone` | a click zooms a card |
+| A member the viewer must choose (the commander's pick, the receiver of a handover, mission 50's roles): a light round their line, brighter under the pointer | `Hotspot`, `ZoneGlow` | the member: picked |
+| What to do, the mission and the attempt, the history, and the break after a lost attempt: the ticker. The table writes no sentence | `Ticker` of core | nothing |
+
+- A lost attempt: the trick that lost it stays on the table while the clock counts (`COUNT_SECONDS`), then the ticker's ring says "Attempt 2 is over" until the clock deals the next one; an attempt lost by a move with no time (a debug command) is dealt by its commander's board after a moment, as Skull King's legacy deal
+- No AI plays a seat: the other seats of the sandbox and of `check:board` play the engine's plain `autoPlayFor`, or the API
+
+### The look
+The defaults of the binding (`SETTINGS_DEFAULTS` of `src/lib/skin.ts`, exported by `src/index.ts`), each a colour read on official material, for the owner to keep or change in `/gamemaster/the-crew-the-quest-for-planet-nine`. The rulebook's colours were read on `rules.pdf` rendered by PDFKit at six times its size (`scripts/pdf/pdf-pages.swift`), where its fills are flat; the back of the cards on the press kit's photo of the contents (`691868_The_Crew_Contents.jpg`, 2500 by 1811, the field of the back laid face down, pixels 1490 to 1720 across and 1240 to 1590 down):
+
+| Token | Colour | Taken from | Colours |
+| --- | --- | --- | --- |
+| `surface` | `#182c47` | the back of the playing cards, the mean of its field | the middle of the table (the pool of light of the felt), the panels of the HUD |
+| `surfaceDark` | `#060e19` | the same field, its median | the felt beyond the light: the night of the back |
+| `background` | `#040616` | the same field, its darkest tenth | the screen behind the HUD, the halo of the words on the table |
+| `foreground` | `#f8d8b4` | the peach of the rulebook's summary column, its ink on the night (the ATTENTION bar of p. 3, the notes of pp. 4–20) | the text |
+| `accent` | `#de5c39` | the orange frame of the rulebook's example tricks (pp. 4–5) | what can be chosen and what is picked, the primary button, the announcements' rule |
+| player colours | `#3d8aca`, `#d982b0`, `#81be76`, `#d8b155`, `#ffffff` | the discs of the four colors in the rulebook's text (blue p. 5, pink pp. 4 and 9, green and yellow p. 4) and the white figure of the rocket's disc (p. 5) | the names on the plates and the avatars, five seats |
+
+The colors of the cards, in the game's Sanity (the `color` field of each `color` document and of each `rocketCard`, seeded as drafts): pink `#d982b0`, blue `#3d8aca`, green `#81be76`, yellow `#d8b155` (the discs of the rulebook, as above) and the rockets `#000000` (the black disc of the rocket, p. 5). The stand-in of a card is its color; its value is written in the colour of the theme that reads best on it.
+- The table is the kit's felt in the settings' colours: `surfaceDark`, lit in the middle by a pool of `surface` (Skyjo's mat). The cards have the kit's body (Skyjo's thickness) and move as Skyjo's do
+- The in-game UI (`UI_THEME` of `src/lib/ui-theme.ts`): calm motion, round avatars ringed in the accent, the announcements in the title font over the background, the game over in the game's colours; every value a token of the theme (Skull King's). `src/styles.css` keeps the platform's fonts
+
+### What the board asks of Sanity
+`loadGameData` (server) gives the board one catalog, read through the public API, published documents only, cached 60 s (`src/sanity/`): the face of each color card and rocket card, the face of each task card and their back, the back of the playing cards, the pictures of the task tokens and of the two sides of the radio token, each color with its name in the language asked, its colour and its pictogram, the colour of the rockets, and the words of the board in the language asked, else English, else `[missing: <key>]` (logged once). A picture it lacks is `null` and the table draws a stand-in; a colour it lacks is the kit's paper. Until the owner publishes, the local board shows `[missing: …]` for every word and every card the kit's paper with its value and its key, in the binding's look (the defaults above): expected, and not worked around (no draft perspective, no token in the browser, no word or colour kept in the code).
+
+### Friction with the table's blocks
+Written as the slices find it.
+
 ## Pictures
 The seed has 101 slots (`docs/content-pipeline.md`, "The Crew: The Quest for Planet Nine slots"), filled at the next step (`game-assets`). The owner's material has no file of a card, a token or a pictogram yet: `~/Companies/PBGO/_ASSETS/catalog/games/the-crew/` holds the publisher's press kit (the 3D box, its back and its contents), which has no slot. Until those files come, the slots answer to their own names (`color-card-pink-7`, `task-token-omega`, `card-back`…) and check no proportions; `game-assets` adds the names of the owner's files and the proportions of the cards.
 - The logo and the favicon are the pictures of the platform's entry (`~/Companies/PBGO/assets/the-crew/the-crew-the-quest-for-planet-nine/platform/`), which fill their slots under their own names: `game-the-crew-the-quest-for-planet-nine-logo.svg`, the white lettering of the rulebook's cover, the shared `settings.logo` (the dark start screen of a table shows it as it is), and `game-the-crew-the-quest-for-planet-nine-icon.png`, the owner's square icon, an astronaut's helmet (512 px), the shared `settings.favicon`
@@ -238,7 +329,7 @@ Pictures and sounds live in the game's Sanity project, never in the repo: `apps/
 ## In-game UI
 Ticker, announcements, takeover pill, chat, players list, menu of the game, seat label and game over are shared: same markup and logic for every game (`@pbgo/core/components/game`). The announcements, the takeover pill, the seat label and the end screen (`GameOverCard`: how it ended for the player, the podium, the scores in a table with the statistics and the history in tabs when the board gives its `history` to `<GameOver history={history} />`, "Continue" and "Rematch") are the table's: drawn in the game's own look and tuned by `UI_THEME`. The ticker, the list of the players with their scores and the chat are around the table: drawn in the game's look from its skin, with no group of `UI_THEME`; they read the view (`standings` for the scores). The menu of the game is in the social dock, the one island of the platform's look.
 - Through `UI_THEME` (optional, exported by `src/index.ts`, type `UiTheme` of `@pbgo/core/lib/binding`): `motion` (`"calm"` by default, `"lively"` adds confetti, springs and the emoji burst), `announcement` (`font`, `color`, `outline`, `shadow`, `veil`, `rule`, `confetti`), `seat` (`shape`, `ring`, `font`, `name`), `gameOver` (`surface`, `border`, `radius`, `ink`, `accent`; `frame` is no longer read). CSS values, `var(--…)` works
-- The template's look is "paper & ink", a universe of its own next to Courtisans' banquet: `src/lib/ui-theme.ts` (the in-game UI), `THEME` of `src/lib/skin.ts` (cream on ink, vermilion accent: the skin tokens the rest of the UI reads) and `src/styles.css` (fonts). The table is the dark mat of `board/textures.ts` (`MAT_COLOR`, `MAT_LAYERS`, `MAT_LIGHT`): a very dark grey with a diamond lattice and no grain, lit at its middle. Colours saved in the gamemaster (Sanity `settings`) override these code defaults; a new game replaces the three files with its own palette
+- The Crew's look: `src/lib/ui-theme.ts` (the in-game UI: calm motion, round avatars ringed in the accent, every value a token of the theme), `SETTINGS_DEFAULTS` and `DEFAULT_SKIN` of `src/lib/skin.ts` (the colours read on the rulebook and on the back of the cards, see "Board", The look) and `src/styles.css` (the platform's fonts). The table is the kit's felt in the settings' colours (`matOf` of `board/textures.ts`). Colours saved in the gamemaster (Sanity `settings`) override these code defaults
 - Never fork or restyle one of these components, and never override their CSS from the game: ask for a field in `UiTheme` instead
 - The board is drawn behind the platform's start screen (PLT-107): `BoardProps` gives it `held` (hold the opening, the camera's entrance and the first announcement, until it turns false), `onLoaded` (call it once the board is drawn and its pictures are in: the player is then ready once they have pressed the button of the screen too) and `onProgress` (how far it is, 0 to 1, for the collective bar). A board on the shared `Table` passes `held` and `onLoaded` to it, and one that loads pictures without suspending calls `onLoaded` and `onProgress` itself
 - The board's own overlays use the variant `short` (`@media (max-height: 30rem)`, keyed on height) for a phone held sideways, and `useMotion()` (`@pbgo/core/lib/use-motion`) before any `motion/react` animation: reduced motion means fades only
