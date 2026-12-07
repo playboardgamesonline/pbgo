@@ -26,7 +26,7 @@ type ClueProps = {
 
 /**
  * What to tell a teammate picked on the table, drawn next to them (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram as the owner's faces print it over the colour
- * of its numbers, the five values on the row under it, each with the number of the teammate's cards it would point at (none is a piece of information too, 2019 booklet, p. 3), and the button that gives it once one is chosen. The cards it would point at
+ * of its numbers, the five values on the row under it, on a pane of frosted glass (round buttons, no rim, the table seen through it: the owner, 2026-12-07), each with the number of the teammate's cards it would point at (none is a piece of information too, 2019 booklet, p. 3), and the button that gives it once one is chosen. The cards it would point at
  * stand out on the table, and the others are dimmed.
  */
 export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive }: ClueProps) {
@@ -44,19 +44,19 @@ export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive 
         aria-label={`${label} · ${count}`}
         onClick={() => onTell(choice)}
         className={cn(
-          "group relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-background/90 shadow-lg ring-offset-2 ring-offset-background outline-none transition-[transform,box-shadow] duration-200 ease-out motion-reduce:transition-none",
-          "focus-visible:ring-2 focus-visible:ring-ring enabled:hover:-translate-y-1 disabled:opacity-60",
-          chosen && "-translate-y-2 ring-3 ring-primary enabled:hover:-translate-y-2",
+          "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/8 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
+          "focus-visible:ring-2 focus-visible:ring-foreground/60 enabled:hover:bg-foreground/18 enabled:active:scale-95 disabled:opacity-50",
+          chosen && "bg-foreground/28 enabled:hover:bg-foreground/28",
         )}
       >
         {content}
         {accent && <span aria-hidden className="absolute inset-x-2 bottom-1 h-1 rounded-full" style={{ background: accent }} />}
-        <span className={cn("absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground font-display text-[0.65rem] text-background", count === 0 && "opacity-50")}>{count}</span>
+        <span className={cn("absolute -top-1 -right-1 flex size-4.5 items-center justify-center rounded-full bg-foreground/85 font-display text-[0.6rem] text-background", count === 0 && "opacity-40")}>{count}</span>
       </button>
     )
   }
   return (
-    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2.5 rounded-2xl bg-background/70 p-3 shadow-xl backdrop-blur">
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/6 p-3 ring-1 ring-foreground/15 backdrop-blur-2xl backdrop-saturate-150">
       <div className="flex items-center gap-2">
         {COLORS.map((color) => {
           const suit = suits[color]
@@ -78,9 +78,15 @@ export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive 
         })}
       </div>
       <div className="flex items-center gap-2">{VALUES.map((value) => option({ value }, String(value), <span className="font-display text-xl text-foreground">{value}</span>, null, String(value)))}</div>
-      <Button data-clue-give size="sm" disabled={disabled || told === null} onClick={onGive} className="w-full font-display tracking-wide">
+      <button
+        type="button"
+        data-clue-give
+        disabled={disabled || told === null}
+        onClick={onGive}
+        className="mt-1 h-9 w-full rounded-full bg-foreground/15 font-display text-sm tracking-wide text-foreground outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-foreground/60 enabled:hover:bg-foreground/25 disabled:opacity-40"
+      >
         {words.give}
-      </Button>
+      </button>
     </div>
   )
 }

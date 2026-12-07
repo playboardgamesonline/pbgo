@@ -89,8 +89,8 @@ const DARKER = 0.35
 /** A colour of the settings taken toward black by a share */
 const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
 
-/** The felt of the table: the kit's (`FELT_MAT`), made deeper and longer in the fibre, since on a table this dark the kit's own barely shows, its light in the cloth's own hue (`hue`) so that the table keeps its colour */
-const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 1, fibre: 22, density: 1.2, hue: true }]
+/** The felt of the table: the kit's (`FELT_MAT`), its light in the cloth's own hue (`hue`) so that the table keeps its colour (a deeper, longer fibre was too loud: the owner, 2026-12-07) */
+const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 0.75, fibre: 18, hue: true }]
 
 /** The table: the edge colour of the settings taken toward black, under the felt of the platform's tables, and a pool of light of the settings' surface colour round the middle, where the cards lie */
 const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, layers: HANABI_FELT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
@@ -153,7 +153,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const { nickname } = useGame()
   // The lettering on the table is the kit's (`useLettering`): the display font the game uploaded to its Sanity project, else the kit's own, for the plates, the counts and the values of the notes
   const lettering = useLettering()
-  const art = useArt(catalog, { night: theme.background, ink: theme.foreground, font: lettering.display })
+  const art = useArt(catalog, { ink: theme.foreground, font: lettering.display })
   const { words } = catalog
   const meId = view.me
   const ids = view.hands.map((hand) => hand.playerId)

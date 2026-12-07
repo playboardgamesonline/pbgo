@@ -36,8 +36,8 @@ const hashOf = (text: string) => {
   return (h >>> 0).toString(36)
 }
 
-/** The colours of the notes painted on a card: the night they lie on, the ink of what is not a colour of the game, and the font of the values */
-export type NoteStyle = { night: string; ink: string; font: string }
+/** The colours of the notes painted on a card: the ink of what is not a colour of the game, and the font of the values */
+export type NoteStyle = { ink: string; font: string }
 
 type Images = {
   faces: Record<Face, HTMLImageElement | null>
@@ -147,7 +147,7 @@ function pictogram(g: CanvasRenderingContext2D, image: HTMLImageElement | null, 
   g.drawImage(layer, x - w / 2, y - h / 2)
 }
 
-/** The notes of a card, painted on a canvas as wide as a card and as tall as `notesHeight` says, over the night of the faces */
+/** The notes of a card, painted on a canvas as wide as a card and as tall as `notesHeight` says, straight on the table with nothing behind them (the owner's call, 2026-12-07) */
 function paintNotes(plan: NotesPlan, images: Images, catalog: ClientCatalog, style: NoteStyle): Texture {
   const key = `notes:${hashOf(JSON.stringify([plan, style, COLORS.map((color) => [catalog.suits[color].color, catalog.suits[color].pictogram])]))}`
   const share = notesHeight()
@@ -159,12 +159,6 @@ function paintNotes(plan: NotesPlan, images: Images, catalog: ClientCatalog, sty
       const unit = (CARD.height * NOTE_LINE * width) / CARD.width
       const pad = unit * 0.15
       g.clearRect(0, 0, width, height)
-      g.fillStyle = style.night
-      g.globalAlpha = 0.86
-      g.beginPath()
-      g.roundRect(pad * 0.5, pad * 0.5, width - pad, height - pad, unit * 0.28)
-      g.fill()
-      g.globalAlpha = 1
       const y = pad
       const colorOf = (color: Color) => catalog.suits[color].color
       if (plan.color !== null || plan.value !== null) {
