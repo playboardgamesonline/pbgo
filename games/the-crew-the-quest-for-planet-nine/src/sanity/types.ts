@@ -88,6 +88,7 @@ export type RocketCard = {
   _updatedAt: string;
   _rev: string;
   value?: 1 | 2 | 3 | 4;
+  color?: string;
   image?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -122,6 +123,7 @@ export type Color = {
   _rev: string;
   key?: "pink" | "blue" | "green" | "yellow";
   name?: LocaleString;
+  color?: string;
   pictogram?: {
     asset?: SanityImageAssetReference;
     media?: unknown;

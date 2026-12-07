@@ -161,7 +161,9 @@ describe("the seed documents", () => {
       ["a visual that is not an image", "color-card-pink-7", (doc) => (doc.image = "pink-7.webp"), "color-card-pink-7.image should be an image"],
       ["a rocket above 4", "rocket-card-4", (doc) => (doc.value = 5), "rocket-card-4.value is 5, not one of"],
       ["a missing value", "rocket-card-4", (doc) => delete doc.value, "rocket-card-4.value is required"],
-      ["a color on a rocket card", "rocket-card-1", (doc) => (doc.color = "pink"), 'rocket-card-1.color is not a field of "rocketCard"'],
+      ["a color key on a rocket card, whose colour is a hex code", "rocket-card-1", (doc) => (doc.color = "pink"), "rocket-card-1.color"],
+      ["a colour of a color that is not a hex code", "color-pink", (doc) => (doc.color = "pink"), "color-pink.color"],
+      ["a colour of a color written with three digits", "color-blue", (doc) => (doc.color = "#38c"), "color-blue.color"],
       ["the trump as a field, a rule of the engine", "rocket-card-1", (doc) => (doc.trump = true), 'rocket-card-1.trump is not a field of "rocketCard"'],
       ["a rule, which a card does not have either", "rocket-card-4", (doc) => (doc.rule = "Its holder is the commander."), 'rocket-card-4.rule is not a field of "rocketCard"'],
       ["a task card above 9", "task-card-green-3", (doc) => (doc.value = 10), "task-card-green-3.value is 10, not one of"],
@@ -272,9 +274,10 @@ describe("the forms of the pieces", () => {
     }
   })
 
-  it("give a rocket card its value and its visual, and nothing else", () => {
-    expect(fieldNames("rocketCard")).toEqual(["value", "image"])
+  it("give a rocket card its value, its colour and its visual, and nothing else", () => {
+    expect(fieldNames("rocketCard")).toEqual(["value", "color", "image"])
     expect(fieldOf("rocketCard", "value").type).toBe("number")
+    expect(fieldOf("rocketCard", "color").type).toBe("string")
     expect(fieldOf("rocketCard", "image").type).toBe("image")
   })
 
@@ -284,9 +287,10 @@ describe("the forms of the pieces", () => {
     expect(fieldOf("taskToken", "image").type).toBe("image")
   })
 
-  it("give a color its English key, its translated name and, last, its pictogram", () => {
-    expect(fieldNames("color")).toEqual(["key", "name", "pictogram"])
+  it("give a color its English key, its translated name, its colour and, last, its pictogram", () => {
+    expect(fieldNames("color")).toEqual(["key", "name", "color", "pictogram"])
     expect(fieldOf("color", "name").type).toBe("localeString")
+    expect(fieldOf("color", "color").type).toBe("string")
     expect(fieldOf("color", "pictogram").type).toBe("image")
   })
 

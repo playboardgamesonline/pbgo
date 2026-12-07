@@ -19,10 +19,10 @@ import {
 import { DATASET, PROJECT_ID, REPO_ROOT, SLUG } from "../config.ts"
 import { ART_SLOTS } from "./art-manifest.ts"
 import { buildColorCards, COLOR_CARD_LIST, colorCardId } from "./color-cards.ts"
-import { buildColors, colorId, colorNameOf } from "./colors.ts"
+import { buildColors, colorHexOf, colorId, colorNameOf } from "./colors.ts"
 import { buildGame, GAME_ID } from "./game.ts"
 import { buildSeedDocs } from "./index.ts"
-import { buildRocketCards, rocketCardId } from "./rocket-cards.ts"
+import { buildRocketCards, ROCKET_HEX, rocketCardId } from "./rocket-cards.ts"
 import { AUTHOR, buildSettings, DESCRIPTION_EN, PUBLISHER, SETTINGS_ID } from "./settings.ts"
 import { buildTaskCards, TASK_CARD_LIST, taskCardId } from "./task-cards.ts"
 import { buildTaskTokens, taskTokenId } from "./task-tokens.ts"
@@ -149,8 +149,11 @@ describe("the colors", () => {
     ])
   })
 
-  it("hold the key and the name, and nothing else: no hex code, no symbol, no trump, which are the faces', the pictogram's and the engine's", () => {
-    for (const color of colors) expect(Object.keys(color).sort(), String(color._id)).toEqual(["_id", "_type", "key", "name"])
+  it("hold the key, the name and the colour read on the rulebook, and nothing else: no symbol, no trump, which are the pictogram's and the engine's", () => {
+    for (const color of colors) expect(Object.keys(color).sort(), String(color._id)).toEqual(["_id", "_type", "color", "key", "name"])
+    // the discs of the colors in the rulebook's text (pp. 4, 5 and 9), read on its flat fills
+    expect(Object.fromEntries(colors.map((doc) => [doc.key, doc.color]))).toEqual({ pink: "#d982b0", blue: "#3d8aca", green: "#81be76", yellow: "#d8b155" })
+    for (const key of COLOR_KEYS) expect(colorHexOf(key)).toMatch(/^#[0-9a-f]{6}$/)
   })
 })
 
@@ -182,8 +185,10 @@ describe("the rocket cards", () => {
     expect(ROCKET_VALUE_CHOICES.map((choice) => choice.title)).toEqual(ROCKET_VALUES.map(String))
   })
 
-  it("carry their value and nothing else: no color, no trump, no rule", () => {
-    for (const card of cards) expect(Object.keys(card).sort(), String(card._id)).toEqual(["_id", "_type", "value"])
+  it("carry their value and their colour, the black of the rocket's disc in the rulebook (p. 5), and nothing else: no color key, no trump, no rule", () => {
+    for (const card of cards) expect(Object.keys(card).sort(), String(card._id)).toEqual(["_id", "_type", "color", "value"])
+    for (const card of cards) expect(card.color, String(card._id)).toBe(ROCKET_HEX)
+    expect(ROCKET_HEX).toBe("#000000")
   })
 })
 

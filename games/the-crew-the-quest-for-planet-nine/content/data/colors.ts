@@ -15,6 +15,20 @@ const NAMES: Record<ColorKey, Word> = {
   yellow: { en: "Yellow", fr: "Jaune" },
 }
 
+/**
+ * The colour of each color, read on the rulebook (`rules.pdf` rendered by PDFKit at six times its size, where its fills are flat): the disc of the color printed in its text, pink p. 4 (the "9") and p. 9 (the "1"),
+ * blue p. 5 (the "3"), green and yellow p. 4. The board paints a card of the color with it while its picture is missing.
+ */
+const HEX: Record<ColorKey, string> = {
+  pink: "#d982b0",
+  blue: "#3d8aca",
+  green: "#81be76",
+  yellow: "#d8b155",
+}
+
+/** The colour of a color, as the seed writes it. */
+export const colorHexOf = (key: ColorKey): string => HEX[key]
+
 /** The `_id` of a color: `color-pink`, `color-yellow`. */
 export const colorId = (key: ColorKey) => `color-${key}`
 
@@ -22,9 +36,9 @@ export const colorId = (key: ColorKey) => `color-${key}`
 export const colorNameOf = (key: ColorKey): Word => NAMES[key]
 
 /**
- * The seed documents of the four colors, in the order of the rulebook (p. 3). The content kit's builder refuses an empty language, so a name is written by hand, without its Spanish and German. The symbol of a
- * color is its pictogram, which comes with the art; which suit is trump is the engine's.
+ * The seed documents of the four colors, in the order of the rulebook (p. 3), with their colour. The content kit's builder refuses an empty language, so a name is written by hand, without its Spanish and German.
+ * The symbol of a color is its pictogram, which comes with the art; which suit is trump is the engine's.
  */
 export function buildColors(): SeedDoc[] {
-  return COLOR_KEYS.map((key) => ({ _id: colorId(key), _type: "color", key, name: { _type: "localeString", en: NAMES[key].en, fr: NAMES[key].fr } }))
+  return COLOR_KEYS.map((key) => ({ _id: colorId(key), _type: "color", key, name: { _type: "localeString", en: NAMES[key].en, fr: NAMES[key].fr }, color: HEX[key] }))
 }
