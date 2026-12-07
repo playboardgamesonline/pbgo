@@ -19,13 +19,15 @@
     "deploy:studio": "pnpm --filter the-crew-the-quest-for-planet-nine-studio run deploy"
   },
   "dependencies": {
-    "@the-crew-the-quest-for-planet-nine/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",
     "@react-three/drei": "catalog:",
     "@react-three/fiber": "catalog:",
+    "@sanity/client": "catalog:",
+    "@the-crew-the-quest-for-planet-nine/engine": "workspace:*",
     "maath": "catalog:",
+    "next-sanity": "catalog:",
     "server-only": "catalog:",
     "sonner": "catalog:",
     "three": "catalog:"

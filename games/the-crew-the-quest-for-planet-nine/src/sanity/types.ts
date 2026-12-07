@@ -141,93 +141,6 @@ export type LocaleString = {
   de?: string;
 };
 
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  mat?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  cardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  taskCardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  reminderCard?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  radioTokenGreen?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  radioTokenRed?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  distressTokenActive?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  distressTokenInactive?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  commanderToken?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
-};
-
 export type Texts = {
   _id: string;
   _type: "texts";
@@ -373,6 +286,99 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  missionStatus?: LocaleString;
+  jarvis?: LocaleString;
+  commander?: LocaleString;
+  cardName?: LocaleString;
+  rocketName?: LocaleString;
+  taskName?: LocaleString;
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  mat?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  cardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  taskCardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  reminderCard?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  radioTokenGreen?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  radioTokenRed?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  distressTokenActive?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  distressTokenInactive?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  commanderToken?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -716,10 +722,10 @@ export type AllSanitySchemaTypes =
   | ColorCard
   | Color
   | LocaleString
-  | Game
-  | LocaleStringList
-  | LocaleText
   | Texts
+  | LocaleText
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -733,3 +739,142 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint
   | Slug;
+
+// Source: ../../src/sanity/queries.ts
+// Variable: CATALOG_QUERY
+// Query: {  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName },  "colors": *[_type == "color"]{ key, name, color, pictogram },  "colorCards": *[_type == "colorCard"]{ color, value, image },  "rocketCards": *[_type == "rocketCard"]{ value, color, image },  "taskCards": *[_type == "taskCard"]{ color, value, image },  "taskTokens": *[_type == "taskToken"]{ key, image }}
+export type CATALOG_QUERY_RESULT = {
+  game:
+    | {
+        cardBack: null;
+        taskCardBack: null;
+        radioTokenGreen: null;
+        radioTokenRed: null;
+      }
+    | {
+        cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        taskCardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        radioTokenGreen: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        radioTokenRed: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+      }
+    | null;
+  texts:
+    | {
+        missionStatus: null;
+        jarvis: null;
+        commander: null;
+        cardName: null;
+        rocketName: null;
+        taskName: null;
+      }
+    | {
+        missionStatus: LocaleString | null;
+        jarvis: LocaleString | null;
+        commander: LocaleString | null;
+        cardName: LocaleString | null;
+        rocketName: LocaleString | null;
+        taskName: LocaleString | null;
+      }
+    | null;
+  colors: Array<{
+    key: "blue" | "green" | "pink" | "yellow" | null;
+    name: LocaleString | null;
+    color: string | null;
+    pictogram: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  colorCards: Array<{
+    color: "blue" | "green" | "pink" | "yellow" | null;
+    value: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  rocketCards: Array<{
+    value: 1 | 2 | 3 | 4 | null;
+    color: string | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  taskCards: Array<{
+    color: "blue" | "green" | "pink" | "yellow" | null;
+    value: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+  taskTokens: Array<{
+    key:
+      | "arrow-1"
+      | "arrow-2"
+      | "arrow-3"
+      | "arrow-4"
+      | "number-1"
+      | "number-2"
+      | "number-3"
+      | "number-4"
+      | "number-5"
+      | "omega"
+      | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
+};
+
+// Query TypeMap
+declare global {
+  interface SanityQueries {
+    '{\n  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },\n  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName },\n  "colors": *[_type == "color"]{ key, name, color, pictogram },\n  "colorCards": *[_type == "colorCard"]{ color, value, image },\n  "rocketCards": *[_type == "rocketCard"]{ value, color, image },\n  "taskCards": *[_type == "taskCard"]{ color, value, image },\n  "taskTokens": *[_type == "taskToken"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+  }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
+}

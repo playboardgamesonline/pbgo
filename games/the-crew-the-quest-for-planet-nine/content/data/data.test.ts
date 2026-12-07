@@ -26,7 +26,7 @@ import { buildRocketCards, ROCKET_HEX, rocketCardId } from "./rocket-cards.ts"
 import { AUTHOR, buildSettings, DESCRIPTION_EN, PUBLISHER, SETTINGS_ID } from "./settings.ts"
 import { buildTaskCards, TASK_CARD_LIST, taskCardId } from "./task-cards.ts"
 import { buildTaskTokens, taskTokenId } from "./task-tokens.ts"
-import { ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID } from "./texts.ts"
+import { BOARD_WORDS, ENGINE_TEXTS, ERROR_MESSAGES, TEXTS_ID } from "./texts.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 type LocaleObject = { _type: "localeString" | "localeText" } & Partial<Record<LanguageId, string>>
@@ -307,15 +307,19 @@ describe("the settings", () => {
 describe("every text", () => {
   /** The names of the colors, words of the game: English and a French draft, Spanish and German left empty on purpose. */
   const WORD_PATHS = COLOR_KEYS.map((key) => `${colorId(key)}.name`)
-  /** The words of the engine and the messages of the game's own error codes, in `texts`: English and a French draft, Spanish and German left empty on purpose. */
-  const TEXT_PATHS = [...ENGINE_TEXTS.map((_, at) => `${TEXTS_ID}.engineTexts[${at}].text`), ...ERROR_MESSAGES.map((_, at) => `${TEXTS_ID}.errorMessages[${at}].message`)]
+  /** The words of the engine, the messages of the game's own error codes and the words of the board, in `texts`: English and a French draft, Spanish and German left empty on purpose. */
+  const TEXT_PATHS = [
+    ...ENGINE_TEXTS.map((_, at) => `${TEXTS_ID}.engineTexts[${at}].text`),
+    ...ERROR_MESSAGES.map((_, at) => `${TEXTS_ID}.errorMessages[${at}].message`),
+    ...BOARD_WORDS.map(({ key }) => `${TEXTS_ID}.${key}`),
+  ]
 
-  it("is a name of a color, the description, the credits, a word of the engine or the message of an error code", () => {
+  it("is a name of a color, the description, the credits, a word of the engine, the message of an error code or a word of the board", () => {
     const paths = allLocaleObjects().map(({ path }) => path)
     expect([...paths].sort()).toEqual([...WORD_PATHS, ...TEXT_PATHS, "settings.creditsAuthorsI18n", "settings.descriptionI18n"].sort())
   })
 
-  it("is in the four languages, but the names of the colors and the words of the engine, in English with a French draft, and the description, in English only", () => {
+  it("is in the four languages, but the names of the colors and the words of the engine and of the board, in English with a French draft, and the description, in English only", () => {
     for (const { path, value } of allLocaleObjects()) {
       const languages = WORD_PATHS.includes(path) || TEXT_PATHS.includes(path) ? ["en", "fr"] : path === "settings.descriptionI18n" ? ["en"] : LANGUAGE_IDS
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())

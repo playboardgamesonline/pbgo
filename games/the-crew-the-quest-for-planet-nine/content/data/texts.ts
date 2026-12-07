@@ -71,9 +71,22 @@ export const ERROR_MESSAGES: (Word & { code: string })[] = [
 ]
 
 /**
+ * The words of the board, the fields of the Board tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, in the same order, which `board-words.test.ts` holds): English in the booklet's words (mission, attempt, commander, task), French a DRAFT for the owner to
+ * read, in the "vous" of the game's other French texts; Spanish and German have no source and stay empty. A `{placeholder}` is what the board fills in.
+ */
+export const BOARD_WORDS: (Word & { key: string })[] = [
+  { key: "missionStatus", en: "Mission {number} · attempt {count}", fr: "Mission {number} · tentative {count}" },
+  { key: "jarvis", en: "JARVIS", fr: "JARVIS" },
+  { key: "commander", en: "Commander", fr: "Commandant" },
+  { key: "cardName", en: "{color} {number}", fr: "{number} {color}" },
+  { key: "rocketName", en: "Rocket {number}", fr: "Fusée {number}" },
+  { key: "taskName", en: "Task {card}", fr: "Tâche {card}" },
+]
+
+/**
  * The part of the shared `texts` document that the seed fills: the messages of the game's own error codes and the engine's words, one keyed item each (the `_key` the Copy page writes), so that the seed adds
- * the ones Sanity lacks and keeps the ones edited in the Studio. Everything else of Copy (the interface labels, the words of the board, the victory phrases, the messages of the shared codes, which the
- * platform words) is set in the Studio or comes with the board and go-live. The content kit's builders refuse an empty language, so a text is written by hand, without its Spanish and German.
+ * the ones Sanity lacks and keeps the ones edited in the Studio, and the words of the board (`BOARD_WORDS`), one localeString each under the name of its field. Everything else of Copy (the interface labels, the
+ * victory phrases, the messages of the shared codes, which the platform words) is set in the Studio or comes with go-live. The content kit's builders refuse an empty language, so a text is written by hand, without its Spanish and German.
  */
 export function buildTexts(): SeedDoc {
   return {
@@ -81,5 +94,6 @@ export function buildTexts(): SeedDoc {
     _type: "texts",
     errorMessages: ERROR_MESSAGES.map(({ code, en, fr }) => ({ _key: code, _type: "errorMessage", code, message: { _type: "localeString", en, fr } })),
     engineTexts: ENGINE_TEXTS.map(({ key, en, fr }) => ({ _key: engineTextKey(key), _type: "engineText", key, text: { _type: "localeText", en, fr } })),
+    ...Object.fromEntries(BOARD_WORDS.map(({ key, en, fr }) => [key, { _type: "localeString", en, fr }])),
   }
 }
