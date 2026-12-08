@@ -1,62 +1,59 @@
 "use client"
 
-import { COLORS, type HandCard, VALUES } from "@hanabi/engine"
+import { COLORS, VALUES } from "@hanabi/engine"
 import { Button } from "@pbgo/ui/game/button"
 import { cn } from "@pbgo/ui/utils"
 import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { pointedBy, sameTold, type Told } from "../board/turn"
+import { sameTold, type Told } from "../board/turn"
+import { useNumerals } from "./numerals"
 
 /** The row at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right: the buttons of a card of the viewer's hand that is picked, at the right of the hand */
 const HAND_ROW = "pointer-events-none absolute bottom-6 left-[max(32%,24rem)] right-[24rem] z-20 flex justify-center"
 
 type ClueProps = {
   catalog: ClientCatalog
-  /** The teammate's nickname, and their hand as the viewer sees it: which cards each choice would point at */
+  /** The teammate's nickname */
   player: string
-  hand: readonly HandCard[]
   /** What is chosen so far */
   told: Told | null
-  disabled: boolean
   onTell: (told: Told) => void
   onGive: () => void
 }
 
 /**
- * What to tell a teammate picked on the table, drawn next to them (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram as the owner's faces print it over the colour
- * of its numbers, the five values on the row under it, on a pane of frosted glass (round buttons, no rim, the table seen through it: the owner, 2026-12-07), each with the number of the teammate's cards it would point at (none is a piece of information too, 2019 booklet, p. 3), and the button that gives it once one is chosen. The cards it would point at
- * stand out on the table, and the others are dimmed.
+ * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram as the owner's faces print it over
+ * the colour of its numbers, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of white so faint the table shows through it, with no blur (the owner, 2026-12-08). The cards a choice points at stand out on
+ * the table and the others are dimmed; the button that gives it shows once one is chosen
  */
-export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive }: ClueProps) {
+export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
   const { words, suits } = catalog
+  const numerals = useNumerals(catalog)
   const option = (choice: Told, label: string, content: ReactNode, accent: string | null, key: string) => {
     const chosen = sameTold(told, choice)
-    const count = pointedBy(hand, choice).length
     return (
       <button
         key={key}
         type="button"
         data-clue={key}
-        disabled={disabled}
         aria-pressed={chosen}
-        aria-label={`${label} · ${count}`}
+        aria-label={label}
         onClick={() => onTell(choice)}
         className={cn(
           "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/8 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
-          "focus-visible:ring-2 focus-visible:ring-foreground/60 enabled:hover:bg-foreground/18 enabled:active:scale-95 disabled:opacity-50",
-          chosen && "bg-foreground/28 enabled:hover:bg-foreground/28",
+          "focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/18 active:scale-95",
+          chosen && "bg-foreground/30 hover:bg-foreground/30",
         )}
       >
         {content}
         {accent && <span aria-hidden className="absolute inset-x-2 bottom-1 h-1 rounded-full" style={{ background: accent }} />}
-        <span className={cn("absolute -top-1 -right-1 flex size-4.5 items-center justify-center rounded-full bg-foreground/85 font-display text-[0.6rem] text-background", count === 0 && "opacity-40")}>{count}</span>
       </button>
     )
   }
   return (
-    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/6 p-3 ring-1 ring-foreground/15 backdrop-blur-2xl backdrop-saturate-150">
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/7 p-3 ring-1 ring-foreground/12">
       <div className="flex items-center gap-2">
         {COLORS.map((color) => {
           const suit = suits[color]
@@ -77,16 +74,33 @@ export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive 
           )
         })}
       </div>
-      <div className="flex items-center gap-2">{VALUES.map((value) => option({ value }, String(value), <span className="font-display text-xl text-foreground">{value}</span>, null, String(value)))}</div>
-      <button
-        type="button"
-        data-clue-give
-        disabled={disabled || told === null}
-        onClick={onGive}
-        className="mt-1 h-9 w-full rounded-full bg-foreground/15 font-display text-sm tracking-wide text-foreground outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-foreground/60 enabled:hover:bg-foreground/25 disabled:opacity-40"
-      >
-        {words.give}
-      </button>
+      <div className="flex items-center gap-2">
+        {VALUES.map((value) => {
+          const numeral = numerals[value]
+          return option(
+            { value },
+            String(value),
+            numeral ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the numeral of the owner's white card of this value, cut from its face in Sanity
+              <img src={numeral} alt="" draggable={false} className="h-6 w-auto select-none" />
+            ) : (
+              <span className="font-display text-xl text-foreground">{value}</span>
+            ),
+            null,
+            String(value),
+          )
+        })}
+      </div>
+      {told !== null && (
+        <button
+          type="button"
+          data-clue-give
+          onClick={onGive}
+          className="mt-1 h-9 w-full rounded-full bg-foreground/15 font-display text-sm tracking-wide text-foreground outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/25"
+        >
+          {words.give}
+        </button>
+      )}
     </div>
   )
 }

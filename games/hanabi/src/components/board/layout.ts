@@ -1,4 +1,4 @@
-import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, padBox, type Plate, plateAbove, plateBoxOf, type Pose, SCREEN_HAND_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateAbove, pointInFrame, plateBoxOf, type Pose, SCREEN_HAND_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -36,8 +36,11 @@ export const LAYOUT_SETTINGS = {
   radiusX5: 7.4,
   radiusZ2: 6.6,
   radiusZ5: 7.2,
+  /** The ellipse of a table of three, which sits the two others near the top, on either side of the fireworks, clear of the platform's boxes in the top corners of the window, so that the camera stands near (the owner, 2026-12-08: too much room at three) */
+  radiusX3: 12,
+  radiusZ3: 8.6,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
-  first3: 134,
+  first3: 160,
   first4: 88,
   first5: 82,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
@@ -60,6 +63,8 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   radiusX5: ["ring radius x · 5 players", 3, 14, 0.1],
   radiusZ2: ["ring radius z · 2 players", 2, 12, 0.1],
   radiusZ5: ["ring radius z · 5 players", 2, 12, 0.1],
+  radiusX3: ["ring radius x · 3 players", 3, 16, 0.1],
+  radiusZ3: ["ring radius z · 3 players", 2, 12, 0.1],
   first3: ["first other · 3 players", 90, 180, 1],
   first4: ["first other · 4 players", 50, 180, 1],
   first5: ["first other · 5 players", 40, 180, 1],
@@ -99,7 +104,8 @@ export const MISTAKES_ASPECT = 600 / 312
 export function seats(ids: readonly string[], meId: string | null): Map<string, SeatSpot> {
   const R = LAYOUT_SETTINGS
   const viewer = ids.indexOf(meId ?? "")
-  const ring = ringOf(ids.length, { radiusX: [R.radiusX2, R.radiusX5], radiusZ: [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
+  const three = ids.length + (viewer < 0 ? 1 : 0) === 3
+  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
 
@@ -344,42 +350,26 @@ const OUTWARD_LEAN = 0.6
 /** How far past the area of a seat the camera keeps the window, in world units: the viewer's finger has no aim to lose */
 const REACH_MARGIN = 0.1
 
-/**
- * The room the panel of a piece of information takes on the table, in world units, as the camera shows it at the size of the page (the panel is HTML of a fixed size: this is what it covers seen from a seat far from the camera, the most it can cover), and how far
- * from the box of the teammate it stands
- */
-export const CLUE_PANEL = { width: 3.6, depth: 2.6, reach: 0.3 }
-
-/** Which edge of the panel is pinned to its point: its left or right edge (it stands beside a hand) or its top edge (it hangs in front of a hand, toward the viewer) */
-export type ClueSide = "left" | "right" | "top"
-
-/** The box of the world that a box of a seat's frame covers */
-const worldBoxOf = (box: TableBox, seat: Spot): TableBox => {
-  const corners = quadOf(box, seat)
-  return { minX: Math.min(...corners.map((c) => c.x)), maxX: Math.max(...corners.map((c) => c.x)), minZ: Math.min(...corners.map((c) => c.z)), maxZ: Math.max(...corners.map((c) => c.z)) }
-}
-
-const overlap = (a: TableBox, b: TableBox) => Math.max(0, Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX)) * Math.max(0, Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ))
+/** For a teammate across the table, where the top edge of the panel of a piece of information sits on their hand: from the middle of the hand toward its lowest point on the screen, as a share of that way, so that the panel covers the foot of the hand and hangs below it while the values at the top of the cards stay readable */
+export const CLUE_PANEL = { drop: 0.6 }
 
 /**
- * Where the panel of a piece of information for the teammate of `line` stands, among the players `all` of the table: beside their hand, to its right or to its left, or in front of it toward the viewer, whichever covers the least of the cards and the plates of
- * the table (theirs included: every card stays readable, the owner, 2026-12-07) and of its middle, and keeps the most within the table; in that order when two are alike. The point is the edge of the panel that is pinned (`side`), and the box is what it covers
+ * Where the panel of a piece of information for the teammate of `line` hangs, and by which edge (the owner, 2026-12-08: in front of the hand or beside it, by where the teammate sits, never off the screen):
+ * - a teammate across the table: in front of their hand, its top edge low on the cards (the lowest point of the hand on the screen is the corner of its box nearest the viewer's edge of the table)
+ * - a teammate at a side: beside their hand, on the middle's side, level with its middle, so that it never falls on the viewer's own hand under it
+ *
+ * Near an edge of the window the panel slides back inside it (`TableOverlay`)
  */
-export function clueSpot(line: Line, all: readonly Line[]): { x: number; z: number; side: ClueSide; covers: TableBox } {
-  const P = CLUE_PANEL
-  const own = worldBoxOf(line.press, line.seat)
-  const middleZ = (own.minZ + own.maxZ) / 2
-  const middleX = (own.minX + own.maxX) / 2
-  const candidates: { x: number; z: number; side: ClueSide; covers: TableBox }[] = [
-    { x: own.maxX + P.reach, z: middleZ, side: "left", covers: { minX: own.maxX + P.reach, maxX: own.maxX + P.reach + P.width, minZ: middleZ - P.depth / 2, maxZ: middleZ + P.depth / 2 } },
-    { x: own.minX - P.reach, z: middleZ, side: "right", covers: { minX: own.minX - P.reach - P.width, maxX: own.minX - P.reach, minZ: middleZ - P.depth / 2, maxZ: middleZ + P.depth / 2 } },
-    { x: middleX, z: own.maxZ + P.reach, side: "top", covers: { minX: middleX - P.width / 2, maxX: middleX + P.width / 2, minZ: own.maxZ + P.reach, maxZ: own.maxZ + P.reach + P.depth } },
-  ]
-  const things = [...all.map((other) => worldBoxOf(other.viewer ? other.plateBox : other.press, other.seat)), ...middleBoxes()]
-  const table = joinBoxes(things)!
-  const cost = (covers: TableBox) => things.reduce((sum, box) => sum + overlap(covers, box), 0) + ((covers.maxX - covers.minX) * (covers.maxZ - covers.minZ) - overlap(covers, table)) * OUT_OF_TABLE
-  return candidates.reduce((best, next) => (cost(next.covers) < cost(best.covers) - 1e-6 ? next : best))
+export function clueSpot(line: Line): { x: number; z: number; anchor: OverlayAnchor } {
+  const { hand } = line
+  const middle = pointInFrame(line.seat, { x: (hand.minX + hand.maxX) / 2, z: (hand.minZ + hand.maxZ) / 2 })
+  const corners = [hand.minX, hand.maxX].flatMap((x) => [hand.minZ, hand.maxZ].map((z) => pointInFrame(line.seat, { x, z })))
+  const yaw = line.seat.yaw ?? 0
+  if (Math.abs(Math.sin(yaw)) > Math.abs(Math.cos(yaw))) {
+    const left = line.seat.x < 0
+    const inner = left ? Math.max(...corners.map((c) => c.x)) : Math.min(...corners.map((c) => c.x))
+    return { x: inner, z: middle.z, anchor: left ? "left" : "right" }
+  }
+  const low = Math.max(...corners.map((c) => c.z))
+  return { x: middle.x, z: middle.z + (low - middle.z) * CLUE_PANEL.drop, anchor: "top" }
 }
-
-/** What a share of the panel off the table costs against a share over a card: off the table it may lie under the platform's boxes at the corners of the window */
-const OUT_OF_TABLE = 0.5

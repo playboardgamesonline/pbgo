@@ -313,13 +313,11 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
               />
             )}
             {!viewer && offer.clue?.player === hand.playerId && (
-              <TableOverlay {...clueOverlay(line, [...placed.values()])} name="clue">
+              <TableOverlay {...clueOverlay(line)} name="clue">
                 <ClueBar
                   catalog={catalog}
                   player={nickname(hand.playerId)}
-                  hand={hand.cards}
                   told={offer.clue.told}
-                  disabled={false}
                   onTell={(told) => onPick(chooseTold(pick, told))}
                   onGive={() => {
                     if (!offer.clue?.told) return
@@ -412,10 +410,10 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   )
 }
 
-/** The panel of a piece of information for a teammate, pinned next to them where it covers no card (`clueSpot`) */
-function clueOverlay(line: Line, all: readonly Line[]): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
-  const spot = clueSpot(line, all)
-  return { at: { x: spot.x, z: spot.z, y: 0.05 }, anchor: spot.side }
+/** The panel of a piece of information for a teammate, hung in front of their hand (`clueSpot`) */
+function clueOverlay(line: Line): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
+  const spot = clueSpot(line)
+  return { at: { x: spot.x, z: spot.z, y: 0.05 }, anchor: spot.anchor }
 }
 
 /** The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat */
