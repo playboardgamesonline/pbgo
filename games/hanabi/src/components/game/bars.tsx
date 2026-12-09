@@ -4,7 +4,7 @@ import { COLORS, VALUES } from "@hanabi/engine"
 import { Button } from "@pbgo/ui/game/button"
 import { cn } from "@pbgo/ui/utils"
 import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { sameTold, type Told } from "../board/turn"
@@ -23,15 +23,21 @@ type ClueProps = {
   onGive: () => void
 }
 
+/** A picture used as the mask of what it is set on, fitted in it and centred */
+const maskOf = (url: string): CSSProperties => {
+  const image = `url("${url}")`
+  return { maskImage: image, WebkitMaskImage: image, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskPosition: "center", WebkitMaskPosition: "center" }
+}
+
 /**
- * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram as the owner's faces print it over
- * the colour of its numbers, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of white so faint the table shows through it, with no blur (the owner, 2026-12-08). The cards a choice points at stand out on
+ * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram filled with the colour of its
+ * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of white so faint the table shows through it, with no blur (the owner, 2026-12-08). The cards a choice points at stand out on
  * the table and the others are dimmed; the button that gives it shows once one is chosen
  */
 export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
   const { words, suits } = catalog
   const numerals = useNumerals(catalog)
-  const option = (choice: Told, label: string, content: ReactNode, accent: string | null, key: string) => {
+  const option = (choice: Told, label: string, content: ReactNode, key: string) => {
     const chosen = sameTold(told, choice)
     return (
       <button
@@ -48,7 +54,6 @@ export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
         )}
       >
         {content}
-        {accent && <span aria-hidden className="absolute inset-x-2 bottom-1 h-1 rounded-full" style={{ background: accent }} />}
       </button>
     )
   }
@@ -60,7 +65,10 @@ export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
           return option(
             { color },
             suit.name,
-            suit.pictogram ? (
+            suit.pictogram && suit.color ? (
+              // the owner's pictogram filled with the colour of its numbers, as the faces print it (the owner, 2026-12-09): the picture is the mask of a block of that colour
+              <span aria-hidden className="h-6 w-8" style={{ backgroundColor: suit.color, ...maskOf(suit.pictogram) }} />
+            ) : suit.pictogram ? (
               // eslint-disable-next-line @next/next/no-img-element -- a picture of the game's Sanity project, drawn at the size of the button
               <img src={suit.pictogram} alt="" draggable={false} className="max-h-6 max-w-8 select-none" />
             ) : suit.color ? (
@@ -69,7 +77,6 @@ export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
               // nothing of the colour in Sanity yet: its name, which says what is missing
               <span className="max-w-10 truncate text-[0.5rem] text-foreground/70">{suit.name}</span>
             ),
-            suit.color,
             color,
           )
         })}
@@ -86,7 +93,6 @@ export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
             ) : (
               <span className="font-display text-xl text-foreground">{value}</span>
             ),
-            null,
             String(value),
           )
         })}

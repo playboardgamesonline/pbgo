@@ -204,13 +204,14 @@ describe("the middle of the table", () => {
     for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) expect(boxesOverlap(boxes[a], boxes[b]), `${a} and ${b}`).toBe(false)
   })
 
-  it("centres the fireworks, and under them the tokens then the Error tiles; lays the piles on their left, the draw pile, the discard pile on its right and the place of the 5 Flamboyants above them", () => {
+  it("centres the fireworks, and under them the tokens then the Error tiles; lays the piles on their left, the draw pile and the discard pile on its right level with the top of the fireworks, and the place of the 5 Flamboyants under them", () => {
     expect((fireworkX(0) + fireworkX(4)) / 2).toBeCloseTo(MIDDLE.x)
     expect((tokenSlot(0).x - MIDDLE.lower.token / 2 + mistakesPlace().x + mistakesPlace().width / 2) / 2).toBeCloseTo(MIDDLE.x)
     expect(discardPlace().x).toBeGreaterThan(deckPlace().x + card.width)
     expect(fireworkX(0)).toBeGreaterThan(discardPlace().x + card.width)
     expect(Math.abs(discardPlace().z - deckPlace().z)).toBeLessThan(1e-9)
-    expect(bonusPlace().z + card.height).toBeLessThan(deckPlace().z)
+    expect(deckPlace().z - card.height / 2).toBeCloseTo(MIDDLE.fireworks.top)
+    expect(bonusPlace().z).toBeGreaterThan(deckPlace().z + card.height)
     const [fireworks] = middleBoxes()
     expect(tokenSlot(0).z).toBeGreaterThan(fireworks!.maxZ)
     expect(mistakesPlace().z).toBeGreaterThan(fireworks!.maxZ)

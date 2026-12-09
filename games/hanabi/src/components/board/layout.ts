@@ -79,7 +79,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
 
 /**
  * The middle of the table, in world units, with no mat (the owner, 2026-12-09): the five fireworks in the middle, a column for each colour; under them, centred too, the eight blue tokens on their slots, two rows of four, then the three Error tiles; on the
- * left of the fireworks, the place of the pile of the 5 Flamboyants tiles, and under it the draw pile with the discard pile just on its right. Every card of the middle is the size of the cards of the fireworks.
+ * left of the fireworks, the draw pile with the discard pile just on its right, their top edges level with the fireworks', and under them the place of the pile of the 5 Flamboyants tiles. Every card of the middle is the size of the cards of the fireworks.
  */
 export const MIDDLE = {
   /** The x of the middle of the fireworks */
@@ -90,8 +90,8 @@ export const MIDDLE = {
   fireworks: { pitch: 1.3, step: 0.13, top: -2.65 },
   /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
   burst: { width: 0.6, above: 0.35 },
-  /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between the place of the 5 Flamboyants above them and them */
-  piles: { gap: 0.25, before: 0.7, under: 0.3 },
+  /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between them and the place of the 5 Flamboyants under them (past the count of the draw pile) */
+  piles: { gap: 0.25, before: 0.7, under: 0.75 },
   /** The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots, across and down); the Error tiles (the gap between the tokens and them, their width) */
   lower: { gap: 0.55, token: 0.4, tokenGap: 0.1, mistakesGap: 0.7, mistakesWidth: 1.5 },
 }
@@ -233,17 +233,17 @@ export function fireworksBox(): TableBox {
   return { minX: fireworkX(0) - width / 2, maxX: fireworkX(4) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
 }
 
-/** Where the discard pile lies: on the left of the fireworks, under the place of the 5 Flamboyants */
+/** Where the discard pile lies: on the left of the fireworks, its top edge level with theirs (the owner, 2026-12-09) */
 export const discardPlace = (): Place => {
   const { width, height } = middleCard()
-  return { x: fireworkX(0) - width - MIDDLE.piles.before, z: MIDDLE.fireworks.top + height * 1.5 + MIDDLE.piles.under }
+  return { x: fireworkX(0) - width - MIDDLE.piles.before, z: MIDDLE.fireworks.top + height / 2 }
 }
 
 /** Where the draw pile lies: just on the left of the discard pile */
 export const deckPlace = (): Place => ({ x: discardPlace().x - middleCard().width - MIDDLE.piles.gap, z: discardPlace().z })
 
-/** Where the pile of the tiles of the 5 Flamboyants lies, above the draw pile and the discard pile, its top edge level with the fireworks': a place kept for the day the engine plays the expansion and the Studio has the tiles' pictures (nothing lies there yet) */
-export const bonusPlace = (): Place => ({ x: (deckPlace().x + discardPlace().x) / 2, z: MIDDLE.fireworks.top + middleCard().height / 2 })
+/** Where the pile of the tiles of the 5 Flamboyants lies, under the draw pile and the discard pile, past the count of the draw pile: a place kept for the day the engine plays the expansion and the Studio has the tiles' pictures (nothing lies there yet) */
+export const bonusPlace = (): Place => ({ x: (deckPlace().x + discardPlace().x) / 2, z: MIDDLE.fireworks.top + middleCard().height * 1.5 + MIDDLE.piles.under })
 
 /** The slots of the discard pile, `count` cards stacked on one another, the oldest at the bottom, each a hair askew, the last one discarded on top and face up */
 export function discardPoses(count: number): Pose[] {
@@ -348,7 +348,7 @@ const OUTWARD_LEAN = 0.6
 const REACH_MARGIN = 0.1
 
 /** How far the panel of a piece of information lies over the teammate's cards (the owner, 2026-12-09: over them a little more). `drop`: for a teammate across the table, where the top edge of the panel of a piece of information sits on their hand: from the middle of the hand toward its lowest point on the screen, as a share of that way, so that the panel covers the foot of the hand and hangs below it while the values at the top of the cards stay readable. `into`: for one at a side, how far its inner edge comes over their hand, as a share of the way from the hand's inner edge to its middle */
-export const CLUE_PANEL = { drop: 0.2, into: 0.35 }
+export const CLUE_PANEL = { drop: 0.1, into: 0.75 }
 
 /**
  * Where the panel of a piece of information for the teammate of `line` hangs, and by which edge (the owner, 2026-12-08: in front of the hand or beside it, by where the teammate sits, never off the screen):
