@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { createTracker, type CaptureClient } from "./tracker"
+import { createIdentifier, createTracker, type CaptureClient } from "./tracker"
 
 function fakeClient() {
   const captureImmediate = vi.fn<CaptureClient["captureImmediate"]>(async () => {})
@@ -146,5 +146,34 @@ describe("createTracker", () => {
       await expect(createTracker(bare, "production", vi.fn())("rematch_started", "id-1", { game: "hanabi" })).resolves.toBeUndefined()
       expect(() => createTracker(null, "production", vi.fn())).not.toThrow()
     })
+  })
+})
+
+describe("createIdentifier", () => {
+  const member = { player_type: "member", username: "Alex#0042", nickname: "Alex", tag: 42, member_id: "3f0c6a8e-1b0f-4f4e-a1a2-5d1f0ae3c0aa", profile_url: "https://playboardgamesonline.app/player/Alex-0042" } as const
+
+  it("sets the name of the player on their person, with the game and the environment, and the first game once", async () => {
+    const identifyImmediate = vi.fn(async () => {})
+    const identify = createIdentifier({ captureImmediate: vi.fn(async () => {}), identifyImmediate }, "production")
+    await identify("id-1", member, "skyjo")
+    expect(identifyImmediate).toHaveBeenCalledWith({
+      distinctId: "id-1",
+      properties: { $set: { ...member, last_game: "skyjo", env: "production" }, $set_once: { first_game: "skyjo" } },
+      disableGeoip: true,
+    })
+  })
+
+  it("does nothing without a client or a player id, and never rejects", async () => {
+    const log = vi.fn()
+    await expect(createIdentifier(null, "production")("id-1", member, "skyjo")).resolves.toBeUndefined()
+    const identifyImmediate = vi.fn(async () => {
+      throw new Error("down")
+    })
+    const identify = createIdentifier({ captureImmediate: vi.fn(async () => {}), identifyImmediate }, "production", log)
+    await identify("", member, "skyjo")
+    expect(identifyImmediate).not.toHaveBeenCalled()
+    await expect(identify("id-1", { player_type: "guest", username: "Marly", nickname: "Marly" }, "skyjo")).resolves.toBeUndefined()
+    expect(log).toHaveBeenCalledWith("[analytics] could not identify a player", expect.any(Error))
+    expect(JSON.stringify(log.mock.calls)).not.toContain("Marly")
   })
 })

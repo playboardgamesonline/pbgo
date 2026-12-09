@@ -221,7 +221,7 @@ export default function PrivacyPolicy() {
               items={[
                 {
                   name: "Counts at tables",
-                  text: "When a table is created, joined, started or finished, or goes because nobody sits at it any more, our server counts it, with the game, the number of players, the options, whether it is open to everyone and how long it lasted. Each count carries your player identifier, never a nickname, a chat message or a table code. This runs whatever you chose in the cookie banner.",
+                  text: "When a table is created, joined, started or finished, or goes because nobody sits at it any more, our server counts it, with the game, the number of players, the options, whether it is open to everyone and how long it lasted. Each count carries your player identifier, never a nickname, a chat message or a table code. When you sit down, your player identifier is also given the name the others see at the table: your username and tag, with the identifier of your account and the address of your profile, or the nickname you typed as a guest, and the game you played first and last, so that we can find a player in our statistics when something goes wrong. This runs whatever you chose in the cookie banner.",
                 },
                 {
                   name: "Counts with no identifier",
@@ -243,7 +243,7 @@ export default function PrivacyPolicy() {
                 { name: "How long", text: "Counts are kept for 12 months at most, session replays for 30 days." },
                 {
                   name: "When you delete your account",
-                  text: "These counts carry a player identifier, which is a code made from the secret of a cookie of one game on one device, or a code used once, and never your account or your e-mail address. Nothing links them to your account, so deleting it does not delete them: they go by themselves, after the time above.",
+                  text: "These counts carry a player identifier, which is a code made from the secret of a cookie of one game on one device, or a code used once, and never your e-mail address. Deleting your account does not delete them: they go by themselves, after the time above. The name, the account identifier and the profile address given to your player identifiers are not deleted with your account either: write to us and we erase them.",
                 },
               ]}
             />

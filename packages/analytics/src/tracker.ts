@@ -14,6 +14,8 @@ export type CaptureClient = {
    * resolves and the failure comes out as an `error` event. The only thing it rejects for is a bug.
    */
   on?(event: "error", listener: (error: unknown) => void): unknown
+  /** Sets the properties of a person (`$identify` with `$set` and `$set_once`), at once. Optional so that a fake client that only captures still fits. */
+  identifyImmediate?(message: { distinctId: string; properties?: Record<string, unknown>; disableGeoip?: boolean }): Promise<void>
 }
 
 export type Tracker = <E extends keyof ServerEvents>(
@@ -67,6 +69,37 @@ export function createTracker(
       })
     } catch (error) {
       log(`[analytics] could not send ${event}`, error)
+    }
+  }
+}
+
+/**
+ * Who a player is, for their person in PostHog: the owner browses the players by the name the tables show (`username`). It goes on the person only (`$set`), never in the properties of an event, which keep the rule of `privacy.ts`.
+ *
+ * - `username`: what the others read at the table, `Alex#0042` for a member (their handle), the nickname they typed for a guest. PostHog shows a property of that name as the person's name.
+ * - `member_id` and `profile_url` for a member: the id of their account and the address of their public profile.
+ */
+export type PlayerPerson =
+  | { player_type: "member"; username: string; nickname: string; tag: number; member_id: string; profile_url: string }
+  | { player_type: "guest"; username: string; nickname: string }
+
+export type Identifier = (distinctId: string, person: PlayerPerson, game: string) => Promise<void>
+
+/**
+ * An `identify` bound to a client: the person of a player id gets their name (`PlayerPerson`), the game they played last and where the event comes from (`env`), and, once, the game they played first. Same rules as the tracker: it resolves whatever
+ * happens and never logs the person.
+ */
+export function createIdentifier(client: CaptureClient | null, env: AppEnv, log: (message: string, error: unknown) => void = logFailure): Identifier {
+  return async (distinctId, person, game) => {
+    if (!client?.identifyImmediate || !distinctId) return
+    try {
+      await client.identifyImmediate({
+        distinctId,
+        properties: { $set: { ...person, last_game: game, env }, $set_once: { first_game: game } },
+        disableGeoip: true,
+      })
+    } catch (error) {
+      log("[analytics] could not identify a player", error)
     }
   }
 }
