@@ -87,7 +87,7 @@ export const MIDDLE = {
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.8,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
-  fireworks: { pitch: 1.3, step: 0.05, top: -2.1 },
+  fireworks: { pitch: 1.3, step: 0.13, top: -2.4 },
   /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
   burst: { width: 0.75, above: 0.5 },
   /** The top row: the gap between the draw pile and the discard pile, and between the discard pile and the first firework */
@@ -96,7 +96,7 @@ export const MIDDLE = {
    * The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots); the Error tiles (their width, their right edge at the right edge of the
    * fireworks)
    */
-  lower: { gap: 0.5, token: 0.4, tokenGap: 0.08, mistakesWidth: 1.5 },
+  lower: { gap: 0.55, token: 0.4, tokenGap: 0.08, mistakesWidth: 1.5 },
 }
 
 /** The owner's picture of one state of the three Error tiles, width over height (a quarter of 600 by 1248) */
@@ -350,13 +350,13 @@ const OUTWARD_LEAN = 0.6
 /** How far past the area of a seat the camera keeps the window, in world units: the viewer's finger has no aim to lose */
 const REACH_MARGIN = 0.1
 
-/** For a teammate across the table, where the top edge of the panel of a piece of information sits on their hand: from the middle of the hand toward its lowest point on the screen, as a share of that way, so that the panel covers the foot of the hand and hangs below it while the values at the top of the cards stay readable */
-export const CLUE_PANEL = { drop: 0.6 }
+/** How far the panel of a piece of information lies over the teammate's cards (the owner, 2026-12-09: over them a little more). `drop`: for a teammate across the table, where the top edge of the panel of a piece of information sits on their hand: from the middle of the hand toward its lowest point on the screen, as a share of that way, so that the panel covers the foot of the hand and hangs below it while the values at the top of the cards stay readable. `into`: for one at a side, how far its inner edge comes over their hand, as a share of the way from the hand's inner edge to its middle */
+export const CLUE_PANEL = { drop: 0.2, into: 0.35 }
 
 /**
  * Where the panel of a piece of information for the teammate of `line` hangs, and by which edge (the owner, 2026-12-08: in front of the hand or beside it, by where the teammate sits, never off the screen):
  * - a teammate across the table: in front of their hand, its top edge low on the cards (the lowest point of the hand on the screen is the corner of its box nearest the viewer's edge of the table)
- * - a teammate at a side: beside their hand, on the middle's side, level with its middle, so that it never falls on the viewer's own hand under it
+ * - a teammate at a side: beside their hand, on the middle's side, a little over it, level with its middle, so that it never falls on the viewer's own hand under it
  *
  * Near an edge of the window the panel slides back inside it (`TableOverlay`)
  */
@@ -368,7 +368,7 @@ export function clueSpot(line: Line): { x: number; z: number; anchor: OverlayAnc
   if (Math.abs(Math.sin(yaw)) > Math.abs(Math.cos(yaw))) {
     const left = line.seat.x < 0
     const inner = left ? Math.max(...corners.map((c) => c.x)) : Math.min(...corners.map((c) => c.x))
-    return { x: inner, z: middle.z, anchor: left ? "left" : "right" }
+    return { x: inner + (middle.x - inner) * CLUE_PANEL.into, z: middle.z, anchor: left ? "left" : "right" }
   }
   const low = Math.max(...corners.map((c) => c.z))
   return { x: middle.x, z: middle.z + (low - middle.z) * CLUE_PANEL.drop, anchor: "top" }
