@@ -24,6 +24,8 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   logo?: string
   /** `play` (default): a game to play. `soon`: a game to come, under a "Coming soon" badge. */
   variant?: "play" | "soon"
+  /** A game that is playable but still being polished: a small "Beta" badge at the top right, where a game to come has its "Coming soon". Ignored for `soon`. */
+  beta?: boolean
   /** Already formatted, e.g. "2–5 players": the card does not know the visitor's language. */
   players?: string
   /** Already formatted, e.g. "30 min". */
@@ -63,7 +65,7 @@ function GameCardVisual({ className, picture, logo, loading = "lazy", ...props }
  * platform, so the card adds none: no accent. Its corners are a surface's (`rounded-4xl`): only the picture of a person is round.
  * It is a plain link: the package is framework-free, and the card's target is a page the visitor loads whole.
  * `variant="soon"` is the tile of a game that is not playable yet, listed with the others: the same frame and the same facts, and a
- * small "Coming soon" badge at the top right.
+ * small "Coming soon" badge at the top right. `beta` puts a "Beta" badge in the same place on a game to play.
  */
 function GameCard({
   className,
@@ -71,11 +73,13 @@ function GameCard({
   picture,
   logo,
   variant = "play",
+  beta = false,
   players,
   duration,
   ...props
 }: GameCardProps) {
   const soon = variant === "soon"
+  const badge = soon ? "Coming soon" : beta ? "Beta" : null
   return (
     <a
       data-slot="game-card"
@@ -111,11 +115,11 @@ function GameCard({
           </div>
         )}
       </div>
-      {/* After the name in the document, so that the link reads "<name>, Coming soon"; the badge is placed over the corner of the frame,
+      {/* After the name in the document, so that the link reads "<name>, Coming soon" (or "<name>, Beta"); the badge is placed over the corner of the frame,
           on a `background` fill since a `secondary` one is the frame's own grey */}
-      {soon && (
+      {badge && (
         <Badge variant="outline" data-slot="game-card-badge" className="absolute top-3 right-3 bg-background">
-          Coming soon
+          {badge}
         </Badge>
       )}
     </a>
