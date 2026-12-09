@@ -67,8 +67,11 @@ const FRIENDS_LISTED = 8
 /**
  * The slots of the games are the cells of one grid, aligned to the left: five columns, the most slots a search has, so that four slots and five are one row, or three columns in a card too narrow for five (`@xl`, the room of their section), so that a game has the same size whatever the number of games and the kind of play, and as large as its column allows up to a most (`max-w`).
  * A slot is as tall as its picture (4:3), its name and the rank under it that Ranked draws, which it keeps the room of in Normal too, so that the zone under the games never moves from one kind to the other.
+ * The most is also what the height of the window leaves to a picture, so that the whole card, its button included, fits a laptop's screen: the rest of the page takes 46rem of the height (the navbar, the margins, the switch, the
+ * headings, the names, the players and the button), 43rem on a window shorter than 56rem, where the gaps between the parts are tighter, and five pictures of 4:3 with their four gaps are 20/3 of a picture's height plus 3rem
+ * wide. Never under 32rem (a window too short for that scrolls, the button staying in view), never over 72rem. The window's height alone, not the cookie banner's: the pictures do not change size when it goes.
  */
-const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-5 max-w-6xl"
+const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-5 max-w-[clamp(32rem,calc((100svh-46rem)*20/3+3rem),72rem)] [@media(max-height:56rem)]:max-w-[clamp(32rem,calc((100svh-43rem)*20/3+3rem),72rem)]"
 
 /** What the button of Custom becomes while the leader waits for their group at the table they opened: who is awaited, with the cross that gives it up, and, once the wait has lasted and enough of the group is seated, the button that starts with the people who came. */
 function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyTable; least: number; busy: boolean; onCancel: () => void; onStart: () => void }) {
@@ -329,7 +332,7 @@ export function HomePlay({
     <Card
       role="region"
       aria-labelledby="home-play"
-      className={cn("min-h-[calc(100svh-var(--spacing-navbar)-1rem-var(--spacing-gutter)-1rem)] min-w-0 gap-0 overflow-visible py-0 [--cutout:var(--card)]", className)}
+      className={cn("min-h-[calc(100svh-var(--consent-h,0px)-var(--spacing-navbar)-1rem-var(--spacing-gutter)-1rem)] min-w-0 gap-0 overflow-visible py-0 [--cutout:var(--card)]", className)}
     >
       {/* The switch, the games and the players follow one another from the top, the games at the "2xl" distance (`mt-12`, 3rem) from the switch and the players at 2rem (`mt-8`) from the games, and the button is at the foot with what is left of the height above it (never under 1.5rem). The games and the players have a little room at their sides */}
       <div className="flex flex-1 flex-col p-6 pb-7">
@@ -337,7 +340,7 @@ export function HomePlay({
           Play
         </h2>
         <ModeSwitch options={MODES} value={shownMode} onValueChange={setMode} disabled={locked} aria-label="What to play" className="justify-start" />
-        <section aria-labelledby="home-games" className="@container mt-12 flex flex-col gap-4 px-2">
+        <section aria-labelledby="home-games" className="@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3">
           <h3 id="home-games" className="font-heading text-lg">
             {searchMode ? "Board games" : "Board game"}
           </h3>
@@ -393,15 +396,15 @@ export function HomePlay({
             </>
           )}
         </section>
-        <section aria-labelledby="home-players" className="@container mt-8 flex flex-col gap-4 px-2">
+        <section aria-labelledby="home-players" className="@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3">
           <h3 id="home-players" className="font-heading text-lg">
             Players
           </h3>
           <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} />
         </section>
-        <div aria-hidden="true" className="min-h-6 grow" />
-        {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). Under `xl` a card taller than the screen keeps it in view at the foot of the window (the consent banner floats over it), over what scrolls under it (the fade is the card's own grey); from `xl` the card is made to fit the screen and it stays at its foot. It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on the card's content and, under `xl`, on this wrapper, which cancels the content's) */}
-        <div className={cn("sticky bottom-0 z-10 -mx-6 -mb-7 flex flex-wrap gap-x-6 gap-y-3 rounded-b-4xl bg-gradient-to-t from-card from-70% to-transparent px-6 pt-4 pb-7 xl:static xl:m-0 xl:bg-none xl:p-0", searching && help.invite ? "items-end" : "items-center")}>
+        <div aria-hidden="true" className="min-h-6 grow [@media(max-height:56rem)]:min-h-4" />
+        {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). The card ends above the consent banner (the page keeps its room, `--consent-h`), and a card taller than what is left of the screen (a short window, or the banner on a laptop) keeps the button in view: `sticky` just above the banner, or the foot of the window, at every width, over what scrolls under it (the fade is the card's own grey, solid but for its first rem, which the `-mt-4` gives back, so that nothing of the row of players shows through the line of the players online). It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on this wrapper, which cancels the content's) */}
+        <div className={cn("sticky bottom-[var(--consent-h,0px)] z-10 -mx-6 -mt-4 -mb-7 flex flex-wrap gap-x-6 gap-y-3 rounded-b-4xl bg-[linear-gradient(to_top,var(--card)_calc(100%-1rem),transparent)] px-6 pt-8 pb-7", searching && help.invite ? "items-end" : "items-center")}>
           {((!searching && !seatedAt && !leadingAt) || notices.length > 0) && (
             // While nothing runs: the players online and the members, a green dot before them, refreshed every half minute, over what says why the button is off
             <div className="flex min-w-0 max-w-md flex-col gap-3">
