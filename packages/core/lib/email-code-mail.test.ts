@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { composeEmailCodeMail } from "./email-code-mail"
 
-const site = { siteName: "Play Board Games Online", contact: "hello@example.test", from: "PBGO <no-reply@mail.example.test>" }
+const site = { siteName: "Play Board Games Online", contact: "hello@example.test", from: "PBGO <no-reply@mail.example.test>", origin: "https://example.test" }
 
 describe("the e-mail of the code that adds an address", () => {
   it("holds the code in its subject and its body, for the new address", () => {
