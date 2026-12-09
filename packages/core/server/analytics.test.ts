@@ -8,9 +8,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}))
 vi.mock("next/server", () => ({ after: mocks.after }))
 vi.mock("next/headers", () => ({ headers: mocks.headers }))
-vi.mock("@pbgo/analytics/server", () => ({ track: mocks.track }))
+vi.mock("@pbgo/analytics/server", () => ({ track: mocks.track, identifyPerson: vi.fn(async () => {}) }))
 
-import { gameFinishedProperties, groupOf, trackAfter, trackAnonymously, trackGameFinished } from "./analytics"
+import { gameFinishedProperties, groupOf, personOf, trackAfter, trackAnonymously, trackGameFinished } from "./analytics"
 
 /** `after` of a request: the callbacks wait for the response, here for the test to run them */
 const scheduled: Array<() => unknown> = []
@@ -178,5 +178,23 @@ describe("trackGameFinished", () => {
     trackGameFinished("courtisans", row as never, null)
     await runScheduled()
     expect(mocks.track).not.toHaveBeenCalled()
+  })
+})
+
+describe("personOf", () => {
+  it("names a member by their handle, with their account and the address of their profile", () => {
+    expect(personOf({ profile: { nickname: "Alex", tag: 42 }, memberId: "member-1" })).toEqual({
+      player_type: "member",
+      username: "Alex#0042",
+      nickname: "Alex",
+      tag: 42,
+      member_id: "member-1",
+      profile_url: "https://playboardgamesonline.app/player/Alex-0042",
+    })
+  })
+
+  it("names a guest by the nickname they typed, and a tag sent by a guest makes no member", () => {
+    expect(personOf({ profile: { nickname: "Marly" }, memberId: null })).toEqual({ player_type: "guest", username: "Marly", nickname: "Marly" })
+    expect(personOf({ profile: { nickname: "Marly", tag: 7 }, memberId: null }).player_type).toBe("guest")
   })
 })

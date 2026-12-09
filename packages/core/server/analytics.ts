@@ -1,10 +1,12 @@
 import "server-only"
 import { createHash, randomUUID } from "node:crypto"
 import { ANALYTICS_ENABLED, errorCodeOf, groupIdOf, type GroupId, SESSION_HEADER, sessionIdOf, type GameRoute, type ServerEvents } from "@pbgo/analytics"
-import { track } from "@pbgo/analytics/server"
+import { identifyPerson, track, type PlayerPerson } from "@pbgo/analytics/server"
+import { handleText, profilePath } from "@pbgo/accounts"
 import { headers } from "next/headers"
 import { after } from "next/server"
 import type { GameRow } from "./games"
+import { SITE_URL } from "../lib/site-url"
 
 /** How an event is tied to the browser's PostHog session: `own` (the default) when the player it names is the one whose request caused it, `none` when it names somebody else or nobody. */
 export type SessionLink = "own" | "none"
@@ -53,6 +55,30 @@ export function trackAfter<E extends keyof ServerEvents>(event: E, distinctId: s
  */
 export function trackAnonymously<E extends keyof ServerEvents>(event: E, properties: ServerEvents[E]): void {
   trackAfter(event, randomUUID(), properties, { session: "none" })
+}
+
+/** Who sits at a seat, for their person in PostHog: a member by their handle (`Alex#0042`), their account and their profile, a guest by the nickname they typed. A member's seat without a tag (no profile in the database yet) is named like a guest's, with their account. */
+export function personOf(sitter: { profile: { nickname: string; tag?: number }; memberId: string | null }): PlayerPerson {
+  const { nickname, tag } = sitter.profile
+  if (sitter.memberId && tag) {
+    const handle = { nickname, tag }
+    return { player_type: "member", username: handleText(handle), nickname, tag, member_id: sitter.memberId, profile_url: `${SITE_URL}${profilePath(handle)}` }
+  }
+  return { player_type: "guest", username: nickname, nickname }
+}
+
+/**
+ * Names the person of a seat in PostHog (`personOf`) once the response has left, so that the owner can browse the players by the name the tables show. Sent whatever the visitor answered to the banner, like the server's events; the events
+ * themselves still carry no name. Never throws.
+ */
+export function identifyAfter(slug: string, sitter: { id: string; profile: { nickname: string; tag?: number }; memberId: string | null }): void {
+  if (!ANALYTICS_ENABLED) return
+  try {
+    const person = personOf(sitter)
+    after(() => identifyPerson(sitter.id, person, slug))
+  } catch (error) {
+    console.error("[analytics] could not schedule the name of a player", error instanceof Error ? error.message : error)
+  }
 }
 
 /** The routes a request is told apart by, apart from creating a table, reading one and the feedback; the others are the ones a game adds. */

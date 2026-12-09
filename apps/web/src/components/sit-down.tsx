@@ -24,11 +24,11 @@ function NicknameDialog({ open, onSubmit, onCancel }: { open: boolean; onSubmit:
       <DialogContent>
         <form onSubmit={submit} className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>Choose a nickname</DialogTitle>
+            <DialogTitle>Choose a username</DialogTitle>
             <DialogDescription>The other players see it at the table.</DialogDescription>
           </DialogHeader>
           <Field>
-            <FieldLabel htmlFor="sit-down-nickname">Nickname</FieldLabel>
+            <FieldLabel htmlFor="sit-down-nickname">Username</FieldLabel>
             <Input id="sit-down-nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={20} autoComplete="nickname" autoFocus />
           </Field>
           <DialogFooter>
