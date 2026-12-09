@@ -78,25 +78,22 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
 }
 
 /**
- * The middle of the table, in world units, with no mat, in two rows (the owner, 2026-12-09): at the top, the draw pile on the left with the discard pile just on its right, then the five fireworks, a column for each colour; under them, the eight blue tokens
- * in a row on their slots on the left, then the three Error tiles on the right. Every card of the middle is the size of the cards of the fireworks.
+ * The middle of the table, in world units, with no mat (the owner, 2026-12-09): the five fireworks in the middle, a column for each colour; under them, centred too, the eight blue tokens on their slots, two rows of four, then the three Error tiles; on the
+ * left of the fireworks, the place of the pile of the 5 Flamboyants tiles, and under it the draw pile with the discard pile just on its right. Every card of the middle is the size of the cards of the fireworks.
  */
 export const MIDDLE = {
-  /** How far to the right the whole middle is moved from the middle of the table */
+  /** The x of the middle of the fireworks */
   x: 0,
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
-  cardScale: 0.8,
+  cardScale: 0.7,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
-  fireworks: { pitch: 1.3, step: 0.13, top: -2.4 },
+  fireworks: { pitch: 1.3, step: 0.13, top: -2.65 },
   /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
-  burst: { width: 0.75, above: 0.5 },
-  /** The top row: the gap between the draw pile and the discard pile, and between the discard pile and the first firework */
-  piles: { gap: 0.25, before: 0.6 },
-  /**
-   * The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots); the Error tiles (their width, their right edge at the right edge of the
-   * fireworks)
-   */
-  lower: { gap: 0.55, token: 0.4, tokenGap: 0.08, mistakesWidth: 1.5 },
+  burst: { width: 0.6, above: 0.35 },
+  /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between the place of the 5 Flamboyants above them and them */
+  piles: { gap: 0.25, before: 0.7, under: 0.3 },
+  /** The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots, across and down); the Error tiles (the gap between the tokens and them, their width) */
+  lower: { gap: 0.55, token: 0.4, tokenGap: 0.1, mistakesGap: 0.7, mistakesWidth: 1.5 },
 }
 
 /** The owner's picture of one state of the three Error tiles, width over height (a quarter of 600 by 1248) */
@@ -213,20 +210,8 @@ export function tableLines(n: number, seated = true): Line[] {
 /** The width and the depth of a card of the middle */
 export const middleCard = () => ({ width: CARD.width * MIDDLE.cardScale, height: CARD.height * MIDDLE.cardScale })
 
-/** The width of the top row: the two piles, then the five fireworks */
-const topWidth = () => {
-  const { width } = middleCard()
-  return width * 2 + MIDDLE.piles.gap + MIDDLE.piles.before + 4 * width * MIDDLE.fireworks.pitch + width
-}
-
-/** The left edge of the middle: both rows start there */
-const middleLeft = () => MIDDLE.x - topWidth() / 2
-
 /** The x of the middle of the column of firework `column` (0 to 4, in the order of the colours) */
-export const fireworkX = (column: number) => {
-  const { width } = middleCard()
-  return middleLeft() + width * 2 + MIDDLE.piles.gap + MIDDLE.piles.before + width / 2 + column * width * MIDDLE.fireworks.pitch
-}
+export const fireworkX = (column: number) => MIDDLE.x + (column - 2) * middleCard().width * MIDDLE.fireworks.pitch
 
 /** The z of the foot of the fireworks at their fullest: five cards, each a hair lower than the one before */
 const fireworksFoot = () => MIDDLE.fireworks.top + middleCard().height * (1 + 4 * MIDDLE.fireworks.step)
@@ -248,14 +233,17 @@ export function fireworksBox(): TableBox {
   return { minX: fireworkX(0) - width / 2, maxX: fireworkX(4) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
 }
 
-/** The z of the middle of the top row's piles: their top edge level with the fireworks' */
-const pilesZ = () => MIDDLE.fireworks.top + middleCard().height / 2
+/** Where the discard pile lies: on the left of the fireworks, under the place of the 5 Flamboyants */
+export const discardPlace = (): Place => {
+  const { width, height } = middleCard()
+  return { x: fireworkX(0) - width - MIDDLE.piles.before, z: MIDDLE.fireworks.top + height * 1.5 + MIDDLE.piles.under }
+}
 
-/** Where the draw pile lies: on the left of the top row */
-export const deckPlace = (): Place => ({ x: middleLeft() + middleCard().width / 2, z: pilesZ() })
+/** Where the draw pile lies: just on the left of the discard pile */
+export const deckPlace = (): Place => ({ x: discardPlace().x - middleCard().width - MIDDLE.piles.gap, z: discardPlace().z })
 
-/** Where the discard pile lies: just on the right of the draw pile */
-export const discardPlace = (): Place => ({ x: deckPlace().x + middleCard().width + MIDDLE.piles.gap, z: pilesZ() })
+/** Where the pile of the tiles of the 5 Flamboyants lies, above the draw pile and the discard pile, its top edge level with the fireworks': a place kept for the day the engine plays the expansion and the Studio has the tiles' pictures (nothing lies there yet) */
+export const bonusPlace = (): Place => ({ x: (deckPlace().x + discardPlace().x) / 2, z: MIDDLE.fireworks.top + middleCard().height / 2 })
 
 /** The slots of the discard pile, `count` cards stacked on one another, the oldest at the bottom, each a hair askew, the last one discarded on top and face up */
 export function discardPoses(count: number): Pose[] {
@@ -270,19 +258,27 @@ export function discardBox(): TableBox {
   return boxOfRect({ x: at.x, z: at.z, width: width + 0.1, depth: height + 0.1 })
 }
 
-/** The depth of the row under the fireworks: its tallest piece, the Error tiles */
-const lowerDepth = () => Math.max(MIDDLE.lower.token, mistakesWidth() / MISTAKES_ASPECT)
+/** The width and the depth of the block of the tokens: two rows of four */
+const tokensSize = () => {
+  const L = MIDDLE.lower
+  return { width: 4 * L.token + 3 * L.tokenGap, depth: 2 * L.token + L.tokenGap }
+}
+
+/** The width of the row under the fireworks: the tokens, the gap, the Error tiles */
+const lowerWidth = () => tokensSize().width + MIDDLE.lower.mistakesGap + MIDDLE.lower.mistakesWidth
+
+/** The depth of the row under the fireworks: its tallest block */
+const lowerDepth = () => Math.max(tokensSize().depth, MIDDLE.lower.mistakesWidth / MISTAKES_ASPECT)
 
 /** The z of the middle of the row under the fireworks */
 const lowerZ = () => fireworksFoot() + MIDDLE.lower.gap + lowerDepth() / 2
 
-/** The width of the Error tiles */
-const mistakesWidth = () => MIDDLE.lower.mistakesWidth
-
-/** Where slot `i` (0 to 7) of the blue tokens lies: in a row from the left edge of the middle, under the piles */
+/** Where slot `i` (0 to 7) of the blue tokens lies: two rows of four, read like a page, the row centred under the fireworks with the Error tiles */
 export function tokenSlot(i: number): Place {
   const L = MIDDLE.lower
-  return { x: middleLeft() + L.token / 2 + i * (L.token + L.tokenGap), z: lowerZ() }
+  const left = MIDDLE.x - lowerWidth() / 2
+  const top = lowerZ() - tokensSize().depth / 2
+  return { x: left + L.token / 2 + (i % 4) * (L.token + L.tokenGap), z: top + L.token / 2 + Math.floor(i / 4) * (L.token + L.tokenGap) }
 }
 
 /** Where blue token `i` (0 to 7) lies with `clues` of them left: on its slot, the first `clues` slots holding a token; a token given leaves its slot empty, the last one first */
@@ -290,11 +286,10 @@ export function tokenSpot(i: number, clues: number): Place & { there: boolean } 
   return { ...tokenSlot(i), there: i < clues }
 }
 
-/** Where the Error tiles lie, on the right of the tokens, their right edge at the right edge of the fireworks: their middle and their width; their depth follows the owner's picture */
+/** Where the Error tiles lie, on the right of the tokens: their middle and their width; their depth follows the owner's picture */
 export const mistakesPlace = (): Place & { width: number; depth: number } => {
-  const width = mistakesWidth()
-  const right = fireworkX(4) + middleCard().width / 2
-  return { x: right - width / 2, z: lowerZ(), width, depth: width / MISTAKES_ASPECT }
+  const width = MIDDLE.lower.mistakesWidth
+  return { x: MIDDLE.x + lowerWidth() / 2 - width / 2, z: lowerZ(), width, depth: width / MISTAKES_ASPECT }
 }
 
 /** Where the cards are dealt from and drawn from: above the draw pile, face down */
@@ -303,19 +298,21 @@ export function dealtFrom(): Pose {
   return onTable(deck.x, deck.z, { y: 1.2, face: "down", scale: MIDDLE.cardScale })
 }
 
-/** The boxes of the middle of the table, in the world: the fireworks with their bursts, the discard pile, the Error tiles, the draw pile with its count under it and the row of tokens */
+/** The boxes of the middle of the table, in the world: the fireworks with their bursts, the discard pile, the Error tiles, the draw pile with its count under it, the tokens and the place of the 5 Flamboyants */
 export function middleBoxes(): TableBox[] {
   const { width, height } = middleCard()
   const deck = deckPlace()
   const first = tokenSlot(0)
   const last = tokenSlot(7)
   const half = MIDDLE.lower.token / 2
+  const bonus = bonusPlace()
   return [
     fireworksBox(),
     discardBox(),
     boxOfRect(mistakesPlace()),
     boxOfRect({ x: deck.x, z: deck.z + 0.3, width, depth: height + 0.6 }),
-    { minX: first.x - half, maxX: last.x + half, minZ: first.z - half - 0.1, maxZ: first.z + half },
+    { minX: first.x - half, maxX: last.x + half, minZ: first.z - half - 0.1, maxZ: last.z + half },
+    boxOfRect({ x: bonus.x, z: bonus.z, width, depth: height }),
   ]
 }
 

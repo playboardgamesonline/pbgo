@@ -2,6 +2,7 @@ import { boxesOverlap, cornersOfBox, inFrame, pointInFrame, polygonsOverlap, typ
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import {
+  bonusPlace,
   burstPlace,
   CARD,
   clueSpot,
@@ -196,26 +197,29 @@ describe("the middle of the table", () => {
     }
   })
 
-  it("keeps the fireworks, the discard pile, the Error tiles, the draw pile and the blue tokens clear of one another", () => {
-    const [fireworks, discard, mistakes, deck, tokens] = middleBoxes()
-    const boxes = { fireworks: fireworks!, discard: discard!, mistakes: mistakes!, deck: deck!, tokens: tokens! }
+  it("keeps the fireworks, the discard pile, the Error tiles, the draw pile, the blue tokens and the place of the 5 Flamboyants clear of one another", () => {
+    const [fireworks, discard, mistakes, deck, tokens, bonus] = middleBoxes()
+    const boxes = { fireworks: fireworks!, discard: discard!, mistakes: mistakes!, deck: deck!, tokens: tokens!, bonus: bonus! }
     const names = Object.keys(boxes) as (keyof typeof boxes)[]
     for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) expect(boxesOverlap(boxes[a], boxes[b]), `${a} and ${b}`).toBe(false)
   })
 
-  it("lays the draw pile, the discard pile just on its right and the fireworks in the top row, and the tokens then the Error tiles in the row under it", () => {
+  it("centres the fireworks, and under them the tokens then the Error tiles; lays the piles on their left, the draw pile, the discard pile on its right and the place of the 5 Flamboyants above them", () => {
+    expect((fireworkX(0) + fireworkX(4)) / 2).toBeCloseTo(MIDDLE.x)
+    expect((tokenSlot(0).x - MIDDLE.lower.token / 2 + mistakesPlace().x + mistakesPlace().width / 2) / 2).toBeCloseTo(MIDDLE.x)
     expect(discardPlace().x).toBeGreaterThan(deckPlace().x + card.width)
     expect(fireworkX(0)).toBeGreaterThan(discardPlace().x + card.width)
     expect(Math.abs(discardPlace().z - deckPlace().z)).toBeLessThan(1e-9)
+    expect(bonusPlace().z + card.height).toBeLessThan(deckPlace().z)
     const [fireworks] = middleBoxes()
     expect(tokenSlot(0).z).toBeGreaterThan(fireworks!.maxZ)
     expect(mistakesPlace().z).toBeGreaterThan(fireworks!.maxZ)
     expect(mistakesPlace().x - mistakesPlace().width / 2).toBeGreaterThan(tokenSlot(7).x + MIDDLE.lower.token / 2)
-    expect(tokenSlot(0).x).toBeLessThan(deckPlace().x)
   })
 
-  it("lays the eight tokens on eight slots in a row, a token given leaving the last full slot empty", () => {
-    for (let i = 1; i < 8; i++) expect(tokenSlot(i).x - tokenSlot(i - 1).x).toBeGreaterThan(MIDDLE.lower.token)
+  it("lays the eight tokens on eight slots, two rows of four, a token given leaving the last full slot empty", () => {
+    for (let i = 1; i < 8; i++) if (i % 4) expect(tokenSlot(i).x - tokenSlot(i - 1).x).toBeGreaterThan(MIDDLE.lower.token)
+    for (let i = 0; i < 4; i++) expect(tokenSlot(i + 4).z - tokenSlot(i).z).toBeGreaterThan(MIDDLE.lower.token)
     for (let clues = 0; clues <= 8; clues++) expect(Array.from({ length: 8 }, (_, i) => tokenSpot(i, clues)).filter((spot) => spot.there)).toHaveLength(clues)
     expect(tokenSpot(5, 6).there).toBe(true)
     expect(tokenSpot(5, 5).there).toBe(false)

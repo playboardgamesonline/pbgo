@@ -35,33 +35,53 @@ export function useNumerals(catalog: ClientCatalog): Record<Value, string | null
   return numerals
 }
 
-/** The numeral of one white face, or `null` when the picture cannot be read */
+/** The numeral of one white face as a data URL, or `null` when the picture cannot be read */
 async function cut(url: string): Promise<string | null> {
   try {
     const image = new Image()
     image.crossOrigin = "anonymous"
     image.src = url
     await image.decode()
+    return numeralCanvas(image)?.toDataURL() ?? null
+  } catch {
+    return null
+  }
+}
+
+const canvases = new WeakMap<HTMLImageElement, HTMLCanvasElement | null>()
+
+/**
+ * The numeral of a white face already decoded, cut at `HEIGHT` pixels on a canvas: its white ink kept and the night around it made clear, so that it can be tinted (the notes of the cards paint it in the colour of the card). Cut once for each picture;
+ * `null` when the picture cannot be read (a canvas refused it)
+ */
+export function numeralCanvas(image: HTMLImageElement): HTMLCanvasElement | null {
+  const known = canvases.get(image)
+  if (known !== undefined) return known
+  let made: HTMLCanvasElement | null = null
+  try {
     const width = Math.round((HEIGHT * NUMERAL.width * image.naturalWidth) / (NUMERAL.height * image.naturalHeight))
     const canvas = document.createElement("canvas")
     canvas.width = width
     canvas.height = HEIGHT
     const g = canvas.getContext("2d")
-    if (!g) return null
-    g.drawImage(image, NUMERAL.left * image.naturalWidth, NUMERAL.top * image.naturalHeight, NUMERAL.width * image.naturalWidth, NUMERAL.height * image.naturalHeight, 0, 0, width, HEIGHT)
-    const pixels = g.getImageData(0, 0, width, HEIGHT)
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const light = Math.max(pixels.data[i]!, pixels.data[i + 1]!, pixels.data[i + 2]!)
-      // the ink white, its soft edge kept as a share of the way from the night to it
-      const alpha = Math.max(0, Math.min(1, (light - INK * 0.6) / (INK * 0.4)))
-      pixels.data[i] = 255
-      pixels.data[i + 1] = 255
-      pixels.data[i + 2] = 255
-      pixels.data[i + 3] = Math.round(alpha * 255)
+    if (g) {
+      g.drawImage(image, NUMERAL.left * image.naturalWidth, NUMERAL.top * image.naturalHeight, NUMERAL.width * image.naturalWidth, NUMERAL.height * image.naturalHeight, 0, 0, width, HEIGHT)
+      const pixels = g.getImageData(0, 0, width, HEIGHT)
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const light = Math.max(pixels.data[i]!, pixels.data[i + 1]!, pixels.data[i + 2]!)
+        // the ink white, its soft edge kept as a share of the way from the night to it
+        const alpha = Math.max(0, Math.min(1, (light - INK * 0.6) / (INK * 0.4)))
+        pixels.data[i] = 255
+        pixels.data[i + 1] = 255
+        pixels.data[i + 2] = 255
+        pixels.data[i + 3] = Math.round(alpha * 255)
+      }
+      g.putImageData(pixels, 0, 0)
+      made = canvas
     }
-    g.putImageData(pixels, 0, 0)
-    return canvas.toDataURL()
   } catch {
-    return null
+    made = null
   }
+  canvases.set(image, made)
+  return made
 }

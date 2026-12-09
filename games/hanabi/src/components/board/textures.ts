@@ -6,6 +6,7 @@ import { type CardSize, paintFace, standIn } from "@pbgo/table"
 import { use } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
+import { numeralCanvas } from "../game/numerals"
 import { CARD, MISTAKES_ASPECT } from "./layout"
 
 /** The size of a card of the game in world units: the same for every card (the owner's faces are 350 by 1000) */
@@ -36,7 +37,7 @@ const hashOf = (text: string) => {
   return (h >>> 0).toString(36)
 }
 
-/** The colours of the notes painted on a card: the ink of what is not a colour of the game, and the font of the values */
+/** The colours of the notes painted on a card: the ink of what is not a colour of the game, and the font of the values when the numerals of the cards cannot be cut from their white faces */
 export type NoteStyle = { ink: string; font: string }
 
 type Images = {
@@ -147,6 +148,20 @@ function pictogram(g: CanvasRenderingContext2D, image: HTMLImageElement | null, 
   g.drawImage(layer, x - w / 2, y - h / 2)
 }
 
+/** A white picture (a numeral of the cards) `height` pixels tall, centred on (x, y), in `color` */
+function tinted(g: CanvasRenderingContext2D, source: HTMLCanvasElement, color: string, x: number, y: number, height: number) {
+  const w = (source.width * height) / source.height
+  const layer = document.createElement("canvas")
+  layer.width = Math.max(1, Math.ceil(w))
+  layer.height = Math.max(1, Math.ceil(height))
+  const l = layer.getContext("2d")!
+  l.drawImage(source, 0, 0, layer.width, layer.height)
+  l.globalCompositeOperation = "source-in"
+  l.fillStyle = color
+  l.fillRect(0, 0, layer.width, layer.height)
+  g.drawImage(layer, x - layer.width / 2, y - layer.height / 2)
+}
+
 /** The notes of a card, painted on a canvas as wide as a card and as tall as `notesHeight` says, straight on the table with nothing behind them (the owner's call, 2026-12-07) */
 function paintNotes(plan: NotesPlan, images: Images, catalog: ClientCatalog, style: NoteStyle): Texture {
   const key = `notes:${hashOf(JSON.stringify([plan, style, COLORS.map((color) => [catalog.suits[color].color, catalog.suits[color].pictogram])]))}`
@@ -167,7 +182,10 @@ function paintNotes(plan: NotesPlan, images: Images, catalog: ClientCatalog, sty
         const both = plan.color !== null && plan.value !== null
         const big = line * 0.86
         if (plan.color !== null) pictogram(g, images.pictograms[plan.color], colorOf(plan.color), both ? width * 0.3 : width / 2, middle, big, style.ink)
-        if (plan.value !== null) {
+        const numeral = plan.value !== null ? images.faces[`white-${plan.value}` as Face] : null
+        const cut = numeral ? numeralCanvas(numeral) : null
+        if (plan.value !== null && cut) tinted(g, cut, plan.color !== null ? (colorOf(plan.color) ?? style.ink) : style.ink, both ? width * 0.72 : width / 2, middle, big)
+        else if (plan.value !== null) {
           g.fillStyle = plan.color !== null ? (colorOf(plan.color) ?? style.ink) : style.ink
           g.font = `800 ${big}px ${style.font}`
           g.textAlign = "center"
