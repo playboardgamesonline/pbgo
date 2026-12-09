@@ -44,6 +44,12 @@ export const MESSAGE_RETENTION_DAYS = 30
 export const FINISHED_STATE_RETENTION_HOURS = 24
 
 /**
+ * A table whose game never ended (`lobby`, `starting`, `playing`) goes this many hours after the last move, join or change of options, once nobody has been seen at it for as long either (`games.seen`): everybody walked away, as six players
+ * did from a Time Bomb that nobody cut a wire of. Such a table is no player's any more after the same time (`TABLE_IDLE_MS` of `server/games.ts`, which this equals), so it only stays in the counts of the games in progress and in the database.
+ */
+export const ABANDONED_TABLE_HOURS = 6
+
+/**
  * The seats of a game that was not ranked (`game_participants`: who sat where, with the name and the picture the table showed, the place and the score) go this many calendar months after the game ended. The totals of the players
  * (`player_stats`) have counted the game by then, and the game itself (`game_results`) holds no one, so it stays. The seats of a ranked game stay as long as the account does. The owner's rule of 11 October 2026 (PLT-13): the unranked
  * results older than a year are folded into the totals of the players. The results themselves, and the ratings, are not cleaned up here: a result is kept, and a rating goes with its account.
@@ -104,6 +110,11 @@ export function feedbackCutoff(now: Date = new Date()): Date {
 /** The state of a table that is over and was last written strictly before this instant is old enough to delete, if its game is written down. */
 export function finishedStateCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - FINISHED_STATE_RETENTION_HOURS * HOUR_MS)
+}
+
+/** A table that never ended, last written and last seen strictly before this instant, is abandoned (`ABANDONED_TABLE_HOURS`). */
+export function abandonedTableCutoff(now: Date = new Date()): Date {
+  return new Date(now.getTime() - ABANDONED_TABLE_HOURS * HOUR_MS)
 }
 
 /** The seats of an unranked game that ended strictly before this instant are old enough to delete: the same moment `UNRANKED_SEAT_RETENTION_MONTHS` calendar months earlier, in UTC. */

@@ -1,5 +1,5 @@
 import "server-only"
-import { GROUP_IDLE_DAYS, feedbackCutoff, finishedStateCutoff, friendRequestCutoff, invitationCutoff, messageCutoff, presenceCutoff, tableCutoff, unrankedSeatCutoff } from "../lib/retention"
+import { GROUP_IDLE_DAYS, abandonedTableCutoff, feedbackCutoff, finishedStateCutoff, friendRequestCutoff, invitationCutoff, messageCutoff, presenceCutoff, tableCutoff, unrankedSeatCutoff } from "../lib/retention"
 import { dueAccounts, eraseAccount } from "./account-deletion"
 import { isMissingFunction, isMissingTable } from "./db-error"
 import { FEEDBACK_BATCH_SIZE, removeFeedbackRows, type FeedbackRow } from "./feedback-removal"
@@ -15,6 +15,8 @@ export const STATE_BATCH_SIZE = 500
 export const SWEEP_MAX_BATCHES = 20
 /** A run deletes this many closed accounts whose day has passed (PLT-36) and no more: each takes the feedback sent with its address with it, and the rest are for the next nights. */
 export const ERASE_MAX_ACCOUNTS = 20
+/** The statuses of a table whose game never ended: an abandoned one goes after `ABANDONED_TABLE_HOURS` */
+const UNFINISHED = ["lobby", "starting", "playing"]
 /** A dry run counts the accounts that are due up to this many. */
 const ERASE_DRY_LIMIT = 1000
 
@@ -22,8 +24,10 @@ export type PurgeReport = {
   /** Nothing was deleted: the counts are what a real run would delete now */
   dryRun: boolean
   /** A table last written before the first, a feedback received before the second, a member last seen before the third, the state of a table that is over before the fourth, the seats of an unranked game that ended before the fifth, a friend request sent before the sixth, an invitation to a table sent before the seventh, a message written before the eighth, is old enough (`lib/retention.ts`) */
-  cutoffs: { tables: string; feedback: string; presence: string; states: string; seats: string; friendRequests: string; invitations: string; messages: string }
+  cutoffs: { tables: string; abandoned: string; feedback: string; presence: string; states: string; seats: string; friendRequests: string; invitations: string; messages: string }
   tables: number
+  /** The tables whose game never ended and that nobody wrote to or was seen at for `ABANDONED_TABLE_HOURS` */
+  abandoned: number
   feedback: number
   /** The members' rows of `member_presence` (the last time each was seen on the site) */
   presence: number
@@ -52,7 +56,7 @@ export type PurgeReport = {
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : typeof error === "object" && error && "message" in error ? String(error.message) : String(error))
 
 /**
- * The nightly clean-up of what the Privacy Policy promises (PLT-113): the tables written more than `TABLE_RETENTION_DAYS` ago, the
+ * The nightly clean-up of what the Privacy Policy promises (PLT-113): the tables written more than `TABLE_RETENTION_DAYS` ago and, sooner, the tables whose game never ended that everybody left `ABANDONED_TABLE_HOURS` ago, the
  * feedback received more than `FEEDBACK_RETENTION_MONTHS` ago, each feedback with its screenshot, the members' last sight on the site
  * more than `PRESENCE_RETENTION_DAYS` ago, the friend requests that waited longer than `FRIEND_REQUEST_RETENTION_DAYS` (PLT-23), the invitations to a table a day after they were sent (`INVITATION_RETENTION_DAYS`, PLT-109), the messages between friends `MESSAGE_RETENTION_DAYS` after they were written (PLT-25), and, for the games that are written down (PLT-13), the state of a table that is over a day after its last write and the seats of an unranked game a year after it ended. Called by
  * `GET /api/cron/purge`, which Vercel Cron runs every night. Idempotent: a run that stops half way (an error, the batch limit) is finished by the next one. The jobs are independent, one that fails is reported in
@@ -61,6 +65,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export async function purgeExpired({ now = new Date(), dryRun = false }: { now?: Date; dryRun?: boolean } = {}): Promise<PurgeReport> {
   const cutoffs = {
     tables: tableCutoff(now).toISOString(),
+    abandoned: abandonedTableCutoff(now).toISOString(),
     feedback: feedbackCutoff(now).toISOString(),
     presence: presenceCutoff(now).toISOString(),
     states: finishedStateCutoff(now).toISOString(),
@@ -69,11 +74,16 @@ export async function purgeExpired({ now = new Date(), dryRun = false }: { now?:
     invitations: invitationCutoff(now).toISOString(),
     messages: messageCutoff(now).toISOString(),
   }
-  const report: PurgeReport = { dryRun, cutoffs, tables: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
+  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
   try {
     report.tables = await purgeTables(cutoffs.tables, dryRun)
   } catch (error) {
     report.errors.push(`tables: ${messageOf(error)}`)
+  }
+  try {
+    report.abandoned = await purgeAbandoned(cutoffs.abandoned, dryRun)
+  } catch (error) {
+    report.errors.push(`abandoned: ${messageOf(error)}`)
   }
   try {
     report.presence = await purgePresence(cutoffs.presence, dryRun)
@@ -170,6 +180,26 @@ async function purgeTables(cutoff: string, dryRun: boolean): Promise<number> {
     : await games.delete({ count: "exact" }).lt("updated_at", cutoff)
   if (error) throw error
   return count ?? 0
+}
+
+/**
+ * The tables whose game never ended (`lobby`, `starting`, `playing`), last written before `cutoff` and where nobody was seen since (`games.seen`): everybody walked away and nothing will end them. They are few, so they are read and
+ * then deleted one by one, each guarded by the version it was read at, so that a move or a join made in between keeps its table.
+ */
+async function purgeAbandoned(cutoff: string, dryRun: boolean): Promise<number> {
+  const db = supabaseAdmin()
+  const { data, error } = await db.from("games").select("game, code, version, seen").in("status", UNFINISHED).lt("updated_at", cutoff)
+  if (error) throw error
+  const rows = (data ?? []) as Array<{ game: string; code: string; version: number; seen: Record<string, string> | null }>
+  const abandoned = rows.filter((row) => Object.values(row.seen ?? {}).every((at) => !(Date.parse(at) >= Date.parse(cutoff))))
+  if (dryRun) return abandoned.length
+  let deleted = 0
+  for (const row of abandoned) {
+    const { count, error: failure } = await db.from("games").delete({ count: "exact" }).eq("game", row.game).eq("code", row.code).eq("version", row.version)
+    if (failure) throw failure
+    deleted += count ?? 0
+  }
+  return deleted
 }
 
 /** The members' rows go in one statement: there is one row per member, and `seen_at` has an index. */
