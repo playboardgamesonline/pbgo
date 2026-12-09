@@ -19,7 +19,7 @@ import {
   Picture,
   Piece,
   Pile,
-  pieceModel,
+  PieceSlot,
   PlayerSeat,
   type Pose,
   SCREEN_HAND_FIELDS,
@@ -41,7 +41,7 @@ import {
   type ZoneCard,
   plateScale,
 } from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { Color as Tint } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
@@ -76,9 +76,6 @@ import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
 import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
-
-/** How thick a blue token is, in world units: a disc of the kit (`pieceModel`) as wide as the tokens of the middle, so that the tokens of a stack lie on one another */
-const TOKEN_THICKNESS = pieceModel("disc").height * MIDDLE.left.token
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 20
@@ -384,22 +381,16 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       {/* The draw pile: only its size is known, so it is a count, face down, which the pile writes under itself */}
       <Pile frame={deckPlace()} count={view.deck} size={CARD_SIZE} back={art.back} scale={MIDDLE.cardScale} limit={14} />
 
-      {/* The eight blue tokens under the Error tiles: the ones in the lid in a stack, the ones taken out of it lying turned over here and there on its right; a token given glides from the top of the stack to its place, and back */}
+      {/* The eight blue tokens in a row under the piles, each on its slot: a token given leaves its slot empty, the last of the row first, and comes back to it when a token is won back */}
       {Array.from({ length: 8 }, (_, i) => {
-        const spot = tokenSpot(i, view.clues, TOKEN_THICKNESS)
+        const spot = tokenSpot(i, view.clues)
         return (
-          <Piece
-            key={`clue-${i}`}
-            id={`clue-${i}`}
-            model="disc"
-            at={{ x: spot.x, z: spot.z, yaw: spot.yaw }}
-            y={spot.y}
-            size={MIDDLE.left.token}
-            color={theme.background}
-            shadow={false}
-            {...(art.clueToken ? { faces: { top: art.clueToken } } : {})}
-            face={spot.inLid ? "top" : "bottom"}
-          />
+          <Fragment key={`clue-${i}`}>
+            <PieceSlot at={spot} size={MIDDLE.lower.token} />
+            {spot.there && (
+              <Piece id={`clue-${i}`} model="disc" at={{ x: spot.x, z: spot.z }} size={MIDDLE.lower.token} color={theme.background} shadow={false} {...(art.clueToken ? { faces: { top: art.clueToken } } : {})} />
+            )}
+          </Fragment>
         )
       })}
 

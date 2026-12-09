@@ -10,6 +10,7 @@ import {
   discardPoses,
   discardPlace,
   fireworkPoses,
+  fireworkX,
   fireworksBox,
   HAND_MAX,
   handPoses,
@@ -23,7 +24,7 @@ import {
   seats,
   tableLines,
   tokenSpot,
-  tokenStack,
+  tokenSlot,
 } from "./layout"
 
 const ids = (count: number) => Array.from({ length: count }, (_, i) => `p${i}`)
@@ -202,30 +203,22 @@ describe("the middle of the table", () => {
     for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) expect(boxesOverlap(boxes[a], boxes[b]), `${a} and ${b}`).toBe(false)
   })
 
-  it("lays the Error tiles at the top of the column, the tokens under them, and the draw pile at its foot with the discard pile on its right", () => {
-    expect(mistakesPlace().z).toBeLessThan(tokenStack().z)
-    expect(tokenStack().z).toBeLessThan(deckPlace().z)
+  it("lays the draw pile, the discard pile just on its right and the fireworks in the top row, and the tokens then the Error tiles in the row under it", () => {
     expect(discardPlace().x).toBeGreaterThan(deckPlace().x + card.width)
+    expect(fireworkX(0)).toBeGreaterThan(discardPlace().x + card.width)
+    expect(Math.abs(discardPlace().z - deckPlace().z)).toBeLessThan(1e-9)
+    const [fireworks] = middleBoxes()
+    expect(tokenSlot(0).z).toBeGreaterThan(fireworks!.maxZ)
+    expect(mistakesPlace().z).toBeGreaterThan(fireworks!.maxZ)
+    expect(mistakesPlace().x - mistakesPlace().width / 2).toBeGreaterThan(tokenSlot(7).x + MIDDLE.lower.token / 2)
+    expect(tokenSlot(0).x).toBeLessThan(deckPlace().x)
   })
 
-  it("stacks the tokens in the lid, and lays the ones taken out on its right, each in a place of its own, none on another", () => {
-    const h = 0.05
-    for (let clues = 0; clues <= 8; clues++) {
-      const spots = Array.from({ length: 8 }, (_, i) => tokenSpot(i, clues, h))
-      const lid = spots.filter((spot) => spot.inLid)
-      const out = spots.filter((spot) => !spot.inLid)
-      expect(lid).toHaveLength(clues)
-      expect(new Set(lid.map((spot) => spot.y)).size).toBe(lid.length)
-      for (const spot of out) {
-        expect(spot.y).toBe(0)
-        expect(spot.x).toBeGreaterThan(tokenStack().x + MIDDLE.left.token)
-      }
-      for (const [i, a] of out.entries()) for (const b of out.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(MIDDLE.left.token)
-    }
-    // a token given leaves the top of the stack, and the others taken out keep their places
-    expect(tokenSpot(5, 6, h).inLid).toBe(true)
-    expect(tokenSpot(5, 5, h).inLid).toBe(false)
-    expect(tokenSpot(7, 5, h)).toEqual(tokenSpot(7, 4, h))
+  it("lays the eight tokens on eight slots in a row, a token given leaving the last full slot empty", () => {
+    for (let i = 1; i < 8; i++) expect(tokenSlot(i).x - tokenSlot(i - 1).x).toBeGreaterThan(MIDDLE.lower.token)
+    for (let clues = 0; clues <= 8; clues++) expect(Array.from({ length: 8 }, (_, i) => tokenSpot(i, clues)).filter((spot) => spot.there)).toHaveLength(clues)
+    expect(tokenSpot(5, 6).there).toBe(true)
+    expect(tokenSpot(5, 5).there).toBe(false)
   })
 })
 
