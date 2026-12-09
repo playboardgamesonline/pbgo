@@ -52,6 +52,8 @@ export const LAYOUT_SETTINGS = {
   handGap: 0.35,
   /** How far back from upright the cards of a hand lean, in degrees (0 stands straight up, 90 lies flat): a hand is held up, its faces turned to the viewer */
   handLean: 10,
+  /** How far the hand of a player at a side is moved away from the viewer along its row, as a share of a card's height: the box seen from the camera leaves a standing hand looking a little toward the viewer of its name (the owner, 2026-12-09) */
+  sideLift: 0.25,
   /** How far a card shifted out of line by its holder stands above the others, as a share of a card's height */
   shiftOut: 0.14,
   /** The room round a player's cards and plate that a press counts in, in world units */
@@ -73,6 +75,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   handScale5: ["hand card scale · 5", 0.3, 1.2, 0.01],
   handGap: ["gap between cards of a hand", 0, 0.6, 0.01],
   handLean: ["hand lean back from upright (deg)", 0, 80, 1],
+  sideLift: ["side hand lift away from viewer", -1, 1, 0.01],
   shiftOut: ["shifted card out of line", 0, 0.5, 0.01],
   hotspotPadding: ["press room round a player", 0, 1, 0.01],
 }
@@ -140,7 +143,10 @@ function heldRow(n: number, chairs: number, shifted: readonly boolean[]): Pose[]
 /** Where a hand's row is moved in the frame of its seat so that the hand, as the camera sees it with its notes, is centred on the seat's spot: the same for every size of hand, from the fullest */
 function heldOffset(chairs: number, yaw: number): { x: number; z: number } {
   const box = frameBoxOfPoses(heldRow(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true)), WITH_NOTES, { x: 0, z: 0, yaw }, { tilt: VIEW_TILT })!
-  return centreOf(box)
+  const centre = centreOf(box)
+  // the row of a seat at a side runs toward the viewer: it is moved back along it, the more the more the row points at the viewer
+  const along = pointInFrame({ x: 0, z: 0, yaw }, { x: 1, z: 0 }).z
+  return { x: centre.x + along * LAYOUT_SETTINGS.sideLift * CARD.height * handScaleOf(chairs), z: centre.z }
 }
 
 /**
@@ -347,26 +353,11 @@ const OUTWARD_LEAN = 0.6
 /** How far past the area of a seat the camera keeps the window, in world units: the viewer's finger has no aim to lose */
 const REACH_MARGIN = 0.1
 
-/** How far the panel of a piece of information lies over the teammate's cards (the owner, 2026-12-09: over them a little more). `drop`: for a teammate across the table, where the top edge of the panel of a piece of information sits on their hand: from the middle of the hand toward its lowest point on the screen, as a share of that way, so that the panel covers the foot of the hand and hangs below it while the values at the top of the cards stay readable. `into`: for one at a side, how far its inner edge comes over their hand, as a share of the way from the hand's inner edge to its middle */
-export const CLUE_PANEL = { drop: 0.1, into: 0.75 }
-
 /**
- * Where the panel of a piece of information for the teammate of `line` hangs, and by which edge (the owner, 2026-12-08: in front of the hand or beside it, by where the teammate sits, never off the screen):
- * - a teammate across the table: in front of their hand, its top edge low on the cards (the lowest point of the hand on the screen is the corner of its box nearest the viewer's edge of the table)
- * - a teammate at a side: beside their hand, on the middle's side, a little over it, level with its middle, so that it never falls on the viewer's own hand under it
- *
- * Near an edge of the window the panel slides back inside it (`TableOverlay`)
+ * Where the panel of a piece of information for the teammate of `line` stands: centred on their hand as the camera sees it, in front of it (the owner, 2026-12-09). Near an edge of the window the panel slides back inside it (`TableOverlay`)
  */
 export function clueSpot(line: Line): { x: number; z: number; anchor: OverlayAnchor } {
   const { hand } = line
   const middle = pointInFrame(line.seat, { x: (hand.minX + hand.maxX) / 2, z: (hand.minZ + hand.maxZ) / 2 })
-  const corners = [hand.minX, hand.maxX].flatMap((x) => [hand.minZ, hand.maxZ].map((z) => pointInFrame(line.seat, { x, z })))
-  const yaw = line.seat.yaw ?? 0
-  if (Math.abs(Math.sin(yaw)) > Math.abs(Math.cos(yaw))) {
-    const left = line.seat.x < 0
-    const inner = left ? Math.max(...corners.map((c) => c.x)) : Math.min(...corners.map((c) => c.x))
-    return { x: inner + (middle.x - inner) * CLUE_PANEL.into, z: middle.z, anchor: left ? "left" : "right" }
-  }
-  const low = Math.max(...corners.map((c) => c.z))
-  return { x: middle.x, z: middle.z + (low - middle.z) * CLUE_PANEL.drop, anchor: "top" }
+  return { x: middle.x, z: middle.z, anchor: "center" }
 }

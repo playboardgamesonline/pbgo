@@ -228,16 +228,13 @@ describe("the middle of the table", () => {
 })
 
 describe("the panel of a piece of information", () => {
-  it("hangs low on the hand of a teammate across the table, and beside the hand of one at a side, on the middle's side", () => {
+  it("stands centred on the teammate's hand", () => {
     for (const n of [2, 3, 4, 5]) {
       for (const line of tableLines(n).filter((l) => !l.viewer)) {
         const spot = clueSpot(line)
         const middle = pointInFrame(line.seat, { x: (line.hand.minX + line.hand.maxX) / 2, z: (line.hand.minZ + line.hand.maxZ) / 2 })
-        if (spot.anchor === "top") expect(spot.z, `${n} players`).toBeGreaterThan(middle.z)
-        else {
-          expect(spot.anchor, `${n} players`).toBe(line.seat.x < 0 ? "left" : "right")
-          expect(Math.abs(spot.x), `${n} players`).toBeLessThan(Math.abs(middle.x))
-        }
+        expect(spot.anchor).toBe("center")
+        expect(Math.hypot(spot.x - middle.x, spot.z - middle.z), `${n} players`).toBeLessThan(1e-9)
       }
     }
   })
