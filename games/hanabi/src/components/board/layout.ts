@@ -40,6 +40,7 @@ export const LAYOUT_SETTINGS = {
   radiusX3: 12,
   radiusZ3: 8.6,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
+  depthLift: 0.2,
   first3: 160,
   first4: 88,
   first5: 82,
@@ -53,7 +54,6 @@ export const LAYOUT_SETTINGS = {
   /** How far back from upright the cards of a hand lean, in degrees (0 stands straight up, 90 lies flat): a hand is held up, its faces turned to the viewer */
   handLean: 10,
   /** How far the hand of a player at a side is moved away from the viewer along its row, as a share of a card's height: the box seen from the camera leaves a standing hand looking a little toward the viewer of its name (the owner, 2026-12-09) */
-  sideLift: 0.25,
   /** How far a card shifted out of line by its holder stands above the others, as a share of a card's height */
   shiftOut: 0.14,
   /** The room round a player's cards and plate that a press counts in, in world units */
@@ -67,6 +67,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   radiusZ5: ["ring radius z · 5 players", 2, 12, 0.1],
   radiusX3: ["ring radius x · 3 players", 3, 16, 0.1],
   radiusZ3: ["ring radius z · 3 players", 2, 12, 0.1],
+  depthLift: ["side hand moved away from viewer", -1, 1, 0.01],
   first3: ["first other · 3 players", 90, 180, 1],
   first4: ["first other · 4 players", 50, 180, 1],
   first5: ["first other · 5 players", 40, 180, 1],
@@ -75,7 +76,6 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   handScale5: ["hand card scale · 5", 0.3, 1.2, 0.01],
   handGap: ["gap between cards of a hand", 0, 0.6, 0.01],
   handLean: ["hand lean back from upright (deg)", 0, 80, 1],
-  sideLift: ["side hand lift away from viewer", -1, 1, 0.01],
   shiftOut: ["shifted card out of line", 0, 0.5, 0.01],
   hotspotPadding: ["press room round a player", 0, 1, 0.01],
 }
@@ -121,6 +121,12 @@ export const NOTES_GAP = 0.04
 /** A card of the kit with the room of its notes above it and as much below, so that its box holds them whichever way it is read */
 const WITH_NOTES = { width: CARD.width, height: CARD.height * (1 + 2 * NOTES_ROOM) }
 
+/**
+ * Where the camera stands, roughly, for the boxes of the hands held up (`eye` of `frameBoxOfPoses`): over the viewer's side of the table, as `fitFor` stands it at 2 to 5 players in a wide window. Its perspective makes the cards of a seat at a side lean outward on the
+ * screen, so a side hand is centred on its plate as it is seen, not as it stands (the owner, 2026-12-09: the cards and the name centred on each other)
+ */
+const SEEN = { tilt: VIEW_TILT, eye: { x: 0, z: 14.5, height: 15.5 } }
+
 const Y = new Vector3(0, 1, 0)
 
 /** A hand of `n` cards held up by the player of a seat, in the frame of that seat: a row across the seat, each card standing, leaning back toward its holder by `handLean`, its face turned to the middle of the table, the first card of the row on the left as it is read from the middle */
@@ -141,12 +147,13 @@ function heldRow(n: number, chairs: number, shifted: readonly boolean[]): Pose[]
 }
 
 /** Where a hand's row is moved in the frame of its seat so that the hand, as the camera sees it with its notes, is centred on the seat's spot: the same for every size of hand, from the fullest */
-function heldOffset(chairs: number, yaw: number): { x: number; z: number } {
-  const box = frameBoxOfPoses(heldRow(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true)), WITH_NOTES, { x: 0, z: 0, yaw }, { tilt: VIEW_TILT })!
-  const centre = centreOf(box)
-  // the row of a seat at a side runs toward the viewer: it is moved back along it, the more the more the row points at the viewer
-  const along = pointInFrame({ x: 0, z: 0, yaw }, { x: 1, z: 0 }).z
-  return { x: centre.x + along * LAYOUT_SETTINGS.sideLift * CARD.height * handScaleOf(chairs), z: centre.z }
+function heldOffset(chairs: number, seat: Spot): { x: number; z: number } {
+  // along its row the hand is centred as the camera sees it with its perspective (`SEEN`), the cards in line (a card its holder shifted out of line stands higher, which shows farther along the row of a seat at a side and must not move the others); across it, with the tilt alone, as its plate is placed
+  const level = centreOf(frameBoxOfPoses(heldRow(HAND_MAX, chairs, []), WITH_NOTES, seat, SEEN)!)
+  const biggest = centreOf(frameBoxOfPoses(heldRow(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true)), WITH_NOTES, seat, { tilt: VIEW_TILT })!)
+  // the screen squeezes what is far more than what is near, so a row that runs away from the viewer (a seat at a side) shows its middle nearer than the middle of its box: it is moved back along the row by `depthLift`, the more the more it points away
+  const along = pointInFrame({ x: 0, z: 0, yaw: seat.yaw ?? 0 }, { x: 1, z: 0 }).z
+  return { x: level.x + along * LAYOUT_SETTINGS.depthLift * CARD.height * handScaleOf(chairs), z: biggest.z }
 }
 
 /**
@@ -154,8 +161,7 @@ function heldOffset(chairs: number, yaw: number): { x: number; z: number } {
  * read from the middle, so that every hand reads from its left end, where a drawn card goes, as every player sees it. A card its holder shifted out of line stands above the others.
  */
 export function handPoses(n: number, chairs: number, shifted: readonly boolean[] = [], seat: Spot = { x: 0, z: 0, yaw: 0 }): Pose[] {
-  const yaw = seat.yaw ?? 0
-  const offset = heldOffset(chairs, yaw)
+  const offset = heldOffset(chairs, seat)
   return heldRow(n, chairs, shifted).map((pose) => ({ ...pose, position: pose.position.clone().sub(new Vector3(offset.x, 0, offset.z)) }))
 }
 

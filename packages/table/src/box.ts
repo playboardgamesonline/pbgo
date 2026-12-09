@@ -84,12 +84,15 @@ export function boxOfPoses(poses: readonly Pose[], size: CardSize, { frame, tilt
   return box
 }
 
+/** Where the camera stands, for a box of what it sees with its perspective (`frameBoxOfPoses`): the point of the table under it and its height above the table */
+export type Eye = { x: number; z: number; height: number }
+
 /**
  * The box of the cards laid in `poses`, in the frame of a seat: the poses are the ones a `Zone` takes with that `frame` (drawn in it, x to the right of the seat and the least z toward the middle of the table), and the box is in the frame too, so that the plate of a seat stands on the
  * side of the cards that faces the middle of the table whichever way the seat is turned. With `tilt`, the camera's tilt as `CameraSettings.tilt`, it is the box of what the camera sees, as for `boxOfPoses`: the part a card that stands off the table hides is the way the screen
- * shows it, which the frame turns with the seat. `null` for no card.
+ * shows it, which the frame turns with the seat. With `eye` as well, the place of the camera, it is what the camera sees with its perspective: a card raised off the table shows away from the foot of the eye, so the hand of a seat at a side leans outward on the screen and its box with it. `null` for no card.
  */
-export function frameBoxOfPoses(poses: readonly Pose[], size: CardSize, frame: Spot, { tilt }: { tilt?: number } = {}): TableBox | null {
+export function frameBoxOfPoses(poses: readonly Pose[], size: CardSize, frame: Spot, { tilt, eye }: { tilt?: number; eye?: Eye } = {}): TableBox | null {
   const slant = tilt === undefined ? 0 : Math.tan((tilt * Math.PI) / 180)
   const yaw = frame.yaw ?? 0
   // The screen's way up, the least world z, in the frame: a card raised by `y` shows `y * slant` farther up the screen
@@ -103,9 +106,22 @@ export function frameBoxOfPoses(poses: readonly Pose[], size: CardSize, frame: S
         .multiplyScalar(pose.scale)
         .applyQuaternion(pose.quaternion)
         .add(pose.position)
-      const lift = corner.y * slant
-      const x = corner.x + lift * sin
-      const z = corner.z - lift * cos
+      let x: number
+      let z: number
+      if (eye) {
+        // the point of the table that the camera sees behind the corner: away from the foot of the eye, the farther the higher the corner, so that the cards of a seat at a side of the table lean outward on the screen as they do
+        const world = pointInFrame(frame, { x: corner.x, z: corner.z })
+        const reach = corner.y / Math.max(eye.height - corner.y, 0.001)
+        const seen = { x: world.x + (world.x - eye.x) * reach, z: world.z + (world.z - eye.z) * reach }
+        const dx = seen.x - (frame.x ?? 0)
+        const dz = seen.z - (frame.z ?? 0)
+        x = dx * cos - dz * sin
+        z = dx * sin + dz * cos
+      } else {
+        const lift = corner.y * slant
+        x = corner.x + lift * sin
+        z = corner.z - lift * cos
+      }
       box = box ? { minX: Math.min(box.minX, x), maxX: Math.max(box.maxX, x), minZ: Math.min(box.minZ, z), maxZ: Math.max(box.maxZ, z) } : { minX: x, maxX: x, minZ: z, maxZ: z }
     }
   }
