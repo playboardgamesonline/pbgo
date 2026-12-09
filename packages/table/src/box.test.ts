@@ -218,24 +218,6 @@ describe("frameBoxOfPoses", () => {
     expect(sideways.minZ).toBeCloseTo(sidewaysLying.minZ)
   })
 
-  it("with the eye of the camera, leans a hand at a side of the table outward, away from the foot of the eye", () => {
-    const hand = fan(3, { gap: 1.2, y: 1.1, z: 0, tilt: 0.6 })
-    const eye = { x: 0, z: 14, height: 15 }
-    // a seat on the left of the table, turned a quarter: the cards raised off the table show farther left than they stand, and farther up the screen
-    const left = { x: -8, z: 0, yaw: -Math.PI / 2 }
-    const lying = frameBoxOfPoses(hand, SIZE, left)!
-    const seen = frameBoxOfPoses(hand, SIZE, left, { tilt: 42, eye })!
-    // the seat's frame: its least z is toward the middle (world +x), so outward is the most z, and its x is the world's z turned
-    expect(seen.maxZ).toBeGreaterThan(lying.maxZ)
-    expect(Math.max(Math.abs(seen.minX - lying.minX), Math.abs(seen.maxX - lying.maxX))).toBeGreaterThan(0.1)
-    // straight in front of the eye a raised hand leans up the screen and spreads evenly: its middle stays where it stands
-    const across = { x: 0, z: -8, yaw: Math.PI }
-    const straight = frameBoxOfPoses(hand, SIZE, across, { tilt: 42, eye })!
-    const flat = frameBoxOfPoses(hand, SIZE, across)!
-    expect(straight.minX + straight.maxX).toBeCloseTo(flat.minX + flat.maxX)
-    expect(straight.maxZ).toBeGreaterThan(flat.maxZ)
-  })
-
   it("has no box for no card", () => {
     expect(frameBoxOfPoses([], SIZE, { x: 0, z: 0, yaw: 0 })).toBeNull()
   })

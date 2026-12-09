@@ -300,7 +300,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
         const viewer = hand.playerId === meId
         return (
           <group key={hand.playerId}>
-            <PlayerSeat id={hand.playerId} frame={line.seat} above={line.hand} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={hand.playerId} frame={line.seat} above={line.over} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
             {!viewer && (
               <Zone
                 frame={line.seat}
