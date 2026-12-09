@@ -1,7 +1,10 @@
+import { ViewIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { profilePath } from "@pbgo/accounts"
 import { redirect } from "next/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@pbgo/ui/platform/alert"
 import { Badge } from "@pbgo/ui/platform/badge"
+import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { PACES } from "@pbgo/ui/tables"
@@ -9,7 +12,7 @@ import { cn } from "@pbgo/ui/utils"
 import { AdminShell, PageHeader } from "../../components/admin/admin-shell"
 import { GameMark } from "../../components/admin/game-switcher"
 import { LiveRefresh } from "../../components/admin/live-refresh"
-import { LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
+import { GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { isAdmin } from "../../server/admin"
 import { type LiveOverview, type LiveSeat, type LiveTable, loadLiveOverview } from "../../server/live"
@@ -94,16 +97,19 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
                 <TableHead>Players</TableHead>
                 <TableHead className="text-right">Running</TableHead>
                 <TableHead className="text-right">Last move</TableHead>
+                <TableHead>
+                  <span className="sr-only">Watch</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {live.tables.map((t) => {
                 const seated = t.players.filter((p) => !p.left).length
-                const href = t.status === "lobby" ? `/game/${t.game}/${t.code}` : `/game/${t.game}`
+                const href = t.status === "lobby" ? `/game/${t.game}/${t.code}` : `${GAMEMASTER_PATH}/${t.game}/watch/${t.code}`
                 return (
                   <TableRow key={`${t.game}/${t.code}`} className={cn("align-top", !t.active && "opacity-50")}>
                     <TableCell>
-                      <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 underline-offset-4 hover:underline">
+                      <a href={href} className="flex items-center gap-2.5 underline-offset-4 hover:underline">
                         <GameMark game={{ name: names.get(t.game) ?? t.game }} />
                         <span className="flex flex-col">
                           <span>{names.get(t.game) ?? t.game}</span>
@@ -131,6 +137,16 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
                       {since(t.startedAt ?? t.createdAt, now)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{since(t.updatedAt, now)}</TableCell>
+                    <TableCell className="text-right">
+                      {t.status !== "lobby" && (
+                        <Button asChild size="sm" variant="outline">
+                          <a href={`${GAMEMASTER_PATH}/${t.game}/watch/${t.code}`}>
+                            <HugeiconsIcon icon={ViewIcon} strokeWidth={2} data-icon="inline-start" />
+                            Watch
+                          </a>
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 )
               })}

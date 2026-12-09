@@ -78,6 +78,8 @@ const nextConfig: NextConfig = {
       // or the gamemaster's own /gamemaster/[game]/[[...section]] page would answer first.
       beforeFiles: [
         { source: `/gamemaster/:game(${SLUGS})/preview/:kind(game|play)`, destination: "/:game/preview/:kind" },
+        // The gamemaster watching a table (its Live page): the game's own board, in its layout, under /gamemaster where the session is sent
+        { source: `/gamemaster/:game(${SLUGS})/watch/:code([A-Za-z0-9]+)`, destination: "/:game/preview/watch?code=:code" },
         // The platform is the door of the games (PLT-106): a game has no home of its own, its address shows its page on the hub, where a table is opened, joined and started. A rewrite, not a redirect: the address stays
         // `/<slug>` and the page (its canonical is `/game/<slug>`) is the hub's, in the hub's root layout. Every slug of the registry, a game that is not playable here included: its page says "Coming soon", and its tables
         // and API still answer 404. In `beforeFiles`, so that nothing of the `[game]` segment answers for the slug
