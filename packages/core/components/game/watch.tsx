@@ -19,7 +19,7 @@ const POLL_MS = 3000
 /**
  * The gamemaster watching a real table (`/gamemaster/<slug>/watch/<code>`, from the Live page): the game's own board and the screen around it, drawn as the seat picked sees the table (a board is drawn for a seat), read again at every move
  * the table broadcasts and every few seconds. Read only: every call of the board is answered with the table as it is (`ApiOverrideProvider`), nothing is sent to the game's routes, and the server would refuse a move anyway, since the gamemaster sits at
- * no table. The bar at the top says so, picks the seat looked from (the hand of that player is shown: the gamemaster's eyes only) and leads back to the Live page.
+ * no table, and the board is not drawn while the table is starting (its loading channel speaks for a seat). The bar at the top says so, picks the seat looked from (the hand of that player is shown: the gamemaster's eyes only) and leads back to the Live page.
  */
 export function WatchClient({ initial, data }: { initial: PublicGame; data?: unknown }) {
   const { SLUG, Game } = useBinding()
@@ -116,11 +116,16 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
   return (
     <ApiOverrideProvider api={api}>
       <ContinueProvider value={leave}>
-        {game.meId && game.view ? (
+        {/* No board while the table is starting: its start screen tells the other players how far each board has loaded (`openLoading`, keyed by the seat), and a watching board must say nothing in a player's name */}
+        {game.meId && game.view && game.status !== "starting" ? (
           <BoardEntry key={generation} game={game} receivedAt={receivedAt} reload={() => void reload()} data={data} onUpdate={() => {}} onLeave={leave} />
         ) : (
           <div className="platform flex min-h-dvh items-center justify-center bg-background font-sans text-muted-foreground">
-            {game.status === "lobby" ? "This table is waiting for players: nothing to watch yet." : "Nobody sits at this table any more."}
+            {game.status === "lobby"
+              ? "This table is waiting for players: nothing to watch yet."
+              : game.status === "starting"
+                ? "The players are getting ready. The board shows as soon as the game begins."
+                : "Nobody sits at this table any more."}
           </div>
         )}
       </ContinueProvider>
