@@ -53,6 +53,8 @@ A `Piece` is shared: `packages/table/src/piece/piece.tsx`. The props are `PieceP
 | `onArrive` | Called when a flight ends |
 | `children` | What the game draws on the top of the piece, as three.js elements: their origin is the middle of the top, x to the right and y away from the viewer. They turn over with the piece |
 
+A `PieceSlot` (`packages/table/src/piece/slot.tsx`, props `at` and `size`, the diameter of its piece) is the place a round piece goes in, drawn on the table whether the piece is there or not: a darker hollow with a faint rim, a little wider than the piece (`PIECE_SLOT`), that casts nothing and takes no press. A row of them shows how many pieces are missing: Hanabi lays its eight blue tokens on eight slots, and a token given leaves its slot empty.
+
 A `Stack` (props: `StackProps`, those of a `Piece` but a few) is `count` pieces of the same kind, one on the other, for a supply of coins or gems:
 
 | Prop | Role |

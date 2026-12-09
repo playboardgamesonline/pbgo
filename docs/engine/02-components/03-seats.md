@@ -198,7 +198,8 @@ Everything of a player stands on one line, the axis of their seat: the line from
 | `nameHeight`, `nameLift` | The size of the name's letters, and how far toward the middle of the table it stands from the middle of the plate, the middle of the avatar |
 | `nameRoom` | The widest a name may be: a longer one shrinks to this width, with its proportions, instead of reaching the plate of the next seat. Twelve letters of the platform's font are about six times the height of the lettering wide, so only a name of wide capitals is touched |
 | `lineHeight`, `lineDrop` | The same for the info line, which drops toward the cards from the middle of the plate |
-| `avatarSize`, `avatarGap` | The avatar's diameter and its gap to the lettering beside it |
+| `avatarSize`, `avatarGap` | The avatar's diameter beside a name and an info line, and its gap to the lettering beside it |
+| `avatarAlone` | The avatar's diameter on a plate that has the name alone, about the height of the name, so that the picture does not dwarf one line of lettering (`avatarOf`) |
 | `crownSize`, `crownGap` | The crown's size, and how far its foot stands beyond the edge of the avatar that is farthest from the camera |
 | `awayOpacity` | How opaque the plate of a player who is away stays |
 

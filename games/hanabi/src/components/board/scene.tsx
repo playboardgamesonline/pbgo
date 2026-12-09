@@ -1,6 +1,6 @@
 "use client"
 
-import { COLORS, type Face, type HandCard, partsOf, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { COLORS, type Face, type HandCard, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
@@ -19,7 +19,7 @@ import {
   Picture,
   Piece,
   Pile,
-  Playmat,
+  PieceSlot,
   PlayerSeat,
   type Pose,
   SCREEN_HAND_FIELDS,
@@ -32,6 +32,8 @@ import {
   Table,
   type TableBox,
   type Touch,
+  TableOverlay,
+  type OverlayAnchor,
   useLettering,
   useSettings,
   useViewport,
@@ -39,7 +41,7 @@ import {
   type ZoneCard,
   plateScale,
 } from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { Color as Tint } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
@@ -60,30 +62,35 @@ import {
   handPoses,
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
+  clueSpot,
   type Line,
   lines,
-  matPlace,
   MIDDLE,
   middleCard,
   mistakesPlace,
   SCREEN_SHIFT,
-  tokenPlaces,
+  NOTES_GAP,
+  tokenSpot,
 } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
-import { type ClientAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
+import { ClueBar } from "../game/bars"
+import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 20
 
 /** How far the table and its pool of light are taken toward black from the colours of the settings: the owner's call for every table, dark, with no grain */
-const DARKER = 0.35
+const DARKER = 0.2
 
 /** A colour of the settings taken toward black by a share */
 const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
 
-/** The table: the edge colour of the settings taken toward black, with no layer (no grain, no pattern), and a pool of light of the settings' surface colour round the middle, where the cards lie */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
+/** The felt of the table: the kit's (`FELT_MAT`), its light in the cloth's own hue (`hue`) so that the table keeps its colour (a deeper, longer fibre was too loud: the owner, 2026-12-07) */
+const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 0.4, fibre: 16, mottle: 0.1, hue: true }]
+
+/** The table: the edge colour of the settings taken toward black, under the felt of the platform's tables, and a pool of light of the settings' surface colour round the middle, where the cards lie */
+const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, layers: HANABI_FELT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
 
 export type SceneProps = {
   view: PlayerView
@@ -106,12 +113,12 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
-/** The notes of a card laid on its face, in the card's own frame (its middle, x to the right, y up): a band across the top of a back, or across the bottom of a face, where the colour and the value printed at its top stay in sight */
-function Notes({ notes, at }: { notes: ReturnType<Art["notes"]>; at: "top" | "bottom" }) {
+/** The notes of a card, what a piece of information pointed it out as, in the card's own frame (its middle, x to the right, y up): over its top edge, in the plane of the card, so that they read with it whichever way it stands */
+function Notes({ notes }: { notes: ReturnType<Art["notes"]> }) {
   if (!notes) return null
   const height = CARD.height * notes.height
   // the card's face is its x and y; a picture lies flat in x and z, so it is turned a quarter about x, its z then running down the face
-  const z = (at === "top" ? -1 : 1) * (CARD.height / 2 - height / 2)
+  const z = -(CARD.height / 2 + CARD.height * NOTES_GAP + height / 2)
   return (
     <group rotation-x={Math.PI / 2}>
       <Picture texture={notes.texture} width={CARD.width} aspect={CARD.width / height} at={{ z }} lift={0.004} />
@@ -122,7 +129,7 @@ function Notes({ notes, at }: { notes: ReturnType<Art["notes"]>; at: "top" | "bo
 /** The box of a place of the middle as a `Hotspot` takes it */
 const areaOf = (box: TableBox) => hotspotOf({ frame: { x: 0, z: 0, yaw: 0 }, box })
 
-/** The cards a click zooms now: the ones of the table that have nothing else to do (a hand that cannot be told anything, the top card of each firework while no card can be played on them, the discard pile while no card can be discarded, the viewer's own once the game is over); a card zoomed that is no longer one of them is laid back */
+/** The cards a click zooms now: the ones of the table that have nothing else to do (a hand that cannot be told anything, the top card of each firework while no card can be played on them, the top card of the discard pile while no card can be discarded, the viewer's own once the game is over); a card zoomed that is no longer one of them is laid back */
 function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number>): number[] {
   const hands = view.hands.flatMap((hand) => {
     if (hand.playerId === view.me) return offer.hand ? [] : hand.cards.map((card) => card.id)
@@ -130,7 +137,7 @@ function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number
     return hand.cards.filter((card) => !pointed.has(card.id)).map((card) => card.id)
   })
   const fireworks = offer.play ? [] : view.fireworks.flatMap((firework) => firework.cards.slice(-1).map((face) => face.id))
-  const discard = offer.discard ? [] : view.discard.map((face) => face.id)
+  const discard = offer.discard ? [] : view.discard.slice(-1).map((face) => face.id)
   return [...hands, ...fireworks, ...discard]
 }
 
@@ -143,7 +150,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const { nickname } = useGame()
   // The lettering on the table is the kit's (`useLettering`): the display font the game uploaded to its Sanity project, else the kit's own, for the plates, the counts and the values of the notes
   const lettering = useLettering()
-  const art = useArt(catalog, { night: theme.background, ink: theme.foreground, font: lettering.display })
+  const art = useArt(catalog, { ink: theme.foreground, font: lettering.display })
   const { words } = catalog
   const meId = view.me
   const ids = view.hands.map((hand) => hand.playerId)
@@ -189,7 +196,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   /** A card of another player's hand as the table draws it: its face (a back for a spectator), its notes across its lower part, the light of a hand that can be told something, and the zoom of a click when it has nothing else to do */
   const otherCard = (card: HandCard, player: string, seat: number, index: number, hand: readonly HandCard[]): ZoneCard => {
     const notes = art.notes(notesPlan(card.notes))
-    const at = card.face ? "bottom" : "top"
+    const at = "top"
     let state: CardState | undefined
     // what the viewer is about to tell, then what the last move told (for the time it takes to see it), then a hand that can be told something
     if (offer.clue?.player === player) state = offer.clue.told ? (pointedBy(hand, offer.clue.told).includes(card.id) ? "selected" : "disabled") : "selected"
@@ -201,7 +208,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       id: card.id,
       front: card.face ? art.face(card.face) : art.back,
       back: art.back,
-      children: <Notes notes={notes} at={at} />,
+      children: <Notes notes={notes} />,
       ...(from ? { from } : {}),
     }
     if (state) return { ...base, state }
@@ -211,14 +218,14 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   /** A card of the viewer's hand: the back (the face once the game is over), the notes across its upper part, picked or pointed at, lit on the viewer's turn, and picked by a press at any moment of a game that runs, to be moved, shifted, played or discarded */
   const ownCard = (card: HandCard, seat: number, index: number, toFrame: (pose: Pose) => Pose): ZoneCard => {
     const notes = art.notes(notesPlan(card.notes))
-    const at = card.face ? "bottom" : "top"
+    const at = "top"
     const from = entranceOf(card.id, seat, index)
     const base: ZoneCard = {
       key: card.id,
       id: card.id,
       front: card.face ? art.face(card.face) : art.back,
       back: art.back,
-      children: <Notes notes={notes} at={at} />,
+      children: <Notes notes={notes} />,
       ...(from ? { from: toFrame(from) } : {}),
     }
     if (!offer.hand) return { ...base, onPress: () => zoom(card.id, card.face, notes, at) }
@@ -261,65 +268,61 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
     })
   })
 
-  // The discard pile, a column for each colour in the order of the colours, each column from its lowest value: what is gone is read at a glance. Lit while a card picked can be discarded
+  // The discard pile, the cards stacked on one another in the order they were discarded, the last one on top. Lit while a card picked can be discarded
   const discardLit = offer.discard ? effectiveState("interactive", touched("discard")) : undefined
-  const byColumn = COLORS.map((color) =>
-    view.discard
-      .filter((face) => partsOf(face.type).color === color)
-      .sort((a, b) => partsOf(a.type).value - partsOf(b.type).value || a.id - b.id),
-  )
-  const discarded = byColumn.flat()
-  // the last card of a column lies whole at its foot and a click zooms it; the ones above it show their value only, and take no click that would land on the card over them
-  const lasts = new Set(byColumn.flatMap((column) => (column.length > 0 ? [column.at(-1)!.id] : [])))
+  const discarded = view.discard
+  const lastDiscarded = discarded.at(-1)?.id
   const discardCards: ZoneCard[] = discarded.map((face) => ({
     key: face.id,
     id: face.id,
     front: art.face(face.type),
     back: art.back,
-    ...(discardLit ? { state: discardLit } : lasts.has(face.id) ? { onPress: () => zoom(face.id, face.type, null, "bottom") } : {}),
+    ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, face.type, null, "top") } : {}),
   }))
 
   // a card zoomed that can now be pressed for something else, or that left its place, is laid back
   const alive = zoomableIds(view, offer, pointed).join(",")
   useEffect(() => closeZoomUnless(new Set(alive ? alive.split(",").map(Number) : [])), [alive])
 
-  const mat = matPlace()
   const middle = middleCard()
   const mistakes = mistakesPlace()
   const playArea = fireworksBox()
   const discardArea = discardBox()
   // the Error tiles: as they stand now, and while a mistake of the last move has not turned them yet, as they stood before it
   const turning = playing && timeline.mistakeAt !== null && view.mistakes > 0
-  const opening = playing && timeline.opening
 
   return (
     <>
-      {/* The game mat, the owner's night sky, the cards of the fireworks laid across it and the burst of each firework lit above it as it is completed: rolled up behind the start screen, rolled out at the opening, laid flat after */}
-      <Playmat
-        size={{ width: mat.width, depth: mat.depth, radius: 0.08 }}
-        frame={{ x: mat.x, z: mat.z }}
-        picture={art.mat}
-        color={theme.surface}
-        roller={theme.surface}
-        thickness={0.016}
-        unroll={opening ? (onStartScreen ? "rolled" : "unrolling") : "flat"}
-      />
-
-      {/* The players: the plate of each, standing on the middle's side of their cards, and the hand of every other player, a row of faces read from the middle of the table with what the table was told about each card */}
+      {/* The players: the plate of each, standing on the middle's side of their cards, and the hand of every other player, held up with its faces turned to the viewer and what the table was told about each card over it */}
       {view.hands.map((hand, seat) => {
         const line = placed.get(hand.playerId)
         if (!line) return null
         const viewer = hand.playerId === meId
         return (
           <group key={hand.playerId}>
-            <PlayerSeat id={hand.playerId} frame={line.seat} above={line.hand} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={hand.playerId} frame={line.seat} above={line.over} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
             {!viewer && (
               <Zone
                 frame={line.seat}
-                layout={handPoses(hand.cards.length, chairs, hand.cards.map((card) => card.shifted))}
+                layout={handPoses(hand.cards.length, chairs, hand.cards.map((card) => card.shifted), line.seat)}
                 size={CARD_SIZE}
                 cards={onStartScreen ? [] : hand.cards.map((card, index) => otherCard(card, hand.playerId, seat, index, hand.cards))}
               />
+            )}
+            {!viewer && offer.clue?.player === hand.playerId && (
+              <TableOverlay {...clueOverlay(line)} name="clue">
+                <ClueBar
+                  catalog={catalog}
+                  player={nickname(hand.playerId)}
+                  told={offer.clue.told}
+                  onTell={(told) => onPick(chooseTold(pick, told))}
+                  onGive={() => {
+                    if (!offer.clue?.told) return
+                    onAction(clueAction(hand.playerId, offer.clue.told))
+                    onPick(NO_PICK)
+                  }}
+                />
+              </TableOverlay>
             )}
             {!viewer && offer.teammates.includes(hand.playerId) && <TeammateArea line={line} label={fill(words.teammate, { player: nickname(hand.playerId) })} onPress={() => onPick(pressTeammate(pick, hand.playerId))} onTouch={touch(`player:${hand.playerId}`)} />}
           </group>
@@ -331,8 +334,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => {
             const seat = ids.indexOf(meId)
-            // while a teammate is picked, the foot of the screen is what they can be told (`ClueBar`): the hand steps aside for it and comes back when the information is given or the teammate let go
-            const cards = onStartScreen || offer.clue ? [] : (view.hands[seat]?.cards ?? [])
+            const cards = onStartScreen ? [] : (view.hands[seat]?.cards ?? [])
             return <Zone layout={ownLayout(cards, screen)} size={CARD_SIZE} cards={cards.map((card, index) => ownCard(card, seat, index, screen.local))} />
           }}
         </ScreenHand>
@@ -367,8 +369,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       })}
 
       {/* The discard pile */}
-      <Zone layout={discardPoses(byColumn.map((column) => column.length))} size={CARD_SIZE} cards={discardCards} />
-      {discardLit && discarded.length === 0 && <LightPool size={{ width: discardArea.maxX - discardArea.minX, height: middle.height }} state={discardLit} position={[centreOf(discardArea).x, 0.04, discardArea.minZ + middle.height / 2]} />}
+      <Zone layout={discardPoses(discarded.length)} size={CARD_SIZE} cards={discardCards} />
+      {discardLit && discarded.length === 0 && <LightPool size={{ width: middle.width, height: middle.height }} state={discardLit} position={[centreOf(discardArea).x, 0.04, centreOf(discardArea).z]} />}
       {offer.discard && (
         <>
           <Hotspot {...areaOf(discardArea)} ariaLabel={words.discard} onPress={discardCard} onTouch={touch("discard")} />
@@ -379,16 +381,30 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       {/* The draw pile: only its size is known, so it is a count, face down, which the pile writes under itself */}
       <Pile frame={deckPlace()} count={view.deck} size={CARD_SIZE} back={art.back} scale={MIDDLE.cardScale} limit={14} />
 
-      {/* The eight blue tokens: the ones in the lid face up, the ones taken out of it turned over in their place */}
-      {tokenPlaces().map((at, i) => (
-        <Piece key={`clue-${i}`} id={`clue-${i}`} model="disc" at={at} size={MIDDLE.left.token} color={theme.background} {...(art.clueToken ? { faces: { top: art.clueToken } } : {})} face={i < view.clues ? "top" : "bottom"} />
-      ))}
+      {/* The eight blue tokens in a row under the piles, each on its slot: a token given leaves its slot empty, the last of the row first, and comes back to it when a token is won back */}
+      {Array.from({ length: 8 }, (_, i) => {
+        const spot = tokenSpot(i, view.clues)
+        return (
+          <Fragment key={`clue-${i}`}>
+            <PieceSlot at={spot} size={MIDDLE.lower.token} />
+            {spot.there && (
+              <Piece id={`clue-${i}`} model="disc" at={{ x: spot.x, z: spot.z }} size={MIDDLE.lower.token} color={theme.background} shadow={false} {...(art.clueToken ? { faces: { top: art.clueToken } } : {})} />
+            )}
+          </Fragment>
+        )
+      })}
 
       {/* The Error tiles, in the state of the mistakes made: a mistake of the last move turns them once its card has gone to the discard pile */}
       <MistakeTiles art={art} mistakes={view.mistakes} turning={turning} at={timeline.mistakeAt ?? 0} place={mistakes} />
 
     </>
   )
+}
+
+/** The panel of a piece of information for a teammate, hung in front of their hand (`clueSpot`) */
+function clueOverlay(line: Line): { at: { x: number; z: number; y: number }; anchor: OverlayAnchor } {
+  const spot = clueSpot(line)
+  return { at: { x: spot.x, z: spot.z, y: 0.05 }, anchor: spot.anchor }
 }
 
 /** The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat */
