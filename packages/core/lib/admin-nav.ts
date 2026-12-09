@@ -69,6 +69,9 @@ export const findAdminItem = (path: string) => ADMIN_ITEMS.find((i) => i.path ==
 /** The gamemaster: one back office for every game (`/gamemaster`), with a game switcher in its sidebar. */
 export const GAMEMASTER_PATH = "/gamemaster"
 
+/** The Live page: players online and tables of every game together, drawn again every few seconds. Not a game's page, so `live` cannot be a game's slug (`RESERVED_SLUGS`). */
+export const LIVE_PATH = `${GAMEMASTER_PATH}/live`
+
 /** Where a visitor without a session signs in. */
 export const LOGIN_PATH = `${GAMEMASTER_PATH}/login`
 
