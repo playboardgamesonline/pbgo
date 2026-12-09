@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { gameMetadata } from "@pbgo/catalog/seo"
 import { GamePageView } from "@/components/game-page-view"
 import { getGamePage } from "@/lib/game-page"
+import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_NAME, SITE_URL } from "@/site"
 
 // The page of a game on the hub, where every card of the list leads, and which `/<slug>` shows (a rewrite): the platform is the door of the games (PLT-106). Everything it draws is `GamePageView`; this file says what search engines
@@ -11,7 +12,7 @@ import { SITE_NAME, SITE_URL } from "@/site"
 export async function generateMetadata({ params }: PageProps<"/game/[slug]">): Promise<Metadata> {
   const game = await getGamePage((await params).slug)
   if (!game) return {}
-  return gameMetadata(game.seo, { url: SITE_URL, name: SITE_NAME })
+  return gameMetadata(game.seo, { url: SITE_URL, name: SITE_NAME, image: SHARE_IMAGE })
 }
 
 export default async function GameDescription({ params }: PageProps<"/game/[slug]">) {

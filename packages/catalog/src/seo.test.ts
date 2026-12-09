@@ -337,6 +337,14 @@ describe("gameMetadata", () => {
     expect(gameMetadata(seo({ image: null }), site).twitter).toMatchObject({ card: "summary" })
   })
 
+  it("shares the site's picture, large, when the game has none of its own", () => {
+    const image = { url: "/_next/static/media/share-image.abc.png", width: 1200, height: 630, alt: "Play Board Games Online" }
+    const metadata = gameMetadata(seo({ image: null }), { ...site, image })
+    expect(metadata.openGraph).toMatchObject({ images: [image] })
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image", images: [image] })
+    expect(gameMetadata(seo(), { ...site, image }).openGraph).toMatchObject({ images: [{ url: `${SITE}/api/catalog/the-mind/background?v=abc` }] })
+  })
+
   it("has no locale or picture key when the game has none: they would wipe the layout's ones", () => {
     const metadata = gameMetadata(bare(), site)
     expect(metadata.openGraph).not.toHaveProperty("locale")

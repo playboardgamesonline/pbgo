@@ -272,12 +272,13 @@ export function cardPicture(game: Pick<CatalogGame, "pictures">): { url: string;
 }
 
 /**
- * The picture a game's page shares (social cards, JSON-LD): its background, which is wide, else its logo or icon, which is
- * small and often transparent, else none. `wide` says which, since a social card only goes large with a wide picture.
+ * The picture a game's page shares (social cards, JSON-LD): its background, which is wide, else its cover (4:3, wide enough for a large
+ * card), else its logo or icon, which is small and often transparent, else none. `wide` says which, since a social card only goes large
+ * with a wide picture.
  */
 export function sharePicture(game: Pick<CatalogGame, "pictures">): { url: string; wide: boolean } | null {
-  const background = pictureUrl(game, "background")
-  if (background) return { url: background, wide: true }
+  const wide = pictureUrl(game, "background") ?? pictureUrl(game, "cover")
+  if (wide) return { url: wide, wide: true }
   const logo = cardPictureUrl(game)
   return logo ? { url: logo, wide: false } : null
 }

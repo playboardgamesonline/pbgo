@@ -10,6 +10,7 @@ import { PlatformDocument } from "@/components/platform-document"
 import { PresenceBeat } from "@/components/presence-beat"
 import { SearchSync } from "@/components/search-sync"
 import { SiteHeader } from "@/components/site-header"
+import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
 
 // The hub's icon, `public/favicon.ico`, named in the head of every hub page: a search engine looks for it there. Google keeps an icon under its address and reads a changed file again only after days or weeks, so a replaced file gets a new `v`, which is a new address (and only then: Google asks for an address that stays).
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
   icons: { icon: SITE_ICON },
-  openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL },
+  // The picture a link to the site unfurls with (`@/lib/share-image`), large: a page that has a picture of its own (a game's) names it instead
+  openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL, images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },
 }
 
 export const viewport: Viewport = { themeColor: PLATFORM_THEME_COLOR, colorScheme: "dark" }

@@ -9,6 +9,7 @@ import { GameCard } from "@pbgo/ui/platform/game-card"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
+import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_URL } from "@/site"
 
 // The page of a shelf of the home, `/games/<theme>` (`/games/cooperative`, `/games/two-player`…): every game of that kind, for a visitor who searches for a kind of game rather than for one game.
@@ -42,7 +43,8 @@ export async function generateMetadata({ params }: PageProps<"/games/[theme]">):
     title: page.title,
     description: page.description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, title: page.title, description: page.description },
+    // Next replaces the layout's `openGraph` whole, so the site's picture is named again
+    openGraph: { type: "website", url, title: page.title, description: page.description, images: [SHARE_IMAGE] },
   }
 }
 

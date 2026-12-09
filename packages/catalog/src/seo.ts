@@ -134,6 +134,9 @@ function languageAlternates(site: string, game: Pick<GameSeo, "slug" | "locales"
   }
 }
 
+/** The site's own share picture, as Next's metadata takes it: a path of the site, its size and its text (`apps/web/src/lib/share-image.ts`). */
+export type SiteImage = { url: string; width: number; height: number; alt: string }
+
 /** A URL as a crawler needs it, whole: a picture of the catalog is a path of the site. */
 const absoluteUrl = (site: string, url: string) => new URL(url, site).href
 
@@ -148,8 +151,11 @@ const absoluteUrl = (site: string, url: string) => new URL(url, site).href
  *
  * A page that is not indexable still carries its title, description and picture, for the link previews of chats and social networks.
  * The titles of `openGraph` and `twitter` are not run through the layout's template, so they carry the site name themselves.
+ *
+ * A game with no picture of its own shares the site's (`site.image`, large), the one its layout gives every other page: since the page's
+ * `openGraph` replaces the layout's whole, it has to be named here again, or the link would unfurl with no picture.
  */
-export function gameMetadata(game: GameSeo, site: { url: string; name: string }): Metadata {
+export function gameMetadata(game: GameSeo, site: { url: string; name: string; image?: SiteImage }): Metadata {
   const url = pageUrl(site.url, game.slug, game.locale)
   // A page in a language the game has no text in points to the English one, which says the same
   const canonical = game.locales.includes(game.locale) ? url : pageUrl(site.url, game.slug, "en")
@@ -158,6 +164,7 @@ export function gameMetadata(game: GameSeo, site: { url: string; name: string })
   const lead = playLead(game, game.locale)
   const description = metaDescription(game.description ? `${lead} ${game.description.text}` : lead)
   const image = game.image ? absoluteUrl(site.url, game.image.url) : null
+  const images = image ? { og: [{ url: image }], twitter: [image] } : site.image ? { og: [site.image], twitter: [site.image] } : null
   return {
     title: phrase,
     description,
@@ -172,13 +179,13 @@ export function gameMetadata(game: GameSeo, site: { url: string; name: string })
       title,
       description,
       ...(game.locale !== "en" ? { locale: OG_LOCALES[game.locale] } : game.description ? { locale: OG_LOCALES[game.description.language] } : {}),
-      ...(image ? { images: [{ url: image }] } : {}),
+      ...(images ? { images: images.og } : {}),
     },
     twitter: {
-      card: game.image?.wide ? "summary_large_image" : "summary",
+      card: game.image ? (game.image.wide ? "summary_large_image" : "summary") : site.image ? "summary_large_image" : "summary",
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      ...(images ? { images: images.twitter } : {}),
     },
   }
 }
