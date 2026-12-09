@@ -6,6 +6,7 @@ import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef } from "react"
 import type { CameraIntro, CameraSettings } from "./camera"
+import { noteMissedPress } from "../card/missed-press"
 import { DragContext } from "../drag/context"
 import { PlateScaleContext } from "../seat/plate-scale"
 import { createDragStore } from "../drag/store"
@@ -54,9 +55,17 @@ export type TableProps = {
 }
 
 /** A plane under everything, as wide as the table is to the eye, that takes the press nothing above it took. It draws nothing */
-function EmptyPress({ onPress }: { onPress: () => void }) {
+/** Under everything: takes the presses that nothing above kept (a card that can be chosen stops its own), notes them for the cards that can be chosen (`noteMissedPress`) and hands them to the board's `onEmptyPress` */
+function EmptyPress({ onPress }: { onPress?: () => void }) {
   return (
-    <mesh rotation-x={-Math.PI / 2} position-y={-0.01} onClick={() => onPress()}>
+    <mesh
+      rotation-x={-Math.PI / 2}
+      position-y={-0.01}
+      onClick={() => {
+        noteMissedPress()
+        onPress?.()
+      }}
+    >
       <planeGeometry args={[400, 400]} />
       <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
@@ -93,7 +102,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
     <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} />
-      {onEmptyPress && <EmptyPress onPress={onEmptyPress} />}
+      <EmptyPress onPress={onEmptyPress} />
       <PoseMemoryContext.Provider value={memory}>
         <DragContext.Provider value={drag}>
           <Suspense fallback={null}>
