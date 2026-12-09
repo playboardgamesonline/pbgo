@@ -1,13 +1,13 @@
 "use client"
 
-import { DashboardSquare01Icon, LinkSquare02Icon, Logout03Icon, PuzzleIcon } from "@hugeicons/core-free-icons"
+import { Activity03Icon, DashboardSquare01Icon, LinkSquare02Icon, Logout03Icon, PuzzleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useRef } from "react"
 import { cn } from "@pbgo/ui/utils"
 import { adminRequest } from "../../lib/admin-api"
-import { ADMIN_NAV, adminHref, type CountKey, GAMEMASTER_PATH, LOGIN_PATH } from "../../lib/admin-nav"
+import { ADMIN_NAV, adminHref, type CountKey, GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
 import { GameSwitcher, type SwitcherGame } from "./game-switcher"
 
 /* Unsaved changes: warns before leaving the page (sidebar link, game switcher, closed tab). */
@@ -60,6 +60,7 @@ export function AdminShell({ games, game, children }: Props) {
   }
 
   const overview = pathname === GAMEMASTER_PATH
+  const live = pathname === LIVE_PATH
   return (
     <DirtyContext.Provider value={dirty}>
       <div className="flex min-h-dvh">
@@ -68,10 +69,16 @@ export function AdminShell({ games, game, children }: Props) {
             <GameSwitcher games={games} slug={game?.slug ?? null} confirmLeave={confirmLeave} />
           </div>
           <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
-            <Link href={GAMEMASTER_PATH} onClick={guard} aria-current={overview ? "page" : undefined} className={cn(LINK, overview && ACTIVE)}>
-              <HugeiconsIcon icon={DashboardSquare01Icon} strokeWidth={2} className="size-4 shrink-0" />
-              Overview
-            </Link>
+            <div className="flex flex-col gap-0.5">
+              <Link href={GAMEMASTER_PATH} onClick={guard} aria-current={overview ? "page" : undefined} className={cn(LINK, overview && ACTIVE)}>
+                <HugeiconsIcon icon={DashboardSquare01Icon} strokeWidth={2} className="size-4 shrink-0" />
+                Overview
+              </Link>
+              <Link href={LIVE_PATH} onClick={guard} aria-current={live ? "page" : undefined} className={cn(LINK, live && ACTIVE)}>
+                <HugeiconsIcon icon={Activity03Icon} strokeWidth={2} className="size-4 shrink-0" />
+                Live
+              </Link>
+            </div>
             {game &&
               ADMIN_NAV.map((g) => (
                 <div key={g.group} className="flex flex-col gap-0.5">
