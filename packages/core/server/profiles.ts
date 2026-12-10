@@ -125,6 +125,15 @@ export async function readProfile(userId: string): Promise<ProfileRecord | null>
   return (await readProfiles([userId])).get(userId) ?? null
 }
 
+/** The username a member is greeted by in an e-mail (the nickname of their handle, without its tag), else the name of their account when the profile cannot be read: an e-mail is never held back for it. */
+export async function usernameOf(account: Pick<Account, "id" | "nickname">): Promise<string> {
+  try {
+    return (await readProfile(account.id))?.nickname ?? account.nickname
+  } catch {
+    return account.nickname
+  }
+}
+
 /**
  * The profile of a signed-in member, made on the spot when they have none: the database makes it with the account (a trigger), so this is the safety net for an account whose profile could not be made then, and costs one read when it is there.
  * Null for the demo account, which is in no database, and where the profiles are not there yet. Throws what the database says.

@@ -6,6 +6,7 @@ import type { DeletionMailInput, MailMessage } from "../../../../../lib/deletion
 import { closeAccount, eraseAccount, newReopenToken, peekReopenLink, reopenAccount } from "../../../../../server/account-deletion"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../../server/api"
 import { mailAvailable, sendMail } from "../../../../../server/mail"
+import { usernameOf } from "../../../../../server/profiles"
 import { rateLimit } from "../../../../../server/rate-limit"
 import { trackAnonymously } from "../../../../../server/analytics"
 
@@ -52,7 +53,7 @@ async function close(request: Request, compose: ComposeDeletionMail): Promise<De
   const sent = await sendMail(
     compose({
       to: account.email,
-      name: account.nickname,
+      name: await usernameOf(account),
       link: reopenLink(new URL(request.url).origin, account.id, token),
       until: deletionDate(reopensUntil.toISOString()),
     }),
