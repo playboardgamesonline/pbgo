@@ -30,8 +30,9 @@ describe("the frame of the e-mails", () => {
     expect(mailButton("Go", "{{ .SiteURL }}/x?a=1&b=2")).toContain('href="{{ .SiteURL }}/x?a=1&amp;b=2"')
   })
 
-  it("greets by the name the others read, 20 characters at most", () => {
+  it("greets by the username, with an @, 20 characters at most", () => {
     expect(greeting("  ")).toBe("Hi,")
-    expect(greeting("A very long nickname indeed")).toBe("Hi A very long nicknam,".replace("nicknam", "nickname"))
+    expect(greeting("A very long nickname indeed")).toBe("Hi @A very long nickname,")
+    expect(greeting("@Alex")).toBe("Hi @Alex,")
   })
 })

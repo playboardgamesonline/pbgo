@@ -37,16 +37,16 @@ describe("the e-mail that a member gets when they delete their account", () => {
     }
   })
 
-  it("greets the member by the name the others read, cut at 20 characters, and plainly when there is none", () => {
-    expect(mail("Marly").text.startsWith("Hi Marly,")).toBe(true)
+  it("greets the member by their username with an @, cut at 20 characters, and plainly when there is none", () => {
+    expect(mail("Marly").text.startsWith("Hi @Marly,")).toBe(true)
     expect(mail("  ").text.startsWith("Hi,")).toBe(true)
-    expect(mail("A very long nickname indeed, it goes on").text.startsWith("Hi A very long nickname,")).toBe(true)
+    expect(mail("A very long nickname indeed, it goes on").text.startsWith("Hi @A very long nickname,")).toBe(true)
   })
 
   it("writes a name as text and never as markup: it comes from a provider or from the member", () => {
     const html = mail(`<img src=x>"&`).html
     expect(html).not.toContain("<img src=x")
-    expect(html).toContain("Hi &lt;img src=x&gt;&quot;&amp;,")
+    expect(html).toContain("Hi @&lt;img src=x&gt;&quot;&amp;,")
     expect(escapeHtml(`<a href="x">&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;")
   })
 

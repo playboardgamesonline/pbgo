@@ -28,6 +28,7 @@ vi.mock("../../../../../server/account-deletion", () => ({
   peekReopenLink: mocks.peekReopenLink,
   eraseAccount: mocks.eraseAccount,
 }))
+vi.mock("../../../../../server/profiles", () => ({ usernameOf: async (account: { nickname: string }) => (account.nickname === "Oré" ? "ore" : account.nickname) }))
 vi.mock("../../../../../server/mail", () => ({ mailAvailable: () => mocks.available, sendMail: mocks.sendMail }))
 
 import { setRateLimitStore } from "../../../../../server/rate-limit"
@@ -97,7 +98,7 @@ describe("a member deletes their account (intent close)", () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true })
     expect(mocks.order).toEqual(["mail", "close", "cookies"])
-    expect(compose).toHaveBeenCalledWith({ to: "ore@example.com", name: "Oré", link: `http://localhost:3140/auth/reopen-account?u=${USER}&t=${TOKEN}`, until: "16 November 2026" })
+    expect(compose).toHaveBeenCalledWith({ to: "ore@example.com", name: "ore", link: `http://localhost:3140/auth/reopen-account?u=${USER}&t=${TOKEN}`, until: "16 November 2026" })
     expect(mocks.closeAccount).toHaveBeenCalledWith(USER, TOKEN, new Date("2026-11-16T23:59:59.999Z"))
   })
 

@@ -29,10 +29,10 @@ const FONT = "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica
 /** The address of the logo, a PNG (a mail client shows no SVG): `/api/hub/mail-logo` of the site. */
 export const mailLogo = (origin: string) => `${origin.replace(/\/+$/, "")}/api/hub/mail-logo`
 
-/** How the member is greeted: their name as the others read it (20 characters at most), else nothing. */
-export const greeting = (name: string) => {
-  const trimmed = Array.from(name.trim()).slice(0, 20).join("")
-  return trimmed ? `Hi ${trimmed},` : "Hi,"
+/** How the member is greeted: their username with an @, as the others read it (`Hi @Alex,`; 20 characters at most, a leading @ not doubled), else nothing. */
+export const greeting = (username: string) => {
+  const trimmed = Array.from(username.trim().replace(/^@+/, "")).slice(0, 20).join("")
+  return trimmed ? `Hi @${trimmed},` : "Hi,"
 }
 
 /** A paragraph of the body, from text (escaped here). `small` is the fine print under a line, `after` a line that follows a block (a code) and leads to the button under it. */
