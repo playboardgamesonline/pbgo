@@ -30,8 +30,7 @@ type ConsentBannerProps = {
  *
  * The banner floats over the bottom of the screen, above everything, on every page: it takes no room from the page, which keeps its whole height (the owner's
  * call, 2026-12-05: a page that shrank for it moved under the visitor). Its height is still published (`reserveSpace`, `pad: false`) for the few `fixed` things
- * anchored to the bottom (the toasts, the social dock, a game's buttons), which keep their distance from the card, and for the member's home, whose Play button is at the foot of the
- * screen and which keeps the banner's room (`apps/web/src/app/(hub)/home/page.tsx`). Done before the first paint.
+ * anchored to the bottom (the toasts, the social dock, a game's buttons), which keep their distance from the card. Done before the first paint.
  *
  * `ph-no-capture`: the answer is reported by the `cookie_consent` event, once it holds. Autocapture of the click itself would add
  * a second event, and for a refusal after an acceptance it would go out under the identity that is being given up.
