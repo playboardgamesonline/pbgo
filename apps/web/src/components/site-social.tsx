@@ -208,7 +208,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
         open={chatOpen}
         from="bottom"
         className={cn(
-          "fixed bottom-[calc(var(--consent-h,0px)+1.5rem)] z-50 h-96 max-h-[calc(100svh-var(--consent-h,0px)-3rem)] transition-[right] duration-slow ease-standard",
+          "fixed bottom-6 z-50 h-96 max-h-[calc(100svh-3rem)] transition-[right] duration-slow ease-standard",
           "max-md:right-6 max-md:left-6 md:w-80",
           open ? "md:right-[22.5rem]" : "md:right-6"
         )}
