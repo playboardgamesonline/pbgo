@@ -8,9 +8,10 @@ import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
-import { winnerAnnouncement } from "@pbgo/core/components/game/game-over"
+import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { Lens } from "@pbgo/core/components/game/lens"
+import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -80,7 +81,7 @@ function MissionStatus({ catalog }: { catalog: ClientCatalog }) {
   return <TurnInfo icon="goal" text={catalog.words.missionStatus} values={{ number: view.mission, count: view.attempt }} />
 }
 
-function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -99,7 +100,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const timeline = useMemo(() => timelineOf(log, motion === "reduced"), [log, motion])
   const { busy, playing } = useMoveClock(timeline, held && opening)
   const settings = useAnnouncementSettings()
-  const { announce, element: announcement } = useAnnouncements(settings, { paused: busy })
+  const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ attempt: number; turn: string | null; phase: string } | null>(null)
   const [sending, setSending] = useState(false)
   // What the viewer has picked before the press that sends it (`turn.ts`): a token, a task to hand over, the first role, the radio. A pick that no longer fits the view is dropped
@@ -234,11 +235,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
           prompt={sending || ended ? null : promptOf(step, picked, view, words, names)}
           status={!ended && <MissionStatus catalog={catalog} />}
           history={history}
+          // the break after a lost attempt is said once the move that lost it has played out on the table, "Attempt 2 is over" (the platform's words for a round with the game's own); its clock deals the next attempt
+          rest={view.phase.kind === "lost" && !busy ? { round: view.attempt, endsAt: view.phase.clock ? deadlineAt : null, unit: fill(words.announceAttempt, { number: view.attempt }) } : null}
         />
       }
       overlay={
         <>
           {announcement}
+          {/* A player who does not play: the others vote to play for them (`autoPlayFor` of the engine, the platform's takeover) */}
+          <StalledTurn onUpdate={onUpdate} />
+          {/* The mission completed: the end screen once the last move has played out and its announcement is gone, with the history in its tab */}
+          {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <Lens />
           <DebugSlot />
         </>
