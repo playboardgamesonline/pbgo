@@ -8,15 +8,15 @@ import { BOARD_WORDS } from "./texts.ts"
 /** The `{placeholders}` of a text, once each. */
 const placeholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!))].sort()
 
-/** What the board fills in: the mission or a value printed on a card (`number`), the attempt or a count (`count`), the name of a color and of a card */
-const KNOWN = ["card", "color", "count", "number"]
+/** What the board fills in: the mission or a value printed on a card (`number`), the attempt or a count (`count`), the name of a color, of a card and of a task card, and the names of a player and of crew members */
+const KNOWN = ["card", "color", "count", "first", "last", "member", "number", "player", "task"]
 
 /** The words that are the same in both languages: a name, which the French rulebook keeps as it is (JARVIS, p. 19) */
 const SAME_IN_FRENCH = new Set(["jarvis"])
 
-// The words of the board are the fields of the "Board" tab of `texts` (`WORD_FIELDS`), one `localeString` each in the seed. The Studio side is kept equal in `apps/studio/board-words.test.ts`.
+// The words of the board are the fields of the board's tabs of `texts` (`WORD_FIELDS`), one `localeString` each in the seed. The Studio side is kept equal in `apps/studio/board-words.test.ts`.
 describe("the seed's words of the board", () => {
-  it("are the fields of the Board tab, no more and no fewer, in order", () => {
+  it("are the fields of the board's tabs, no more and no fewer, in order", () => {
     expect(BOARD_WORDS.map((word) => word.key)).toEqual([...WORD_FIELDS])
   })
 
@@ -81,7 +81,7 @@ const used = () => {
 
 // A word the board draws that the seed does not write reads `[missing: <key>]` on the table until somebody types it in the Studio: this is what stops it from shipping.
 describe("the words the code reads", () => {
-  it("are all fields of the Board tab", () => {
+  it("are all fields of the board's tabs", () => {
     for (const name of used()) expect([...WORD_FIELDS], `words.${name} is read but is no field`).toContain(name)
   })
 

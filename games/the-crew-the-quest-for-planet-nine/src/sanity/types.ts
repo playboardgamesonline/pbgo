@@ -292,6 +292,61 @@ export type Texts = {
   cardName?: LocaleString;
   rocketName?: LocaleString;
   taskName?: LocaleString;
+  promptSeat?: LocaleString;
+  promptTokensSwap?: LocaleString;
+  promptTokensShift?: LocaleString;
+  promptTokenTarget?: LocaleString;
+  promptTake?: LocaleString;
+  promptTakeJarvis?: LocaleString;
+  promptAnswer?: LocaleString;
+  promptAnswerJarvis?: LocaleString;
+  promptPickDecision?: LocaleString;
+  promptPickDistribution?: LocaleString;
+  promptPickQuestion?: LocaleString;
+  promptPickSilence?: LocaleString;
+  promptDistress?: LocaleString;
+  promptHandover?: LocaleString;
+  promptHandoverTo?: LocaleString;
+  promptRolesFirst?: LocaleString;
+  promptRolesLast?: LocaleString;
+  considerDistress?: LocaleString;
+  considerDistressLeft?: LocaleString;
+  considerDistressRight?: LocaleString;
+  considerHandover?: LocaleString;
+  considerRoles?: LocaleString;
+  promptGive?: LocaleString;
+  promptWindow?: LocaleString;
+  promptLead?: LocaleString;
+  promptLeadOrCommunicate?: LocaleString;
+  promptFollow?: LocaleString;
+  promptFollowRocket?: LocaleString;
+  promptJarvis?: LocaleString;
+  promptCommunicate?: LocaleString;
+  seatAfterMe?: LocaleString;
+  seatAfterPlayer?: LocaleString;
+  answerYes?: LocaleString;
+  answerNo?: LocaleString;
+  answerWell?: LocaleString;
+  answerIll?: LocaleString;
+  distressSend?: LocaleString;
+  distressLeft?: LocaleString;
+  distressRight?: LocaleString;
+  accept?: LocaleString;
+  refuse?: LocaleString;
+  communicate?: LocaleString;
+  playInstead?: LocaleString;
+  keepTokens?: LocaleString;
+  noDistress?: LocaleString;
+  noHandover?: LocaleString;
+  nothingMore?: LocaleString;
+  playNamed?: LocaleString;
+  giveNamed?: LocaleString;
+  communicateNamed?: LocaleString;
+  takeNamed?: LocaleString;
+  tokenNamed?: LocaleString;
+  tokenOntoNamed?: LocaleString;
+  handoverNamed?: LocaleString;
+  pickNamed?: LocaleString;
 };
 
 export type LocaleText = {
@@ -742,7 +797,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName },  "colors": *[_type == "color"]{ key, name, color, pictogram },  "colorCards": *[_type == "colorCard"]{ color, value, image },  "rocketCards": *[_type == "rocketCard"]{ value, color, image },  "taskCards": *[_type == "taskCard"]{ color, value, image },  "taskTokens": *[_type == "taskToken"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName, promptSeat, promptTokensSwap, promptTokensShift, promptTokenTarget, promptTake, promptTakeJarvis, promptAnswer, promptAnswerJarvis, promptPickDecision, promptPickDistribution, promptPickQuestion, promptPickSilence, promptDistress, promptHandover, promptHandoverTo, promptRolesFirst, promptRolesLast, considerDistress, considerDistressLeft, considerDistressRight, considerHandover, considerRoles, promptGive, promptWindow, promptLead, promptLeadOrCommunicate, promptFollow, promptFollowRocket, promptJarvis, promptCommunicate, seatAfterMe, seatAfterPlayer, answerYes, answerNo, answerWell, answerIll, distressSend, distressLeft, distressRight, accept, refuse, communicate, playInstead, keepTokens, noDistress, noHandover, nothingMore, playNamed, giveNamed, communicateNamed, takeNamed, tokenNamed, tokenOntoNamed, handoverNamed, pickNamed },  "colors": *[_type == "color"]{ key, name, color, pictogram },  "colorCards": *[_type == "colorCard"]{ color, value, image },  "rocketCards": *[_type == "rocketCard"]{ value, color, image },  "taskCards": *[_type == "taskCard"]{ color, value, image },  "taskTokens": *[_type == "taskToken"]{ key, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -790,6 +845,61 @@ export type CATALOG_QUERY_RESULT = {
         cardName: null;
         rocketName: null;
         taskName: null;
+        promptSeat: null;
+        promptTokensSwap: null;
+        promptTokensShift: null;
+        promptTokenTarget: null;
+        promptTake: null;
+        promptTakeJarvis: null;
+        promptAnswer: null;
+        promptAnswerJarvis: null;
+        promptPickDecision: null;
+        promptPickDistribution: null;
+        promptPickQuestion: null;
+        promptPickSilence: null;
+        promptDistress: null;
+        promptHandover: null;
+        promptHandoverTo: null;
+        promptRolesFirst: null;
+        promptRolesLast: null;
+        considerDistress: null;
+        considerDistressLeft: null;
+        considerDistressRight: null;
+        considerHandover: null;
+        considerRoles: null;
+        promptGive: null;
+        promptWindow: null;
+        promptLead: null;
+        promptLeadOrCommunicate: null;
+        promptFollow: null;
+        promptFollowRocket: null;
+        promptJarvis: null;
+        promptCommunicate: null;
+        seatAfterMe: null;
+        seatAfterPlayer: null;
+        answerYes: null;
+        answerNo: null;
+        answerWell: null;
+        answerIll: null;
+        distressSend: null;
+        distressLeft: null;
+        distressRight: null;
+        accept: null;
+        refuse: null;
+        communicate: null;
+        playInstead: null;
+        keepTokens: null;
+        noDistress: null;
+        noHandover: null;
+        nothingMore: null;
+        playNamed: null;
+        giveNamed: null;
+        communicateNamed: null;
+        takeNamed: null;
+        tokenNamed: null;
+        tokenOntoNamed: null;
+        handoverNamed: null;
+        pickNamed: null;
       }
     | {
         missionStatus: LocaleString | null;
@@ -798,6 +908,61 @@ export type CATALOG_QUERY_RESULT = {
         cardName: LocaleString | null;
         rocketName: LocaleString | null;
         taskName: LocaleString | null;
+        promptSeat: LocaleString | null;
+        promptTokensSwap: LocaleString | null;
+        promptTokensShift: LocaleString | null;
+        promptTokenTarget: LocaleString | null;
+        promptTake: LocaleString | null;
+        promptTakeJarvis: LocaleString | null;
+        promptAnswer: LocaleString | null;
+        promptAnswerJarvis: LocaleString | null;
+        promptPickDecision: LocaleString | null;
+        promptPickDistribution: LocaleString | null;
+        promptPickQuestion: LocaleString | null;
+        promptPickSilence: LocaleString | null;
+        promptDistress: LocaleString | null;
+        promptHandover: LocaleString | null;
+        promptHandoverTo: LocaleString | null;
+        promptRolesFirst: LocaleString | null;
+        promptRolesLast: LocaleString | null;
+        considerDistress: LocaleString | null;
+        considerDistressLeft: LocaleString | null;
+        considerDistressRight: LocaleString | null;
+        considerHandover: LocaleString | null;
+        considerRoles: LocaleString | null;
+        promptGive: LocaleString | null;
+        promptWindow: LocaleString | null;
+        promptLead: LocaleString | null;
+        promptLeadOrCommunicate: LocaleString | null;
+        promptFollow: LocaleString | null;
+        promptFollowRocket: LocaleString | null;
+        promptJarvis: LocaleString | null;
+        promptCommunicate: LocaleString | null;
+        seatAfterMe: LocaleString | null;
+        seatAfterPlayer: LocaleString | null;
+        answerYes: LocaleString | null;
+        answerNo: LocaleString | null;
+        answerWell: LocaleString | null;
+        answerIll: LocaleString | null;
+        distressSend: LocaleString | null;
+        distressLeft: LocaleString | null;
+        distressRight: LocaleString | null;
+        accept: LocaleString | null;
+        refuse: LocaleString | null;
+        communicate: LocaleString | null;
+        playInstead: LocaleString | null;
+        keepTokens: LocaleString | null;
+        noDistress: LocaleString | null;
+        noHandover: LocaleString | null;
+        nothingMore: LocaleString | null;
+        playNamed: LocaleString | null;
+        giveNamed: LocaleString | null;
+        communicateNamed: LocaleString | null;
+        takeNamed: LocaleString | null;
+        tokenNamed: LocaleString | null;
+        tokenOntoNamed: LocaleString | null;
+        handoverNamed: LocaleString | null;
+        pickNamed: LocaleString | null;
       }
     | null;
   colors: Array<{
@@ -871,7 +1036,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },\n  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName },\n  "colors": *[_type == "color"]{ key, name, color, pictogram },\n  "colorCards": *[_type == "colorCard"]{ color, value, image },\n  "rocketCards": *[_type == "rocketCard"]{ value, color, image },\n  "taskCards": *[_type == "taskCard"]{ color, value, image },\n  "taskTokens": *[_type == "taskToken"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },\n  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName, promptSeat, promptTokensSwap, promptTokensShift, promptTokenTarget, promptTake, promptTakeJarvis, promptAnswer, promptAnswerJarvis, promptPickDecision, promptPickDistribution, promptPickQuestion, promptPickSilence, promptDistress, promptHandover, promptHandoverTo, promptRolesFirst, promptRolesLast, considerDistress, considerDistressLeft, considerDistressRight, considerHandover, considerRoles, promptGive, promptWindow, promptLead, promptLeadOrCommunicate, promptFollow, promptFollowRocket, promptJarvis, promptCommunicate, seatAfterMe, seatAfterPlayer, answerYes, answerNo, answerWell, answerIll, distressSend, distressLeft, distressRight, accept, refuse, communicate, playInstead, keepTokens, noDistress, noHandover, nothingMore, playNamed, giveNamed, communicateNamed, takeNamed, tokenNamed, tokenOntoNamed, handoverNamed, pickNamed },\n  "colors": *[_type == "color"]{ key, name, color, pictogram },\n  "colorCards": *[_type == "colorCard"]{ color, value, image },\n  "rocketCards": *[_type == "rocketCard"]{ value, color, image },\n  "taskCards": *[_type == "taskCard"]{ color, value, image },\n  "taskTokens": *[_type == "taskToken"]{ key, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

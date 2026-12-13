@@ -1,15 +1,20 @@
 "use client"
 
-import { COLORS, type Face, isRocket, type MemberView, type PlayerView, suitOf, type TaskView, valueOf } from "@the-crew-the-quest-for-planet-nine/engine"
+import { COLORS, type Face, type MemberView, type PlayerView, suitOf, valueOf } from "@the-crew-the-quest-for-planet-nine/engine"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import {
+  type CardState,
   CardLook,
+  effectiveState,
+  HandAction,
   HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
   HeldHand,
+  Hotspot,
   joinBoxes,
+  NO_TOUCH,
   Piece,
   plateScale,
   PlayerSeat,
@@ -18,14 +23,17 @@ import {
   ScreenHand,
   screenHandLayout,
   Seat,
+  TABLE_ICONS,
   Table,
+  type Touch,
   useLettering,
   useSettings,
   useViewport,
   Zone,
   type ZoneCard,
+  ZoneGlow,
 } from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo } from "react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
@@ -41,6 +49,7 @@ import {
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
   type Line,
+  lineArea,
   lines,
   middleTaskPose,
   middleTaskScaleOf,
@@ -53,7 +62,25 @@ import {
   trickPose,
   tricksPoses,
 } from "./layout"
+import { cardName, taskName } from "./names"
 import { CARD_SIZE, type Faces, matOf, TASK_SIZE, useFaces } from "./textures"
+import {
+  buttonsOf,
+  handState,
+  jarvisState,
+  memberState,
+  type Names,
+  type Picked,
+  type Press,
+  pressHand,
+  pressJarvis,
+  pressMember,
+  pressRadioCard,
+  pressTask,
+  radioCardState,
+  type Step,
+  taskState,
+} from "./turn"
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -66,6 +93,15 @@ export type SceneProps = {
   held?: boolean
   /** Called once when the table is drawn with everything it waited for (`onLoaded` of the shared `Table`) */
   onLoaded?: () => void
+  /** What the viewer may do now and what they have picked (`turn.ts`): the board lights and presses from them, and holds no rule */
+  step: Step
+  picked: Picked
+  /** A move is on its way, or the last one is still playing out: nothing can be pressed */
+  busy: boolean
+  /** The names of the members, the cards and the colors, for what a screen reader says */
+  names: Names
+  /** A press: what is picked changes, or a move is sent */
+  onPress: (press: Press | null) => void
 }
 
 /** The order of the suits in the viewer's hand: the colors in the rulebook's order (pink, blue, green, yellow, p. 3), then the rockets */
@@ -76,15 +112,6 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   const rank = (face: Face) => SUIT_ORDER.indexOf(suitOf(face.type)) * 100 + valueOf(face.type)
   return [...hand].sort((a, b) => rank(a) - rank(b) || a.id - b.id)
 }
-
-/** The name of a card, spoken: a color card by its color and value, a rocket by its value */
-export function cardName(face: Pick<Face, "type">, words: ClientCatalog["words"], colors: ClientCatalog["colors"]): string {
-  const value = valueOf(face.type)
-  return isRocket(face.type) ? fill(words.rocketName, { number: value }) : fill(words.cardName, { color: colors[suitOf(face.type) as keyof typeof colors].name, number: value })
-}
-
-/** The name of a task card, spoken: the card it names */
-export const taskName = (card: TaskView["card"] & string, words: ClientCatalog["words"], colors: ClientCatalog["colors"]) => fill(words.taskName, { card: cardName({ type: card }, words, colors) })
 
 /** The word under a member's name: "Commander" for the commander of the attempt (the plate says it, the commander token is not drawn) */
 function statusOf(member: MemberView, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
@@ -97,7 +124,7 @@ function jarvisActive(view: PlayerView, member: number): boolean {
   return (phase.kind === "play" || phase.kind === "take" || phase.kind === "answer") && phase.member === member
 }
 
-function World({ view, catalog }: SceneProps) {
+function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
@@ -138,6 +165,63 @@ function World({ view, catalog }: SceneProps) {
   // The task cards that nobody holds yet lie in the middle, in rows of five, in the order they were laid
   const middle = view.tasks.map((task, at) => ({ task, at })).filter(({ task }) => task.owner === null)
   const hand = sortedHand((view.me?.hand ?? []).filter((face) => face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id))
+  // The card under the pointer stands a little out of the hand (`screenHandLayout`'s raised card)
+  const [hovered, setHovered] = useState<number | null>(null)
+  const raised = hand.findIndex((face) => face.id === hovered)
+
+  /** What a screen reader says of a card of the hand that can be pressed: it is given, communicated or played */
+  const handVerb = step.kind === "give" ? words.giveNamed : step.kind === "radio" || (step.kind === "play" && (picked.kind === "radio" || step.jarvis)) ? words.communicateNamed : words.playNamed
+  /** A card of the viewer's hand: pressed, it is played, given or communicated (`handState`); a card that does nothing is zoomed by a click, and one that cannot be played now is dark */
+  const handCard = (face: Face): ZoneCard => {
+    const state = handState(step, picked, face, busy)
+    const front = faces.face(face.type)
+    const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
+    const base = { key: face.id, id: face.id, front, back: faces.back, onHover }
+    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "disabled" || state === "selected") return { ...base, state }
+    return { ...base, state, onPress: () => onPress(pressHand(step, picked, face)), ariaLabel: fill(handVerb, { card: named(face) }) }
+  }
+
+  /** A task card, in the middle or in front of its owner: taken, its token moved, handed over, or zoomed when it does nothing (`taskState`) */
+  const taskCard = (at: number): ZoneCard => {
+    const task = view.tasks[at]!
+    const front = task.card ? faces.task(task.card) : faces.taskBack
+    const base = { key: `task-${at}`, id: `task-${at}`, front, back: faces.taskBack }
+    const state = taskState(step, picked, view, at, busy)
+    const spoken = task.card ? taskName(task.card, words, colors) : ""
+    if (state === "interactive" || (state === "selected" && step.kind !== "consider")) {
+      const verb = step.kind === "take" ? words.takeNamed : step.kind === "tokens" ? (picked.kind === "token" && picked.from !== at ? words.tokenOntoNamed : words.tokenNamed) : words.handoverNamed
+      return { ...base, state, onPress: () => onPress(pressTask(step, picked, view, at)), ariaLabel: fill(verb, { task: spoken }) }
+    }
+    if (state === "selected") return { ...base, state }
+    return task.card && !task.done ? { ...base, onPress: () => zoom(`task-${at}`, front), ariaLabel: spoken } : base
+  }
+
+  /** The viewer's communicated card on the table: played from there on their turn (`radioCardState`), else zoomed */
+  const radioCard = (face: Face): ZoneCard => {
+    const front = faces.face(face.type)
+    const base = { key: face.id, id: face.id, front, back: faces.back }
+    if (face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id) return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    const state = radioCardState(step, picked, face.id, busy)
+    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "disabled") return { ...base, state }
+    return { ...base, state, onPress: () => onPress(pressRadioCard(step, picked, face.id)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
+  }
+
+  /** A face-up card of JARVIS: on its turn the commander plays it from there (`jarvisState`), else zoomed */
+  const jarvisCard = (face: Face): ZoneCard => {
+    const front = faces.face(face.type)
+    const base = { key: face.id, id: face.id, front, back: faces.back }
+    const state = jarvisState(step, face.id, busy)
+    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "disabled") return { ...base, state }
+    return { ...base, state, onPress: () => onPress(pressJarvis(step, face.id)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
+  }
+
+  // How the visitor touches the area of each member that can be picked: its light follows it
+  const [touches, setTouches] = useState<Record<number, Touch>>({})
+  const touched = (member: number) => (touch: Touch) => setTouches((now) => ({ ...now, [member]: touch }))
+  const buttons = view.me ? buttonsOf(step, picked, words, names) : []
 
   // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
   const alive = new Set<number | string>([
@@ -155,6 +239,10 @@ function World({ view, catalog }: SceneProps) {
         const line = placed.get(id)
         if (!line) return null
         const above = joinBoxes([line.tasks, line.space, line.hand])!
+        const light = memberState(step, picked, view, member.member)
+        const area = lineArea(line)
+        const touch = touches[member.member] ?? NO_TOUCH
+        const glow: CardState | null = light ? (light.state === "selected" ? (light.pressable ? effectiveState("selected", touch) : "selected") : effectiveState("interactive", busy ? NO_TOUCH : touch)) : null
         return (
           <group key={id}>
             {/* The plate stands on the middle's side of the member's space, in the frame of the seat, turned as the name reads: the avatar and the name, and "Commander" under the commander's name */}
@@ -164,43 +252,60 @@ function World({ view, catalog }: SceneProps) {
               <Seat nickname={words.jarvis} color={theme.foreground} theme={seatTheme} frame={line.seat} above={above} settings={plates} active={jarvisActive(view, member.member)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             )}
             {/* Their task cards, in a row, each with its token; face down once fulfilled (p. 10) */}
-            <OwnTasks view={view} member={member.member} line={line} count={count} faces={faces} catalog={catalog} zoom={zoom} />
+            <OwnTasks view={view} member={member.member} line={line} count={count} faces={faces} card={taskCard} />
             {/* Their radio communication: the token alone, green, while unused; the card laid face up with the token on it; the red token alone once the card is played (pp. 5–7) */}
-            {member.playerId && <Radio member={member} line={line} count={count} faces={faces} named={named} zoom={zoom} />}
+            {member.playerId && <Radio member={member} line={line} count={count} faces={faces} card={radioCard} />}
             {/* The tricks they won, a row of backs counted by their edges */}
             <TricksRow line={line} count={count} taken={member.tricks} faces={faces} owner={id} />
             {/* Another player's hand: a small fan of backs that stands, with a round shadow under it. The viewer's own is held on the screen; JARVIS's are its seven columns */}
             {member.playerId && member.playerId !== meId && <HeldHand count={member.cards} frame={line.seat} layout={(n) => heldLayout(n, line.seat, count)} size={CARD_SIZE} back={faces.back} shadow={heldShadowOf(count)} />}
-            {member.rows && <JarvisColumns rows={member.rows} line={line} faces={faces} named={named} zoom={zoom} />}
+            {member.rows && <JarvisColumns rows={member.rows} line={line} faces={faces} card={jarvisCard} />}
+            {/* A member who can be picked (the commander's pick, the receiver of a task handed over, mission 50's roles): a light round their line, brighter under the pointer, and the area that picks them; the members a proposal names stand lit */}
+            {glow && <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={glow} />}
+            {light?.pressable && (
+              <Hotspot
+                at={area.at}
+                width={area.width}
+                depth={area.depth}
+                ariaLabel={fill(words.pickNamed, { player: names.member(member.member) })}
+                {...(busy ? {} : { onPress: () => onPress(pressMember(step, picked, view, member.member)) })}
+                onTouch={touched(member.member)}
+              />
+            )}
           </group>
         )
       })}
 
-      {/* The viewer's hand, held at the bottom left of the screen, sorted by color; the card they communicated lies on the table */}
+      {/* The viewer's hand, held at the bottom left of the screen, sorted by color; the card they communicated lies on the table. Beside it, the choices that have no object: JARVIS's seat, an answer, the distress signal, a yes or a no to a proposal, and the
+          pass icon for "nothing more" */}
       {meId && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
-            <Zone
-              layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)}
-              size={CARD_SIZE}
-              cards={hand.map((face) => {
-                const front = faces.face(face.type)
-                return { key: face.id, id: face.id, front, back: faces.back, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
-              })}
-            />
+            <>
+              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} cards={hand.map(handCard)} />
+              {buttons.map((button, index) => (
+                <HandAction
+                  key={`${index}-${button.label}`}
+                  view={screen}
+                  count={hand.length}
+                  card={CARD_SIZE}
+                  hand={HAND_SETTINGS}
+                  index={index}
+                  tone={button.tone}
+                  label={button.label}
+                  ariaLabel={button.label}
+                  {...(button.icon ? { icon: TABLE_ICONS.pass } : {})}
+                  disabled={busy}
+                  onPress={() => onPress(button.press)}
+                />
+              ))}
+            </>
           )}
         </ScreenHand>
       )}
 
       {/* The task cards not yet given out, in the middle, in rows of five: face up, or face down in the commander's decision and in the distribution until turned up */}
-      <Zone
-        layout={middle.map(({ task }, k) => middleTaskPose(k, middle.length, count, task.card !== null))}
-        size={TASK_SIZE}
-        cards={middle.map(({ task, at }) => {
-          const front = task.card ? faces.task(task.card) : faces.taskBack
-          return { key: `task-${at}`, id: `task-${at}`, front, back: faces.taskBack, ...(task.card ? { onPress: () => zoom(`task-${at}`, front), ariaLabel: taskName(task.card, words, colors) } : {}) }
-        })}
-      />
+      <Zone layout={middle.map(({ task }, k) => middleTaskPose(k, middle.length, count, task.card !== null))} size={TASK_SIZE} cards={middle.map(({ at }) => taskCard(at))} />
       {middle.map(({ task, at }, k) =>
         task.token ? <TaskToken key={`token-${at}`} id={`token-${at}`} pose={middleTaskPose(k, middle.length, count, task.card !== null)} scale={middleTaskScaleOf(count)} yaw={0} texture={faces.token(task.token)} /> : null,
       )}
@@ -218,34 +323,26 @@ function TaskToken({ id, pose, scale, yaw, texture }: { id: string; pose: Pose; 
 }
 
 /** A member's task cards, in a row in their space, each with its token: face down once fulfilled, the token then off the card (p. 10) */
-function OwnTasks({ view, member, line, count, faces, catalog, zoom }: { view: PlayerView; member: number; line: Line; count: number; faces: Faces; catalog: ClientCatalog; zoom: (id: string, texture: Texture) => void }) {
+function OwnTasks({ view, member, line, count, faces, card }: { view: PlayerView; member: number; line: Line; count: number; faces: Faces; card: (at: number) => ZoneCard }) {
   const owned = view.tasks.map((task, at) => ({ task, at })).filter(({ task }) => task.owner === member)
   const scale = ownTaskScaleOf(count)
   return (
     <>
-      <Zone
-        layout={owned.map(({ task }, k) => ownTaskPose(line, count, k, owned.length, task.done))}
-        size={TASK_SIZE}
-        cards={owned.map(({ task, at }) => {
-          const front = task.card ? faces.task(task.card) : faces.taskBack
-          return { key: `task-${at}`, id: `task-${at}`, front, back: faces.taskBack, ...(task.card && !task.done ? { onPress: () => zoom(`task-${at}`, front), ariaLabel: taskName(task.card, catalog.words, catalog.colors) } : {}) }
-        })}
-      />
+      <Zone layout={owned.map(({ task }, k) => ownTaskPose(line, count, k, owned.length, task.done))} size={TASK_SIZE} cards={owned.map(({ at }) => card(at))} />
       {owned.map(({ task, at }, k) => (task.token && !task.done ? <TaskToken key={`token-${at}`} id={`token-${at}`} pose={ownTaskPose(line, count, k, owned.length, false)} scale={scale} yaw={line.seat.yaw} texture={faces.token(task.token)} /> : null))}
     </>
   )
 }
 
 /** A player's radio communication token and the card they communicated: the token alone (green while unused, red once the card is played), or on the card at its top, middle or bottom, or beside it in a dead zone */
-function Radio({ member, line, count, faces, named, zoom }: { member: MemberView; line: Line; count: number; faces: Faces; named: (face: Face) => string; zoom: (id: number, texture: Texture) => void }) {
+function Radio({ member, line, count, faces, card }: { member: MemberView; line: Line; count: number; faces: Faces; card: (face: Face) => ZoneCard }) {
   const radio = member.radio
-  const card = radio?.card ?? null
-  const spot = radioTokenSpot(line, count, card ? (radio?.place ?? null) : "alone")
-  const front = card ? faces.face(card.type) : null
+  const laid = radio?.card ?? null
+  const spot = radioTokenSpot(line, count, laid ? (radio?.place ?? null) : "alone")
   return (
     <>
-      {card && front && <Zone layout={[radioPose(line, count)]} size={CARD_SIZE} cards={[{ key: card.id, id: card.id, front, back: faces.back, onPress: () => zoom(card.id, front), ariaLabel: named(card) }]} />}
-      <Piece id={`radio-${member.member}`} model="disc" at={{ x: spot.x, z: spot.z, yaw: spot.yaw }} y={card ? 0.05 : 0} size={spot.size} faces={{ top: faces.radioGreen, bottom: faces.radioRed }} face={radio?.red ? "bottom" : "top"} />
+      {laid && <Zone layout={[radioPose(line, count)]} size={CARD_SIZE} cards={[card(laid)]} />}
+      <Piece id={`radio-${member.member}`} model="disc" at={{ x: spot.x, z: spot.z, yaw: spot.yaw }} y={laid ? 0.05 : 0} size={spot.size} faces={{ top: faces.radioGreen, bottom: faces.radioRed }} face={radio?.red ? "bottom" : "top"} />
     </>
   )
 }
@@ -256,21 +353,14 @@ function TricksRow({ line, count, taken, faces, owner }: { line: Line; count: nu
 }
 
 /** JARVIS's seven columns at two players, where a hand would stand: each face-up card on its face-down one, a column with one card once its face-down card turned up (p. 20) */
-function JarvisColumns({ rows, line, faces, named, zoom }: { rows: NonNullable<MemberView["rows"]>; line: Line; faces: Faces; named: (face: Face) => string; zoom: (id: number, texture: Texture) => void }) {
+function JarvisColumns({ rows, line, faces, card }: { rows: NonNullable<MemberView["rows"]>; line: Line; faces: Faces; card: (face: Face) => ZoneCard }) {
   const columns = Array.from({ length: JARVIS_COLUMNS }, (_, i) => i)
   const down = columns.filter((i) => rows.down[i])
   const up = columns.flatMap((i) => (rows.up[i] ? [{ i, face: rows.up[i]! }] : []))
   return (
     <>
       <Zone layout={down.map((i) => jarvisPose(line, i, false))} size={CARD_SIZE} cards={down.map((i) => ({ key: `jarvis-down-${i}`, front: faces.back, back: faces.back }))} />
-      <Zone
-        layout={up.map(({ i }) => jarvisPose(line, i, true))}
-        size={CARD_SIZE}
-        cards={up.map(({ face }) => {
-          const front = faces.face(face.type)
-          return { key: face.id, id: face.id, front, back: faces.back, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
-        })}
-      />
+      <Zone layout={up.map(({ i }) => jarvisPose(line, i, true))} size={CARD_SIZE} cards={up.map(({ face }) => card(face))} />
     </>
   )
 }

@@ -266,6 +266,16 @@ export function lines(chairs: readonly string[], meId: string | null): Map<strin
   return new Map(chairs.map((id): [string, Line] => [id, lineOf(id, ring.get(id)!, id === meId, count)]))
 }
 
+/** The area of a chair that is pressed to pick its member (`Hotspot`) and lit round while they can be picked (`ZoneGlow`): their plate, their task cards and their space, and the hand of another member, JARVIS's columns included; in the frame of the seat */
+export const lineBox = (line: Line): TableBox => joinBoxes([line.plateBox, line.tasks, line.space, ...(line.viewer ? [] : [line.hand])])!
+
+/** That area on the table: its middle and its turn, which are the seat's, and its size along the seat's x and z */
+export function lineArea(line: Line): { at: { x: number; z: number; yaw: number }; width: number; depth: number } {
+  const box = lineBox(line)
+  const middle = inFrame(line.seat, onTable((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2))
+  return { at: { x: middle.position.x, z: middle.position.z, yaw: line.seat.yaw }, width: box.maxX - box.minX, depth: box.maxZ - box.minZ }
+}
+
 /** The chairs of a table of `n` players for the tests and the camera, the viewer's first when seated: at two players JARVIS last */
 export const testChairs = (n: number) => {
   const ids = Array.from({ length: n }, (_, i) => `p${i}`)

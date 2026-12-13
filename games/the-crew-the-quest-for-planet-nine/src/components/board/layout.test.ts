@@ -15,6 +15,8 @@ import {
   JARVIS_COLUMNS,
   jarvisPose,
   LAYOUT_SETTINGS,
+  lineArea,
+  lineBox,
   lines,
   middleBoxes,
   middleTaskPose,
@@ -197,6 +199,38 @@ describe("the table", () => {
       }
     }
     expect(over).toEqual([])
+  })
+})
+
+describe("the area that picks a member", () => {
+  it("holds their plate, their task cards, their space and another member's hand, and lies over no other chair's area nor over the middle", () => {
+    const over: string[] = []
+    for (const table of TABLES) {
+      const placed = tableLines(table.count, table.seated)
+      const areas = placed.map((line) => quadOf(lineBox(line), line.seat))
+      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box) => quadOf(box, WORLD))
+      placed.forEach((line, i) => {
+        const box = lineBox(line)
+        for (const part of [line.plateBox, line.tasks, line.space, ...(line.viewer ? [] : [line.hand])]) {
+          expect(part.minX >= box.minX && part.maxX <= box.maxX && part.minZ >= box.minZ && part.maxZ <= box.maxZ, `${where(table)}, chair ${i}`).toBe(true)
+        }
+        for (let j = i + 1; j < areas.length; j++) if (polygonsOverlap(areas[i]!, areas[j]!)) over.push(`chairs ${i} and ${j}, ${where(table)}`)
+        for (const shape of middle) if (polygonsOverlap(areas[i]!, shape, 0.1)) over.push(`chair ${i} and the middle, ${where(table)}`)
+      })
+    }
+    expect(over).toEqual([])
+  })
+
+  it("lies on the table where its box lies in the frame of the seat, turned with the seat", () => {
+    for (const line of tableLines(4)) {
+      const area = lineArea(line)
+      const corners = cornersOfBox({ minX: -area.width / 2, maxX: area.width / 2, minZ: -area.depth / 2, maxZ: area.depth / 2 }, area.at)
+      const expected = quadOf(lineBox(line), line.seat)
+      for (const [k, corner] of corners.entries()) {
+        expect(corner.x).toBeCloseTo(expected[k]!.x, 6)
+        expect(corner.z).toBeCloseTo(expected[k]!.z, 6)
+      }
+    }
   })
 })
 
