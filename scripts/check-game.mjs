@@ -220,6 +220,19 @@ const CHECKS = [
   ],
   [
     "board",
+    "card powers",
+    (g) => {
+      // A card with a power has an `effect` in its Studio form (the skill `game-sanity-create`), and the board tells it above the hand while the card is looked at: the `hint` of a `ZoneCard`
+      const schemas = sources(join(g.dir, "apps/studio/schemaTypes")).filter((file) => /name:\s*"effect"/.test(read(g.dir, join("apps/studio/schemaTypes", file))))
+      if (!schemas.length) return ["ok", "no card with a power in the Studio (an `effect` field would say so)"]
+      const told = BOARD_DIRS.some((dir) => sources(join(g.dir, dir)).some((file) => /\bhint\b\s*[:,}]/.test(read(g.dir, join(dir, file)))))
+      return told
+        ? ["ok", "the cards with a power tell it above the hand (the `hint` of the kit, docs/engine/02-components/35-card-hints.md)"]
+        : ["fail", `the Studio gives cards an effect (${list(schemas)}) but no card of the board has a \`hint\`: pass \`hint: { title, text }\` to the cards of its \`Zone\` (docs/engine/02-components/35-card-hints.md)`]
+    },
+  ],
+  [
+    "board",
     "game ui lazy",
     (g) => (/dynamic\(/.test(read(g.dir, "src/ui.tsx")) ? ["ok", "src/ui.tsx loads the game lazily"] : ["warn", "src/ui.tsx does not load `Game` with `dynamic`: the hub would carry the board"]),
   ],

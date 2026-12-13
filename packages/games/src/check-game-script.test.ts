@@ -179,7 +179,8 @@ describe("pnpm check:game on a board of a repository of its own", () => {
   beforeAll(() => {
     repo = mkdtempSync(join(tmpdir(), "check-game-board-"))
     write("packages/games/src/registry.ts", ["export const GAMES = [", "  {", '    slug: "raw",', '    sanityProjectId: "abc12345",', "    live: false,", "    indexable: false,", "  },", "  {", '    slug: "nokit",', '    sanityProjectId: "abc12345",', "    live: false,", "    indexable: false,", "  },", "]", ""].join("\n"))
-    write("packages/table/src/index.ts", 'export { Table } from "./table"\nexport { PlayerSeat } from "./seat"\n')
+    write("packages/table/src/index.ts", 'export { Table } from "./table"\nexport { PlayerSeat } from "./seat"\nexport { Zone } from "./zone"\n')
+    write("packages/table/src/zone.tsx", "export const Zone = () => null\n")
     write("packages/table/src/table.tsx", "export const Table = () => null\n")
     write("packages/table/src/seat.tsx", "export const PlayerSeat = () => null\n")
     write(
@@ -187,6 +188,11 @@ describe("pnpm check:game on a board of a repository of its own", () => {
       ['import { PlayerSeat, Table } from "@pbgo/table"', 'import { useFrame } from "@react-three/fiber"', "export const Scene = () => {", "  useFrame(() => {})", "  return (", "    <Table>", "      <mesh>", "        <planeGeometry />", "      </mesh>", "      <PlayerSeat />", "    </Table>", "  )", "}", ""].join("\n"),
     )
     write("games/nokit/src/components/board/scene.tsx", 'import { PlayerSeat } from "@pbgo/table"\nexport const Scene = () => <PlayerSeat />\n')
+    // "mute" gives a card an effect in its Studio and draws no hint; "told" does both
+    write("games/mute/src/components/board/scene.tsx", 'import { PlayerSeat, Table, Zone } from "@pbgo/table"\nexport const Scene = () => (\n  <Table>\n    <Zone cards={[{ key: "a" }]} />\n    <PlayerSeat />\n  </Table>\n)\n')
+    write("games/mute/apps/studio/schemaTypes/card.ts", 'export const card = { name: "card", fields: [{ name: "name", type: "localeString" }, { name: "effect", type: "localeText" }] }\n')
+    write("games/told/apps/studio/schemaTypes/card.ts", 'export const card = { name: "card", fields: [{ name: "effect", type: "localeText" }] }\n')
+    write("games/told/src/components/board/scene.tsx", 'import { PlayerSeat, Table, Zone } from "@pbgo/table"\nexport const Scene = ({ text }: { text: string }) => (\n  <Table>\n    <Zone cards={[{ key: "a", hint: { title: "A", text } }]} />\n    <PlayerSeat />\n  </Table>\n)\n')
   })
   afterAll(() => rmSync(repo, { recursive: true, force: true }))
 
@@ -201,5 +207,14 @@ describe("pnpm check:game on a board of a repository of its own", () => {
     const run = board("nokit")
     expect(run.out).toContain("✗ kit: the board takes no `Table` from @pbgo/table")
     expect(run.status).toBe(1)
+  })
+
+  it("fails the stage for a board whose Studio gives a card an effect that no card of the board tells, and passes the one that passes it to a hint", () => {
+    const mute = board("mute")
+    expect(mute.out).toContain("✗ card powers: the Studio gives cards an effect (card.ts) but no card of the board has a `hint`")
+    expect(mute.status).toBe(1)
+    const told = board("told")
+    expect(told.out).toContain("✓ card powers: the cards with a power tell it above the hand")
+    expect(told.status).toBe(0)
   })
 })
