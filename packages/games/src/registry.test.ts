@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { isProjectId } from "@pbgo/core/sanity/env"
-import { GAMES, listedGames } from "./registry"
+import { GAMES, listedGames, recentLaunches } from "./registry"
 import { RESERVED_SLUGS, SLUG_PATTERN } from "./slug"
 
 // `live` and `indexable` are turned by the pull request that puts a game online (`game-go-live`). A test of a game's seed that holds one to a value passes for every game that is not online yet and
@@ -96,5 +96,24 @@ describe("game registry", () => {
   it("lists the live games on the hub", () => {
     expect(listedGames().map((g) => g.slug)).toContain("courtisans")
     expect(listedGames().every((g) => g.live)).toBe(true)
+  })
+})
+
+describe("recentLaunches", () => {
+  const entry = (slug: string, launchedAt: string | undefined, live = true) => ({ slug, name: slug.toUpperCase(), tagline: "", sanityProjectId: "abcd1234", live, indexable: live, ...(launchedAt ? { launchedAt } : {}) })
+  const now = new Date("2026-12-13T10:00:00Z")
+
+  it("tells the live games of the last fourteen days, the latest first", () => {
+    const games = [entry("old", "2026-11-29"), entry("edge", "2026-11-30"), entry("new", "2026-12-12"), entry("today", "2026-12-13")]
+    expect(recentLaunches(now, games).map(({ slug }) => slug)).toEqual(["today", "new", "edge"])
+  })
+
+  it("tells nothing of a game that is not live, has no day, a day that is not one or a day to come", () => {
+    const games = [entry("off", "2026-12-12", false), entry("none", undefined), entry("bad", "12/12/2026"), entry("future", "2026-12-20")]
+    expect(recentLaunches(now, games)).toEqual([])
+  })
+
+  it("holds the registry's days to dates", () => {
+    for (const game of GAMES) if ("launchedAt" in game) expect(game.launchedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 })
