@@ -216,7 +216,7 @@ export default function PrivacyPolicy() {
         <LegalText>
           With it we receive the page you were on, the code of your table if you were at one, your nickname and player identifier, your browser details, and a fingerprint of your IP address, which we only use to limit how many messages one person can send (the address
           itself is not stored). A screenshot is shrunk and re-encoded, which removes its hidden metadata, and it is kept in a private space. Only the people who run the site read feedback. We use it to fix bugs and improve the games, and to answer you if you left an
-          address. A clean-up runs every night and deletes feedback, with its screenshot, {FEEDBACK_RETENTION_MONTHS} months after we receive it. You can ask us to delete it sooner.
+          address. When you report a bug with your address, you can tick &ldquo;Tell me when it&apos;s fixed&rdquo;: the day we fix it, we send you one e-mail about it, through our e-mail provider, with the start of your report so that you know which one it is, and nothing else. A clean-up runs every night and deletes feedback, with its screenshot, {FEEDBACK_RETENTION_MONTHS} months after we receive it. You can ask us to delete it sooner.
         </LegalText>
       </LegalSection>
 

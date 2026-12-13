@@ -13,7 +13,7 @@ const message: MailMessage = {
   text: "Open https://playboardgamesonline.app/auth/reopen-account?u=1&t=2",
   html: "<p>Open</p>",
 }
-const ids = { "account-closed": "cm_closed", "email-code": "cm_code", "game-launch": "cm_launch", "confirm-signup": "cm_signup", "change-email": "cm_change" }
+const ids = { "account-closed": "cm_closed", "email-code": "cm_code", "game-launch": "cm_launch", "feedback-fixed": "cm_fixed", "confirm-signup": "cm_signup", "change-email": "cm_change" }
 const logger = () => ({ info: vi.fn(), error: vi.fn() })
 
 describe("sendMail", () => {

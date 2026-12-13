@@ -44,6 +44,22 @@
     "lmx": "game-launch.lmx"
   },
   {
+    "name": "feedback-fixed",
+    "title": "Reported bug fixed",
+    "subject": "The bug you reported in {data.game} is fixed",
+    "previewText": "Thanks for telling us. You can play {data.game} again.",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "greeting",
+      "game",
+      "report",
+      "link"
+    ],
+    "lmx": "feedback-fixed.lmx"
+  },
+  {
     "name": "confirm-signup",
     "title": "Confirm signup",
     "subject": "{data.code} is your Play Board Games Online code",

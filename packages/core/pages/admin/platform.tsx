@@ -518,7 +518,7 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
         <Unavailable title="The database could not be read" detail={data.error} />
       ) : (
         <div className="flex flex-col gap-10">
-          <Section title="Feedback" description="Not archived, the newest first. Read it, answer it or archive it on its game's Feedback page.">
+          <Section title="Feedback" description="Not fixed or archived, the newest first. Read it, answer it, mark it fixed or archive it on its game's Feedback page.">
             <Card>
               <CardContent>
                 {data.feedback.length === 0 ? (

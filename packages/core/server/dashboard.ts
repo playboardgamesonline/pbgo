@@ -246,7 +246,7 @@ export type BugRow = { id: string; game: string; text: string; category: string;
 export async function loadFeedbackAndBugs(): Promise<{ feedback: FeedbackRow[]; bugs: BugRow[] }> {
   const db = supabaseAdmin()
   const [feedback, bugs] = await Promise.all([
-    db.from("feedback").select("id, game, created_at, type, message, nickname, status, page").neq("status", "archived").order("created_at", { ascending: false }).limit(200),
+    db.from("feedback").select("id, game, created_at, type, message, nickname, status, page").in("status", ["new", "read"]).order("created_at", { ascending: false }).limit(200),
     db.from("tasks").select("id, game, text, category, priority, created_at").eq("type", "bug").eq("done", false).order("created_at", { ascending: false }).limit(200),
   ])
   for (const r of [feedback, bugs]) if (r.error) throw r.error

@@ -41,7 +41,7 @@ export async function listTasks(slug: string, type?: TaskType): Promise<Task[] |
 
 export const FEEDBACK_TYPES = ["review", "bug", "suggestion", "other"] as const
 export type FeedbackType = (typeof FEEDBACK_TYPES)[number]
-export const FEEDBACK_STATUSES = ["new", "read", "archived"] as const
+export const FEEDBACK_STATUSES = ["new", "read", "fixed", "archived"] as const
 /** Private Supabase Storage bucket of the feedback screenshots. */
 export const FEEDBACK_BUCKET = "feedback"
 
@@ -60,6 +60,10 @@ export type Feedback = {
   page: string | null
   user_agent: string | null
   status: (typeof FEEDBACK_STATUSES)[number]
+  /** The player ticked "Tell me when it's fixed" (a bug report with an address, migration 0032): "Mark fixed" e-mails them once. */
+  notify_fixed?: boolean
+  /** When that e-mail left (never twice). */
+  fixed_mail_at?: string | null
 }
 
 /** Sidebar counters of one game (null = table missing). */
