@@ -337,21 +337,45 @@ The board draws the view at once and plays the last move out from the log of the
 5. **What happens to others**: the engine's `attempt` and `assign` events carry their task cards, then the motion, the announcements and the sentences of the history
 6. **The edges**: the end screen with its history, the vote to play for an absent player, the break of a lost attempt in the ticker, and these notes brought up to what was built
 
+### Checked
+On 2026-12-13, on the dev server of this checkout (port 3114), against the preview Supabase project (`pbgo-preview`, which `check:board` named before it began), nothing of the game's Sanity published:
+- `pnpm check:board the-crew-the-quest-for-planet-nine --players 2,3,5`: 17 checks, all passed (13 min 46 s; the sheets and `report.json` stay outside the repo)
+  - Warm-up: the board drew 3.8 s after the page asked for it
+  - Presses, at two, three and five seats: the six moves of `check-board.config.mjs` (`take`, `distress`, `give`, `nothing`, `communicate`, `card`), each pressed with the mouse on the table or beside the hand and answered by the server in 0.4 to 0.8 s
+  - Sizes, at two, three and five seats: ten windows (from 1280x720 to 2560x1080, 1024x640, 1024x768, 900x600 and two tablets held upright) by three scenes (the distress decision, the window before a trick, a card to play): the table whole and in the middle, the hand at the bottom left with its buttons beside it, and the platform's boxes off the table from 1280x720 up (`camera.test.ts`). One warning: at 900x600 and two seats, in the play scene, the log of the turns lies over the far end of JARVIS's columns, and its leftmost face-up card cannot be pressed with the mouse there (its keyboard button can). The kit keeps the table of a small window whole and big in the middle rather than small and clear of the boxes, and the camera already stands as far back as 30 px a unit allows (`LEAST_UNIT`): left as it is
+  - Scenarios, at two, three and five seats: the seven cases of `GAME.debug` the config names (`distress`, `communicate`, `trick`, `lost`, `opening`, `turn`, `over`), each seen on the table about half a second after its move: the cards given round in the distress pass, a card communicated onto its player's space, a trick that lost the attempt left in the middle, the attempt lost announced with its reason and the ticker's ring ("… is over") counting to the next attempt, dealt and announced; the opening deal and the mission announced; the viewer's turn announced; the victory announced with the crew
+  - Reload, at two, three and five seats: the table drawn as it was, nothing flying in and nothing announced again
+  - Opening, at two, three and five seats: the start screen's "I'm here", then the deal into every hand and the mission announced with the attempt under it
+  - Absent, at two seats: the table waited for Ben, "Play for them" was offered and played his move
+- `--reduced-motion`, the scenarios at two and five seats: 3 checks, all passed; nothing flies, and the announcements and the break are said at once. Its one warning is motion.dev's notice in the console that reduced motion is on
+- In every run, and not the board's: `[missing: …]` for every word and the kit's paper for every card (nothing is published), three.js's `THREE.Clock` warning and the dev server's 404 for a lazy chunk (Friction)
+- Not checked: a phone (the game keeps the platform's desktop-only screen below 900 px: `interface.desktopOnly` is not set), the lobby and a rematch by hand, a table played in two browsers by hand, the words, colours and pictures once published, and sounds (none plays: the game has no file of its own)
+
 ### Friction with the table's blocks
 - The kit's `standIn` writes its label in one dark ink, which a black rocket swallows: the board paints the value and the slot of a card's stand-in itself (`cardStandIn` of `textures.ts`), in the ink of the theme that reads on the card's colour
 - The two sides of the radio token are pictures of the `game` document, with no colour of their own: until the owner's pictures come, both stand-ins are the kit's paper, and a used token (red) looks like an unused one (green). The ticker and the history say which
 - `HandAction` has no selected state: once "Communicate" is pressed, the button says "Play instead" rather than staying lit
 - A task card that is picked lifts, and its token, a `Piece` that lies on it, does not lift with it: the card covers its token while it is picked
-- The window before a trick costs one press per player who may still communicate, at every trick (the validated reading): the board makes it the one pass button ("Nothing to communicate"); no pass for the rest of the attempt is offered, since the engine has none
 - The kit's memory of poses (a card that mounts with the id of a card just gone flies from it) meets ids issued again at each attempt: the board names a card by its attempt (above)
+- The card's power above the hand (`hint`, #415) is not used: a card of The Crew has no power to tell
+
+### Friction elsewhere (core, the engine, the tools)
 - Core's `winnerAnnouncement` says a score in points: the board gives its own word for it, `announceScore`. Core's end screen has no such word: its result says the attempts as points ("2 pts")
 - No kind of announcement says a round lost: an attempt lost is announced as a round ("round", the kind of a new attempt too)
 - The ticker's break says "Round 2 is over" unless the board gives its `unit`: the board gives "Attempt 2"
-- The card's power above the hand (`hint`, #415) is not used: a card of The Crew has no power to tell
 - The history could name a task only from the view of the moment, which no longer has the tasks of an attempt before: the engine's `attempt` and `assign` events carry their task cards (slice 5)
-- The registry had no number of players for the game, which `check:board` reads for its seats: 2 to 5 (`packages/games/src/registry.ts`)
+- The window before a trick costs one press per player who may still communicate, at every trick (the validated reading): the board makes it the one pass button ("Nothing to communicate"); no pass for the rest of the attempt is offered, since the engine has none
 - At two players the distress signal is one button, which sends the left: the pass goes to the other player either way. A player who has passed in a decision of the crew has no button left: the engine waits for the others
-- Seen in every run, and not the board's: three.js warns that `THREE.Clock` is deprecated (through the kit), and the dev server answers 404 to the first ask of the lazy chunk of `game.tsx`, then serves it (the board draws)
+- The lobby cannot set the mission ("Engine", Friction): a table plays the mission of the game's settings, 1 unless changed; `check:board` makes its tables with mission 3 (two tasks), which its plain moves complete
+- The registry had no number of players for the game, which `check:board` reads for its seats: 2 to 5 (`packages/games/src/registry.ts`)
+- Core's victory announcement shows four faces at the most (`HERO_MAX`): at five seats one member of the crew that won is left out of the faces, though its line names all five
+- `check:board`'s `absent` warms a table up with a number of moves and then waits: when the table then waits for the viewer, nobody is offered to be played for. Two of the first runs, at two and at three seats, ended on the viewer's own turn and nothing was offered; at five seats, and at two seats in the full run ("Checked"), the table waited for another player, and "Play for them" played their move
+- Seen in every run, and not the board's: three.js warns that `THREE.Clock` is deprecated (through the kit), and the browser reports a 404 for a lazy chunk of `game.tsx` from the dev server, the board drawing all the same
+
+### The next step needs
+- The owner: to read the French drafts of the board's words (the Board tabs of `texts`), then to publish `texts` and every draft of the game, the colours of the colors and of the rockets with them; until then a board reads `[missing: …]`. Spanish and German are empty, for a later pass
+- `game-assets`: the 101 slots of pictures (the playing cards and their back, the task cards and their back, the task tokens, the two sides of the radio token, the pictograms of the colors): the board reads each one as it is published, with nothing to change in the code
+- `game-go-live`: the victory phrases in the seed (`[missing: victoryPhrases]` until then), the `live` flag of the registry and the checks of production
 
 ## Pictures
 The seed has 101 slots (`docs/content-pipeline.md`, "The Crew: The Quest for Planet Nine slots"), filled at the next step (`game-assets`). The owner's material has no file of a card, a token or a pictogram yet: `~/Companies/PBGO/_ASSETS/catalog/games/the-crew/` holds the publisher's press kit (the 3D box, its back and its contents), which has no slot. Until those files come, the slots answer to their own names (`color-card-pink-7`, `task-token-omega`, `card-back`…) and check no proportions; `game-assets` adds the names of the owner's files and the proportions of the cards.
