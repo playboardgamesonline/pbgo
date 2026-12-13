@@ -1,5 +1,9 @@
 import {
   Activity01Icon,
+  Activity03Icon,
+  DashboardSquare01Icon,
+  News01Icon,
+  UserGroupIcon,
   Analytics01Icon,
   Bug01Icon,
   DiceIcon,
@@ -72,6 +76,24 @@ export const GAMEMASTER_PATH = "/gamemaster"
 /** The Live page: players online and tables of every game together, drawn again every few seconds. Not a game's page, so `live` cannot be a game's slug (`RESERVED_SLUGS`). */
 export const LIVE_PATH = `${GAMEMASTER_PATH}/live`
 
+/** A page of the platform's own sidebar: the whole site, every game together. `href` is absolute; an item with no `href` is planned and shown greyed out. */
+export type PlatformItem = { key: string; href?: string; label: string; description: string; icon: typeof IdIcon; count?: "feedback" | "bugs" }
+
+/**
+ * Sidebar of the platform (the "Platform" choice of the switcher): what the gamemaster looks at for the whole site rather than one game. Each page sits next to
+ * `/gamemaster/<slug>`, so its segment cannot be a game's slug (`RESERVED_SLUGS`). News, the feed of updates and articles, is planned and has no page yet.
+ */
+export const PLATFORM_NAV: PlatformItem[] = [
+  { key: "dashboard", href: GAMEMASTER_PATH, label: "Dashboard", description: "Games, players, visitors and what needs a look, for every game together.", icon: DashboardSquare01Icon },
+  { key: "live", href: LIVE_PATH, label: "Live", description: "Players online and every open table, now.", icon: Activity03Icon },
+  { key: "feedback", href: `${GAMEMASTER_PATH}/feedback`, label: "Feedback & bugs", description: "What players sent and the bugs still open, every game together.", icon: Message01Icon, count: "feedback" },
+  { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Sign-ups, who plays and who comes back.", icon: UserGroupIcon },
+  { key: "health", href: `${GAMEMASTER_PATH}/health`, label: "Health", description: "Errors in the browser, stuck tables, services and every game of the registry.", icon: Activity01Icon },
+  { key: "news", label: "News", description: "Updates and articles of the platform. Coming later.", icon: News01Icon },
+]
+
+export const platformItem = (key: string) => PLATFORM_NAV.find((i) => i.key === key)
+
 /** Where a visitor without a session signs in. */
 export const LOGIN_PATH = `${GAMEMASTER_PATH}/login`
 
@@ -105,5 +127,5 @@ export function sectionOf(pathname: string | null | undefined): AdminPath | null
   return root === "gamemaster" ? (findAdminItem(path.join("/"))?.path ?? null) : null
 }
 
-/** Where the game switcher goes: the same page of the chosen game, else its first page (Identity). Every game has every page. */
-export const switchHref = (slug: string, pathname: string | null | undefined) => adminHref(slug, sectionOf(pathname) ?? "identity")
+/** Where the switcher goes: the platform's dashboard for `null`, else the same page of the chosen game, else its first page (Identity). Every game has every page. */
+export const switchHref = (slug: string | null, pathname: string | null | undefined) => (slug === null ? GAMEMASTER_PATH : adminHref(slug, sectionOf(pathname) ?? "identity"))
