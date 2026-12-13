@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { trackClient } from "@pbgo/analytics/client"
 import { createApi } from "@pbgo/core/lib/api"
 import { engineOptionsOf } from "@pbgo/core/lib/table-options"
 import { creationSettings, OPEN_TO_ANYONE, type AccessChoice } from "@pbgo/core/lib/table-settings"
@@ -17,11 +16,12 @@ import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySetti
 import { defaultSeats } from "@pbgo/ui/tables"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { useAgeGate } from "./age-gate"
+import { ComingSoonAsk } from "./coming-soon-ask"
 import { useSitDown } from "./sit-down"
 
 // The space to open a table, in the panel beside the open tables, for a visitor who sits at none (PLT-106). The number of players, who may join and the settings of the game are drawn as the lobby that follows has them (`LobbyPlayers`, `LobbyAccess`, `LobbySettings`), and
 // the one button opens the table: the game's own route creates it (`POST /api/<slug>/games`, which sits the visitor down as their account, or under the nickname a guest is asked for first) with what the host chose of who may join, the speed and the number of
-// players (PLT-21, `creationSettings`), the settings that the game's engine keeps are sent right after it (the options route, `engineOptionsOf`), then the page asks again where the visitor sits and the panel becomes their lobby. A game that is not live has the same space, as it is for the others, and a button that asks for it ("I want to play this", counted as `game_wanted`) and says "Coming soon" under its label (`live`).
+// players (PLT-21, `creationSettings`), the settings that the game's engine keeps are sent right after it (the options route, `engineOptionsOf`), then the page asks again where the visitor sits and the panel becomes their lobby. A game that is not live has the same space, as it is for the others, and a button that asks for it and says "Coming soon" under its label (`ComingSoonAsk`: a member asks to be e-mailed when it is live, a guest says they want it).
 
 const TITLE = "text-3xl md:text-4xl"
 
@@ -57,8 +57,6 @@ export function TableCreator({
   const [access, setAccess] = useState<AccessChoice>(OPEN_TO_ANYONE)
   const [seats, setSeats] = useState<number | null>(null)
   const [opening, setOpening] = useState(false)
-  // A game that is not live: whether the visitor asked for it on this page
-  const [wanted, setWanted] = useState(false)
 
   async function open() {
     const who = await sitDown()
@@ -105,14 +103,7 @@ export function TableCreator({
             {label}
           </Button>
         ) : (
-          // The way in of a game that is not live asks for it: a press counts the game as wanted (`game_wanted`, which games to add first), once, and says it was heard; it is lit like the others, and says under it that the game is coming
-          <Button size="xl" className="w-full flex-col gap-0 disabled:opacity-100" disabled={wanted} onClick={() => {
-            trackClient("game_wanted", { game: slug })
-            setWanted(true)
-          }}>
-            <span aria-live="polite" className="flex items-center gap-2 leading-5">{wanted ? "Thanks, noted" : "I want to play this"}</span>
-            <span className="text-xs leading-4 opacity-70">Coming soon</span>
-          </Button>
+          <ComingSoonAsk slug={slug} signedIn={signedIn} />
         )}
       </CardFooter>
       {dialog}

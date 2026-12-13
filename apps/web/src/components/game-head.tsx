@@ -6,6 +6,7 @@ import { playTitle, type PageLocale } from "@pbgo/catalog/seo"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
 import { categoryIcon } from "@/lib/category-icons"
+import { LIVE_GAMES_IN_BETA } from "@/site"
 import type { GamePage } from "@/lib/game-page"
 import { GameCredits } from "./game-credits"
 import { CREATE_ANCHOR } from "./game-play"
@@ -14,7 +15,7 @@ import { RulesButton } from "./rules-button"
 
 // The head of a game's page, the first thing a visitor sees: the game's own background across the whole width of the page, from the very top (the navbar is over it), the art fading into the page under the text, from the left, where the text is, and at the foot, where the page goes on
 // (the one place where game art is dimmed: a logo is otherwise drawn straight on its background). On it, in a column at the left as tall as the head, which is 92% of the screen, and 80% of it from `lg` (taller when its text needs more; the cookie banner floats over it and takes no room), everything at its foot, with the room that keeps the top of the next section showing under the head (the way back to the games' list is the navbar's from `sm`, an island at the left of its main block; on a phone, where the bar has no room for it, a text link "Back" is at the top of the column, kept 4rem from the rest): the game's logo in place of its name (the name, written, for a game
-// that has no logo; either way the heading reads "Play <name> Online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live), under them the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
+// that has no logo; either way the heading reads "Play <name> Online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live, or "Beta" for a live game while `LIVE_GAMES_IN_BETA` says so), under them the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
 // controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space under the head that opens a lobby (`CREATE_ANCHOR`, set by `GamePlay`); and, as a picto, the rules (`RulesButton`: a link
 // to the rulebook, or a menu of languages that a press opens). What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
 // Under the buttons come the credits of the game, quiet (`GameCredits`). A game that is not live has the first two buttons disabled and keeps the rules.
@@ -52,6 +53,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
     { icon: Brain02Icon, text: complexity },
     { icon: ChildIcon, text: age },
   ].filter((figure): figure is { icon: IconSvgElement; text: string } => figure.text !== null)
+  const beta = live && LIVE_GAMES_IN_BETA
 
   return (
     <div data-slot="game-head" className="relative isolate overflow-hidden">
@@ -92,12 +94,17 @@ export function GameHead({ slug, name, live, description, players, duration, com
             )}
           </h1>
 
-          {(figures.length > 0 || !live) && (
+          {(figures.length > 0 || !live || beta) && (
             // The text sits straight on the art, which the fades leave bright: white at an opacity, not the grey of the page's secondary text
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-foreground/90">
               {!live && (
                 <li>
                   {locale === "fr" ? <Badge variant="outline">Bientôt disponible</Badge> : <Badge variant="outline">Coming soon</Badge>}
+                </li>
+              )}
+              {beta && (
+                <li>
+                  <Badge variant="outline">Beta</Badge>
                 </li>
               )}
               {figures.map(({ icon, text }) => (

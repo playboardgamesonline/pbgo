@@ -62,6 +62,10 @@ export const RATE_LIMITS = {
   externalSignIn: { limit: 20, windowMs: 60_000, by: "ip" },
   /** A member declaring their date of birth (PLT-125): it is kept once, so a human sends it a few times at most (typos, a refusal); per IP, since the route belongs to no game, with room for a few members behind one address */
   birthdate: { limit: 20, windowMs: 10 * 60_000, by: "ip" },
+  /** A member asking to be told by e-mail when a game goes live, or taking it back (`POST /api/hub/game-alerts`): a press of a button, per IP, with room for a few members behind one address */
+  gameAlert: { limit: 30, windowMs: 10 * 60_000, by: "ip" },
+  /** Whether a member asked for a game, or the list of what they asked for (`GET /api/hub/game-alerts`): once per page of a game to come and per visit of the settings, per IP */
+  gameAlertRead: { limit: 120, windowMs: 60_000, by: "ip" },
   /** A member's own handle (`GET /api/hub/profile`, PLT-39), asked once per page load: per IP, with room for several members behind one address */
   profileRead: { limit: 120, windowMs: 60_000, by: "ip" },
   /** A member changing their nickname and tag (`POST /api/hub/profile`, PLT-39): a few tries when a pair is taken, per IP */

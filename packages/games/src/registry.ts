@@ -198,3 +198,25 @@ export const findGame = (slug: string): GameEntry | null => GAMES.find((g) => g.
 
 /** Games shown on the hub: the live ones. */
 export const listedGames = (): readonly GameEntry[] => GAMES.filter((g) => g.live)
+
+/** How many days a game that went live is told as new on the pages of the hub (`NewGameNotice`). */
+export const LAUNCH_NOTICE_DAYS = 14
+
+/** A game told as new: its slug, its name and the day it went live. */
+export type Launch = { slug: string; name: string; at: string }
+
+/**
+ * The games that went live in the last `LAUNCH_NOTICE_DAYS` days (their `launchedAt`), the latest first: what the notice of the hub offers to close. A day that is not a date, or in the future, tells nothing. Pure, so that the notice and the
+ * tests read it the same way.
+ */
+export function recentLaunches(now: Date, games: readonly GameEntry[] = GAMES, days = LAUNCH_NOTICE_DAYS): Launch[] {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  return games
+    .flatMap((game) => {
+      if (!game.live || !game.launchedAt || !/^\d{4}-\d{2}-\d{2}$/.test(game.launchedAt)) return []
+      const at = Date.parse(`${game.launchedAt}T00:00:00Z`)
+      const age = (today - at) / 86_400_000
+      return Number.isFinite(at) && age >= 0 && age < days ? [{ slug: game.slug, name: game.name, at: game.launchedAt }] : []
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
+}

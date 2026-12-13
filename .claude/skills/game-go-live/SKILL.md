@@ -27,7 +27,7 @@ Every pull request has a preview. On it, with two browsers (two private windows 
 
 ## 4. Flip the switches
 
-One small pull request, named after the issue: in `GAMES`, `live: true` and `indexable: true` for the game, and nothing else ([`live` and `indexable`](../../../docs/engine/04-build-a-game/06-wiring-it-in.md#live-and-indexable)). Only a live game can be indexable, and a live game needs a real Sanity project id: `registry.test.ts` keeps both. A test that fails once the switches are on held one to a value (a seed test that says `live: false`): that test is what is wrong, so remove it in this same pull request, never the switch. The owner reads it and merges it; nobody merges their own.
+One small pull request, named after the issue: in `GAMES`, `live: true`, `indexable: true` and `launchedAt: "<YYYY-MM-DD>"` (the day of the merge, which tells the game as new on the pages of the hub for two weeks: `recentLaunches`, `NewGameNotice`) for the game, and nothing else ([`live` and `indexable`](../../../docs/engine/04-build-a-game/06-wiring-it-in.md#live-and-indexable)). Only a live game can be indexable, and a live game needs a real Sanity project id: `registry.test.ts` keeps both. A test that fails once the switches are on held one to a value (a seed test that says `live: false`): that test is what is wrong, so remove it in this same pull request, never the switch. The owner reads it and merges it; nobody merges their own.
 
 ## 5. Check production
 
@@ -50,4 +50,4 @@ A deployment that is still going shows the game as it was: run the command again
 
 ## 6. Hand over
 
-Say what was checked and what is left: the announcement (an entry of the platform's editorial, the owner's to write), the other languages, the expansions, each as its own work. Update the plan in the game's `CLAUDE.md` with the date, and ask before closing the game's issues in Linear.
+Say what was checked and what is left: the e-mail of the launch to the members who pressed "Notify me when it's live" (the Launch page of the game in the gamemaster says how many wait; the owner presses Send, or says the word for it: an agent never sends it on its own), the announcement (an entry of the platform's editorial, the owner's to write), the other languages, the expansions, each as its own work. Update the plan in the game's `CLAUDE.md` with the date, and ask before closing the game's issues in Linear.

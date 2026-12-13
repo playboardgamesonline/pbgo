@@ -46,6 +46,11 @@
 #                                   which switches the Steam button of the sign-in on (docs/accounts.md). Written to .env.local and
 #                                   pushed to every Vercel target. Without it the sign-in has no Steam button; one of the wrong shape
 #                                   is neither written nor pushed
+#   POSTHOG_PERSONAL_API_KEY        optional, both or neither with POSTHOG_PROJECT_ID: a personal API key of PostHog with the query:read
+#   POSTHOG_PROJECT_ID              scope only (phx_…) and the project's id (digits), which the gamemaster's dashboard reads its visitors,
+#                                   pages, searches and browser errors with. Written to .env.local and pushed to every Vercel target
+#   GAMEMASTER_HIDDEN_MEMBERS       optional: the member ids (uuids, comma separated) of the owner's own accounts, which the gamemaster's
+#                                   dashboard leaves out. Written to .env.local and pushed to every Vercel target
 #   BGG_API_TOKEN                   optional: the token of the application registered at boardgamegeek.com/applications, which
 #                                   `pnpm --filter @pbgo/platform content:bgg` reads BoardGameGeek's API with (PLT-78). Written to
 #                                   .env.local only and never pushed to Vercel: the hub does not call BoardGameGeek
@@ -463,6 +468,20 @@ if [ -z "$GEO_KEY" ]; then warn "GEOAPIFY_API_KEY not set: the Edit profile wind
 elif [[ "$GEO_KEY" =~ ^[A-Za-z0-9]{16,64}$ ]]; then envset "$ENV_FILE" GEOAPIFY_API_KEY "$GEO_KEY"; GEO_OK=1; ok "GEOAPIFY_API_KEY"
 else err "GEOAPIFY_API_KEY: a Geoapify key is 16 to 64 letters and digits; neither written nor pushed"; fi
 
+# ---------- Gamemaster dashboard (optional) ----------
+# What the platform's dashboard of the gamemaster reads besides the database (docs/gamemaster.md, "Platform"): a personal API key of PostHog that may only read
+# (scope query:read, phx_…) with the id of its project, for the visitors, the pages, the searches and the errors of the browser; and the member ids of the owner's
+# own accounts, which every figure leaves out. Each is optional and checked on its own; the key's value is never printed, not even in the message of a refusal
+title "Gamemaster dashboard (optional)"
+PH_READ_KEY="$(setting POSTHOG_PERSONAL_API_KEY)"; PH_READ_ID="$(setting POSTHOG_PROJECT_ID)"; PH_READ_OK=0
+if [ -z "$PH_READ_KEY" ] || [ -z "$PH_READ_ID" ]; then warn "POSTHOG_PERSONAL_API_KEY / POSTHOG_PROJECT_ID not set: the gamemaster's dashboard has no visitors, pages, searches or browser errors"
+elif [[ "$PH_READ_KEY" =~ ^phx_[A-Za-z0-9]+$ ]] && [[ "$PH_READ_ID" =~ ^[0-9]+$ ]]; then envset "$ENV_FILE" POSTHOG_PERSONAL_API_KEY "$PH_READ_KEY"; envset "$ENV_FILE" POSTHOG_PROJECT_ID "$PH_READ_ID"; PH_READ_OK=1; ok "POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID"
+else err "POSTHOG_PERSONAL_API_KEY / POSTHOG_PROJECT_ID: a personal API key (phx_…) and a project id of digits are expected; neither is written nor pushed"; fi
+HIDDEN_MEMBERS="$(setting GAMEMASTER_HIDDEN_MEMBERS)"; HIDDEN_OK=0
+if [ -z "$HIDDEN_MEMBERS" ]; then warn "GAMEMASTER_HIDDEN_MEMBERS not set: the gamemaster's dashboard counts your own accounts and test tables"
+elif [[ "$HIDDEN_MEMBERS" =~ ^[0-9a-fA-F-]{36}([,\ ][0-9a-fA-F-]{36})*$ ]]; then envset "$ENV_FILE" GAMEMASTER_HIDDEN_MEMBERS "$HIDDEN_MEMBERS"; HIDDEN_OK=1; ok "GAMEMASTER_HIDDEN_MEMBERS"
+else err "GAMEMASTER_HIDDEN_MEMBERS: member ids (uuids) separated by commas are expected; neither written nor pushed"; fi
+
 # ---------- BoardGameGeek (optional) ----------
 # The token of the application registered at BoardGameGeek: what `content:bgg` of @pbgo/platform reads its API with (the figures of the games, PLT-78). It stays on this machine,
 # in .env.local, and is not in the list of what is pushed to Vercel below, since the hub never calls BoardGameGeek. Its value is never printed, not even in the message of a refusal
@@ -622,7 +641,7 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
   while read -r k; do
     [[ "$FROM_VERCEL" == *"|$k|"* ]] && continue
     v="$(envget "$ENV_FILE" "$k")"; [ -n "$v" ] && push "$k" "$v" "$ALL"
-  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
+  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; [ "$PH_READ_OK" = 1 ] && printf "%s\n" POSTHOG_PERSONAL_API_KEY POSTHOG_PROJECT_ID; [ "$HIDDEN_OK" = 1 ] && printf "%s\n" GAMEMASTER_HIDDEN_MEMBERS; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
   [ -z "$(envget "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID)" ] && envset "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID "$VID"
   PUSHED=1
 fi
