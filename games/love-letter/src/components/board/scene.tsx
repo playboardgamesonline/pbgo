@@ -223,12 +223,14 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     (onStartScreen ? [] : cards).map((face) => {
       const state = handState(face)
       const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
-      if (state === "base") return { ...cardOf(face, {}, toFrame), onHover }
+      if (state === "base") return { ...cardOf(face, {}, toFrame), onHover, hint: { title: names[face.type], text: catalog.texts[face.type] } }
       // after a Chancellor, each card picked to go back shows its place in the order, 1 then 2, above it
       const place = step.kind === "keep" || step.kind === "order" ? step.bottom.findIndex((under) => under.id === face.id) : -1
       return {
         ...cardOf(face, { state }, toFrame),
         ...(place >= 0 ? { children: <OrderBadge n={place + 1} size={CARD_SIZE} /> } : {}),
+        // the power of the card, shown above the hand while it is under the pointer or picked (`hint` of the kit), from its text in Sanity
+        hint: { title: names[face.type], text: catalog.texts[face.type] },
         onPress: () => {
           closeZoom()
           apply(pressCard(view, choice, face))
