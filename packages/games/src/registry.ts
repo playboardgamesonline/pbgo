@@ -193,6 +193,7 @@ export const GAMES = [
     slug: "the-crew-the-quest-for-planet-nine",
     name: "The Crew: The Quest for Planet Nine",
     tagline: "The Crew: The Quest for Planet Nine, online with friends.",
+    players: { min: 2, max: 5 },
     sanityProjectId: "x7wvowjt",
     live: false,
     indexable: false,
