@@ -2,7 +2,7 @@
 
 import { CATALOGUE, type CardKey, type Color, COLORS, isRocket, suitOf, TASK_KEYS, type TaskKey, type Token, TOKENS, valueOf } from "@the-crew-the-quest-for-planet-nine/engine"
 import { missing } from "@pbgo/core/lib/missing"
-import { type CardSize, type MatLayer, paintFace, standIn, type SurfaceProps } from "@pbgo/table"
+import { type CardSize, FELT_MAT, paintFace, standIn, type SurfaceProps } from "@pbgo/table"
 import { use } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -201,17 +201,15 @@ export function useFaces(catalog: ClientCatalog, inks: Inks): Faces {
   }
 }
 
-/** What lies on the colour of the mat: a felt, its fibres lit from the far left of the table (Skyjo's, pull request 399). The table bakes it once into the picture that repeats over it */
-const MAT_LAYERS: readonly MatLayer[] = [{ kind: "felt", strength: 0.75, fibre: 18 }]
+/** How far the pool of light spreads, in world units: past it the table is the plain night it fades into */
+const MAT_LIGHT_RADIUS = 14
 
 /**
- * The mat the table lies on, as data for the shared `Table`: the felt in the night of the backs (`surfaceDark` of the game's settings), lit in the middle by a pool of `surface`, so that the table goes from that blue to the night as it moves away from the trick.
- * The colours are the settings', so changing them in the gamemaster changes the mat. The box has no mat: this is the kit's felt, not a picture of the game's
+ * The mat the table lies on, as data for the shared `Table`: the platform's felt (`FELT_MAT` of the kit) in the night of the backs (`surfaceDark` of the game's settings), lit in the middle by a pool of `surface`, so that the table goes from that blue to the
+ * night as it moves away from the trick. The colours are the settings', so changing them in the gamemaster changes the mat. The box has no mat: this is the kit's felt, not a picture of the game's
  */
 export const matOf = ({ surface, surfaceDark }: { surface: string; surfaceDark: string }): SurfaceProps => ({
   color: surfaceDark,
-  layers: MAT_LAYERS,
-  resolution: 1024,
-  tile: 4,
-  light: { center: surface, radius: 14 },
+  ...FELT_MAT,
+  light: { center: surface, radius: MAT_LIGHT_RADIUS },
 })

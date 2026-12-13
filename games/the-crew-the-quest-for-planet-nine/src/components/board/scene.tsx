@@ -5,6 +5,8 @@ import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import {
+  CARD_BODY,
+  CARD_MOTION,
   type CardState,
   CardLook,
   effectiveState,
@@ -368,12 +370,6 @@ function JarvisColumns({ rows, line, faces, card }: { rows: NonNullable<MemberVi
 /** The table whose plates give the size of the plates of every table: five players, the most */
 const PLATES_AS_AT = 5
 
-/** The body of the cards: Skyjo's (pull request 399), thick enough for their edge to be seen. They lie on the table, so they lay no shadow on it */
-const CREW_BODY = { thickness: 0.035 }
-
-/** How the cards move: Skyjo's, a bounce where they land and a hop as they are turned over */
-const CREW_MOTION = { land: 0.4, hop: 0.4, turn: 0.2 }
-
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.members.filter((member) => member.playerId !== null).length
@@ -388,7 +384,8 @@ export function Scene(props: SceneProps) {
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark }), [theme.surface, theme.surfaceDark])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook body={CREW_BODY} motion={CREW_MOTION}>
+      {/* The cards of the platform's tables: an edge that is seen, a soft bounce where a card lands and a hop as it is turned over (`CARD_BODY`, `CARD_MOTION` of the kit) */}
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
