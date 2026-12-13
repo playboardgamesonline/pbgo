@@ -7,6 +7,7 @@ import type { MailMessage } from "../../../../../lib/deletion-mail"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../../server/api"
 import { EMAIL_CODE_COOKIE, EMAIL_CODE_COOKIE_PATH, checkPendingCode, newEmailCode, pendingCode } from "../../../../../server/email-code"
 import { mailAvailable, sendMail } from "../../../../../server/mail"
+import { usernameOf } from "../../../../../server/profiles"
 import { rateLimit } from "../../../../../server/rate-limit"
 
 /** What the app tells the route to compose: the new address, the member's name and the code. */
@@ -41,7 +42,7 @@ export function addEmailRoute(compose: ComposeEmailCodeMail) {
       const code = newEmailCode()
       const cookie = pendingCode(account.id, fields.email, code)
       if (!cookie) throw new ApiError("MAIL_UNAVAILABLE", 503)
-      const sent = await sendMail(compose({ to: fields.email, name: account.nickname, code }))
+      const sent = await sendMail(compose({ to: fields.email, name: await usernameOf(account), code }))
       if (sent === "unavailable") throw new ApiError("MAIL_UNAVAILABLE", 503)
       if (sent === "failed") throw new ApiError("MAIL_FAILED", 502)
       const secure = new URL(request.url).protocol === "https:"

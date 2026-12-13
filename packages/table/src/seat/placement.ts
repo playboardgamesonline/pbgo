@@ -23,6 +23,8 @@ export const SEAT_SETTINGS = {
   /** The avatar's diameter and its gap to the lettering beside it */
   avatarSize: 0.62,
   avatarGap: 0.16,
+  /** The avatar's diameter on a plate that has the name alone, no info line under it: about the height of the name, so that the picture does not dwarf one line of lettering */
+  avatarAlone: 0.44,
   /** The crown's size, and how far its foot stands beyond the edge of the avatar that is farthest from the camera: the crown stands centred above the avatar on the screen, whichever way the seat and the camera are turned */
   crownSize: 0.52,
   crownGap: 0.02,
@@ -48,6 +50,7 @@ export function scaledSeat(factor: number, base: SeatSettings = SEAT_SETTINGS): 
     nameRoom: S.nameRoom * factor,
     avatarSize: S.avatarSize * factor,
     avatarGap: S.avatarGap * factor,
+    avatarAlone: S.avatarAlone * factor,
     crownSize: S.crownSize * factor,
     crownGap: S.crownGap * factor,
     plateGap: S.plateGap * factor,
@@ -83,6 +86,7 @@ export const SEAT_FIELDS = {
   nameRoom: ["name room (a longer name shrinks)", 1, 8, 0.1],
   avatarSize: ["avatar size", 0.2, 1.2, 0.01],
   avatarGap: ["avatar gap", 0, 0.6, 0.01],
+  avatarAlone: ["avatar size · name alone", 0.2, 1.2, 0.01],
   crownSize: ["crown size", 0.2, 1.4, 0.01],
   crownGap: ["crown gap above the avatar", -0.4, 0.6, 0.01],
   plateGap: ["plate gap beyond the cards", 0, 1.5, 0.01],
@@ -140,6 +144,9 @@ export function plateBoxOf(plate: Plate, settings: SeatSettings = SEAT_SETTINGS,
 /** How wide the lettering of a plate is, in world units: the name, and the info line under it, or `null` when there is none (a plate with nothing to say under the name) */
 export type PlateText = { name: number; info: number | null }
 
+/** The avatar's diameter for a plate of lettering `text`: `avatarAlone` when the name stands alone, `avatarSize` beside a name and an info line */
+export const avatarOf = (text: PlateText, settings: SeatSettings = SEAT_SETTINGS) => (text.info === null ? settings.avatarAlone : settings.avatarSize)
+
 /** Where the pieces of a plate stand, in the frame of the seat, once the width of its lettering is known */
 export type PlateRow = {
   /** The left edge of the avatar and the right edge of the column of lettering: the block that is centred on the plate */
@@ -160,7 +167,7 @@ export type PlateRow = {
  * edge, centred on the plate. The avatar is always before the text, as the plate is read in the frame of its seat, and stands level with the middle of the lettering: the middle of the two lines, or the name's own when there is no info line under it.
  */
 export function plateRow(plate: Plate, text: PlateText, settings: SeatSettings = SEAT_SETTINGS): PlateRow {
-  const S = settings
+  const S = { ...settings, avatarSize: avatarOf(text, settings) }
   const column = Math.max(text.name, text.info ?? 0)
   const block = S.avatarSize + S.avatarGap + column
   const minX = plate.x - block / 2

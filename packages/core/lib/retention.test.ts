@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
+  ABANDONED_TABLE_HOURS,
   ACCOUNT_DELETION_GRACE_DAYS,
   FEEDBACK_RETENTION_MONTHS,
   FINISHED_STATE_RETENTION_HOURS,
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
+  abandonedTableCutoff,
   accountDeletionDate,
   feedbackCutoff,
   finishedStateCutoff,
@@ -23,6 +25,13 @@ describe("the periods", () => {
   it("are the ones the owner decided on 11 October 2026 for the games that are written down: their state a day after the table was last written, the seats of an unranked game a year after it ended", () => {
     expect(FINISHED_STATE_RETENTION_HOURS).toBe(24)
     expect(UNRANKED_SEAT_RETENTION_MONTHS).toBe(12)
+  })
+})
+
+describe("abandonedTableCutoff", () => {
+  it("is 6 hours before now, the time after which a table is no player's any more (TABLE_IDLE_MS)", () => {
+    expect(ABANDONED_TABLE_HOURS).toBe(6)
+    expect(abandonedTableCutoff(at("2026-12-09T03:17:00.000Z")).toISOString()).toBe("2026-12-08T21:17:00.000Z")
   })
 })
 

@@ -67,11 +67,8 @@ const subscribeToResize = (notify: () => void) => {
   return () => window.removeEventListener("resize", notify)
 }
 
-/** How high the open dock can be: the window, less what is around it and the cookie banner, which `@pbgo/analytics` measures and publishes as `--consent-h` on <body>. */
-const readRoom = () => {
-  const consent = Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--consent-h")) || 0
-  return Math.max(240, Math.round(window.innerHeight - MARGIN - consent))
-}
+/** How high the open dock can be: the window, less what is around it. The cookie banner floats over the dock like over the rest of the page (the owner's call, 2026-12-10), so it takes nothing off. */
+const readRoom = () => Math.max(240, Math.round(window.innerHeight - MARGIN))
 const noRoom = () => 480
 
 /** The one way the dock changes, and the way it changes for a visitor who asks for less motion: at once. */

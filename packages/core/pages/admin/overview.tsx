@@ -5,7 +5,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { AdminShell, PageHeader } from "../../components/admin/admin-shell"
 import { GameMark } from "../../components/admin/game-switcher"
-import { adminHref, GAMEMASTER_PATH, LOGIN_PATH } from "../../lib/admin-nav"
+import { adminHref, GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { sanityConfigured } from "../../sanity/client"
 import { sanityWritable, writeTokenName } from "../../sanity/write-client"
@@ -77,7 +77,17 @@ export async function OverviewPage({ games }: { games: readonly GameEntry[] }) {
   const live = games.filter((g) => g.live).length
   return (
     <AdminShell games={switcherGames(games)} game={null}>
-      <PageHeader title="Gamemaster" description={`${games.length} games, ${live} live. Pick one in the sidebar, or open it from here.`} />
+      <PageHeader
+        title="Gamemaster"
+        description={`${games.length} games, ${live} live. Pick one in the sidebar, or open it from here.`}
+        actions={
+          <Button asChild size="sm">
+            <Link href={LIVE_PATH} prefetch={false}>
+              Live: players and tables now
+            </Link>
+          </Button>
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {games.map((game) => (
           <GameOverview key={game.slug} game={game} />

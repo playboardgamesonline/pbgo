@@ -1,6 +1,6 @@
 "use client"
 
-import { CARDS, type CardKey, type Face, type PlayerView, type PublicPlay, type PublicSeat, SPECIAL_KEYS, SUITS } from "@skull-king/engine"
+import { CARDS, type CardKey, type Face, type PlayerView, type PublicPlay, type PublicSeat, SPECIAL_KEYS, type SpecialKey, SUITS } from "@skull-king/engine"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
@@ -211,6 +211,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     else onAction(press.action)
   }
   const named = (face: Face) => cardName(face, words, catalog.suits, catalog.specials)
+  // A special card tells what it does above the hand while it is looked at, in the hand or in the trick (the kit's card hint); a suited card has no power to tell
+  const hintOf = (face: Face) => (CARDS[face.type].kind === "special" ? { title: catalog.specials[face.type as SpecialKey], text: catalog.effects[face.type as SpecialKey] } : null)
 
   /** Where a card that came into the trick with the last move comes from: the left end of the hand of the player who played it, or the top of Graybeard's pile (the viewer's own come out of the hand held on the screen, which the card remembers) */
   const originOf = (id: number): Pose | undefined => {
@@ -229,7 +231,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     const front = faces.face(play.card.type)
     return {
       pose: trickPose(line.seat, count, order, play.card.id),
-      card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), ...extra },
+      card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), hint: hintOf(play.card), ...extra },
     }
   }
   // The trick going on, each card toward the seat that played it; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
@@ -278,7 +280,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     const state = handState(step, choice, face, busy)
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
-    const base = { key: face.id, id: face.id, front, back: faces.back, onHover }
+    const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }
     if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return { ...base, state, onPress: () => apply(pressHand(step, choice, face)), ariaLabel: fill(words.playNamed, { card: named(face) }) }

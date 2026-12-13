@@ -1,92 +1,112 @@
 "use client"
 
-import { COLORS, type HandCard, VALUES } from "@hanabi/engine"
+import { COLORS, VALUES } from "@hanabi/engine"
 import { Button } from "@pbgo/ui/game/button"
 import { cn } from "@pbgo/ui/utils"
 import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { pointedBy, sameTold, type Told } from "../board/turn"
+import { sameTold, type Told } from "../board/turn"
+import { useNumerals } from "./numerals"
 
-/**
- * The rows at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right. One of two at a time: what a teammate picked can be told, in the place of the viewer's hand, which steps aside for
- * it while a teammate is picked (Love Letter's row of the characters a Guard names); or the buttons of a card of the viewer's hand that is picked, at the right of the hand.
- */
-const CLUE_ROW = "pointer-events-none absolute bottom-6 left-6 right-[24rem] z-20 flex justify-center"
+/** The row at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right: the buttons of a card of the viewer's hand that is picked, at the right of the hand */
 const HAND_ROW = "pointer-events-none absolute bottom-6 left-[max(32%,24rem)] right-[24rem] z-20 flex justify-center"
 
 type ClueProps = {
   catalog: ClientCatalog
-  /** The teammate's nickname, and their hand as the viewer sees it: which cards each choice would point at */
+  /** The teammate's nickname */
   player: string
-  hand: readonly HandCard[]
   /** What is chosen so far */
   told: Told | null
-  disabled: boolean
   onTell: (told: Told) => void
   onGive: () => void
 }
 
+/** A picture used as the mask of what it is set on, fitted in it and centred */
+const maskOf = (url: string): CSSProperties => {
+  const image = `url("${url}")`
+  return { maskImage: image, WebkitMaskImage: image, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskPosition: "center", WebkitMaskPosition: "center" }
+}
+
 /**
- * What to tell a teammate picked on the table: the five colours, each its pictogram as the owner's faces print it over the colour of its numbers, then the five values, each with the number of the teammate's cards it would point at (none is a piece of
- * information too, 2019 booklet, p. 3), and the button that gives it once one is chosen. The cards it would point at stand out on the table, and the others are dimmed.
+ * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram filled with the colour of its
+ * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of faint white over a soft blur of the table (the owner, 2026-12-09). The cards a choice points at stand out on
+ * the table and the others are dimmed; the button that gives it shows once one is chosen
  */
-export function ClueBar({ catalog, player, hand, told, disabled, onTell, onGive }: ClueProps) {
+export function ClueBar({ catalog, player, told, onTell, onGive }: ClueProps) {
   const { words, suits } = catalog
-  const option = (choice: Told, label: string, content: ReactNode, accent: string | null, key: string) => {
+  const numerals = useNumerals(catalog)
+  const option = (choice: Told, label: string, content: ReactNode, key: string) => {
     const chosen = sameTold(told, choice)
-    const count = pointedBy(hand, choice).length
     return (
       <button
         key={key}
         type="button"
         data-clue={key}
-        disabled={disabled}
         aria-pressed={chosen}
-        aria-label={`${label} · ${count}`}
+        aria-label={label}
         onClick={() => onTell(choice)}
         className={cn(
-          "group relative flex size-14 shrink-0 items-center justify-center rounded-xl bg-background/90 shadow-lg ring-offset-2 ring-offset-background outline-none transition-[transform,box-shadow] duration-200 ease-out motion-reduce:transition-none",
-          "focus-visible:ring-2 focus-visible:ring-ring enabled:hover:-translate-y-1 disabled:opacity-60",
-          chosen && "-translate-y-2 ring-3 ring-primary enabled:hover:-translate-y-2",
+          "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/8 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
+          "focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/18 active:scale-95",
+          chosen && "bg-foreground/30 hover:bg-foreground/30",
         )}
       >
         {content}
-        {accent && <span aria-hidden className="absolute inset-x-2 bottom-1 h-1 rounded-full" style={{ background: accent }} />}
-        <span className={cn("absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-foreground font-display text-xs text-background", count === 0 && "opacity-50")}>{count}</span>
       </button>
     )
   }
   return (
-    <div className={CLUE_ROW}>
-      <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="pointer-events-auto flex flex-col items-center gap-4">
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {COLORS.map((color) => {
-            const suit = suits[color]
-            return option(
-              { color },
-              suit.name,
-              suit.pictogram ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a picture of the game's Sanity project, drawn at the size of the button
-                <img src={suit.pictogram} alt="" draggable={false} className="max-h-8 max-w-10 select-none" />
-              ) : suit.color ? (
-                <span className="size-6 rounded-full" style={{ background: suit.color }} />
-              ) : (
-                // nothing of the colour in Sanity yet: its name, which says what is missing
-                <span className="max-w-12 truncate text-[0.55rem] text-foreground/70">{suit.name}</span>
-              ),
-              suit.color,
-              color,
-            )
-          })}
-          <span aria-hidden className="mx-1 h-10 w-px bg-foreground/20" />
-          {VALUES.map((value) => option({ value }, String(value), <span className="font-display text-2xl text-foreground">{value}</span>, null, String(value)))}
-        </div>
-        <Button data-clue-give size="lg" disabled={disabled || told === null} onClick={onGive} className="min-w-48 font-display text-base tracking-wide">
-          {words.give}
-        </Button>
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/10 p-3 ring-1 ring-foreground/15 backdrop-blur-md">
+      <div className="flex items-center gap-2">
+        {COLORS.map((color) => {
+          const suit = suits[color]
+          return option(
+            { color },
+            suit.name,
+            suit.pictogram && suit.color ? (
+              // the owner's pictogram filled with the colour of its numbers, as the faces print it (the owner, 2026-12-09): the picture is the mask of a block of that colour
+              <span aria-hidden className="h-6 w-8" style={{ backgroundColor: suit.color, ...maskOf(suit.pictogram) }} />
+            ) : suit.pictogram ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a picture of the game's Sanity project, drawn at the size of the button
+              <img src={suit.pictogram} alt="" draggable={false} className="max-h-6 max-w-8 select-none" />
+            ) : suit.color ? (
+              <span className="size-5 rounded-full" style={{ background: suit.color }} />
+            ) : (
+              // nothing of the colour in Sanity yet: its name, which says what is missing
+              <span className="max-w-10 truncate text-[0.5rem] text-foreground/70">{suit.name}</span>
+            ),
+            color,
+          )
+        })}
       </div>
+      <div className="flex items-center gap-2">
+        {VALUES.map((value) => {
+          const numeral = numerals[value]
+          return option(
+            { value },
+            String(value),
+            numeral ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the numeral of the owner's white card of this value, cut from its face in Sanity
+              <img src={numeral} alt="" draggable={false} className="h-6 w-auto select-none" />
+            ) : (
+              <span className="font-display text-xl text-foreground">{value}</span>
+            ),
+            String(value),
+          )
+        })}
+      </div>
+      {told !== null && (
+        <button
+          type="button"
+          data-clue-give
+          onClick={onGive}
+          className="mt-1 h-9 w-full rounded-full bg-foreground/15 font-display text-sm tracking-wide text-foreground outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/25"
+        >
+          {words.give}
+        </button>
+      )}
     </div>
   )
 }

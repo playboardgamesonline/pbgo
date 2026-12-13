@@ -38,8 +38,8 @@ export type MatLayer =
   | { kind: "mosaic"; cells?: number; shade?: number; crack?: number; grain?: number; seed?: number; opacity?: number }
   /** A felt-like grain: a fine speckle and a slow mottling that move the colour up or down, `strength` 0 to 1 (default 0.5, the finest speckle moving a dark colour by about 6 % of the range). A table need not have one */
   | { kind: "grain"; strength?: number; seed?: number; opacity?: number }
-  /** A felt: fibres matted over one another and lit from one side, over a cloth whose colour is slightly uneven (`FeltOptions`). `strength` 0 to 1 is how deep it reads (default 0.5, a fibre moving the colour by about a sixth of itself). The cloth of a card table: bake it at 1024 pixels or more, so that a fibre is finer than a letter of a card */
-  | ({ kind: "felt"; strength?: number; seed?: number; opacity?: number } & FeltOptions)
+  /** A felt: fibres matted over one another and lit from one side, over a cloth whose colour is slightly uneven (`FeltOptions`). `strength` 0 to 1 is how deep it reads (default 0.5, a fibre moving the colour by about a sixth of itself). With `hue` the light a lit fibre adds is the cloth's own hue instead of a plain grey, so a deep felt on a dark, saturated cloth keeps its colour. The cloth of a card table: bake it at 1024 pixels or more, so that a fibre is finer than a letter of a card */
+  | ({ kind: "felt"; strength?: number; seed?: number; opacity?: number; hue?: boolean } & FeltOptions)
   /** A velvet: the pile catches the light in broad soft patches and goes dark between them, `patches` across one repeat (default 3), with no grain. `strength` 0 to 1 is how far the colour moves (default 0.5). Lay a fine `felt` over it for the pile seen up close */
   | { kind: "velvet"; strength?: number; patches?: number; seed?: number; opacity?: number }
   /** A woven cloth: a plain weave of round threads that go over and under one another, `threads` across one repeat (default 96), as a linen. `strength` 0 to 1 is how deep it reads (default 0.5). Bake it at 1024 pixels or more, so that a thread is several pixels wide */
@@ -62,6 +62,13 @@ const FELT_LIFT = 14
 const CLOTH_DEPTH = 0.5
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
+
+/** A light of `lift` (of 255) in the hue of the colour (`r`, `g`, `b`): each channel takes its share of the brightest, so the light is as bright on that one and the colour keeps its saturation */
+export function hueLift(r: number, g: number, b: number, lift: number): [number, number, number] {
+  const top = Math.max(r, g, b)
+  if (top <= 0) return [lift, lift, lift]
+  return [(lift * r) / top, (lift * g) / top, (lift * b) / top]
+}
 
 let nextId = 1
 const ids = new WeakMap<object, number>()
@@ -154,19 +161,21 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       return
     }
     case "felt": {
-      const { kind: _kind, strength = 0.5, seed = 7, opacity = 1, ...options } = layer
+      const { kind: _kind, strength = 0.5, seed = 7, opacity = 1, hue = false, ...options } = layer
       const field = feltField(size, seed, options)
       const depth = strength * clamp(opacity) * FELT_DEPTH
       const image = ctx.getImageData(0, 0, size, size)
       for (let i = 0; i < size * size; i++) {
-        // The cloth is lit and shaded as a share of its own colour, so a dark felt stays dark and keeps its hue, with a hair of plain light on what is lit, which a very dark cloth needs to show at all
+        // The cloth is lit and shaded as a share of its own colour, so a dark felt stays dark and keeps its hue, with a hair of light on what is lit, which a very dark cloth needs to show at all: plain, or of the cloth's own hue (`hue`)
         const value = field[i]!
         const gain = 1 + value * depth
         const lift = Math.max(0, value) * depth * FELT_LIFT
         const o = i * 4
-        image.data[o] = image.data[o]! * gain + lift
-        image.data[o + 1] = image.data[o + 1]! * gain + lift
-        image.data[o + 2] = image.data[o + 2]! * gain + lift
+        const [r, g, b] = [image.data[o]!, image.data[o + 1]!, image.data[o + 2]!]
+        const [lr, lg, lb] = hue ? hueLift(r, g, b, lift) : [lift, lift, lift]
+        image.data[o] = r * gain + lr
+        image.data[o + 1] = g * gain + lg
+        image.data[o + 2] = b * gain + lb
       }
       ctx.putImageData(image, 0, 0)
       return

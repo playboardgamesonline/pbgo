@@ -1,8 +1,12 @@
+import { ViewIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { Alert, AlertDescription, AlertTitle } from "@pbgo/ui/platform/alert"
 import { Badge } from "@pbgo/ui/platform/badge"
+import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { BarChart, dayLabel } from "../../components/admin/bar-chart"
+import { GAMEMASTER_PATH } from "../../lib/admin-nav"
 import type { GameEntry, GameModule } from "../../lib/binding"
 import type { SiteSettings } from "../../lib/settings"
 import { gameUrl } from "../../lib/site-url"
@@ -101,6 +105,9 @@ export async function GamesPage({ slug }: { slug: string }) {
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Players</TableHead>
                     <TableHead className="text-right">Created</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Watch</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -112,6 +119,16 @@ export async function GamesPage({ slug }: { slug: string }) {
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{g.players}</TableCell>
                       <TableCell className="text-right text-muted-foreground">{DATE_TIME.format(new Date(g.createdAt))}</TableCell>
+                      <TableCell className="text-right">
+                        {g.status !== "lobby" && (
+                          <Button asChild size="xs" variant="outline">
+                            <a href={`${GAMEMASTER_PATH}/${slug}/watch/${g.code}`}>
+                              <HugeiconsIcon icon={ViewIcon} strokeWidth={2} data-icon="inline-start" />
+                              Watch
+                            </a>
+                          </Button>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

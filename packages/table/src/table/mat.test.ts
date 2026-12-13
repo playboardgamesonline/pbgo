@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { BLENDS, compositeOf, MAT_SIZE, type MatLayer, matKey } from "./mat"
+import { BLENDS, compositeOf, hueLift, MAT_SIZE, type MatLayer, matKey } from "./mat"
 
 describe("how a canvas names a blend", () => {
   it("calls the covering one source-over and keeps the name of every other", () => {
@@ -47,5 +47,18 @@ describe("the key of a mat", () => {
     const texture = (uuid: string) => ({ isTexture: true, uuid, image: {} }) as unknown as MatLayer & { kind: "picture" }
     const one = [{ kind: "picture", picture: texture("a") as never }] as MatLayer[]
     expect(matKey("#222222", one)).toContain("a")
+  })
+})
+
+describe("the light of a felt in the cloth's hue", () => {
+  it("is as bright as the plain light on the brightest channel and keeps the colour's proportions", () => {
+    const [r, g, b] = hueLift(40, 20, 80, 10)
+    expect(b).toBeCloseTo(10, 9)
+    expect(r / b).toBeCloseTo(40 / 80, 9)
+    expect(g / b).toBeCloseTo(20 / 80, 9)
+  })
+
+  it("is plain on black, which has no hue", () => {
+    expect(hueLift(0, 0, 0, 6)).toEqual([6, 6, 6])
   })
 })

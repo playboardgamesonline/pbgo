@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
+    <title>{{ .Token }} is your Play Board Games Online code</title>
+  </head>
+  <body style="margin:0;padding:0;background:#060606;-webkit-text-size-adjust:100%">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#060606">Type it on the page you signed up on.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#060606">
+      <tr>
+        <td align="center" style="padding:40px 16px 48px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+            <tr>
+              <td style="padding:0 0 24px"><a href="https://playboardgamesonline.app"><img src="https://playboardgamesonline.app/api/hub/mail-logo" width="40" height="40" alt="Play Board Games Online" style="display:block;border:0;border-radius:10px"></a></td>
+            </tr>
+            <tr>
+              <td style="padding:40px 32px;background:#0c0c0c;border:1px solid #242424;border-radius:20px">
+                <h1 style="margin:0 0 16px;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.4px;color:#fafafa">Confirm your e-mail address</h1>
+                <p style="margin:0px 0 16px;font-size:15px;line-height:24px;color:#a1a1a1">Type this code on the page you signed up on to finish creating your Play Board Games Online account.</p>
+                <div style="margin:8px 0 0;padding:18px 0;border-radius:12px;background:#171717;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;line-height:36px;font-weight:600;letter-spacing:10px;color:#fafafa">{{ .Token }}</div>
+                <p style="margin:24px 0 4px;font-size:15px;line-height:24px;color:#a1a1a1">Or confirm with a click:</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0"><tr><td style="border-radius:12px;background:#fafafa"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next={{ .RedirectTo }}" style="display:inline-block;padding:13px 22px;border-radius:12px;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#060606;text-decoration:none">Confirm my address</a></td></tr></table>
+                <div style="height:1px;margin:32px 0 24px;background:#242424;line-height:1px;font-size:1px">&nbsp;</div>
+                <p style="margin:0px 0 0px;font-size:13px;line-height:20px;color:#737373">Did not create an account? Ignore this e-mail: nothing happens without the code.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 4px 0;font-size:12px;line-height:18px;color:#737373">
+                Questions? Write to <a href="mailto:hey@playboardgamesonline.app" style="color:#737373;text-decoration:underline">hey@playboardgamesonline.app</a>.<br>
+                <a href="https://playboardgamesonline.app" style="color:#737373;text-decoration:none">Play Board Games Online · playboardgamesonline.app</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

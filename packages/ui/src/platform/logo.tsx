@@ -13,6 +13,10 @@ const OUTLINES = [
   "M239.5 137.3l-4 .8-8 3-7 3.9-10 7.5-8.4 8-9.1 11-7.9 12-9.8 18-6.1 14-3.9 11-3.1 13-1.2 10 .3 13 .9 5 2 6 3.8 7 2.5 3 4 3.5 3 1.9 4 1.7 4 1.1 6 .4 6-.2 6-1.1 7-2.3 6-2.8 5-2.9 8-6 10.3-10.3 9.9-13 6.2-10 3.1-6 7.7-17 5.1-16 1.1-10-.3-4-1.1-1.4-4.6 11.4-6 11-11.1 17-12.3 15.9-7 7.5-8 6.7-6 4.1-15 9.2-2 1.1-.8-.5 1.8-2.2 9-7.4 8-7.6 9-9.8 9.5-12 9.7-14 7-12 5-10 3.1-9 2-9 .3-3-.6-.6-4-1.8-4-.8-11 1.4-.4-1.2 1.4-1.4 2-.6 4-.3 7 .9 4 1.6 2 .3 .7-5.5 .1-8-.4-6-1.9-8-2.1-4-2.4-3-4-2.5-3-.5-4 0z",
 ]
 
+/** The outlines and the box of the mark, for a picture drawn outside the page: the PNG of the logo that the e-mails show (`/api/hub/mail-logo`). */
+const LOGO_PATH = OUTLINES.join("")
+const LOGO_VIEWBOX = "0 0 280 299.9"
+
 /**
  * The PBGO logo, in the colour of the text around it (`currentColor`), `h-8` tall unless told otherwise: size it with `h-*`, the width follows.
  * Give it a `title` when nothing else names it (a link that holds only the logo): that is its accessible name, else the picture is hidden from screen readers.
@@ -25,7 +29,7 @@ function Logo({
   return (
     <svg
       data-slot="logo"
-      viewBox="0 0 280 299.9"
+      viewBox={LOGO_VIEWBOX}
       fill="currentColor"
       role={title ? "img" : undefined}
       aria-label={title}
@@ -33,9 +37,9 @@ function Logo({
       className={cn("h-8 w-auto shrink-0", className)}
       {...props}
     >
-      <path fillRule="evenodd" d={OUTLINES.join("")} />
+      <path fillRule="evenodd" d={LOGO_PATH} />
     </svg>
   )
 }
 
-export { Logo }
+export { Logo, LOGO_PATH, LOGO_VIEWBOX }

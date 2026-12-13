@@ -88,10 +88,9 @@ type CookieBannerProps = {
  * is kept, for the day one comes. The card never grows taller than the window: past that its content scrolls, the card clipping and the view inside it
  * scrolling (a browser draws a scrollbar along the straight edge of the element that scrolls, not along its corners).
  *
- * It is `fixed`, but it must never sit over what the page shows. It floats inside a box that holds its margin (`px-4 pb-4`, `px-6 pb-6` from
- * `sm`: its own, since the page's gutter is 64px on a desktop), and the caller measures that box and makes the room (`@pbgo/analytics` publishes its height as `--consent-h`, see
- * `reserve.ts`), so a page has nothing under the card, whether it is a hub page that scrolls or a game screen that fills the
- * viewport. The box is measured again when the choices open, which are taller than the bar.
+ * It is `fixed` and floats over everything, the page, the navbar and the social panel included (`z-[60]`, the owner's call, 2026-12-10): it takes no room. It floats inside a box that
+ * holds its margin (`px-4 pb-4`, `px-6 pb-6` from `sm`: its own, since the page's gutter is 64px on a desktop), whose height `@pbgo/analytics` publishes as `--consent-h` (see
+ * `reserve.ts`) for the few things that keep their distance from the card (the toasts, a game's buttons). The box is measured again when the choices open, which are taller than the bar.
  *
  * A game page is not `.platform`, so the banner carries the class itself, the way a portal does. The words and the answers come
  * from the caller, which owns the stored choice.
@@ -145,7 +144,7 @@ function CookieBanner({
     <div
       ref={ref}
       data-slot="cookie-banner"
-      className={cn("platform pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-4 sm:px-6 sm:pb-6", className)}
+      className={cn("platform pointer-events-none fixed inset-x-0 bottom-0 z-[60] px-4 pb-4 sm:px-6 sm:pb-6", className)}
     >
       <section
         ref={card}
