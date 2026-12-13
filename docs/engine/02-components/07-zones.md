@@ -114,6 +114,7 @@ From `template/src/components/board/scene.tsx`, the hand of the viewer; `raised`
 </ScreenHand>
 ```
 
+- A card that has a place in an order the player is making wears an `OrderBadge` (`children` of the card, `n` its place, `size` the card's size): a white disc with the number cut out of it, just above the top edge of the card, as Love Letter numbers the cards a Chancellor puts back.
 - `screenMiddleLayout(count, view, cardSize)` lays cards in the same frame, side by side in the middle of the picture, square to it and big (`SCREEN_MIDDLE_SETTINGS`: `size`, `apart`, `y`): for what a player is shown for their eyes only, as Love Letter shows a Priest's look and a Baron's comparison, in a `ScreenHand` of its own.
 - The first card is flush with the left edge, a hair past it, and the hand grows to the right, so the cards already in it stay where they are as others come.
 - The cards are in the states of [Cards](04-cards.md#states): `interactive` on the viewer's turn, so the table draws their bloom, lifts the one under the pointer and gives it its shine; the game gives each card `onHover` only to say which one to bring forward.

@@ -1,5 +1,6 @@
 export { type BoxOptions, boxAbove, boxesOverlap, boxOfPoses, boxOfRect, centreOf, cornersOfBox, frameBoxOfPoses, joinBoxes, onAxis, type Place, pointInFrame, polygonsOverlap, type TableBox } from "./box"
 export { Card, type CardDrop, type CardProps } from "./card/card"
+export { ORDER_BADGE, OrderBadge, paintOrderBadge } from "./card/order-badge"
 export { faceResolution, paintFace, standIn, type StandIn } from "./card/face"
 export type { CardSize } from "./card/geometry"
 export { Bag, type BagProps } from "./bag/bag"

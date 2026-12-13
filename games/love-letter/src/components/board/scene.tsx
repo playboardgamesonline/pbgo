@@ -21,6 +21,7 @@ import {
   LightPool,
   NO_TOUCH,
   onTable,
+  OrderBadge,
   Pile,
   PlayerSeat,
   type Pose,
@@ -223,8 +224,11 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       const state = handState(face)
       const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
       if (state === "base") return { ...cardOf(face, {}, toFrame), onHover }
+      // after a Chancellor, each card picked to go back shows its place in the order, 1 then 2, above it
+      const place = step.kind === "keep" || step.kind === "order" ? step.bottom.findIndex((under) => under.id === face.id) : -1
       return {
         ...cardOf(face, { state }, toFrame),
+        ...(place >= 0 ? { children: <OrderBadge n={place + 1} size={CARD_SIZE} /> } : {}),
         onPress: () => {
           closeZoom()
           apply(pressCard(view, choice, face))
