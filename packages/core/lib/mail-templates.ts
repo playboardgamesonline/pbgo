@@ -1,6 +1,7 @@
 import { SUPABASE_CHANGE_EMAIL, SUPABASE_CONFIRM_SIGNUP, changeEmailParts, confirmSignupParts } from "./auth-mail-templates"
 import { deletionMailParts } from "./deletion-mail"
 import { emailCodeMailParts } from "./email-code-mail"
+import { launchMailParts } from "./launch-mail"
 import { mailMjml, type MailFrame, type MailSite, type MailTemplateName } from "./mail-layout"
 
 // Every e-mail of the site is sent by Loops (docs/accounts.md, "The e-mails"), from a template that Loops holds: a transactional e-mail made in its dashboard, whose content is the MJML that this module writes from the very words of the e-mail
@@ -14,6 +15,7 @@ import { mailMjml, type MailFrame, type MailSite, type MailTemplateName } from "
 export const MAIL_TEMPLATE_IDS: Record<MailTemplateName, string> = {
   "account-closed": "",
   "email-code": "",
+  "game-launch": "",
   "confirm-signup": "",
   "change-email": "",
 }
@@ -42,10 +44,11 @@ const template = (name: MailTemplateName, title: string, sentBy: LoopsTemplate["
   return { name, title, sentBy, subject: frame.subject, variables, mjml: mailMjml(site, frame) }
 }
 
-/** The four templates, as Loops holds them. */
+/** The templates, as Loops holds them. */
 export const loopsTemplates = (site: TemplateSite): LoopsTemplate[] => [
   template("account-closed", "Account closed", "site", site, ["greeting", "link", "until"], (vars) => deletionMailParts(site, vars as never)),
   template("email-code", "Code to add an address", "site", site, ["greeting", "code"], (vars) => emailCodeMailParts(site, vars as never)),
+  template("game-launch", "Game is live", "site", site, ["greeting", "game", "link"], (vars) => launchMailParts(site, vars as never)),
   template("confirm-signup", "Confirm signup", "supabase", site, ["code", "link"], (vars) => confirmSignupParts(site, vars as never)),
   template("change-email", "Change email address", "supabase", site, ["email", "newEmail", "link"], (vars) => changeEmailParts(site, vars as never)),
 ]

@@ -1,6 +1,7 @@
 import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@pbgo/catalog"
 import { isNewGame } from "@pbgo/catalog/filter"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
+import { LIVE_GAMES_IN_BETA } from "@/site"
 
 /** "2–5 players", "2 players", "2+ players" (a game whose maximum is not known). The platform speaks English; a game's own pages are localized by the game. */
 export function playersLabel(players: { min: number; max: number | null } | undefined | null, locale: "en" | "fr" = "en"): string | undefined {
@@ -46,13 +47,14 @@ export function heroPicture(game: CatalogGame): { logo?: string; background?: st
 /**
  * Props of the hub's `GameCard` for an entry of the catalog, the same for every game: what its game in the Studio says (its name, its picture,
  * its players and its duration), then the card's variant, the one thing the registry decides: a live game is a "play" card, any other
- * a "Coming soon" one. The `order` of the Studio and the rest only sort the list, the card shows none of them. It goes to `/game/<slug>` like
+ * a "Coming soon" one, and a live game wears the "Beta" badge while `LIVE_GAMES_IN_BETA` says so. The `order` of the Studio and the rest only sort the list, the card shows none of them. It goes to `/game/<slug>` like
  * every card: every game of the catalog has a page there, whose button enters the game when it is live.
  */
 export function catalogCardProps(entry: CatalogEntry): GameCardProps {
   const { game } = entry
   return {
     variant: entry.live ? "play" : "soon",
+    beta: entry.live && LIVE_GAMES_IN_BETA,
     href: `/game/${entry.slug}`,
     name: game.name,
     ...gamePicture(game),
@@ -67,13 +69,13 @@ const SUGGESTION_PICTURE_WIDTH = 192
 /**
  * What a suggestion of the search field of the home draws of a game (`GameSearchBox`): its cover, else its background, filling a small 4:3 frame, else its logo or its icon contained on it (none: a
  * plain frame), its players, its duration and its age in one line ("2–8 players · 45 min · Ages 8+"), and a badge beside its name: "Coming soon" for a game to come, "New" for a live game added in the last
- * `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered).
+ * `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered), "Beta" for any other live game while `LIVE_GAMES_IN_BETA` says so.
  */
 export function suggestionProps(entry: CatalogEntry, now: Date): { picture?: string; pictureFills?: boolean; detail?: string; badge?: string } {
   const { game } = entry
   const filling = pictureUrl(game, "cover", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "background", SUGGESTION_PICTURE_WIDTH)
   const picture = filling ?? pictureUrl(game, "logo", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "icon", SUGGESTION_PICTURE_WIDTH) ?? undefined
   const detail = [playersLabel(game.players), durationLabel(game.duration), game.age === null ? undefined : `Ages ${game.age}+`].filter(Boolean).join(" · ") || undefined
-  const badge = !entry.live ? "Coming soon" : isNewGame(game, now) ? "New" : undefined
+  const badge = !entry.live ? "Coming soon" : isNewGame(game, now) ? "New" : LIVE_GAMES_IN_BETA ? "Beta" : undefined
   return { picture, pictureFills: filling !== null, detail, badge }
 }

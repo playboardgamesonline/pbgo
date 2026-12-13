@@ -117,6 +117,10 @@ export default function CookiePolicy() {
               text: "Local storage. The games you folded in your friends' list, when you are signed in. It stays until you clear your browser's data.",
             },
             {
+              name: "pbgo:closed-launches",
+              text: "Local storage. The new games whose notice you closed (their names in the site's addresses, like \"root\"), so that it does not come back on this device. It stays until you clear your browser's data.",
+            },
+            {
               name: "pbgo:queue",
               text: "Session storage. The games you asked to look for a table of, whether you want a ranked or a normal one, how you want the tables of each game to be played (the speed, the expansions and the most players at a table), since when, and the tables the search sat you at (the game, the table's code and how many are seated), so that reloading the page does not lose your search. It goes when you close the tab.",
             },

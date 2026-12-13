@@ -10,6 +10,7 @@ One transactional e-mail per row, in Loops (Transactional › New): its content 
 | --- | --- | --- | --- | --- | --- |
 | `account-closed` | Account closed | our code | `Your Play Board Games Online account is closed` | `greeting`, `link`, `until` | not made yet |
 | `email-code` | Code to add an address | our code | `{DATA_VARIABLE:code} is your Play Board Games Online code` | `greeting`, `code` | not made yet |
+| `game-launch` | Game is live | our code | `{DATA_VARIABLE:game} is live on Play Board Games Online` | `greeting`, `game`, `link` | not made yet |
 | `confirm-signup` | Confirm signup | Supabase Auth | `{DATA_VARIABLE:code} is your Play Board Games Online code` | `code`, `link` | not made yet |
 | `change-email` | Change email address | Supabase Auth | `Confirm your new Play Board Games Online address` | `email`, `newEmail`, `link` | not made yet |
 

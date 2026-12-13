@@ -23,6 +23,8 @@ const h = vi.hoisted(() => ({
   removals: 0,
   /** Runs once, right before the next delete looks for its rows: another run of the job that gets there first */
   beforeDelete: null as (() => void) | null,
+  /** Runs once, right before a delete of `games` filtered by version looks for its rows: a move made in between */
+  beforeGameDelete: null as ((rows: Row[]) => void) | null,
 }))
 
 vi.mock("server-only", () => ({}))
@@ -33,6 +35,7 @@ vi.mock("./supabase", () => {
     private matches: Array<(row: Row) => boolean> = []
     private sort: string | null = null
     private max = Infinity
+    private guarded = false
     constructor(private table: string) {}
     select(_columns: string, options: { count?: string; head?: boolean } = {}) {
       this.options = options
@@ -61,6 +64,11 @@ vi.mock("./supabase", () => {
       this.matches.push((row) => typeof row[column] === "string" && expression.test(row[column] as string))
       return this
     }
+    eq(column: string, value: unknown) {
+      if (column === "version") this.guarded = true
+      this.matches.push((row) => row[column] === value)
+      return this
+    }
     in(column: string, values: unknown[]) {
       this.matches.push((row) => values.includes(row[column]))
       return this
@@ -86,6 +94,11 @@ vi.mock("./supabase", () => {
         const hook = h.beforeDelete
         h.beforeDelete = null
         hook()
+      }
+      if (this.action === "delete" && this.table === "games" && h.beforeGameDelete && this.guarded) {
+        const hook = h.beforeGameDelete
+        h.beforeGameDelete = null
+        hook(h.tables.games ?? [])
       }
       const found = (h.tables[this.table] ?? []).filter((row) => this.matches.every((match) => match(row)))
       if (this.table === "friend_requests" && h.fail.friendRequests) return { data: null, error: { ...h.fail.friendRequests }, count: null }
@@ -144,11 +157,13 @@ import { FOLD_BATCH_SIZE, PURGE_BATCH_SIZE, PURGE_MAX_BATCHES, STATE_BATCH_SIZE,
 const NOW = new Date("2026-11-06T12:00:00.000Z")
 const DAY = 24 * 60 * 60 * 1000
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString()
+const hoursAgo = (hours: number) => new Date(NOW.getTime() - (hours * DAY) / 24).toISOString()
 /** A table of `game`, last written `updatedDaysAgo` days ago (created `createdDaysAgo` ago, by default at the same time) */
 const table = (game: string, code: string, updatedDaysAgo: number, createdDaysAgo = updatedDaysAgo, extra: Row = {}): Row => ({
   game,
   code,
-  status: "playing",
+  status: "over",
+  version: 1,
   created_at: daysAgo(createdDaysAgo),
   updated_at: daysAgo(updatedDaysAgo),
   ...extra,
@@ -190,6 +205,7 @@ beforeEach(() => {
   h.rpcAnswers = {}
   h.removals = 0
   h.beforeDelete = null
+  h.beforeGameDelete = null
 })
 
 describe("tables", () => {
@@ -236,7 +252,58 @@ describe("tables", () => {
 
   it("tells the moments it measured against", async () => {
     const report = await purgeExpired({ now: NOW })
-    expect(report.cutoffs).toEqual({ tables: daysAgo(30), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30) })
+    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30) })
+  })
+})
+
+describe("abandoned tables", () => {
+  const unfinished = (code: string, status: string, updatedHoursAgo: number, seen: Row = {}): Row => ({
+    game: "timebomb",
+    code,
+    status,
+    version: 12,
+    created_at: hoursAgo(updatedHoursAgo + 1),
+    updated_at: hoursAgo(updatedHoursAgo),
+    seen,
+  })
+
+  it("deletes the tables whose game never ended that nobody wrote to or was seen at for 6 hours, whatever their status", async () => {
+    h.tables.games = [
+      unfinished("AAAA", "playing", 25, { p1: hoursAgo(24), p2: hoursAgo(25) }),
+      unfinished("BBBB", "starting", 7),
+      unfinished("CCCC", "lobby", 10, { p1: hoursAgo(9) }),
+    ]
+    const report = await purgeExpired({ now: NOW })
+    expect(codes()).toEqual([])
+    expect(report).toMatchObject({ abandoned: 3, tables: 0, errors: [] })
+  })
+
+  it("keeps a table with a move in the last 6 hours, or someone seen at it, and every table that is over", async () => {
+    h.tables.games = [
+      unfinished("AAAA", "playing", 5),
+      unfinished("BBBB", "playing", 20, { p1: hoursAgo(30), p2: hoursAgo(2) }),
+      unfinished("CCCC", "lobby", 20, { p1: hoursAgo(6) }),
+      table("courtisans", "DDDD", 2),
+    ]
+    const report = await purgeExpired({ now: NOW })
+    expect(codes()).toEqual(["AAAA", "BBBB", "CCCC", "DDDD"])
+    expect(report.abandoned).toBe(0)
+  })
+
+  it("keeps a table that moved between the read and the delete", async () => {
+    h.tables.games = [unfinished("AAAA", "playing", 8)]
+    // a move lands right after the read: the version the delete is guarded by is not the table's any more
+    h.beforeGameDelete = (rows) => rows.forEach((row) => (row.version = 13))
+    const report = await purgeExpired({ now: NOW })
+    expect(codes()).toEqual(["AAAA"])
+    expect(report.abandoned).toBe(0)
+  })
+
+  it("counts what it would delete and deletes nothing in a dry run", async () => {
+    h.tables.games = [unfinished("AAAA", "playing", 8), unfinished("BBBB", "playing", 1)]
+    const report = await purgeExpired({ now: NOW, dryRun: true })
+    expect(report.abandoned).toBe(1)
+    expect(codes()).toEqual(["AAAA", "BBBB"])
   })
 })
 

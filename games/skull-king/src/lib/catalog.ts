@@ -26,6 +26,8 @@ export type ClientCatalog = {
   suits: Record<Suit, { name: string; pictogram: string | null }>
   /** The name of each special face in the language asked: the `name` of its `specialCard` document (the five Pirates and the two Mermaids by their own names) */
   specials: Record<SpecialKey, string>
+  /** What each special face does, in the language asked: the `effect` of its `specialCard` document, told above the hand while the card is looked at (the kit's card hint) */
+  effects: Record<SpecialKey, string>
   /** The words of the board (`WORD_FIELDS`), in the language asked */
   words: Vocabulary
 }
@@ -37,5 +39,6 @@ export const MISSING_CATALOG: ClientCatalog = {
   bids: { low: null, high: null, back: null },
   suits: bySuit((key) => ({ name: missing(`suits.${key}.name`), pictogram: null })),
   specials: bySpecial((key) => missing(`specials.${key}.name`)),
+  effects: bySpecial((key) => missing(`specials.${key}.effect`)),
   words: Object.fromEntries(WORD_FIELDS.map((field) => [field, missing(field)])) as Vocabulary,
 }

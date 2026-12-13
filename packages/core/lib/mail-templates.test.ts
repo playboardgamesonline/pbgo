@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { composeDeletionMail } from "./deletion-mail"
 import { composeEmailCodeMail } from "./email-code-mail"
+import { composeLaunchMail } from "./launch-mail"
 import { MAIL_TEMPLATE_IDS, loopsTemplates, mailTemplatesReadme, supabasePayloads } from "./mail-templates"
 
 const SITE = { siteName: "Play Board Games Online", contact: "hey@playboardgamesonline.app", origin: "https://playboardgamesonline.app", from: "Play Board Games Online <no-reply@mail.playboardgamesonline.app>" }
@@ -37,7 +38,8 @@ describe("the templates of the e-mails, as Loops and Supabase hold them", () => 
   it("send our own e-mails with the variables their template has, no more, no less", () => {
     const closed = composeDeletionMail(SITE, { to: "a@example.com", name: "A", link: "https://x.test", until: "1 May" })
     const code = composeEmailCodeMail(SITE, { to: "a@example.com", name: "A", code: "123456" })
-    for (const mail of [closed, code]) expect(Object.keys(mail.variables).sort()).toEqual([...templates.find((t) => t.name === mail.template)!.variables].sort())
+    const launch = composeLaunchMail(SITE, { to: "a@example.com", name: "A", game: { name: "Root", url: "https://x.test/game/root" }, settingsUrl: "https://x.test/me/settings/notifications" })
+    for (const mail of [closed, code, launch]) expect(Object.keys(mail.variables).sort()).toEqual([...templates.find((t) => t.name === mail.template)!.variables].sort())
   })
 
   it("give Supabase the code and the link of the sign-up with the token hash, never its own confirmation URL, and the same for Magic Link", () => {

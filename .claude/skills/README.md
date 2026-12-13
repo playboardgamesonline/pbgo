@@ -54,6 +54,10 @@ A game goes through six stages, and `pnpm check:game <slug>` says which it has r
 - `platform-assets` — place a game's pictures in its catalog entry: the cover (4:3), logo, icon, background and box front, from official sources only (extraction only: never edited, cropped, upscaled or made), brought into a folder with the owner's approval of each command, their sources written down, placed as a draft with `pnpm --filter @pbgo/platform content:attach-art` and published only on the owner's yes (`platform/content/platform-assets-skill.test.ts` keeps it to what exists)
 - `platform-catalog-entry` — create or complete a game's entry in the platform's Sanity project as a draft, from the `/game-scout` file and official sources (English, official facts only, no pictures): what the catalog has already, what each field of each type gets, the link to the draft in the Studio, the gate, and the publication only on the owner's yes (`platform/apps/studio/catalog-entry-skill.test.ts` keeps its tables and skeletons the Studio's fields)
 
+### Third-party skills
+Skills written by a vendor, installed with the `skills` CLI and never edited here: they keep their own names (no category prefix) and `skills-lock.json`, at the root, records the commit each came from. Update them with `npx skills update` from the root, never by hand.
+- `loops-api`, `loops-cli`, `loops-lmx`, `loops-email-sending-best-practices`, `loops-migrate`, `loops-setup` — Loops (`loops-so/skills`), for the move of the site's e-mails to Loops: its API and SDKs, its CLI, the LMX markup of its templates, the rules of sending, a migration from another provider, and a first setup
+
 ## Writing a skill
 1. One job per skill: `.claude/skills/<prefix>-<job>/SKILL.md`, `name` = the folder.
 2. Frontmatter: `name`, and a `description` that starts with `[<CATEGORY> agent]`, then what the skill does and when to use it.
