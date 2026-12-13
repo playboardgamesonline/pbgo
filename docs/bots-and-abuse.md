@@ -51,8 +51,6 @@ Two reasons it might: images of our own are served (an avatar library, uploads),
 | `www` | CNAME | `93b5a2473bd4d47f.vercel-dns-017.com.` (Vercel; redirects to the apex) |
 | `@` | MX | `0 mx1.efwd.spaceship.net.` and `0 mx2.efwd.spaceship.net.` (Spaceship's forwarding of `hey@playboardgamesonline.app`) |
 | `@` | TXT | `v=spf1 include:spf.efwd.spaceship.net ~all` |
-| `send.mail` | CNAME | `send.forge.rmta.net.` (Resend) |
-| `resend._domainkey.mail` | TXT | Resend's DKIM key (copy it from the Resend dashboard; Resend's two rows go once the switch to Loops is done) |
 | `envelope.mail` | TXT, MX | Loops (since 2026-12-13): `v=spf1 include:amazonses.com ~all`, `10 feedback-smtp.us-east-1.amazonses.com.` |
 | `_dmarc.mail` | TXT | `v=DMARC1; p=none;` (Loops) |
 | Loops' DKIM record | CNAME or TXT | its name is on Loops' records page (Settings › Domain): copy it from there |
@@ -67,4 +65,4 @@ Two reasons it might: images of our own are served (an avatar library, uploads),
 ## Sources (read 2026-11-09)
 - Vercel: `vercel.com/docs/vercel-firewall` (and `/ddos-mitigation`, `/attack-mode`, `/firewall-concepts`, `/firewall-observability`, `/vercel-waf/rate-limiting`, `/vercel-waf/managed-rulesets`), `/docs/bot-management`, `/docs/botid`, `/docs/security/reverse-proxy`, `/docs/headers/request-headers`, `/docs/cron-jobs`, and the guide `/kb/guide/can-i-use-a-proxy-on-top-of-my-vercel-deployment`
 - Cloudflare: `developers.cloudflare.com/dns/zone-setups/full-setup/setup/`, `/dns/dnssec/`, `/cache/reference/csam-scanning/`, `/turnstile/`, `/bots/get-started/bot-fight-mode/`, `/fundamentals/reference/policies-compliances/cloudflare-cookies/`, `/rules/transform/request-header-modification/`, and `cloudflare.com/cloudflare-customer-dpa/`, `/service-specific-terms-application-services/`, `/privacypolicy/`
-- Supabase: `supabase.com/docs/guides/auth/auth-captcha`. Resend: `resend.com/docs/knowledge-base/cloudflare`
+- Supabase: `supabase.com/docs/guides/auth/auth-captcha`
