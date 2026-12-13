@@ -9,7 +9,7 @@ export const CATALOG_QUERY = defineQuery(`{
     gameOverLog, missionsSucceeded, noAssassination, skip
   },
   "families": *[_type == "family"]{ _id, name, key, color, pictogram },
-  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, "lettering": lettering.asset->url },
+  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },
   "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },
   "missions": *[_type == "mission"]{ _id, text, card }
 }`)

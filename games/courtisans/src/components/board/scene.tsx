@@ -128,6 +128,7 @@ function World({
   openingStep,
   missionFocus,
   onMission,
+  onLook,
   onReady,
   held,
   onLoaded,
@@ -139,6 +140,7 @@ function World({
   openingStep: OpeningStep
   missionFocus: string | null
   onMission: (id: string) => void
+  onLook: (cardId: number | null) => void
   onReady: () => void
   held: boolean
   onLoaded: () => void
@@ -352,6 +354,8 @@ function World({
   const playable = it.myTurn && !it.assassination && !it.sending
   const [hoveredCard, setHovered] = useState<number | null>(null)
   const raised = hand.findIndex((card) => card.id === (selectionId ?? hoveredCard))
+  // The board says which card of the hand is under the pointer: the game shows what its role does
+  useEffect(() => onLook(hoveredCard), [hoveredCard, onLook])
   const nameOf = (card: { family: Family | null; role: Role | null }) =>
     [card.role ? catalog.roles[card.role].name : catalog.words.courtier, card.family ? catalog.families[card.family].name : null].filter(Boolean).join(" · ")
   // The missions are held in front of the camera, in the frame that follows it: where each one lies depends on the camera and on the pointer, so it is worked out on every frame, in the poses the cards read
@@ -667,6 +671,8 @@ export default function Scene3D(props: {
   openingStep: OpeningStep
   missionFocus: string | null
   onMission: (id: string) => void
+  /** The card of the viewer's hand under the pointer, or null */
+  onLook: (cardId: number | null) => void
   onEmpty: () => void
   onReady: () => void
   /** The start screen is up: the opening (camera entrance, mat, deal) waits for it to go */
@@ -702,6 +708,7 @@ export default function Scene3D(props: {
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}
         onMission={props.onMission}
+        onLook={props.onLook}
         onReady={props.onReady}
         held={props.held}
         onLoaded={props.onLoaded}

@@ -110,6 +110,7 @@ export type Role = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+  effect?: LocaleText;
   lettering?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -223,6 +224,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -740,7 +743,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },  "texts": *[_id == "texts"][0]{    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,    zoneTable, zoneYours, zoneTheirs, zoneOther,    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,    gameOverLog, missionsSucceeded, noAssassination, skip  },  "families": *[_type == "family"]{ _id, name, key, color, pictogram },  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, "lettering": lettering.asset->url },  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },  "missions": *[_type == "mission"]{ _id, text, card }}
+// Query: {  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },  "texts": *[_id == "texts"][0]{    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,    zoneTable, zoneYours, zoneTheirs, zoneOther,    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,    gameOverLog, missionsSucceeded, noAssassination, skip  },  "families": *[_type == "family"]{ _id, name, key, color, pictogram },  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },  "missions": *[_type == "mission"]{ _id, text, card }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -881,6 +884,7 @@ export type CATALOG_QUERY_RESULT = {
       crop?: SanityImageCrop;
       _type: "image";
     } | null;
+    effect: LocaleText | null;
     lettering: string | null;
   }>;
   courtiers: Array<{
@@ -913,7 +917,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },\n  "texts": *[_id == "texts"][0]{\n    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,\n    zoneTable, zoneYours, zoneTheirs, zoneOther,\n    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,\n    gameOverLog, missionsSucceeded, noAssassination, skip\n  },\n  "families": *[_type == "family"]{ _id, name, key, color, pictogram },\n  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, "lettering": lettering.asset->url },\n  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },\n  "missions": *[_type == "mission"]{ _id, text, card }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },\n  "texts": *[_id == "texts"][0]{\n    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,\n    zoneTable, zoneYours, zoneTheirs, zoneOther,\n    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,\n    gameOverLog, missionsSucceeded, noAssassination, skip\n  },\n  "families": *[_type == "family"]{ _id, name, key, color, pictogram },\n  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },\n  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },\n  "missions": *[_type == "mission"]{ _id, text, card }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too
