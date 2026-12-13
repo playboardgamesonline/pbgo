@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from "three"
 import { describe, expect, it } from "vitest"
 import type { CardSize } from "../card/geometry"
-import { SCREEN_HAND_SETTINGS, type ScreenHandSettings, screenHandFit, screenHandLayout, screenViewOf } from "./screen-hand-layout"
+import { SCREEN_HAND_SETTINGS, SCREEN_MIDDLE_SETTINGS, type ScreenHandSettings, screenHandFit, screenHandLayout, screenMiddleLayout, screenViewOf } from "./screen-hand-layout"
 
 const CARD: CardSize = { width: 1.3, height: 1.9 }
 
@@ -118,5 +118,30 @@ describe("a hand that is wider than its room", () => {
   it("shrinks its cards once packing is not enough, and never takes more than the room, whatever the number of cards", () => {
     for (const count of [5, 8, 12, 20]) expect(widthOf(count), `${count} cards`).toBeLessThanOrEqual(room + 1e-9)
     expect(screenHandFit(20, VIEW, CARD, TIGHT).scale).toBeLessThan(screenHandFit(1, VIEW, CARD, TIGHT).scale)
+  })
+})
+
+describe("a card picked in the hand, and the cards shown in the middle of the screen", () => {
+  const view = screenViewOf({ m00: 1, m11: 1.6 }, 6)
+  const card = { width: 1, height: 1.4 }
+
+  it("raises a card picked by `lift` of its height and moves it right, and leaves the others where they were", () => {
+    const flat = screenHandLayout(3, view, card)
+    const lifted = screenHandLayout(3, view, card, SCREEN_HAND_SETTINGS, -1, [1])
+    const height = card.height * flat[1]!.scale
+    expect(lifted[1]!.position.y - flat[1]!.position.y).toBeGreaterThan(height * SCREEN_HAND_SETTINGS.lift * 0.9)
+    expect(lifted[1]!.position.x).toBeGreaterThan(flat[1]!.position.x)
+    for (const i of [0, 2]) expect(lifted[i]!.position.toArray()).toEqual(flat[i]!.position.toArray())
+  })
+
+  it("lays the cards of the middle side by side, centred on the picture, square to it and in front of the camera", () => {
+    const poses = screenMiddleLayout(2, view, card)
+    expect(poses[0]!.position.x).toBeCloseTo(-poses[1]!.position.x)
+    for (const pose of poses) {
+      expect(pose.position.z).toBeCloseTo(-view.distance, 1)
+      expect(pose.quaternion.w).toBe(1)
+      expect(card.height * pose.scale).toBeCloseTo(view.halfHeight * SCREEN_MIDDLE_SETTINGS.size)
+    }
+    expect(screenMiddleLayout(0, view, card)).toEqual([])
   })
 })

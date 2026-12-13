@@ -250,7 +250,7 @@ export function creditLines(game: Pick<CatalogGame, "slug" | "creators" | "publi
 
 /**
  * A game's mark, the small and often transparent picture of it: its logo, else its icon, else none. A card draws it, contained on its plain frame, for a game that has no cover or background to
- * fill the frame with (`cardPicture`), and a page shares it for a game that has no background (`sharePicture`).
+ * fill the frame with (`cardPicture`), and a page shares it for a game that has neither a cover nor a background (`sharePicture`).
  */
 export function cardPictureUrl(game: Pick<CatalogGame, "pictures">): string | null {
   return pictureUrl(game, "logo") ?? pictureUrl(game, "icon")
@@ -272,12 +272,14 @@ export function cardPicture(game: Pick<CatalogGame, "pictures">): { url: string;
 }
 
 /**
- * The picture a game's page shares (social cards, JSON-LD): its background, which is wide, else its cover (4:3, wide enough for a large
- * card), else its logo or icon, which is small and often transparent, else none. `wide` says which, since a social card only goes large
- * with a wide picture.
+ * The picture a game's page shares (social cards, JSON-LD, the thumbnail of a search result): its cover (4:3, the game's own art with its
+ * name, wide enough for a large card), else its background, which is wide, else its logo or icon, which is small and often transparent, else
+ * none. `wide` says which, since a social card only goes large with a wide picture. The cover comes first because a background can be
+ * scenery that says nothing of the game (Courtisans': an empty teal hall), and Google then took the cover of a similar game from the foot of
+ * the page as the thumbnail of the result (Odin's on Courtisans', 2026-12-13).
  */
 export function sharePicture(game: Pick<CatalogGame, "pictures">): { url: string; wide: boolean } | null {
-  const wide = pictureUrl(game, "background") ?? pictureUrl(game, "cover")
+  const wide = pictureUrl(game, "cover") ?? pictureUrl(game, "background")
   if (wide) return { url: wide, wide: true }
   const logo = cardPictureUrl(game)
   return logo ? { url: logo, wide: false } : null

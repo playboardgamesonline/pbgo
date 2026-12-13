@@ -113,7 +113,7 @@ describe("gameSeo", () => {
       },
     })
 
-    it("carries the facts and the credits of the game, and the picture of its background (its cover is its card's: it is not the one that is shared)", () => {
+    it("carries the facts and the credits of the game, and the picture of its cover (the game's own art, before its background)", () => {
       expect(gameSeo(entry, description)).toEqual({
         slug: "the-mind",
         name: "The Mind",
@@ -122,7 +122,7 @@ describe("gameSeo", () => {
         indexable: true,
         live: false,
         description,
-        image: { url: pictureUrl(entry.game, "background"), wide: true },
+        image: { url: pictureUrl(entry.game, "cover"), wide: true },
         players: { min: 2, max: 4 },
         minutes: 20,
         age: 8,
@@ -376,6 +376,11 @@ describe("gameJsonLd", () => {
       url: `${SITE}/game/the-mind`,
       description: "A cooperative game of silence.",
       image: `${SITE}/api/catalog/the-mind/background?v=abc`,
+      mainEntityOfPage: {
+        "@type": "WebPage",
+        "@id": `${SITE}/game/the-mind`,
+        primaryImageOfPage: { "@type": "ImageObject", url: `${SITE}/api/catalog/the-mind/background?v=abc` },
+      },
       numberOfPlayers: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4 },
       timeRequired: "PT20M",
       typicalAgeRange: "8-",
@@ -405,6 +410,11 @@ describe("gameJsonLd", () => {
 
   it("keeps an address that is already whole, a picture of the image CDN, as it is", () => {
     expect(gameJsonLd(seo({ image: { url: cdn("background-1x1.png"), wide: true } }), SITE).image).toBe(cdn("background-1x1.png"))
+  })
+
+  it("names its picture as the preferred image of its page, the one Google shows beside the result, and in the page's language", () => {
+    const data = gameJsonLd(seo({ locale: "fr", locales: ["en", "fr"], image: { url: cdn("cover-1x1.png"), wide: true } }), SITE)
+    expect(data.mainEntityOfPage).toEqual({ "@type": "WebPage", "@id": `${SITE}/fr/game/the-mind`, primaryImageOfPage: { "@type": "ImageObject", url: cdn("cover-1x1.png") } })
   })
 
   it("has only what the game has: a field with no value is absent, not empty", () => {

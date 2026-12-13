@@ -1,13 +1,19 @@
 "use client"
 
 import { CARDS, CHARACTER_KEYS, type CharacterKey } from "@love-letter/engine"
-import { Hotspot, Picture, pointInFrame, type Spot } from "@pbgo/table"
+import { HOTSPOT_HIT_Y, Hotspot, Picture, pointInFrame, type Spot } from "@pbgo/table"
 import { useState } from "react"
 import { CARD } from "./layout"
 import type { Medallions } from "./medallions"
 
 /** The row of a Guard's guess: how wide a medallion is beside a card of the table, the room between two, how far in front of the cards the row lies (in medallion widths, from the middle of the cards, which stand, to the row's middle), how high it floats above the table (in card heights), and how much bigger the one under the pointer grows */
 export const GUESS_ROW = { width: 0.75, apart: 1.12, front: 0.6, lift: 0.25, hover: 1.18 }
+
+/**
+ * How high the row floats, in world units: `GUESS_ROW.lift` card heights, and never below the plane of the areas that choose a player (`HOTSPOT_HIT_Y`), plus a hair. The row lies over the area of the player it names, whose area stays to change one's mind, and the plane that is
+ * nearer the camera takes the press: a row below it would hand the press of its middle medallions to that player's area, which picks the player again (or lets go of them) instead of naming the value. The medallions are drawn where they are pressed, so that both agree
+ */
+export const guessRowLift = (cardScale: number): number => Math.max(GUESS_ROW.lift * CARD.height * cardScale, HOTSPOT_HIT_Y + 0.02)
 
 /**
  * Where each of the ten medallions lies, in world units, and how it is turned: in one line in front of the card pressed, toward the middle of the table, laid in the frame of the player's seat as their card is (the owner's call, 2026-12-05), from the Spy (0) on that player's right to the
@@ -44,7 +50,7 @@ type Props = {
 export function GuessRow({ seat, card, cardScale, medallions, open, labelOf, disabled, onGuess }: Props) {
   const [over, setOver] = useState<CharacterKey | null>(null)
   const poses = guessRowPoses(seat, card, cardScale)
-  const lift = GUESS_ROW.lift * CARD.height * cardScale
+  const lift = guessRowLift(cardScale)
   return (
     <>
       {CHARACTER_KEYS.map((type, i) => {

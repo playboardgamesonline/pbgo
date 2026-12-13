@@ -545,19 +545,19 @@ describe("sharePicture", () => {
   const game = gameWith
   const [logo, icon, background, cover] = [cdn("logo-1x1.png"), cdn("icon-1x1.png"), cdn("background-1x1.png"), cdn("cover-1x1.png")]
 
-  it("is the background when the game has one, which is wide, whatever else it has", () => {
-    expect(sharePicture(game({ logo, icon, background, cover }))).toEqual({ url: pictureUrl(game({ background }), "background"), wide: true })
+  it("is the cover when the game has one, the game's own art with its name, whatever else it has", () => {
+    expect(sharePicture(game({ logo, icon, background, cover }))).toEqual({ url: pictureUrl(game({ cover }), "cover"), wide: true })
   })
 
-  it("is the cover when the game has no background, which is wide enough for a large card", () => {
-    expect(sharePicture(game({ logo, icon, cover }))).toEqual({ url: pictureUrl(game({ cover }), "cover"), wide: true })
+  it("is the background when the game has no cover, which is wide", () => {
+    expect(sharePicture(game({ logo, icon, background }))).toEqual({ url: pictureUrl(game({ background }), "background"), wide: true })
   })
 
-  it("is the logo when the game has no background, which is small", () => {
+  it("is the logo when the game has neither a cover nor a background, which is small", () => {
     expect(sharePicture(game({ logo, icon }))).toEqual({ url: pictureUrl(game({ logo }), "logo"), wide: false })
   })
 
-  it("is the icon with neither a background nor a logo", () => {
+  it("is the icon with no cover, no background and no logo", () => {
     expect(sharePicture(game({ icon }))).toEqual({ url: pictureUrl(game({ icon }), "icon"), wide: false })
   })
 
