@@ -1,13 +1,13 @@
 "use client"
 
-import { Activity03Icon, DashboardSquare01Icon, LinkSquare02Icon, Logout03Icon, PuzzleIcon } from "@hugeicons/core-free-icons"
+import { LinkSquare02Icon, Logout03Icon, PuzzleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useRef } from "react"
 import { cn } from "@pbgo/ui/utils"
 import { adminRequest } from "../../lib/admin-api"
-import { ADMIN_NAV, adminHref, type CountKey, GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
+import { ADMIN_NAV, adminHref, type CountKey, GAMEMASTER_PATH, LOGIN_PATH, PLATFORM_NAV, type PlatformItem } from "../../lib/admin-nav"
 import { GameSwitcher, type SwitcherGame } from "./game-switcher"
 
 /* Unsaved changes: warns before leaving the page (sidebar link, game switcher, closed tab). */
@@ -33,15 +33,17 @@ export function useDirtyGuard(dirty: boolean) {
 type Props = {
   /** Every game of the registry, for the switcher */
   games: SwitcherGame[]
-  /** The game whose pages the sidebar lists; null on the overview, which has none */
+  /** The game whose pages the sidebar lists; null on the platform's pages, whose sidebar is the platform's own */
   game: { slug: string; studioUrl: string | null; counts: Partial<Record<CountKey, number | null>> } | null
+  /** On the platform's pages: the counters of its sidebar (new feedback of every game) */
+  platformCounts?: Partial<Record<NonNullable<PlatformItem["count"]>, number | null>>
   children: React.ReactNode
 }
 
 const LINK = "flex h-8 items-center gap-2.5 rounded-md px-2 text-sm text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
 const ACTIVE = "bg-background text-foreground shadow-surface ring-1 ring-border"
 
-export function AdminShell({ games, game, children }: Props) {
+export function AdminShell({ games, game, platformCounts, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const dirty = useRef(false)
@@ -59,8 +61,6 @@ export function AdminShell({ games, game, children }: Props) {
     if (!confirmLeave()) e.preventDefault()
   }
 
-  const overview = pathname === GAMEMASTER_PATH
-  const live = pathname === LIVE_PATH
   return (
     <DirtyContext.Provider value={dirty}>
       <div className="flex min-h-dvh">
@@ -69,16 +69,29 @@ export function AdminShell({ games, game, children }: Props) {
             <GameSwitcher games={games} slug={game?.slug ?? null} confirmLeave={confirmLeave} />
           </div>
           <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
-            <div className="flex flex-col gap-0.5">
-              <Link href={GAMEMASTER_PATH} onClick={guard} aria-current={overview ? "page" : undefined} className={cn(LINK, overview && ACTIVE)}>
-                <HugeiconsIcon icon={DashboardSquare01Icon} strokeWidth={2} className="size-4 shrink-0" />
-                Overview
-              </Link>
-              <Link href={LIVE_PATH} onClick={guard} aria-current={live ? "page" : undefined} className={cn(LINK, live && ACTIVE)}>
-                <HugeiconsIcon icon={Activity03Icon} strokeWidth={2} className="size-4 shrink-0" />
-                Live
-              </Link>
-            </div>
+            {!game && (
+              <div className="flex flex-col gap-0.5">
+                {PLATFORM_NAV.map((item) => {
+                  if (!item.href)
+                    return (
+                      <span key={item.key} aria-disabled className={cn(LINK, "cursor-default text-muted-foreground hover:bg-transparent hover:text-muted-foreground")} title={item.description}>
+                        <HugeiconsIcon icon={item.icon} strokeWidth={2} className="size-4 shrink-0" />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        <span className="text-xs">Later</span>
+                      </span>
+                    )
+                  const active = pathname === item.href
+                  const count = item.count ? platformCounts?.[item.count] : null
+                  return (
+                    <Link key={item.key} href={item.href} onClick={guard} aria-current={active ? "page" : undefined} className={cn(LINK, active && ACTIVE)}>
+                      <HugeiconsIcon icon={item.icon} strokeWidth={2} className="size-4 shrink-0" />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {!!count && <span className="min-w-5 rounded-full bg-muted px-1.5 text-center text-xs tabular-nums text-muted-foreground">{count}</span>}
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
             {game &&
               ADMIN_NAV.map((g) => (
                 <div key={g.group} className="flex flex-col gap-0.5">

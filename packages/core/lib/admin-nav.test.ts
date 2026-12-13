@@ -10,6 +10,7 @@ import {
   safeNext,
   sectionOf,
   switchHref,
+  PLATFORM_NAV,
 } from "./admin-nav"
 import { PREVIEW_PATH } from "./preview"
 
@@ -117,5 +118,19 @@ describe("switchHref", () => {
     expect(switchHref("trio", "/gamemaster")).toBe("/gamemaster/trio/identity")
     expect(switchHref("trio", "/gamemaster/skyjo")).toBe("/gamemaster/trio/identity")
     expect(switchHref("trio", null)).toBe("/gamemaster/trio/identity")
+  })
+})
+
+describe("the platform's sidebar", () => {
+  it("goes to the dashboard when the switcher picks the platform", () => {
+    expect(switchHref(null, "/gamemaster/skyjo/mechanics")).toBe(GAMEMASTER_PATH)
+    expect(switchHref("skyjo", "/gamemaster/health")).toBe("/gamemaster/skyjo/identity")
+  })
+
+  // slug.test.ts of packages/games keeps every folder of apps/web/src/app/gamemaster out of the games' slugs
+  it("puts each page of the platform next to /gamemaster/<slug>", () => {
+    const segments = PLATFORM_NAV.flatMap((i) => (i.href && i.href !== GAMEMASTER_PATH ? [i.href.slice(GAMEMASTER_PATH.length + 1)] : []))
+    expect(segments).toEqual(["live", "feedback", "players", "health"])
+    expect(new Set(PLATFORM_NAV.map((i) => i.key)).size).toBe(PLATFORM_NAV.length)
   })
 })
