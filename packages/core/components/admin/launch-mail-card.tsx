@@ -67,6 +67,7 @@ export function LaunchMailCard({ slug, live }: { slug: string; live: boolean }) 
             Last send: {report.sent} sent, {report.skipped} skipped (closed account or no address), {report.failed} failed{report.failed > 0 ? " (press again to retry them)" : ""}.
           </p>
         )}
+        <p className="text-muted-foreground">Guests who left their address are in Loops, not here: send them a campaign to the list Game launches, for the contacts whose launchAlerts holds this game.</p>
         {error && <p role="alert" className="text-destructive">{error}</p>}
       </CardContent>
       <CardFooter>

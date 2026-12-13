@@ -6,14 +6,16 @@ import { usePathname } from "next/navigation"
 import { Notification01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { trackClient } from "@pbgo/analytics/client"
-import { GAME_ALERT_CONSENT } from "@pbgo/core/lib/game-alerts"
+import { GAME_ALERT_CONSENT, GUEST_GAME_ALERT_CONSENT } from "@pbgo/core/lib/game-alerts"
 import { Button } from "@pbgo/ui/platform/button"
-import { readGameAlerts, setGameAlert } from "@/lib/game-alerts"
+import { Input } from "@pbgo/ui/platform/input"
+import { readGameAlerts, setGameAlert, setGuestGameAlert } from "@/lib/game-alerts"
 
 /**
  * The button of a game that is not live, at the foot of the space that opens a table: it asks for the game. Every press counts the game as wanted (`game_wanted`: which games to add first). A signed-in member asks to be e-mailed the day it is
  * live ("Notify me when it's live", `POST /api/hub/game-alerts`), with the words they agree to under it (`GAME_ALERT_CONSENT`, kept with the request), and a second press takes it back; the button reads first whether they asked already. A guest has
- * no address to write to: the press says it was heard, and a link offers to sign in to be e-mailed. "Coming soon" stays under the label.
+ * no address yet: the press says it was heard, then a field takes an address for the e-mail (`POST /api/hub/game-alerts/guest`: Loops e-mails it a link to confirm it first, `GUEST_GAME_ALERT_CONSENT`), or a link offers to sign in.
+ * "Coming soon" stays under the label.
  */
 export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: boolean }) {
   const pathname = usePathname()
@@ -21,6 +23,9 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
   const [on, setOn] = useState<boolean | null>(signedIn ? null : false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A guest's address, and whether Loops took it
+  const [email, setEmail] = useState("")
+  const [sent, setSent] = useState(false)
 
   useEffect(() => {
     if (!signedIn) return
@@ -51,6 +56,22 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
     }
   }
 
+  async function sendGuest(event: React.FormEvent) {
+    event.preventDefault()
+    if (pending || !email.trim()) return
+    setPending(true)
+    setError(null)
+    try {
+      await setGuestGameAlert(slug, email.trim())
+      trackClient("game_alert_set", { game: slug, on: true })
+      setSent(true)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "This could not be sent. Try again.")
+    } finally {
+      setPending(false)
+    }
+  }
+
   const label = signedIn ? (on ? "We'll e-mail you" : "Notify me when it's live") : on ? "Thanks, noted" : "I want to play this"
   return (
     <div className="flex w-full flex-col gap-3">
@@ -69,12 +90,27 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
         <span className="text-xs leading-4 opacity-70">{signedIn && on ? "Coming soon · press again to stop" : "Coming soon"}</span>
       </Button>
       {signedIn && !on && on !== null && <p className="text-center text-xs text-muted-foreground">{GAME_ALERT_CONSENT}</p>}
-      {!signedIn && on && (
-        <p className="text-center text-xs text-muted-foreground">
-          <Link className="underline underline-offset-3 hover:text-foreground" href={`/login?next=${encodeURIComponent(pathname)}`}>
-            Sign in
-          </Link>{" "}
-          to get an e-mail the day it&apos;s live.
+      {!signedIn && on && !sent && (
+        <form onSubmit={(event) => void sendGuest(event)} className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Input type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Your e-mail" aria-label="Your e-mail" />
+            <Button type="submit" disabled={pending || !email.trim()}>
+              <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} data-icon="inline-start" />
+              Notify me
+            </Button>
+          </div>
+          <p className="text-center text-xs text-muted-foreground">
+            {GUEST_GAME_ALERT_CONSENT} Or{" "}
+            <Link className="underline underline-offset-3 hover:text-foreground" href={`/login?next=${encodeURIComponent(pathname)}`}>
+              sign in
+            </Link>
+            .
+          </p>
+        </form>
+      )}
+      {!signedIn && sent && (
+        <p aria-live="polite" className="text-center text-xs text-muted-foreground">
+          Check your inbox: press the link of our e-mail to confirm your address.
         </p>
       )}
       {error && <p role="alert" className="text-center text-xs text-destructive">{error}</p>}
