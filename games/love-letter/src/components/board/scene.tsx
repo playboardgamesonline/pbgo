@@ -258,12 +258,12 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   )
 
   const { deck } = middlePlaces(chairs)
-  // Where a card that picks nobody is played: a place about a card's size in the middle of the table, where the cards that are done with lie, lit while such a card is picked and pressed to play it. After a Chancellor, the deck is lit once the cards that go back under it are picked, and pressed to put them there
-  const middleArea = playBox(chairs)
+  // Where a card that picks nobody is played: a wide place in the middle of the table round every card that lies there, where the cards that are done with lie, lit while such a card is picked and pressed to play it. After a Chancellor, the deck is lit once the cards that go back under it are picked, and pressed to put them there
+  const middleArea = playBox(columnCounts(middle), chairs)
   // A Spy, and a Handmaid that protects, stay in front of the player who plays them (the rules: a Spy counts at the end of the round, a Handmaid shows the protection): picked, the place lit is the slot in front of the viewer where it will lie, not the middle
   const myLine = meId ? placed.get(meId) : undefined
   const staysInFront = step.kind === "pick" && step.selected !== null && (step.selected.type === "spy" || step.selected.type === "handmaid") && myLine !== undefined
-  const playZone: { frame: Spot; box: TableBox } = staysInFront ? { frame: myLine.seat, box: frontSlot(myLine, front.get(meId!)?.length ?? 0) } : { frame: WORLD, box: middleArea }
+  const playZone: { frame: Spot; box: TableBox } = staysInFront ? { frame: myLine.seat, box: frontSlot(myLine) } : { frame: WORLD, box: middleArea }
   const deckArea = { minX: deck.x - (CARD.width * cardScale) / 2 - 0.15, maxX: deck.x + (CARD.width * cardScale) / 2 + 0.15, minZ: deck.z - (CARD.height * cardScale) / 2 - 0.15, maxZ: deck.z + (CARD.height * cardScale) / 2 + 0.15 }
   const onMiddle = !busy && step.kind === "pick" && step.selected !== null
   const onDeck = !busy && step.kind === "order"
@@ -389,13 +389,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   )
 }
 
-/** The slot in front of a player where their next card that stays lies, in the frame of their seat (the last of `areaPoses` for one card more than lie there), a little larger than a card */
-function frontSlot(line: Line, lying: number): TableBox {
-  const z = (line.play.minZ + line.play.maxZ) / 2
-  const slot = areaPoses(lying + 1, line.area, z).at(-1)!
-  const width = CARD.width * line.area.scale * 1.25
-  const depth = CARD.height * line.area.scale * 1.15
-  return { minX: slot.position.x - width / 2, maxX: slot.position.x + width / 2, minZ: slot.position.z - depth / 2, maxZ: slot.position.z + depth / 2 }
+/** The space in front of a player where the cards that stay lie, in the frame of their seat: the whole of their play area, a little grown, so that it reads as theirs and a card is seen to land in it */
+function frontSlot(line: Line): TableBox {
+  const pad = CARD.width * line.area.scale * 0.3
+  return { minX: line.play.minX - pad, maxX: line.play.maxX + pad, minZ: line.play.minZ - pad, maxZ: line.play.maxZ + pad }
 }
 
 /** How far the light round a choosable player's cards reaches past them, in world units */

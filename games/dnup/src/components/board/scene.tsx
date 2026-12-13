@@ -8,6 +8,7 @@ import {
   ActionLabel,
   Aura,
   type AuraLook,
+  CLEAN_ZONE,
   type CardState,
   CARD_BODY,
   CARD_MOTION,
@@ -100,7 +101,7 @@ const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filt
 const TURN_GLOW = { mine: 0.85, aimed: 1.15, theirs: 0.6 }
 
 /** How the light round a Play Area looks: a crisp line on its rim, a faint flat fill inside and a tight glow round the line, no halo, no stars, no wave, no chase of light, corners softly rounded (the owner: luminous but clean, no big blur, 2026-12-02) */
-const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0, edge: 0.45, blur: 0.06, stroke: 0.035, fill: 0.1, radius: 0.18 }
+const ZONE_LOOK: Partial<AuraLook> = CLEAN_ZONE
 
 export type SceneProps = {
   view: PlayerView

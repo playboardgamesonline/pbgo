@@ -30,10 +30,10 @@ export const AURA_FIELDS = {
 } satisfies Record<keyof AuraLook, Field>
 
 /**
- * The light of a zone of a card game (`docs/engine/02-components/32-card-game-board.md`): a crisp line on its rim, a faint flat fill inside and a tight glow round the line, softly rounded, with no halo, no stars and no shimmer. dnup's Play Areas first
+ * The light of a zone of a card game (`docs/engine/02-components/32-card-game-board.md`): a crisp line on its rim, a coloured fill inside (the inside is lit too, 2026-12-13) and a tight glow round the line, softly rounded, with no halo, no stars and no shimmer. dnup's Play Areas first
  * (the owner: luminous but clean, no big blur, 2026-12-02); the light of a zone that can be chosen (`ZoneGlow`) wears it
  */
-export const CLEAN_ZONE: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0, edge: 0.45, blur: 0.06, stroke: 0.035, fill: 0.1, radius: 0.18 }
+export const CLEAN_ZONE: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0, edge: 0.45, blur: 0.06, stroke: 0.035, fill: 0.22, radius: 0.18 }
 
 /**
  * How strong the light of a zone that can be chosen is, by the state the zone is in, the states of `Card`: lit while it can be chosen (`interactive`), brighter under the pointer or the keyboard focus (`hover`), brightest while it is pressed (`pressed`),
