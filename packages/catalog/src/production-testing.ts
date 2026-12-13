@@ -46,7 +46,7 @@ export function head(game: GameSeo, site = SITE_URL): string {
     meta("property", "og:site_name", openGraph.siteName),
     ...(openGraph.images?.[0] ? [meta("property", "og:image", openGraph.images[0].url)] : []),
     `<link rel="canonical" href="${attr(String(metadata.alternates?.canonical))}"/>`,
-    `<link rel="icon" href="/favicon.ico?v=2"/>`,
+    `<link rel="icon" href="/favicon.ico?v=3"/>`,
     `<script type="application/ld+json">${serializeJsonLd(gameJsonLd(game, site))}</script>`,
   ].join("")
 }
