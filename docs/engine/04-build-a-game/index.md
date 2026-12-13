@@ -15,4 +15,5 @@ The pages before these describe the pieces a game is made of; these say in which
 - [Testing the engine](07-testing.md): the layers of tests, each with the file to copy.
 - [Tuning](08-tuning.md): the settings objects and the debug panel.
 - [Before you hand the engine over](09-checklist.md): one line per rule, each linking to its page.
+- [The moments of a game](10-moments.md): what a player sees, hears and feels at each moment of a game, and the kit piece that gives it.
 - [Examples](../05-examples/index.md): real engines to read beside these pages.
