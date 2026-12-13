@@ -15,6 +15,7 @@ import { LiveRefresh } from "../../components/admin/live-refresh"
 import { GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { isAdmin } from "../../server/admin"
+import { newFeedbackCount } from "../../server/dashboard"
 import { type LiveOverview, type LiveSeat, type LiveTable, loadLiveOverview } from "../../server/live"
 import { switcherGames } from "./games"
 
@@ -199,10 +200,10 @@ function ByGameCard({ live, names }: { live: LiveOverview; names: Map<string, st
 /** `/gamemaster/live`: what is happening on the whole site now, every game together, drawn again every 10 seconds. */
 export async function LivePage({ games }: { games: readonly GameEntry[] }) {
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(LIVE_PATH)}`)
-  const live = await loadLiveOverview().catch((e: Error) => ({ error: e.message }))
+  const [live, feedback] = await Promise.all([loadLiveOverview().catch((e: Error) => ({ error: e.message })), newFeedbackCount().catch(() => null)])
   const names = new Map(games.map((g) => [g.slug, g.name]))
   return (
-    <AdminShell games={switcherGames(games)} game={null}>
+    <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
       <PageHeader title="Live" description="Players online and tables, every game together." actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
       {"error" in live ? (
         <Alert>

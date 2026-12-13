@@ -9,9 +9,10 @@ const ICONS = { number: NumberIcon, special: SparklesIcon, action: BoltIcon, mod
 
 // One document per card of a category (a 7, the Lucky 13, a Steal, a −4…): 27 cards for the 108 of the box. Every copy of a card shares its
 // picture, so a card holds one picture. Drop it on the "Visual" field, or let the seed place the art files (docs/content-pipeline.md).
-// Flip 7's form, card for card (the skill `game-sanity-create`): no Effect or Rule field, no description under a field, an English game key,
+// Flip 7's form, card for card (the skill `game-sanity-create`): no Rule field, no description under a field, an English game key,
 // the quantity second to last and the visual last. A card named by its figure (a 7, a −4, the ÷2) has no name to translate: the figure is the
-// key. The special number cards and the action cards, named by words, carry a name in the four languages.
+// key. The special number cards and the action cards, named by words, carry a name in the four languages and an effect: what the card does,
+// told above the hand while the card is looked at (the kit's card hint).
 const cardCategory = (category: CategoryKey) => {
   const { type, title, choices } = CATEGORIES[category]
   return defineType({
@@ -22,7 +23,9 @@ const cardCategory = (category: CategoryKey) => {
     fields: [
       defineField({ name: "key", title: "Game key", type: "string", options: { list: choices, layout: "dropdown" }, validation: (r) => r.required() }),
       defineField({ name: "order", title: "Order", type: "number", readOnly: true, validation: (r) => r.required().integer().min(0) }),
-      ...(NAMED_CATEGORIES.includes(category) ? [defineField({ name: "name", title: "Name", type: "localeString" })] : []),
+      ...(NAMED_CATEGORIES.includes(category)
+        ? [defineField({ name: "name", title: "Name", type: "localeString" }), defineField({ name: "effect", title: "Effect", type: "localeText" })]
+        : []),
       defineField({ name: "quantity", title: "Quantity", type: "number", validation: (r) => r.required().integer().min(1) }),
       defineField({ name: "image", title: "Visual", type: "image" }),
     ],

@@ -150,7 +150,8 @@ describe("the seed documents", () => {
       ["a name in a language the Studio does not have", "action-card-freeze", (doc) => (doc.name.it = "Congelare"), "action-card-freeze.name.it is not a field"],
       ["a name on a number, which its figure names", "number-card-7", (doc) => (doc.name = { _type: "localeString", fr: "7", en: "7", es: "7", de: "7" }), 'number-card-7.name is not a field of "numberCard"'],
       ["a name on a modifier, which its figure names too", "modifier-card-times-2", (doc) => (doc.name = { _type: "localeString", fr: "x2", en: "x2", es: "x2", de: "x2" }), 'modifier-card-times-2.name is not a field of "modifierCard"'],
-      ["an effect, which a card no longer has", "action-card-freeze", (doc) => (doc.effect = "Freezes."), 'action-card-freeze.effect is not a field of "actionCard"'],
+      ["an effect that is not a text in the languages", "action-card-freeze", (doc) => (doc.effect = "Freezes."), "action-card-freeze.effect should be"],
+      ["an effect on a modifier, whose figure says it", "modifier-card-times-2", (doc) => (doc.effect = { _type: "localeText", en: "Doubles." }), 'modifier-card-times-2.effect is not a field of "modifierCard"'],
       ["a rule, which a card does not have either", "modifier-card-times-2", (doc) => (doc.rule = "Doubles."), 'modifier-card-times-2.rule is not a field of "modifierCard"'],
       ["a field the Studio does not have", "modifier-card-times-2", (doc) => (doc.colour = "#ff0000"), 'modifier-card-times-2.colour is not a field of "modifierCard"'],
       ["a card back that is not an image", "game", (doc) => (doc.cardBack = "back.webp"), "game.cardBack should be an image"],
@@ -185,8 +186,8 @@ describe("the forms of the cards", () => {
   const FORM_TYPES = [...CARD_TYPES, "game"]
   const fieldNames = (type: string) => (typeOf(type).fields ?? []).map((field) => field.name)
 
-  it.each(FORM_TYPES)("of the type %s have no Effect or Rule field, and no description under any field", (type) => {
-    expect(fieldNames(type).filter((name) => ["effect", "rule"].includes(name.toLowerCase()))).toEqual([])
+  it.each(FORM_TYPES)("of the type %s have no Rule field, an Effect on the action cards alone, and no description under any field", (type) => {
+    expect(fieldNames(type).filter((name) => ["rule", ...(type === "actionCard" ? [] : ["effect"])].includes(name.toLowerCase()))).toEqual([])
     expect((typeOf(type).fields ?? []).filter((field) => "description" in field).map((field) => field.name)).toEqual([])
   })
 
@@ -224,6 +225,8 @@ describe("the forms of the cards", () => {
   // action cards, named by words, carry a name in the four languages.
   it("give a name in the four languages to the action cards alone: a figure card is named by its key", () => {
     expect(fieldOf("actionCard", "name").type).toBe("localeString")
+    expect(fieldOf("actionCard", "effect").type).toBe("localeText")
+    for (const type of CARD_TYPES.filter((candidate) => candidate !== "actionCard")) expect(fieldNames(type), type).not.toContain("effect")
     for (const type of CARD_TYPES.filter((candidate) => candidate !== "actionCard")) expect(fieldNames(type), type).not.toContain("name")
   })
 })

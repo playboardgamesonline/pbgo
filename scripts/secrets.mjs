@@ -57,6 +57,9 @@ const DEV_KEYS = [
   /^STEAM_WEB_API_KEY$/,
   /^NEXT_PUBLIC_POSTHOG_(KEY|HOST)$/,
   /^NOTION_API_KEY$/,
+  // The gamemaster's reads of PostHog (a key that may only read) and the owner's own accounts, which its dashboard leaves out
+  /^POSTHOG_(PERSONAL_API_KEY|PROJECT_ID)$/,
+  /^GAMEMASTER_HIDDEN_MEMBERS$/,
 ]
 export const projectOf = (key) => (DEV_KEYS.some((re) => re.test(key)) ? "dev" : "prod")
 /** The name a vault key has in apps/web/.env.local (the preview Loops key is the app's LOOPS_API_KEY there, as pnpm setup-env writes it) */

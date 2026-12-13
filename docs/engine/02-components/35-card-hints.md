@@ -42,3 +42,6 @@ A card that has a power, or the role it shares with others, has an `Effect` fiel
 | --- | --- | --- |
 | Courtisans | the noble, the spy, the assassin and the guard, in the hand | `role.effect` |
 | Skull King | the special cards (Pirates, Tigress, Skull King, Mermaids, Escape), in the hand and in the trick | `specialCard.effect` |
+| Love Letter | the characters, in the hand | `character.text` |
+| Flip 7 | the action cards (Freeze, Flip Three, Second Chance), in every line | `actionCard.effect` |
+| Flip 7: With a Vengeance | the special numbers (Zero, Unlucky 7, Lucky 13) and the action cards, in every line | `specialCard.effect`, `actionCard.effect` |
