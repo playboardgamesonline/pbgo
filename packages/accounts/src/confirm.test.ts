@@ -151,12 +151,12 @@ describe("confirmEmailSession", () => {
   })
 
   it("gives the access token of the session the link made, which the route needs to tell whether the second step is still to pass", async () => {
-    expect(await confirmEmailSession(verifier({ data: { user: { id: "u-1" }, session: { access_token: "the-token" } }, error: null }), request)).toEqual({ accessToken: "the-token" })
+    expect(await confirmEmailSession(verifier({ data: { user: { id: "u-1" }, session: { access_token: "the-token" } }, error: null }), request)).toEqual({ accessToken: "the-token", userId: "u-1" })
   })
 
   it("gives no token when the session holds none that is text, and still says the link worked", async () => {
-    expect(await confirmEmailSession(verifier({ data: { user: { id: "u-1" }, session: {} }, error: null }), request)).toEqual({ accessToken: null })
-    expect(await confirmEmailSession(verifier({ data: { user: { id: "u-1" }, session: { access_token: 42 } }, error: null }), request)).toEqual({ accessToken: null })
+    expect(await confirmEmailSession(verifier({ data: { user: { id: "u-1" }, session: {} }, error: null }), request)).toEqual({ accessToken: null, userId: "u-1" })
+    expect(await confirmEmailSession(verifier({ data: { user: { id: "u-1" }, session: { access_token: 42 } }, error: null }), request)).toEqual({ accessToken: null, userId: "u-1" })
   })
 
   it("is null when the link did not work, for whatever reason, and never throws", async () => {

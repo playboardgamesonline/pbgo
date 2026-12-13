@@ -66,6 +66,14 @@ export const RATE_LIMITS = {
   gameAlert: { limit: 30, windowMs: 10 * 60_000, by: "ip" },
   /** Whether a member asked for a game, or the list of what they asked for (`GET /api/hub/game-alerts`): once per page of a game to come and per visit of the settings, per IP */
   gameAlertRead: { limit: 120, windowMs: 60_000, by: "ip" },
+  /** A guest asking for the e-mail of a launch (`POST /api/hub/game-alerts/guest`): it goes to the form of Loops, which limits each address of ours too, so a few in ten minutes per IP: a person asks for a game or two */
+  gameAlertGuest: { limit: 5, windowMs: 10 * 60_000, by: "ip" },
+  /** A member turning the newsletter on or off (`POST /api/hub/newsletter`): a press of a switch, per IP, with room for a few members behind one address */
+  newsletter: { limit: 30, windowMs: 10 * 60_000, by: "ip" },
+  /** Whether a member gets the newsletter (`GET /api/hub/newsletter`): once per visit of the settings, per IP */
+  newsletterRead: { limit: 120, windowMs: 60_000, by: "ip" },
+  /** The events Loops sends to its webhook (`POST /api/hub/loops-webhook`): signed, from Loops' few addresses, in bursts when a campaign goes out */
+  loopsWebhook: { limit: 600, windowMs: 60_000, by: "ip" },
   /** A member's own handle (`GET /api/hub/profile`, PLT-39), asked once per page load: per IP, with room for several members behind one address */
   profileRead: { limit: 120, windowMs: 60_000, by: "ip" },
   /** A member changing their nickname and tag (`POST /api/hub/profile`, PLT-39): a few tries when a pair is taken, per IP */

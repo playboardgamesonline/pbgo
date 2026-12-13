@@ -142,7 +142,11 @@ export default function PrivacyPolicy() {
             },
             {
               name: "E-mails about a game you asked for",
-              text: "On the page of a game that is coming soon, you can press \"Notify me when it's live\". We then keep, with your account, which game it is, when you asked, where (that page) and the words you agreed to, in a table that only our server reads. The day the game is live, we send you one e-mail about it, through our e-mail provider, to the address of your account, and note when it left, so that you never get it twice. Nothing else is sent because of it. You can take a request back at any time, on the game's page or in your notification settings: we then stop and keep the day you took it back, as the record of what you agreed to. It all goes when your account is deleted. Asking for a game without being signed in only counts the press, with no address and nothing that names you.",
+              text: "On the page of a game that is coming soon, you can press \"Notify me when it's live\". We then keep, with your account, which game it is, when you asked, where (that page) and the words you agreed to, in a table that only our server reads. The day the game is live, we send you one e-mail about it, through our e-mail provider, to the address of your account, and note when it left, so that you never get it twice. Nothing else is sent because of it. You can take a request back at any time, on the game's page or in your notification settings: we then stop and keep the day you took it back, as the record of what you agreed to. It all goes when your account is deleted. Without being signed in, you can leave your e-mail address instead: we keep nothing ourselves, our e-mail provider keeps the address, the game and when you asked, and first sends you a link to confirm the address. Until you press it, nothing else is sent. Once confirmed, you get one e-mail when the game is live, and every one of them has a link to unsubscribe.",
+            },
+            {
+              name: "The newsletter",
+              text: "You can ask for our newsletter, the news of the site (new games and features, at most twice a month), with the box at sign-up, which is never ticked for you, or in your notification settings. We then keep, with your account, when you asked, where (sign-up or settings) and the words you agreed to, in a table that only our server reads, and give your e-mail address and your account identifier to our e-mail provider, which keeps you on the newsletter's list. Every newsletter has a link to unsubscribe in one click; you can also turn it off in your settings. Either way we take you off the list and keep the day you left, as the record of what you agreed to. It all goes when your account is deleted, and we ask our e-mail provider to forget you then.",
             },
             {
               name: "Multi-factor authentication",
@@ -212,7 +216,7 @@ export default function PrivacyPolicy() {
         <LegalText>
           With it we receive the page you were on, the code of your table if you were at one, your nickname and player identifier, your browser details, and a fingerprint of your IP address, which we only use to limit how many messages one person can send (the address
           itself is not stored). A screenshot is shrunk and re-encoded, which removes its hidden metadata, and it is kept in a private space. Only the people who run the site read feedback. We use it to fix bugs and improve the games, and to answer you if you left an
-          address. A clean-up runs every night and deletes feedback, with its screenshot, {FEEDBACK_RETENTION_MONTHS} months after we receive it. You can ask us to delete it sooner.
+          address. When you report a bug with your address, you can tick &ldquo;Tell me when it&apos;s fixed&rdquo;: the day we fix it, we send you one e-mail about it, through our e-mail provider, with the start of your report so that you know which one it is, and nothing else. A clean-up runs every night and deletes feedback, with its screenshot, {FEEDBACK_RETENTION_MONTHS} months after we receive it. You can ask us to delete it sooner.
         </LegalText>
       </LegalSection>
 
@@ -269,8 +273,8 @@ export default function PrivacyPolicy() {
             {
               name: "Your consent",
               text: ANALYTICS_ENABLED
-                ? "For what the cookie banner asks: the identifier that PostHog keeps on your device and the session replays. And for the country or region you choose to record in your account. You can say no, and change your mind at any time."
-                : "For the country or region you choose to record in your account. You can say no, and change your mind at any time.",
+                ? "For what the cookie banner asks: the identifier that PostHog keeps on your device and the session replays. For the newsletter and the e-mails about a game you asked for. And for the country or region you choose to record in your account. You can say no, and change your mind at any time."
+                : "For the newsletter and the e-mails about a game you asked for, and for the country or region you choose to record in your account. You can say no, and change your mind at any time.",
             },
           ]}
         />
@@ -285,7 +289,7 @@ export default function PrivacyPolicy() {
             { name: "Supabase", text: "Our database, our sign-in service and the live updates of tables, in Paris. Holds the tables, the accounts and the feedback, relays the chat, and writes the e-mail that confirms an address." },
             {
               name: "Loops",
-              text: "Sends the e-mails of the site: the one that confirms an address, for our sign-in service, and the one that tells you your account is closed and holds the link to reopen it, the one with the code that adds an address to an account made with Steam, and the one that tells you a game you asked for is live, which our servers send. Receives your e-mail address, your name (in the greeting) and the content of the e-mail (the code, the link or the game), and keeps a record of what it sent. These e-mails do not add you to any mailing list.",
+              text: "Sends the e-mails of the site: the one that confirms an address, for our sign-in service, and the one that tells you your account is closed and holds the link to reopen it, the one with the code that adds an address to an account made with Steam, and the one that tells you a game you asked for is live, which our servers send. Receives your e-mail address, your name (in the greeting) and the content of the e-mail (the code, the link or the game), and keeps a record of what it sent. These e-mails do not add you to any mailing list. If you subscribe to our newsletter, Loops also keeps you as a contact on its list (your e-mail address and your account identifier) and sends you the newsletter, until you unsubscribe; when you unsubscribe or delete your account, we take you off it.",
             },
             ...(ANALYTICS_ENABLED
               ? [{ name: "PostHog", text: "Statistics, on its European cloud. Receives the counts of what happens at tables and of visits and, if you accept, the identifier and the session replays." }]

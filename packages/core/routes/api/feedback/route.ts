@@ -22,6 +22,9 @@ function ipHash(request: Request) {
   return createHmac("sha256", key).update(ip).digest("hex").slice(0, 32)
 }
 
+/** A column the database does not have yet (a migration not applied). */
+const isMissingColumn = (error: { code?: string }) => error.code === "42703" || error.code === "PGRST204"
+
 /** Same origin required: the form is only sent from the site itself. */
 function assertSameOrigin(request: Request) {
   const origin = request.headers.get("origin")
@@ -76,6 +79,9 @@ export const POST = handle(async (request: Request, { game }: GameRouteContext) 
   const emailRaw = field("email").trim()
   if (emailRaw && (emailRaw.length > 254 || !EMAIL.test(emailRaw))) throw new ApiError("INVALID_EMAIL")
 
+  // "Tell me when it's fixed": a bug report with an address only (the gamemaster's "Mark fixed" e-mails it once)
+  const notifyFixed = type === "bug" && emailRaw !== "" && field("notifyFixed") === "1"
+
   const playerId = await getPlayerId(game.slug)
   const hash = ipHash(request)
   const db = supabaseAdmin()
@@ -104,7 +110,7 @@ export const POST = handle(async (request: Request, { game }: GameRouteContext) 
     screenshot = path
   }
 
-  const { error } = await db.from("feedback").insert({
+  const row: Record<string, unknown> = {
     game: game.slug,
     type,
     message,
@@ -116,7 +122,10 @@ export const POST = handle(async (request: Request, { game }: GameRouteContext) 
     game_code: sanitizeText(field("gameCode"), 12) || null,
     page: sanitizeText(field("page"), 200) || null,
     user_agent: sanitizeText(request.headers.get("user-agent"), 300) || null,
-  })
+  }
+  let { error } = await db.from("feedback").insert(notifyFixed ? { ...row, notify_fixed: true } : row)
+  // Migration 0032 not applied yet: the report is kept without the request rather than lost
+  if (error && notifyFixed && isMissingColumn(error)) ({ error } = await db.from("feedback").insert(row))
   if (error) {
     if (screenshot) await db.storage.from(FEEDBACK_BUCKET).remove([screenshot])
     throw error

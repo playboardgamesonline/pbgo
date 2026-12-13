@@ -23,6 +23,9 @@
 #                                   and local development (.env.local and the Vercel preview and development targets). One key
 #                                   alone (either) serves every environment. Without any, a development server prints the e-mail
 #                                   in its terminal, and a deployment cannot send it: deleting an account says so
+#   LOOPS_WEBHOOK_SECRET            optional: the signing secret of the Loops webhook (Settings › Webhooks, whsec_…) that tells
+#                                   /api/hub/loops-webhook a member unsubscribed from the newsletter in an e-mail. Pushed to the
+#                                   Vercel production target only (the webhook points at production); never written to .env.local
 #   SUPABASE_ACCESS_TOKEN          Supabase personal token: API keys read, migrations applied
 #   SUPABASE_PROJECT_REF            production project, shared by every game (rows carry a `game` column)
 #   SUPABASE_PREVIEW_PROJECT_REF    preview project (pbgo-preview), another project than the production one
@@ -635,6 +638,12 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
   # The key of Loops, the same way: the production one to the production target, the other to preview and development (the one key, to both)
   [ -z "$LOOPS_PROD" ] || push LOOPS_API_KEY "$LOOPS_PROD" '["production"]'
   [ -z "$LOOPS_PREV" ] || push LOOPS_API_KEY "$LOOPS_PREV" '["preview","development"]'
+  # The secret of the Loops webhook (the newsletter's unsubscriptions), production only: the webhook points at production
+  LOOPS_HOOK="$(secret LOOPS_WEBHOOK_SECRET)"
+  if [ -n "$LOOPS_HOOK" ]; then
+    if [[ "$LOOPS_HOOK" =~ ^whsec_[A-Za-z0-9+/=]+$ ]]; then push LOOPS_WEBHOOK_SECRET "$LOOPS_HOOK" '["production"]'
+    else err "LOOPS_WEBHOOK_SECRET: Loops' signing secret (whsec_…) is expected; not pushed"; fi
+  fi
   # The rest, the same everywhere (not NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_SANITY_DATASET nor DEBUG_GAMES: local settings). PostHog only when its value passed the check
   # above (a refused one may still sit in .env.local): the browser value of PostHog is inlined at build, so it applies from the
   # next deployment

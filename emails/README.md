@@ -11,6 +11,7 @@ One transactional e-mail per row, its body `loops/<name>.lmx`, its sender `Play 
 | `account-closed` | Account closed | our code | `Your Play Board Games Online account is closed` | `greeting`, `link`, `until` | `cmxl9a6ts0min0kyro2cl8x3n` |
 | `email-code` | Code to add an address | our code | `{data.code} is your Play Board Games Online code` | `greeting`, `code` | `cmxl9a7bh0n0k0kyym8n4tlma` |
 | `game-launch` | Game is live | our code | `{data.game} is live on Play Board Games Online` | `greeting`, `game`, `link` | `cmxl9a7ha0mk90lxn4tp8kilp` |
+| `feedback-fixed` | Reported bug fixed | our code | `The bug you reported in {data.game} is fixed` | `greeting`, `game`, `report`, `link` | `cmxlaufj00neh0ky6p2cfti7z` |
 | `confirm-signup` | Confirm signup | Supabase Auth | `{data.code} is your Play Board Games Online code` | `code`, `link` | `cmxl9a80k0mqo0kyk1lnmfx5m` |
 | `change-email` | Change email address | Supabase Auth | `Confirm your new Play Board Games Online address` | `email`, `newEmail`, `link` | `cmxl9a8g60msq0k0o4mcxkbm8` |
 

@@ -79,6 +79,7 @@ export const UI_TEXTS = [
   { key: "feedbackTypeOther", group: "home", title: "Feedback: type Other", fr: "Autres" },
   { key: "feedbackPlaceholder", group: "home", title: "Feedback: message placeholder", fr: "Ce qui vous plaît, ce qui coince, une idée…" },
   { key: "feedbackEmail", group: "home", title: "Feedback: email placeholder", fr: "Votre e-mail (facultatif, pour vous répondre)" },
+  { key: "feedbackNotifyFixed", group: "home", title: "Feedback: tell me when it's fixed", fr: "Prévenez-moi quand c'est corrigé" },
   { key: "feedbackScreenshotAdd", group: "home", title: "Feedback: add screenshot", fr: "Ajouter une capture d'écran" },
   { key: "feedbackScreenshotRemove", group: "home", title: "Feedback: remove screenshot", fr: "Retirer la capture" },
   { key: "feedbackSend", group: "home", title: "Feedback: send button", fr: "Envoyer" },

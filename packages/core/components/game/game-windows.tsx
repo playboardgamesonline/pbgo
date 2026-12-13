@@ -6,8 +6,10 @@ import { ImagePlusIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { optionGroup, optionHelpKey, optionLabelKey, type OptionValues } from "@pbgo/engine-kit"
 import { Button } from "@pbgo/ui/platform/button"
+import { Checkbox } from "@pbgo/ui/platform/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { Input } from "@pbgo/ui/platform/input"
+import { Label } from "@pbgo/ui/platform/label"
 import { Slider } from "@pbgo/ui/platform/slider"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { Switch } from "@pbgo/ui/platform/switch"
@@ -204,7 +206,10 @@ const SELECT =
 /** A word to the people who make the game: type, message, optional e-mail and screenshot. What it holds and how it is sent is `useFeedback`, the same as the game's window. */
 export function FeedbackWindow({ open, onOpenChange, gameCode }: WindowProps & { gameCode?: string }) {
   const t = useText()
-  const { type, setType, message, setMessage, email, setEmail, trap, setTrap, preview, removeScreenshot, sending, pick, send } = useFeedback({ gameCode, onSent: () => onOpenChange(false) })
+  const { type, setType, message, setMessage, email, setEmail, canNotifyFixed, notifyFixed, setNotifyFixed, trap, setTrap, preview, removeScreenshot, sending, pick, send } = useFeedback({
+    gameCode,
+    onSent: () => onOpenChange(false),
+  })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
@@ -237,6 +242,12 @@ export function FeedbackWindow({ open, onOpenChange, gameCode }: WindowProps & {
             className="min-h-32"
           />
           <Input type="email" inputMode="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("feedbackEmail")} />
+          {canNotifyFixed && (
+            <Label className="w-fit cursor-pointer gap-2 font-normal text-muted-foreground">
+              <Checkbox checked={notifyFixed} onCheckedChange={(on) => setNotifyFixed(on === true)} />
+              {t("feedbackNotifyFixed")}
+            </Label>
+          )}
           {/* Honeypot: invisible to humans, filled in by bots */}
           <input tabIndex={-1} aria-hidden autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
           {preview ? (
