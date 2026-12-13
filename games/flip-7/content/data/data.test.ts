@@ -171,16 +171,17 @@ describe("the cards", () => {
     for (const doc of cards()) expect(doc, label(doc)).not.toHaveProperty("kind")
   })
 
-  it("have no effect text: what a card does is the engine's, and the rules are the publisher's PDFs", () => {
+  it("have no rule, and an effect text on the action cards alone, in the four languages: a figure card has no power to tell", () => {
     for (const doc of cards()) {
-      expect(doc, label(doc)).not.toHaveProperty("effect")
       expect(doc, label(doc)).not.toHaveProperty("rule")
+      if (doc._type === "actionCard") expect(Object.keys(doc.effect).sort(), label(doc)).toEqual(["_type", "de", "en", "es", "fr"])
+      else expect(doc, label(doc)).not.toHaveProperty("effect")
     }
   })
 
-  it("hold the fields of the Studio form and nothing else: a name on the action cards alone", () => {
+  it("hold the fields of the Studio form and nothing else: a name and an effect on the action cards alone", () => {
     for (const doc of cards()) {
-      const fields = ["_id", "_type", "copies", "key", "order", ...(doc._type === "actionCard" ? ["name"] : [])]
+      const fields = ["_id", "_type", "copies", "key", "order", ...(doc._type === "actionCard" ? ["name", "effect"] : [])]
       expect(Object.keys(doc).sort(), label(doc)).toEqual(fields.sort())
     }
   })
@@ -343,8 +344,8 @@ describe("the victory phrases", () => {
 describe("every text", () => {
   it("is in the four languages, for every localeString and localeText of every document", () => {
     const objects = allLocaleObjects()
-    // the names of the 3 action cards, the description and the credits, the 6 words of the engine, the message of the game's one error code and the 28 words of the board
-    expect(objects).toHaveLength(40)
+    // the names and the effects of the 3 action cards, the description and the credits, the 6 words of the engine, the message of the game's one error code and the 28 words of the board
+    expect(objects).toHaveLength(43)
     for (const { path, value } of objects) expect(Object.keys(value).sort(), path).toEqual(["_type", ...LANGUAGE_IDS].sort())
   })
 

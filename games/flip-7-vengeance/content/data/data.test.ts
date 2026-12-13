@@ -193,16 +193,21 @@ describe("the cards", () => {
     for (const doc of cards()) expect(doc, label(doc)).not.toHaveProperty("kind")
   })
 
-  it("have no effect text: what a card does is the engine's, and the rules are the publisher's PDFs", () => {
+  it("have no rule text, and an effect on the cards named by words alone: what the card does, told above the hand while it is looked at", () => {
     for (const doc of cards()) {
-      expect(doc, label(doc)).not.toHaveProperty("effect")
       expect(doc, label(doc)).not.toHaveProperty("rule")
+      if (["specialCard", "actionCard"].includes(doc._type)) {
+        expect(doc.effect?._type, label(doc)).toBe("localeText")
+        expect(doc.effect?.en, label(doc)).toBeTruthy()
+        expect(doc.effect?.fr, label(doc)).toBeTruthy()
+        expect(`${doc.effect.en}${doc.effect.fr}`, label(doc)).not.toContain("'")
+      } else expect(doc, label(doc)).not.toHaveProperty("effect")
     }
   })
 
   it("hold the fields of the Studio form and nothing else: a name on the special numbers and the action cards alone", () => {
     for (const doc of cards()) {
-      const fields = ["_id", "_type", "key", "order", "quantity", ...(["specialCard", "actionCard"].includes(doc._type) ? ["name"] : [])]
+      const fields = ["_id", "_type", "key", "order", "quantity", ...(["specialCard", "actionCard"].includes(doc._type) ? ["name", "effect"] : [])]
       expect(Object.keys(doc).sort(), label(doc)).toEqual(fields.sort())
     }
   })
@@ -415,10 +420,10 @@ describe("the victory phrases", () => {
 })
 
 describe("every text", () => {
-  it("is in the four languages, but the Spanish and the German of the eight names, which no source gives", () => {
+  it("is in the four languages, but the Spanish and the German of the eight names and effects, which no source gives", () => {
     const objects = allLocaleObjects()
-    // the names of the 3 special numbers and of the 5 action cards, the description and the credits, the 36 words of the board, the 6 words of the engine and the messages of its 2 own codes
-    expect(objects).toHaveLength(54)
+    // the names and the effects of the 3 special numbers and of the 5 action cards, the description and the credits, the 36 words of the board, the 6 words of the engine and the messages of its 2 own codes
+    expect(objects).toHaveLength(62)
     for (const { path, value } of objects) {
       const languages = path.startsWith("special-card-") || path.startsWith("action-card-") ? ["en", "fr"] : LANGUAGE_IDS
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())
