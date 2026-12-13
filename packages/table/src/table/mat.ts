@@ -45,6 +45,8 @@ export type MatLayer =
   | { kind: "velvet"; strength?: number; patches?: number; seed?: number; opacity?: number }
   /** A woven cloth: a plain weave of round threads that go over and under one another, `threads` across one repeat (default 96), as a linen. `strength` 0 to 1 is how deep it reads (default 0.5). Bake it at 1024 pixels or more, so that a thread is several pixels wide */
   | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
+  /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table */
+  | ({ kind: "fans"; line: string; across?: number; width?: number } & Laid)
   /** The wear of a table that has been played on: fine light scuffs, soft smudges and a faint ring, placed at random and never a pattern (`WearOptions`). `strength` 0 to 1 (default 0.5). It moves the colour, never the light of the table. Bake it large, with a big `tile`, so that no mark is seen twice */
   | ({ kind: "wear"; strength?: number; seed?: number; opacity?: number } & WearOptions)
 
@@ -198,6 +200,44 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
         image.data[o + 2] = image.data[o + 2]! * gain + lift
       }
       ctx.putImageData(image, 0, 0)
+      return
+    }
+    case "fans": {
+      const [canvas, fans] = scratch(size)
+      const across = layer.across ?? 10
+      const radius = size / across / 2
+      const rows = Math.round(size / (radius * 0.9))
+      const k = size / 2048
+      fans.strokeStyle = fans.fillStyle = layer.line
+      fans.lineCap = "round"
+      const fan = (x: number, y: number) => {
+        fans.lineWidth = (layer.width ?? 5) * k
+        fans.beginPath()
+        fans.moveTo(x - radius, y)
+        fans.arc(x, y, radius, Math.PI, Math.PI * 2)
+        fans.closePath()
+        fans.stroke()
+        fans.lineWidth = (layer.width ?? 5) * 0.8 * k
+        for (let i = 1; i < 5; i++) {
+          const a = Math.PI + (i * Math.PI) / 5
+          fans.beginPath()
+          fans.moveTo(x, y)
+          fans.lineTo(x + radius * Math.cos(a), y + radius * Math.sin(a))
+          fans.stroke()
+        }
+        fans.beginPath()
+        fans.arc(x, y, radius * 0.18, 0, Math.PI * 2)
+        fans.fill()
+      }
+      // Each fan is drawn again a repeat away on every side, so that one that crosses an edge comes back on the other and the mat has no seam
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < across; col++) {
+          const x = (col + (row % 2) * 0.5) * radius * 2 + radius
+          const y = ((row + 1) * size) / rows
+          for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fan(x + dx, y + dy)
+        }
+      }
+      laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
       return
     }
     case "wear": {

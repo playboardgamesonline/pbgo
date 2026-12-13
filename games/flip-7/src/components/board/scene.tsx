@@ -3,7 +3,7 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Burst, FELT_MAT, CardLook, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { Burst, CardLook, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
@@ -14,8 +14,21 @@ import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
-/** How far the pool of light of the mat reaches, in world units: a little past the far seats of a table of eight. Past it the table is the plain colour it fades into */
-const POOL_RADIUS = 22
+/**
+ * The table: the teal of the card back, darker, so the light cards stand out, flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, a fine felt and the scuffs of a table that has been played on; the window
+ * darkens evenly toward its edges (the owner's choices, 2026-12-13)
+ */
+const TABLE_SURFACE = {
+  color: "#063a44",
+  layers: [
+    { kind: "felt", strength: 0.22, fibre: 18 },
+    { kind: "fans", line: "#0d5462", across: 10, opacity: 0.24 },
+    { kind: "wear", strength: 0.6 },
+  ],
+  resolution: 2048,
+  tile: 10,
+} as const satisfies SurfaceProps
+const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
   view: PlayerView
@@ -239,7 +252,6 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
 const PLATES_AS_AT = 6
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the
   // debug panel edits this object: it is made again when the window or the number of players changes
@@ -248,10 +260,8 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // The mat is data: the table is its edge colour, flat and endless, with no grain and no picture, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
