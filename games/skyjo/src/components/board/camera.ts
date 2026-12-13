@@ -1,4 +1,4 @@
-import { type CameraSettings, type Fit, fitCamera, hudBoxes, TABLE_AIR, type Viewport } from "@pbgo/table"
+import { type CameraSettings, type Fit, fitCamera, type Viewport, nearFit } from "@pbgo/table"
 import { tableQuads } from "./layout"
 
 /**
@@ -22,7 +22,7 @@ const LEAST_UNIT = 30
  * and, while it can, clear of what the platform draws over it, with the kit's air over and under the table (`TABLE_AIR`). A spectator has no seat in front.
  */
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
-  fitCamera(viewport, base, { seen: tableQuads(players, seated), avoid: hudBoxes(viewport, players), leastUnit: LEAST_UNIT, dodgeUnit: LEAST_UNIT, air: TABLE_AIR })
+  fitCamera(viewport, base, { seen: tableQuads(players, seated), leastUnit: LEAST_UNIT, ...nearFit(viewport) })
 
 /** The camera of `fitFor`, for the board */
 export const cameraFor = (n: number, viewport: Viewport, seated = true): CameraSettings => fitFor(n, viewport, CAMERA, seated).camera

@@ -1,5 +1,5 @@
-import { type CameraSettings, type Fit, fitCamera, HAND_ACTION_SETTINGS, hudBoxes, PLATFORM_HUD, type Rect, type Viewport } from "@pbgo/table"
-import { CARD, HAND_SETTINGS, reachQuads, seenQuads } from "./layout"
+import { type CameraSettings, type Fit, fitCamera, HAND_ACTION_SETTINGS, PLATFORM_HUD, type Rect, type Viewport, nearFit } from "@pbgo/table"
+import { CARD, HAND_SETTINGS, seenQuads } from "./layout"
 
 /**
  * Where the camera looks at the table from, before the window is looked at: `fitFor` stands it where the table fits (how far, and the place it looks at, which puts the table in the middle of the window). The Camera folder of the debug panel edits the object
@@ -21,13 +21,6 @@ export function handBox({ height }: Viewport): Rect {
   return { left: 0, top: height - card * (0.5 + HAND_SETTINGS.y) - PLATFORM_HUD.gap, right: width + card * (A.gap + A.width) + PLATFORM_HUD.gap * 2, bottom: height }
 }
 
-/**
- * How close the camera comes, past what the kit allows by default (Odin's numbers: the owner asked for tables seen closer, 2026-12-01): the platform's boxes may cover a tenth of any one thing that is seen (`COVERAGE`, against the kit's 4 %) before the
- * camera backs off, and it backs off to get out from under them only while a unit of the table stays `DODGE` of the window's height (the kit's is 6.5 %). At three seats and at seven, in a window of a laptop, the log of the turns lies over a corner of the
- * line of the seat at the top left rather than the table being made small
- */
-const COVERAGE = 0.1
-const DODGE = 0.08
 
 /**
  * The camera for a table of `players` players in a window, from `fitCamera` of the table kit: the middle of what is seen (the plates, the lines and the piles) is the middle of the window, and the camera is as near as it can be with the zones that
@@ -36,10 +29,8 @@ const DODGE = 0.08
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
   fitCamera(viewport, base, {
     seen: seenQuads(players, seated),
-    reach: reachQuads(players, seated),
-    avoid: [...hudBoxes(viewport, players), ...(seated ? [handBox(viewport)] : [])],
-    coverage: COVERAGE,
-    dodgeUnit: viewport.height * DODGE,
+    avoid: seated ? [handBox(viewport)] : [],
+    ...nearFit(viewport),
   })
 
 /** The camera of `fitFor`, for the board */

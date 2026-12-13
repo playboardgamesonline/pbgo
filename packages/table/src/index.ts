@@ -92,7 +92,7 @@ export {
   screenMiddleLayout,
   screenViewOf,
 } from "./table/screen-hand-layout"
-export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
+export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, PLATFORM_HUD, type Quad, type Rect, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
 export type { CardId } from "./table/memory"

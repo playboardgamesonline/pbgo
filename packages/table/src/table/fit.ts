@@ -30,6 +30,15 @@ export const PLATFORM_HUD = {
 /** The air a board keeps over and under its table, as a share of the height of the window (`FitOptions.air`): the seat across and the viewer's own cards do not touch the top and the bottom of the window */
 export const TABLE_AIR = 0.07
 
+/**
+ * The near camera of the card games (the owner's choice, 2026-12-13: big cards first): the air a board keeps round what is seen, as a share of the window's smaller side and over and under it as a share of its height. A board that takes it fits what is seen and
+ * nothing else: no `reach` and no `avoid` of the platform's boxes, so the edges of its table may pass under them
+ */
+export const NEAR_CAMERA = { gap: 0.07, air: 0.1 }
+
+/** The `gap` and `air` of the near camera for a window (`NEAR_CAMERA`) */
+export const nearFit = (viewport: Viewport): { gap: number; air: number } => ({ gap: NEAR_CAMERA.gap * Math.min(viewport.width, viewport.height), air: NEAR_CAMERA.air })
+
 /** The boxes of the platform over a window, for a table of `players` players: the log of the turns, the list of the players and the message box. What `FitOptions.avoid` is for */
 export function hudBoxes({ width, height }: Viewport, players: number): Rect[] {
   const { ticker, column, chat, gap } = PLATFORM_HUD

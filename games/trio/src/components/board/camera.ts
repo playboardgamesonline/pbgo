@@ -1,5 +1,5 @@
-import { type CameraSettings, type Fit, fitCamera, hudBoxes, type Viewport } from "@pbgo/table"
-import { reachQuads, seenQuads, VIEW_TILT } from "./layout"
+import { type CameraSettings, type Fit, fitCamera, type Viewport, nearFit } from "@pbgo/table"
+import { seenQuads, VIEW_TILT } from "./layout"
 
 /**
  * Where the camera looks at the table from, before the window is looked at: `fitFor` stands it where the table fits (how far, and the place it looks at, which puts the table in the middle of the window). The Camera folder of the debug panel edits the object
@@ -13,13 +13,6 @@ export const CAMERA: CameraSettings = { tilt: VIEW_TILT, yaw: 0, distance: 26, f
  */
 export const NEAREST = 6
 
-/**
- * How close the camera comes: a little of an opponent's fan may lie under a box of the platform (`COVERAGE` of what is seen, against the kit's 4 %), as the owner asked of the boards seen closer (Odin, dnup), and the camera backs off to get out from under the boxes while
- * a unit of the table stays `DODGE` of the window's height, a little less than the kit's 6.5 %: at three and at six players two opponents sit at the top corners of the window, where the log of the turns and the list of the players lie, and a line of Trio is
- * deep (the plate, the cards revealed, the trios, the hand), so the camera stands a little farther back in a laptop's window than it would for a table of plates and hands only, rather than leave a hand under the log
- */
-const COVERAGE = 0.1
-const DODGE = 0.06
 
 /** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
 export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 48, fov: 28, targetX: 0, targetZ: 0 }
@@ -29,7 +22,7 @@ export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 48, fov: 28, 
  * hands that stand in the window too and, while it can, clear of what the platform draws over the board. A spectator has no seat in front.
  */
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
-  fitCamera(viewport, base, { seen: seenQuads(players, seated), reach: reachQuads(players, seated), avoid: hudBoxes(viewport, players), coverage: COVERAGE, dodgeUnit: viewport.height * DODGE, nearest: NEAREST })
+  fitCamera(viewport, base, { seen: seenQuads(players, seated), nearest: NEAREST, ...nearFit(viewport) })
 
 /** The camera of `fitFor`, for the board */
 export const cameraFor = (n: number, viewport: Viewport, seated = true): CameraSettings => fitFor(n, viewport, CAMERA, seated).camera

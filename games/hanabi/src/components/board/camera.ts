@@ -1,5 +1,5 @@
-import { type CameraSettings, type Fit, fitCamera, hudBoxes, TABLE_AIR, type Viewport } from "@pbgo/table"
-import { reachQuads, seenQuads, VIEW_TILT } from "./layout"
+import { type CameraSettings, type Fit, fitCamera, TABLE_AIR, type Viewport, nearFit } from "@pbgo/table"
+import { seenQuads, VIEW_TILT } from "./layout"
 
 /**
  * Where the camera looks at the table from, before the window is looked at: `fitFor` stands it where the table fits (how far, and the place it looks at, which puts the table in the middle of the window). The Camera folder of the debug panel edits the object
@@ -24,7 +24,7 @@ export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, 
  * are pressed in the window too and, while it can, clear of what the platform draws over the board, with some air at the top and the foot of the window so that the notes over the cards across the table are never cut (the owner, 2026-12-09). A spectator has no seat in front.
  */
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
-  fitCamera(viewport, base, { seen: seenQuads(players, seated), reach: reachQuads(players, seated), avoid: hudBoxes(viewport, players), nearest: NEAREST, air: AIR })
+  fitCamera(viewport, base, { seen: seenQuads(players, seated), nearest: NEAREST, ...nearFit(viewport) })
 
 /** The camera of `fitFor`, for the board */
 export const cameraFor = (n: number, viewport: Viewport, seated = true): CameraSettings => fitFor(n, viewport, CAMERA, seated).camera
