@@ -21,6 +21,13 @@ import { toSkin, type SkinDoc } from "./skin-server"
  * one by one in the code. A visitor reads them in English until then. Translate one in every language of `ERROR_TRANSLATIONS`, then take it out of this list.
  */
 const ENGLISH_ONLY = [
+  "GAME_ALERT_INVALID",
+  "GAME_ALERT_UNKNOWN",
+  "GAME_ALREADY_LIVE",
+  "GAME_ALERTS_UNAVAILABLE",
+  "NEWSLETTER_INVALID",
+  "NEWSLETTER_NO_EMAIL",
+  "NEWSLETTER_UNAVAILABLE",
   "INVALID_PLAYERS",
   "INVALID_ACTION",
   "INVALID_PHASE",

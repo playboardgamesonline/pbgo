@@ -63,6 +63,16 @@ export async function checkCatalogSlugs(slugs: readonly string[]): Promise<{ unk
   return { unknown: slugs.filter((slug) => !listed.has(slug)), complete: catalog.source === "ok" }
 }
 
+/**
+ * The name of each of these slugs that is a game of the hub's catalog, and whether it is live: what the route of the e-mail of a launch asks (`GameNames` of `@pbgo/core/routes/api/hub/game-alerts/route`), which keeps the game's name in the words the member
+ * agrees to and takes a request only for a game to come. A slug the catalog does not list is not in the map.
+ */
+export async function catalogGameNames(slugs: readonly string[]): Promise<Map<string, { name: string; live: boolean }>> {
+  const wanted = new Set(slugs)
+  const catalog = await getCatalog()
+  return new Map(catalog.entries.filter((entry) => wanted.has(entry.slug)).map((entry) => [entry.slug, { name: entry.game.name, live: entry.live }]))
+}
+
 /** Tag of the cached read of the editorial: `revalidateTag(EDITORIAL_TAG, { expire: 0 })` makes the next read ask Sanity again. */
 export const EDITORIAL_TAG = "editorial"
 

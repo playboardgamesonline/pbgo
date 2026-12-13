@@ -86,7 +86,7 @@ export {
 export type { LanguagePlan, LanguageRegion, LanguageSources, PlatformLanguage } from "./language"
 export { MFA_MESSAGES, TOTP_FACTOR_NAME, TOTP_LENGTH, aalOf, formatSetupKey, isTotpCode, mfaMessage, mfaProblem, qrImageOf, secondStepDevicesOf, secondStepPending, secondStepPendingOf, sinceLabel } from "./mfa"
 export type { Assurance, AuthFactor, MfaProblem, SecondStepDevice } from "./mfa"
-export { CODE_LENGTH, DISPLAY_NAME_MAX, PASSWORD_MIN, RESEND_SECONDS, checkSignup, secondsLeft } from "./signup"
+export { CODE_LENGTH, DISPLAY_NAME_MAX, NEWSLETTER_AT_SIGNUP_KEY, PASSWORD_MIN, RESEND_SECONDS, checkSignup, secondsLeft } from "./signup"
 export type { ResendOutcome, SignupEntry, SignupFields, SignupOutcome, SignupProblems } from "./signup"
 export { confirmEmail, confirmEmailSession, confirmFailedPath, confirmNext, confirmRequestOf } from "./confirm"
 export { DELETION_MESSAGES, REOPEN_PATH, deletionDate, deletionMessage, hasMailbox, isReopenToken, isUserId, maskEmail, reopenLink, reopenLinkOf } from "./deletion"

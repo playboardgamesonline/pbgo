@@ -141,6 +141,14 @@ export default function PrivacyPolicy() {
               text: "Some games, and some expansions of a game, are for adults only, or for an older age than 13. To play one you give your date of birth, in your account settings or when the site asks for it. It is optional until you want to play one of those. You give it once, and it cannot be changed afterwards: write to us if it is wrong. We take your word for it and do not check it. We keep it apart from the rest of your account, in a table that only our server reads, and the server works out your age from it each time you sit at a table that asks for one. Other players never see it; you see it yourself with its day and month hidden. It stays until your account is deleted. A date that would make you younger than 13 is refused and not kept.",
             },
             {
+              name: "E-mails about a game you asked for",
+              text: "On the page of a game that is coming soon, you can press \"Notify me when it's live\". We then keep, with your account, which game it is, when you asked, where (that page) and the words you agreed to, in a table that only our server reads. The day the game is live, we send you one e-mail about it, through our e-mail provider, to the address of your account, and note when it left, so that you never get it twice. Nothing else is sent because of it. You can take a request back at any time, on the game's page or in your notification settings: we then stop and keep the day you took it back, as the record of what you agreed to. It all goes when your account is deleted. Without being signed in, you can leave your e-mail address instead: we keep nothing ourselves, our e-mail provider keeps the address, the game and when you asked, and first sends you a link to confirm the address. Until you press it, nothing else is sent. Once confirmed, you get one e-mail when the game is live, and every one of them has a link to unsubscribe.",
+            },
+            {
+              name: "The newsletter",
+              text: "You can ask for our newsletter, the news of the site (new games and features, at most twice a month), with the box at sign-up, which is never ticked for you, or in your notification settings. We then keep, with your account, when you asked, where (sign-up or settings) and the words you agreed to, in a table that only our server reads, and give your e-mail address and your account identifier to our e-mail provider, which keeps you on the newsletter's list. Every newsletter has a link to unsubscribe in one click; you can also turn it off in your settings. Either way we take you off the list and keep the day you left, as the record of what you agreed to. It all goes when your account is deleted, and we ask our e-mail provider to forget you then.",
+            },
+            {
               name: "Multi-factor authentication",
               text: "If you turn it on in your account settings, our sign-in service, Supabase, makes a secret that you add to an authenticator app on your phone, by scanning a QR code or typing a key. Supabase keeps the secret, the name we give it (\"Authenticator app\") and its dates with your account, and records each set-up and each check of a code, with your IP address, in the log of your sign-in events. We never see the codes the app shows and keep none. Once it is on, you are asked for a code each time you sign in, whichever way you sign in, and turning it on signs you out of your other devices. It is optional. We keep it until you turn it off, which deletes the secret, or until your account is deleted. If you lose your phone, write to us from the e-mail address of your account and we turn it off. Accounts with no e-mail address, the ones made with Steam, cannot turn it on.",
             },
@@ -186,7 +194,7 @@ export default function PrivacyPolicy() {
                 <>
                   Your account stays until you delete it. When you do, it is closed at once and kept for {ACCOUNT_DELETION_GRACE_DAYS} days, in case you change your mind: you can reopen it with the link we e-mail you, or delete it right away from the page that
                   link opens. When the {ACCOUNT_DELETION_GRACE_DAYS} days are over, the clean-up that runs every night deletes it with what it holds: your sign-in details (e-mail address, name, picture address, password and the services linked to it), your profile (username, tag, picture address, pronouns, country, city, favourite games and bio), your
-                  language and your settings, your country or region and your date of birth if you gave them, your second step if you turned it on, your friends, the requests you sent or got and the members you blocked, your place in a group, your totals, your rank points and your rating, and the feedback you sent with your e-mail address, screenshots included. The name, the tag and the picture that a table or a game had copied from your account are erased, and
+                  language and your settings, your country or region and your date of birth if you gave them, your second step if you turned it on, the games you asked to be e-mailed about, your friends, the requests you sent or got and the members you blocked, your place in a group, your totals, your rank points and your rating, and the feedback you sent with your e-mail address, screenshots included. The name, the tag and the picture that a table or a game had copied from your account are erased, and
                   your games stay as those of a deleted player, without your name or your picture. Your e-mail address can then be used for a new account. An account without an e-mail address (one made with Steam) needs one to be deleted from the site, since the link to reopen it
                   is e-mailed: add an address and a password in your settings first, or write to{" "}
                   <a className={LEGAL_LINK} href={`mailto:${CONTACT}`}>
@@ -208,7 +216,7 @@ export default function PrivacyPolicy() {
         <LegalText>
           With it we receive the page you were on, the code of your table if you were at one, your nickname and player identifier, your browser details, and a fingerprint of your IP address, which we only use to limit how many messages one person can send (the address
           itself is not stored). A screenshot is shrunk and re-encoded, which removes its hidden metadata, and it is kept in a private space. Only the people who run the site read feedback. We use it to fix bugs and improve the games, and to answer you if you left an
-          address. A clean-up runs every night and deletes feedback, with its screenshot, {FEEDBACK_RETENTION_MONTHS} months after we receive it. You can ask us to delete it sooner.
+          address. When you report a bug with your address, you can tick &ldquo;Tell me when it&apos;s fixed&rdquo;: the day we fix it, we send you one e-mail about it, through our e-mail provider, with the start of your report so that you know which one it is, and nothing else. A clean-up runs every night and deletes feedback, with its screenshot, {FEEDBACK_RETENTION_MONTHS} months after we receive it. You can ask us to delete it sooner.
         </LegalText>
       </LegalSection>
 
@@ -265,8 +273,8 @@ export default function PrivacyPolicy() {
             {
               name: "Your consent",
               text: ANALYTICS_ENABLED
-                ? "For what the cookie banner asks: the identifier that PostHog keeps on your device and the session replays. And for the country or region you choose to record in your account. You can say no, and change your mind at any time."
-                : "For the country or region you choose to record in your account. You can say no, and change your mind at any time.",
+                ? "For what the cookie banner asks: the identifier that PostHog keeps on your device and the session replays. For the newsletter and the e-mails about a game you asked for. And for the country or region you choose to record in your account. You can say no, and change your mind at any time."
+                : "For the newsletter and the e-mails about a game you asked for, and for the country or region you choose to record in your account. You can say no, and change your mind at any time.",
             },
           ]}
         />
@@ -280,8 +288,8 @@ export default function PrivacyPolicy() {
             { name: "Vercel", text: "Hosts the site and runs its servers, in Paris. Receives your IP address and browser details with every request." },
             { name: "Supabase", text: "Our database, our sign-in service and the live updates of tables, in Paris. Holds the tables, the accounts and the feedback, relays the chat, and writes the e-mail that confirms an address." },
             {
-              name: "Resend",
-              text: "Sends the e-mails of the site: the one that confirms an address, for our sign-in service, and the one that tells you your account is closed and holds the link to reopen it, and the one with the code that adds an address to an account made with Steam, which our servers send. Receives your e-mail address, your name (in the greeting) and the content of the e-mail (the code or the link), and keeps a record of what it sent for 30 days.",
+              name: "Loops",
+              text: "Sends the e-mails of the site: the one that confirms an address, for our sign-in service, and the one that tells you your account is closed and holds the link to reopen it, the one with the code that adds an address to an account made with Steam, and the one that tells you a game you asked for is live, which our servers send. Receives your e-mail address, your name (in the greeting) and the content of the e-mail (the code, the link or the game), and keeps a record of what it sent. These e-mails do not add you to any mailing list. If you subscribe to our newsletter, Loops also keeps you as a contact on its list (your e-mail address and your account identifier) and sends you the newsletter, until you unsubscribe; when you unsubscribe or delete your account, we take you off it.",
             },
             ...(ANALYTICS_ENABLED
               ? [{ name: "PostHog", text: "Statistics, on its European cloud. Receives the counts of what happens at tables and of visits and, if you accept, the identifier and the session replays." }]
@@ -302,8 +310,8 @@ export default function PrivacyPolicy() {
 
       <LegalSection id="transfers" title="Outside the European Union">
         <LegalText>
-          The site&apos;s servers and its database are in France, and PostHog&apos;s European cloud is in the EU. But some of the companies above are based in the United States, or have a parent company there (Vercel, Supabase, PostHog, Sanity, Resend and the sign-in providers), so their
-          staff can reach data from outside the EU. Resend, which sends the confirmation e-mails, keeps its records in the United States. And the pictures and videos from Sanity, and the pictures of signed-in players, come from servers around the world, which receive your IP address when your browser asks for them. These transfers are covered by the standard
+          The site&apos;s servers and its database are in France, and PostHog&apos;s European cloud is in the EU. But some of the companies above are based in the United States, or have a parent company there (Vercel, Supabase, PostHog, Sanity, Loops and the sign-in providers), so their
+          staff can reach data from outside the EU. Loops, which sends the e-mails of the site, keeps its records in the United States. And the pictures and videos from Sanity, and the pictures of signed-in players, come from servers around the world, which receive your IP address when your browser asks for them. These transfers are covered by the standard
           contractual clauses of the European Commission in the companies&apos; data processing agreements, or by their certification under the EU–US Data Privacy Framework.
         </LegalText>
       </LegalSection>

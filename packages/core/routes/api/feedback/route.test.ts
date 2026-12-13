@@ -122,3 +122,17 @@ describe("feedback_sent", () => {
     expect(counted()).toEqual([])
   })
 })
+
+describe("Tell me when it's fixed", () => {
+  it("is kept for a bug report sent with an address", async () => {
+    await send({ type: "bug", message: "It froze", email: "marly@example.com", notifyFixed: "1" })
+    expect(h.inserted[0]).toMatchObject({ notify_fixed: true })
+  })
+
+  it("is ignored without an address, or for anything but a bug", async () => {
+    await send({ type: "bug", message: "It froze", notifyFixed: "1" })
+    await send({ type: "suggestion", message: "More colours", email: "marly@example.com", notifyFixed: "1" })
+    expect(h.inserted).toHaveLength(2)
+    for (const row of h.inserted) expect(row).not.toHaveProperty("notify_fixed")
+  })
+})

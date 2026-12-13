@@ -5,10 +5,13 @@ import Link from "next/link"
 import { AFTER_SIGN_IN, DISPLAY_NAME_MAX, PASSWORD_MIN, RESEND_SECONDS, checkSignup, signInProviderOf, type AnyProvider, type SignupFields, type SignupProblems } from "@pbgo/accounts"
 import { signInWith, signUpWithPassword } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
+import { NEWSLETTER_CONSENT } from "@pbgo/core/lib/newsletter"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
+import { Checkbox } from "@pbgo/ui/platform/checkbox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
+import { Label } from "@pbgo/ui/platform/label"
 import { PasswordInput } from "@pbgo/ui/platform/password-input"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { cn } from "@pbgo/ui/utils"
@@ -39,6 +42,8 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
       </>
     ) : null,
   )
+  // The box of the newsletter: unticked, and nothing happens with it until the address is confirmed (the code, or the link of the e-mail)
+  const [newsletter, setNewsletter] = useState(false)
   const [sentTo, setSentTo] = useState("")
   const [waiting, startWaiting] = useCountdown()
   const form = useRef<HTMLFormElement>(null)
@@ -90,7 +95,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
     setProblems({})
     setPending("signup")
     trackClient("auth_started", { flow: "signup", method: "password" })
-    const outcome = await signUpWithPassword({ ...checked.entry, next })
+    const outcome = await signUpWithPassword({ ...checked.entry, next, newsletter })
     setPending(null)
     if (!outcome.sent) {
       if (outcome.field) {
@@ -110,7 +115,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
   return (
     <section aria-labelledby="signup-title" className={cn("w-full max-w-md rounded-4xl border glass p-8 shadow-float sm:p-10", className)}>
       {step === "code" ? (
-        <SignupCode email={sentTo} next={next} waiting={waiting} onSent={() => startWaiting(RESEND_SECONDS)} onBack={() => setStep("form")} />
+        <SignupCode email={sentTo} next={next} newsletter={newsletter} waiting={waiting} onSent={() => startWaiting(RESEND_SECONDS)} onBack={() => setStep("form")} />
       ) : (
         <>
           <div className="flex flex-col gap-2 text-center">
@@ -185,6 +190,12 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
               </FieldDescription>
               <FieldError id="signup-name-error">{problems.name}</FieldError>
             </Field>
+            <div className="flex items-start gap-3">
+              <Checkbox id="signup-newsletter" name="newsletter" checked={newsletter} onCheckedChange={(value) => setNewsletter(value === true)} disabled={off} className="mt-0.5" />
+              <Label htmlFor="signup-newsletter" className="text-sm font-normal leading-snug text-muted-foreground">
+                {NEWSLETTER_CONSENT}
+              </Label>
+            </div>
             <Button type="submit" size="xl" className="w-full" disabled={off}>
               {pending === "signup" && <Spinner data-icon="inline-start" />}
               Create account

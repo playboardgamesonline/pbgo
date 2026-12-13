@@ -5,10 +5,11 @@ import { Badge } from "@pbgo/ui/platform/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Progress } from "@pbgo/ui/platform/progress"
 import { cn } from "@pbgo/ui/utils"
+import { LaunchMailCard } from "../../components/admin/launch-mail-card"
 import { adminHref } from "../../lib/admin-nav"
 import type { LaunchItem } from "../../server/launch"
 
-export function LaunchPage({ slug, items }: { slug: string; items: LaunchItem[] }) {
+export function LaunchPage({ slug, live, items }: { slug: string; live: boolean; items: LaunchItem[] }) {
   const required = items.filter((i) => !i.optional)
   const done = required.filter((i) => i.ok).length
   const groups = [...new Set(items.map((i) => i.group))]
@@ -62,6 +63,7 @@ export function LaunchPage({ slug, items }: { slug: string; items: LaunchItem[] 
           </Card>
         ))}
       </div>
+      <LaunchMailCard slug={slug} live={live} />
     </div>
   )
 }

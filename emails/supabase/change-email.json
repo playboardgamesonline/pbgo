@@ -1,0 +1,9 @@
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "email": "{{ .Email }}",
+    "newEmail": "{{ .NewEmail }}",
+    "link": "{{ .ConfirmationURL }}"
+  }
+}

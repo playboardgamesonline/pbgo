@@ -1,5 +1,7 @@
 "use client"
 
+import { DashboardSquare01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { usePathname, useRouter } from "next/navigation"
 import { Avatar, AvatarFallback } from "@pbgo/ui/platform/avatar"
 import { Badge } from "@pbgo/ui/platform/badge"
@@ -28,10 +30,27 @@ function GameLabel({ game }: { game: SwitcherGame }) {
   )
 }
 
+/** The value of the switcher's first choice, the platform: no slug can take it (a slug is lowercase letters, digits and dashes). */
+const PLATFORM = "@platform"
+
+function PlatformLabel() {
+  return (
+    <>
+      <Avatar size="sm">
+        <AvatarFallback>
+          <HugeiconsIcon icon={DashboardSquare01Icon} strokeWidth={2} className="size-3.5" />
+        </AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1 truncate">Platform</span>
+    </>
+  )
+}
+
 /**
- * Header of the sidebar: every game of the registry, the current one selected (none on the overview). Choosing a game stays on the
- * same page of the sidebar (Mechanics stays Mechanics) and goes to the game's first page when there is no such page to keep.
- * `confirmLeave` asks before dropping unsaved changes.
+ * Header of the sidebar: the platform first (the whole site, its own pages), then every game of the registry; the current one is
+ * selected (`slug` null: the platform). Choosing a game stays on the same page of the sidebar (Mechanics stays Mechanics) and goes to
+ * the game's first page when there is no such page to keep; choosing the platform goes to its dashboard. `confirmLeave` asks before
+ * dropping unsaved changes.
  */
 export function GameSwitcher({ games, slug, confirmLeave }: { games: SwitcherGame[]; slug: string | null; confirmLeave: () => boolean }) {
   const router = useRouter()
@@ -40,16 +59,20 @@ export function GameSwitcher({ games, slug, confirmLeave }: { games: SwitcherGam
 
   return (
     <Select
-      value={current?.slug ?? ""}
+      value={current?.slug ?? PLATFORM}
       onValueChange={(next) => {
-        if (next !== slug && confirmLeave()) router.push(switchHref(next, pathname))
+        const target = next === PLATFORM ? null : next
+        if (target !== slug && confirmLeave()) router.push(switchHref(target, pathname))
       }}
     >
-      <SelectTrigger aria-label="Game" className="w-full">
+      <SelectTrigger aria-label="Platform or game" className="w-full">
         {/* Children rather than the selected item's text: the server renders the trigger as it is, without waiting for the list to mount */}
-        <SelectValue placeholder="Choose a game">{current && <GameLabel game={current} />}</SelectValue>
+        <SelectValue>{current ? <GameLabel game={current} /> : <PlatformLabel />}</SelectValue>
       </SelectTrigger>
       <SelectContent position="popper" align="start">
+        <SelectItem value={PLATFORM} textValue="Platform">
+          <PlatformLabel />
+        </SelectItem>
         {games.map((game) => (
           <SelectItem key={game.slug} value={game.slug} textValue={game.name}>
             <GameLabel game={game} />

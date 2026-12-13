@@ -52,6 +52,9 @@ export function useFeedback({ gameCode, onSent }: { gameCode?: string; onSent: (
   const [type, setType] = useState<FeedbackType>("review")
   const [message, setMessage] = useState("")
   const [email, setEmail] = useState("")
+  // "Tell me when it's fixed": offered for a bug report with an address only
+  const [notifyFixed, setNotifyFixed] = useState(false)
+  const canNotifyFixed = type === "bug" && email.trim() !== ""
   const [trap, setTrap] = useState("")
   // The screenshot with the address the browser gives it for the preview: made when the screenshot is picked, let go of when it is replaced, removed or sent
   const [shot, setShot] = useState<{ file: File; url: string } | null>(null)
@@ -85,6 +88,7 @@ export function useFeedback({ gameCode, onSent }: { gameCode?: string; onSent: (
       body.set("type", type)
       body.set("message", message)
       body.set("email", email)
+      if (canNotifyFixed && notifyFixed) body.set("notifyFixed", "1")
       body.set("website", trap)
       body.set("nickname", profile.nickname || "")
       body.set("gameCode", gameCode ?? "")
@@ -95,6 +99,7 @@ export function useFeedback({ gameCode, onSent }: { gameCode?: string; onSent: (
       toast.success(t("feedbackThanks"))
       setMessage("")
       setEmail("")
+      setNotifyFixed(false)
       setShot(null)
       setType("review")
       onSent()
@@ -105,14 +110,17 @@ export function useFeedback({ gameCode, onSent }: { gameCode?: string; onSent: (
     }
   }
 
-  return { type, setType, message, setMessage, email, setEmail, trap, setTrap, preview, removeScreenshot: () => setShot(null), sending, pick, send }
+  return { type, setType, message, setMessage, email, setEmail, canNotifyFixed, notifyFixed, setNotifyFixed, trap, setTrap, preview, removeScreenshot: () => setShot(null), sending, pick, send }
 }
 
 /** "Feedback" button (outside the game, apart from the game buttons): type, message, optional e-mail and screenshot → admin, Tasks › Feedback. */
 export function FeedbackButton({ gameCode, className, asRow }: { gameCode?: string; className?: string; asRow?: boolean }) {
   const t = useText()
   const [open, setOpen] = useState(false)
-  const { type, setType, message, setMessage, email, setEmail, trap, setTrap, preview, removeScreenshot, sending, pick, send } = useFeedback({ gameCode, onSent: () => setOpen(false) })
+  const { type, setType, message, setMessage, email, setEmail, canNotifyFixed, notifyFixed, setNotifyFixed, trap, setTrap, preview, removeScreenshot, sending, pick, send } = useFeedback({
+    gameCode,
+    onSent: () => setOpen(false),
+  })
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -171,6 +179,12 @@ export function FeedbackButton({ gameCode, className, asRow }: { gameCode?: stri
             placeholder={t("feedbackEmail")}
             className={cn(FIELD, "h-12")}
           />
+          {canNotifyFixed && (
+            <label className="inline-flex w-fit cursor-pointer items-center gap-2 px-1 text-sm text-foreground/80">
+              <input type="checkbox" checked={notifyFixed} onChange={(e) => setNotifyFixed(e.target.checked)} className="size-4 cursor-pointer accent-current" />
+              {t("feedbackNotifyFixed")}
+            </label>
+          )}
           {/* Honeypot: invisible to humans, filled in by bots */}
           <input
             tabIndex={-1}

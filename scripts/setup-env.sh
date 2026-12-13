@@ -15,14 +15,17 @@
 #   CRON_SECRET                     what Vercel Cron sends to /api/cron/purge (the nightly clean-up of old tables and feedback),
 #                                   32 characters at least. Like the session key: this file's, else the one of .env.local, else
 #                                   a new one, appended here and never overwritten. Pushed to every Vercel target
-#   RESEND_API_KEY                  optional: the key of Resend (re_…) that the site's own code sends e-mails with (the link that
-#   RESEND_PREVIEW_API_KEY          reopens an account its member deleted), made in Resend's dashboard with sending access only,
-#                                   limited to the domain mail.playboardgamesonline.app. Not the key of Supabase's SMTP settings.
-#                                   Two keys go the way the Supabase keys do: RESEND_API_KEY is the production one (the Vercel
-#                                   production target only), RESEND_PREVIEW_API_KEY the one of previews and local development
-#                                   (.env.local and the Vercel preview and development targets). One key alone (either) serves
-#                                   every environment. Without any, a development server prints the e-mail in its terminal, and
-#                                   a deployment cannot send it: deleting an account says so
+#   LOOPS_API_KEY                   optional: a key of Loops (Settings › API) that the site's own code sends its e-mails with
+#   LOOPS_PREVIEW_API_KEY           (the link that reopens an account its member deleted, the code that adds an address), from
+#                                   the templates of emails/loops/. Not the key of Supabase's SMTP settings, which the owner pastes
+#                                   in each Supabase project. Two keys go the way the Supabase keys do: LOOPS_API_KEY is the
+#                                   production one (the Vercel production target only), LOOPS_PREVIEW_API_KEY the one of previews
+#                                   and local development (.env.local and the Vercel preview and development targets). One key
+#                                   alone (either) serves every environment. Without any, a development server prints the e-mail
+#                                   in its terminal, and a deployment cannot send it: deleting an account says so
+#   LOOPS_WEBHOOK_SECRET            optional: the signing secret of the Loops webhook (Settings › Webhooks, whsec_…) that tells
+#                                   /api/hub/loops-webhook a member unsubscribed from the newsletter in an e-mail. Pushed to the
+#                                   Vercel production target only (the webhook points at production); never written to .env.local
 #   SUPABASE_ACCESS_TOKEN          Supabase personal token: API keys read, migrations applied
 #   SUPABASE_PROJECT_REF            production project, shared by every game (rows carry a `game` column)
 #   SUPABASE_PREVIEW_PROJECT_REF    preview project (pbgo-preview), another project than the production one
@@ -46,6 +49,11 @@
 #                                   which switches the Steam button of the sign-in on (docs/accounts.md). Written to .env.local and
 #                                   pushed to every Vercel target. Without it the sign-in has no Steam button; one of the wrong shape
 #                                   is neither written nor pushed
+#   POSTHOG_PERSONAL_API_KEY        optional, both or neither with POSTHOG_PROJECT_ID: a personal API key of PostHog with the query:read
+#   POSTHOG_PROJECT_ID              scope only (phx_…) and the project's id (digits), which the gamemaster's dashboard reads its visitors,
+#                                   pages, searches and browser errors with. Written to .env.local and pushed to every Vercel target
+#   GAMEMASTER_HIDDEN_MEMBERS       optional: the member ids (uuids, comma separated) of the owner's own accounts, which the gamemaster's
+#                                   dashboard leaves out. Written to .env.local and pushed to every Vercel target
 #   BGG_API_TOKEN                   optional: the token of the application registered at boardgamegeek.com/applications, which
 #                                   `pnpm --filter @pbgo/platform content:bgg` reads BoardGameGeek's API with (PLT-78). Written to
 #                                   .env.local only and never pushed to Vercel: the hub does not call BoardGameGeek
@@ -399,27 +407,27 @@ for k in VERCEL_TOKEN VERCEL_TEAM_ID; do
 done
 
 # ---------- E-mails of the site (optional) ----------
-# The key of the mail provider for the e-mails that the site's own code sends (core/server/mail.ts: the link that confirms the
-# deletion of an account). Shape-checked like the PostHog pair: a value that is not a Resend key is neither written nor pushed, and
-# never named in the message
+# The key of Loops for the e-mails that the site's own code sends (core/server/mail.ts: the link that reopens an account, the code
+# that adds an address). Shape-checked like the PostHog pair: a value that does not look like a key is neither written nor pushed,
+# and never named in the message
 title "E-mails sent by the site (optional)"
 # Two keys, the way the Supabase keys go: the production one, and the one of previews and local development. One alone serves
 # every environment. Only the secrets file is read for them: .env.local holds the preview one, and would come back as the
 # production one if it were read too. A key written by hand in .env.local alone is left as it is, and not pushed
-resend_valid() { safe "$1" && [[ "$1" == re_* ]] && [ "${#1}" -ge 20 ]; }
-RESEND_PROD="$(secret RESEND_API_KEY)"; RESEND_PREV="$(secret RESEND_PREVIEW_API_KEY)"
-RESEND_BAD=0
-if [ -n "$RESEND_PROD" ] && ! resend_valid "$RESEND_PROD"; then RESEND_BAD=1; RESEND_PROD=""; fi
-if [ -n "$RESEND_PREV" ] && ! resend_valid "$RESEND_PREV"; then RESEND_BAD=1; RESEND_PREV=""; fi
-[ "$RESEND_BAD" = 0 ] || err "RESEND_API_KEY / RESEND_PREVIEW_API_KEY: a key of Resend (re_…) is expected; the one that is not is neither written nor pushed"
-[ -n "$RESEND_PREV" ] || RESEND_PREV="$RESEND_PROD"
-if [ -z "$RESEND_PROD$RESEND_PREV" ]; then
-  [ "$RESEND_BAD" = 1 ] || warn "RESEND_API_KEY not set: a development server prints the e-mails it would send, and a deployment cannot send them (deleting an account is not available there)"
+loops_valid() { safe "$1" && [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] && [ "${#1}" -ge 20 ]; }
+LOOPS_PROD="$(secret LOOPS_API_KEY)"; LOOPS_PREV="$(secret LOOPS_PREVIEW_API_KEY)"
+LOOPS_BAD=0
+if [ -n "$LOOPS_PROD" ] && ! loops_valid "$LOOPS_PROD"; then LOOPS_BAD=1; LOOPS_PROD=""; fi
+if [ -n "$LOOPS_PREV" ] && ! loops_valid "$LOOPS_PREV"; then LOOPS_BAD=1; LOOPS_PREV=""; fi
+[ "$LOOPS_BAD" = 0 ] || err "LOOPS_API_KEY / LOOPS_PREVIEW_API_KEY: a key of Loops (letters and digits, 20 at least) is expected; the one that is not is neither written nor pushed"
+[ -n "$LOOPS_PREV" ] || LOOPS_PREV="$LOOPS_PROD"
+if [ -z "$LOOPS_PROD$LOOPS_PREV" ]; then
+  [ "$LOOPS_BAD" = 1 ] || warn "LOOPS_API_KEY not set: a development server prints the e-mails it would send, and a deployment cannot send them (deleting an account is not available there)"
 else
-  envset "$ENV_FILE" RESEND_API_KEY "$RESEND_PREV"
-  if [ -z "$RESEND_PROD" ]; then ok "RESEND_PREVIEW_API_KEY (previews and local development; production has none)"
-  elif [ "$RESEND_PROD" = "$RESEND_PREV" ]; then ok "RESEND_API_KEY (every environment)"
-  else ok "RESEND_API_KEY (production), RESEND_PREVIEW_API_KEY (previews and local development)"; fi
+  envset "$ENV_FILE" LOOPS_API_KEY "$LOOPS_PREV"
+  if [ -z "$LOOPS_PROD" ]; then ok "LOOPS_PREVIEW_API_KEY (previews and local development; production has none)"
+  elif [ "$LOOPS_PROD" = "$LOOPS_PREV" ]; then ok "LOOPS_API_KEY (every environment)"
+  else ok "LOOPS_API_KEY (production), LOOPS_PREVIEW_API_KEY (previews and local development)"; fi
 fi
 
 # ---------- PostHog (optional) ----------
@@ -462,6 +470,20 @@ GEO_KEY="$(setting GEOAPIFY_API_KEY)"; GEO_OK=0
 if [ -z "$GEO_KEY" ]; then warn "GEOAPIFY_API_KEY not set: the Edit profile window has no City field"
 elif [[ "$GEO_KEY" =~ ^[A-Za-z0-9]{16,64}$ ]]; then envset "$ENV_FILE" GEOAPIFY_API_KEY "$GEO_KEY"; GEO_OK=1; ok "GEOAPIFY_API_KEY"
 else err "GEOAPIFY_API_KEY: a Geoapify key is 16 to 64 letters and digits; neither written nor pushed"; fi
+
+# ---------- Gamemaster dashboard (optional) ----------
+# What the platform's dashboard of the gamemaster reads besides the database (docs/gamemaster.md, "Platform"): a personal API key of PostHog that may only read
+# (scope query:read, phx_…) with the id of its project, for the visitors, the pages, the searches and the errors of the browser; and the member ids of the owner's
+# own accounts, which every figure leaves out. Each is optional and checked on its own; the key's value is never printed, not even in the message of a refusal
+title "Gamemaster dashboard (optional)"
+PH_READ_KEY="$(setting POSTHOG_PERSONAL_API_KEY)"; PH_READ_ID="$(setting POSTHOG_PROJECT_ID)"; PH_READ_OK=0
+if [ -z "$PH_READ_KEY" ] || [ -z "$PH_READ_ID" ]; then warn "POSTHOG_PERSONAL_API_KEY / POSTHOG_PROJECT_ID not set: the gamemaster's dashboard has no visitors, pages, searches or browser errors"
+elif [[ "$PH_READ_KEY" =~ ^phx_[A-Za-z0-9]+$ ]] && [[ "$PH_READ_ID" =~ ^[0-9]+$ ]]; then envset "$ENV_FILE" POSTHOG_PERSONAL_API_KEY "$PH_READ_KEY"; envset "$ENV_FILE" POSTHOG_PROJECT_ID "$PH_READ_ID"; PH_READ_OK=1; ok "POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID"
+else err "POSTHOG_PERSONAL_API_KEY / POSTHOG_PROJECT_ID: a personal API key (phx_…) and a project id of digits are expected; neither is written nor pushed"; fi
+HIDDEN_MEMBERS="$(setting GAMEMASTER_HIDDEN_MEMBERS)"; HIDDEN_OK=0
+if [ -z "$HIDDEN_MEMBERS" ]; then warn "GAMEMASTER_HIDDEN_MEMBERS not set: the gamemaster's dashboard counts your own accounts and test tables"
+elif [[ "$HIDDEN_MEMBERS" =~ ^[0-9a-fA-F-]{36}([,\ ][0-9a-fA-F-]{36})*$ ]]; then envset "$ENV_FILE" GAMEMASTER_HIDDEN_MEMBERS "$HIDDEN_MEMBERS"; HIDDEN_OK=1; ok "GAMEMASTER_HIDDEN_MEMBERS"
+else err "GAMEMASTER_HIDDEN_MEMBERS: member ids (uuids) separated by commas are expected; neither written nor pushed"; fi
 
 # ---------- BoardGameGeek (optional) ----------
 # The token of the application registered at BoardGameGeek: what `content:bgg` of @pbgo/platform reads its API with (the figures of the games, PLT-78). It stays on this machine,
@@ -613,16 +635,22 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
   ALL='["production","preview","development"]'
   # Supabase: the production project's keys to the production target only, the preview project's to preview and development
   push_supabase "$TMP/production.env" '["production"]'; push_supabase "$TMP/preview.env" '["preview","development"]'
-  # The key of Resend, the same way: the production one to the production target, the other to preview and development (the one key, to both)
-  [ -z "$RESEND_PROD" ] || push RESEND_API_KEY "$RESEND_PROD" '["production"]'
-  [ -z "$RESEND_PREV" ] || push RESEND_API_KEY "$RESEND_PREV" '["preview","development"]'
+  # The key of Loops, the same way: the production one to the production target, the other to preview and development (the one key, to both)
+  [ -z "$LOOPS_PROD" ] || push LOOPS_API_KEY "$LOOPS_PROD" '["production"]'
+  [ -z "$LOOPS_PREV" ] || push LOOPS_API_KEY "$LOOPS_PREV" '["preview","development"]'
+  # The secret of the Loops webhook (the newsletter's unsubscriptions), production only: the webhook points at production
+  LOOPS_HOOK="$(secret LOOPS_WEBHOOK_SECRET)"
+  if [ -n "$LOOPS_HOOK" ]; then
+    if [[ "$LOOPS_HOOK" =~ ^whsec_[A-Za-z0-9+/=]+$ ]]; then push LOOPS_WEBHOOK_SECRET "$LOOPS_HOOK" '["production"]'
+    else err "LOOPS_WEBHOOK_SECRET: Loops' signing secret (whsec_…) is expected; not pushed"; fi
+  fi
   # The rest, the same everywhere (not NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_SANITY_DATASET nor DEBUG_GAMES: local settings). PostHog only when its value passed the check
   # above (a refused one may still sit in .env.local): the browser value of PostHog is inlined at build, so it applies from the
   # next deployment
   while read -r k; do
     [[ "$FROM_VERCEL" == *"|$k|"* ]] && continue
     v="$(envget "$ENV_FILE" "$k")"; [ -n "$v" ] && push "$k" "$v" "$ALL"
-  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
+  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; [ "$PH_READ_OK" = 1 ] && printf "%s\n" POSTHOG_PERSONAL_API_KEY POSTHOG_PROJECT_ID; [ "$HIDDEN_OK" = 1 ] && printf "%s\n" GAMEMASTER_HIDDEN_MEMBERS; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
   [ -z "$(envget "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID)" ] && envset "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID "$VID"
   PUSHED=1
 fi

@@ -11,9 +11,10 @@ const MESSAGES: Record<string, string> = {
   EMPTY_TEXT: "The text is empty.",
   INVALID_FILE: "This file format is not accepted.",
   FILE_TOO_LARGE: "File too large (4 MB max here): use the Sanity Studio or a link.",
-  MIGRATION_MISSING: "The Supabase migration for tasks and feedback has not been applied yet.",
+  MIGRATION_MISSING: "A Supabase migration this page needs has not been applied yet (pnpm setup-env).",
   SOUND_NOT_FOUND: "A sound file could not be read from the site.",
   INVALID_REQUEST: "Invalid request.",
+  GAME_NOT_LIVE: "This game is not live yet: the e-mail says it can be played, so it waits for the launch.",
   SERVER_ERROR: "Something went wrong.",
 }
 

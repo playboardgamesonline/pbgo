@@ -11,6 +11,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
+import { NewGameNotice } from "@/components/new-game-notice"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -90,51 +91,54 @@ export function SiteHeader() {
   const back = isGamePage(pathname)
 
   return (
-    <Navbar className="fixed inset-x-0 top-0 z-40">
-      <div className="flex min-w-0 items-center gap-2">
-        {back && (
-          <NavbarBack asChild className="max-sm:hidden">
-            <Link href="/games" aria-label="Back to all games" title="Back to all games">
-              <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-            </Link>
-          </NavbarBack>
-        )}
-        <NavbarStart>
-          <NavbarBrand asChild current={current === "home"}>
-            <Link href="/" aria-label={SITE_NAME}>
-              <Logo className="h-6" />
-            </Link>
-          </NavbarBrand>
-          <NavbarTabs aria-label="Main">
-            {tabs.map((tab, index) => {
-              const previous = tabs[index - 1]
-              // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
-              return (
-                <Fragment key={tab.id}>
-                  {previous && previous.group !== tab.group && <NavbarSeparator className={cn("max-lg:hidden", previous.group === "member" && "max-xl:hidden")} />}
-                  <NavbarTab asChild current={tab.id === current} className={TAB_ROOM[tab.group]}>
-                    <Link href={tab.href}>{tab.label}</Link>
-                  </NavbarTab>
-                </Fragment>
-              )
-            })}
-          </NavbarTabs>
-        </NavbarStart>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {account.status === "signed-in" ? (
-          <SiteSocial account={account.account} />
-        ) : (
-          <NavbarEnd>
-            <Button variant="ghost" size="lg" className={hidden} asChild>
-              <Link href={`/login?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
-            </Button>
-            <Button size="lg" className={hidden} asChild>
-              <Link href="/signup?next=/games">{"Let's play"}</Link>
-            </Button>
-          </NavbarEnd>
-        )}
-      </div>
-    </Navbar>
+    <>
+      <NewGameNotice pathname={pathname} />
+      <Navbar className="fixed inset-x-0 top-0 z-40">
+        <div className="flex min-w-0 items-center gap-2">
+          {back && (
+            <NavbarBack asChild className="max-sm:hidden">
+              <Link href="/games" aria-label="Back to all games" title="Back to all games">
+                <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+              </Link>
+            </NavbarBack>
+          )}
+          <NavbarStart>
+            <NavbarBrand asChild current={current === "home"}>
+              <Link href="/" aria-label={SITE_NAME}>
+                <Logo className="h-6" />
+              </Link>
+            </NavbarBrand>
+            <NavbarTabs aria-label="Main">
+              {tabs.map((tab, index) => {
+                const previous = tabs[index - 1]
+                // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
+                return (
+                  <Fragment key={tab.id}>
+                    {previous && previous.group !== tab.group && <NavbarSeparator className={cn("max-lg:hidden", previous.group === "member" && "max-xl:hidden")} />}
+                    <NavbarTab asChild current={tab.id === current} className={TAB_ROOM[tab.group]}>
+                      <Link href={tab.href}>{tab.label}</Link>
+                    </NavbarTab>
+                  </Fragment>
+                )
+              })}
+            </NavbarTabs>
+          </NavbarStart>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {account.status === "signed-in" ? (
+            <SiteSocial account={account.account} />
+          ) : (
+            <NavbarEnd>
+              <Button variant="ghost" size="lg" className={hidden} asChild>
+                <Link href={`/login?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
+              </Button>
+              <Button size="lg" className={hidden} asChild>
+                <Link href="/signup?next=/games">{"Let's play"}</Link>
+              </Button>
+            </NavbarEnd>
+          )}
+        </div>
+      </Navbar>
+    </>
   )
 }

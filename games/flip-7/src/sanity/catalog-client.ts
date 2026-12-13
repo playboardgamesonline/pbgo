@@ -11,7 +11,7 @@ const reported = new Set<string>()
 
 /** One line in the server log per text Sanity does not have, once per language: the same report as core's `skinFor`. */
 function reportMissing(slug: string, locale: Locale, catalog: ClientCatalog) {
-  for (const text of [...Object.values(catalog.words), ...Object.values(catalog.names)].filter(isMissing)) {
+  for (const text of [...Object.values(catalog.words), ...Object.values(catalog.names), ...Object.values(catalog.effects)].filter(isMissing)) {
     const id = `${slug}:${locale}:${text}`
     if (reported.has(id)) continue
     reported.add(id)
@@ -38,13 +38,18 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       }
     }
     const names = { ...MISSING_CATALOG.names }
+    const effects = { ...MISSING_CATALOG.effects }
     for (const card of actions) {
-      if (card.key && ACTION_KEYS.includes(card.key)) names[card.key] = translate(card.name, locale)?.trim() || names[card.key]!
+      if (card.key && ACTION_KEYS.includes(card.key)) {
+        names[card.key] = translate(card.name, locale)?.trim() || names[card.key]!
+        effects[card.key] = translate(card.effect, locale)?.trim() || effects[card.key]!
+      }
     }
 
     const catalog: ClientCatalog = {
       faces,
       names,
+      effects,
       backUrl: url(game?.cardBack),
       bustUrl: url(game?.bust),
       bonusUrl: url(game?.bonus),

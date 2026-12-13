@@ -65,6 +65,7 @@ export type ActionCard = {
   key?: "freeze" | "flip-three" | "second-chance";
   order?: number;
   name?: LocaleString;
+  effect?: LocaleText;
   copies?: number;
   image?: {
     asset?: SanityImageAssetReference;
@@ -73,6 +74,14 @@ export type ActionCard = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
 };
 
 export type LocaleString = {
@@ -192,6 +201,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -234,6 +245,7 @@ export type Texts = {
     lostWith?: LocaleString;
     pointsShort?: LocaleString;
     players?: LocaleString;
+    me?: LocaleString;
     playersReady?: LocaleString;
     seatDone?: LocaleString;
     seatWaiting?: LocaleString;
@@ -284,14 +296,6 @@ export type Texts = {
   eventFlip7?: LocaleString;
   eventEnd?: LocaleString;
   eventOver?: LocaleString;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
 };
 
 export type LocaleStringList = {
@@ -689,10 +693,10 @@ export type AllSanitySchemaTypes =
   | SanityImageCrop
   | SanityImageHotspot
   | ActionCard
+  | LocaleText
   | LocaleString
   | NumberCard
   | Texts
-  | LocaleText
   | LocaleStringList
   | Game
   | SanityFileAssetReference
@@ -711,7 +715,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver  },  "numbers": *[_type == "numberCard"]{ key, image },  "actions": *[_type == "actionCard"]{ key, name, image },  "modifiers": *[_type == "modifierCard"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver  },  "numbers": *[_type == "numberCard"]{ key, image },  "actions": *[_type == "actionCard"]{ key, name, effect, image },  "modifiers": *[_type == "modifierCard"]{ key, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -832,6 +836,7 @@ export type CATALOG_QUERY_RESULT = {
   actions: Array<{
     key: "flip-three" | "freeze" | "second-chance" | null;
     name: LocaleString | null;
+    effect: LocaleText | null;
     image: {
       asset?: SanityImageAssetReference;
       media?: unknown;
@@ -856,7 +861,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver\n  },\n  "numbers": *[_type == "numberCard"]{ key, image },\n  "actions": *[_type == "actionCard"]{ key, name, image },\n  "modifiers": *[_type == "modifierCard"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver\n  },\n  "numbers": *[_type == "numberCard"]{ key, image },\n  "actions": *[_type == "actionCard"]{ key, name, effect, image },\n  "modifiers": *[_type == "modifierCard"]{ key, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

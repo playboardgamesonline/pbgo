@@ -194,6 +194,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
     front: faces.face(face.type),
     back: faces.back,
     from: entranceOf(face, origin),
+    // A Special Number or an Action card tells what it does above the hand while it is looked at (the kit's card hint)
+    hint: face.type in catalog.effects ? { title: names[face.type]!, text: catalog.effects[face.type]! } : null,
     ...extra,
   })
 

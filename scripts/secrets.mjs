@@ -6,8 +6,8 @@
 // The vault has two projects, and each key lives in one of them (`projectOf`):
 //   pbgo-dev   what a development machine needs and may hold: the Sanity write tokens of the games and of the platform, the Sanity
 //              session that makes projects and tokens (SANITY_AUTH_TOKEN), the keys of the preview Supabase project, the preview
-//              Resend key, Geoapify, BoardGameGeek, Steam, PostHog's public key, Notion's read-only integration
-//   pbgo-prod  everything else: the Supabase access token and the production project, the production Resend key, the gamemaster
+//              Loops key, Geoapify, BoardGameGeek, Steam, PostHog's public key, Notion's read-only integration
+//   pbgo-prod  everything else: the Supabase access token and the production project, the production Loops key, the gamemaster
 //              account and its session key, CRON_SECRET, the Vercel token. A key that is not named as dev is prod
 // Two machine accounts read them: the owner's Mac (both projects; its access token in the macOS keychain, `pnpm secrets login`)
 // and the cloud sessions (pbgo-dev only; BWS_ACCESS_TOKEN in the environment of the sessions). A cloud session never sees prod.
@@ -51,16 +51,19 @@ const DEV_KEYS = [
   /^NEXT_PUBLIC_SUPABASE_URL$/,
   /^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY$/,
   /^SUPABASE_SECRET_KEY$/,
-  /^RESEND_PREVIEW_API_KEY$/,
+  /^LOOPS_PREVIEW_API_KEY$/,
   /^GEOAPIFY_API_KEY$/,
   /^BGG_API_TOKEN$/,
   /^STEAM_WEB_API_KEY$/,
   /^NEXT_PUBLIC_POSTHOG_(KEY|HOST)$/,
   /^NOTION_API_KEY$/,
+  // The gamemaster's reads of PostHog (a key that may only read) and the owner's own accounts, which its dashboard leaves out
+  /^POSTHOG_(PERSONAL_API_KEY|PROJECT_ID)$/,
+  /^GAMEMASTER_HIDDEN_MEMBERS$/,
 ]
 export const projectOf = (key) => (DEV_KEYS.some((re) => re.test(key)) ? "dev" : "prod")
-/** The name a vault key has in apps/web/.env.local (the preview Resend key is the app's RESEND_API_KEY there, as pnpm setup-env writes it) */
-const LOCAL_NAME = { RESEND_PREVIEW_API_KEY: "RESEND_API_KEY" }
+/** The name a vault key has in apps/web/.env.local (the preview Loops key is the app's LOOPS_API_KEY there, as pnpm setup-env writes it) */
+const LOCAL_NAME = { LOOPS_PREVIEW_API_KEY: "LOOPS_API_KEY" }
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 const say = (s = "") => process.stdout.write(s + "\n")
@@ -220,7 +223,7 @@ async function main() {
       const pairs = new Map()
       // apps/web/.env.local first, for its dev keys only (it holds the preview project's keys and the gamemaster's, which stay out),
       // then the secrets file, whose value wins where both have a key
-      for (const [k, v] of readEnv(ENV_LOCAL)) if (projectOf(k) === "dev" && k !== "RESEND_API_KEY" && v) pairs.set(k, v)
+      for (const [k, v] of readEnv(ENV_LOCAL)) if (projectOf(k) === "dev" && k !== "LOOPS_API_KEY" && v) pairs.set(k, v)
       for (const [k, v] of readEnv(file)) if (v) pairs.set(k, v)
       if (!pairs.size) fail(`Nothing to import: ${file} and ${ENV_LOCAL} hold no value`)
       const counts = {}

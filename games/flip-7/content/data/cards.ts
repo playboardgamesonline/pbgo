@@ -1,4 +1,4 @@
-import { localeString } from "@pbgo/content-kit"
+import { localeString, localeText } from "@pbgo/content-kit"
 import type { Localized, SeedDoc } from "@pbgo/content-kit"
 import { CATEGORIES, CATEGORY_KEYS, engineKeyOf } from "../../apps/studio/schemaTypes/constants.ts"
 import type { CategoryKey, KeyOf } from "../../apps/studio/schemaTypes/constants.ts"
@@ -8,11 +8,14 @@ type CardSpec = {
   copies: number
   /** Only the action cards have one: the other cards are named by their figure, which is their key, so there is nothing to translate. */
   name?: Localized
+  /** Only the action cards have one: what the card does, in the booklet's words, told above the hand while the card is looked at (the kit's card hint). */
+  effect?: Localized
 }
 
-// A card holds no text of its own: what a card does is the engine's, and the rules are the publisher's PDFs linked in `settings`. A number or a
-// modifier is the figure printed on it (a 7, a +4, the x2), which its key already says: it has no name. The three action cards, named by words,
-// carry their English names in every language, as printed on the cards, for the owner to translate in the Studio.
+// What a card does is the engine's, and the full rules are the publisher's PDFs linked in `settings`. A number or a modifier is the figure printed
+// on it (a 7, a +4, the x2), which its key already says: it has no name and no effect to tell. The three action cards, named by words, carry their
+// English names in every language, as printed on the cards, for the owner to translate in the Studio, and their effect in the four languages (the
+// English after the booklet, the others DRAFTS for the owner to read), which the board tells above the hand while the card is looked at.
 
 const same = (text: string): Localized => ({ fr: text, en: text, es: text, de: text })
 
@@ -36,9 +39,36 @@ const SPECS: { [C in CategoryKey]: Record<KeyOf[C], CardSpec> } = {
     "12": numberSpec(12),
   },
   action: {
-    freeze: { copies: 3, name: same("Freeze") },
-    "flip-three": { copies: 3, name: same("Flip Three") },
-    "second-chance": { copies: 3, name: same("Second Chance") },
+    freeze: {
+      copies: 3,
+      name: same("Freeze"),
+      effect: {
+        en: "The player who gets it banks the points of their line and is out of the round.",
+        fr: "Le joueur qui la reçoit encaisse les points de sa ligne et sort de la manche.",
+        es: "El jugador que la recibe se anota los puntos de su línea y sale de la ronda.",
+        de: "Wer sie bekommt, schreibt die Punkte seiner Reihe gut und scheidet aus der Runde aus.",
+      },
+    },
+    "flip-three": {
+      copies: 3,
+      name: same("Flip Three"),
+      effect: {
+        en: "The player who gets it turns over the next three cards, one at a time, and stops if they bust or make a Flip 7.",
+        fr: "Le joueur qui la reçoit retourne les trois cartes suivantes, une à une, et s’arrête s’il saute ou fait un Flip 7.",
+        es: "El jugador que la recibe da la vuelta a las tres cartas siguientes, una a una, y para si se pasa o hace un Flip 7.",
+        de: "Wer sie bekommt, deckt die nächsten drei Karten nacheinander auf und hört auf, wenn er ausscheidet oder einen Flip 7 schafft.",
+      },
+    },
+    "second-chance": {
+      copies: 3,
+      name: same("Second Chance"),
+      effect: {
+        en: "Keep it: if you turn over a number you already have, both cards are discarded and you do not bust. You hold one at most.",
+        fr: "Gardez-la : si vous retournez un numéro que vous avez déjà, les deux cartes sont défaussées et vous ne sautez pas. Une seule à la fois.",
+        es: "Guárdala: si sacas un número que ya tienes, ambas cartas se descartan y no te pasas. Solo puedes tener una.",
+        de: "Behalte sie: Deckst du eine Zahl auf, die du schon hast, werden beide Karten abgeworfen und du scheidest nicht aus. Du hast höchstens eine.",
+      },
+    },
   },
   modifier: {
     "plus-2": { copies: 1 },
@@ -83,6 +113,7 @@ export function buildCards(): SeedDoc[] {
       key,
       order,
       ...(spec.name ? { name: localeString(spec.name) } : {}),
+      ...(spec.effect ? { effect: localeText(spec.effect) } : {}),
       copies: spec.copies,
     }
   })

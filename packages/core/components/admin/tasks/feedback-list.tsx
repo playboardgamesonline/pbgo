@@ -1,6 +1,6 @@
 "use client"
 
-import { Archive01Icon, Bug01Icon, Delete02Icon, MailOpen01Icon, Message01Icon, TaskDone01Icon } from "@hugeicons/core-free-icons"
+import { Archive01Icon, Bug01Icon, CheckmarkCircle02Icon, Delete02Icon, MailOpen01Icon, Message01Icon, Notification01Icon, TaskDone01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
@@ -21,6 +21,7 @@ const TYPE_LABEL: Record<Feedback["type"], string> = { review: "Review", bug: "B
 const TABS: { id: Feedback["status"]; label: string }[] = [
   { id: "new", label: "New" },
   { id: "read", label: "Read" },
+  { id: "fixed", label: "Fixed" },
   { id: "archived", label: "Archived" },
 ]
 
@@ -49,7 +50,13 @@ export function FeedbackList() {
 
   async function setStatus(id: string, status: Feedback["status"]) {
     setItems((l) => l?.map((f) => (f.id === id ? { ...f, status } : f)) ?? null)
-    await adminRequest(route, { method: "PATCH", body: JSON.stringify({ id, status }) }).catch((e) => toast.error((e as Error).message))
+    try {
+      const row = await adminRequest<Feedback & { mailed?: boolean }>(route, { method: "PATCH", body: JSON.stringify({ id, status }) })
+      setItems((l) => l?.map((f) => (f.id === id ? { ...f, ...row } : f)) ?? null)
+      if (status === "fixed") toast.success(row.mailed ? "Marked fixed. The player was e-mailed." : "Marked fixed")
+    } catch (e) {
+      toast.error((e as Error).message)
+    }
   }
 
   async function remove(id: string) {
@@ -137,6 +144,12 @@ export function FeedbackList() {
                     {f.email}
                   </a>
                 )}
+                {f.notify_fixed && (
+                  <Badge variant="outline" title={f.fixed_mail_at ? "The player was told it is fixed" : "The player asked to be told when it is fixed"}>
+                    <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} data-icon="inline-start" />
+                    {f.fixed_mail_at ? "Told it's fixed" : "Wants to know when fixed"}
+                  </Badge>
+                )}
                 {f.game_code && <Badge variant="outline" className="font-mono">{f.game_code}</Badge>}
                 {f.page && <span className="font-mono">{f.page}</span>}
                 <span className="ml-auto flex items-center gap-1">
@@ -152,6 +165,12 @@ export function FeedbackList() {
                     <Button variant="ghost" size="sm" onClick={() => setStatus(f.id, "read")}>
                       <HugeiconsIcon icon={MailOpen01Icon} strokeWidth={2} data-icon="inline-start" />
                       Mark read
+                    </Button>
+                  )}
+                  {f.type === "bug" && (f.status === "new" || f.status === "read") && (
+                    <Button variant="ghost" size="sm" onClick={() => setStatus(f.id, "fixed")} title={f.notify_fixed && f.email ? "Marks it fixed and e-mails the player, once" : undefined}>
+                      <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} data-icon="inline-start" />
+                      Mark fixed
                     </Button>
                   )}
                   {f.status !== "archived" ? (

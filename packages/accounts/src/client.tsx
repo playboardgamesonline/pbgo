@@ -128,14 +128,14 @@ export async function signInWithPassword(identifier: string, password: string): 
  * template writes it with `{{ .RedirectTo }}`, an address of this site that the project's redirect URLs must allow), and `captchaToken` is the answer to a CAPTCHA, for the day the project asks for one (none is drawn yet). An
  * address that already has an account answers like a new one and nothing is sent: `signupOutcome` tells a stranger nothing about the addresses that are taken.
  */
-export async function signUpWithPassword(entry: SignupEntry & { next: string; captchaToken?: string }): Promise<SignupOutcome> {
+export async function signUpWithPassword(entry: SignupEntry & { next: string; captchaToken?: string; newsletter?: boolean }): Promise<SignupOutcome> {
   const supabase = browserClient()
   if (!supabase) return { sent: false, message: "Sign-up is not available here." }
   try {
     const { error } = await supabase.auth.signUp({
       email: entry.email,
       password: entry.password,
-      options: { data: signupData(entry.name), emailRedirectTo: `${window.location.origin}${safeNext(entry.next)}`, captchaToken: entry.captchaToken },
+      options: { data: signupData(entry.name, entry.newsletter), emailRedirectTo: `${window.location.origin}${safeNext(entry.next)}`, captchaToken: entry.captchaToken },
     })
     return signupOutcome(error)
   } catch (error) {

@@ -97,7 +97,7 @@ export async function AdminPage({ game, section, games }: { game: GameModule; se
       body = <CopyPage initial={data!} />
       break
     case "tasks/launch":
-      body = <LaunchPage slug={game.slug} items={launch!} />
+      body = <LaunchPage slug={game.slug} live={game.live} items={launch!} />
       break
     case "tasks/backlog":
       body = <TaskBoard type="backlog" />

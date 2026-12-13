@@ -52,7 +52,7 @@ const SHARED_IMAGE_FIELDS = ["settings.logo"]
 /** What the seed leaves empty on purpose: the Spanish and the German of the eight names, which no source gives. */
 const GAPS = seedDocs()
   .filter((doc) => NAMED_TYPES.includes(doc._type))
-  .flatMap((doc) => ["es", "de"].map((language) => `${doc._id}.name.${language}`))
+  .flatMap((doc) => ["name", "effect"].flatMap((field) => ["es", "de"].map((language) => `${doc._id}.${field}.${language}`)))
 
 function typeOf(name: string): TypeDef {
   const type = types.get(name)
@@ -134,9 +134,9 @@ describe("the seed documents", () => {
     expect([...empty].sort()).toEqual(GAPS.filter((gap) => gap.startsWith(`${type.replace(/Card$/, "")}-card-`)).sort())
   })
 
-  it("leave 16 gaps on purpose: the Spanish and the German of the eight names", () => {
-    expect(GAPS).toHaveLength(16)
-    expect(GAPS.slice(0, 4)).toEqual(["special-card-zero.name.es", "special-card-zero.name.de", "special-card-unlucky-7.name.es", "special-card-unlucky-7.name.de"])
+  it("leave 32 gaps on purpose: the Spanish and the German of the eight names and of their effects", () => {
+    expect(GAPS).toHaveLength(32)
+    expect(GAPS.slice(0, 4)).toEqual(["special-card-zero.name.es", "special-card-zero.name.de", "special-card-zero.effect.es", "special-card-zero.effect.de"])
   })
 
   it("read the validation rules of the real fields, which is what makes the checks above bite", () => {
@@ -171,7 +171,8 @@ describe("the seed documents", () => {
       ["a name in a language the Studio does not have", "action-card-swap", (doc) => (doc.name.it = "Scambio"), "action-card-swap.name.it is not a field"],
       ["a name on a number, which its figure names", "number-card-7", (doc) => (doc.name = { _type: "localeString", fr: "7", en: "7" }), 'number-card-7.name is not a field of "numberCard"'],
       ["a name on a modifier, which its figure names too", "modifier-card-divide-2", (doc) => (doc.name = { _type: "localeString", fr: "÷2", en: "÷2" }), 'modifier-card-divide-2.name is not a field of "modifierCard"'],
-      ["an effect, which a card does not have", "special-card-unlucky-7", (doc) => (doc.effect = "Discards."), 'special-card-unlucky-7.effect is not a field of "specialCard"'],
+      ["an effect that is not a localeText", "special-card-unlucky-7", (doc) => (doc.effect = "Discards."), "special-card-unlucky-7.effect should be an object"],
+      ["an effect on a number, which has no power", "number-card-7", (doc) => (doc.effect = { _type: "localeText", fr: "7", en: "7" }), 'number-card-7.effect is not a field of "numberCard"'],
       ["a rule, which a card does not have either", "action-card-flip-four", (doc) => (doc.rule = "Four cards."), 'action-card-flip-four.rule is not a field of "actionCard"'],
       ["a field the Studio does not have", "modifier-card-minus-2", (doc) => (doc.colour = "#ff0000"), 'modifier-card-minus-2.colour is not a field of "modifierCard"'],
       ["a card back that is not an image", "game", (doc) => (doc.cardBack = "back.webp"), "game.cardBack should be an image"],
@@ -206,8 +207,9 @@ describe("the forms of the cards", () => {
   const FORM_TYPES = [...CARD_TYPES, "game"]
   const fieldNames = (type: string) => (typeOf(type).fields ?? []).map((field) => field.name)
 
-  it.each(FORM_TYPES)("of the type %s have no Effect or Rule field, and no description under any field", (type) => {
-    expect(fieldNames(type).filter((name) => ["effect", "rule"].includes(name.toLowerCase()))).toEqual([])
+  it.each(FORM_TYPES)("of the type %s have no Rule field, an Effect only on a card that has a power, and no description under any field", (type) => {
+    expect(fieldNames(type).filter((name) => name.toLowerCase() === "rule")).toEqual([])
+    expect(fieldNames(type).includes("effect")).toBe(["specialCard", "actionCard"].includes(type))
     expect((typeOf(type).fields ?? []).filter((field) => "description" in field).map((field) => field.name)).toEqual([])
   })
 
@@ -245,6 +247,7 @@ describe("the forms of the cards", () => {
   it("give a name in the four languages to the special numbers and the action cards alone: a figure card is named by its key", () => {
     expect(NAMED_TYPES).toEqual(["specialCard", "actionCard"])
     for (const type of NAMED_TYPES) expect(fieldOf(type, "name").type, type).toBe("localeString")
+    for (const type of NAMED_TYPES) expect(fieldOf(type, "effect").type, type).toBe("localeText")
     for (const type of CARD_TYPES.filter((candidate) => !NAMED_TYPES.includes(candidate))) expect(fieldNames(type), type).not.toContain("name")
   })
 })

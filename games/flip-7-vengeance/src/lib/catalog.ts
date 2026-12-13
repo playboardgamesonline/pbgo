@@ -20,6 +20,8 @@ export type ClientCatalog = {
   faces: Record<string, string | null>
   /** The name of each card named by words (the Special Number cards and the Action cards), in the language asked */
   names: Record<string, string>
+  /** What each card named by words does, in the language asked: told above the hand while the card is looked at (the kit's card hint) */
+  effects: Record<string, string>
   /** The back of every card: `cardBack` of the `game` document */
   backUrl: string | null
   /** The BUST! stamp that lies on the line of a player who busts: `bust` of the `game` document, `null` while it has none (nothing is drawn then: the plate says it already) */
@@ -34,6 +36,7 @@ export type ClientCatalog = {
 export const MISSING_CATALOG: ClientCatalog = {
   faces: Object.fromEntries(Object.keys(CARDS).map((key) => [key, null])),
   names: Object.fromEntries(NAMED_KEYS.map((key) => [key, missing(`cards.${key}`)])),
+  effects: Object.fromEntries(NAMED_KEYS.map((key) => [key, missing(`cards.${key}.effect`)])),
   backUrl: null,
   bustUrl: null,
   bonusUrl: null,
