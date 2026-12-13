@@ -2,7 +2,7 @@
 
 Module: `@pbgo/ui/platform/game-card`
 
-The hub's tile for a game: `GameCard`, built on `GameCardVisual`, its picture. The picture fills a grey frame (`bg-muted`) with nothing over it: no logo, scrim or tint. Under it come the name, on one line, and the practical facts (`players`, `duration`). Two variants: `play` (the default) and `soon`, for a game to come.
+The hub's tile for a game: `GameCard`, built on `GameCardVisual`, its picture. The picture fills a grey frame (`bg-muted`) with nothing over it: no logo, scrim or tint. Under it come the name, on one line, and the practical facts (`players`, `duration`). Two variants: `play` (the default) and `soon`, for a game to come. A `play` card can also wear a small Beta badge (`beta`).
 
 - Every tile is a link, to the page of the game (`/game/<slug>`).
 - The card draws what it is given and chooses nothing: a `picture` fills the frame, a `logo` sits contained on the plain frame, and with neither the frame stays plain grey, no placeholder. A `picture` wins over a `logo`.
@@ -11,7 +11,7 @@ The hub's tile for a game: `GameCard`, built on `GameCardVisual`, its picture. T
 
 ## The live games, and without art
 
-`players` and `duration` arrive already formatted, since the card does not know the visitor's language: `catalogCardProps()` (`apps/web/src/lib/game-card-props.ts`) does it.
+`players` and `duration` arrive already formatted, since the card does not know the visitor's language: `catalogCardProps()` (`apps/web/src/lib/game-card-props.ts`) does it. It also sets `beta` on every live game while `LIVE_GAMES_IN_BETA` (`apps/web/src/site.ts`) is true: a Beta badge at the top right, where a game to come has its Coming soon, drawn the same way.
 
 ```specimen
 game-card-the-live-games-and-without-art
