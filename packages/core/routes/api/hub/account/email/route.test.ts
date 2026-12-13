@@ -32,7 +32,7 @@ import { EMAIL_CODE_COOKIE } from "../../../../../server/email-code"
 import { addEmailRoute } from "./route"
 
 const USER = "3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b"
-const compose = vi.fn((input: { to: string; name: string; code: string }) => ({ from: "Site <no-reply@mail.example.test>", to: input.to, subject: input.code, text: input.code, html: input.code }))
+const compose = vi.fn((input: { to: string; name: string; code: string }) => ({ to: input.to, template: "email-code" as const, variables: { greeting: input.name, code: input.code }, subject: input.code, text: input.code, html: input.code }))
 const POST = addEmailRoute(compose)
 const FIELDS = { email: "Ore@Example.com", password: "correct horse", confirm: "correct horse" }
 

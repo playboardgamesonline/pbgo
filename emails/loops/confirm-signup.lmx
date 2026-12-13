@@ -1,0 +1,10 @@
+<Style backgroundColor="#060606" bodyColor="#0c0c0c" borderColor="#242424" borderWidth="1" borderRadius="20" bodyXPadding="32" bodyYPadding="40" textBaseColor="#a1a1a1" textBaseFontSize="15" textLinkColor="#737373" heading1Color="#fafafa" heading1FontSize="24" dividerColor="#242424" buttonBodyColor="#fafafa" buttonTextColor="#060606" buttonBorderRadius="12" />
+<Image src="https://images.vialoops.com/cmxhlf4kb0eei0l4w54o0nv0x/cmxl9b1rfi5eb0ky64h9q7r8c.png" href="https://playboardgamesonline.app" alt="Play Board Games Online" notrack="true" width="40" borderRadius="10" align="left" paddingBottom="16" />
+<H1 fontSize="24" lineHeight="125"><Text textColor="#fafafa">Confirm your e-mail address</Text></H1>
+<Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">Type this code on the page you signed up on to finish creating your Play Board Games Online account.</Text></Paragraph>
+<Paragraph fontSize="32" lineHeight="120" align="center" blockColor="#171717" blockBorderRadius="12" paddingTop="18" paddingBottom="18"><Strong textColor="#fafafa">{data.code}</Strong></Paragraph>
+<Paragraph fontSize="15" lineHeight="160" paddingTop="16"><Text textColor="#a1a1a1">Or confirm with a click:</Text></Paragraph>
+<Button href="{data.link}" notrack="true" bgColor="#fafafa" textColor="#060606" borderRadius="12" innerXPadding="22" innerYPadding="13" fontSize="15" align="left">Confirm my address</Button>
+<Divider color="#242424" paddingTop="16" paddingBottom="8" />
+<Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">Did not create an account? Ignore this e-mail: nothing happens without the code.</Text></Paragraph>
+<Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="#737373">Questions? Write to </Text><Link notrack="true" href="mailto:hey@playboardgamesonline.app">hey@playboardgamesonline.app</Link><Text textColor="#737373">.</Text><Br /><Link notrack="true" href="https://playboardgamesonline.app">Play Board Games Online · playboardgamesonline.app</Link></Paragraph>

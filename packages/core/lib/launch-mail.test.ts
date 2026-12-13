@@ -8,8 +8,9 @@ const SETTINGS = "https://playboardgamesonline.app/me/settings/notifications"
 const mail = (name = "Marly") => composeLaunchMail(site, { to: "marly@example.com", name, game: { name: "Root", url: URL_OF_GAME }, settingsUrl: SETTINGS })
 
 describe("the e-mail of a launch", () => {
-  it("goes from the sender of the site to the member, and replies reach the contact address", () => {
-    expect(mail()).toMatchObject({ from: site.from, to: "marly@example.com", replyTo: site.contact, subject: "Root is live on Play Board Games Online" })
+  it("goes to the member as the template of Loops for a launch, with the greeting, the game and its page", () => {
+    expect(mail()).toMatchObject({ to: "marly@example.com", template: "game-launch", subject: "Root is live on Play Board Games Online" })
+    expect(mail().variables).toEqual({ greeting: "Hi @Marly,", game: "Root", link: URL_OF_GAME })
   })
 
   it("leads to the game's page with one button, and writes the address out in the text", () => {

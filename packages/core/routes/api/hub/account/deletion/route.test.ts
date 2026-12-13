@@ -38,8 +38,9 @@ import { deletionRoute } from "./route"
 const USER = "3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b"
 const TOKEN = "T".repeat(43)
 const compose = vi.fn((input: { to: string; name: string; link: string; until: string }) => ({
-  from: "Site <no-reply@mail.example.test>",
   to: input.to,
+  template: "account-closed" as const,
+  variables: { greeting: input.name, link: input.link, until: input.until },
   subject: `for ${input.name}`,
   text: `${input.link} until ${input.until}`,
   html: input.link,

@@ -1,0 +1,75 @@
+[
+  {
+    "name": "account-closed",
+    "title": "Account closed",
+    "subject": "Your Play Board Games Online account is closed",
+    "previewText": "You have 7 days to reopen it, until {data.until}.",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "greeting",
+      "link",
+      "until"
+    ],
+    "lmx": "account-closed.lmx"
+  },
+  {
+    "name": "email-code",
+    "title": "Code to add an address",
+    "subject": "{data.code} is your Play Board Games Online code",
+    "previewText": "It works for 10 minutes.",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "greeting",
+      "code"
+    ],
+    "lmx": "email-code.lmx"
+  },
+  {
+    "name": "game-launch",
+    "title": "Game is live",
+    "subject": "{data.game} is live on Play Board Games Online",
+    "previewText": "You can play {data.game} online now.",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "greeting",
+      "game",
+      "link"
+    ],
+    "lmx": "game-launch.lmx"
+  },
+  {
+    "name": "confirm-signup",
+    "title": "Confirm signup",
+    "subject": "{data.code} is your Play Board Games Online code",
+    "previewText": "Type it on the page you signed up on.",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "code",
+      "link"
+    ],
+    "lmx": "confirm-signup.lmx"
+  },
+  {
+    "name": "change-email",
+    "title": "Change email address",
+    "subject": "Confirm your new Play Board Games Online address",
+    "previewText": "One click and your account uses it.",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "email",
+      "newEmail",
+      "link"
+    ],
+    "lmx": "change-email.lmx"
+  }
+]
