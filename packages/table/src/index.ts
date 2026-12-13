@@ -135,6 +135,7 @@ export { inOrder, type SequenceStep, sequenceEnd, stateAfter, stateAt } from "./
 export { type Sequence, type SequenceOptions, useSequence } from "./staging/use-sequence"
 export { Stamp, type StampProps } from "./staging/stamp"
 export { STAMP, type StampTiming, stampAt } from "./staging/stamp-look"
+export { CARD_FOCUS, CardFocus, type FocusedCard } from "./staging/card-focus"
 export { Veil, type VeilProps } from "./staging/veil"
 export { VEIL } from "./staging/veil-look"
 export { ActionLabel, type ActionLabelProps } from "./floor/action-label"

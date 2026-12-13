@@ -22,6 +22,20 @@ What is printed small on a card cannot be read at the size the card has on the t
 
 A game whose faces read at the size of the table (a number, a suit) has no lens: Skyjo, Flip 7, Odin.
 
+## The card held up in 3D
+
+A game can hold the card up on the table itself instead of the page: `CardFocus` of `@pbgo/table` (`staging/card-focus.tsx`), as Courtisans holds its missions and Love Letter holds every card it lets be read (the owner's call, 2026-12-13). The card flies out of the place it lies to the middle of the screen, big, square to the viewer and leaning a little after the pointer, while the table goes dark behind it (`Veil`); a click on it, a click anywhere else or Escape sends it back to its place.
+
+| `CardFocus` takes | Role |
+| --- | --- |
+| `card` | `{ id, front, back }`, the card held up, or null. Its `id` is the card's id on the table |
+| `size` | The size of the cards of the table |
+| `onClose` | Lays it back |
+
+While a card is held up, the board keeps its entry in its zone with `hidden: true` under another `key` and no `id` (a `Card` that is `hidden` keeps its slot, is not drawn and takes no pointer): the card with its id leaves the zone for the screen and comes back to it, and nothing beside it moves. `CARD_FOCUS` holds its size, its height, its lean and how dark the table goes.
+
+What is shown to the viewer alone (a card a Priest looks at, a Baron's comparison, a Guard's question asked of them) is drawn the same way: real cards in the middle of the screen over a darkened table.
+
 ## In a board
 
 The scene says which card with `toggleZoom`, and the HUD mounts `Lens` once. As in Trio's board:

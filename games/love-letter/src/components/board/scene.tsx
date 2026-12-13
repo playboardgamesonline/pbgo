@@ -41,10 +41,10 @@ import {
   type ZoneCard,
   plateScale,
   type Spot,
+  CardFocus,
 } from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
@@ -127,10 +127,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const placed = lines(ids, meId)
 
   const [hovered, setHovered] = useState<number | null>(null)
-  // a card zoomed to be read is laid back when the board goes
-  useEffect(() => () => closeZoom(), [])
-  /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number, type: Face["type"]) => toggleZoom({ id, face: faces.source(type) })
+  /** A card that does nothing when pressed is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit), and laid back by another */
+  const [focus, setFocus] = useState<Face | null>(null)
+  const zoom = (face: Face) => setFocus((now) => (now?.id === face.id ? null : face))
+  const closeZoom = () => setFocus(null)
   /** What the viewer pressed: a card held or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -162,7 +162,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const entering = deal && !onStartScreen ? dealt : undefined
   // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
   const alive = useMemo(() => lensIds(view, !!reveal), [view, reveal])
-  useEffect(() => closeZoomUnless(alive), [alive])
+  if (focus && !alive.has(focus.id)) setFocus(null)
 
 
   // The players the picked card can choose are pressed by their cards: an invisible area over each (`Hotspot`) says how it is touched, and their cards are in the state `interactive`, `hover` and `pressed`; a Guard's chosen player is `selected`, the others stay to change one's mind
@@ -184,8 +184,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       front: faces.face(face.type),
       back: faces.back,
       ...(origin && arrival ? { from: { ...(toFrame ? toFrame(origin) : origin), delay: arrival.delay } } : {}),
-      ...(extra.state ? {} : { onPress: () => zoom(face.id, face.type) }),
+      ...(extra.state ? {} : { onPress: () => zoom(face) }),
       ...extra,
+      // the card held up leaves its zone for the middle of the screen: its slot stays, empty, under another key, so that the card with its id flies there and back
+      ...(focus?.id === face.id ? { key: `held-${face.id}`, id: undefined, hidden: true } : {}),
     }
   }
 
@@ -383,8 +385,11 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} askedOf={askedOf} onZoom={zoom} cardScale={cardScale} medallions={medallions} meId={meId} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} askedOf={askedOf} cardScale={cardScale} medallions={medallions} meId={meId} />
       )}
+
+      {/* A card of the table held up to be read, in 3D, over the darkened table */}
+      <CardFocus card={focus ? { id: focus.id, front: faces.face(focus.type), back: faces.back } : null} size={CARD_SIZE} onClose={closeZoom} />
     </>
   )
 }

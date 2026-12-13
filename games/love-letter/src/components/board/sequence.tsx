@@ -1,11 +1,11 @@
 "use client"
 
-import type { CharacterKey } from "@love-letter/engine"
+import { CARDS, type CharacterKey } from "@love-letter/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Appear, PeekMarker, Picture, type Pose, ScreenHand, screenMiddleLayout, type SequenceStep, Stamp, TableText, useLettering, useSequence, Zone, type ZoneCard } from "@pbgo/table"
+import { Appear, PeekMarker, Picture, type Pose, ScreenHand, type ScreenHandView, screenMiddleLayout, type SequenceStep, Stamp, TableText, useLettering, useSequence, Veil, Zone, type ZoneCard } from "@pbgo/table"
 import { useEffect, useMemo, useState } from "react"
-import { CanvasTexture, SRGBColorSpace } from "three"
+import { CanvasTexture, SRGBColorSpace, Vector3 } from "three"
 import { CARD } from "./layout"
 import type { Medallions } from "./medallions"
 import type { Reveal } from "./pacing"
@@ -65,8 +65,6 @@ export type RevealProps = {
   originOf: (playerId: string) => Pose
   /** Where a Guard's question is asked of a player: the card of their hand, and whether it stands (another player's, which the question stands over, in its plane, turned to the middle) or lies (the viewer's, at the foot of their line) */
   askedOf: (playerId: string) => { card: Pose; stands: boolean }
-  /** A face clicked is zoomed to be read (`Lens` of the screen); a back has nothing to read */
-  onZoom: (id: number, type: CharacterKey) => void
   /** The size of a card of the table, which a Guard's question is measured by */
   cardScale: number
   /** The value medallions of the faces, which a Guard's question shows */
@@ -170,6 +168,8 @@ function ScreenQuestion({ by, type, hit, medallions }: { by: string; type: Chara
   const { theme } = useSiteSettings()
   const { display } = useLettering()
   return (
+    <>
+    <Veil active opacity={REVEAL_VEIL} />
     <ScreenHand>
       {(screen) => {
         const width = screen.halfHeight * ON_SCREEN.size
@@ -183,8 +183,12 @@ function ScreenQuestion({ by, type, hit, medallions }: { by: string; type: Chara
         )
       }}
     </ScreenHand>
+    </>
   )
 }
+
+/** How dark the table goes behind what is shown on the viewer's screen alone: a Guard's question asked of them, a card they are shown */
+const REVEAL_VEIL = 0.5
 
 /** The medallion of the value named and its mark, the question mark then the verdict, centred together round the origin, lying in x-z: `width` is the medallion's */
 function QuestionPicture({ type, hit, width, medallions, above = false }: { type: CharacterKey; hit: boolean; width: number; medallions: Medallions; above?: boolean }) {
@@ -248,32 +252,78 @@ function Peek({ by, at, cardScale }: { by: string; at: { card: Pose; stands: boo
  * A reveal: the faces it is about (a back for a card the viewer was not told) side by side in the middle of the viewer's screen, big and square to it, over everything (the owner's call, 2026-12-13: what a player is shown is for their eyes, not laid on the table). A Priest's look and a Baron's comparison come out of the hands they are about. A Guard's guess is a question over the hand it
  * is asked of, and no face. What happened is not written here: the history of the ticker says it, as it says every move.
  */
-export function RevealView({ reveal, faces, originOf, askedOf, onZoom, cardScale, medallions, meId }: RevealProps) {
-  const { cards, owners, event } = reveal
+export function RevealView({ reveal, faces, originOf, askedOf, cardScale, medallions, meId }: RevealProps) {
+  const { cards, event } = reveal
   if (event.kind === "guess") {
     if (event.target === meId) return <ScreenQuestion by={event.by} type={event.guess} hit={event.hit} medallions={medallions} />
     return <Question at={askedOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
   }
   // a look, a comparison or a trade the viewer was not part of shows no back of a card: a Priest's look is the avatar of who looked, with an eye, on the card looked at; the others are told by the ticker
   if (cards.every((type) => type === null)) return event.kind === "look" ? <Peek by={event.by} at={askedOf(event.target)} cardScale={cardScale} /> : null
+  return <ScreenReveal reveal={reveal} faces={faces} originOf={originOf} />
+}
+
+/**
+ * When the faces of a reveal on the viewer's screen move, as shares of its time: a Baron's two cards come together and part (`clash`, `part`), the weaker one goes grey (`grey`) and then sinks away to the table (`leave`); a King's two cards change places (`swap`). How
+ * far they come together, a share of a card's width, and where the card that leaves goes: below the bottom edge, smaller
+ */
+const DUEL = { clash: 0.22, part: 0.32, grey: 0.4, leave: 0.68, swap: 0.4, closer: 0.32, sink: 1.6, shrink: 0.45 }
+
+/** The phase of a reveal on the screen, from when it began: one of the moments of `DUEL`, in order */
+function usePhase(duration: number, moments: readonly number[]): number {
+  const [phase, setPhase] = useState(0)
+  useEffect(() => {
+    const timers = moments.map((share, i) => setTimeout(() => setPhase(i + 1), share * duration * 1000))
+    return () => timers.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the moments of one reveal do not change while it is shown
+  }, [duration])
+  return phase
+}
+
+/**
+ * The faces of a reveal in the middle of the viewer's screen, as real cards, square to them over a darkened table (the owner's call, 2026-12-13): a Priest's look, one card; a Baron's comparison, the two cards that meet, the weaker going grey and sinking away to the table
+ * (a tie keeps both); a King's trade, the two cards changing places
+ */
+function ScreenReveal({ reveal, faces, originOf }: { reveal: Reveal; faces: Faces; originOf: (playerId: string) => Pose }) {
+  const { cards, owners, kind, duration } = reveal
+  const compare = kind === "compare" && cards[0] && cards[1]
+  const loser = compare ? (CARDS[cards[0]!].value < CARDS[cards[1]!].value ? 0 : CARDS[cards[1]!].value < CARDS[cards[0]!].value ? 1 : -1) : -1
+  const phase = usePhase(duration, kind === "swap" ? [DUEL.swap] : [DUEL.clash, DUEL.part, DUEL.grey, DUEL.leave])
+  const layout = (screen: ScreenHandView): Pose[] => {
+    const poses = screenMiddleLayout(cards.length, screen, CARD_SIZE)
+    if (cards.length !== 2) return poses
+    const width = CARD_SIZE.width * poses[0]!.scale
+    if (kind === "swap" && phase >= 1) return [poses[1]!, poses[0]!]
+    if (kind !== "compare") return poses
+    return poses.map((pose, i) => {
+      const toward = i === 0 ? 1 : -1
+      const position = pose.position.clone()
+      if (phase === 1) position.x += toward * width * DUEL.closer
+      if (phase >= 4 && i === loser) return { ...pose, position: position.add(new Vector3(0, -screen.halfHeight * DUEL.sink, 0)), scale: pose.scale * DUEL.shrink }
+      return { ...pose, position }
+    })
+  }
   return (
-    <ScreenHand>
-      {(screen) => (
-        <Zone
-          layout={screenMiddleLayout(cards.length, screen, CARD_SIZE)}
-          size={CARD_SIZE}
-          cards={cards.map(
-            (type, i): ZoneCard => ({
-              key: `reveal-${reveal.at}-${i}`,
-              front: type ? faces.face(type) : faces.back,
-              back: faces.back,
-              above: true,
-              from: owners[i] ? { ...screen.local(originOf(owners[i]!)), delay: 0 } : undefined,
-              ...(type ? { onPress: () => onZoom(-100 - i, type) } : {}),
-            }),
-          )}
-        />
-      )}
-    </ScreenHand>
+    <>
+      <Veil active opacity={REVEAL_VEIL} />
+      <ScreenHand>
+        {(screen) => (
+          <Zone
+            layout={layout(screen)}
+            size={CARD_SIZE}
+            cards={cards.map(
+              (type, i): ZoneCard => ({
+                key: `reveal-${reveal.at}-${i}`,
+                front: type ? faces.face(type) : faces.back,
+                back: faces.back,
+                above: true,
+                ...(phase >= 3 && i === loser ? { state: "out" as const } : {}),
+                from: owners[i] ? { ...screen.local(originOf(owners[i]!)), delay: 0 } : undefined,
+              }),
+            )}
+          />
+        )}
+      </ScreenHand>
+    </>
   )
 }
