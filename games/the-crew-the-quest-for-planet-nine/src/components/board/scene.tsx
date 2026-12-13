@@ -29,6 +29,7 @@ import {
   Table,
   type Touch,
   useLettering,
+  useSequence,
   useSettings,
   useViewport,
   Zone,
@@ -43,7 +44,9 @@ import { cameraFor, PHOTO } from "./camera"
 import {
   chairIds,
   chairOfMember,
+  dealtFrom,
   HAND_SETTINGS,
+  heldFrom,
   heldLayout,
   heldShadowOf,
   JARVIS_COLUMNS,
@@ -54,6 +57,7 @@ import {
   lineArea,
   lines,
   middleTaskPose,
+  nextTrickPose,
   middleTaskScaleOf,
   ownTaskPose,
   plateSettingsOf,
@@ -65,6 +69,7 @@ import {
   tricksPoses,
 } from "./layout"
 import { cardName, taskName } from "./names"
+import { type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, matOf, TASK_SIZE, useFaces } from "./textures"
 import {
   buttonsOf,
@@ -104,7 +109,14 @@ export type SceneProps = {
   names: Names
   /** A press: what is picked changes, or a move is sent */
   onPress: (press: Press | null) => void
+  /** When each thing of the last move happens (`timelineOf`), whether this board watched that move come (`playing`: a table opened or reloaded plays nothing), and whether it is still playing out (`moving`) */
+  timeline: Timeline
+  playing: boolean
+  moving: boolean
 }
+
+const NO_ENTRANCES: Timeline["entrances"] = new Map()
+const NO_TURNED: Timeline["turned"] = new Map()
 
 /** The order of the suits in the viewer's hand: the colors in the rulebook's order (pink, blue, green, yellow, p. 3), then the rockets */
 const SUIT_ORDER: readonly string[] = [...COLORS, "rocket"]
@@ -126,9 +138,11 @@ function jarvisActive(view: PlayerView, member: number): boolean {
   return (phase.kind === "play" || phase.kind === "take" || phase.kind === "answer") && phase.member === member
 }
 
-function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps) {
-  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen
+function World({ view, catalog, step, picked, busy, names, onPress, timeline: told, playing, moving, held: onStartScreen }: SceneProps) {
+  // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of the pace of a move. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the
+  // screen
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
+  useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const lettering = useLettering()
@@ -144,19 +158,43 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
   const plates = plateSettingsOf(count)
   const named = (face: Face) => cardName(face, words, colors)
   const own = ownOf(view.attempt)
+  const lineOfMember = (member: number) => placed.get(chairOfMember(view.members[member]?.playerId ?? null))
+
+  // What the last move did, while it is one this board watched come: a table that was opened or reloaded is drawn as it is
+  const timeline = playing ? told : null
+  const entrances = timeline?.entrances ?? NO_ENTRANCES
+  const turnedUp = timeline?.turned ?? NO_TURNED
+  // the cards of the hands come in from above the middle when an attempt is dealt. None lies in a hand while the start screen is up before the opening deal, so that the deal is seen
+  const dealing = !!timeline?.dealt
+  const beforeDeal = dealing && !!onStartScreen
+  const entering = dealing && !onStartScreen ? dealtFrom(count) : undefined
+
+  /**
+   * Where a card that came onto the table with the last move comes from: the left end of the held fan of the player who played or communicated it, as many cards as they held then. The viewer's own cards come out of the hand held on the screen, and a card that
+   * lay on the table (communicated before, or one of JARVIS's) flies from there: the table remembers both by their name
+   */
+  const originOf = (id: number): Pose | undefined => {
+    const arrival = entrances.get(id)
+    if (!arrival || arrival.from === "table") return undefined
+    const member = view.members[arrival.member]
+    if (!member?.playerId || member.playerId === meId) return undefined
+    const line = lineOfMember(arrival.member)
+    return line ? { ...heldFrom(line.seat, member.cards + 1, count), delay: arrival.delay } : undefined
+  }
 
   // a card zoomed to be read is laid back when the board goes
   useEffect(() => () => closeZoom(), [])
   /** A face-up card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
   const zoom = (id: number | string, texture: Texture) => toggleZoom({ id, face: texture.image as HTMLCanvasElement })
 
-  /** A card of the trick as the table draws it, at the slot of the chair that played it; a click zooms it */
+  /** A card of the trick as the table draws it, at the slot of the chair that played it, and where it comes from when it came with the last move; a click zooms it */
   const trickCard = (play: PlayerView["trick"][number], order: number, extra: Partial<ZoneCard> = {}): { card: ZoneCard; pose: Pose } => {
-    const line = placed.get(chairOfMember(view.members[play.member]?.playerId ?? null))!
+    const line = lineOfMember(play.member)!
     const front = faces.face(play.card.type)
+    const origin = originOf(play.card.id)
     return {
       pose: trickPose(line.seat, count, order, play.card.id),
-      card: { key: own(play.card.id), id: own(play.card.id), front, back: faces.back, onPress: () => zoom(own(play.card.id), front), ariaLabel: named(play.card), ...extra },
+      card: { key: own(play.card.id), id: own(play.card.id), front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(own(play.card.id), front), ariaLabel: named(play.card), ...extra },
     }
   }
   // The trick going on, each card toward the seat that played it; while none is played yet, the last trick won lies there, its winning card lifted and lit (open point "which won trick")
@@ -165,9 +203,37 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
     ? lying.plays.map((play, i) => trickCard(play, i, play.member === lying.winner ? { state: "selected" } : {}))
     : view.trick.map((play, i) => trickCard(play, i))
 
+  // The tricks gathered with the last move: each card lies at its slot until its trick sets out, then flies, face down, to the tricks of the winner (`useSequence`, the kit's clock of a state that changes on a clock)
+  const gathers = timeline && moving ? timeline.gathers : []
+  const sequence = useSequence({
+    active: gathers.length > 0,
+    start: { set: 0 },
+    final: { set: gathers.length },
+    steps: gathers.map((gather, i) => [gather.at * 1000, { set: i + 1 }] as const),
+    key: timeline?.v ?? 0,
+  })
+  const setOut = sequence.state?.set ?? gathers.length
+  /** How many tricks still lie in the middle or fly to a member: their row waits for them */
+  const pendingTricks = (member: number) => (lying && lying.winner === member ? 1 : 0) + gathers.filter((gather) => gather.winner === member).length
+  const gatheredCards = gathers.flatMap((gather: Gather, g) => {
+    const goes = g < setOut
+    const winnerLine = lineOfMember(gather.winner)
+    return gather.plays.map((play, order) => {
+      const at = trickPose(lineOfMember(play.member)!.seat, count, order, play.card.id)
+      // it lands at the end of the winner's row, after the tricks they show and those gathered to them before it in this move
+      const before = gathers.slice(0, g).filter((other) => other.winner === gather.winner).length
+      const tricks = view.members[gather.winner]?.tricks ?? 0
+      const target = goes && winnerLine ? nextTrickPose(winnerLine, count, tricks - pendingTricks(gather.winner) + before) : at
+      return { pose: target, card: { key: `gathered-${own(play.card.id)}`, id: own(play.card.id), front: faces.face(play.card.type), back: faces.back } satisfies ZoneCard }
+    })
+  })
+  // The last trick of the attempt before, which lay in the middle when this one was dealt, goes back with the rest
+  const ofAttemptBefore = ownOf(view.attempt - 1)
+  const cleared = dealing && moving && !onStartScreen ? (timeline?.cleared ?? []) : []
+
   // The task cards that nobody holds yet lie in the middle, in rows of five, in the order they were laid
   const middle = view.tasks.map((task, at) => ({ task, at })).filter(({ task }) => task.owner === null)
-  const hand = sortedHand((view.me?.hand ?? []).filter((face) => face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id))
+  const hand = beforeDeal ? [] : sortedHand((view.me?.hand ?? []).filter((face) => face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id))
   // The card under the pointer stands a little out of the hand (`screenHandLayout`'s raised card)
   const [hovered, setHovered] = useState<number | null>(null)
   const raised = hand.findIndex((face) => face.id === hovered)
@@ -203,7 +269,8 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
   /** The viewer's communicated card on the table: played from there on their turn (`radioCardState`), else zoomed */
   const radioCard = (face: Face): ZoneCard => {
     const front = faces.face(face.type)
-    const base = { key: own(face.id), id: own(face.id), front, back: faces.back }
+    const origin = originOf(face.id)
+    const base = { key: own(face.id), id: own(face.id), front, back: faces.back, ...(origin ? { from: origin } : {}) }
     if (face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id) return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
     const state = radioCardState(step, picked, face.id, busy)
     if (state === "base") return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
@@ -212,9 +279,10 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
   }
 
   /** A face-up card of JARVIS: on its turn the commander plays it from there (`jarvisState`), else zoomed */
-  const jarvisCard = (face: Face): ZoneCard => {
+  const jarvisCard = (face: Face, column: number, line: Line): ZoneCard => {
     const front = faces.face(face.type)
-    const base = { key: own(face.id), id: own(face.id), front, back: faces.back }
+    const turns = turnedUp.get(face.id)
+    const base = { key: own(face.id), id: own(face.id), front, back: faces.back, ...(turns !== undefined ? { from: { ...jarvisPose(line, column, false), delay: turns } } : {}) }
     const state = jarvisState(step, face.id, busy)
     if (state === "base") return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
@@ -258,11 +326,21 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
             <OwnTasks view={view} member={member.member} line={line} count={count} faces={faces} card={taskCard} />
             {/* Their radio communication: the token alone, green, while unused; the card laid face up with the token on it; the red token alone once the card is played (pp. 5–7) */}
             {member.playerId && <Radio member={member} line={line} count={count} faces={faces} card={radioCard} />}
-            {/* The tricks they won, a row of backs counted by their edges */}
-            <TricksRow line={line} count={count} taken={member.tricks} faces={faces} owner={id} />
-            {/* Another player's hand: a small fan of backs that stands, with a round shadow under it. The viewer's own is held on the screen; JARVIS's are its seven columns */}
-            {member.playerId && member.playerId !== meId && <HeldHand count={member.cards} frame={line.seat} layout={(n) => heldLayout(n, line.seat, count)} size={CARD_SIZE} back={faces.back} shadow={heldShadowOf(count)} />}
-            {member.rows && <JarvisColumns rows={member.rows} line={line} faces={faces} card={jarvisCard} />}
+            {/* The tricks they won, a row of backs counted by their edges; a trick that still lies in the middle or flies to them is counted once it lands */}
+            <TricksRow line={line} count={count} taken={Math.max(0, member.tricks - pendingTricks(member.member))} faces={faces} owner={id} />
+            {/* Another player's hand: a small fan of backs that stands, with a round shadow under it, dealt from above the middle. The viewer's own is held on the screen; JARVIS's are its seven columns */}
+            {member.playerId && member.playerId !== meId && (
+              <HeldHand
+                count={beforeDeal ? 0 : member.cards}
+                frame={line.seat}
+                layout={(n) => heldLayout(n, line.seat, count)}
+                size={CARD_SIZE}
+                back={faces.back}
+                {...(entering ? { enter: entering, stagger: 0.05 } : {})}
+                shadow={heldShadowOf(count)}
+              />
+            )}
+            {member.rows && !beforeDeal && <JarvisColumns rows={member.rows} line={line} faces={faces} card={(face, column) => jarvisCard(face, column, line)} entering={entering} />}
             {/* A member who can be picked (the commander's pick, the receiver of a task handed over, mission 50's roles): a light round their line, brighter under the pointer, and the area that picks them; the members a proposal names stand lit */}
             {glow && <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={glow} />}
             {light?.pressable && (
@@ -285,7 +363,7 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
             <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} cards={hand.map(handCard)} />
+              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />
               {buttons.map((button, index) => (
                 <HandAction
                   key={`${index}-${button.label}`}
@@ -315,6 +393,10 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
 
       {/* The trick in the middle, each card toward the seat that played it, or the last trick won while it lies there */}
       <Zone layout={trick.map(({ pose }) => pose)} size={CARD_SIZE} cards={trick.map(({ card }) => card)} />
+      {/* The trick that lay won in the middle, gathered to its winner when the next one is led */}
+      <Zone layout={gatheredCards.map(({ pose }) => pose)} size={CARD_SIZE} cards={gatheredCards.map(({ card }) => card)} />
+      {/* The last trick of the attempt before, going back with the rest when an attempt is dealt */}
+      <Zone layout={cleared.map(() => dealtFrom(count))} size={CARD_SIZE} cards={cleared.map((play) => ({ key: `cleared-${ofAttemptBefore(play.card.id)}`, id: ofAttemptBefore(play.card.id), front: faces.face(play.card.type), back: faces.back }))} />
     </>
   )
 }
@@ -363,14 +445,15 @@ function TricksRow({ line, count, taken, faces, owner }: { line: Line; count: nu
 }
 
 /** JARVIS's seven columns at two players, where a hand would stand: each face-up card on its face-down one, a column with one card once its face-down card turned up (p. 20) */
-function JarvisColumns({ rows, line, faces, card }: { rows: NonNullable<MemberView["rows"]>; line: Line; faces: Faces; card: (face: Face) => ZoneCard }) {
+function JarvisColumns({ rows, line, faces, card, entering }: { rows: NonNullable<MemberView["rows"]>; line: Line; faces: Faces; card: (face: Face, column: number) => ZoneCard; entering: Pose | undefined }) {
   const columns = Array.from({ length: JARVIS_COLUMNS }, (_, i) => i)
   const down = columns.filter((i) => rows.down[i])
   const up = columns.flatMap((i) => (rows.up[i] ? [{ i, face: rows.up[i]! }] : []))
+  const dealt = entering ? { enter: entering, stagger: 0.05 } : {}
   return (
     <>
-      <Zone layout={down.map((i) => jarvisPose(line, i, false))} size={CARD_SIZE} cards={down.map((i) => ({ key: `jarvis-down-${i}`, front: faces.back, back: faces.back }))} />
-      <Zone layout={up.map(({ i }) => jarvisPose(line, i, true))} size={CARD_SIZE} cards={up.map(({ face }) => card(face))} />
+      <Zone layout={down.map((i) => jarvisPose(line, i, false))} size={CARD_SIZE} {...dealt} cards={down.map((i) => ({ key: `jarvis-down-${i}`, front: faces.back, back: faces.back }))} />
+      <Zone layout={up.map(({ i }) => jarvisPose(line, i, true))} size={CARD_SIZE} {...dealt} cards={up.map(({ face, i }) => card(face, i))} />
     </>
   )
 }

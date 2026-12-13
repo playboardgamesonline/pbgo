@@ -1,19 +1,28 @@
 "use client"
 
-import type { PlayerView } from "@the-crew-the-quest-for-planet-nine/engine"
+import type { CrewEvent, PlayerView } from "@the-crew-the-quest-for-planet-nine/engine"
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
-import { GameProvider, useGame } from "@pbgo/core/components/game/context"
+import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
+import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
-import { GameHud, Ticker, TurnInfo } from "@pbgo/core/components/game/hud"
+import { winnerAnnouncement } from "@pbgo/core/components/game/game-over"
+import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { Lens } from "@pbgo/core/components/game/lens"
+import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
+import { seatsOf } from "@pbgo/core/lib/seat-avatar"
+import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
+import { historyOf, reasonOf } from "../../lib/history"
+import { fill } from "../../lib/words"
 import { namesOf } from "../board/names"
+import { timelineOf } from "../board/pacing"
 import { type ClientAction, NOTHING, type Picked, type Press, promptOf, stepOf, validPicked } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -72,13 +81,26 @@ function MissionStatus({ catalog }: { catalog: ClientCatalog }) {
 }
 
 function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
+  const t = useText()
   const api = useApi()
+  const { victoryPhrases, playerColors } = useSkin()
   const { game, view, nickname } = useGame<PlayerView>()
   // What the server sends is the catalog of Sanity; a board shown with none (the admin's preview) reads every word as missing
   const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
   const { words } = catalog
   const ended = view.phase.kind === "won"
   const names = namesOf(view, catalog, nickname)
+  // What happened, as the platform keeps it for the table and sends it to this player: the state and the view hold no log
+  const log = useGameLog<CrewEvent>()
+  // How long the last move takes to play out (`timelineOf`). The board draws the view at once; what it holds back waits for that time: the cards that fly, the announcements and the end screen. A table that is opened, or reloaded, is drawn as it is and plays
+  // nothing (`playing`), but for the opening deal, which is drawn when the start screen goes. Only a table opened while it is starting holds its opening behind the screen (`opening`)
+  const [opening] = useState(() => game.status === "starting")
+  const motion = useMotion()
+  const timeline = useMemo(() => timelineOf(log, motion === "reduced"), [log, motion])
+  const { busy, playing } = useMoveClock(timeline, held && opening)
+  const settings = useAnnouncementSettings()
+  const { announce, element: announcement } = useAnnouncements(settings, { paused: busy })
+  const previous = useRef<{ attempt: number; turn: string | null; phase: string } | null>(null)
   const [sending, setSending] = useState(false)
   // What the viewer has picked before the press that sends it (`turn.ts`): a token, a task to hand over, the first role, the radio. A pick that no longer fits the view is dropped
   const [chosen, setChosen] = useState<Picked>(NOTHING)
@@ -86,6 +108,33 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   if (picked !== chosen) setChosen(picked)
   const step = stepOf(view)
   const turn = ended ? null : turnOf(view)
+  const meId = view.me?.playerId ?? null
+  // The viewer's turn, which is announced: a card to play (JARVIS's for the commander) or a task to take. The window before a trick, the crew's words and the commander's choices are said by the ticker alone
+  const myTurn = !!meId && turn === meId && (view.phase.kind === "play" || view.phase.kind === "take")
+  // The players shown with an announcement: the viewer for "your turn", the crew for the mission completed
+  const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
+
+  useEffect(() => {
+    // The start screen holds the start of the game: its announcement comes when the screen goes
+    if (held) return
+    const before = previous.current
+    previous.current = { attempt: view.attempt, turn, phase: view.phase.kind }
+    if (ended) {
+      if (before?.phase !== "won") {
+        // the crew completed the mission together: the victory, its score in the game's words (the attempts, one more with the distress signal), never in points
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, (points) => fill(words.announceScore, { count: points }), t("defeatTitle"))
+        announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
+      }
+      return
+    }
+    // the start of a game: the opening of a table opened while it was starting, or a rematch. A game under way that is opened or reloaded is not started again
+    if (!before ? opening : before.phase === "won") announce(fill(words.announceMission, { number: view.mission }), "start", { subtitle: fill(words.announceAttempt, { number: view.attempt }) })
+    else if (before && before.attempt !== view.attempt) announce(fill(words.announceAttempt, { number: view.attempt }), "round")
+    // an attempt lost, with why, once the move that lost it has played out (the break's ring then counts in the ticker)
+    if (before && view.phase.kind === "lost" && before.phase !== "lost") announce(words.announceLost, "round", { subtitle: reasonOf(view.phase.reason, words) })
+    if (myTurn && (before?.turn !== turn || before?.phase !== view.phase.kind || before?.attempt !== view.attempt)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last attempt, phase or turn, so it runs on those and on the start screen going, never on every new view
+  }, [view.phase.kind, view.attempt, turn, held])
 
   /** What the viewer does: one move at a time, nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
@@ -109,7 +158,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   }
 
   // The next attempt is dealt by the engine's clock, at the end of the break: no board deals it. Only an attempt lost with no clock (a debug command, a move with no time) is still dealt by the board of its commander (`step.kind === "deal"`)
-  const dealDue = step.kind === "deal" && !sending && !held
+  const dealDue = step.kind === "deal" && !busy && !sending && !held
   useEffect(() => {
     if (!dealDue) return
     const timer = window.setTimeout(() => void send({ type: "deal" }), LEGACY_DEAL_DELAY)
@@ -154,6 +203,25 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     },
     [game.code],
   )
+  useDebugFolder({
+    folder: "Replay",
+    tab: "TRANSITION",
+    order: 1,
+    closed: false,
+    schema: ({ button }) => ({
+      "Start announcement": button(() => announce(fill(words.announceMission, { number: view.mission }), "start", { subtitle: fill(words.announceAttempt, { number: 1 }) })),
+      "Attempt announcement": button(() => announce(fill(words.announceAttempt, { number: 2 }), "round")),
+      "Attempt lost announcement": button(() => announce(words.announceLost, "round", { subtitle: reasonOf("task", words) })),
+      "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { seats: seatsFor(meId ? [meId] : []) })),
+    }),
+  })
+
+  // The history of the ticker: a line for each event of the log, grouped into turns by who did it (`historyOf`)
+  const history = useMemo(() => {
+    const context = { words, names, mission: view.mission, players: view.members.filter((member) => member.playerId !== null).length, playerOf: (member: number) => view.members[member]?.playerId ?? null }
+    return groupTurns(historyOf(log.map((line) => line.event), context), { actor: (entry) => entry.actor, render: (entry) => entry.text })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log, the catalog and the members; `names` is made again on every render and says the same thing
+  }, [log, catalog, view.members])
 
   return (
     <GameHud
@@ -165,17 +233,18 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
           // What the viewer has to do is said by the ticker, the table writes no sentence
           prompt={sending || ended ? null : promptOf(step, picked, view, words, names)}
           status={!ended && <MissionStatus catalog={catalog} />}
-          history={[]}
+          history={history}
         />
       }
       overlay={
         <>
+          {announcement}
           <Lens />
           <DebugSlot />
         </>
       }
     >
-      <Scene view={view} catalog={catalog} held={held} onLoaded={onLoaded} step={step} picked={picked} busy={sending} names={names} onPress={press} />
+      <Scene view={view} catalog={catalog} held={held} onLoaded={onLoaded} step={step} picked={picked} busy={sending} names={names} onPress={press} timeline={timeline} playing={playing} moving={busy} />
     </GameHud>
   )
 }

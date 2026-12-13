@@ -3,14 +3,18 @@ import { defineField } from "sanity"
 
 /**
  * A word of the board, one per language. The `title` names the placeholders that the board fills in: `{number}` (the mission, a value printed on a card), `{count}` (the attempt going on), `{color}` (the name of a color), `{card}` (the spoken name of a card), `{task}` (the
- * spoken name of a task card), `{player}` (the name of a player, or JARVIS), `{member}`, `{first}` and `{last}` (the names of crew members).
+ * spoken name of a task card), `{player}` (the name of a player, or JARVIS), `{member}`, `{first}` and `{last}` (the names of crew members), `{answer}` (the word of an answer's button) and `{reason}` (why an attempt was lost).
  */
-const word = (name: string, title: string, group: "board" | "turns" = "board") => defineField({ name, title, type: "localeString", group })
+const word = (name: string, title: string, group: "board" | "turns" | "history" = "board") => defineField({ name, title, type: "localeString", group })
 
-/** The tabs of the board's words: what the table writes and names (Board), and what the ticker says to do, the buttons beside the hand and what a screen reader says of what can be pressed (Board · turns) */
+/**
+ * The tabs of the board's words: what the table writes and names and what it announces (Board), what the ticker says to do, the buttons beside the hand and what a screen reader says of what can be pressed (Board · turns), and a sentence for each
+ * event of the log in the history of the ticker, with the reasons an attempt is lost (Board · history)
+ */
 export const BOARD_GROUPS = [
   { name: "board", title: "Board" },
   { name: "turns", title: "Board · turns" },
+  { name: "history", title: "Board · history" },
 ]
 
 /**
@@ -80,6 +84,70 @@ export const texts = createTexts(
     word("tokenOntoNamed", "Spoken · missions 23 and 40: where the token goes ({task})", "turns"),
     word("handoverNamed", "Spoken · five players: a task to hand over ({task})", "turns"),
     word("pickNamed", "Spoken · a crew member to choose ({player})", "turns"),
+    word("announceMission", "Announcement · the start of the game: the mission played ({number})"),
+    word("announceAttempt", "Announcement · an attempt begins, and under the start of the game ({number})"),
+    word("announceLost", "Announcement · an attempt is lost, its reason under it"),
+    word("announceScore", "Announcement · the mission completed: the score under the names ({count})"),
+    word("taskHidden", "History · a task card that lies face down", "history"),
+    word("eventAttempt", "History · the commander of a new attempt ({number})", "history"),
+    word("eventAttemptExtra", "History · the same at three players, with who got the 40th card ({number}, {member})", "history"),
+    word("eventSeatCommander", "History · two players: JARVIS seated after the commander ({member})", "history"),
+    word("eventSeatPlayer", "History · two players: JARVIS seated after the other player ({member}, {player})", "history"),
+    word("eventTokensSwap", "History · mission 23: the tokens of two tasks swapped", "history"),
+    word("eventTokensShift", "History · mission 40: a token moved onto a task ({task})", "history"),
+    word("eventTokensKeep", "History · missions 23 and 40: the tokens kept as they lie", "history"),
+    word("eventTake", "History · a task taken ({task})", "history"),
+    word("eventTakeFor", "History · a task taken for JARVIS ({task}, {member})", "history"),
+    word("eventAnswer", "History · an answer to the commander ({answer}: the word of its button)", "history"),
+    word("eventAnswerFor", "History · an answer for JARVIS ({member}, {answer})", "history"),
+    word("eventTurnUp", "History · the distribution: a task card turned up ({task})", "history"),
+    word("eventAssign", "History · the commander gives tasks to a member ({task}, {member})", "history"),
+    word("eventNamedNoTrick", "History · mission 5: the member who wins no trick ({member})", "history"),
+    word("eventNamedOneTrick", "History · mission 33: the member who wins one trick, not with a rocket ({member})", "history"),
+    word("eventNamedFirstLast", "History · mission 41: the member who wins the first and the last trick ({member})", "history"),
+    word("eventNamedSilence", "History · mission 11: the member who may not communicate ({member})", "history"),
+    word("eventProposeDistress", "History · two players: the distress signal proposed", "history"),
+    word("eventProposeDistressLeft", "History · the distress signal proposed, to the left", "history"),
+    word("eventProposeDistressRight", "History · the distress signal proposed, to the right", "history"),
+    word("eventProposeHandover", "History · five players: a task handed over, proposed ({task}, {member})", "history"),
+    word("eventProposeRoles", "History · mission 50: the roles proposed ({first}, {last})", "history"),
+    word("eventAccept", "History · a proposal accepted", "history"),
+    word("eventRefuse", "History · a proposal refused", "history"),
+    word("eventDistress", "History · two players: the distress signal agreed", "history"),
+    word("eventDistressLeft", "History · the distress signal agreed, to the left", "history"),
+    word("eventDistressRight", "History · the distress signal agreed, to the right", "history"),
+    word("eventHandover", "History · five players: a task handed over ({task}, {member})", "history"),
+    word("eventRoles", "History · mission 50: the roles agreed ({first}, {last})", "history"),
+    word("eventGive", "History · the distress pass, as the giver and the receiver read it ({card}, {member})", "history"),
+    word("eventGiveHidden", "History · the distress pass, as the others read it ({member})", "history"),
+    word("eventPinkNine", "History · mission 46: who holds the pink 9, and who wins the pink tricks ({player}, {card}, {color}, {member})", "history"),
+    word("eventCommunicateTop", "History · a card communicated, the highest of its color ({card})", "history"),
+    word("eventCommunicateMiddle", "History · a card communicated, the only one of its color ({card})", "history"),
+    word("eventCommunicateBottom", "History · a card communicated, the lowest of its color ({card})", "history"),
+    word("eventCommunicateDead", "History · a card communicated in the dead zone ({card})", "history"),
+    word("eventPlay", "History · a card played ({card})", "history"),
+    word("eventPlayFor", "History · a card played for JARVIS ({card}, {member})", "history"),
+    word("eventTrick", "History · a trick won ({number}, {card})", "history"),
+    word("eventTrickFor", "History · a trick won by JARVIS ({member}, {number}, {card})", "history"),
+    word("eventTurned", "History · JARVIS’s face-down card turned up ({member}, {card})", "history"),
+    word("eventFulfilled", "History · tasks fulfilled ({task})", "history"),
+    word("eventFulfilledFor", "History · JARVIS’s tasks fulfilled ({member}, {task})", "history"),
+    word("eventDraw", "History · mission 12: a card drawn, as the two players read it ({card}, {member})", "history"),
+    word("eventDrawHidden", "History · mission 12: a card drawn, as the others read it ({member})", "history"),
+    word("eventLost", "History · an attempt lost ({number}: the trick, {reason}: why)", "history"),
+    word("eventWon", "History · the mission completed ({number}: the attempt)", "history"),
+    word("eventWonDistress", "History · the mission completed, the distress signal sent ({number})", "history"),
+    word("lostTask", "Reason · a task won by another member than its owner", "history"),
+    word("lostOrder", "Reason · a task fulfilled out of the order of its token", "history"),
+    word("lostOmega", "Reason · the Ω task fulfilled before the last trick", "history"),
+    word("lostNine", "Reason · missions 16 and 17: a trick won with a 9", "history"),
+    word("lostRockets", "Reason · mission 44: a rocket won out of the order 1 to 4", "history"),
+    word("lostBalance", "Reason · missions 29 and 34: a member two tricks ahead of another", "history"),
+    word("lostCommander", "Reason · mission 34: the first or the last trick not the commander’s", "history"),
+    word("lostNamed", "Reason · missions 5, 33 and 41: the named member broke their rule", "history"),
+    word("lostPink", "Reason · mission 46: a trick with a pink card won by another member", "history"),
+    word("lostRoles", "Reason · mission 50: a member broke their role", "history"),
+    word("lostOpen", "Reason · the last trick played with a task or a goal still open", "history"),
   ],
   BOARD_GROUPS,
 )

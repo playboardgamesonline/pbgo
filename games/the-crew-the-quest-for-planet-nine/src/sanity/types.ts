@@ -347,6 +347,70 @@ export type Texts = {
   tokenOntoNamed?: LocaleString;
   handoverNamed?: LocaleString;
   pickNamed?: LocaleString;
+  announceMission?: LocaleString;
+  announceAttempt?: LocaleString;
+  announceLost?: LocaleString;
+  announceScore?: LocaleString;
+  taskHidden?: LocaleString;
+  eventAttempt?: LocaleString;
+  eventAttemptExtra?: LocaleString;
+  eventSeatCommander?: LocaleString;
+  eventSeatPlayer?: LocaleString;
+  eventTokensSwap?: LocaleString;
+  eventTokensShift?: LocaleString;
+  eventTokensKeep?: LocaleString;
+  eventTake?: LocaleString;
+  eventTakeFor?: LocaleString;
+  eventAnswer?: LocaleString;
+  eventAnswerFor?: LocaleString;
+  eventTurnUp?: LocaleString;
+  eventAssign?: LocaleString;
+  eventNamedNoTrick?: LocaleString;
+  eventNamedOneTrick?: LocaleString;
+  eventNamedFirstLast?: LocaleString;
+  eventNamedSilence?: LocaleString;
+  eventProposeDistress?: LocaleString;
+  eventProposeDistressLeft?: LocaleString;
+  eventProposeDistressRight?: LocaleString;
+  eventProposeHandover?: LocaleString;
+  eventProposeRoles?: LocaleString;
+  eventAccept?: LocaleString;
+  eventRefuse?: LocaleString;
+  eventDistress?: LocaleString;
+  eventDistressLeft?: LocaleString;
+  eventDistressRight?: LocaleString;
+  eventHandover?: LocaleString;
+  eventRoles?: LocaleString;
+  eventGive?: LocaleString;
+  eventGiveHidden?: LocaleString;
+  eventPinkNine?: LocaleString;
+  eventCommunicateTop?: LocaleString;
+  eventCommunicateMiddle?: LocaleString;
+  eventCommunicateBottom?: LocaleString;
+  eventCommunicateDead?: LocaleString;
+  eventPlay?: LocaleString;
+  eventPlayFor?: LocaleString;
+  eventTrick?: LocaleString;
+  eventTrickFor?: LocaleString;
+  eventTurned?: LocaleString;
+  eventFulfilled?: LocaleString;
+  eventFulfilledFor?: LocaleString;
+  eventDraw?: LocaleString;
+  eventDrawHidden?: LocaleString;
+  eventLost?: LocaleString;
+  eventWon?: LocaleString;
+  eventWonDistress?: LocaleString;
+  lostTask?: LocaleString;
+  lostOrder?: LocaleString;
+  lostOmega?: LocaleString;
+  lostNine?: LocaleString;
+  lostRockets?: LocaleString;
+  lostBalance?: LocaleString;
+  lostCommander?: LocaleString;
+  lostNamed?: LocaleString;
+  lostPink?: LocaleString;
+  lostRoles?: LocaleString;
+  lostOpen?: LocaleString;
 };
 
 export type LocaleText = {
@@ -797,7 +861,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName, promptSeat, promptTokensSwap, promptTokensShift, promptTokenTarget, promptTake, promptTakeJarvis, promptAnswer, promptAnswerJarvis, promptPickDecision, promptPickDistribution, promptPickQuestion, promptPickSilence, promptDistress, promptHandover, promptHandoverTo, promptRolesFirst, promptRolesLast, considerDistress, considerDistressLeft, considerDistressRight, considerHandover, considerRoles, promptGive, promptWindow, promptLead, promptLeadOrCommunicate, promptFollow, promptFollowRocket, promptJarvis, promptCommunicate, seatAfterMe, seatAfterPlayer, answerYes, answerNo, answerWell, answerIll, distressSend, distressLeft, distressRight, accept, refuse, communicate, playInstead, keepTokens, noDistress, noHandover, nothingMore, playNamed, giveNamed, communicateNamed, takeNamed, tokenNamed, tokenOntoNamed, handoverNamed, pickNamed },  "colors": *[_type == "color"]{ key, name, color, pictogram },  "colorCards": *[_type == "colorCard"]{ color, value, image },  "rocketCards": *[_type == "rocketCard"]{ value, color, image },  "taskCards": *[_type == "taskCard"]{ color, value, image },  "taskTokens": *[_type == "taskToken"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName, promptSeat, promptTokensSwap, promptTokensShift, promptTokenTarget, promptTake, promptTakeJarvis, promptAnswer, promptAnswerJarvis, promptPickDecision, promptPickDistribution, promptPickQuestion, promptPickSilence, promptDistress, promptHandover, promptHandoverTo, promptRolesFirst, promptRolesLast, considerDistress, considerDistressLeft, considerDistressRight, considerHandover, considerRoles, promptGive, promptWindow, promptLead, promptLeadOrCommunicate, promptFollow, promptFollowRocket, promptJarvis, promptCommunicate, seatAfterMe, seatAfterPlayer, answerYes, answerNo, answerWell, answerIll, distressSend, distressLeft, distressRight, accept, refuse, communicate, playInstead, keepTokens, noDistress, noHandover, nothingMore, playNamed, giveNamed, communicateNamed, takeNamed, tokenNamed, tokenOntoNamed, handoverNamed, pickNamed, announceMission, announceAttempt, announceLost, announceScore, taskHidden, eventAttempt, eventAttemptExtra, eventSeatCommander, eventSeatPlayer, eventTokensSwap, eventTokensShift, eventTokensKeep, eventTake, eventTakeFor, eventAnswer, eventAnswerFor, eventTurnUp, eventAssign, eventNamedNoTrick, eventNamedOneTrick, eventNamedFirstLast, eventNamedSilence, eventProposeDistress, eventProposeDistressLeft, eventProposeDistressRight, eventProposeHandover, eventProposeRoles, eventAccept, eventRefuse, eventDistress, eventDistressLeft, eventDistressRight, eventHandover, eventRoles, eventGive, eventGiveHidden, eventPinkNine, eventCommunicateTop, eventCommunicateMiddle, eventCommunicateBottom, eventCommunicateDead, eventPlay, eventPlayFor, eventTrick, eventTrickFor, eventTurned, eventFulfilled, eventFulfilledFor, eventDraw, eventDrawHidden, eventLost, eventWon, eventWonDistress, lostTask, lostOrder, lostOmega, lostNine, lostRockets, lostBalance, lostCommander, lostNamed, lostPink, lostRoles, lostOpen },  "colors": *[_type == "color"]{ key, name, color, pictogram },  "colorCards": *[_type == "colorCard"]{ color, value, image },  "rocketCards": *[_type == "rocketCard"]{ value, color, image },  "taskCards": *[_type == "taskCard"]{ color, value, image },  "taskTokens": *[_type == "taskToken"]{ key, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -900,6 +964,70 @@ export type CATALOG_QUERY_RESULT = {
         tokenOntoNamed: null;
         handoverNamed: null;
         pickNamed: null;
+        announceMission: null;
+        announceAttempt: null;
+        announceLost: null;
+        announceScore: null;
+        taskHidden: null;
+        eventAttempt: null;
+        eventAttemptExtra: null;
+        eventSeatCommander: null;
+        eventSeatPlayer: null;
+        eventTokensSwap: null;
+        eventTokensShift: null;
+        eventTokensKeep: null;
+        eventTake: null;
+        eventTakeFor: null;
+        eventAnswer: null;
+        eventAnswerFor: null;
+        eventTurnUp: null;
+        eventAssign: null;
+        eventNamedNoTrick: null;
+        eventNamedOneTrick: null;
+        eventNamedFirstLast: null;
+        eventNamedSilence: null;
+        eventProposeDistress: null;
+        eventProposeDistressLeft: null;
+        eventProposeDistressRight: null;
+        eventProposeHandover: null;
+        eventProposeRoles: null;
+        eventAccept: null;
+        eventRefuse: null;
+        eventDistress: null;
+        eventDistressLeft: null;
+        eventDistressRight: null;
+        eventHandover: null;
+        eventRoles: null;
+        eventGive: null;
+        eventGiveHidden: null;
+        eventPinkNine: null;
+        eventCommunicateTop: null;
+        eventCommunicateMiddle: null;
+        eventCommunicateBottom: null;
+        eventCommunicateDead: null;
+        eventPlay: null;
+        eventPlayFor: null;
+        eventTrick: null;
+        eventTrickFor: null;
+        eventTurned: null;
+        eventFulfilled: null;
+        eventFulfilledFor: null;
+        eventDraw: null;
+        eventDrawHidden: null;
+        eventLost: null;
+        eventWon: null;
+        eventWonDistress: null;
+        lostTask: null;
+        lostOrder: null;
+        lostOmega: null;
+        lostNine: null;
+        lostRockets: null;
+        lostBalance: null;
+        lostCommander: null;
+        lostNamed: null;
+        lostPink: null;
+        lostRoles: null;
+        lostOpen: null;
       }
     | {
         missionStatus: LocaleString | null;
@@ -963,6 +1091,70 @@ export type CATALOG_QUERY_RESULT = {
         tokenOntoNamed: LocaleString | null;
         handoverNamed: LocaleString | null;
         pickNamed: LocaleString | null;
+        announceMission: LocaleString | null;
+        announceAttempt: LocaleString | null;
+        announceLost: LocaleString | null;
+        announceScore: LocaleString | null;
+        taskHidden: LocaleString | null;
+        eventAttempt: LocaleString | null;
+        eventAttemptExtra: LocaleString | null;
+        eventSeatCommander: LocaleString | null;
+        eventSeatPlayer: LocaleString | null;
+        eventTokensSwap: LocaleString | null;
+        eventTokensShift: LocaleString | null;
+        eventTokensKeep: LocaleString | null;
+        eventTake: LocaleString | null;
+        eventTakeFor: LocaleString | null;
+        eventAnswer: LocaleString | null;
+        eventAnswerFor: LocaleString | null;
+        eventTurnUp: LocaleString | null;
+        eventAssign: LocaleString | null;
+        eventNamedNoTrick: LocaleString | null;
+        eventNamedOneTrick: LocaleString | null;
+        eventNamedFirstLast: LocaleString | null;
+        eventNamedSilence: LocaleString | null;
+        eventProposeDistress: LocaleString | null;
+        eventProposeDistressLeft: LocaleString | null;
+        eventProposeDistressRight: LocaleString | null;
+        eventProposeHandover: LocaleString | null;
+        eventProposeRoles: LocaleString | null;
+        eventAccept: LocaleString | null;
+        eventRefuse: LocaleString | null;
+        eventDistress: LocaleString | null;
+        eventDistressLeft: LocaleString | null;
+        eventDistressRight: LocaleString | null;
+        eventHandover: LocaleString | null;
+        eventRoles: LocaleString | null;
+        eventGive: LocaleString | null;
+        eventGiveHidden: LocaleString | null;
+        eventPinkNine: LocaleString | null;
+        eventCommunicateTop: LocaleString | null;
+        eventCommunicateMiddle: LocaleString | null;
+        eventCommunicateBottom: LocaleString | null;
+        eventCommunicateDead: LocaleString | null;
+        eventPlay: LocaleString | null;
+        eventPlayFor: LocaleString | null;
+        eventTrick: LocaleString | null;
+        eventTrickFor: LocaleString | null;
+        eventTurned: LocaleString | null;
+        eventFulfilled: LocaleString | null;
+        eventFulfilledFor: LocaleString | null;
+        eventDraw: LocaleString | null;
+        eventDrawHidden: LocaleString | null;
+        eventLost: LocaleString | null;
+        eventWon: LocaleString | null;
+        eventWonDistress: LocaleString | null;
+        lostTask: LocaleString | null;
+        lostOrder: LocaleString | null;
+        lostOmega: LocaleString | null;
+        lostNine: LocaleString | null;
+        lostRockets: LocaleString | null;
+        lostBalance: LocaleString | null;
+        lostCommander: LocaleString | null;
+        lostNamed: LocaleString | null;
+        lostPink: LocaleString | null;
+        lostRoles: LocaleString | null;
+        lostOpen: LocaleString | null;
       }
     | null;
   colors: Array<{
@@ -1036,7 +1228,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },\n  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName, promptSeat, promptTokensSwap, promptTokensShift, promptTokenTarget, promptTake, promptTakeJarvis, promptAnswer, promptAnswerJarvis, promptPickDecision, promptPickDistribution, promptPickQuestion, promptPickSilence, promptDistress, promptHandover, promptHandoverTo, promptRolesFirst, promptRolesLast, considerDistress, considerDistressLeft, considerDistressRight, considerHandover, considerRoles, promptGive, promptWindow, promptLead, promptLeadOrCommunicate, promptFollow, promptFollowRocket, promptJarvis, promptCommunicate, seatAfterMe, seatAfterPlayer, answerYes, answerNo, answerWell, answerIll, distressSend, distressLeft, distressRight, accept, refuse, communicate, playInstead, keepTokens, noDistress, noHandover, nothingMore, playNamed, giveNamed, communicateNamed, takeNamed, tokenNamed, tokenOntoNamed, handoverNamed, pickNamed },\n  "colors": *[_type == "color"]{ key, name, color, pictogram },\n  "colorCards": *[_type == "colorCard"]{ color, value, image },\n  "rocketCards": *[_type == "rocketCard"]{ value, color, image },\n  "taskCards": *[_type == "taskCard"]{ color, value, image },\n  "taskTokens": *[_type == "taskToken"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, taskCardBack, radioTokenGreen, radioTokenRed },\n  "texts": *[_id == "texts"][0]{ missionStatus, jarvis, commander, cardName, rocketName, taskName, promptSeat, promptTokensSwap, promptTokensShift, promptTokenTarget, promptTake, promptTakeJarvis, promptAnswer, promptAnswerJarvis, promptPickDecision, promptPickDistribution, promptPickQuestion, promptPickSilence, promptDistress, promptHandover, promptHandoverTo, promptRolesFirst, promptRolesLast, considerDistress, considerDistressLeft, considerDistressRight, considerHandover, considerRoles, promptGive, promptWindow, promptLead, promptLeadOrCommunicate, promptFollow, promptFollowRocket, promptJarvis, promptCommunicate, seatAfterMe, seatAfterPlayer, answerYes, answerNo, answerWell, answerIll, distressSend, distressLeft, distressRight, accept, refuse, communicate, playInstead, keepTokens, noDistress, noHandover, nothingMore, playNamed, giveNamed, communicateNamed, takeNamed, tokenNamed, tokenOntoNamed, handoverNamed, pickNamed, announceMission, announceAttempt, announceLost, announceScore, taskHidden, eventAttempt, eventAttemptExtra, eventSeatCommander, eventSeatPlayer, eventTokensSwap, eventTokensShift, eventTokensKeep, eventTake, eventTakeFor, eventAnswer, eventAnswerFor, eventTurnUp, eventAssign, eventNamedNoTrick, eventNamedOneTrick, eventNamedFirstLast, eventNamedSilence, eventProposeDistress, eventProposeDistressLeft, eventProposeDistressRight, eventProposeHandover, eventProposeRoles, eventAccept, eventRefuse, eventDistress, eventDistressLeft, eventDistressRight, eventHandover, eventRoles, eventGive, eventGiveHidden, eventPinkNine, eventCommunicateTop, eventCommunicateMiddle, eventCommunicateBottom, eventCommunicateDead, eventPlay, eventPlayFor, eventTrick, eventTrickFor, eventTurned, eventFulfilled, eventFulfilledFor, eventDraw, eventDrawHidden, eventLost, eventWon, eventWonDistress, lostTask, lostOrder, lostOmega, lostNine, lostRockets, lostBalance, lostCommander, lostNamed, lostPink, lostRoles, lostOpen },\n  "colors": *[_type == "color"]{ key, name, color, pictogram },\n  "colorCards": *[_type == "colorCard"]{ color, value, image },\n  "rocketCards": *[_type == "rocketCard"]{ value, color, image },\n  "taskCards": *[_type == "taskCard"]{ color, value, image },\n  "taskTokens": *[_type == "taskToken"]{ key, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

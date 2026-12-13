@@ -8,11 +8,11 @@ import { BOARD_WORDS } from "./texts.ts"
 /** The `{placeholders}` of a text, once each. */
 const placeholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!))].sort()
 
-/** What the board fills in: the mission or a value printed on a card (`number`), the attempt or a count (`count`), the name of a color, of a card and of a task card, and the names of a player and of crew members */
-const KNOWN = ["card", "color", "count", "first", "last", "member", "number", "player", "task"]
+/** What the board fills in: the mission, a trick or a value printed on a card (`number`), the attempt or a score (`count`), the name of a color, of a card and of a task card, the names of a player and of crew members, the word of an answer and why an attempt was lost */
+const KNOWN = ["answer", "card", "color", "count", "first", "last", "member", "number", "player", "reason", "task"]
 
-/** The words that are the same in both languages: a name, which the French rulebook keeps as it is (JARVIS, p. 19) */
-const SAME_IN_FRENCH = new Set(["jarvis"])
+/** The words that are the same in both languages: a name, which the French rulebook keeps as it is (JARVIS, p. 19), and the mission, a word French shares */
+const SAME_IN_FRENCH = new Set(["jarvis", "announceMission"])
 
 // The words of the board are the fields of the board's tabs of `texts` (`WORD_FIELDS`), one `localeString` each in the seed. The Studio side is kept equal in `apps/studio/board-words.test.ts`.
 describe("the seed's words of the board", () => {
