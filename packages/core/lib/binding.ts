@@ -37,6 +37,8 @@ export type GameEntry = {
   live: boolean
   /** Listed in the sitemap and without `noindex` */
   indexable: boolean
+  /** The day it went live in production (`YYYY-MM-DD`), written by the pull request that puts it online (`game-go-live`): for a few days the pages of the hub tell every visitor it is new (`recentLaunches`, `NewGameNotice`). Absent for the games that went live before the notice existed. */
+  launchedAt?: string
 }
 
 /** The engine of any game (`GameDefinition` of the engine-kit with every type parameter open). */

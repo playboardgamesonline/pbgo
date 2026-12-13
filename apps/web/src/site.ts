@@ -35,10 +35,16 @@ export const PRICING_OPEN = false
 export const BILLING_OPEN = false
 
 /**
- * Whether the Notifications section of the settings exists. Nothing shows a notification yet (PLT-24), so its choices would change nothing: for now it has no entry in the settings and its address shows the 404 page. The section and its two
- * choices are kept: set this to true when the notifications are shown, and say so in `CLAUDE.md` and `docs/accounts.md`.
+ * Whether the Notifications section of the settings exists. It holds the notice of a game that went live and the e-mails of the games a member asked for, so it is open. Set it to false to hide it again (no entry in the settings, the 404
+ * page at its address), and say so in `CLAUDE.md` and `docs/accounts.md`.
  */
-export const NOTIFICATIONS_OPEN = false
+export const NOTIFICATIONS_OPEN = true
+
+/**
+ * Whether the browser notifications of PLT-24 (a game that waits for the member, a friend's invitation) have their rows in the Notifications section. Nothing shows one yet, so their switches would change nothing: hidden until PLT-24
+ * shows them. Their choices are kept in the account all the same (`notifyTurn`, `notifyInvites`).
+ */
+export const BROWSER_NOTIFICATIONS_OPEN = false
 
 /**
  * Whether the live games are in beta: every playable game wears a small "Beta" badge, on its card in the hub's lists and in the head of its page, and the search's suggestions say "Beta" where they

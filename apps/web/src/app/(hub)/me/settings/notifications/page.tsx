@@ -3,16 +3,17 @@ import { notFound } from "next/navigation"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { requireAccount } from "@pbgo/accounts/server"
 import { BrowserNotificationsRow } from "@/components/browser-notifications-row"
+import { GameAlertsList } from "@/components/game-alerts-list"
 import { PreferenceRow } from "@/components/preference-row"
 import { SettingsGroup, SettingsPage } from "@/components/settings-page"
-import { NOTIFICATIONS_OPEN } from "@/site"
+import { BROWSER_NOTIFICATIONS_OPEN, NOTIFICATIONS_OPEN } from "@/site"
 
 export const metadata: Metadata = { title: "Notification settings" }
 
 /**
- * The Notifications section of the settings: browser notifications only, as PLT-24 decided (no e-mail, no Discord): whether this browser lets the site show them, and which of the two the member wants, a game that waits for them and an
- * invitation from a friend. The choices are kept in the account (`PreferenceRow`); the notifications themselves are shown by PLT-24. Nothing shows one yet, so the section is hidden: it has no entry in the settings and shows the 404 page
- * while `NOTIFICATIONS_OPEN` (`apps/web/src/site.ts`) is false.
+ * The Notifications section of the settings, in two groups: what the site shows (the notice of a game that went live, on the pages of the hub: `notifyNewGames`, kept in the account) and what it e-mails (the games the member asked to be told
+ * about when they go live, each with a button that takes it back: `GameAlertsList`, `game_alerts`). The browser notifications of PLT-24 (a game that waits, a friend's invitation) keep their rows for the day they are shown, hidden while
+ * `BROWSER_NOTIFICATIONS_OPEN` (`apps/web/src/site.ts`) is false: a switch that changes nothing is not drawn. The newsletter's switch, when there is one, joins the e-mail group.
  */
 export default async function NotificationSettingsPage() {
   if (!NOTIFICATIONS_OPEN) notFound()
@@ -21,11 +22,19 @@ export default async function NotificationSettingsPage() {
 
   return (
     <SettingsPage title="Notifications">
-      <SettingsGroup title="In your browser">
-        <BrowserNotificationsRow />
-        <PreferenceRow name="notifyTurn" title="Your turn" description="A game is waiting for you to play." initial={account.preferences.notifyTurn} demo={demo} />
-        <PreferenceRow name="notifyInvites" title="Friend invites" description="A friend invites you to a table." initial={account.preferences.notifyInvites} demo={demo} />
+      <SettingsGroup title="On the site">
+        <PreferenceRow name="notifyNewGames" title="New games" description="A notice at the top of the page when a game goes live." initial={account.preferences.notifyNewGames} demo={demo} />
       </SettingsGroup>
+      <SettingsGroup title="By e-mail">
+        <GameAlertsList />
+      </SettingsGroup>
+      {BROWSER_NOTIFICATIONS_OPEN && (
+        <SettingsGroup title="In your browser">
+          <BrowserNotificationsRow />
+          <PreferenceRow name="notifyTurn" title="Your turn" description="A game is waiting for you to play." initial={account.preferences.notifyTurn} demo={demo} />
+          <PreferenceRow name="notifyInvites" title="Friend invites" description="A friend invites you to a table." initial={account.preferences.notifyInvites} demo={demo} />
+        </SettingsGroup>
+      )}
     </SettingsPage>
   )
 }

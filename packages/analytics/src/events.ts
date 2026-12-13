@@ -124,6 +124,11 @@ export type ClientEvents = {
   quick_play_page_left: { mode: "normal" | "ranked"; games: string[]; wait_s: number }
   /** A visitor pressed "I want to play this" on the page of a game that is not live yet: which games are wanted. */
   game_wanted: { game: string }
+  /** A signed-in member asked to be e-mailed when a game to come goes live ("Notify me when it's live"), or took it back: how many ask, never who. */
+  game_alert_set: { game: string; on: boolean }
+  /** The notice of a game that went live, on the pages of the hub: its link was followed, or it was closed. */
+  launch_notice_opened: { game: string }
+  launch_notice_closed: { game: string }
   rules_opened: { game: string }
   /** The sign-in or the sign-up was started: the form was sent, or the visitor left for a provider. */
   auth_started: { flow: "signin" | "signup"; method: "password" | AuthProvider }
