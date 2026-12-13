@@ -12,12 +12,7 @@ export const role = defineType({
     defineField({ name: "key", title: "Game key", type: "string", options: { list: ROLES, layout: "dropdown" }, validation: (r) => r.required() }),
     defineField({ name: "countPerFamily", title: "Count per family", type: "number", validation: (r) => r.required().integer().min(0) }),
     defineField({ name: "pictogram", title: "Pictogram", type: "image", validation: (r) => r.required() }),
-    defineField({
-      name: "effect",
-      title: "Effect",
-      type: "localeText",
-      description: "What the role does, in the rulebook's words: shown beside a card of the hand under the pointer or picked",
-    }),
+    defineField({ name: "effect", title: "Effect", type: "localeText" }),
     defineField({ name: "lettering", title: "Lettering", type: "image", options: { accept: "image/svg+xml" } }),
   ],
   preview: {

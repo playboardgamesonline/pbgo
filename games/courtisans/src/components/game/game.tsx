@@ -22,7 +22,6 @@ import { MISSING_CATALOG, type ClientCatalog } from "../../lib/catalog"
 import { CourtisansProvider, useCourtisans } from "./context"
 import { renderFamilyCards } from "./score-details"
 import { Message } from "./message"
-import { RoleHint } from "./role-hint"
 import { useEndingSequence } from "../board/ending"
 import { PACE_SETTINGS } from "../board/pacing"
 import { cuesOf, useBoardSounds } from "../board/sounds"
@@ -121,7 +120,6 @@ function BoardContent({
   const [assassination, setAssassination] = useState<Assassination | null>(null)
   const [sending, setSending] = useState(false)
   const [missionFocus, setMissionFocus] = useState<string | null>(null)
-  const [looked, setLooked] = useState<number | null>(null)
   const { ending, skip } = useEndingSequence(view)
   const [openingStep, setOpeningStep] = useState<OpeningStep>(() => (mustRead(view) ? "unroll" : null))
   const [showMissionsButton, setShowMissionsButton] = useState(false)
@@ -231,8 +229,6 @@ function BoardContent({
   const meId = view.me?.id
   const myTurn = view.phase === "playing" && !!meId && view.activePlayerId === meId
   const selection = rawSelection && view.me?.hand.some((c) => c.id === rawSelection.id) && myTurn ? rawSelection : null
-  // The card of the hand whose role is told: the one under the pointer, else the one picked; none while the opening or the end is on
-  const shownCard = !openingStep && !ending ? (view.me?.hand.find((c) => c.id === looked) ?? selection) : null
   useLogSounds<CourtisansEvent>({ cues: cuesOf })
   useBoardSounds(ending, missionFocus)
 
@@ -358,10 +354,6 @@ function BoardContent({
 
             {announcementElement}
 
-            <div className="absolute bottom-[31%] left-6 z-10">
-              <RoleHint role={shownCard?.role ?? null} />
-            </div>
-
             <StalledTurn
               onUpdate={onUpdate}
               labels={view.phase === "missions" ? { prompt: t("missionsSkipPrompt"), button: t("missionsSkipButton") } : undefined}
@@ -395,7 +387,6 @@ function BoardContent({
           missionFocus={missionFocus}
           ending={ending}
           onSkip={skip}
-          onLook={setLooked}
           onMission={(id) => setMissionFocus((f) => (f === id ? null : id))}
           onEmpty={() => {
             setMissionFocus(null)
