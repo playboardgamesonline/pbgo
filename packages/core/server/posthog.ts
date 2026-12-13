@@ -21,16 +21,20 @@ const apiHost = () => CONFIG?.uiHost ?? "https://eu.posthog.com"
 
 const cache = new Map<string, { until: number; rows: Promise<unknown[][]> }>()
 
-/** One HogQL query, its rows. `{filters}` in it is the project's filter of test accounts, which every query here must hold. */
-async function hogql(query: string, ttlMs: number): Promise<unknown[][]> {
+/**
+ * One HogQL query, its rows. `{filters}` in it is the project's filter of test accounts, which every query of the dashboard holds; a
+ * query of the usage of the plan counts everything PostHog bills (`testAccounts`), and has no `{filters}`.
+ */
+async function hogql(query: string, ttlMs: number, { testAccounts = false } = {}): Promise<unknown[][]> {
   const now = Date.now()
-  const hit = cache.get(query)
+  const id = `${testAccounts ? "all" : "real"}\u0000${query}`
+  const hit = cache.get(id)
   if (hit && hit.until > now) return hit.rows
   const rows = (async () => {
     const response = await fetch(`${apiHost()}/api/projects/${project()}/query/`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query: { kind: "HogQLQuery", query, filters: { filterTestAccounts: true } } }),
+      body: JSON.stringify({ query: { kind: "HogQLQuery", query, ...(testAccounts ? {} : { filters: { filterTestAccounts: true } }) } }),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     })
@@ -38,9 +42,9 @@ async function hogql(query: string, ttlMs: number): Promise<unknown[][]> {
     const body = (await response.json()) as { results?: unknown[][] }
     return body.results ?? []
   })()
-  cache.set(query, { until: now + ttlMs, rows })
+  cache.set(id, { until: now + ttlMs, rows })
   // A failure is not kept: the next drawing of the page asks again
-  rows.catch(() => cache.delete(query))
+  rows.catch(() => cache.delete(id))
   return rows
 }
 
@@ -153,4 +157,106 @@ export async function loadPostHogPeriod(hours: number, slugs: readonly string[],
     })),
     visitorsPerDay: daily.map(([date, value]) => ({ date: String(date), value: num(value) })),
   }
+}
+
+export type Insights = {
+  visitors: { value: number; previous: number; series: number[] }
+  pageviews: { value: number; previous: number }
+  /** People who reached each step of a visit in the period: came, tried to play (sat at a table, opened one or searched), began a game, finished one */
+  funnel: { visited: number; tried: number; began: number; finished: number }
+  /** Where people first came from (the referring site of their first visit), what country they are in and what device they use: the most first */
+  sources: { label: string; people: number }[]
+  countries: { label: string; people: number }[]
+  devices: { label: string; people: number }[]
+  /** Counts of what people did at the tables and on the site */
+  actions: Record<string, number>
+  /** How the Play searches ended, and the median wait of those that found a table (seconds) */
+  search: { started: number; matched: number; cancelled: number; left: number; medianWaitS: number | null }
+  /** The 75th percentile of the Web Vitals (LCP, INP, FCP in ms; CLS a score), null when none was measured */
+  vitals: { lcp: number | null; inp: number | null; cls: number | null; fcp: number | null; samples: number }
+}
+
+const ACTIONS = ["chat_message_sent", "rematch_started", "invite_link_copied", "rules_opened", "friend_request_sent", "profile_viewed", "$rageclick", "$exception", "game_route_error", "takeover_completed", "public_table_clicked", "list_searched"]
+
+const label = (v: unknown, empty: string) => {
+  const s = str(v)
+  return s ?? empty
+}
+const nullable = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v))
+
+/**
+ * What PostHog says of the period that ends now, beside the period before it where it compares: the visitors (and in each of `buckets`
+ * buckets of `bucketS` seconds, the last ending now, for the chart), the steps of a visit, where people come from, what they do, how the
+ * searches end and how fast the pages are.
+ */
+export async function loadInsights(hours: number, bucketS: number, buckets: number): Promise<Insights> {
+  const h = Math.round(hours)
+  const now = `timestamp > now() - interval ${h} hour`
+  const ttl = 5 * 60_000
+  const [traffic, series, funnel, sources, countries, devices, actions, search, vitals] = await Promise.all([
+    hogql(
+      `select uniqIf(person_id, ${now}), uniqIf(person_id, not(${now})), countIf(${now}), countIf(not(${now})) from events where event = '$pageview' and timestamp > now() - interval ${2 * h} hour and {filters}`,
+      ttl,
+    ),
+    hogql(
+      `select intDiv(dateDiff('second', timestamp, now()), ${bucketS}) as b, uniq(person_id) from events where event = '$pageview' and timestamp > now() - interval ${bucketS * buckets} second and {filters} group by b`,
+      ttl,
+    ),
+    hogql(
+      `select countIf(s >= 1), countIf(s >= 2), countIf(s >= 3), countIf(s >= 4) from (select person_id, max(multiIf(event = 'game_finished', 4, event = 'game_started', 3, event in ('player_joined', 'game_created', 'quick_play_started'), 2, 1)) as s from events where ${now} and event in ('$pageview', 'player_joined', 'game_created', 'quick_play_started', 'game_started', 'game_finished') and {filters} group by person_id)`,
+      ttl,
+    ),
+    hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 8`, ttl),
+    hogql(`select properties.$geoip_country_code, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 8`, ttl),
+    hogql(`select properties.$device_type, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc`, ttl),
+    hogql(`select event, count() from events where ${now} and event in (${ACTIONS.map((e) => `'${e}'`).join(", ")}) and {filters} group by event`, ttl),
+    hogql(
+      `select event, count(), quantile(0.5)(toFloat(properties.wait_s)) from events where ${now} and event in ('quick_play_started', 'quick_play_matched', 'quick_play_cancelled', 'quick_play_page_left') and {filters} group by event`,
+      ttl,
+    ),
+    hogql(
+      `select quantile(0.75)(toFloat(properties.$web_vitals_LCP_value)), quantile(0.75)(toFloat(properties.$web_vitals_INP_value)), quantile(0.75)(toFloat(properties.$web_vitals_CLS_value)), quantile(0.75)(toFloat(properties.$web_vitals_FCP_value)), count() from events where event = '$web_vitals' and ${now} and {filters}`,
+      ttl,
+    ),
+  ])
+
+  const perBucket = Array.from({ length: buckets }, () => 0)
+  for (const [b, n] of series) {
+    const back = num(b)
+    if (back >= 0 && back < buckets) perBucket[buckets - 1 - back] = num(n)
+  }
+  const searches = new Map(search.map(([event, count, wait]) => [String(event), { count: num(count), wait: nullable(wait) }]))
+  const people = (rows: unknown[][], empty: string) => rows.map(([v, n]) => ({ label: label(v, empty), people: num(n) }))
+  const [lcp, inp, cls, fcp, samples] = vitals[0] ?? []
+
+  return {
+    visitors: { value: num(traffic[0]?.[0]), previous: num(traffic[0]?.[1]), series: perBucket },
+    pageviews: { value: num(traffic[0]?.[2]), previous: num(traffic[0]?.[3]) },
+    funnel: { visited: num(funnel[0]?.[0]), tried: num(funnel[0]?.[1]), began: num(funnel[0]?.[2]), finished: num(funnel[0]?.[3]) },
+    sources: people(sources, "Direct").map((s) => (s.label === "$direct" ? { ...s, label: "Direct" } : s)),
+    countries: people(countries, "Unknown"),
+    devices: people(devices, "Unknown"),
+    actions: Object.fromEntries(actions.map(([event, count]) => [String(event), num(count)])),
+    search: {
+      started: searches.get("quick_play_started")?.count ?? 0,
+      matched: searches.get("quick_play_matched")?.count ?? 0,
+      cancelled: searches.get("quick_play_cancelled")?.count ?? 0,
+      left: searches.get("quick_play_page_left")?.count ?? 0,
+      medianWaitS: searches.get("quick_play_matched")?.wait ?? null,
+    },
+    vitals: { lcp: nullable(lcp), inp: nullable(inp), cls: nullable(cls), fcp: nullable(fcp), samples: num(samples) },
+  }
+}
+
+export type PostHogUsage = { events: number; recordings: number; exceptions: number; since: string }
+
+/** What PostHog counts against the free allowance since the start of the month (UTC): every event, the recordings and the exceptions, the owner's included. */
+export async function loadPostHogUsage(): Promise<PostHogUsage> {
+  const ttl = 30 * 60_000
+  const [events, recordings] = await Promise.all([
+    hogql(`select count(), countIf(event = '$exception') from events where timestamp >= toStartOfMonth(now())`, ttl, { testAccounts: true }),
+    hogql(`select count(distinct session_id) from raw_session_replay_events where min_first_timestamp >= toStartOfMonth(now())`, ttl, { testAccounts: true }),
+  ])
+  const start = new Date()
+  return { events: num(events[0]?.[0]), exceptions: num(events[0]?.[1]), recordings: num(recordings[0]?.[0]), since: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1)).toISOString() }
 }

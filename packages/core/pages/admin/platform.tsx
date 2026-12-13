@@ -7,51 +7,32 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { AdminShell, PageHeader } from "../../components/admin/admin-shell"
-import { BarChart, dayLabel } from "../../components/admin/bar-chart"
 import { GameMark } from "../../components/admin/game-switcher"
-import { LiveRefresh } from "../../components/admin/live-refresh"
 import { adminHref, GAMEMASTER_PATH, LOGIN_PATH, platformItem } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
-import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
+import { percent } from "../../lib/gamemaster-stats"
 import { sanityConfigured } from "../../sanity/client"
 import { sanityWritable, writeTokenName } from "../../sanity/write-client"
 import { adminConfigured, isAdmin } from "../../server/admin"
-import {
-  type Inbox,
-  loadFeedbackAndBugs,
-  loadInbox,
-  loadNow,
-  loadPeriod,
-  loadPlayers,
-  loadTrend,
-  newFeedbackCount,
-  type Now,
-  type Period as DbPeriod,
-  STUCK_MS,
-  type Trend,
-} from "../../server/dashboard"
-import { loadLiveVisitors, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { type Inbox, loadFeedbackAndBugs, loadInbox, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
+import { loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
 import { loadWebAnalytics } from "../../server/vercel"
 import { since } from "./live"
 import { switcherGames } from "./games"
 
 /*
- * The platform's own pages of the gamemaster: the Dashboard (`/gamemaster`), Feedback & bugs, Players and Health, every game
- * together. Read on each request; the dashboard draws itself again every half minute while it is in view.
+ * The platform's own pages of the gamemaster: Feedback & bugs, Players and Health, every game together, and the parts the Dashboard
+ * (`platform-dashboard.tsx`) and the Usage page (`platform-usage.tsx`) share with them. Read on each request.
  */
 
-const NUM = new Intl.NumberFormat("en-GB")
+export const NUM = new Intl.NumberFormat("en-GB")
 const DATE_TIME = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" })
 
-/** How often the dashboard asks the server again while it is in view: PostHog's answers are kept five minutes, the database is read each time. */
-const DASHBOARD_EVERY_MS = 30_000
 
-/** A whole figure, or a dash when it could not be read. */
-const fig = (n: number | null | undefined) => (n === null || n === undefined ? "—" : NUM.format(n))
 
 /** Signs in first, then draws the page in the platform's sidebar. */
-async function PlatformFrame({ games, page, actions, children }: { games: readonly GameEntry[]; page: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export async function PlatformFrame({ games, page, actions, children }: { games: readonly GameEntry[]; page: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const item = platformItem(page)!
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(item.href ?? GAMEMASTER_PATH)}`)
   const feedback = await newFeedbackCount().catch(() => null)
@@ -64,7 +45,7 @@ async function PlatformFrame({ games, page, actions, children }: { games: readon
 }
 
 /** Reads one source; its failure is shown in its place, never the page's. */
-async function settle<T>(load: () => Promise<T>): Promise<T | { error: string }> {
+export async function settle<T>(load: () => Promise<T>): Promise<T | { error: string }> {
   try {
     return await load()
   } catch (e) {
@@ -72,7 +53,7 @@ async function settle<T>(load: () => Promise<T>): Promise<T | { error: string }>
   }
 }
 
-const failed = <T,>(value: T | { error: string }): value is { error: string } => typeof value === "object" && value !== null && "error" in value
+export const failed = <T,>(value: T | { error: string }): value is { error: string } => typeof value === "object" && value !== null && "error" in value
 
 function Stat({ label, value, hint, source }: { label: string; value: string; hint?: React.ReactNode; source?: "PostHog" }) {
   return (
@@ -89,7 +70,7 @@ function Stat({ label, value, hint, source }: { label: string; value: string; hi
   )
 }
 
-function Section({ title, description, actions, children }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export function Section({ title, description, actions, children }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -104,7 +85,7 @@ function Section({ title, description, actions, children }: { title: string; des
   )
 }
 
-function Unavailable({ title, detail }: { title: string; detail: string }) {
+export function Unavailable({ title, detail }: { title: string; detail: string }) {
   return (
     <Alert>
       <AlertTitle>{title}</AlertTitle>
@@ -113,10 +94,10 @@ function Unavailable({ title, detail }: { title: string; detail: string }) {
   )
 }
 
-const POSTHOG_MISSING =
+export const POSTHOG_MISSING =
   "Add POSTHOG_PERSONAL_API_KEY (a personal API key of PostHog with the query:read scope) and POSTHOG_PROJECT_ID to the vault, then run pnpm setup-env: visitors, pages, searches and the errors of the browser come from PostHog."
 
-function GameName({ slug, names }: { slug: string; names: Map<string, string> }) {
+export function GameName({ slug, names }: { slug: string; names: Map<string, string> }) {
   const name = names.get(slug) ?? slug
   return (
     <span className="flex min-w-0 items-center gap-2.5">
@@ -145,142 +126,7 @@ function Ranking({ rows, unit, empty }: { rows: { key: string; label: React.Reac
   )
 }
 
-function PeriodPicker({ period }: { period: Period }) {
-  return (
-    <div className="flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Period">
-      {PERIODS.map((p) => (
-        <Button key={p.key} asChild size="sm" variant={p.key === period.key ? "secondary" : "ghost"}>
-          <Link href={p.key === "24h" ? GAMEMASTER_PATH : `${GAMEMASTER_PATH}?period=${p.key}`} aria-current={p.key === period.key ? "page" : undefined} scroll={false}>
-            {p.label}
-          </Link>
-        </Button>
-      ))}
-    </div>
-  )
-}
-
-/* ---------- Dashboard ---------- */
-
-function NowSection({ now, visitors }: { now: Now | { error: string }; visitors: number | { error: string } | null }) {
-  if (failed(now)) return <Unavailable title="The database could not be read" detail={now.error} />
-  const games = Object.values(now.games).filter((g) => g.playing > 0).length
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Stat label="Players online" value={fig(now.online)} hint="Members on the site and players at a table, last 2 minutes" />
-      <Stat
-        label="Visitors now"
-        source="PostHog"
-        value={visitors === null || failed(visitors) ? "—" : NUM.format(visitors)}
-        hint={visitors === null ? "PostHog is not connected" : failed(visitors) ? visitors.error : "People with an event in the last 5 minutes"}
-      />
-      <Stat label="Games in progress" value={fig(now.playing)} hint={now.playing ? `${games === 1 ? "1 game" : `${games} games`} being played` : "Nobody is playing now"} />
-      <Stat label="Lobbies waiting" value={fig(now.lobbies)} hint="With someone sitting at them" />
-    </div>
-  )
-}
-
-function PeriodStats({ db, ph }: { db: DbPeriod; ph: PostHogPeriod | { error: string } | null }) {
-  const events = ph && !failed(ph) ? ph : null
-  const started = events ? Object.values(events.games).reduce((n, g) => n + g.started, 0) : db.started
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Stat label="Games started" value={NUM.format(started)} hint={events ? "Every table that began, kept or since deleted" : "Tables still in the database (a table everybody left is deleted)"} />
-      <Stat
-        label="Games finished"
-        value={NUM.format(db.finished)}
-        hint={started ? `${percent(db.finished, started)}% of the games started were played to the end` : "No game started"}
-      />
-      <Stat label="Players" value={NUM.format(db.members + db.guestSeats)} hint={`${NUM.format(db.members)} members and ${NUM.format(db.guestSeats)} guest seats in finished games`} />
-      <Stat label="New members" value={NUM.format(db.signups)} hint="Accounts made in the period" />
-      <Stat
-        label="Visitors"
-        source="PostHog"
-        value={events ? NUM.format(events.visitors) : "—"}
-        hint={events ? `${NUM.format(events.pageviews)} page views` : ph && failed(ph) ? ph.error : "PostHog is not connected"}
-      />
-      <Stat
-        label="Play searches"
-        source="PostHog"
-        value={events ? NUM.format(events.search.started) : "—"}
-        hint={
-          events
-            ? events.search.started
-              ? `${percent(events.search.matched, events.search.started)}% found a table${events.search.meanWaitS !== null ? `, after ${duration(events.search.meanWaitS)} on average` : ""}`
-              : "Nobody pressed Play"
-            : "PostHog is not connected"
-        }
-      />
-    </div>
-  )
-}
-
-function GamesTable({ db, ph, now, names, period }: { db: DbPeriod; ph: PostHogPeriod | null; now: Now | null; names: Map<string, string>; period: Period }) {
-  const slugs = new Set([...Object.keys(db.games), ...Object.keys(ph?.games ?? {}), ...Object.keys(now?.games ?? {})])
-  const rows = [...slugs]
-    .map((slug) => {
-      const d = db.games[slug]
-      const e = ph?.games[slug]
-      const started = e ? e.started : (d?.started ?? 0)
-      return { slug, started, finished: d?.finished ?? 0, abandoned: e?.abandoned ?? null, meanDurationS: d?.meanDurationS ?? null, meanPlayers: d?.meanPlayers ?? null, playing: now?.games[slug]?.playing ?? 0, lobbies: now?.games[slug]?.lobbies ?? 0 }
-    })
-    .filter((r) => r.started || r.finished || r.playing || r.lobbies)
-    .sort((a, b) => b.started - a.started || b.finished - a.finished || b.playing - a.playing)
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Games by game</CardTitle>
-        <CardDescription>
-          {period.long}. Started counts every table that began{ph ? "" : " and is still in the database"}; abandoned, the tables that every player left before the end.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No game was played in the period.</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Game</TableHead>
-                <TableHead className="text-right">Started</TableHead>
-                <TableHead className="text-right">Finished</TableHead>
-                <TableHead className="text-right">Abandoned</TableHead>
-                <TableHead className="text-right">Completion</TableHead>
-                <TableHead className="text-right">Mean length</TableHead>
-                <TableHead className="text-right">Players</TableHead>
-                <TableHead className="text-right">Now</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => {
-                const completion = percent(r.finished, r.started)
-                return (
-                  <TableRow key={r.slug}>
-                    <TableCell>
-                      <Link href={adminHref(r.slug, "monitoring/games")} prefetch={false} className="underline-offset-4 hover:underline">
-                        <GameName slug={r.slug} names={names} />
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{NUM.format(r.started)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{NUM.format(r.finished)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.abandoned === null ? "—" : NUM.format(r.abandoned)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{completion === null ? "—" : `${Math.min(100, completion)}%`}</TableCell>
-                    <TableCell className="text-right tabular-nums">{duration(r.meanDurationS)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.meanPlayers === null ? "—" : r.meanPlayers.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {r.playing || r.lobbies ? `${r.playing} playing${r.lobbies ? ` · ${r.lobbies} waiting` : ""}` : "—"}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function InboxSection({ inbox, ph, names }: { inbox: Inbox | { error: string }; ph: PostHogPeriod | { error: string } | null; names: Map<string, string> }) {
+export function InboxSection({ inbox, ph, names }: { inbox: Inbox | { error: string }; ph: PostHogPeriod | { error: string } | null; names: Map<string, string> }) {
   const feedbackHref = platformItem("feedback")!.href!
   const healthHref = platformItem("health")!.href!
   const byGame = (rows: { game: string; count: number }[]) => {
@@ -391,115 +237,6 @@ function InboxSection({ inbox, ph, names }: { inbox: Inbox | { error: string }; 
         </CardContent>
       </Card>
     </div>
-  )
-}
-
-function TrendSection({ trend, ph }: { trend: Trend | { error: string }; ph: PostHogPeriod | { error: string } | null }) {
-  if (failed(trend)) return <Unavailable title="The trend could not be read" detail={trend.error} />
-  const visitors = ph && !failed(ph) ? new Map(ph.visitorsPerDay.map((d) => [d.date, d.value])) : null
-  return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card>
-        <CardHeader>
-          <CardTitle>Games finished per day</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <BarChart unit="games" data={trend.games.map((d) => ({ label: dayLabel(d.date), value: d.value }))} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>New members per day</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <BarChart unit="members" data={trend.signups.map((d) => ({ label: dayLabel(d.date), value: d.value }))} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Visitors per day</CardTitle>
-          <CardAction>
-            <span className="text-xs text-muted-foreground">PostHog</span>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {visitors ? (
-            <BarChart unit="visitors" data={trend.days.map((date) => ({ label: dayLabel(date), value: visitors.get(date) ?? 0 }))} />
-          ) : (
-            <p className="text-sm text-muted-foreground">{ph && failed(ph) ? ph.error : "PostHog is not connected."}</p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
-/** `/gamemaster`: the dashboard of the whole platform. */
-export async function DashboardPage({ games, period }: { games: readonly GameEntry[]; period: Period }) {
-  const at = new Date()
-  const slugs = games.map((g) => g.slug)
-  const names = new Map(games.map((g) => [g.slug, g.name]))
-  const connected = posthogConfigured()
-  const [now, visitors, db, ph, inbox, trend] = await Promise.all([
-    settle(() => loadNow(at)),
-    connected ? settle(loadLiveVisitors) : null,
-    settle(() => loadPeriod(period.hours, at)),
-    connected ? settle(() => loadPostHogPeriod(period.hours, slugs, 30)) : null,
-    settle(() => loadInbox(at)),
-    settle(() => loadTrend(30, at)),
-  ])
-  const events = ph && !failed(ph) ? ph : null
-  return (
-    <PlatformFrame games={games} page="dashboard" actions={<LiveRefresh at={at.toISOString()} everyMs={DASHBOARD_EVERY_MS} />}>
-      <div className="flex flex-col gap-10">
-        {!connected && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
-        <Section title="Right now">
-          <NowSection now={now} visitors={visitors} />
-        </Section>
-        <Section title={period.long} description="A rolling window that ends now. Your own accounts and the tables you played alone are left out." actions={<PeriodPicker period={period} />}>
-          {failed(db) ? (
-            <Unavailable title="The database could not be read" detail={db.error} />
-          ) : (
-            <>
-              <PeriodStats db={db} ph={ph} />
-              <GamesTable db={db} ph={events} now={failed(now) ? null : now} names={names} period={period} />
-            </>
-          )}
-          {events && (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Most viewed games</CardTitle>
-                  <CardDescription>Page views of the pages and boards of each game</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Ranking
-                    unit="views"
-                    empty="No page of a game was viewed."
-                    rows={events.gamePages.slice(0, 10).map((g) => ({ key: g.game, label: <GameName slug={g.game} names={names} />, value: g.views }))}
-                  />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Most wanted games to come</CardTitle>
-                  <CardDescription>Visitors who asked for a game that is not playable yet</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Ranking unit="requests" empty="Nobody asked for a game to come." rows={events.wanted.slice(0, 10).map((w) => ({ key: w.game, label: names.get(w.game) ?? w.game, value: w.count }))} />
-                </CardContent>
-              </Card>
-            </div>
-          )}
-        </Section>
-        <Section title="Needs a look">
-          <InboxSection inbox={inbox} ph={ph} names={names} />
-        </Section>
-        <Section title="Last 30 days">
-          <TrendSection trend={trend} ph={ph} />
-        </Section>
-      </div>
-    </PlatformFrame>
   )
 }
 

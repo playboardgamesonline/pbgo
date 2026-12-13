@@ -130,7 +130,7 @@ describe("the platform's sidebar", () => {
   // slug.test.ts of packages/games keeps every folder of apps/web/src/app/gamemaster out of the games' slugs
   it("puts each page of the platform next to /gamemaster/<slug>", () => {
     const segments = PLATFORM_NAV.flatMap((i) => (i.href && i.href !== GAMEMASTER_PATH ? [i.href.slice(GAMEMASTER_PATH.length + 1)] : []))
-    expect(segments).toEqual(["live", "feedback", "players", "health"])
+    expect(segments).toEqual(["live", "feedback", "players", "health", "usage"])
     expect(new Set(PLATFORM_NAV.map((i) => i.key)).size).toBe(PLATFORM_NAV.length)
   })
 })
