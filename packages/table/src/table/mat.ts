@@ -2,6 +2,7 @@ import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace
 import { velvetField, weaveField } from "./cloth-field"
 import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
+import { type WearOptions, wearField } from "./wear-field"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
 
 // The mat of a table as data. A game says its colour and what lies on it, layer by layer, from the bottom up; the table bakes that once into the seamless picture that repeats over the whole table (`Surface`). The numbers behind each layer are pure and
@@ -44,6 +45,8 @@ export type MatLayer =
   | { kind: "velvet"; strength?: number; patches?: number; seed?: number; opacity?: number }
   /** A woven cloth: a plain weave of round threads that go over and under one another, `threads` across one repeat (default 96), as a linen. `strength` 0 to 1 is how deep it reads (default 0.5). Bake it at 1024 pixels or more, so that a thread is several pixels wide */
   | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
+  /** The wear of a table that has been played on: fine light scuffs, soft smudges and a faint ring, placed at random and never a pattern (`WearOptions`). `strength` 0 to 1 (default 0.5). It moves the colour, never the light of the table. Bake it large, with a big `tile`, so that no mark is seen twice */
+  | ({ kind: "wear"; strength?: number; seed?: number; opacity?: number } & WearOptions)
 
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
@@ -193,6 +196,27 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
         image.data[o] = image.data[o]! * gain + lift
         image.data[o + 1] = image.data[o + 1]! * gain + lift
         image.data[o + 2] = image.data[o + 2]! * gain + lift
+      }
+      ctx.putImageData(image, 0, 0)
+      return
+    }
+    case "wear": {
+      const { kind: _kind, strength = 0.5, seed = 3, opacity = 1, ...options } = layer
+      const field = wearField(size, seed, options)
+      const depth = strength * clamp(opacity) * 2
+      const image = ctx.getImageData(0, 0, size, size)
+      for (let i = 0; i < size * size; i++) {
+        const value = field[i]!
+        if (value === 0) continue
+        // A share of the cloth's own colour, and a hair of light in its hue where a scuff is, so a dark cloth keeps its hue
+        const gain = 1 + value * depth
+        const lift = Math.max(0, value) * depth * FELT_LIFT * 2
+        const o = i * 4
+        const [r, g, b] = [image.data[o]!, image.data[o + 1]!, image.data[o + 2]!]
+        const [lr, lg, lb] = hueLift(r, g, b, lift)
+        image.data[o] = r * gain + lr
+        image.data[o + 1] = g * gain + lg
+        image.data[o + 2] = b * gain + lb
       }
       ctx.putImageData(image, 0, 0)
       return

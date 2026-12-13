@@ -50,8 +50,29 @@ export type TableProps = {
    * of the settings it is given
    */
   plates?: number
+  /** A vignette on the screen, over the canvas and under the interface: the window darkens evenly toward its edges in an ellipse of its own shape, whatever the camera looks at. Not drawn in the share photo */
+  vignette?: Vignette
   /** What lies on the table: cards, seats */
   children: ReactNode
+}
+
+/** The vignette of the window: how dark its corners are and where the darkening starts */
+export type Vignette = {
+  /** How dark the corners of the window are, 0 to 1 (default 0.55) */
+  strength?: number
+  /** Where the darkening starts, as a share of the way from the middle of the window to its corners (default 0.45) */
+  reach?: number
+  /** `#rrggbb` it darkens toward (default black) */
+  color?: string
+}
+
+/** The CSS gradient of a vignette: clear in the middle, `color` at `strength` in the corners, in an ellipse the shape of the window */
+export function vignetteGradient({ strength = 0.55, reach = 0.45, color = "#000000" }: Vignette): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+  const at = (alpha: number) => `rgba(${r},${g},${b},${Math.round(alpha * 1000) / 1000})`
+  const start = Math.round(reach * 100)
+  const middle = Math.round((reach + (1 - reach) * 0.55) * 100)
+  return `radial-gradient(ellipse farthest-corner at 50% 50%, ${at(0)} ${start}%, ${at(strength * 0.45)} ${middle}%, ${at(strength)} 100%)`
 }
 
 /** A plane under everything, as wide as the table is to the eye, that takes the press nothing above it took. It draws nothing */
@@ -87,7 +108,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, children }: TableProps) {
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
   // The zones the things of this table are let go on, and the drag that is going on over them
@@ -98,7 +119,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   useDebugTools()
   const debugging = useDebugRequested()
 
-  return (
+  const canvas = (
     <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} />
@@ -120,5 +141,12 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
         </DragContext.Provider>
       </PoseMemoryContext.Provider>
     </Canvas>
+  )
+  if (!vignette) return canvas
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+      {canvas}
+      <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: vignetteGradient(vignette) }} />
+    </div>
   )
 }
