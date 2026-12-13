@@ -304,13 +304,14 @@ export type PlayerView = {
 
 /**
  * What happened, as plain data (members as numbers, faces as keys): the client turns it into sentences and animations. A private entry has a `masked` version that holds the fact and never the card.
- * - `attempt`: attempt `number` was dealt; `commander` holds the rocket 4; `extra` got the 40th card at three players.
+ * - `attempt`: attempt `number` was dealt; `commander` holds the rocket 4; `extra` got the 40th card at three players; `tasks` are the task cards laid, in their order, `null` for one laid face down (the
+ *   commander's decision and distribution), which `turnUp` or `assign` names once it is turned up.
  * - `seat`: the commander seated JARVIS.
  * - `tokens`: the commander swapped (`swap`) or shifted (`shift`) the token of task `from` with or onto task `to`, or kept them (`keep`).
  * - `take`: `member` took task `task`.
  * - `answer`: `member` answered `yes` (or no).
  * - `turnUp`: the commander's distribution turned task `task` up.
- * - `assign`: the commander gave `tasks` to `member` (the decision: all of them; the distribution: one).
+ * - `assign`: the commander gave `tasks` to `member` (the decision: all of them, turned up; the distribution: one), `cards` the task cards they are.
  * - `named`: the commander named `member` (`for`: the rule of missions 5, 33 and 41, or `silence` in mission 11).
  * - `proposal`, `accepted`, `refused`: a joint decision (`about`) goes on; `decided`: the crew agreed on `choice`; `passed`: nothing was decided.
  * - `handover`: task `task` went from `from` to `to`.
@@ -326,13 +327,13 @@ export type PlayerView = {
  * - `lost`: the attempt was lost (`reason`) at trick `trick`; `won`: the mission is completed, in `attempts` attempts, with the distress signal or not.
  */
 export type CrewEvent =
-  | { kind: "attempt"; number: number; commander: number; extra: number | null }
+  | { kind: "attempt"; number: number; commander: number; extra: number | null; tasks: (TaskKey | null)[] }
   | { kind: "seat"; after: JarvisSeat }
   | { kind: "tokens"; move: "swap" | "shift" | "keep"; from?: number; to?: number }
   | { kind: "take"; member: number; task: number }
   | { kind: "answer"; member: number; yes: boolean }
   | { kind: "turnUp"; task: number; card: TaskKey }
-  | { kind: "assign"; member: number; tasks: number[] }
+  | { kind: "assign"; member: number; tasks: number[]; cards: TaskKey[] }
   | { kind: "named"; member: number; for: "no-trick" | "one-trick" | "first-and-last" | "silence" }
   | { kind: "proposal"; about: Decision; by: number; choice: Choice }
   | { kind: "accepted"; about: Decision; by: number }

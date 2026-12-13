@@ -110,7 +110,7 @@ describe("the commander's decision (missions 20, 27 and 37, pp. 17–18)", () =>
     expect(viewOf(s, null).phase).toEqual({ kind: "pick", about: "decision", task: null, allowed: asked(s) })
     const member = asked(s)[1]!
     const { state, events } = said(s, { type: "pick", playerId: idAt(s, s.commander), member })
-    expect(events.map(({ event }) => event)).toEqual([{ kind: "assign", member, tasks: [0, 1] }])
+    expect(events.map(({ event }) => event)).toEqual([{ kind: "assign", member, tasks: [0, 1], cards: s.tasks.map((task) => task.card) }])
     expect(state.tasks.map((task) => task.owner)).toEqual([member, member])
     expect(viewOf(state, null).tasks.map((task) => task.card)).toEqual(s.tasks.map((task) => task.card))
     expect(state.phase).toBe("distress")
@@ -155,7 +155,7 @@ describe("the commander's distribution (missions 24, 32, 36 and 43, p. 18)", () 
     expect(viewOf(s, null).phase).toEqual({ kind: "pick", about: "distribution", task: 0, allowed: roundFrom(s, s.commander) })
     const { state, events } = said(s, { type: "pick", playerId: idAt(s, s.commander), member: s.commander })
     expect(events.map(({ event }) => event)).toEqual([
-      { kind: "assign", member: s.commander, tasks: [0] },
+      { kind: "assign", member: s.commander, tasks: [0], cards: [s.tasks[0]!.card] },
       { kind: "turnUp", task: 1, card: s.tasks[1]!.card },
     ])
     expect(state.answers).toEqual([null, null, null, null])

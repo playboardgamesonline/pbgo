@@ -111,13 +111,13 @@ export function pick(ctx: Ctx, seat: number, value: unknown): void {
   switch (s.phase) {
     case "decision":
       for (const task of s.tasks) task.owner = member
-      noteEvent(ctx, { kind: "assign", member, tasks: s.tasks.map((_, at) => at) })
+      noteEvent(ctx, { kind: "assign", member, tasks: s.tasks.map((_, at) => at), cards: s.tasks.map((task) => task.card) })
       return advance(ctx)
     case "distribution": {
       const at = dealtTaskOf(s)
       s.tasks[at]!.owner = member
       s.answers = membersOf(s).map(() => null)
-      noteEvent(ctx, { kind: "assign", member, tasks: [at] })
+      noteEvent(ctx, { kind: "assign", member, tasks: [at], cards: [s.tasks[at]!.card] })
       return s.tasks.some((task) => task.owner === null) ? turnUp(ctx) : advance(ctx)
     }
     case "question":

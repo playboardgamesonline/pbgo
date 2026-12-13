@@ -120,7 +120,8 @@ export function dealAttempt(ctx: Ctx, number: number): void {
   s.radio = s.seats.map(() => null)
   s.trick = []
   s.tricks = []
-  noteEvent(ctx, { kind: "attempt", number, commander: s.commander, extra })
+  // the task cards laid face up, which everybody reads; one laid face down (the commander's decision and distribution) is named when it is turned up
+  noteEvent(ctx, { kind: "attempt", number, commander: s.commander, extra, tasks: s.tasks.map((task) => (m.deal === "take" ? task.card : null)) })
   enterFrom(ctx, 0)
 }
 

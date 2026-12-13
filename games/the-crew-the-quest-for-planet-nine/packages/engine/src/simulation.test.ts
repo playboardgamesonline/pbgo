@@ -165,8 +165,12 @@ function checkEvent(move: Move, event: CrewEvent, ok: (name: string, condition: 
       const m = MISSIONS[mission - 1]!
       ok("the tokens are not laid on the first task cards, in the mission's order", after.tasks.every((task, at) => task.token === (m.tokens[at] ?? null) && task.owner === null))
       ok("the radios are not green again, or the trick not empty", after.radio.every((radio) => radio === null) && after.tricks.length === 0 && after.trick.length === 0)
+      ok("the attempt names a task card laid face down, or not one laid face up", isDeepStrictEqual(event.tasks, after.tasks.map((task) => (m.deal === "take" ? task.card : null))))
       break
     }
+    case "assign":
+      ok("an assignment names other cards than its tasks", isDeepStrictEqual(event.cards, event.tasks.map((task) => after.tasks[task]!.card)))
+      break
     case "play": {
       // following suit (pp. 3–4): JARVIS with its face-up cards
       const jarvis = n === 2 && event.member === 2
