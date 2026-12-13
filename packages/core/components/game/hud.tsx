@@ -1,9 +1,10 @@
 "use client"
 
 import { AnimatePresence, MotionConfig } from "motion/react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { OptionValues } from "@pbgo/engine-kit"
 import { cn } from "@pbgo/ui/utils"
+import { playSound } from "../../lib/sound"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
 import { Chat } from "./chat"
 import { Announcement, type AnnouncementSettings } from "./announcement"
@@ -82,6 +83,12 @@ export function GameHud({
   )
 }
 
+/**
+ * The kinds of announcement that are never drawn over the screen: the turn is told by the turn banner and the crown on the plate, every turn, so a band across the screen for it is one too many. Its sound still plays and it is still
+ * read out for a visitor who does not see the screen.
+ */
+export const UNDRAWN_ANNOUNCEMENTS: readonly string[] = ["turn"]
+
 type Queued<T extends string> = { id: number; text: string; subtitle?: string; type: T; sound?: string; seats?: SeatAvatarInput[] }
 let counter = 0
 
@@ -93,9 +100,21 @@ let counter = 0
  */
 export function useAnnouncements<T extends string>(settings: Record<T, AnnouncementSettings>, { paused = false }: { paused?: boolean } = {}) {
   const [queue, setQueue] = useState<Queued<T>[]>([])
+  // What an announcement that is not drawn says, for the live region alone
+  const [spoken, setSpoken] = useState<string | null>(null)
+  const latest = useRef(settings)
+  useEffect(() => {
+    latest.current = settings
+  })
   // paused (e.g. during the opening), the queue waits without showing anything
   const current = paused ? null : (queue[0] ?? null)
   const announce = useCallback((text: string, type: T, options: { subtitle?: string; sound?: string; seats?: SeatAvatarInput[]; replace?: T[]; first?: boolean } = {}) => {
+    if (UNDRAWN_ANNOUNCEMENTS.includes(type)) {
+      if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
+      setSpoken([text, options.subtitle].filter(Boolean).join(". "))
+      if (options.replace) setQueue((q) => q.filter((x) => !options.replace!.includes(x.type)))
+      return
+    }
     const item = { id: ++counter, text, type, subtitle: options.subtitle, sound: options.sound, seats: options.seats }
     setQueue((q) => {
       const kept = options.replace ? q.filter((x) => !options.replace!.includes(x.type)) : q
@@ -112,7 +131,7 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
   const element = (
     <>
       <div role="status" aria-live="polite" className="ph-mask sr-only">
-        {current && [current.text, current.subtitle].filter(Boolean).join(". ")}
+        {current ? [current.text, current.subtitle].filter(Boolean).join(". ") : spoken}
       </div>
       <AnimatePresence>
         {current && (

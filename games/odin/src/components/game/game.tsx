@@ -119,7 +119,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }
     // the start of a game: the opening of a table opened while it was starting, or a rematch. A game under way that is opened or reloaded is not started again
     if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.target, { count: view.target }) })
-    else if (before && before.deal !== view.deal) announce(fill(words.dealNumber, { number: view.deal }), "round")
     if (myTurn && (before?.turn !== turn || before?.deal !== view.deal || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, hand or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.deal, turn, held])

@@ -27,7 +27,7 @@ A moment that is only seen is a moment that a player who looks away misses; a mo
 ## A turn that comes to you
 
 - The crown moves to your plate and the banner says it is your turn, with no sentence that says what to do ([Turn banner](../../design/04-in-game/09-turn-banner.md)).
-- The `turn` sound plays once, through the announcement ([Announcements](../../design/04-in-game/06-announcements.md)).
+- No band crosses the screen: the crown, the plate's light and the banner say it. The `turn` sound still plays once, through the announcement, which draws nothing ([Announcements](../../design/04-in-game/06-announcements.md)).
 - What you can choose lights up, cards and zones, in the states of `Card` and the light of a zone ([Zone lights](../02-components/29-zone-lights.md#the-light-of-a-zone-that-can-be-chosen)); what you cannot choose stays calm.
 - On a phone, the turn is also felt: a short vibration. Not in the kit yet.
 

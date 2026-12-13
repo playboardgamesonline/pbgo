@@ -139,7 +139,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       })
     }
     if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.tokensToWin, { count: view.target }) })
-    else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
