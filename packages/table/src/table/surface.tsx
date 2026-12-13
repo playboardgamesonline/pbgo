@@ -25,6 +25,8 @@ export type SurfaceLight = {
   center?: string
   /** How far the pool reaches, in world units (default `LIGHT_RADIUS`) */
   radius?: number
+  /** How much wider than deep the pool is (default 1, a circle): above 1 an ellipse across the table, as wide windows see it */
+  stretch?: number
   /** Where its middle lies on the table (default the middle of the table) */
   at?: { x: number; z: number }
   /** A faint wheel of colours turning through the pool */
@@ -107,7 +109,7 @@ function poolTexture(color: string, glow?: PoolGlow): CanvasTexture {
 }
 
 function Pool({ light, table }: { light: SurfaceLight; table: string }) {
-  const { radius = LIGHT_RADIUS, at, glow } = light
+  const { radius = LIGHT_RADIUS, stretch = 1, at, glow } = light
   // The light added to the table: the one asked for, or what the middle of the pool has more than the table
   const color = light.center ? lightBetween(light.center, table) : (light.color ?? "#000000")
   const wheel = glow ? JSON.stringify(glow) : ""
@@ -116,7 +118,7 @@ function Pool({ light, table }: { light: SurfaceLight; table: string }) {
   useEffect(() => () => map.dispose(), [map])
   return (
     <mesh position={[at?.x ?? 0, LIGHT_Y, at?.z ?? 0]} rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
-      <planeGeometry args={[radius * 2, radius * 2]} />
+      <planeGeometry args={[radius * 2 * stretch, radius * 2]} />
       {/* Added to the table, not laid over it; and not fogged, which would add the table's colour to the far side of the pool */}
       <meshBasicMaterial map={map} blending={AdditiveBlending} transparent depthWrite={false} fog={false} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET - 2} polygonOffsetUnits={POLYGON_OFFSET - 2} />
     </mesh>
