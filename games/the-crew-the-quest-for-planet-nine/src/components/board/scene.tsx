@@ -143,6 +143,7 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
   const count = chairs.length + (meId ? 0 : 1)
   const plates = plateSettingsOf(count)
   const named = (face: Face) => cardName(face, words, colors)
+  const own = ownOf(view.attempt)
 
   // a card zoomed to be read is laid back when the board goes
   useEffect(() => () => closeZoom(), [])
@@ -155,7 +156,7 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
     const front = faces.face(play.card.type)
     return {
       pose: trickPose(line.seat, count, order, play.card.id),
-      card: { key: play.card.id, id: play.card.id, front, back: faces.back, onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), ...extra },
+      card: { key: own(play.card.id), id: own(play.card.id), front, back: faces.back, onPress: () => zoom(own(play.card.id), front), ariaLabel: named(play.card), ...extra },
     }
   }
   // The trick going on, each card toward the seat that played it; while none is played yet, the last trick won lies there, its winning card lifted and lit (open point "which won trick")
@@ -178,8 +179,8 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
     const state = handState(step, picked, face, busy)
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
-    const base = { key: face.id, id: face.id, front, back: faces.back, onHover }
-    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    const base = { key: own(face.id), id: own(face.id), front, back: faces.back, onHover }
+    if (state === "base") return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
     if (state === "disabled" || state === "selected") return { ...base, state }
     return { ...base, state, onPress: () => onPress(pressHand(step, picked, face)), ariaLabel: fill(handVerb, { card: named(face) }) }
   }
@@ -188,7 +189,7 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
   const taskCard = (at: number): ZoneCard => {
     const task = view.tasks[at]!
     const front = task.card ? faces.task(task.card) : faces.taskBack
-    const base = { key: `task-${at}`, id: `task-${at}`, front, back: faces.taskBack }
+    const base = { key: own(`task-${at}`), id: own(`task-${at}`), front, back: faces.taskBack }
     const state = taskState(step, picked, view, at, busy)
     const spoken = task.card ? taskName(task.card, words, colors) : ""
     if (state === "interactive" || (state === "selected" && step.kind !== "consider")) {
@@ -196,16 +197,16 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
       return { ...base, state, onPress: () => onPress(pressTask(step, picked, view, at)), ariaLabel: fill(verb, { task: spoken }) }
     }
     if (state === "selected") return { ...base, state }
-    return task.card && !task.done ? { ...base, onPress: () => zoom(`task-${at}`, front), ariaLabel: spoken } : base
+    return task.card && !task.done ? { ...base, onPress: () => zoom(own(`task-${at}`), front), ariaLabel: spoken } : base
   }
 
   /** The viewer's communicated card on the table: played from there on their turn (`radioCardState`), else zoomed */
   const radioCard = (face: Face): ZoneCard => {
     const front = faces.face(face.type)
-    const base = { key: face.id, id: face.id, front, back: faces.back }
-    if (face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id) return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    const base = { key: own(face.id), id: own(face.id), front, back: faces.back }
+    if (face.id !== view.members[view.me?.member ?? -1]?.radio?.card?.id) return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
     const state = radioCardState(step, picked, face.id, busy)
-    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "base") return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return { ...base, state, onPress: () => onPress(pressRadioCard(step, picked, face.id)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
   }
@@ -213,9 +214,9 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
   /** A face-up card of JARVIS: on its turn the commander plays it from there (`jarvisState`), else zoomed */
   const jarvisCard = (face: Face): ZoneCard => {
     const front = faces.face(face.type)
-    const base = { key: face.id, id: face.id, front, back: faces.back }
+    const base = { key: own(face.id), id: own(face.id), front, back: faces.back }
     const state = jarvisState(step, face.id, busy)
-    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "base") return { ...base, onPress: () => zoom(own(face.id), front), ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return { ...base, state, onPress: () => onPress(pressJarvis(step, face.id)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
   }
@@ -227,10 +228,10 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
 
   // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
   const alive = new Set<number | string>([
-    ...trick.map(({ card }) => card.id as number),
-    ...hand.map((face) => face.id),
-    ...view.members.flatMap((member) => [...(member.radio?.card ? [member.radio.card.id] : []), ...(member.rows?.up.flatMap((face) => (face ? [face.id] : [])) ?? [])]),
-    ...view.tasks.map((_, at) => `task-${at}`),
+    ...trick.map(({ card }) => card.id!),
+    ...hand.map((face) => own(face.id)),
+    ...view.members.flatMap((member) => [...(member.radio?.card ? [own(member.radio.card.id)] : []), ...(member.rows?.up.flatMap((face) => (face ? [own(face.id)] : [])) ?? [])]),
+    ...view.tasks.map((_, at) => own(`task-${at}`)),
   ])
   useEffect(() => closeZoomUnless(alive))
 
@@ -309,7 +310,7 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
       {/* The task cards not yet given out, in the middle, in rows of five: face up, or face down in the commander's decision and in the distribution until turned up */}
       <Zone layout={middle.map(({ task }, k) => middleTaskPose(k, middle.length, count, task.card !== null))} size={TASK_SIZE} cards={middle.map(({ at }) => taskCard(at))} />
       {middle.map(({ task, at }, k) =>
-        task.token ? <TaskToken key={`token-${at}`} id={`token-${at}`} pose={middleTaskPose(k, middle.length, count, task.card !== null)} scale={middleTaskScaleOf(count)} yaw={0} texture={faces.token(task.token)} /> : null,
+        task.token ? <TaskToken key={own(`token-${at}`)} id={own(`token-${at}`)} pose={middleTaskPose(k, middle.length, count, task.card !== null)} scale={middleTaskScaleOf(count)} yaw={0} texture={faces.token(task.token)} /> : null,
       )}
 
       {/* The trick in the middle, each card toward the seat that played it, or the last trick won while it lies there */}
@@ -317,6 +318,12 @@ function World({ view, catalog, step, picked, busy, names, onPress }: SceneProps
     </>
   )
 }
+
+/**
+ * The name the table knows a card by in this attempt: the engine issues the ids of the playing cards again at each attempt, and the task cards of an attempt are new cards, so a card of the attempt before is never taken for one of this attempt (the table
+ * flies a card that comes back with the same name from where it was last seen)
+ */
+const ownOf = (attempt: number) => (id: number | string) => `${attempt}:${id}`
 
 /** A task token on its task card: a square piece with the token's picture, on the lower half of the card */
 function TaskToken({ id, pose, scale, yaw, texture }: { id: string; pose: Pose; scale: number; yaw: number; texture: Texture }) {
@@ -328,10 +335,11 @@ function TaskToken({ id, pose, scale, yaw, texture }: { id: string; pose: Pose; 
 function OwnTasks({ view, member, line, count, faces, card }: { view: PlayerView; member: number; line: Line; count: number; faces: Faces; card: (at: number) => ZoneCard }) {
   const owned = view.tasks.map((task, at) => ({ task, at })).filter(({ task }) => task.owner === member)
   const scale = ownTaskScaleOf(count)
+  const own = ownOf(view.attempt)
   return (
     <>
       <Zone layout={owned.map(({ task }, k) => ownTaskPose(line, count, k, owned.length, task.done))} size={TASK_SIZE} cards={owned.map(({ at }) => card(at))} />
-      {owned.map(({ task, at }, k) => (task.token && !task.done ? <TaskToken key={`token-${at}`} id={`token-${at}`} pose={ownTaskPose(line, count, k, owned.length, false)} scale={scale} yaw={line.seat.yaw} texture={faces.token(task.token)} /> : null))}
+      {owned.map(({ task, at }, k) => (task.token && !task.done ? <TaskToken key={own(`token-${at}`)} id={own(`token-${at}`)} pose={ownTaskPose(line, count, k, owned.length, false)} scale={scale} yaw={line.seat.yaw} texture={faces.token(task.token)} /> : null))}
     </>
   )
 }
