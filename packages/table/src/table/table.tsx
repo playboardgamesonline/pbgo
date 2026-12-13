@@ -66,6 +66,9 @@ export type Vignette = {
   color?: string
 }
 
+/** The vignette of a game's table (the owner's, 2026-12-13): the corners of the screen darkened, over the table and under the interface */
+export const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
+
 /** The CSS gradient of a vignette: clear in the middle, `color` at `strength` in the corners, in an ellipse the shape of the window */
 export function vignetteGradient({ strength = 0.55, reach = 0.45, color = "#000000" }: Vignette): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))

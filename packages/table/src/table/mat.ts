@@ -1,8 +1,10 @@
 import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, type Texture } from "three"
+import { useEffect, useState } from "react"
 import { velvetField, weaveField } from "./cloth-field"
 import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
 import { type WearOptions, wearField } from "./wear-field"
+import { type MotifInk, motifInk } from "./motif-ink"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
 
 // The mat of a table as data. A game says its colour and what lies on it, layer by layer, from the bottom up; the table bakes that once into the seamless picture that repeats over the whole table (`Surface`). The numbers behind each layer are pure and
@@ -49,6 +51,12 @@ export type MatLayer =
   | ({ kind: "fans"; line: string; across?: number; width?: number } & Laid)
   /** The wear of a table that has been played on: fine light scuffs, soft smudges and a faint ring, placed at random and never a pattern (`WearOptions`). `strength` 0 to 1 (default 0.5). It moves the colour, never the light of the table. Bake it large, with a big `tile`, so that no mark is seen twice */
   | ({ kind: "wear"; strength?: number; seed?: number; opacity?: number } & WearOptions)
+  /**
+   * A motif cut out of a picture of the game's own (a card back's gilding, the lace of a back, the damask of the game's mat), laid tone on tone: the part of the picture in `crop` (shares of its width and height, default all of it) read as `ink` says
+   * (`MotifInk`) and painted in `line`, `across` copies across one repeat (default 4) in rows, each row slid by `drop` of a copy (default 0.5). With `colours` the picture keeps its own colours and its own transparency instead (a burst of fireworks), and a list of
+   * pictures takes them in turn. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. A picture that is not in yet lays nothing
+   */
+  | ({ kind: "motif"; picture: MatSource | readonly MatSource[]; line?: string; ink?: MotifInk; levels?: readonly [number, number]; crop?: readonly [number, number, number, number]; across?: number; drop?: number; scale?: number; colours?: boolean } & Laid)
 
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
@@ -91,11 +99,58 @@ function pictureId(picture: object): string {
 
 /** A string that is the same for the same mat and different for another, which a table keys its baked picture by: a game may make its `layers` again on every render and the picture is made again only when they changed */
 export function matKey(color: string, layers: readonly MatLayer[], size: number = MAT_SIZE): string {
-  return JSON.stringify([color, size, layers.map((layer) => (layer.kind === "picture" ? { ...layer, picture: pictureId(layer.picture) } : layer))])
+  const keyed = (layer: MatLayer) => {
+    if (layer.kind === "picture") return { ...layer, picture: pictureId(layer.picture) }
+    if (layer.kind === "motif") return { ...layer, picture: picturesOf(layer.picture).map((picture) => `${pictureId(picture)}:${loaded(picture) ? 1 : 0}`) }
+    return layer
+  }
+  return JSON.stringify([color, size, layers.map(keyed)])
 }
 
 /** The picture a source is: a texture's own, or the source itself */
 const imageOf = (picture: MatSource): CanvasImageSource => ("isTexture" in picture ? (picture.image as CanvasImageSource) : picture)
+
+const picturesOf = (picture: MatSource | readonly MatSource[]): readonly MatSource[] => (Array.isArray(picture) ? picture : [picture as MatSource])
+
+/** The size of a picture, or nothing while it is not in */
+function sizeOf(picture: MatSource): [number, number] | null {
+  const image = imageOf(picture) as { naturalWidth?: number; width?: number | { baseVal: { value: number } }; height?: number | { baseVal: { value: number } } } | undefined
+  if (!image) return null
+  const width = image.naturalWidth || (typeof image.width === "number" ? image.width : 0)
+  const height = (image as { naturalHeight?: number }).naturalHeight || (typeof image.height === "number" ? image.height : 0)
+  return width > 0 && height > 0 ? [width, height] : null
+}
+const loaded = (picture: MatSource) => sizeOf(picture) !== null
+
+/** One copy of a motif: the picture's crop, at `width` by `height` pixels, as the motif's ink in its line colour (or its own colours) */
+function motifCopy(picture: MatSource, layer: Extract<MatLayer, { kind: "motif" }>, width: number, height: number): HTMLCanvasElement | null {
+  const size = sizeOf(picture)
+  if (!size) return null
+  const [x, y, w, h] = layer.crop ?? [0, 0, 1, 1]
+  const canvas = document.createElement("canvas")
+  canvas.width = Math.max(1, Math.round(width))
+  canvas.height = Math.max(1, Math.round(height))
+  const g = canvas.getContext("2d", { willReadFrequently: true })!
+  g.drawImage(imageOf(picture), x * size[0], y * size[1], w * size[0], h * size[1], 0, 0, canvas.width, canvas.height)
+  if (layer.colours) return canvas
+  const image = g.getImageData(0, 0, canvas.width, canvas.height)
+  const ink = motifInk(image.data, canvas.width, canvas.height, layer.ink ?? "light", layer.levels)
+  const [r, gr, b] = rgbOf(layer.line ?? "#ffffff")
+  for (let i = 0; i < ink.length; i++) {
+    image.data[i * 4] = r
+    image.data[i * 4 + 1] = gr
+    image.data[i * 4 + 2] = b
+    image.data[i * 4 + 3] = Math.round(ink[i]! * 255)
+  }
+  g.putImageData(image, 0, 0)
+  return canvas
+}
+
+const rgbOf = (hex: string): [number, number, number] => {
+  const h = hex.replace("#", "")
+  const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as [number, number, number]
+}
 
 /** Lays what `draw` paints over the canvas with the layer's blend and opacity */
 function laid(ctx: CanvasRenderingContext2D, { blend = "normal", opacity = 1 }: Laid, draw: () => void) {
@@ -240,6 +295,32 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
       return
     }
+    case "motif": {
+      const pictures = picturesOf(layer.picture)
+      const first = pictures.map(sizeOf).find((s) => s !== null)
+      if (!first) return
+      const [, , w, h] = layer.crop ?? [0, 0, 1, 1]
+      const across = Math.max(1, Math.round(layer.across ?? 4))
+      const cell = size / across
+      const aspect = (h * first[1]) / (w * first[0])
+      // Rows of whole cells down the repeat, an even number of them so that a slid row meets its like across the seam
+      const rows = Math.max(2, Math.round(size / (cell * aspect) / 2) * 2)
+      const cellHeight = size / rows
+      const scale = layer.scale ?? 0.9
+      const copies = pictures.map((picture) => motifCopy(picture, layer, cell * scale, cellHeight * scale))
+      const [canvas, motif] = scratch(size)
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < across; col++) {
+          const copy = copies[(row * across + col) % copies.length]
+          if (!copy) continue
+          const x = (col + (row % 2) * (layer.drop ?? 0.5)) * cell + (cell - copy.width) / 2
+          const y = row * cellHeight + (cellHeight - copy.height) / 2
+          for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) motif.drawImage(copy, x + dx, y + dy)
+        }
+      }
+      laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
+      return
+    }
     case "wear": {
       const { kind: _kind, strength = 0.5, seed = 3, opacity = 1, ...options } = layer
       const field = wearField(size, seed, options)
@@ -295,3 +376,29 @@ export function bakeMat(color: string, layers: readonly MatLayer[], size: number
   texture.anisotropy = 8
   return texture
 }
+
+/** The pictures for a `motif` layer from their addresses (pictures of the game's Sanity project), each `null` while it loads, has none or fails: the board's table is drawn again as each comes in */
+export function useMatPictures(urls: readonly (string | null | undefined)[]): (HTMLImageElement | null)[] {
+  const key = JSON.stringify(urls)
+  const [images, setImages] = useState<Record<string, HTMLImageElement>>({})
+  useEffect(() => {
+    let live = true
+    for (const url of JSON.parse(key) as (string | null)[]) {
+      if (!url) continue
+      const next = new Image()
+      next.crossOrigin = "anonymous"
+      next.src = url
+      next.decode().then(
+        () => live && setImages((had) => ({ ...had, [url]: next })),
+        () => undefined,
+      )
+    }
+    return () => {
+      live = false
+    }
+  }, [key])
+  return urls.map((url) => (url ? (images[url] ?? null) : null))
+}
+
+/** A picture for a `motif` layer from its address, as `useMatPictures` */
+export const useMatPicture = (url: string | null | undefined): HTMLImageElement | null => useMatPictures([url])[0] ?? null

@@ -2,9 +2,7 @@
 
 import { type PlayerView, type TeamKey, type WireKey, WIRES_PER_PLAYER } from "@timebomb/engine"
 import { useGame } from "@pbgo/core/components/game/context"
-import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   CardLook,
   CARD_MOTION,
   CARD_BODY,
@@ -19,8 +17,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale,
-} from "@pbgo/table"
+  plateScale, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
 import { useDeferredValue, useMemo } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
@@ -44,8 +41,6 @@ import {
 import { type CutFlight, PACE_FIELDS, PACE_SETTINGS, placeKey } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 
-/** How far the pool of light of the table reaches, in world units: past the far seats of a table of eight. Past it the table is the plain colour it fades into */
-const POOL_RADIUS = 22
 
 export type SceneProps = {
   view: PlayerView
@@ -207,7 +202,6 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
 const PLATES_AS_AT = 6
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel
   // edits this object: it is made again when the window or the number of players changes
@@ -217,9 +211,11 @@ export function Scene(props: SceneProps) {
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The table is the settings' dark edge colour, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the cards lie on it, with no mat
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
+  // The table: a dark sepia, with the damask wallpaper of the game's own mat laid tone on tone, one repeat of its print a cell (186 by 145 pixels of the mat, every other row slid by half)
+  const mat = useMatPicture(props.catalog.matUrl)
+  const surface = useMemo(() => gameCloth("#22140e", mat && { kind: "motif", picture: mat, line: "#533f36", ink: "dark", levels: [208, 222], crop: [900 / 2206, 600 / 1734, 186 / 2206, 145 / 1734], across: 7, scale: 1, opacity: 0.5 }), [mat])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

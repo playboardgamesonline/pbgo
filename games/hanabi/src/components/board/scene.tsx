@@ -4,7 +4,6 @@ import { COLORS, type Face, type HandCard, type PlayerView, TOP_VALUE } from "@h
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   CardLook,
   CARD_MOTION,
   CARD_BODY,
@@ -28,7 +27,6 @@ import {
   type ScreenHandView,
   shifted,
   Stamp,
-  type SurfaceProps,
   Table,
   type TableBox,
   type Touch,
@@ -39,10 +37,8 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale,
-} from "@pbgo/table"
+  plateScale, gameCloth, TABLE_VIGNETTE, useMatPictures} from "@pbgo/table"
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
-import { Color as Tint } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
@@ -76,21 +72,6 @@ import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
 import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
-
-/** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 20
-
-/** How far the table and its pool of light are taken toward black from the colours of the settings: the owner's call for every table, dark, with no grain */
-const DARKER = 0.2
-
-/** A colour of the settings taken toward black by a share */
-const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
-
-/** The felt of the table: the kit's (`FELT_MAT`), its light in the cloth's own hue (`hue`) so that the table keeps its colour (a deeper, longer fibre was too loud: the owner, 2026-12-07) */
-const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 0.4, fibre: 16, mottle: 0.1, hue: true }]
-
-/** The table: the edge colour of the settings taken toward black, under the felt of the platform's tables, and a pool of light of the settings' surface colour round the middle, where the cards lie */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, layers: HANABI_FELT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
 
 export type SceneProps = {
   view: PlayerView
@@ -431,7 +412,6 @@ function MistakeTiles({ art, mistakes, turning, at, place }: { art: Art; mistake
 const PLATES_AS_AT = 5
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.hands.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
@@ -442,9 +422,13 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card or a teammate picked is let go by a press on the empty table
   const letGo = props.pick.kind !== "none" ? () => props.onPick(NO_PICK) : undefined
-  const surface = useMemo(() => surfaceOf(theme), [theme])
+  // The table: a night blue, with the bursts of the five colours of the game in their own colours, faint
+  const bursts = useMatPictures(COLORS.map((color) => props.catalog.suits[color].firework)).filter((burst) => burst !== null)
+  const burstsKey = bursts.map((burst) => burst.src).join()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `burstsKey` says which bursts are in; the list itself is made again on every render
+  const surface = useMemo(() => gameCloth("#0a1838", bursts.length > 0 && { kind: "motif", picture: bursts, colours: true, across: 4, scale: 0.5, opacity: 0.16 }), [burstsKey])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

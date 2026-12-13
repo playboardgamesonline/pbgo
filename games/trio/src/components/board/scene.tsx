@@ -1,9 +1,7 @@
 "use client"
 
 import type { End, Face, PlayerView, ShownCard } from "@trio/engine"
-import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   ActionLabel,
   CARD_STATE_SETTINGS,
   CARD_BODY,
@@ -25,7 +23,6 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
-  type SurfaceProps,
   Table,
   type TableBox,
   type Touch,
@@ -33,10 +30,9 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard,
-} from "@pbgo/table"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
-import { Color as Tint, Quaternion, Vector3 } from "three"
+import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
@@ -67,21 +63,6 @@ import {
 import { dealSeconds, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { type ClientAction, handAction, placeAction, pressableHands, pressablePlaces } from "./turn"
-
-/** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 15
-
-/** How far the pool of light is taken toward black from the surface colour of the settings: the owner's call for every table, dark, with no grain (Hanabi's `DARKER`) */
-const DARKER = 0.55
-
-/** A colour of the settings taken toward black by a share */
-const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
-
-/**
- * The table: the edge colour of the settings (the black of the box), under the felt of the platform's tables (`FELT_MAT` of the kit), and a pool of light round the middle, where the cards lie, of the
- * settings' surface colour (the grey of the papel picado of the back of the cards) taken toward black, so that the black border of every card still reads against the table
- */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, color: theme.surfaceDark, light: { center: darker(theme.surface, DARKER), radius: POOL_RADIUS } })
 
 /**
  * How Trio's cards stand for the player, over the table's: a card that can be revealed is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, with a little spring, as a card
@@ -394,16 +375,17 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
 const AREA_Y = 0.02
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  const surface = useMemo(() => surfaceOf(theme), [theme])
+  // The table: the grey of the papel picado of the back, dark, with the lace of the back (its pictograms, flowers and lattice) laid tone on tone
+  const back = useMatPicture(props.catalog.backUrl)
+  const surface = useMemo(() => gameCloth("#24242a", back && { kind: "motif", picture: back, line: "#55555e", ink: "light", levels: [60, 145], crop: [0.053, 0.034, 0.841, 0.355], across: 5, opacity: 0.35 }), [back])
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook states={TRIO_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

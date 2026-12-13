@@ -4,7 +4,6 @@ import { CARDS, type CardKey, type Face, type PlayerView, type PublicPlay, type 
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   Card,
   CARD_BODY,
   CARD_MOTION,
@@ -36,8 +35,7 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard,
-} from "@pbgo/table"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
@@ -76,8 +74,6 @@ import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } 
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
 
-/** How far the pool of light of the table reaches, in world units: past it the table is its edge colour */
-const POOL_RADIUS = 22
 
 /**
  * How Skull King's cards stand for the player, over the table's: a card that can be played is barely lit and never breathes, and no shine follows the pointer, since the faces are printed paper; under the pointer a card is pushed up, and the Tigress picked
@@ -516,7 +512,6 @@ function Ghost({
 }
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
@@ -524,11 +519,13 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond, with no grain: the leather of the rulebook as colours
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
+  // The table: the dark leather of the game, with the crowned skull and the sabres of the back of the cards laid tone on tone
+  const back = useMatPicture(props.catalog.backUrl)
+  const surface = useMemo(() => gameCloth("#2a1307", back && { kind: "motif", picture: back, line: "#5e3d2c", ink: "edges", levels: [3, 35], crop: [0.08, 0.029, 0.84, 0.3], across: 5, scale: 0.75, opacity: 0.45 }), [back])
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook states={SKULL_KING_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

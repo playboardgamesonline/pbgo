@@ -2,7 +2,7 @@
 
 import { type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Color, Euler, Quaternion, Vector3 } from "three"
+import { Euler, Quaternion, Vector3 } from "three"
 import { useCourtisans } from "../game/context"
 import { useInteraction } from "../game/interaction"
 import type { EndingState } from "./ending"
@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, type SurfaceProps, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard } from "@pbgo/table"
+import { Aura, Card, type CardState, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
@@ -662,9 +662,6 @@ function World({
   )
 }
 
-/** A colour between two others, as a hex string: the lines of the lattice of the table lie close to its colour, tinted with the accent. */
-const mixed = (from: string, to: string, share: number) => `#${new Color(from).lerp(new Color(to), share).getHexString()}`
-
 export default function Scene3D(props: {
   openingStep: OpeningStep
   missionFocus: string | null
@@ -682,24 +679,11 @@ export default function Scene3D(props: {
   onSkip: () => void
   settings: OpeningSettings
 }) {
-  const { theme } = useSiteSettings()
-  // The endless table: a velvet of the colour of the edge of the table, its pile shaded in soft patches, a lattice a hair off it, and a pool of light at the middle that falls away to it
-  const surface = useMemo<SurfaceProps>(
-    () => ({
-      color: theme.surfaceDark,
-      layers: [
-        { kind: "velvet", strength: 0.6 },
-        { kind: "felt", strength: 0.35, fibre: 9, density: 1.4 },
-        { kind: "lattice", line: mixed(theme.surfaceDark, theme.accent, 0.12), diamonds: 3, width: 2 },
-      ],
-      resolution: 1024,
-      tile: 8,
-      light: { center: theme.surface, radius: 22 },
-    }),
-    [theme],
-  )
+  // The table: the teal of the back of the courtiers, dark, with the gilding of the back (its lozenge, its star and the six animals of the families) laid tone on tone
+  const back = useMatPicture(useCourtisans().catalog.courtierBackUrl)
+  const surface = useMemo(() => gameCloth("#0c2426", back && { kind: "motif", picture: back, line: "#345558", ink: "gold", crop: [0.064, 0.034, 0.873, 0.933], across: 6, opacity: 0.3 }), [back])
   return (
-    <Table camera={CAMERA} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table camera={CAMERA} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}
