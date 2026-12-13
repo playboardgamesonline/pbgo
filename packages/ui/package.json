@@ -37,6 +37,7 @@
     "lucide-react": "catalog:",
     "motion": "catalog:",
     "radix-ui": "catalog:",
+    "recharts": "catalog:",
     "sonner": "catalog:",
     "tailwind-merge": "catalog:"
   },

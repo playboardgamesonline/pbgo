@@ -1,6 +1,7 @@
 import {
   Activity01Icon,
   Activity03Icon,
+  PieChart01Icon,
   DashboardSquare01Icon,
   News01Icon,
   UserGroupIcon,
@@ -89,6 +90,7 @@ export const PLATFORM_NAV: PlatformItem[] = [
   { key: "feedback", href: `${GAMEMASTER_PATH}/feedback`, label: "Feedback & bugs", description: "What players sent and the bugs still open, every game together.", icon: Message01Icon, count: "feedback" },
   { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Sign-ups, who plays and who comes back.", icon: UserGroupIcon },
   { key: "health", href: `${GAMEMASTER_PATH}/health`, label: "Health", description: "Errors in the browser, stuck tables, services and every game of the registry.", icon: Activity01Icon },
+  { key: "usage", href: `${GAMEMASTER_PATH}/usage`, label: "Usage & limits", description: "What the platform uses of each service's free plan, and how far it is from paying.", icon: PieChart01Icon },
   { key: "news", label: "News", description: "Updates and articles of the platform. Coming later.", icon: News01Icon },
 ]
 

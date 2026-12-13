@@ -1,6 +1,6 @@
 import "server-only"
 import type { PublicPlayer } from "../lib/game-types"
-import { isTestTable, lastDays, parseHiddenMembers, perDay } from "../lib/gamemaster-stats"
+import { isTestTable, parseHiddenMembers } from "../lib/gamemaster-stats"
 import { TABLE_IDLE_MS } from "./games"
 import { loadMemberCount, loadOnlinePlayerCount } from "./stats"
 import { supabaseAdmin } from "./supabase"
@@ -29,14 +29,6 @@ type TableRow = {
   updated_at: string
 }
 
-type ResultRow = {
-  game: string
-  finished_at: string
-  end_reason: "finished" | "abandoned" | "timeout" | "cancelled"
-  player_count: number
-  duration_s: number | null
-  game_participants: { user_id: string | null }[] | null
-}
 
 const memberIdsOf = (row: Pick<TableRow, "member_ids">) => Object.values(row.member_ids ?? {})
 
@@ -88,98 +80,6 @@ export async function loadNow(now = new Date()): Promise<Now> {
     }
   }
   return { online, members, games, playing, lobbies }
-}
-
-export type GamePeriod = { started: number; finished: number; ended: number; meanDurationS: number | null; meanPlayers: number | null }
-
-export type Period = {
-  /** By game: tables started in the period that are still in the database (a table everybody left is deleted), games finished and how long they lasted */
-  games: Record<string, GamePeriod>
-  started: number
-  finished: number
-  /** Members and guests who finished a game (each member once; a guest seat is counted each time, a guest has no account) */
-  members: number
-  guestSeats: number
-  signups: number
-}
-
-export async function loadPeriod(hours: number, now = new Date()): Promise<Period> {
-  const db = supabaseAdmin()
-  const since = new Date(now.getTime() - hours * 3600_000).toISOString()
-  const hidden = hiddenMembers()
-  const [started, results, signups] = await Promise.all([
-    db.from("games").select("game, member_ids").gte("started_at", since).limit(10000),
-    db.from("game_results").select("game, finished_at, end_reason, player_count, duration_s, game_participants(user_id)").gte("finished_at", since).limit(10000),
-    db.from("profiles").select("user_id").gte("created_at", since).limit(10000),
-  ])
-  for (const r of [started, results, signups]) if (r.error) throw r.error
-
-  const games: Record<string, GamePeriod & { durations: number[]; players: number[] }> = {}
-  const game = (slug: string) => (games[slug] ??= { started: 0, finished: 0, ended: 0, meanDurationS: null, meanPlayers: null, durations: [], players: [] })
-  let startedCount = 0
-  for (const row of (started.data ?? []) as Pick<TableRow, "game" | "member_ids">[]) {
-    if (isTestTable(memberIdsOf(row), hidden)) continue
-    game(row.game).started++
-    startedCount++
-  }
-  const members = new Set<string>()
-  let guestSeats = 0
-  let finished = 0
-  for (const row of (results.data ?? []) as ResultRow[]) {
-    const ids = (row.game_participants ?? []).map((p) => p.user_id)
-    if (isTestTable(ids, hidden)) continue
-    const g = game(row.game)
-    g.ended++
-    if (row.end_reason !== "finished") continue
-    g.finished++
-    finished++
-    if (row.duration_s !== null) g.durations.push(row.duration_s)
-    g.players.push(row.player_count)
-    for (const id of ids) {
-      if (id === null) guestSeats++
-      else if (!hidden.has(id.toLowerCase())) members.add(id)
-    }
-  }
-  const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null)
-  const out: Record<string, GamePeriod> = {}
-  for (const [slug, { durations, players, ...g }] of Object.entries(games)) out[slug] = { ...g, meanDurationS: mean(durations), meanPlayers: mean(players) }
-  return {
-    games: out,
-    started: startedCount,
-    finished,
-    members: members.size,
-    guestSeats,
-    signups: ((signups.data ?? []) as { user_id: string }[]).filter((p) => !hidden.has(p.user_id.toLowerCase())).length,
-  }
-}
-
-export type Trend = { days: string[]; games: { date: string; value: number }[]; signups: { date: string; value: number }[] }
-
-/** Games finished and members who signed up, per day (Paris), over the last `count` days. */
-export async function loadTrend(count: number, now = new Date()): Promise<Trend> {
-  const db = supabaseAdmin()
-  const days = lastDays(count, now)
-  const since = new Date(now.getTime() - (count + 1) * 24 * 3600_000).toISOString()
-  const hidden = hiddenMembers()
-  const [results, signups] = await Promise.all([
-    db.from("game_results").select("finished_at, end_reason, game_participants(user_id)").gte("finished_at", since).eq("end_reason", "finished").limit(20000),
-    db.from("profiles").select("user_id, created_at").gte("created_at", since).limit(20000),
-  ])
-  for (const r of [results, signups]) if (r.error) throw r.error
-  const games = ((results.data ?? []) as Pick<ResultRow, "finished_at" | "game_participants">[]).filter(
-    (r) => !isTestTable((r.game_participants ?? []).map((p) => p.user_id), hidden),
-  )
-  return {
-    days,
-    games: perDay(
-      days,
-      games.map((r) => r.finished_at),
-    ),
-    signups: perDay(
-      days,
-      ((signups.data ?? []) as { user_id: string; created_at: string }[]).filter((p) => !hidden.has(p.user_id.toLowerCase())).map((p) => p.created_at),
-    ),
-  }
 }
 
 export type Inbox = {

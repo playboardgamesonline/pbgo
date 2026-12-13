@@ -1,0 +1,153 @@
+import "server-only"
+import type { GameEntry } from "../lib/binding"
+import { isProjectId, writeTokenName } from "../sanity/env"
+import { loadPostHogUsage, posthogConfigured } from "./posthog"
+import { supabaseAdmin } from "./supabase"
+
+/**
+ * What the services of the platform say of their use, for the gamemaster's Usage page (`/gamemaster/usage`), beside the limits of their
+ * free plans (`lib/plan-limits.ts`). Each service is read on its own and says why when it cannot be: a missing key, a migration not
+ * applied, an API that refused. The answers are kept half an hour in memory: none of them moves fast, and the APIs limit how often they
+ * are asked.
+ */
+
+export type Reading<T> = { ok: true; value: T; at: string } | { ok: false; reason: string }
+
+const cache = new Map<string, { until: number; value: Promise<unknown> }>()
+
+function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  const now = Date.now()
+  const hit = cache.get(key)
+  if (hit && hit.until > now) return hit.value as Promise<T>
+  const value = load()
+  cache.set(key, { until: now + ttlMs, value })
+  value.catch(() => cache.delete(key))
+  return value
+}
+
+const TTL = 30 * 60_000
+
+async function reading<T>(key: string, load: () => Promise<T>): Promise<Reading<T>> {
+  try {
+    const value = await cached(key, TTL, load)
+    return { ok: true, value, at: new Date().toISOString() }
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+// ---------------------------------------------------------------- Supabase
+
+export type SupabaseUsage = { databaseBytes: number; storageBytes: number; storageObjects: number; monthlyActiveUsers: number; users: number }
+
+export const loadSupabaseUsage = () =>
+  reading("supabase", async (): Promise<SupabaseUsage> => {
+    const { data, error } = await supabaseAdmin().rpc("gamemaster_usage")
+    if (error) throw new Error(error.code === "PGRST202" ? "Migration 0033 is not applied yet (pnpm setup-env)." : error.message)
+    const row = (Array.isArray(data) ? data[0] : data) as Record<string, number | string> | undefined
+    const n = (k: string) => Number(row?.[k] ?? 0)
+    return { databaseBytes: n("database_bytes"), storageBytes: n("storage_bytes"), storageObjects: n("storage_objects"), monthlyActiveUsers: n("monthly_active_users"), users: n("users") }
+  })
+
+// ---------------------------------------------------------------- Sanity
+
+export type SanityProjectUsage = {
+  /** The game's slug, or "platform" for the hub's own project */
+  key: string
+  name: string
+  projectId: string
+  usage: Record<string, number> | null
+  reason?: string
+}
+
+/** The platform's own Sanity project (`@pbgo/catalog`'s `PLATFORM_PROJECT_ID`), which core does not import. */
+const PLATFORM_PROJECT = { key: "platform", name: "Platform (hub catalog)", projectId: "mhgqs6fe", token: "SANITY_API_WRITE_TOKEN_PLATFORM" }
+
+/** The use of every Sanity project this month, each read with its own write token (the platform's and every game's that has a project). */
+export const loadSanityUsage = (games: readonly GameEntry[]) =>
+  reading("sanity", async (): Promise<SanityProjectUsage[]> => {
+    const projects = [
+      PLATFORM_PROJECT,
+      ...games.filter((g) => isProjectId(g.sanityProjectId)).map((g) => ({ key: g.slug, name: g.name, projectId: g.sanityProjectId as string, token: writeTokenName(g.slug) })),
+    ]
+    return Promise.all(
+      projects.map(async ({ key, name, projectId, token }): Promise<SanityProjectUsage> => {
+        const secret = process.env[token]?.trim()
+        if (!secret) return { key, name, projectId, usage: null, reason: `${token} is missing` }
+        try {
+          const response = await fetch(`https://api.sanity.io/vX/usage/project/${projectId}/snapshot`, {
+            headers: { Authorization: `Bearer ${secret}` },
+            cache: "no-store",
+            signal: AbortSignal.timeout(10_000),
+          })
+          if (!response.ok) return { key, name, projectId, usage: null, reason: `Sanity answered ${response.status}` }
+          const body = (await response.json()) as { usage?: Record<string, number> }
+          return { key, name, projectId, usage: body.usage ?? {} }
+        } catch (error) {
+          return { key, name, projectId, usage: null, reason: error instanceof Error ? error.message : String(error) }
+        }
+      }),
+    )
+  })
+
+// ---------------------------------------------------------------- PostHog
+
+export const loadPostHogPlanUsage = () => (posthogConfigured() ? reading("posthog", loadPostHogUsage) : Promise.resolve<Reading<never>>({ ok: false, reason: "POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID are not set." }))
+
+// ---------------------------------------------------------------- Vercel
+
+/** The team that owns the project `pbgo`. */
+const VERCEL_TEAM = process.env.VERCEL_TEAM_ID?.trim() || "team_ea695M96zlB4WNtTibQPKL68"
+
+export type VercelUsage = {
+  plan: string | null
+  /** What the billing records of the last 30 days consumed, by service, as Vercel names it, with its unit */
+  services: { name: string; quantity: number; unit: string; cost: number }[]
+}
+
+/** The team's plan and what its billing records of the last 30 days say it consumed (`VERCEL_TOKEN`, the token of `server/vercel.ts`, which must be able to read the team's billing). */
+export const loadVercelUsage = () => {
+  const token = process.env.VERCEL_TOKEN?.trim()
+  if (!token) return Promise.resolve<Reading<never>>({ ok: false, reason: "VERCEL_TOKEN is not set." })
+  return reading("vercel", async (): Promise<VercelUsage> => {
+    const headers = { Authorization: `Bearer ${token}` }
+    const to = new Date()
+    const from = new Date(to.getTime() - 30 * 24 * 3600_000)
+    const [team, charges] = await Promise.all([
+      fetch(`https://api.vercel.com/v2/teams/${VERCEL_TEAM}`, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) }),
+      fetch(`https://api.vercel.com/v1/billing/charges?teamId=${VERCEL_TEAM}&from=${from.toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) }),
+    ])
+    if (!charges.ok) throw new Error(`Vercel answered ${charges.status}`)
+    const plan = team.ok ? (((await team.json()) as { billing?: { plan?: string } }).billing?.plan ?? null) : null
+    // FOCUS records, one JSON object a line (or a JSON array): add up what each service consumed
+    const text = await charges.text()
+    const records: Record<string, unknown>[] = text.trim().startsWith("[") ? JSON.parse(text) : text.split("\n").filter(Boolean).map((line) => JSON.parse(line))
+    const services = new Map<string, { name: string; quantity: number; unit: string; cost: number }>()
+    for (const r of records) {
+      const name = String(r.ServiceName ?? r.serviceName ?? r.ChargeDescription ?? "Other")
+      const unit = String(r.ConsumedUnit ?? r.consumedUnit ?? "")
+      const id = `${name}\u0000${unit}`
+      const s = services.get(id) ?? { name, quantity: 0, unit, cost: 0 }
+      s.quantity += Number(r.ConsumedQuantity ?? r.consumedQuantity ?? 0) || 0
+      s.cost += Number(r.BilledCost ?? r.billedCost ?? 0) || 0
+      services.set(id, s)
+    }
+    return { plan, services: [...services.values()].sort((a, b) => a.name.localeCompare(b.name)) }
+  })
+}
+
+// ---------------------------------------------------------------- Loops
+
+export type LoopsUsage = { newsletter: number; gameAlerts: number }
+
+/** What the database knows of the contacts of Loops: the members subscribed to the newsletter and those who asked for a game's launch e-mail. Loops has no API for its counts. */
+export const loadLoopsUsage = () =>
+  reading("loops", async (): Promise<LoopsUsage> => {
+    const db = supabaseAdmin()
+    const [newsletter, alerts] = await Promise.all([
+      db.from("marketing_consents").select("user_id", { count: "exact", head: true }).is("withdrawn_at", null),
+      db.from("game_alerts").select("user_id", { count: "exact", head: true }).is("withdrawn_at", null).is("notified_at", null),
+    ])
+    if (newsletter.error) throw new Error(newsletter.error.message)
+    return { newsletter: newsletter.count ?? 0, gameAlerts: alerts.error ? 0 : (alerts.count ?? 0) }
+  })

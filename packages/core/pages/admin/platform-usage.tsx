@@ -1,0 +1,331 @@
+import { Badge } from "@pbgo/ui/platform/badge"
+import { Button } from "@pbgo/ui/platform/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
+import { cn } from "@pbgo/ui/utils"
+import { UsageBar } from "../../components/admin/figures"
+import type { GameEntry } from "../../lib/binding"
+import { amount, CHECKED_ON, daysToLimit, fill, type Limit, type Service, SERVICES } from "../../lib/plan-limits"
+import { loadLoopsUsage, loadPostHogPlanUsage, loadSanityUsage, loadSupabaseUsage, loadVercelUsage, type Reading, type VercelUsage } from "../../server/usage"
+import { NUM, PlatformFrame, Section } from "./platform"
+
+/*
+ * The gamemaster's Usage page (`/gamemaster/usage`): for each service the platform runs on, what it used of the free plan's allowance,
+ * how full each measure is and, for a monthly one, when it would reach its limit at the pace of the month so far. The limits are
+ * `lib/plan-limits.ts`, the readings `server/usage.ts`; a measure that no API gives is said so, with the service's own usage page.
+ */
+
+type State = ReturnType<typeof fill>["state"]
+
+/** One measure of a service: its limit, and what was used when it is known. */
+type Row = { limit: Limit; used: number | null; note?: string }
+
+const STATE_LABEL: Record<State, string> = { fine: "Far from the limit", watch: "Worth watching", near: "Near the limit", over: "Over the limit" }
+
+/** How far into the month the counts are, in days (the services count from the 1st, UTC). */
+function monthDays(now: Date): number {
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+  return Math.max(1 / 24, (now.getTime() - start) / 86_400_000)
+}
+
+function worst(rows: Row[]): { share: number; state: State } | null {
+  const known = rows.filter((r) => r.used !== null).map((r) => fill(r.used!, r.limit.limit))
+  if (known.length === 0) return null
+  return known.reduce((a, b) => (b.share > a.share ? b : a))
+}
+
+function StateBadge({ state }: { state: State | null }) {
+  if (state === null) return <Badge variant="outline">Not measured</Badge>
+  return (
+    <Badge variant="outline" className={cn(state === "over" || state === "near" ? "border-destructive/40 text-destructive" : state === "watch" ? "border-piece-gold/40 text-piece-gold" : "border-success/40 text-success")}>
+      {STATE_LABEL[state]}
+    </Badge>
+  )
+}
+
+/** The head of the page: one card a service, its fullest measure and what comes after the free plan. */
+function Overview({ items }: { items: { service: Service; rows: Row[]; reason?: string }[] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {items.map(({ service, rows, reason }) => {
+        const top = worst(rows)
+        return (
+          <Card key={service.key} className="gap-3">
+            <CardHeader>
+              <CardDescription>{service.plan}</CardDescription>
+              <CardTitle className="text-lg">{service.name}</CardTitle>
+              <CardAction>
+                <StateBadge state={top?.state ?? null} />
+              </CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-3xl tabular-nums">{top ? `${formatShare(top.share)}` : "—"}</span>
+                <span className="text-xs text-muted-foreground">highest</span>
+              </div>
+              <UsageBar share={top?.share ?? 0} state={top?.state ?? "fine"} />
+              <p className="text-xs text-muted-foreground">{reason ?? `Then: ${service.next}`}</p>
+            </CardContent>
+          </Card>
+        )
+      })}
+    </div>
+  )
+}
+
+function formatShare(share: number): string {
+  const p = share * 100
+  if (p === 0) return "0%"
+  if (p < 0.1) return "<0.1%"
+  return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`
+}
+
+/** A service's measures, each with its bar and, for a monthly one, when it would run out at this month's pace. */
+function MeasureTable({ rows, elapsed }: { rows: Row[]; elapsed: number }) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Measure</TableHead>
+          <TableHead className="text-right">Used</TableHead>
+          <TableHead className="text-right">Free allowance</TableHead>
+          <TableHead className="w-[28%]">
+            <span className="sr-only">Share</span>
+          </TableHead>
+          <TableHead className="text-right">Share</TableHead>
+          <TableHead className="text-right">At this pace</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(({ limit, used, note }) => {
+          const f = used === null ? null : fill(used, limit.limit)
+          const days = used !== null && limit.per === "month" ? daysToLimit(used, limit.limit, elapsed) : null
+          return (
+            <TableRow key={limit.key}>
+              <TableCell>
+                <div className="flex flex-col">
+                  <span>{limit.label}</span>
+                  <span className="text-xs text-muted-foreground">{limit.per === "month" ? "Each month" : "Held now"}</span>
+                </div>
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{used === null ? <span className="text-muted-foreground">{note ?? "Not measured"}</span> : amount(used, limit.unit)}</TableCell>
+              <TableCell className="text-right tabular-nums text-muted-foreground">{amount(limit.limit, limit.unit)}</TableCell>
+              <TableCell>{f && <UsageBar share={f.share} state={f.state} />}</TableCell>
+              <TableCell className={cn("text-right tabular-nums", f && (f.state === "near" || f.state === "over") && "text-destructive")}>{f ? formatShare(f.share) : ""}</TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">{paceLabel(limit, used, days)}</TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}
+
+function paceLabel(limit: Limit, used: number | null, days: number | null): string {
+  if (used === null) return ""
+  if (limit.per === "total") return "Grows with the data"
+  if (days === 0) return "Reached"
+  if (days === null) return "Nothing used yet"
+  if (days > 3650) return "Not in sight"
+  const left = daysLeftInMonth()
+  if (days > left) return "Not this month"
+  return `In ${days} day${days === 1 ? "" : "s"}`
+}
+
+function daysLeftInMonth(now = new Date()): number {
+  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
+  return Math.ceil((end - now.getTime()) / 86_400_000)
+}
+
+function ServiceSection({ service, rows, reason, elapsed, children }: { service: Service; rows: Row[]; reason?: string; elapsed: number; children?: React.ReactNode }) {
+  return (
+    <Section
+      title={service.name}
+      description={`${service.plan}. ${service.atLimit}`}
+      actions={
+        <div className="flex gap-2">
+          <Button asChild size="sm" variant="outline">
+            <a href={service.dashboard} target="_blank" rel="noreferrer">
+              Usage page
+            </a>
+          </Button>
+          <Button asChild size="sm" variant="ghost">
+            <a href={service.pricing} target="_blank" rel="noreferrer">
+              Pricing
+            </a>
+          </Button>
+        </div>
+      }
+    >
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
+          <MeasureTable rows={rows} elapsed={elapsed} />
+          {children}
+        </CardContent>
+      </Card>
+    </Section>
+  )
+}
+
+// ---------------------------------------------------------------- the readings, as rows
+
+const limitsOf = (key: Service["key"]) => SERVICES[key].limits
+const unmeasured = (key: Service["key"], note?: string): Row[] => limitsOf(key).map((limit) => ({ limit, used: null, note }))
+
+function supabaseRows(r: Awaited<ReturnType<typeof loadSupabaseUsage>>): Row[] {
+  if (!r.ok) return unmeasured("supabase")
+  const v = r.value
+  const known: Record<string, number> = { database: v.databaseBytes, storage: v.storageBytes, mau: v.monthlyActiveUsers }
+  return limitsOf("supabase").map((limit) => ({ limit, used: known[limit.key] ?? null, note: "On Supabase's page" }))
+}
+
+/** Vercel's billing names its services in words: each Hobby limit is matched by the words of its name. */
+const VERCEL_MATCH: Record<string, RegExp> = {
+  cdnRequests: /edge requests|cdn requests/i,
+  fastDataTransfer: /fast data transfer/i,
+  fastOriginTransfer: /fast origin transfer/i,
+  functionInvocations: /function invocations/i,
+  activeCpu: /active cpu/i,
+  provisionedMemory: /provisioned memory/i,
+  imageTransformations: /image (optimization )?transformations/i,
+}
+
+function vercelQuantity(limit: Limit, services: VercelUsage["services"]): number | null {
+  const match = services.filter((s) => VERCEL_MATCH[limit.key]?.test(s.name))
+  if (match.length === 0) return null
+  return match.reduce((sum, s) => {
+    const unit = s.unit.toLowerCase()
+    if (limit.unit === "bytes") return sum + s.quantity * (unit.includes("gb") ? 1024 ** 3 : unit.includes("mb") ? 1024 ** 2 : 1)
+    if (limit.unit === "hours") return sum + s.quantity / (unit.includes("second") ? 3600 : unit.includes("minute") ? 60 : 1)
+    return sum + s.quantity
+  }, 0)
+}
+
+function vercelRows(r: Reading<VercelUsage>): Row[] {
+  if (!r.ok) return unmeasured("vercel")
+  return limitsOf("vercel").map((limit) => ({ limit, used: vercelQuantity(limit, r.value.services) ?? 0 }))
+}
+
+function postHogRows(r: Awaited<ReturnType<typeof loadPostHogPlanUsage>>): Row[] {
+  if (!r.ok) return unmeasured("posthog")
+  const v = r.value as { events: number; recordings: number; exceptions: number }
+  const known: Record<string, number> = { events: v.events, recordings: v.recordings, exceptions: v.exceptions }
+  return limitsOf("posthog").map((limit) => ({ limit, used: known[limit.key] ?? null }))
+}
+
+function loopsRows(r: Awaited<ReturnType<typeof loadLoopsUsage>>): Row[] {
+  return limitsOf("loops").map((limit) =>
+    limit.key === "contacts" && r.ok ? { limit, used: r.value.newsletter + r.value.gameAlerts } : { limit, used: null, note: "On Loops' page" },
+  )
+}
+
+type SanityProjects = Awaited<ReturnType<typeof loadSanityUsage>>
+
+/** Sanity's allowance is per project: the page shows, for each measure, the fullest project. */
+function sanityRows(r: SanityProjects): Row[] {
+  if (!r.ok) return unmeasured("sanity")
+  return limitsOf("sanity").map((limit) => {
+    const values = r.value.filter((p) => p.usage).map((p) => ({ name: p.name, used: Number(p.usage![limit.key] ?? 0) }))
+    if (values.length === 0) return { limit, used: null }
+    const top = values.reduce((a, b) => (b.used > a.used ? b : a))
+    return { limit, used: top.used, note: top.name }
+  })
+}
+
+function SanityProjectsTable({ reading }: { reading: SanityProjects }) {
+  if (!reading.ok) return null
+  const limits = limitsOf("sanity")
+  const read = reading.value.filter((p) => p.usage)
+  const unread = reading.value.filter((p) => !p.usage)
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Each project has its own allowance; the table above shows the fullest project for each measure. Every project:</p>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Project</TableHead>
+            {limits.map((l) => (
+              <TableHead key={l.key} className="text-right">
+                {l.label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {read.map((p) => (
+            <TableRow key={p.key}>
+              <TableCell>
+                <div className="flex flex-col">
+                  <span>{p.name}</span>
+                  <span className="font-mono text-xs text-muted-foreground">{p.projectId}</span>
+                </div>
+              </TableCell>
+              {limits.map((l) => {
+                  const used = Number(p.usage![l.key] ?? 0)
+                  const f = fill(used, l.limit)
+                  return (
+                    <TableCell key={l.key} className="text-right tabular-nums">
+                      <span>{amount(used, l.unit)}</span>
+                      <span className={cn("ml-2 text-xs", f.state === "near" || f.state === "over" ? "text-destructive" : f.state === "watch" ? "text-piece-gold" : "text-muted-foreground")}>{formatShare(f.share)}</span>
+                    </TableCell>
+                  )
+                })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {unread.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Not read ({unread.map((p) => p.name).join(", ")}): {[...new Set(unread.map((p) => p.reason))].join("; ")}. A project is read with its own write token.
+        </p>
+      )}
+    </div>
+  )
+}
+
+export async function UsagePage({ games }: { games: readonly GameEntry[] }) {
+  const now = new Date()
+  const elapsed = monthDays(now)
+  const [supabase, sanity, posthog, vercel, loops] = await Promise.all([loadSupabaseUsage(), loadSanityUsage(games), loadPostHogPlanUsage(), loadVercelUsage(), loadLoopsUsage()])
+  const why = (r: { ok: boolean; reason?: string }) => (r.ok ? undefined : `Not read: ${r.reason}`)
+  const items = [
+    { service: SERVICES.vercel, rows: vercelRows(vercel), reason: why(vercel as Reading<unknown>) },
+    { service: SERVICES.supabase, rows: supabaseRows(supabase), reason: why(supabase) },
+    { service: SERVICES.sanity, rows: sanityRows(sanity), reason: why(sanity) },
+    { service: SERVICES.posthog, rows: postHogRows(posthog), reason: why(posthog as Reading<unknown>) },
+    { service: SERVICES.loops, rows: loopsRows(loops), reason: why(loops) },
+  ]
+  const [v, s, sa, ph, lo] = items
+  const users = supabase.ok ? supabase.value.users : null
+  return (
+    <PlatformFrame games={games} page="usage">
+      <div className="flex flex-col gap-10">
+        <Overview items={items} />
+        <p className="-mt-6 text-xs text-muted-foreground">
+          Free allowances as the pricing pages said on {CHECKED_ON}. Monthly measures count from the 1st ({Math.floor(elapsed)} days so far); readings are kept 30 minutes.
+        </p>
+        <ServiceSection service={v.service} rows={v.rows} reason={v.reason} elapsed={elapsed}>
+          {vercel.ok && <p className="text-xs text-muted-foreground">From the team’s billing records of the last 30 days{vercel.value.plan ? ` (plan: ${vercel.value.plan})` : ""}.</p>}
+        </ServiceSection>
+        <ServiceSection service={s.service} rows={s.rows} reason={s.reason} elapsed={elapsed}>
+          <p className="text-xs text-muted-foreground">
+            Egress and Realtime are only counted by Supabase itself: open its usage page for them.{users !== null && ` ${NUM.format(users)} accounts in all.`}
+          </p>
+        </ServiceSection>
+        <ServiceSection service={sa.service} rows={sa.rows} reason={sa.reason} elapsed={elapsed}>
+          <SanityProjectsTable reading={sanity} />
+        </ServiceSection>
+        <ServiceSection service={ph.service} rows={ph.rows} reason={ph.reason} elapsed={elapsed}>
+          <p className="text-xs text-muted-foreground">Every event of the project this month, the owner’s and the previews’ included: PostHog bills them all.</p>
+        </ServiceSection>
+        <ServiceSection service={lo.service} rows={lo.rows} reason={lo.reason} elapsed={elapsed}>
+          <p className="text-xs text-muted-foreground">
+            Contacts: the members on the newsletter and those waiting for a game’s launch e-mail, from our database. Guests who asked for a launch e-mail live in Loops only, and
+            Loops has no API for its counts: open its page for the e-mails sent.
+          </p>
+        </ServiceSection>
+      </div>
+    </PlatformFrame>
+  )
+}
