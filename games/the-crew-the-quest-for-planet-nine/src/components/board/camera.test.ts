@@ -75,6 +75,11 @@ describe("the camera fitted to a window", () => {
     }
   })
 
+  it("keeps the table clear of the platform's boxes in every window of a laptop or a desktop: they cover no more of anything seen than the kit allows (`clear`)", () => {
+    // In a smaller window (900 by 600, 1024 by 640, and 1024 by 768 at two, three and five seats) the boxes cover a corner of the table, which stays whole and big in the middle: the kit's choice
+    for (const viewport of DESKTOP) for (const players of PLAYERS) expect(fitFor(players, viewport).clear, `${players} players in ${viewport.width}x${viewport.height}`).toBe(true)
+  })
+
   it("keeps the cards big enough to read in every window of a laptop or a desktop: a unit of the table is at least 30 pixels at the point the camera looks at (`LEAST_UNIT`)", () => {
     const half = Math.tan((CAMERA.fov * Math.PI) / 360)
     for (const viewport of DESKTOP) {
