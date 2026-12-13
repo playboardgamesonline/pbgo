@@ -92,7 +92,7 @@ The viewer's own hand is held at the bottom left of the screen, whatever the win
 | --- | --- |
 | `settings` | `ScreenHandSettings`, default `SCREEN_HAND_SETTINGS`: Courtisans' numbers (below). A game that keeps the room of the hand short of something in the middle of the front of the table gives its own, `{ ...SCREEN_HAND_SETTINGS, room: 0.42 }` |
 | `onFrame` | `(view, pointer) => void`, called on every frame once the frame has gone to the camera, with where the pointer is (`x` and `y`, from -1 to 1): for poses that depend on the camera and the pointer together, such as a card that leans toward the pointer or one that rests on the table while the camera moves. It changes the poses its cards are given in place, and the cards read them on their own frame |
-| `children` | `(view) => ReactNode`: lays the hand in the frame, with `screenHandLayout(count, view, cardSize, settings, raised)` for the slots |
+| `children` | `(view) => ReactNode`: lays the hand in the frame, with `screenHandLayout(count, view, cardSize, settings, raised, picked)` for the slots |
 
 | Setting | Role |
 | --- | --- |
@@ -102,6 +102,7 @@ The viewer's own hand is held at the bottom left of the screen, whatever the win
 | `rotation` | How the block of cards is turned (pitch, yaw, roll, in radians): it leans a little toward the middle of the table |
 | `fan`, `curve` | How each card turns about its own axis and how far it sinks, per card from the middle: the cards open as a fan and the ends hang lower |
 | `raise` | How far the card under the pointer advances toward the camera, as a share of its height, so it lies over its neighbours |
+| `lift`, `liftRight` | How far a card that is picked (its index in `picked`) rises, as a share of its height, and moves right, as a share of its width, so that its whole face, the text at its foot included, is read clear of the bottom and left edges (Love Letter: a card picked rises, then a press on the middle of the table plays it) |
 | `room` | The most of the picture's width the hand takes: a hand that is wider packs its cards closer (down to `packed` of a card's width) and then shrinks them |
 | `distance` | How far in front of the camera the hand stands, in world units: only the units the poses are in, and what keeps the hand nearer than anything on the table |
 
@@ -113,6 +114,8 @@ From `template/src/components/board/scene.tsx`, the hand of the viewer; `raised`
 </ScreenHand>
 ```
 
+- A card that has a place in an order the player is making wears an `OrderBadge` (`children` of the card, `n` its place, `size` the card's size): a white disc with the number cut out of it, just above the top edge of the card, as Love Letter numbers the cards a Chancellor puts back.
+- `screenMiddleLayout(count, view, cardSize)` lays cards in the same frame, side by side in the middle of the picture, square to it and big (`SCREEN_MIDDLE_SETTINGS`: `size`, `apart`, `y`): for what a player is shown for their eyes only, as Love Letter shows a Priest's look and a Baron's comparison, in a `ScreenHand` of its own.
 - The first card is flush with the left edge, a hair past it, and the hand grows to the right, so the cards already in it stay where they are as others come.
 - The cards are in the states of [Cards](04-cards.md#states): `interactive` on the viewer's turn, so the table draws their bloom, lifts the one under the pointer and gives it its shine; the game gives each card `onHover` only to say which one to bring forward.
 - A hand is pressed, not dragged: a drag goes over the table and the hand is not on it. A game that wants a drag from the hand keeps it along the near edge of the table.

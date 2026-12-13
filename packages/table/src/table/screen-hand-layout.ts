@@ -36,6 +36,9 @@ export const SCREEN_HAND_SETTINGS = {
   curve: 0.045,
   /** How far a card advances toward the camera while the pointer is on it, as a share of its height, so that it lies over the cards beside it */
   raise: 0.08,
+  /** How far a card that is picked rises, as a share of its height, so that its whole face, the text at its foot included, is read above the bottom edge (`picked` of `screenHandLayout`), and how far it moves to the right, as a share of its width, so that the first card is clear of the left edge */
+  lift: 0.3,
+  liftRight: 0.14,
   /** The most of the picture's width the hand takes, as a share of it (a hand that is wider packs its cards closer, then shrinks them) */
   room: 0.5,
   /** The closest the cards pack, as a share of a card's width, before the hand shrinks to fit the room */
@@ -55,6 +58,8 @@ export const SCREEN_HAND_FIELDS = {
   fan: ["fan", 0, 0.6, 0.005],
   curve: ["curve", 0, 0.3, 0.005],
   raise: ["advance under the pointer", 0, 0.6, 0.005],
+  lift: ["rise of a card picked", 0, 0.8, 0.005],
+  liftRight: ["shift right of a card picked", 0, 0.5, 0.005],
   room: ["room taken", 0.2, 1, 0.01],
   packed: ["closest spacing", 0.1, 1, 0.01],
 } satisfies Partial<Record<keyof ScreenHandSettings, Knob>>
@@ -82,9 +87,9 @@ export function screenHandFit(count: number, view: ScreenView, card: CardSize, S
 
 /**
  * The slots of a hand of `count` cards held at the bottom left of the screen, in the camera's own frame (x to the right, y up, the camera looks down -z): the poses of cards that stand `view.distance` in front of it. The first card is flush with the left edge of the picture
- * and the hand grows to the right, so the cards already in it stay where they are as others come. The card at index `raised` (-1: none) advances toward the camera so that it lies over its neighbours. Courtisans' hand, in `SCREEN_HAND_SETTINGS`.
+ * and the hand grows to the right, so the cards already in it stay where they are as others come. The card at index `raised` (-1: none) advances toward the camera so that it lies over its neighbours, and the cards at the indexes of `picked` rise by `lift` of their height, so that a card picked is read whole. Courtisans' hand, in `SCREEN_HAND_SETTINGS`.
  */
-export function screenHandLayout(count: number, view: ScreenView, card: CardSize, S: ScreenHandSettings = SCREEN_HAND_SETTINGS, raised = -1): Pose[] {
+export function screenHandLayout(count: number, view: ScreenView, card: CardSize, S: ScreenHandSettings = SCREEN_HAND_SETTINGS, raised = -1, picked: readonly number[] = []): Pose[] {
   if (count <= 0) return []
   const { scale, step } = screenHandFit(count, view, card, S)
   const height = card.height * scale
@@ -94,8 +99,28 @@ export function screenHandLayout(count: number, view: ScreenView, card: CardSize
   pivot.set(-view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth, -view.halfHeight + height * S.y, -view.distance)
   return Array.from({ length: count }, (_, i) => {
     const t = i - (count - 1) / 2
-    const position = new Vector3(t * step, -Math.abs(t) * height * S.curve, (i === raised ? height * S.raise : 0) + i * 0.01).applyQuaternion(block).add(pivot)
+    const rise = picked.includes(i) ? height * S.lift : 0
+    const position = new Vector3(t * step + (rise > 0 ? width * S.liftRight : 0), -Math.abs(t) * height * S.curve + rise, (i === raised || rise > 0 ? height * S.raise : 0) + i * 0.01).applyQuaternion(block).add(pivot)
     const quaternion = new Quaternion().copy(block).multiply(roll.setFromEuler(euler.set(0, 0, -t * S.fan)))
     return { position, quaternion, scale }
   })
+}
+
+/** How the cards of a reveal are shown in the middle of the screen: a card's height as a share of the picture's half height, the distance between two as a share of a card's width, and how high their middle stands above the middle of the picture, as a share of its half height */
+export const SCREEN_MIDDLE_SETTINGS = { size: 0.8, apart: 1.12, y: 0.08 }
+export type ScreenMiddleSettings = typeof SCREEN_MIDDLE_SETTINGS
+
+/**
+ * The slots of `count` cards shown side by side in the middle of the screen, in the camera's own frame (the frame of a `ScreenHand`): for the cards a player is shown to be read (a Priest's look, a Baron's comparison), which are for the viewer's eyes, so that they
+ * stand square to the screen, big and in the middle, whatever the seat the cards come from. They stand `view.distance` in front of the camera, facing it.
+ */
+export function screenMiddleLayout(count: number, view: ScreenView, card: CardSize, S: ScreenMiddleSettings = SCREEN_MIDDLE_SETTINGS): Pose[] {
+  if (count <= 0) return []
+  const scale = (view.halfHeight * S.size) / card.height
+  const step = card.width * scale * S.apart
+  return Array.from({ length: count }, (_, i) => ({
+    position: new Vector3((i - (count - 1) / 2) * step, S.y * view.halfHeight, -view.distance + i * 0.01),
+    quaternion: new Quaternion(),
+    scale,
+  }))
 }
