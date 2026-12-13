@@ -82,6 +82,7 @@ export type SpecialCard = {
     | "mermaid-sirena"
     | "escape";
   name?: LocaleString;
+  effect?: LocaleText;
   quantity?: number;
   image?: {
     asset?: SanityImageAssetReference;
@@ -90,6 +91,14 @@ export type SpecialCard = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+};
+
+export type LocaleText = {
+  _type: "localeText";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
 };
 
 export type SuitedCard = {
@@ -204,6 +213,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -300,14 +311,6 @@ export type Texts = {
   eventScored?: LocaleString;
   eventTie?: LocaleString;
   eventOver?: LocaleString;
-};
-
-export type LocaleText = {
-  _type: "localeText";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
 };
 
 export type LocaleStringList = {
@@ -699,10 +702,10 @@ export type AllSanitySchemaTypes =
   | SanityImageHotspot
   | LocaleString
   | SpecialCard
+  | LocaleText
   | SuitedCard
   | Suit
   | Texts
-  | LocaleText
   | LocaleStringList
   | Game
   | SanityFileAssetReference
@@ -721,7 +724,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },  "suits": *[_type == "suit"]{ key, name, pictogram },  "suited": *[_type == "suitedCard"]{ suit, number, image },  "specials": *[_type == "specialCard"]{ key, name, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },  "suits": *[_type == "suit"]{ key, name, pictogram },  "suited": *[_type == "suitedCard"]{ suit, number, image },  "specials": *[_type == "specialCard"]{ key, name, effect, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -865,6 +868,7 @@ export type CATALOG_QUERY_RESULT = {
       | "tigress"
       | null;
     name: LocaleString | null;
+    effect: LocaleText | null;
     image: {
       asset?: SanityImageAssetReference;
       media?: unknown;
@@ -878,7 +882,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },\n  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },\n  "suits": *[_type == "suit"]{ key, name, pictogram },\n  "suited": *[_type == "suitedCard"]{ suit, number, image },\n  "specials": *[_type == "specialCard"]{ key, name, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },\n  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },\n  "suits": *[_type == "suit"]{ key, name, pictogram },\n  "suited": *[_type == "suitedCard"]{ suit, number, image },\n  "specials": *[_type == "specialCard"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

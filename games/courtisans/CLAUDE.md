@@ -54,7 +54,7 @@ Everything on the table is the table's piece (`Table`, `Playmat`, `Card`, `Pile`
 ## Sanity
 - Project `2lo2f5sv`, dataset `production`, studio `courtisans.sanity.studio`; admin writes use `SANITY_API_WRITE_TOKEN_COURTISANS`
 - Shared (studio-kit): `settings` (logo, theme, fonts, credits; the accent font is the file uploaded in Gamemaster › Visual), `interface` (top/bottom decor, character = the Queen, also the cover of the hub card, pattern, host pictogram, player colors), `texts` (interface labels, victory sentences + `missionsButton`, `banquetStarts`, the two status wordings and, in its Board tab, the 17 words of the table)
-- Game-specific: `game` (tabs Board: mat and its texture, Card backs, Arrows), `family`, `role` (name, key, copies per family, pictogram, lettering: no `Rule` field), `courtier`, `mission` (a text and a card: its colour and its rule are the engine's, `MISSIONS`, found by the id of the document). No `rules` document: the rules are PDF links, set in `settings` (Gamemaster › Mechanics)
+- Game-specific: `game` (tabs Board: mat and its texture, Card backs, Arrows), `family`, `role` (name, key, copies per family, pictogram, effect, lettering; the effect, in the rulebook's words, is told above the hand while a card of the hand is under the pointer or picked: the `hint` of the card, the kit's card hint), `courtier`, `mission` (a text and a card: its colour and its rule are the engine's, `MISSIONS`, found by the id of the document). No `rules` document: the rules are PDF links, set in `settings` (Gamemaster › Mechanics)
 - Queries in `src/sanity/queries.ts`, then `pnpm --filter courtisans-studio typegen`
 
 ## Content (Sanity)

@@ -17,7 +17,7 @@ function reportMissing(slug: string, locale: Locale, catalog: ClientCatalog) {
     ...Object.values(catalog.words),
     ...Object.values(catalog.missionTexts),
     ...Object.values(catalog.families).map((family) => family.name),
-    ...Object.values(catalog.roles).map((role) => role.name),
+    ...Object.values(catalog.roles).flatMap((role) => [role.name, role.effect]),
     ...(catalog.statusWords.light.length ? [] : [missing("statusLight")]),
     ...(catalog.statusWords.disgrace.length ? [] : [missing("statusDisgrace")]),
   ]
@@ -55,7 +55,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
     for (const r of roles) {
       const key = r.key as Role | undefined
       if (!key || !rolesMap[key]) continue
-      rolesMap[key] = { ...rolesMap[key], name: translate(r.name, locale) ?? rolesMap[key].name, pictogramUrl: url(r.pictogram, 128) }
+      rolesMap[key] = { ...rolesMap[key], name: translate(r.name, locale) ?? rolesMap[key].name, effect: translate(r.effect, locale) ?? rolesMap[key].effect, pictogramUrl: url(r.pictogram, 128) }
     }
 
     const cards: Record<string, string> = { ...d.cards }
