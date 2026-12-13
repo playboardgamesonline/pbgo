@@ -476,6 +476,8 @@ function World({
                   speed: 0.12,
                   state: card.id === selectionId ? "selected" : playable ? "interactive" : "base",
                   ariaLabel: playable ? `${catalog.words.youPlay} ${nameOf(card)}` : undefined,
+                  // What the role does, told above the hand while the card is looked at or picked (the kit's card hint)
+                  hint: card.role ? { title: catalog.roles[card.role].name, text: catalog.roles[card.role].effect, icon: catalog.roles[card.role].pictogramUrl } : null,
                   onHover: (over) => setHovered((v) => (over ? card.id : v === card.id ? null : v)),
                   onPress: playable ? () => it.select(card.id === selectionId ? null : card) : undefined,
                 }

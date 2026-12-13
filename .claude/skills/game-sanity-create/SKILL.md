@@ -25,7 +25,7 @@ Then give the owner the plan as a table (one row per list: fields in order, tran
 ## 2. The rules
 
 1. **One list per kind.** One document type is one list of the Studio (`collections`), never a `kind` field. A game whose cards are the faces of one deck has one `card` list, next to the list of its colors.
-2. **No `Effect` or `Rule` field** on a card. What a card does is the engine's; the rules reach players as the publisher's PDF links in `settings` (Mechanics). No `rules` document.
+2. **No `Rule` field** on a card, and an `Effect` field only on a card that has a power (or on the role it shares): a `localeText` right after its name, what the card does in the rulebook's words, which the board tells above the hand while the card is looked at (the kit's card hint, `docs/engine/02-components/35-card-hints.md`). What a card does is still the engine's: the effect is words for the players, never read by a rule. The full rules reach players as the publisher's PDF links in `settings` (Mechanics). No `rules` document.
 3. **No `description`** (the grey sub-label under a field) anywhere in a Studio schema, the shared singletons and `game` included. The `title` says it; a format hint goes in the validation message (`.error("One letter")`). The subtitle of the list preview stays (`× 3`).
 4. **Order of the fields.** Identity first (the game key, or the value and the category), then the rest, the quantity second-to-last, the visual (an image) last.
 5. **Translations belong to the categories, not to the pieces.** A category or a kind named by a word (a family, a color, a role, a kind of action) has a multilingual `name` (`localeString`). A piece named by a figure or a value (a 7, a +2) has no `name` at all. Every document the engine picks has an English `key` ("Game key", a dropdown of the keys the engine knows): the engine, the seed and the board read the key, the name is only shown.
@@ -52,7 +52,7 @@ In `games/<slug>/apps/studio/` (models: `games/hanabi/apps/studio` for the lists
 ## 5. Guards
 
 - `studio-forms.test.ts` next to `sanity.config.ts` (`pnpm new-game` copies it): `formProblems(studioTypes(studio))` of `@pbgo/content-kit/form-rules` finds a `description` anywhere and a `game` document that is not in tabs.
-- The card-like types get a "forms of the cards" block in the game's `content/data/schema.test.ts`: no `effect` or `rule` field, the visual last with the quantity right before it, an English `key` whenever there is a `name`. Model: `CARD_FORMS` in Hanabi's.
+- The card-like types get a "forms of the cards" block in the game's `content/data/schema.test.ts`: no `rule` field, an `effect` only on a card with a power, the visual last with the quantity right before it, an English `key` whenever there is a `name`. Model: `CARD_FORMS` in Hanabi's.
 - Run `pnpm --filter <slug>-studio test` and `pnpm --filter @pbgo-game/<slug> test`.
 
 ## 6. Seed the drafts

@@ -2,7 +2,8 @@ import { FAMILIES, type Family, ROLES, type Role } from "@courtisans/engine"
 import { missing } from "@pbgo/core/lib/missing"
 
 export type FamilyInfo = { key: Family; name: string; color: string; pictogramUrl: string | null }
-export type RoleInfo = { key: Role; name: string; pictogramUrl: string | null }
+/** `effect`: what the role does, from the rulebook, shown beside a card of the hand that is looked at or picked. */
+export type RoleInfo = { key: Role; name: string; effect: string; pictogramUrl: string | null }
 
 export const MAT_ORDER: (Family | "queen")[] = ["butterfly", "toad", "nightingale", "queen", "hare", "stag", "carp"]
 
@@ -70,7 +71,7 @@ export const MISSING_CATALOG: ClientCatalog = {
   families: Object.fromEntries(
     FAMILIES.map((f) => [f, { key: f, name: missing(`families.${f}`), color: FAMILY_COLORS[f], pictogramUrl: null }]),
   ) as Record<Family, FamilyInfo>,
-  roles: Object.fromEntries(ROLES.map((r) => [r, { key: r, name: missing(`roles.${r}`), pictogramUrl: null }])) as Record<Role, RoleInfo>,
+  roles: Object.fromEntries(ROLES.map((r) => [r, { key: r, name: missing(`roles.${r}`), effect: missing(`roles.${r}.effect`), pictogramUrl: null }])) as Record<Role, RoleInfo>,
   cards: {},
   missions: {},
   matUrl: null,

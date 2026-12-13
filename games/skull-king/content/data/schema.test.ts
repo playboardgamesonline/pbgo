@@ -168,7 +168,7 @@ describe("the seed documents", () => {
       ["no copy of the Escape", "special-card-escape", (doc) => (doc.quantity = 0), "special-card-escape.quantity must be at least 1"],
       ["a fraction of a copy", "special-card-escape", (doc) => (doc.quantity = 2.5), "special-card-escape.quantity must be an integer"],
       ["a missing quantity", "special-card-escape", (doc) => delete doc.quantity, "special-card-escape.quantity is required"],
-      ["an effect, which a card does not have", "special-card-skull-king", (doc) => (doc.effect = "Beats the Pirates."), 'special-card-skull-king.effect is not a field of "specialCard"'],
+      ["an effect that is not a text in the languages", "special-card-skull-king", (doc) => (doc.effect = "Beats the Pirates."), "special-card-skull-king.effect should be"],
       ["a rule, which a card does not have either", "special-card-tigress", (doc) => (doc.rule = "A Pirate or an Escape."), 'special-card-tigress.rule is not a field of "specialCard"'],
       ["a role field: the key says the card", "special-card-pirate-rosie", (doc) => (doc.kind = "pirate"), 'special-card-pirate-rosie.kind is not a field of "specialCard"'],
       ["an advanced card the Studio does not list", "advanced-card-loot", (doc) => (doc.key = "escape"), 'advanced-card-loot.key is "escape", not one of'],
@@ -244,9 +244,9 @@ describe("the forms of the Studio", () => {
 describe("the forms of the cards", () => {
   const fieldNames = (type: string) => (typeOf(type).fields ?? []).map((field) => field.name)
 
-  it("have no Effect or Rule field, and no description under any field", () => {
+  it("have no Rule field, an Effect only on a special card, and no description under any field", () => {
     for (const type of [...CARD_TYPES, "suit"]) {
-      expect(fieldNames(type).filter((name) => ["effect", "rule"].includes(name.toLowerCase())), type).toEqual([])
+      expect(fieldNames(type).filter((name) => ["rule", ...(type === "specialCard" ? [] : ["effect"])].includes(name.toLowerCase())), type).toEqual([])
       expect((typeOf(type).fields ?? []).filter((field) => "description" in field).map((field) => field.name), type).toEqual([])
     }
   })
@@ -258,9 +258,11 @@ describe("the forms of the cards", () => {
     expect(fieldOf("suitedCard", "image").type).toBe("image")
   })
 
-  it("put a special or an advanced card's English key first, then its translated name, the quantity second to last and the visual last", () => {
+  it("put a special or an advanced card's English key first, then its translated name (and a special card's effect), the quantity second to last and the visual last", () => {
+    expect(fieldNames("specialCard")).toEqual(["key", "name", "effect", "quantity", "image"])
+    expect(fieldOf("specialCard", "effect").type).toBe("localeText")
+    expect(fieldNames("advancedCard")).toEqual(["key", "name", "quantity", "image"])
     for (const type of ["specialCard", "advancedCard"]) {
-      expect(fieldNames(type), type).toEqual(["key", "name", "quantity", "image"])
       expect(fieldOf(type, "name").type, type).toBe("localeString")
       expect(fieldOf(type, "quantity").type, type).toBe("number")
       expect(fieldOf(type, "image").type, type).toBe("image")

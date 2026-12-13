@@ -13,6 +13,7 @@ import { useHudDock } from "./hud-dock"
 import { TableDebug } from "./table-debug"
 import { TablePlayers } from "./table-players"
 import { PromptHost } from "./prompt-host"
+import { CardHintHost } from "./card-hint-host"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
 export { groupTurns, PlayerName, Ticker, type HistoryTurn } from "./ticker"
@@ -70,6 +71,7 @@ export function GameHud({
             {ticker}
             <TableCorner className="ml-auto" gameCode={game.code} options={game.options} onLeave={onLeave} />
           </header>
+          <CardHintHost />
           <div className="pointer-events-auto contents">{overlay}</div>
         </div>
         <Chat />
