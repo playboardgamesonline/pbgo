@@ -58,6 +58,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   quick_play_page_left: { mode: "normal", games: ["courtisans"], wait_s: 42 },
   game_wanted: { game: "dixit" },
   game_alert_set: { game: "root", on: true },
+  newsletter_set: { on: true },
   launch_notice_opened: { game: "root" },
   launch_notice_closed: { game: "root" },
   rules_opened: { game: "courtisans" },

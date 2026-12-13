@@ -65,9 +65,19 @@ export function checkSignup(fields: SignupFields): { ok: true; entry: SignupEntr
   return { ok: true, entry: { email, password: fields.password, name: name === "" ? null : name } }
 }
 
-/** The `data` of the sign-up, which Supabase Auth keeps in the account's `user_metadata`: the display name under the key `accountOf` reads, and nothing at all when none was given (the nickname is then the start of the address). */
-export function signupData(name: string | null): Record<string, string> | undefined {
-  return name ? { [DISPLAY_NAME_KEY]: name } : undefined
+/**
+ * The key of `user_metadata` that says the box of the newsletter was ticked at sign-up: the account is not confirmed yet, so nothing is subscribed then. Once the address is confirmed (the code, or the link of the e-mail), the server reads
+ * it, writes the consent and takes the key off (`claimSignupNewsletter` of `@pbgo/core/server/newsletter`).
+ */
+export const NEWSLETTER_AT_SIGNUP_KEY = "newsletter_at_signup"
+
+/**
+ * The `data` of the sign-up, which Supabase Auth keeps in the account's `user_metadata`: the display name under the key `accountOf` reads, and the ticked box of the newsletter, and nothing at all when there is neither (the nickname is then
+ * the start of the address).
+ */
+export function signupData(name: string | null, newsletter = false): Record<string, string> | undefined {
+  const data: Record<string, string> = { ...(name ? { [DISPLAY_NAME_KEY]: name } : {}), ...(newsletter ? { [NEWSLETTER_AT_SIGNUP_KEY]: new Date().toISOString() } : {}) }
+  return Object.keys(data).length > 0 ? data : undefined
 }
 
 /** The part of what went wrong that is read here. It is an `AuthError` of Supabase, or what the network layer threw, or anything: nothing is taken for granted. */

@@ -2,6 +2,7 @@ import "server-only"
 import { createHash, randomBytes } from "node:crypto"
 import { hasMailbox } from "@pbgo/accounts"
 import { removeFeedbackOf } from "./feedback-removal"
+import { forgetNewsletterContact } from "./newsletter"
 import { supabaseAdmin } from "./supabase"
 
 // The deletion of an account (PLT-36), the server's part: what the route asks (`routes/api/hub/account/deletion`) and what the nightly clean-up does (`retention.ts`). Everything that changes state is a function of migration 0011 that
@@ -53,6 +54,8 @@ export type Erasure = { erased: boolean; feedback: number; screenshots: number }
 export async function eraseAccount(userId: string, email: string | null, { dueBefore }: { dueBefore?: Date } = {}): Promise<Erasure> {
   const feedback = email && hasMailbox(email) ? await removeFeedbackOf(supabaseAdmin(), email) : { deleted: 0, screenshots: 0 }
   const erased = await call<boolean>("erase_account", { p_user: userId, ...(dueBefore ? { p_due_before: dueBefore.toISOString() } : {}) })
+  // Its consent to the newsletter went with the account (on delete cascade): its contact of Loops goes too, whatever list it was on
+  if (erased) await forgetNewsletterContact(userId)
   return { erased: Boolean(erased), feedback: feedback.deleted, screenshots: feedback.screenshots }
 }
 

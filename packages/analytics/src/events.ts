@@ -126,6 +126,8 @@ export type ClientEvents = {
   game_wanted: { game: string }
   /** A signed-in member asked to be e-mailed when a game to come goes live ("Notify me when it's live"), or took it back: how many ask, never who. */
   game_alert_set: { game: string; on: boolean }
+  /** A signed-in member turned the newsletter on or off in the settings: how many, never who. */
+  newsletter_set: { on: boolean }
   /** The notice of a game that went live, on the pages of the hub: its link was followed, or it was closed. */
   launch_notice_opened: { game: string }
   launch_notice_closed: { game: string }
