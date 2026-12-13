@@ -18,7 +18,7 @@ export function emailCodeMailParts(site: Pick<MailSite, "siteName" | "contact" |
     subject: `${vars.code} is your ${site.siteName} code`,
     preheader: `It works for ${minutes} minutes.`,
     title: "Your code",
-    body: [mailParagraph(vars.greeting), mailParagraph(lead), mailCode(vars.code), mailRule(), mailParagraph(notYou, { small: true, last: true })].join("\n                "),
+    body: [mailParagraph(vars.greeting), mailParagraph(lead), mailCode(vars.code), mailRule(), mailParagraph(notYou, { small: true, last: true })],
     text: [vars.greeting, "", lead, "", vars.code, "", notYou, "", `Questions? Write to ${site.contact}.`].join("\n"),
   }
 }

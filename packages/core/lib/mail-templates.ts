@@ -2,26 +2,22 @@ import { SUPABASE_CHANGE_EMAIL, SUPABASE_CONFIRM_SIGNUP, changeEmailParts, confi
 import { deletionMailParts } from "./deletion-mail"
 import { emailCodeMailParts } from "./email-code-mail"
 import { launchMailParts } from "./launch-mail"
-import { mailMjml, type MailFrame, type MailSite, type MailTemplateName } from "./mail-layout"
+import { mailLmx, type MailFrame, type MailSite, type MailTemplateName } from "./mail-layout"
+import ids from "./mail-template-ids.json"
 
-// Every e-mail of the site is sent by Loops (docs/accounts.md, "The e-mails"), from a template that Loops holds: a transactional e-mail made in its dashboard, whose content is the MJML that this module writes from the very words of the e-mail
-// (`emails/loops/<name>/index.mjml`, uploaded as a ZIP in its editor, "Code"), with Loops' placeholders (`{DATA_VARIABLE:code}`) where the values go. Our code sends the id of a template and the values (`server/mail.ts`); Supabase Auth
-// sends them through Loops' SMTP, in the JSON that each of its templates holds (`emails/supabase/`). `mail-templates.test.ts` checks that the files of `emails/` are what this module writes (`UPDATE_MAIL_TEMPLATES=1` writes them again).
+// Every e-mail of the site is sent by Loops (docs/accounts.md, "The e-mails"), from a template that Loops holds: a transactional e-mail whose body is the LMX that this module writes from the very words of the e-mail (`emails/loops/<name>.lmx`),
+// with Loops' variables (`{data.code}`) where the values go. `pnpm mail:push` (`scripts/loops-templates.mjs`) makes or updates each template in Loops through its API, publishes it and writes its id in `mail-template-ids.json`. Our code
+// sends the id of a template and the values (`server/mail.ts`); Supabase Auth sends them through Loops' SMTP, in the JSON that each of its templates holds (`emails/supabase/`). `mail-templates.test.ts` checks that the files of `emails/`
+// are what this module writes (`UPDATE_MAIL_TEMPLATES=1` writes them again).
 
 /**
- * The id of each template in Loops (its page, "API": `transactionalId`), one team for production and the previews. Empty until the template is made and published there: an e-mail whose template has no id is not sent (`server/mail.ts`:
- * printed on a development server, unavailable on a deployment).
+ * The id of each template in Loops (`transactionalId`), one team for production and the previews, written by `pnpm mail:push`. An e-mail whose template has no id is not sent (`server/mail.ts`: printed on a development server, unavailable on
+ * a deployment).
  */
-export const MAIL_TEMPLATE_IDS: Record<MailTemplateName, string> = {
-  "account-closed": "",
-  "email-code": "",
-  "game-launch": "",
-  "confirm-signup": "",
-  "change-email": "",
-}
+export const MAIL_TEMPLATE_IDS: Record<MailTemplateName, string> = ids
 
 /** Loops' placeholder of a variable of a transactional template. */
-export const loopsVariable = (name: string) => `{DATA_VARIABLE:${name}}`
+export const loopsVariable = (name: string) => `{data.${name}}`
 
 const placeholders = <K extends string>(names: readonly K[]) => Object.fromEntries(names.map((name) => [name, loopsVariable(name)])) as Record<K, string>
 
@@ -31,17 +27,19 @@ export type LoopsTemplate = {
   title: string
   /** Who sends it: our code, or Supabase Auth through the SMTP. */
   sentBy: "site" | "supabase"
-  /** The subject, for the template's own field in Loops, with its placeholders. */
+  /** The subject and the preview text, fields of the template in Loops, with its variables. */
   subject: string
+  previewText: string
   variables: readonly string[]
-  mjml: string
+  /** The body, in LMX. */
+  lmx: string
 }
 
 type TemplateSite = Pick<MailSite, "siteName" | "contact" | "origin">
 
 const template = (name: MailTemplateName, title: string, sentBy: LoopsTemplate["sentBy"], site: TemplateSite, variables: readonly string[], parts: (vars: Record<string, string>) => MailFrame): LoopsTemplate => {
   const frame = parts(placeholders(variables))
-  return { name, title, sentBy, subject: frame.subject, variables, mjml: mailMjml(site, frame) }
+  return { name, title, sentBy, subject: frame.subject, previewText: frame.preheader, variables, lmx: mailLmx(site, frame) }
 }
 
 /** The templates, as Loops holds them. */
@@ -71,10 +69,24 @@ export const supabasePayloads = (): SupabasePayload[] => [
   payload("change-email.json", "Change Email Address", "change-email", { ...SUPABASE_CHANGE_EMAIL }),
 ]
 
-/** `emails/README.md`: what to make in Loops and what to paste in Supabase. */
+/** `emails/loops/templates.json`: what `pnpm mail:push` sends to Loops for each template. */
+export const loopsTemplatesJson = (site: TemplateSite & Pick<MailSite, "from">): string => {
+  const sender = /^(.*?)\s*<([^@>]+)@([^>]+)>$/.exec(site.from)
+  const fromName = sender?.[1] ?? site.siteName
+  const fromEmail = sender?.[2] ?? "no-reply"
+  return (
+    JSON.stringify(
+      loopsTemplates(site).map((t) => ({ name: t.name, title: t.title, subject: t.subject, previewText: t.previewText, fromName, fromEmail, replyToEmail: site.contact, variables: t.variables, lmx: `${t.name}.lmx` })),
+      null,
+      2,
+    ) + "\n"
+  )
+}
+
+/** `emails/README.md`: what lives in Loops and what to paste in Supabase. */
 export function mailTemplatesReadme(site: TemplateSite & Pick<MailSite, "from">): string {
   const rows = loopsTemplates(site).map(
-    (t) => `| \`${t.name}\` | ${t.title} | ${t.sentBy === "site" ? "our code" : "Supabase Auth"} | \`${t.subject}\` | ${t.variables.map((v) => `\`${v}\``).join(", ")} | ${MAIL_TEMPLATE_IDS[t.name] ? `\`${MAIL_TEMPLATE_IDS[t.name]}\`` : "not made yet"} |`,
+    (t) => `| \`${t.name}\` | ${t.title} | ${t.sentBy === "site" ? "our code" : "Supabase Auth"} | \`${t.subject}\` | ${t.variables.map((v) => `\`${v}\``).join(", ")} | ${MAIL_TEMPLATE_IDS[t.name] ? `\`${MAIL_TEMPLATE_IDS[t.name]}\`` : "not pushed yet"} |`,
   )
   return [
     "# The e-mails of the site",
@@ -83,7 +95,7 @@ export function mailTemplatesReadme(site: TemplateSite & Pick<MailSite, "from">)
     "",
     "## The templates in Loops (`loops/`)",
     "",
-    `One transactional e-mail per row, in Loops (Transactional › New): its content is \`loops/<name>/index.mjml\` uploaded as a ZIP in the editor (\"Code\"), its subject the one below, its sender \`${site.from}\`, its reply-to \`${site.contact}\`, every variable required. Once published, its id goes into \`MAIL_TEMPLATE_IDS\`.`,
+    `One transactional e-mail per row, its body \`loops/<name>.lmx\`, its sender \`${site.from}\`, its reply-to \`${site.contact}\`. \`pnpm mail:push\` (needs \`LOOPS_API_KEY\`) makes each one in Loops or updates it, publishes it and writes its id in \`packages/core/lib/mail-template-ids.json\`; run it again after any change of the words of an e-mail, then commit the ids and \`emails/\`.`,
     "",
     "| Name | In Loops | Sent by | Subject | Variables | Id |",
     "| --- | --- | --- | --- | --- | --- |",

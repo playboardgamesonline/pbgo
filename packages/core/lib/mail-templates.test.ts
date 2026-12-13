@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { composeDeletionMail } from "./deletion-mail"
 import { composeEmailCodeMail } from "./email-code-mail"
 import { composeLaunchMail } from "./launch-mail"
-import { MAIL_TEMPLATE_IDS, loopsTemplates, mailTemplatesReadme, supabasePayloads } from "./mail-templates"
+import { MAIL_TEMPLATE_IDS, loopsTemplates, loopsTemplatesJson, mailTemplatesReadme, supabasePayloads } from "./mail-templates"
 
 const SITE = { siteName: "Play Board Games Online", contact: "hey@playboardgamesonline.app", origin: "https://playboardgamesonline.app", from: "Play Board Games Online <no-reply@mail.playboardgamesonline.app>" }
 const folder = fileURLToPath(new URL("../../../emails/", import.meta.url))
@@ -14,7 +14,8 @@ const templates = loopsTemplates(SITE)
 /** Every file of `emails/` and what it holds. */
 const files: Record<string, string> = {
   "README.md": mailTemplatesReadme(SITE),
-  ...Object.fromEntries(templates.map((t) => [`loops/${t.name}/index.mjml`, t.mjml])),
+  "loops/templates.json": loopsTemplatesJson(SITE),
+  ...Object.fromEntries(templates.map((t) => [`loops/${t.name}.lmx`, t.lmx])),
   ...Object.fromEntries(supabasePayloads().map((p) => [`supabase/${p.file}`, p.json])),
 }
 
@@ -31,8 +32,8 @@ describe("the templates of the e-mails, as Loops and Supabase hold them", () => 
 
   it("name one template for each e-mail and hold Loops' placeholder of every variable", () => {
     expect(templates.map((t) => t.name).sort()).toEqual(Object.keys(MAIL_TEMPLATE_IDS).sort())
-    for (const t of templates) for (const v of t.variables) expect(t.mjml, `${t.name}: ${v}`).toContain(`{DATA_VARIABLE:${v}}`)
-    expect(templates.find((t) => t.name === "email-code")!.subject).toBe("{DATA_VARIABLE:code} is your Play Board Games Online code")
+    for (const t of templates) for (const v of t.variables) expect(t.lmx + t.subject, `${t.name}: ${v}`).toContain(`{data.${v}}`)
+    expect(templates.find((t) => t.name === "email-code")!.subject).toBe("{data.code} is your Play Board Games Online code")
   })
 
   it("send our own e-mails with the variables their template has, no more, no less", () => {
@@ -50,12 +51,14 @@ describe("the templates of the e-mails, as Loops and Supabase hold them", () => 
     expect(Object.keys(signup.dataVariables).sort()).toEqual(["code", "link"])
   })
 
-  it("are MJML around the page of the frame, with nothing but the platform's look", () => {
+  it("are LMX with the platform's look, and send the sender Loops expects", () => {
     for (const t of templates) {
-      expect(t.mjml.startsWith("<mjml")).toBe(true)
-      expect(t.mjml).toContain("<mj-raw>")
-      expect(t.mjml).toContain("/api/hub/mail-logo")
-      expect(t.mjml).not.toContain("shadow")
+      expect(t.lmx.startsWith("<Style ")).toBe(true)
+      expect(t.lmx).toContain("/api/hub/mail-logo")
+      expect(t.lmx).not.toMatch(/DATA_VARIABLE|<mj-|<p[ >]|<div|shadow/)
+      expect(t.lmx).not.toMatch(/\{(?!data\.)[a-z]/i)
     }
+    const json = JSON.parse(loopsTemplatesJson(SITE))
+    expect(json[0]).toMatchObject({ fromName: "Play Board Games Online", fromEmail: "no-reply", replyToEmail: "hey@playboardgamesonline.app", lmx: "account-closed.lmx" })
   })
 })

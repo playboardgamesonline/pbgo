@@ -21,7 +21,7 @@ export const confirmSignupParts = (site: AuthTemplateSite, vars: ConfirmSignupVa
     mailButton("Confirm my address", vars.link),
     mailRule(),
     mailParagraph("Did not create an account? Ignore this e-mail: nothing happens without the code.", { small: true, last: true }),
-  ].join("\n                "),
+  ],
 })
 
 /** Change email address: the link that confirms the new address, through Supabase's own verify and `/auth/callback` (docs/accounts.md, "Settings"). */
@@ -36,7 +36,7 @@ export const changeEmailParts = (site: AuthTemplateSite, vars: ChangeEmailVariab
     mailButton("Confirm my new address", vars.link),
     mailRule(),
     mailParagraph("Not you? Ignore this e-mail and change your password: the address stays as it is.", { small: true, last: true }),
-  ].join("\n                "),
+  ],
 })
 
 /** What Supabase gives each variable: its own placeholders. The sign-up's link carries the token hash to the site's `/auth/confirm`. */

@@ -4,15 +4,15 @@ Written by `packages/core/lib/mail-templates.ts` (`UPDATE_MAIL_TEMPLATES=1 pnpm 
 
 ## The templates in Loops (`loops/`)
 
-One transactional e-mail per row, in Loops (Transactional › New): its content is `loops/<name>/index.mjml` uploaded as a ZIP in the editor ("Code"), its subject the one below, its sender `Play Board Games Online <no-reply@mail.playboardgamesonline.app>`, its reply-to `hey@playboardgamesonline.app`, every variable required. Once published, its id goes into `MAIL_TEMPLATE_IDS`.
+One transactional e-mail per row, its body `loops/<name>.lmx`, its sender `Play Board Games Online <no-reply@mail.playboardgamesonline.app>`, its reply-to `hey@playboardgamesonline.app`. `pnpm mail:push` (needs `LOOPS_API_KEY`) makes each one in Loops or updates it, publishes it and writes its id in `packages/core/lib/mail-template-ids.json`; run it again after any change of the words of an e-mail, then commit the ids and `emails/`.
 
 | Name | In Loops | Sent by | Subject | Variables | Id |
 | --- | --- | --- | --- | --- | --- |
-| `account-closed` | Account closed | our code | `Your Play Board Games Online account is closed` | `greeting`, `link`, `until` | not made yet |
-| `email-code` | Code to add an address | our code | `{DATA_VARIABLE:code} is your Play Board Games Online code` | `greeting`, `code` | not made yet |
-| `game-launch` | Game is live | our code | `{DATA_VARIABLE:game} is live on Play Board Games Online` | `greeting`, `game`, `link` | not made yet |
-| `confirm-signup` | Confirm signup | Supabase Auth | `{DATA_VARIABLE:code} is your Play Board Games Online code` | `code`, `link` | not made yet |
-| `change-email` | Change email address | Supabase Auth | `Confirm your new Play Board Games Online address` | `email`, `newEmail`, `link` | not made yet |
+| `account-closed` | Account closed | our code | `Your Play Board Games Online account is closed` | `greeting`, `link`, `until` | not pushed yet |
+| `email-code` | Code to add an address | our code | `{data.code} is your Play Board Games Online code` | `greeting`, `code` | not pushed yet |
+| `game-launch` | Game is live | our code | `{data.game} is live on Play Board Games Online` | `greeting`, `game`, `link` | not pushed yet |
+| `confirm-signup` | Confirm signup | Supabase Auth | `{data.code} is your Play Board Games Online code` | `code`, `link` | not pushed yet |
+| `change-email` | Change email address | Supabase Auth | `Confirm your new Play Board Games Online address` | `email`, `newEmail`, `link` | not pushed yet |
 
 ## The templates of Supabase Auth (`supabase/`)
 

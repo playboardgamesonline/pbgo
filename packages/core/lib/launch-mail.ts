@@ -26,7 +26,7 @@ export function launchMailParts(site: Pick<MailSite, "siteName" | "contact" | "o
     subject: `${vars.game} is live on ${site.siteName}`,
     preheader: `You can play ${vars.game} online now.`,
     title: `${vars.game} is live`,
-    body: [mailParagraph(vars.greeting), mailParagraph(news), mailButton(`Play ${vars.game}`, vars.link), mailRule(), mailParagraph(why, { small: true }), mailParagraph(others, { small: true, last: true })].join("\n                "),
+    body: [mailParagraph(vars.greeting), mailParagraph(news), mailButton(`Play ${vars.game}`, vars.link), mailRule(), mailParagraph(why, { small: true }), mailParagraph(others, { small: true, last: true })],
     text: [vars.greeting, "", news, "", `Play ${vars.game}: ${vars.link}`, "", why, `${others} ${settingsUrl}`, "", `Questions? Write to ${site.contact}.`].join("\n"),
   }
 }

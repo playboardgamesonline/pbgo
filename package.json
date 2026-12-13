@@ -28,7 +28,8 @@
     "game-flow": "node --disable-warning=ExperimentalWarning packages/pipeline/bin/game-flow.ts",
     "game-rules": "bash scripts/game-rules.sh",
     "setup-env": "bash scripts/setup-env.sh",
-    "secrets": "node scripts/secrets.mjs"
+    "secrets": "node scripts/secrets.mjs",
+    "mail:push": "node scripts/loops-templates.mjs"
   },
   "devDependencies": {
     "@pbgo/eslint-config": "workspace:*",

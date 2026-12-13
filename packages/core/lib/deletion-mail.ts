@@ -35,7 +35,7 @@ export function deletionMailParts(site: Pick<MailSite, "siteName" | "contact" | 
     subject,
     preheader: `You have ${grace} to reopen it, until ${vars.until}.`,
     title: "Your account is closed",
-    body: [mailParagraph(vars.greeting), mailParagraph(closed), mailParagraph(chance), mailButton("Reopen my account", vars.link), mailRule(), mailParagraph(after, { small: true }), mailParagraph(notYou, { small: true, last: true })].join("\n                "),
+    body: [mailParagraph(vars.greeting), mailParagraph(closed), mailParagraph(chance), mailButton("Reopen my account", vars.link), mailRule(), mailParagraph(after, { small: true }), mailParagraph(notYou, { small: true, last: true })],
   }
   return { ...frame, text }
 }
