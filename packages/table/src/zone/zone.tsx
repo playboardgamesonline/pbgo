@@ -1,6 +1,7 @@
 "use client"
 
-import type { Key } from "react"
+import { type CardHint, showCardHint } from "@pbgo/core/components/game/card-hint"
+import { type Key, useEffect, useId, useState } from "react"
 import { Card, type CardProps } from "../card/card"
 import type { CardSize } from "../card/geometry"
 import { ZoneGizmo } from "../debug/gizmos"
@@ -11,7 +12,14 @@ import type { Pose } from "../pose"
 import { place } from "./place"
 
 /** A card of a zone: whatever a `Card` takes but its `target` (the zone gives it a slot) and its `size` (the zone's), and the `key` that tells it apart from the others */
-export type ZoneCard = Omit<CardProps, "target" | "size"> & { key: Key }
+export type ZoneCard = Omit<CardProps, "target" | "size"> & {
+  key: Key
+  /**
+   * What the card does, told above the viewer's hand while the card is under the pointer or `selected` (`CardHintHost` of core): the power of a card, in the
+   * game's words from its Sanity project. Left out for a card with no power, which says nothing
+   */
+  hint?: CardHint | null
+}
 
 export type ZoneProps = {
   /** Where the zone lies on the table and which way it faces; the layout is drawn in its frame (default: the table itself) */
@@ -36,6 +44,7 @@ export type ZoneProps = {
 export function Zone({ frame, layout, size, enter, stagger, cards }: ZoneProps) {
   // Re-renders when the panel switches the outline on or off
   useSettingsVersion()
+  const hint = useZoneHint(cards)
   const placed = place(
     cards.map((card) => card.from),
     { frame, layout, enter, stagger },
@@ -43,10 +52,32 @@ export function Zone({ frame, layout, size, enter, stagger, cards }: ZoneProps) 
   return (
     <>
       {placed.map(({ target, from }, i) => {
-        const { key, ...card } = cards[i]
-        return <Card key={key} {...card} target={target} from={from} size={size} />
+        const { key, hint: _hint, ...card } = cards[i]
+        return <Card key={key} {...card} target={target} from={from} size={size} onHover={hint.hover(key, card.onHover)} />
       })}
       {DEBUG_VIEW.zones && <ZoneGizmo frame={frame} layout={layout} size={size} />}
     </>
   )
+}
+
+/**
+ * The hint of a zone: the card under the pointer tells what it does, else the first card that is `selected`; the zone stops telling it when neither is left,
+ * and when it unmounts. Each zone is a source of its own, so a hand and a row of the table never take each other's hint away.
+ */
+function useZoneHint(cards: ZoneCard[]) {
+  const source = useId()
+  const [hovered, setHovered] = useState<Key | null>(null)
+  const looked = (hovered !== null ? cards.find((card) => card.key === hovered) : undefined) ?? cards.find((card) => card.state === "selected")
+  const hint = looked?.hint ?? null
+  useEffect(() => showCardHint(source, hint), [source, hint])
+  useEffect(() => () => showCardHint(source, null), [source])
+  return {
+    hover: (key: Key, own: ((over: boolean) => void) | undefined) =>
+      cards.some((card) => card.hint)
+        ? (over: boolean) => {
+            setHovered((was) => (over ? key : was === key ? null : was))
+            own?.(over)
+          }
+        : own,
+  }
 }

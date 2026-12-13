@@ -12,7 +12,7 @@ const reported = new Set<string>()
 
 /** One line in the server log per text Sanity does not have, once per language: the same report as core's `skinFor`. */
 function reportMissing(slug: string, locale: Locale, catalog: ClientCatalog) {
-  const texts = [...Object.values(catalog.words), ...Object.values(catalog.specials), ...Object.values(catalog.suits).map((suit) => suit.name)]
+  const texts = [...Object.values(catalog.words), ...Object.values(catalog.specials), ...Object.values(catalog.effects), ...Object.values(catalog.suits).map((suit) => suit.name)]
   for (const text of texts.filter(isMissing)) {
     const id = `${slug}:${locale}:${text}`
     if (reported.has(id)) continue
@@ -44,10 +44,12 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       if (key) faces[key] = url(card.image)
     }
     const names = { ...MISSING_CATALOG.specials }
+    const effects = { ...MISSING_CATALOG.effects }
     for (const card of specials) {
       if (!isSpecial(card.key)) continue
       faces[card.key] = url(card.image)
       names[card.key] = translate(card.name, locale)?.trim() || names[card.key]
+      effects[card.key] = translate(card.effect, locale)?.trim() || effects[card.key]
     }
     const suitsOf = Object.fromEntries(SUITS.map((key) => [key, { ...MISSING_CATALOG.suits[key] }])) as ClientCatalog["suits"]
     for (const suit of suits) {
@@ -61,6 +63,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       bids: { low: url(game?.bidCardLow), high: url(game?.bidCardHigh), back: url(game?.bidCardBack) },
       suits: suitsOf,
       specials: names,
+      effects,
       words: Object.fromEntries(WORD_FIELDS.map((field) => [field, translate(texts?.[field], locale)?.trim() || missing(field)])) as Vocabulary,
     }
     reportMissing(module.slug, locale, catalog)

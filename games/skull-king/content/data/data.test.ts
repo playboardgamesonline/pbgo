@@ -296,8 +296,13 @@ describe("the special cards", () => {
     expect(cards.find((card) => card.key === "escape")?.name).toEqual({ _type: "localeString", en: "Escape", fr: "Fuite" })
   })
 
-  it("hold the key, the name and the copies, and nothing else: no Effect or Rule field", () => {
-    for (const card of cards) expect(Object.keys(card).sort(), String(card._id)).toEqual(["_id", "_type", "key", "name", "quantity"])
+  it("hold the key, the name, the effect and the copies, and nothing else: no Rule field", () => {
+    for (const card of cards) expect(Object.keys(card).sort(), String(card._id)).toEqual(["_id", "_type", "effect", "key", "name", "quantity"])
+  })
+
+  it("give every card of one role the same effect, in the four languages", () => {
+    expect(cards.find((card) => card.key === "pirate-rosie")?.effect).toEqual(cards.find((card) => card.key === "pirate-harry")?.effect)
+    for (const card of cards) expect(Object.keys(card.effect as object).sort(), String(card._id)).toEqual(["_type", "de", "en", "es", "fr"])
   })
 })
 
@@ -414,7 +419,7 @@ describe("every text", () => {
     expect([...paths].sort()).toEqual(
       [
         ...SUIT_KEYS.map((key) => `${suitId(key)}.name`),
-        ...SPECIAL_CARD_KEYS.map((key) => `${specialCardId(key)}.name`),
+        ...SPECIAL_CARD_KEYS.flatMap((key) => [`${specialCardId(key)}.name`, `${specialCardId(key)}.effect`]),
         ...ADVANCED_CARD_KEYS.map((key) => `${advancedCardId(key)}.name`),
         "settings.creditsAuthorsI18n",
         "settings.descriptionI18n",

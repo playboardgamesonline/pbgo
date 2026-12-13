@@ -24,7 +24,8 @@ import { springStep, useCardLook } from "./look"
 import { CARD_SETTINGS } from "./settings"
 import { restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
-import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, type Lived, stateLook } from "./states"
+import { sinceMissedPress } from "./missed-press"
+import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, type Lived, missFlare, stateLook } from "./states"
 import { glossTexture, haloTexture, shadowTexture } from "./textures"
 import { useCardBlooms } from "./theme"
 
@@ -363,7 +364,9 @@ export function Card({
       const light = bloomsRef.current[now.key]
       if (bloomMat.current && bloomSide.current) {
         const pulse = drawnRef.current === "interactive" && !reduced ? Math.sin(t * SS.bloomSpeed) * SS.bloomPulse : 0
-        bloomMat.current.opacity = Math.min(1, now.bloom * SS.bloomOpacity * light.strength * (1 + pulse))
+        // a press beside what can be chosen makes it swell once, even for a visitor who asks for less motion: it is light, not movement
+        const flare = drawnRef.current === "interactive" ? missFlare(sinceMissedPress(), SS) : 0
+        bloomMat.current.opacity = Math.min(1, now.bloom * SS.bloomOpacity * light.strength * (1 + pulse + flare))
         tint(bloomMat.current.color, light.color)
         bloomSide.current.visible = bloomMat.current.opacity > 0.01
         g.getWorldQuaternion(quatTmp)
