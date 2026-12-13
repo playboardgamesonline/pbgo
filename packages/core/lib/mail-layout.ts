@@ -1,3 +1,4 @@
+import loopsAssets from "./loops-assets.json"
 // The one frame of every e-mail the site sends (the ones our code asks for, `deletion-mail.ts` and `email-code-mail.ts`, and the ones Supabase Auth asks for, `auth-mail-templates.ts`), all sent by Loops from templates that this code writes
 // (`mail-templates.ts`, `emails/`): the platform's look written out for a mail client,
 // which knows none of the site's tokens. The page's black, the logo, one card of the platform's grey with a hairline, the title in Geist (or the reader's system face: a mail client loads no font, and we ask no third party for one), the
@@ -168,17 +169,20 @@ export function blockLmx(block: MailBlock): string {
   }
 }
 
+/** The logo as Loops holds it: its images must be on its own CDN, so `pnpm mail:push` uploads `/api/hub/mail-logo` once and writes its address in `loops-assets.json`. */
+export const LOOPS_ASSETS: { logo: string } = loopsAssets
+
 /**
  * The same e-mail as the body of a template of Loops, in LMX (sent with `scripts/loops-templates.mjs`): the page's black around one card of the platform's grey with its hairline (Loops' body), the logo at the top of the card, the title, the
  * blocks and the foot. The subject and the preheader are fields of the template, not of the body (`mail-templates.ts`).
  */
-export function mailLmx(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: Pick<MailFrame, "title" | "body">): string {
+export function mailLmx(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: Pick<MailFrame, "title" | "body">, logo = LOOPS_ASSETS.logo || mailLogo(site.origin)): string {
   const { page, card, line, text, muted, faint } = MAIL_COLORS
   const home = site.origin.replace(/\/+$/, "")
   const host = home.replace(/^https?:\/\//, "")
   return [
     `<Style backgroundColor="${page}" bodyColor="${card}" borderColor="${line}" borderWidth="1" borderRadius="20" bodyXPadding="32" bodyYPadding="40" textBaseColor="${muted}" textBaseFontSize="15" textLinkColor="${faint}" heading1Color="${text}" heading1FontSize="24" dividerColor="${line}" buttonBodyColor="${text}" buttonTextColor="${page}" buttonBorderRadius="12" />`,
-    `<Image src="${lmxAttribute(mailLogo(home))}" href="${lmxAttribute(home)}" alt="${lmxAttribute(site.siteName)}" notrack="true" width="40" borderRadius="10" align="left" paddingBottom="16" />`,
+    `<Image src="${lmxAttribute(logo)}" href="${lmxAttribute(home)}" alt="${lmxAttribute(site.siteName)}" notrack="true" width="40" borderRadius="10" align="left" paddingBottom="16" />`,
     `<H1 fontSize="24" lineHeight="125"><Text textColor="${text}">${escapeLmx(frame.title)}</Text></H1>`,
     ...frame.body.map(blockLmx),
     `<Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="${faint}">Questions? Write to </Text><Link notrack="true" href="mailto:${lmxAttribute(site.contact)}">${escapeLmx(site.contact)}</Link><Text textColor="${faint}">.</Text><Br /><Link notrack="true" href="${lmxAttribute(home)}">${escapeLmx(`${site.siteName} · ${host}`)}</Link></Paragraph>`,

@@ -1,5 +1,5 @@
 {
-  "transactionalId": "<id of the \"confirm-signup\" template in Loops>",
+  "transactionalId": "cmxl9a80k0mqo0kyk1lnmfx5m",
   "email": "{{ .Email }}",
   "dataVariables": {
     "code": "{{ .Token }}",

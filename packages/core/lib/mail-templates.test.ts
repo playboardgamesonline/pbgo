@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 import { composeDeletionMail } from "./deletion-mail"
 import { composeEmailCodeMail } from "./email-code-mail"
 import { composeLaunchMail } from "./launch-mail"
+import { LOOPS_ASSETS } from "./mail-layout"
 import { MAIL_TEMPLATE_IDS, loopsTemplates, loopsTemplatesJson, mailTemplatesReadme, supabasePayloads } from "./mail-templates"
 
 const SITE = { siteName: "Play Board Games Online", contact: "hey@playboardgamesonline.app", origin: "https://playboardgamesonline.app", from: "Play Board Games Online <no-reply@mail.playboardgamesonline.app>" }
@@ -54,7 +55,7 @@ describe("the templates of the e-mails, as Loops and Supabase hold them", () => 
   it("are LMX with the platform's look, and send the sender Loops expects", () => {
     for (const t of templates) {
       expect(t.lmx.startsWith("<Style ")).toBe(true)
-      expect(t.lmx).toContain("/api/hub/mail-logo")
+      expect(t.lmx).toContain(`<Image src="${LOOPS_ASSETS.logo || "https://playboardgamesonline.app/api/hub/mail-logo"}"`)
       expect(t.lmx).not.toMatch(/DATA_VARIABLE|<mj-|<p[ >]|<div|shadow/)
       expect(t.lmx).not.toMatch(/\{(?!data\.)[a-z]/i)
     }

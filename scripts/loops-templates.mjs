@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `pnpm mail:push [--dry-run] [--only <name>]`: every e-mail of the site made, or brought up to date, as a published transactional e-mail of Loops, from the files that `packages/core/lib/mail-templates.ts` writes in `emails/loops/`
 // (templates.json and one LMX body per template), then its id written in `packages/core/lib/mail-template-ids.json` and `emails/` written again with it. A template is found by the id already kept, else by its name in Loops; a
-// template that Loops cannot edit through its API (one uploaded as MJML in its editor) is replaced by a new one of the same name. Needs LOOPS_API_KEY (the environment, else apps/web/.env.local). docs/accounts.md, "The e-mails"
+// template that Loops cannot edit through its API (one uploaded as MJML in its editor) is renamed "(old, MJML)" and replaced by a new one of the same name. The logo is uploaded to the CDN of Loops once (`loops-assets.json`). Needs LOOPS_API_KEY (the environment, else apps/web/.env.local). docs/accounts.md, "The e-mails"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -53,6 +53,24 @@ async function listAll() {
   return all
 }
 
+const ASSETS = join(ROOT, "packages/core/lib/loops-assets.json")
+const SITE = "https://playboardgamesonline.app"
+const regenerate = () => execFileSync("pnpm", ["--filter", "@pbgo/core", "exec", "vitest", "run", "lib/mail-templates.test.ts"], { cwd: ROOT, env: { ...process.env, UPDATE_MAIL_TEMPLATES: "1" }, stdio: "ignore" })
+
+/** Loops takes no image from another host: the logo (`/api/hub/mail-logo`) is uploaded once to its CDN, its address kept in `loops-assets.json`, and `emails/` written again with it. */
+async function ensureLogo() {
+  const assets = JSON.parse(readFileSync(ASSETS, "utf8"))
+  if (assets.logo) return
+  const png = Buffer.from(await (await fetch(`${SITE}/api/hub/mail-logo`)).arrayBuffer())
+  const upload = must(await loops("POST", "/uploads", { contentType: "image/png", contentLength: png.length }), "logo: upload")
+  const put = await fetch(upload.presignedUrl, { method: "PUT", headers: { "Content-Type": "image/png", "Content-Length": String(png.length) }, body: png })
+  if (!put.ok) throw new Error(`logo: the upload answered ${put.status}`)
+  const done = must(await loops("POST", `/uploads/${upload.emailAssetId}/complete`), "logo: complete")
+  writeFileSync(ASSETS, JSON.stringify({ ...assets, logo: done.finalUrl }, null, 2) + "\n")
+  regenerate()
+  console.log(`✓ logo on the CDN of Loops (${done.finalUrl})`)
+}
+
 const templates = JSON.parse(readFileSync(join(FOLDER, "templates.json"), "utf8")).filter((t) => !only || t.name === only)
 const ids = JSON.parse(readFileSync(IDS, "utf8"))
 
@@ -61,21 +79,28 @@ if (dryRun) {
   process.exit(0)
 }
 
+await ensureLogo()
 const existing = await listAll()
 let failed = false
 for (const t of templates) {
   try {
     const lmx = readFileSync(join(FOLDER, t.lmx), "utf8")
     const content = { subject: t.subject, previewText: t.previewText, fromName: t.fromName, fromEmail: t.fromEmail, replyToEmail: t.replyToEmail, emailFormat: "styled", lmx }
-    let email = existing.find((e) => e.id === ids[t.name]) ?? existing.find((e) => e.name === t.title)
+    const candidates = [existing.find((e) => e.id === ids[t.name]), ...existing.filter((e) => e.name === t.title && e.id !== ids[t.name])].filter(Boolean)
+    let email
     let draft
-    if (email) {
-      draft = must(await loops("POST", `/transactional-emails/${email.id}/draft`), `${t.name}: draft`)
-      const message = await loops("GET", `/email-messages/${draft.draftEmailMessageId}`)
+    for (const candidate of candidates) {
+      const opened = must(await loops("POST", `/transactional-emails/${candidate.id}/draft`), `${t.name}: draft`)
+      const message = await loops("GET", `/email-messages/${opened.draftEmailMessageId}`)
       if (message.status === 409) {
-        console.log(`  ${t.name}: "${t.title}" (${email.id}) cannot be edited through the API (MJML): a new one is made`)
-        email = undefined
-      } else draft.revision = must(message, `${t.name}: read`).contentRevisionId
+        // One uploaded as MJML in the editor: Loops' API cannot edit it, so it is renamed out of the way and a template of ours takes its place
+        must(await loops("POST", `/transactional-emails/${candidate.id}`, { name: `${t.title} (old, MJML)` }), `${t.name}: rename the old one`)
+        console.log(`  ${t.name}: "${t.title}" (${candidate.id}) was uploaded as MJML, which the API cannot edit: renamed "${t.title} (old, MJML)"`)
+        continue
+      }
+      email = candidate
+      draft = { draftEmailMessageId: opened.draftEmailMessageId, revision: must(message, `${t.name}: read`).contentRevisionId }
+      break
     }
     if (!email) {
       const created = must(await loops("POST", "/transactional-emails", { name: t.title }), `${t.name}: create`)
@@ -94,6 +119,6 @@ for (const t of templates) {
 }
 
 writeFileSync(IDS, JSON.stringify(ids, null, 2) + "\n")
-execFileSync("pnpm", ["--filter", "@pbgo/core", "exec", "vitest", "run", "lib/mail-templates.test.ts"], { cwd: ROOT, env: { ...process.env, UPDATE_MAIL_TEMPLATES: "1" }, stdio: "ignore" })
+regenerate()
 console.log(failed ? "Some templates failed: see above. The ids of the others are written." : "Ids written in packages/core/lib/mail-template-ids.json and emails/ written again: commit both.")
 process.exit(failed ? 1 : 0)

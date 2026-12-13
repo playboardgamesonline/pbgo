@@ -1,5 +1,5 @@
 {
-  "transactionalId": "<id of the \"change-email\" template in Loops>",
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
   "email": "{{ .Email }}",
   "dataVariables": {
     "email": "{{ .Email }}",
