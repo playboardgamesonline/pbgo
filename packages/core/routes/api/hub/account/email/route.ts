@@ -3,7 +3,7 @@ import { EMAIL_CODE_TTL_SECONDS, checkAddEmail, cleanEmailCode } from "@pbgo/acc
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { createAdminClient, getAccount } from "@pbgo/accounts/server"
 import type { EmailCodeMailInput } from "../../../../../lib/email-code-mail"
-import type { MailMessage } from "../../../../../lib/deletion-mail"
+import type { MailMessage } from "../../../../../lib/mail-layout"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../../server/api"
 import { EMAIL_CODE_COOKIE, EMAIL_CODE_COOKIE_PATH, checkPendingCode, newEmailCode, pendingCode } from "../../../../../server/email-code"
 import { mailAvailable, sendMail } from "../../../../../server/mail"

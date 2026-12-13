@@ -7,8 +7,13 @@ const UNTIL = "16 November 2026"
 const mail = (name = "Marly") => composeDeletionMail(site, { to: "marly@example.com", name, link: LINK, until: UNTIL })
 
 describe("the e-mail that a member gets when they delete their account", () => {
-  it("goes from the sender of the site to the address of the account, and replies reach the contact address", () => {
-    expect(mail()).toMatchObject({ from: site.from, to: "marly@example.com", replyTo: site.contact, subject: "Your Play Board Games Online account is closed" })
+  it("goes to the address of the account, as the template of Loops for a closed account with its three values", () => {
+    expect(mail()).toMatchObject({ to: "marly@example.com", template: "account-closed", subject: "Your Play Board Games Online account is closed" })
+    expect(mail().variables).toEqual({ greeting: "Hi @Marly,", link: LINK, until: UNTIL })
+  })
+
+  it("gives Loops a name with no markup in it, whether or not Loops escapes it", () => {
+    expect(mail(`<img src=x>"&`).variables.greeting).toBe("Hi @img src=x,")
   })
 
   it("holds the link written out in the words, and once in the page, as its one button", () => {

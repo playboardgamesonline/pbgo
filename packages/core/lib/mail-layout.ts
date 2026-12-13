@@ -1,11 +1,18 @@
-// The one frame of every e-mail the site sends (the ones our code composes, `deletion-mail.ts` and `email-code-mail.ts`, and the templates that Supabase Auth fills, `supabase/templates/`): the platform's look written out for a mail client,
+// The one frame of every e-mail the site sends (the ones our code asks for, `deletion-mail.ts` and `email-code-mail.ts`, and the ones Supabase Auth asks for, `auth-mail-templates.ts`), all sent by Loops from templates that this code writes
+// (`mail-templates.ts`, `emails/`): the platform's look written out for a mail client,
 // which knows none of the site's tokens. The page's black, the logo, one card of the platform's grey with a hairline, the title in Geist (or the reader's system face: a mail client loads no font, and we ask no third party for one), the
 // text in the secondary grey, a white button with black letters (the platform's primary), and a quiet foot. No shadow, no picture but the logo, tables for the clients that read no CSS layout.
 
-/** An e-mail, ready to be sent. */
-export type MailMessage = { from: string; to: string; subject: string; text: string; html: string; replyTo?: string }
+/** The templates of the site's e-mails, as Loops holds them (`mail-templates.ts`). */
+export type MailTemplateName = "account-closed" | "email-code" | "confirm-signup" | "change-email"
 
-/** What an e-mail says of the site that sends it. `from` is the sender, `Name <address>`, on the domain the mail provider verified; `origin` is the site's public address, where the logo is served from and where the foot leads. */
+/**
+ * An e-mail, ready to be sent: the template Loops sends and the values of its variables (`variables`), and the same e-mail written out here (`subject`, `text`, `html`), which the tests read and a development server with no key prints. Loops
+ * sends its own copy of the template, which `emails/loops/` holds: the words are written once, here.
+ */
+export type MailMessage = { to: string; template: MailTemplateName; variables: Record<string, string>; subject: string; text: string; html: string }
+
+/** What an e-mail says of the site that sends it. `from` is the sender, `Name <address>`, on the domain Loops verified (set on each template in Loops); `origin` is the site's public address, where the logo is served from and where the foot leads. */
 export type MailSite = { siteName: string; contact: string; from: string; origin: string }
 
 const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }
@@ -35,6 +42,12 @@ export const greeting = (username: string) => {
   return trimmed ? `Hi @${trimmed},` : "Hi,"
 }
 
+/**
+ * A value as a variable of a template of Loops, which may or may not escape it in the page: a name (which comes from a provider or from the member) loses the characters that are markup, so that it reads the same either way and can never be
+ * markup. Codes, links and days are ours and go as they are.
+ */
+export const plainVariable = (text: string) => text.replace(/[<>&"']/g, "")
+
 /** A paragraph of the body, from text (escaped here). `small` is the fine print under a line, `after` a line that follows a block (a code) and leads to the button under it. */
 export const mailParagraph = (text: string, { small = false, last = false, after = false } = {}) =>
   `<p style="margin:${after ? 24 : 0}px 0 ${last ? 0 : small ? 12 : after ? 4 : 16}px;font-size:${small ? 13 : 15}px;line-height:${small ? 20 : 24}px;color:${small ? MAIL_COLORS.faint : MAIL_COLORS.muted}">${escapeHtml(text)}</p>`
@@ -61,24 +74,13 @@ export type MailFrame = {
   body: string
 }
 
-/** The whole page of an e-mail: the logo, the card with its title and body, and the foot (the contact address and the site). */
-export function mailLayout(site: MailSite, frame: MailFrame): string {
+/** The page of an e-mail under its head: the logo, the card with its title and body, and the foot (the contact address and the site). */
+function mailPage(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: Omit<MailFrame, "subject" | "preheader">): string {
   const { page, card, line, text, faint } = MAIL_COLORS
   const home = site.origin.replace(/\/+$/, "")
   const host = home.replace(/^https?:\/\//, "")
   const contact = escapeHtml(site.contact)
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="dark">
-    <meta name="supported-color-schemes" content="dark">
-    <title>${escapeHtml(frame.subject)}</title>
-  </head>
-  <body style="margin:0;padding:0;background:${page};-webkit-text-size-adjust:100%">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${page}">${escapeHtml(frame.preheader)}</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${page}">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${page}">
       <tr>
         <td align="center" style="padding:40px 16px 48px">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:${FONT}">
@@ -100,7 +102,44 @@ export function mailLayout(site: MailSite, frame: MailFrame): string {
           </table>
         </td>
       </tr>
-    </table>
+    </table>`
+}
+
+/** The whole page of an e-mail, as a mail client reads it. */
+export function mailLayout(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: MailFrame): string {
+  const { page } = MAIL_COLORS
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
+    <title>${escapeHtml(frame.subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background:${page};-webkit-text-size-adjust:100%">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${page}">${escapeHtml(frame.preheader)}</div>
+    ${mailPage(site, frame)}
   </body>
 </html>`
+}
+
+/**
+ * The same page as a template of Loops, which takes MJML (the `index.mjml` of a ZIP uploaded in its editor, "Code"): the page itself in one `mj-raw`, so that it is the very HTML of `mailLayout`, and the preheader as MJML's `mj-preview`. The
+ * subject is not in it: Loops takes it in the template's own field (`emails/README.md`).
+ */
+export function mailMjml(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: MailFrame): string {
+  return `<mjml lang="en">
+  <mj-head>
+    <mj-title>${escapeHtml(frame.subject)}</mj-title>
+    <mj-preview>${escapeHtml(frame.preheader)}</mj-preview>
+    <mj-raw><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></mj-raw>
+  </mj-head>
+  <mj-body background-color="${MAIL_COLORS.page}">
+    <mj-raw>
+    ${mailPage(site, frame)}
+    </mj-raw>
+  </mj-body>
+</mjml>
+`
 }

@@ -1,0 +1,9 @@
+{
+  "transactionalId": "<id of the \"change-email\" template in Loops>",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "email": "{{ .Email }}",
+    "newEmail": "{{ .NewEmail }}",
+    "link": "{{ .ConfirmationURL }}"
+  }
+}

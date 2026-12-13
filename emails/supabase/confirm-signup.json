@@ -1,0 +1,8 @@
+{
+  "transactionalId": "<id of the \"confirm-signup\" template in Loops>",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "code": "{{ .Token }}",
+    "link": "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}"
+  }
+}
