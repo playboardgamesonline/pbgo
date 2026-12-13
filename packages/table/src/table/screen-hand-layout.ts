@@ -37,8 +37,8 @@ export const SCREEN_HAND_SETTINGS = {
   /** How far a card advances toward the camera while the pointer is on it, as a share of its height, so that it lies over the cards beside it */
   raise: 0.08,
   /** How far a card that is picked rises, as a share of its height, so that its whole face, the text at its foot included, is read above the bottom edge (`picked` of `screenHandLayout`), and how far it moves to the right, as a share of its width, so that the first card is clear of the left edge */
-  lift: 0.3,
-  liftRight: 0.14,
+  lift: 0.1,
+  liftRight: 0.04,
   /** The most of the picture's width the hand takes, as a share of it (a hand that is wider packs its cards closer, then shrinks them) */
   room: 0.5,
   /** The closest the cards pack, as a share of a card's width, before the hand shrinks to fit the room */

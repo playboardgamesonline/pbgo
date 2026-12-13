@@ -1,8 +1,9 @@
 "use client"
 
 import type { CharacterKey } from "@love-letter/engine"
+import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Appear, Picture, type Pose, ScreenHand, screenMiddleLayout, type SequenceStep, Stamp, useLettering, useSequence, Zone, type ZoneCard } from "@pbgo/table"
+import { Appear, PeekMarker, Picture, type Pose, ScreenHand, screenMiddleLayout, type SequenceStep, Stamp, TableText, useLettering, useSequence, Zone, type ZoneCard } from "@pbgo/table"
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
 import { CARD } from "./layout"
@@ -29,20 +30,28 @@ export function useReveal(v: number, reveals: readonly Reveal[]): Reveal | null 
 }
 
 /** What the table still draws as it was while the last move is read: the player whose plate keeps the turn crown, and the players knocked out who are drawn still in */
-export type Holds = { crown: string | null; still: ReadonlySet<string> }
-export const NO_HOLDS: Holds = { crown: null, still: new Set() }
+export type Holds = { crown: string | null; still: ReadonlySet<string>; played: number | null }
+export const NO_HOLDS: Holds = { crown: null, still: new Set(), played: null }
 type Holding = { v: number; holds: Holds }
 
 /**
  * What the table holds back while the last move plays out (`timelineOf`): the crown stays on the player who played until the next player draws, and a player that the move knocks out keeps their hand and no word Out until they lay it down, so that a Guard's or a
  * Baron's answer is read before anybody leaves the round. A short film of the table kit, like a reveal, started again when the move changes.
  */
-export function useHolds(v: number, playing: boolean, { mover, passAt, outAt }: { mover: string | null; passAt: number; outAt: ReadonlyMap<string, number> }): Holds {
-  const times = [...new Set([passAt, ...outAt.values()])].sort((a, b) => a - b)
-  const at = (t: number): Holds => ({ crown: mover !== null && t < passAt ? mover : null, still: new Set([...outAt].filter(([, out]) => t < out).map(([id]) => id)) })
+export function useHolds(
+  v: number,
+  playing: boolean,
+  { mover, passAt, outAt, heldPlay = null }: { mover: string | null; passAt: number; outAt: ReadonlyMap<string, number>; heldPlay?: { id: number; until: number } | null },
+): Holds {
+  const times = [...new Set([passAt, ...outAt.values(), ...(heldPlay ? [heldPlay.until] : [])])].sort((a, b) => a - b)
+  const at = (t: number): Holds => ({
+    crown: mover !== null && t < passAt ? mover : null,
+    still: new Set([...outAt].filter(([, out]) => t < out).map(([id]) => id)),
+    played: heldPlay && t < heldPlay.until ? heldPlay.id : null,
+  })
   const start: Holding = { v, holds: at(0) }
   const steps = times.map((t): SequenceStep<Holding> => [t * 1000, { v, holds: at(t) }])
-  const active = playing && (mover !== null || outAt.size > 0)
+  const active = playing && (mover !== null || outAt.size > 0 || heldPlay !== null)
   const { state } = useSequence<Holding>({ active, start, final: { v: 0, holds: NO_HOLDS }, steps, key: v })
   // the first frame of a move comes before the film's first step: it holds what the move starts with, so that the crown and the word Out never flash
   if (!active) return NO_HOLDS
@@ -62,6 +71,8 @@ export type RevealProps = {
   cardScale: number
   /** The value medallions of the faces, which a Guard's question shows */
   medallions: Medallions
+  /** The viewer, if seated: a Guard's question asked of them fills the middle of their screen */
+  meId: string | null
 }
 
 /** How a Guard's verdict lands on the face it named: when after the face (seconds), how long the thump takes, and how big it is over the face */
@@ -135,6 +146,48 @@ function paintMark(font: string, colors: { ink: string; outline: string }): HTML
  * not. The history of the ticker says it in words.
  */
 function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; stands: boolean }; type: CharacterKey; hit: boolean; cardScale: number; medallions: Medallions }) {
+  const width = QUESTION.width * CARD.width * cardScale
+  const picture = <QuestionPicture type={type} hit={hit} width={width} medallions={medallions} />
+  const { card, stands } = at
+  if (!stands) return <group position={[card.position.x, card.position.y + QUESTION.rise * CARD.height * cardScale, card.position.z]}>{picture}</group>
+  // over another player's hand: in the plane of their card, just above its top edge, and turned over to be read from the middle of the table (the owner's call, 2026-12-06)
+  const above = (CARD.height * card.scale) / 2 + QUESTION.gap * CARD.height * card.scale + width / 2
+  return (
+    <group position={card.position} quaternion={card.quaternion}>
+      {/* a card of the table stands in its own x-y plane, its height up y and its face toward +z, its owner: the picture, which lies in x-z with its top toward -z, is stood up in that plane, then turned half round to face the middle */}
+      <group position={[0, above, 0]} rotation-y={Math.PI}>
+        <group rotation-x={Math.PI / 2}>{picture}</group>
+      </group>
+    </group>
+  )
+}
+
+/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, centred, over everything, and under it, small, who asks (the owner's call, 2026-12-13) */
+const ON_SCREEN = { size: 0.42, y: 0.12, name: 0.09, nameGap: 0.62 }
+
+function ScreenQuestion({ by, type, hit, medallions }: { by: string; type: CharacterKey; hit: boolean; medallions: Medallions }) {
+  const { nickname } = useGame()
+  const { theme } = useSiteSettings()
+  const { display } = useLettering()
+  return (
+    <ScreenHand>
+      {(screen) => {
+        const width = screen.halfHeight * ON_SCREEN.size
+        return (
+          <group position={[0, screen.halfHeight * ON_SCREEN.y, -screen.distance]} rotation-x={Math.PI / 2}>
+            <QuestionPicture type={type} hit={hit} width={width} medallions={medallions} above />
+            <Appear>
+              <TableText text={nickname(by)} style={{ color: theme.foreground, shadow: "rgba(0,0,0,0.6)|12|4" }} height={screen.halfHeight * ON_SCREEN.name} position={[0, 0.02, width * ON_SCREEN.nameGap]} font={display} layer={30} />
+            </Appear>
+          </group>
+        )
+      }}
+    </ScreenHand>
+  )
+}
+
+/** The medallion of the value named and its mark, the question mark then the verdict, centred together round the origin, lying in x-z: `width` is the medallion's */
+function QuestionPicture({ type, hit, width, medallions, above = false }: { type: CharacterKey; hit: boolean; width: number; medallions: Medallions; above?: boolean }) {
   const { theme } = useSiteSettings()
   const { display } = useLettering()
   const medallion = medallions[type]?.color
@@ -150,32 +203,42 @@ function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; 
     const timer = setTimeout(() => setAnswered(true), VERDICT.delay * 1000)
     return () => clearTimeout(timer)
   }, [])
-  const width = QUESTION.width * CARD.width * cardScale
   const markWidth = width * QUESTION.mark
   // the medallion and its mark, centred together
   const span = width / 2 + width * QUESTION.apart + markWidth / 2
   const medallionX = -span / 2 + width / 2
   const markX = medallionX + width * QUESTION.apart
-  const { card, stands } = at
-  const picture = (
+  return (
     <>
       <Appear>
-        {medallion && <Picture texture={medallion} width={width} at={{ x: medallionX }} />}
-        {!answered && <Picture texture={mark} width={markWidth} at={{ x: markX }} />}
+        {medallion && <Picture texture={medallion} width={width} at={{ x: medallionX }} above={above} />}
+        {!answered && <Picture texture={mark} width={markWidth} at={{ x: markX }} above={above} />}
       </Appear>
       <Stamp delay={VERDICT.delay} duration={VERDICT.duration} drop={VERDICT.drop}>
-        <Picture texture={verdict} width={markWidth} at={{ x: markX }} lift={0.01} color={hit ? theme.accent : theme.foreground} />
+        <Picture texture={verdict} width={markWidth} at={{ x: markX }} lift={0.01} color={hit ? theme.accent : theme.foreground} above={above} />
       </Stamp>
     </>
   )
-  if (!stands) return <group position={[card.position.x, card.position.y + QUESTION.rise * CARD.height * cardScale, card.position.z]}>{picture}</group>
-  // over another player's hand: in the plane of their card, just above its top edge, and turned over to be read from the middle of the table (the owner's call, 2026-12-06)
-  const above = (CARD.height * card.scale) / 2 + QUESTION.gap * CARD.height * card.scale + width / 2
+}
+
+/** How big the avatar of a Priest's look is beside a card of the table, and how high it floats over the viewer's place (in card heights) */
+const PEEK = { size: 0.8, rise: 0.9 }
+
+/** A Priest's look the viewer is not told: the avatar of the player who looked, with an eye (`PeekMarker` of the kit), over the card looked at, in its plane as a Guard's question stands */
+function Peek({ by, at, cardScale }: { by: string; at: { card: Pose; stands: boolean }; cardScale: number }) {
+  const { theme } = useSiteSettings()
+  const size = PEEK.size * CARD.width * cardScale
+  const marker = (
+    <Appear>
+      <PeekMarker by={by} size={size} fill={theme.accent} ink={theme.surfaceDark} />
+    </Appear>
+  )
+  const { card, stands } = at
+  if (!stands) return <group position={[card.position.x, card.position.y + PEEK.rise * CARD.height * cardScale, card.position.z]}>{marker}</group>
   return (
     <group position={card.position} quaternion={card.quaternion}>
-      {/* a card of the table stands in its own x-y plane, its height up y and its face toward +z, its owner: the picture, which lies in x-z with its top toward -z, is stood up in that plane, then turned half round to face the middle */}
-      <group position={[0, above, 0]} rotation-y={Math.PI}>
-        <group rotation-x={Math.PI / 2}>{picture}</group>
+      <group position={[0, 0, -0.02]} rotation-y={Math.PI}>
+        <group rotation-x={Math.PI / 2}>{marker}</group>
       </group>
     </group>
   )
@@ -185,9 +248,14 @@ function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; 
  * A reveal: the faces it is about (a back for a card the viewer was not told) side by side in the middle of the viewer's screen, big and square to it, over everything (the owner's call, 2026-12-13: what a player is shown is for their eyes, not laid on the table). A Priest's look and a Baron's comparison come out of the hands they are about. A Guard's guess is a question over the hand it
  * is asked of, and no face. What happened is not written here: the history of the ticker says it, as it says every move.
  */
-export function RevealView({ reveal, faces, originOf, askedOf, onZoom, cardScale, medallions }: RevealProps) {
+export function RevealView({ reveal, faces, originOf, askedOf, onZoom, cardScale, medallions, meId }: RevealProps) {
   const { cards, owners, event } = reveal
-  if (event.kind === "guess") return <Question at={askedOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
+  if (event.kind === "guess") {
+    if (event.target === meId) return <ScreenQuestion by={event.by} type={event.guess} hit={event.hit} medallions={medallions} />
+    return <Question at={askedOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
+  }
+  // a look, a comparison or a trade the viewer was not part of shows no back of a card: a Priest's look is the avatar of who looked, with an eye, on the card looked at; the others are told by the ticker
+  if (cards.every((type) => type === null)) return event.kind === "look" ? <Peek by={event.by} at={askedOf(event.target)} cardScale={cardScale} /> : null
   return (
     <ScreenHand>
       {(screen) => (

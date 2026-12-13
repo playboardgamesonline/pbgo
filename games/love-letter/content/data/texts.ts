@@ -48,7 +48,7 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "out", fr: "Hors manche", en: "Out" },
   { key: "shielded", fr: "Protégé", en: "Protected" },
   { key: "roundWinner", fr: "A gagné la manche", en: "Won the round" },
-  { key: "pickCard", fr: "Choisis une carte, puis pose-la au centre", en: "Pick a card, then lay it in the middle" },
+  { key: "pickCard", fr: "Choisis une carte à jouer", en: "Pick a card to play" },
   { key: "mustPlayCountess", fr: "Tu dois jouer la Comtesse", en: "You must play the Countess" },
   { key: "chooseOther", fr: "Choisis un autre joueur", en: "Choose another player" },
   { key: "chooseAny", fr: "Choisis un joueur, toi compris", en: "Choose a player, yourself included" },

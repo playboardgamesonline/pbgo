@@ -71,6 +71,7 @@ export { FACE_DOWN, FACE_UP, hashRandom, lean, type Offset, onTable, type OnTabl
 export { TurnCrown, type TurnMarker } from "./seat/crown"
 export { avatarOf, PLATE_LETTERS, type Plate, plateAbove, plateBoxOf, plateOf, type PlateRow, type PlateText, plateRow, plateWidth, PLATE_SCALE_LEAST, plateScale, SEAT_FIELDS, SEAT_SETTINGS, type SeatSettings, scaledSeat } from "./seat/placement"
 export { PLATE_FONT, PLATE_WEIGHT, PlayerSeat, Seat, type SeatProps } from "./seat/seat"
+export { PEEK_MARKER, PeekMarker, paintPeekEye } from "./seat/peek-marker"
 export { SeatAvatarMesh } from "./seat/seat-avatar-mesh"
 export { seatStateOf, type SeatState, type SeatTable } from "./seat/state"
 export { TABLE_FONT, TableText, type TextStyle, useTextWidth } from "./seat/table-text"

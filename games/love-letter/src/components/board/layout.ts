@@ -323,6 +323,20 @@ export function columnsBox(chairs = FULL_TABLE): TableBox {
   return { minX: left, maxX: right, minZ: columnsTop(chairs), maxZ: MIDDLE.columns.bottom }
 }
 
+/** How big the place where a card that picks nobody is played is, a share of a card of the table along each side: about one card, not the whole room of the columns (the owner's call, 2026-12-13: the zone was far too wide and the cards did not land in it) */
+export const PLAY_SLOT = { width: 1.5, depth: 1.2 }
+
+/** The place where a card that picks nobody is played, lit while one is picked: about a card's size, centred on the room of the columns, as high as the deck, where the cards played lie */
+export function playBox(chairs = FULL_TABLE): TableBox {
+  const { left, right } = columnsRoom(chairs)
+  const scale = cardScaleOf(chairs)
+  const width = CARD.width * scale * PLAY_SLOT.width
+  const depth = CARD.height * scale * PLAY_SLOT.depth
+  const x = (left + right) / 2
+  const top = columnsTop(chairs) - (depth - CARD.height * scale) / 2
+  return { minX: x - width / 2, maxX: x + width / 2, minZ: top, maxZ: top + depth }
+}
+
 /** The box of the Deal button and of the faces of a reveal (two at the most): each lies where `MIDDLE` says, one at a time, and the room is kept for both */
 export function controlBoxes(): { deal: TableBox; reveal: TableBox } {
   const faceWidth = CARD.width * MIDDLE.reveal.scale
