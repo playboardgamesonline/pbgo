@@ -2,10 +2,10 @@
 
 import type { CharacterKey } from "@love-letter/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Appear, Picture, type Pose, type SequenceStep, Stamp, useLettering, useSequence, Zone, type ZoneCard } from "@pbgo/table"
+import { Appear, Picture, type Pose, ScreenHand, screenMiddleLayout, type SequenceStep, Stamp, useLettering, useSequence, Zone, type ZoneCard } from "@pbgo/table"
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
-import { CARD, revealPoses } from "./layout"
+import { CARD } from "./layout"
 import type { Medallions } from "./medallions"
 import type { Reveal } from "./pacing"
 import { CARD_SIZE, type Faces } from "./textures"
@@ -182,26 +182,30 @@ function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; 
 }
 
 /**
- * A reveal on the table: the faces it is about (a back for a card the viewer was not told) side by side in the middle, over everything. A Priest's look and a Baron's comparison come out of the hands they are about. A Guard's guess is a question over the hand it
+ * A reveal: the faces it is about (a back for a card the viewer was not told) side by side in the middle of the viewer's screen, big and square to it, over everything (the owner's call, 2026-12-13: what a player is shown is for their eyes, not laid on the table). A Priest's look and a Baron's comparison come out of the hands they are about. A Guard's guess is a question over the hand it
  * is asked of, and no face. What happened is not written here: the history of the ticker says it, as it says every move.
  */
 export function RevealView({ reveal, faces, originOf, askedOf, onZoom, cardScale, medallions }: RevealProps) {
   const { cards, owners, event } = reveal
   if (event.kind === "guess") return <Question at={askedOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
   return (
-    <Zone
-      layout={revealPoses(cards.length)}
-      size={CARD_SIZE}
-      cards={cards.map(
-        (type, i): ZoneCard => ({
-          key: `reveal-${reveal.at}-${i}`,
-          front: type ? faces.face(type) : faces.back,
-          back: faces.back,
-          above: true,
-          from: owners[i] ? { ...originOf(owners[i]!), delay: 0 } : undefined,
-          ...(type ? { onPress: () => onZoom(-100 - i, type) } : {}),
-        }),
+    <ScreenHand>
+      {(screen) => (
+        <Zone
+          layout={screenMiddleLayout(cards.length, screen, CARD_SIZE)}
+          size={CARD_SIZE}
+          cards={cards.map(
+            (type, i): ZoneCard => ({
+              key: `reveal-${reveal.at}-${i}`,
+              front: type ? faces.face(type) : faces.back,
+              back: faces.back,
+              above: true,
+              from: owners[i] ? { ...screen.local(originOf(owners[i]!)), delay: 0 } : undefined,
+              ...(type ? { onPress: () => onZoom(-100 - i, type) } : {}),
+            }),
+          )}
+        />
       )}
-    />
+    </ScreenHand>
   )
 }

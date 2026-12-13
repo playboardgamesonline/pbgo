@@ -77,7 +77,18 @@ export { ScreenHand, type ScreenHandView, type ScreenPointer } from "./table/scr
 export { HandAction, type HandActionProps } from "./table/hand-action"
 export { keepInside, type OverlayAnchor, TableOverlay, type TableOverlayProps } from "./table/table-overlay"
 export { HAND_ACTION_SETTINGS, type HandActionPlace, type HandActionSettings, handActionPlace } from "./table/hand-action-layout"
-export { SCREEN_HAND_FIELDS, SCREEN_HAND_SETTINGS, type ScreenHandSettings, type ScreenView, screenHandFit, screenHandLayout, screenViewOf } from "./table/screen-hand-layout"
+export {
+  SCREEN_HAND_FIELDS,
+  SCREEN_HAND_SETTINGS,
+  SCREEN_MIDDLE_SETTINGS,
+  type ScreenHandSettings,
+  type ScreenMiddleSettings,
+  type ScreenView,
+  screenHandFit,
+  screenHandLayout,
+  screenMiddleLayout,
+  screenViewOf,
+} from "./table/screen-hand-layout"
 export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
