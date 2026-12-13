@@ -51,6 +51,9 @@ export const CARD_STATE_SETTINGS = {
   /** How far a card that can be chosen breathes, as a share of its bloom, and how fast */
   bloomPulse: 0.12,
   bloomSpeed: 1.6,
+  /** A press on the table that chose nothing (the visitor's own cards, the empty table) while cards can be chosen: their bloom swells once by this share, so that what can be chosen shows itself without a word, over `missFlareSeconds` */
+  missFlare: 4,
+  missFlareSeconds: 1.1,
   /** Seconds the bloom takes to settle on a new state */
   bloomSettle: 0.12,
   /** Seconds the lift and the growth of a state take to settle: the card moves as a mechanism does when it is short, and drifts when it is long */
@@ -75,10 +78,23 @@ export const CARD_STATE_FIELDS = {
   bloomOpacity: ["bloom brightness", 0, 1, 0.01],
   bloomPulse: ["bloom breath", 0, 0.5, 0.01],
   bloomSpeed: ["bloom breath speed", 0, 6, 0.05],
+  missFlare: ["missed press: flare", 0, 8, 0.05],
+  missFlareSeconds: ["missed press: flare (s)", 0.2, 3, 0.05],
   bloomSettle: ["bloom settle (s)", 0.01, 0.6, 0.01],
   liftSettle: ["lift settle (s)", 0.02, 0.6, 0.01],
   liftBounce: ["lift bounce", 0, 0.9, 0.01],
 } satisfies Record<keyof typeof CARD_STATE_SETTINGS, Field>
+
+/**
+ * How much brighter a card that can be chosen is drawn `since` seconds after a press that chose nothing (`noteMissedPress`): a swell that rises and falls once over `missFlareSeconds`, 0 before the press and once it is over. A share of the bloom, added
+ * to its breath. A game whose look leaves the two knobs out takes the kit's.
+ */
+export function missFlare(since: number, S: Partial<Pick<typeof CARD_STATE_SETTINGS, "missFlare" | "missFlareSeconds">> = CARD_STATE_SETTINGS): number {
+  const strength = S.missFlare ?? CARD_STATE_SETTINGS.missFlare
+  const seconds = S.missFlareSeconds ?? CARD_STATE_SETTINGS.missFlareSeconds
+  if (!(since >= 0) || since >= seconds || seconds <= 0) return 0
+  return strength * Math.sin((Math.PI * since) / seconds)
+}
 
 /** How far a card rises under the pointer or the keyboard focus, in world units: the share of its height that `hoverLift` says, at the scale it lies at. What names the card (an action label) rises as far with it */
 export const cardRise = (size: { height: number }, scale = 1, S: typeof CARD_STATE_SETTINGS = CARD_STATE_SETTINGS) => S.hoverLift * size.height * scale

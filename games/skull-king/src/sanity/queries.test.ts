@@ -9,10 +9,10 @@ describe("the catalog query", () => {
     expect(asked.sort()).toEqual([...WORD_FIELDS].sort())
   })
 
-  it("asks for what the board draws: the back and the bid cards, the face of each suited card by its suit and number, of each special card by its key with its name, and the suits with their names and pictograms", () => {
+  it("asks for what the board draws: the back and the bid cards, the face of each suited card by its suit and number, of each special card by its key with its name and effect, and the suits with their names and pictograms", () => {
     expect(CATALOG_QUERY).toContain('*[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack }')
     expect(CATALOG_QUERY).toContain('*[_type == "suitedCard"]{ suit, number, image }')
-    expect(CATALOG_QUERY).toContain('*[_type == "specialCard"]{ key, name, image }')
+    expect(CATALOG_QUERY).toContain('*[_type == "specialCard"]{ key, name, effect, image }')
     expect(CATALOG_QUERY).toContain('*[_type == "suit"]{ key, name, pictogram }')
     expect(CATALOG_QUERY).not.toContain("advancedCard")
   })

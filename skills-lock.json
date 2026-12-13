@@ -1,0 +1,53 @@
+{
+  "skills": {
+    "loops-api": {
+      "commit": "da4a557e3a64ad27162f6ab0899e1d2ed23c0b29",
+      "computedHash": "460d01161c719c8fa36aada71b2ff3a94dcbd9d7be85e0792368ce75e179c93f",
+      "installMode": "copy",
+      "skillPath": "skills/loops-api/SKILL.md",
+      "source": "loops-so/skills",
+      "sourceType": "github"
+    },
+    "loops-cli": {
+      "commit": "da4a557e3a64ad27162f6ab0899e1d2ed23c0b29",
+      "computedHash": "3e6bcc409c6f4c9dabc899941c7f5256083d078e5c7ed7e94a81a7a46f398ac4",
+      "installMode": "copy",
+      "skillPath": "skills/loops-cli/SKILL.md",
+      "source": "loops-so/skills",
+      "sourceType": "github"
+    },
+    "loops-email-sending-best-practices": {
+      "commit": "da4a557e3a64ad27162f6ab0899e1d2ed23c0b29",
+      "computedHash": "409ec94da6d554d907058934cc01ae95cbfed31d668314724fca12fb6370e3ed",
+      "installMode": "copy",
+      "skillPath": "skills/loops-email-sending-best-practices/SKILL.md",
+      "source": "loops-so/skills",
+      "sourceType": "github"
+    },
+    "loops-lmx": {
+      "commit": "da4a557e3a64ad27162f6ab0899e1d2ed23c0b29",
+      "computedHash": "a6622076e63230f4f2ec388e452047d2f1712007ce1c69f8f50db7645b3fbf4e",
+      "installMode": "copy",
+      "skillPath": "skills/loops-lmx/SKILL.md",
+      "source": "loops-so/skills",
+      "sourceType": "github"
+    },
+    "loops-migrate": {
+      "commit": "da4a557e3a64ad27162f6ab0899e1d2ed23c0b29",
+      "computedHash": "3cc4acf97ea7c861619651c3e19922d31ad0094938b334d6c5b50061ba6fe9ff",
+      "installMode": "copy",
+      "skillPath": "skills/loops-migrate/SKILL.md",
+      "source": "loops-so/skills",
+      "sourceType": "github"
+    },
+    "loops-setup": {
+      "commit": "da4a557e3a64ad27162f6ab0899e1d2ed23c0b29",
+      "computedHash": "699578f02b012e4e91a58bbda7eb6b080dcf226811fb6d0a2cfd7fef54a6fa42",
+      "installMode": "copy",
+      "skillPath": "skills/loops-setup/SKILL.md",
+      "source": "loops-so/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

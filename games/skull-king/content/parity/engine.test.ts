@@ -3,6 +3,7 @@ import type { CardNumber as EngineNumber, SpecialKey as EngineSpecialKey, Suit a
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { ADVANCED_CARD_KEYS, NUMBERS as STUDIO_NUMBERS, SPECIAL_CARD_KEYS, SPECIAL_COPIES, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
 import type { CardNumber as StudioNumber, SpecialCardKey as StudioSpecialKey, SuitKey as StudioSuit } from "../../apps/studio/schemaTypes/constants.ts"
+import { specialEffectOf } from "../data/special-cards.ts"
 import { SUITED_CARD_LIST } from "../data/suited-cards.ts"
 import { seedDocs } from "../data/test-fixtures.ts"
 import { ERROR_CODES } from "../../src/lib/site.ts"
@@ -102,5 +103,15 @@ describe("the seed's messages of the game's own error codes", () => {
 
   it("are keyed by their code, as the Copy page keys them", () => {
     for (const message of messages()) expect(message._key, message.code).toBe(message.code)
+  })
+})
+
+describe("the effects of the special cards", () => {
+  it("are told by role as the engine reads the roles", () => {
+    for (const key of SPECIAL_CARD_KEYS) {
+      const sameRole = SPECIAL_CARD_KEYS.filter((other) => SPECIALS[other as EngineSpecialKey] === SPECIALS[key as EngineSpecialKey])
+      for (const other of sameRole) expect(specialEffectOf(other), `${key} / ${other}`).toEqual(specialEffectOf(key))
+    }
+    expect(specialEffectOf("tigress")).not.toEqual(specialEffectOf("escape"))
   })
 })

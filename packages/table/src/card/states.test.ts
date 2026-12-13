@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { AT_REST, atRest, CARD_STATE_FIELDS, CARD_STATE_SETTINGS, CARD_STATES, type CardState, cardRise, effectiveState, haloSide, isPressable, stateLook, type Touch } from "./states"
+import { AT_REST, atRest, CARD_STATE_FIELDS, CARD_STATE_SETTINGS, CARD_STATES, type CardState, cardRise, effectiveState, haloSide, isPressable, missFlare, stateLook, type Touch } from "./states"
 
 const NONE: Touch = { hovered: false, focused: false, pressed: false }
 
@@ -139,5 +139,26 @@ describe("a card at rest", () => {
     expect(atRest({ ...AT_REST, bloom: stateLook("interactive").bloom })).toBe(false)
     // passing through its place at speed is not resting there
     expect(atRest({ ...AT_REST, liftSpeed: 0.5 })).toBe(false)
+  })
+})
+
+describe("missFlare", () => {
+  const S = { missFlare: 2, missFlareSeconds: 1 }
+
+  it("is nothing before a press that chose nothing, and once its time is over", () => {
+    expect(missFlare(Number.POSITIVE_INFINITY, S)).toBe(0)
+    expect(missFlare(-0.1, S)).toBe(0)
+    expect(missFlare(1, S)).toBe(0)
+    expect(missFlare(5, S)).toBe(0)
+  })
+
+  it("swells once: it rises to its strength half way and falls back", () => {
+    expect(missFlare(0.5, S)).toBeCloseTo(2)
+    expect(missFlare(0.25, S)).toBeCloseTo(missFlare(0.75, S))
+    expect(missFlare(0.1, S)).toBeLessThan(missFlare(0.4, S))
+  })
+
+  it("takes the kit's knobs when a game's look leaves them out", () => {
+    expect(missFlare(CARD_STATE_SETTINGS.missFlareSeconds / 2, {})).toBeCloseTo(CARD_STATE_SETTINGS.missFlare)
   })
 })
