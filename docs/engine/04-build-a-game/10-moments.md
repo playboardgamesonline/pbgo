@@ -51,9 +51,9 @@ A moment that is only seen is a moment that a player who looks away misses; a mo
 
 ## Points
 
-- Points that are won or lost are seen where they are won: the number on the plate counts up or down to its new value, and the round's points show on the plate (`roundPoints` of `Seat`).
+- Points that are won are seen where they are won: they pop up over the cards that made them (`PointsPop`), the number on the plate counts up to its new value (`useCount`), and the round's points show on the plate (`roundPoints` of `Seat`) ([Moments](../02-components/30-staging.md#moments)).
 - A big event of the game (a Flip 7, a bust, a trick won, a firework completed) lands with a `Stamp` or a sticker on the table and has its own sound, declared by the game ([Sounds](../02-components/28-sounds.md)).
-- A celebration of the kit, the same in every game, for a gain that matters: points that jump from the place they were won to the plate, a short burst of light. Not in the kit yet.
+- A gain that matters bursts in the game's accent, a loss rings dark red and shakes what was lost (`Burst`, `Shake`), the same in every game ([Moments](../02-components/30-staging.md#moments)).
 
 ## The end of a round
 
