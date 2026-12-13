@@ -10,7 +10,7 @@ export const CATALOG_QUERY = defineQuery(`{
     eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver
   },
   "numbers": *[_type == "numberCard"]{ key, image },
-  "specials": *[_type == "specialCard"]{ key, name, image },
-  "actions": *[_type == "actionCard"]{ key, name, image },
+  "specials": *[_type == "specialCard"]{ key, name, effect, image },
+  "actions": *[_type == "actionCard"]{ key, name, effect, image },
   "modifiers": *[_type == "modifierCard"]{ key, image }
 }`)

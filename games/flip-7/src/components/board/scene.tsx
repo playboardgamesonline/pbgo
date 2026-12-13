@@ -92,7 +92,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   const cardsOf = (list: readonly CardFace[], state: CardState = "base", origin: typeof dealt = dealt): ZoneCard[] =>
     (held ? [] : list).map((face) => {
       const delay = entrances.get(face.id)
-      return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, state, from: delay === undefined ? null : { ...origin, delay } }
+      // An action card tells what it does while it is looked at, or while it is the card to give (the kit's card hint); a number or a modifier says it with its figure
+      const hint = face.type in catalog.effects ? { title: catalog.names[face.type]!, text: catalog.effects[face.type]! } : null
+      return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, state, hint, from: delay === undefined ? null : { ...origin, delay } }
     })
   // The engine's discard is top first and a pile layout is bottom first
   const discarded = [...view.discard].reverse()
