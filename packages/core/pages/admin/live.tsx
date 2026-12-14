@@ -18,6 +18,8 @@ import { isAdmin } from "../../server/admin"
 import { newFeedbackCount } from "../../server/dashboard"
 import { type LiveOverview, type LiveSeat, type LiveTable, loadLiveOverview } from "../../server/live"
 import { switcherGames } from "./games"
+import { loadSeatPlaces, posthogConfigured } from "../../server/posthog"
+import { type PlayingNow, playingNowOf } from "../../lib/local-hours"
 import { Fill, Rise } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 
@@ -195,10 +197,55 @@ function ByGameCard({ live, names }: { live: LiveOverview; names: Map<string, st
   )
 }
 
+/** The seats at a table now, counted by the time zone and the country they connect from. */
+function localRowsOf(seats: readonly string[], places: Map<string, { tz: string | null; country: string | null }>) {
+  const counts = new Map<string, { tz: string | null; country: string | null; people: number }>()
+  for (const id of new Set(seats)) {
+    const place = places.get(id)
+    if (!place?.tz) continue
+    const key = `${place.tz}\u0000${place.country ?? ""}`
+    const row = counts.get(key) ?? { ...place, people: 0 }
+    row.people++
+    counts.set(key, row)
+  }
+  return [...counts.values()]
+}
+
+/** The players at a table now by where they are, with the time it is there. */
+function LocalTimeCard({ local }: { local: PlayingNow[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Their local time</CardTitle>
+        <CardDescription>Players at a table now, by where they connect from</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="flex flex-col gap-2 text-sm">
+          {local.map((p) => (
+            <li key={`${p.tz}-${p.country}`} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate" title={p.tz}>
+                {p.name}
+              </span>
+              <span className="flex shrink-0 items-center gap-3 tabular-nums">
+                <span className="text-muted-foreground">{plural(p.people, "player")}</span>
+                <span>{p.clock}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
 /** `/gamemaster/live`: what is happening on the whole site now, every game together, drawn again every 10 seconds. */
 export async function LivePage({ games }: { games: readonly GameEntry[] }) {
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(LIVE_PATH)}`)
   const [live, feedback] = await Promise.all([loadLiveOverview().catch((e: Error) => ({ error: e.message })), newFeedbackCount().catch(() => null)])
+  // Where the players at a table now connect from, for the time it is for them (PostHog; nothing when it is not connected or fails)
+  const seated = "error" in live ? [] : live.tables.filter((t) => t.active).flatMap((t) => t.players.filter((p) => p.present && !p.left).map((p) => p.id))
+  const places = posthogConfigured() && seated.length ? await loadSeatPlaces(seated).catch(() => null) : null
+  const local = places && !("error" in live) ? playingNowOf(localRowsOf(seated, places), Date.parse(live.at)) : null
   const names = new Map(games.map((g) => [g.slug, g.name]))
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
@@ -209,13 +256,13 @@ export async function LivePage({ games }: { games: readonly GameEntry[] }) {
           <AlertDescription>{live.error}</AlertDescription>
         </Alert>
       ) : (
-        <LiveBody live={live} names={names} />
+        <LiveBody live={live} names={names} local={local} />
       )}
     </AdminShell>
   )
 }
 
-function LiveBody({ live, names }: { live: LiveOverview; names: Map<string, string> }) {
+function LiveBody({ live, names, local }: { live: LiveOverview; names: Map<string, string>; local: PlayingNow[] | null }) {
   const now = Date.parse(live.at)
   const active = live.tables.filter((t) => t.active)
   const playing = active.filter((t) => t.status !== "lobby").length
@@ -230,8 +277,9 @@ function LiveBody({ live, names }: { live: LiveOverview; names: Map<string, stri
       </Rise>
       <Rise order={1} className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
         <TablesCard live={live} names={names} now={now} />
-        <div>
+        <div className="flex flex-col gap-4">
           <ByGameCard live={live} names={names} />
+          {local && local.length > 0 && <LocalTimeCard local={local} />}
         </div>
       </Rise>
     </div>
