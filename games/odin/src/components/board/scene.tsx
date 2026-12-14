@@ -45,9 +45,9 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
 /**
- * The table, the owner's (2026-12-13, the mockup he kept): a deep violet flat colour with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
+ * The table, the owner's (2026-12-13, the mockup he kept): the blue of the box made dark (the owner, 2026-12-14: "le bleu de la boîte", not a violet), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
  */
-const ODIN_SURFACE = gameCloth("#1b0f33", { kind: "rings", line: "#49386b", across: 10, width: 5, opacity: 0.13 })
+const ODIN_SURFACE = gameCloth("#0d3a46", { kind: "rings", line: "#2f6472", across: 10, width: 5, opacity: 0.13 })
 
 /**
  * How Odin's cards stand for the player, over the table's: a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, and a card picked stands higher, both

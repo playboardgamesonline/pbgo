@@ -16,6 +16,9 @@ import { createPoseMemory } from "./memory"
 import { PoseMemoryContext } from "./memory-context"
 import { SharePhoto } from "./share-photo"
 import { Surface, type SurfaceProps } from "./surface"
+import type { Vignette } from "./table-vignette"
+
+export type { Vignette } from "./table-vignette"
 
 /** The debug tools of the table, a chunk of their own: fetched only while the debug panel is open, which it never is on the production deployment */
 const TableDebug = lazy(() => import("../debug/table-debug"))
@@ -50,24 +53,14 @@ export type TableProps = {
    * of the settings it is given
    */
   plates?: number
-  /** A vignette on the screen, over the canvas and under the interface: the window darkens evenly toward its edges in an ellipse of its own shape, whatever the camera looks at. Not drawn in the share photo */
+  /** A vignette of the table: the table darkens evenly toward the edges of the window, in an ellipse of the window's shape, whatever the camera looks at; laid on the table itself, under the cards, which keep their light (`vignetteTable`) */
   vignette?: Vignette
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
 
-/** The vignette of the window: how dark its corners are and where the darkening starts */
-export type Vignette = {
-  /** How dark the corners of the window are, 0 to 1 (default 0.55) */
-  strength?: number
-  /** Where the darkening starts, as a share of the way from the middle of the window to its corners (default 0.45) */
-  reach?: number
-  /** `#rrggbb` it darkens toward (default black) */
-  color?: string
-}
-
-/** The vignette of a game's table (the owner's, 2026-12-13; stronger 2026-12-14, "je vois pas assez le vignettage"): the corners of the screen darkened, over the table and under the interface */
-export const TABLE_VIGNETTE: Vignette = { strength: 0.82, reach: 0.22 }
+/** The vignette of a game's table (the owner's, 2026-12-13; 2026-12-14: on the table itself, under the cards, even all round the window and not harsh) */
+export const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.25 }
 
 /** The CSS gradient of a vignette: clear in the middle, `color` at `strength` in the corners, in an ellipse the shape of the window */
 export function vignetteGradient({ strength = 0.55, reach = 0.45, color = "#000000" }: Vignette): string {
@@ -125,7 +118,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const canvas = (
     <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
-      <Surface {...surface} />
+      <Surface {...surface} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
       <PoseMemoryContext.Provider value={memory}>
         <DragContext.Provider value={drag}>
@@ -145,11 +138,5 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       </PoseMemoryContext.Provider>
     </Canvas>
   )
-  if (!vignette) return canvas
-  return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      {canvas}
-      <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: vignetteGradient(vignette) }} />
-    </div>
-  )
+  return canvas
 }
