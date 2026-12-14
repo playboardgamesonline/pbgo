@@ -30,7 +30,8 @@ import {
 import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
 import { type Inbox, loadInbox, loadNow, type Now } from "../../server/dashboard"
 import { loadRows } from "../../server/dashboard-rows"
-import { type Insights, loadInsights, loadLiveVisitors, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { type Insights, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { countryHoursOf, type CountryHours, localHeatmapOf, type LocalRow, peakLabel } from "../../lib/local-hours"
 import { failed, GameName, InboxSection, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailable } from "./platform"
 
 /*
@@ -67,6 +68,8 @@ export type DashboardData = {
   insights: Insights | { error: string } | null
   pages: PostHogPeriod | { error: string } | null
   inbox: Inbox | { error: string }
+  /** The people at a board in each hour of 30 days, with their time zone (PostHog): the hours of play in each player's own time */
+  localPlay?: LocalRow[] | { error: string } | null
 }
 
 /** `/gamemaster`: reads every source, each on its own (a source that fails is said in its place), then draws the dashboard. */
@@ -75,7 +78,7 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
   const connected = posthogConfigured()
   const hourly = period.hours <= 24
   const buckets = bucketsOf(period, at.getTime()).length
-  const [rows, now, liveVisitors, insights, pages, inbox] = await Promise.all([
+  const [rows, now, liveVisitors, insights, pages, inbox, localPlay] = await Promise.all([
     settle(() => loadRows(at)),
     settle(() => loadNow(at)),
     connected ? settle(loadLiveVisitors) : null,
@@ -90,8 +93,9 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
         )
       : null,
     settle(() => loadInbox(at)),
+    connected ? settle(loadLocalPlay) : null,
   ])
-  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox }
+  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay }
   return (
     <PlatformFrame games={games} page="dashboard" actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
       <DashboardView data={data} posthog={connected} />
@@ -122,7 +126,7 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
           {failed(data.rows) ? (
             <Unavailable title="The database could not be read" detail={data.rows.error} />
           ) : (
-            <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} />
+            <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} localPlay={data.localPlay && !failed(data.localPlay) ? data.localPlay : null} />
           )}
           <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} />
           <Section title="Needs a look">
@@ -234,7 +238,7 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
   )
 }
 
-function PeriodSections({ rows, at, period, names, ph, phReason, pages, now }: { rows: Rows; at: number; period: Period; names: Map<string, string>; ph: Insights | null; phReason: string; pages: PostHogPeriod | null; now: Now | null }) {
+function PeriodSections({ rows, at, period, names, ph, phReason, pages, now, localPlay }: { rows: Rows; at: number; period: Period; names: Map<string, string>; ph: Insights | null; phReason: string; pages: PostHogPeriod | null; now: Now | null; localPlay: LocalRow[] | null }) {
   const hourly = period.hours <= 24
   const span = period.hours * HOUR
   const o = overviewOf(rows, period, at)
@@ -249,7 +253,10 @@ function PeriodSections({ rows, at, period, names, ph, phReason, pages, now }: {
   ]
   // The patterns of play need more than a day to show: they read the last 30 days whatever the period
   const month = { from: at - 30 * DAY, to: at }
-  const heat = heatmapOf(rows.results, month.from, month.to)
+  // Each player's own local time where PostHog places them; else the games of the database in Paris time
+  const local = localPlay && localPlay.some((r) => r.tz) ? localPlay : null
+  const heat = local ? localHeatmapOf(local) : heatmapOf(rows.results, month.from, month.to)
+  const countries = local ? countryHoursOf(local, 6) : []
   const sizes = tableSizesOf(rows.results, at - span, at)
   const loyalty = loyaltyOf(rows.results, month.from, month.to)
   const cohorts = cohortsOf(rows, 8, at)
@@ -264,10 +271,16 @@ function PeriodSections({ rows, at, period, names, ph, phReason, pages, now }: {
         <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>When people play</CardTitle>
-            <CardDescription>Games begun at each hour of the week, Paris time, last 30 days</CardDescription>
+            <CardDescription>{local ? "Players at a table at each hour of the week, in their own local time (from where they connect), last 30 days" : "Games begun at each hour of the week, Paris time, last 30 days"}</CardDescription>
+            {local && (
+              <CardAction>
+                <span className="text-xs text-muted-foreground">PostHog</span>
+              </CardAction>
+            )}
           </CardHeader>
-          <CardContent>
-            <WeekHeatmap cells={heat} days={WEEKDAY_LABELS} />
+          <CardContent className="flex flex-col gap-6">
+            <WeekHeatmap cells={heat} days={WEEKDAY_LABELS} unit={local ? "player" : "game"} />
+            {countries.length > 0 && <CountryHoursList countries={countries} />}
           </CardContent>
         </Card>
         <Card>
@@ -567,3 +580,34 @@ function ListCard({ title, description, rows, empty }: { title: string; descript
   )
 }
 
+
+/** The countries the players are in, each with its hours of play in its own time (a bar for each hour) and its busiest three hours. */
+function CountryHoursList({ countries }: { countries: CountryHours[] }) {
+  return (
+    <ul className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+      {countries.map((c) => {
+        const max = Math.max(1, ...c.hours)
+        return (
+          <li key={c.country || "unknown"} className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate">{c.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={c.tz ?? undefined}>
+                {c.peak === null ? "—" : `Busiest ${peakLabel(c.peak)}`}
+              </span>
+            </div>
+            <div className="flex h-6 items-end gap-px" aria-label={`${c.name}: players at each local hour`}>
+              {c.hours.map((n, h) => (
+                <span
+                  key={h}
+                  title={`${String(h).padStart(2, "0")}:00 local · ${NUM.format(n)}`}
+                  className={n === 0 ? "h-px flex-1 bg-muted" : "flex-1 rounded-t-sm bg-primary"}
+                  style={n ? { height: `${Math.max(8, (n / max) * 100)}%` } : undefined}
+                />
+              ))}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

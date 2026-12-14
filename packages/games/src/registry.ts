@@ -20,15 +20,6 @@ export const GAMES = [
     indexable: true,
   },
   {
-    slug: "template",
-    name: "La Plus Haute",
-    tagline: "Demo game of the shared base: highest card wins the trick.",
-    players: { min: 2, max: 6 },
-    sanityProjectId: "3t296gee",
-    live: false,
-    indexable: false,
-  },
-  {
     slug: "6-nimmt",
     name: "6 qui prend !",
     tagline: "The bullheads card game, online.",

@@ -72,9 +72,12 @@ async function probeProject(id) {
   }
 }
 
+/** The template is no game of the registry (the site serves it nowhere), only the model that `pnpm new-game` copies: it is checked as a game that has not got far, with the stand-in id of its Studio. */
+const TEMPLATE_ENTRY = { slug: "template", live: false, indexable: false, projectId: "3t296gee", model: true }
+
 /** The checks, in the order of the stages. Each gets the game and answers `[level, message]`. */
 const CHECKS = [
-  ["scaffold", "registered", (g) => (g.entry ? ["ok", `registered (live ${g.entry.live}, indexable ${g.entry.indexable})`] : ["fail", "not in packages/games/src/registry.ts: run `pnpm new-game <slug>`"])],
+  ["scaffold", "registered", (g) => (g.entry?.model ? ["ok", "the model that `pnpm new-game` copies: out of the registry, so the site serves it nowhere"] : g.entry ? ["ok", `registered (live ${g.entry.live}, indexable ${g.entry.indexable})`] : ["fail", "not in packages/games/src/registry.ts: run `pnpm new-game <slug>`"])],
   [
     "scaffold",
     "sanity project",
@@ -275,7 +278,7 @@ const CHECKS = [
 ]
 
 async function check(slug, { online = false } = {}) {
-  const entry = registry().find((game) => game.slug === slug) ?? null
+  const entry = slug === "template" ? TEMPLATE_ENTRY : (registry().find((game) => game.slug === slug) ?? null)
   const dir = slug === "template" ? join(ROOT, "template") : join(ROOT, "games", slug)
   if (!existsSync(dir)) return { slug, missing: true, results: [], reached: null }
   // the template's id is a stand-in, and a placeholder is not asked about: neither is a project that could be gone

@@ -18,8 +18,8 @@ import { RoundBreakSpecimen } from "./round-break-specimen"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
 import { Frame, Snippet } from "./text"
 
-/** The two games drawn side by side: the live one and the template, whose look is the most different from it */
-const SLUGS = ["courtisans", "template"] as const
+/** The two games drawn side by side, two looks as different as the live games have */
+const SLUGS = ["courtisans", "skyjo"] as const
 
 /**
  * The font stacks of each game, written out. The hub loads neither a game's stylesheet nor its font files, so a family this page
@@ -28,11 +28,6 @@ const SLUGS = ["courtisans", "template"] as const
  */
 const FONTS: Record<string, GameLook["fonts"]> = {
   courtisans: { body: '"Alegreya Variable", Georgia, serif', title: '"Alegreya Variable", Georgia, serif', accent: `"${UPLOADED_ACCENT_FONT}", Georgia, serif` },
-  template: {
-    body: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
-    title: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
-    accent: null,
-  },
 }
 
 /** `--font-body` of `game.css`, for a game that sets none */

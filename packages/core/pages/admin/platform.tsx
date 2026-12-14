@@ -14,16 +14,17 @@ import { percent } from "../../lib/gamemaster-stats"
 import { sanityConfigured } from "../../sanity/client"
 import { sanityWritable, writeTokenName } from "../../sanity/write-client"
 import { adminConfigured, isAdmin } from "../../server/admin"
-import { type Inbox, loadFeedbackAndBugs, loadInbox, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
+import { type Inbox, loadFeedbackAndBugs, loadInbox, loadPeople, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
 import { loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
 import { loadWebAnalytics } from "../../server/vercel"
 import { cn } from "@pbgo/ui/utils"
-import { since } from "./live"
+import { plural, since } from "./live"
 import { ActivityChart } from "../../components/admin/charts"
 import { BarList } from "../../components/admin/figures"
 import { Fill, Rise } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 import { switcherGames } from "./games"
+import { GROUP_MIN_TABLES, type Group, type Person } from "../../lib/player-groups"
 
 /*
  * The platform's own pages of the gamemaster: Feedback & bugs, Players and Health, every game together, and the parts the Dashboard
@@ -37,13 +38,13 @@ const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 
 
 /** Signs in first, then draws the page in the platform's sidebar. */
-export async function PlatformFrame({ games, page, actions, children }: { games: readonly GameEntry[]; page: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export async function PlatformFrame({ games, page, title, actions, children }: { games: readonly GameEntry[]; page: string; title?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const item = platformItem(page)!
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(item.href ?? GAMEMASTER_PATH)}`)
   const feedback = await newFeedbackCount().catch(() => null)
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title={item.label} actions={actions} />
+      <PageHeader title={title ?? item.label} actions={actions} />
       {children}
     </AdminShell>
   )
@@ -425,9 +426,125 @@ function PlayerList({ rows, empty, now, show }: { rows: Awaited<ReturnType<typeo
   )
 }
 
+/** A person's name as the gamemaster reads it: a member's handle leads to their profile, a guest is said so. */
+function PersonName({ person }: { person: Person }) {
+  if (person.kind === "member" && person.tag !== null)
+    return (
+      <a href={profilePath({ nickname: person.nickname, tag: person.tag })} target="_blank" rel="noreferrer" className="truncate underline-offset-4 hover:underline">
+        {person.nickname}
+        <span className="text-muted-foreground">#{String(person.tag).padStart(4, "0")}</span>
+      </a>
+    )
+  return <span className="truncate">{person.nickname}</span>
+}
+
+function Initials({ person }: { person: Person }) {
+  return (
+    <span
+      className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-xs uppercase", person.kind === "member" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}
+      aria-hidden="true"
+    >
+      {person.nickname.slice(0, 2)}
+    </span>
+  )
+}
+
+/** A group of friends: who is in it, how often they played together, and what. */
+function GroupCard({ group, people, names, now }: { group: Group; people: Person[]; names: Map<string, string>; now: number }) {
+  const byKey = new Map(people.map((p) => [p.key, p]))
+  const members = group.people.map((k) => byKey.get(k)!).filter(Boolean)
+  const max = Math.max(1, ...group.games.map((g) => g.tables))
+  return (
+    <Card className="gap-4">
+      <CardHeader>
+        <CardTitle className="truncate">{group.name}</CardTitle>
+        <CardDescription>
+          {plural(group.tables, "table")} together · last {since(group.lastPlayed, now)} ago
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-1.5">
+          {members.map((p) => (
+            <span key={p.key} className="flex items-center gap-1.5 rounded-full bg-muted py-0.5 pr-2.5 pl-0.5 text-xs">
+              <span className={cn("flex size-5 items-center justify-center rounded-full uppercase", p.kind === "member" ? "bg-primary/20 text-primary" : "bg-background text-muted-foreground")}>
+                {p.nickname.slice(0, 1)}
+              </span>
+              {p.nickname}
+            </span>
+          ))}
+        </div>
+        <ul className="flex flex-col gap-2">
+          {group.games.slice(0, 4).map((g) => (
+            <li key={g.game} className="flex items-center gap-2 text-sm">
+              <GameMark game={{ name: names.get(g.game) ?? g.game, slug: g.game }} />
+              <span className="w-28 truncate">{names.get(g.game) ?? g.game}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <Fill className="h-full rounded-full bg-primary" percent={(g.tables / max) * 100} />
+              </div>
+              <span className="w-6 text-right text-xs text-muted-foreground tabular-nums">{g.tables}</span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Every member and guest who sat at a table of the last 30 days, the latest seen first. */
+function PeopleTable({ people, groups, names, now }: { people: Person[]; groups: Group[]; names: Map<string, string>; now: number }) {
+  if (people.length === 0) return <p className="py-4 text-sm text-muted-foreground">Nobody played in 30 days.</p>
+  const max = Math.max(1, ...people.map((p) => p.tables))
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Player</TableHead>
+          <TableHead>Group</TableHead>
+          <TableHead>Games</TableHead>
+          <TableHead className="w-40">Tables</TableHead>
+          <TableHead className="text-right">Last seen</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {people.slice(0, 100).map((p) => (
+          <TableRow key={p.key}>
+            <TableCell>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Initials person={p} />
+                <div className="flex min-w-0 flex-col">
+                  <PersonName person={p} />
+                  <span className="text-xs text-muted-foreground">{p.kind === "member" ? "Member" : "Guest"} · since {DATE.format(new Date(p.firstSeen))}</span>
+                </div>
+              </div>
+            </TableCell>
+            <TableCell className="text-sm text-muted-foreground">{p.group === null ? "—" : groups[p.group]?.name}</TableCell>
+            <TableCell>
+              <div className="flex -space-x-1.5">
+                {p.games.slice(0, 5).map((g) => (
+                  <GameMark key={g} game={{ name: names.get(g) ?? g, slug: g }} className="ring-2 ring-card" />
+                ))}
+              </div>
+            </TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <Fill className="h-full rounded-full bg-primary" percent={(p.tables / max) * 100} />
+                </div>
+                <span className="w-6 text-right text-xs tabular-nums">{p.tables}</span>
+              </div>
+            </TableCell>
+            <TableCell className="text-right text-sm text-muted-foreground tabular-nums">{since(p.lastSeen, now)} ago</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
 /** `/gamemaster/players`: the members, who plays and who comes back. */
 export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
-  const players = await settle(() => loadPlayers())
+  const names = new Map(games.map((g) => [g.slug, g.name]))
+  const [players, crowd] = await Promise.all([settle(() => loadPlayers()), settle(() => loadPeople())])
   return (
     <PlatformFrame games={games} page="players">
       {failed(players) ? (
@@ -435,9 +552,13 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
       ) : (
         <div className="flex flex-col gap-6">
           <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatTile label="Members" value={players.members} hint="Accounts, yours left out" series={players.days.map((d) => d.members)} />
-            <StatTile label="Active · 7 days" value={players.active7d} hint="Finished a game" series={players.days.slice(-7).map((d) => d.active)} />
-            <StatTile label="Active · 30 days" value={players.active30d} hint={`${percent(players.active30d, players.members) ?? 0}% of the members`} series={players.days.map((d) => d.active)} />
+            <StatTile
+              label="Players · 30 days"
+              value={failed(crowd) ? null : crowd.people.length}
+              hint={failed(crowd) ? "Tables could not be read" : `${plural(crowd.people.filter((p) => p.kind === "member").length, "member")} · ${plural(crowd.people.filter((p) => p.kind === "guest").length, "guest")}`}
+            />
+            <StatTile label="Members" value={players.members} hint={`${NUM.format(players.active30d)} played in 30 days`} series={players.days.map((d) => d.members)} />
+            <StatTile label="Groups of friends" value={failed(crowd) ? null : crowd.groups.length} hint={`Shared ${GROUP_MIN_TABLES} tables or more`} />
             <StatTile
               label="Came back"
               value={players.returning.cohort ? (percent(players.returning.back, players.returning.cohort) ?? 0) : null}
@@ -457,7 +578,25 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
               />
             </Card>
           </Rise>
-          <Rise order={2} className="grid gap-4 lg:grid-cols-2">
+          {!failed(crowd) && crowd.groups.length > 0 && (
+            <Section title="Groups of friends">
+              <Rise order={2} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {crowd.groups.map((g) => (
+                  <GroupCard key={g.name + g.lastPlayed} group={g} people={crowd.people} names={names} now={Date.parse(crowd.at)} />
+                ))}
+              </Rise>
+            </Section>
+          )}
+          {!failed(crowd) && (
+            <Section title="Everybody · 30 days">
+              <Card className="py-2">
+                <CardContent>
+                  <PeopleTable people={crowd.people} groups={crowd.groups} names={names} now={Date.parse(crowd.at)} />
+                </CardContent>
+              </Card>
+            </Section>
+          )}
+          <Rise order={3} className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Latest members</CardTitle>
@@ -468,7 +607,7 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Most active · 30 days</CardTitle>
+                <CardTitle>Most active members · 30 days</CardTitle>
               </CardHeader>
               <CardContent>
                 <PlayerList rows={players.mostActive} empty="No member finished a game in 30 days." now={Date.parse(players.at)} show="games" />

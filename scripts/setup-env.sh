@@ -58,6 +58,7 @@
 #                                   `pnpm --filter @pbgo/platform content:bgg` reads BoardGameGeek's API with (PLT-78). Written to
 #                                   .env.local only and never pushed to Vercel: the hub does not call BoardGameGeek
 #   SANITY_API_WRITE_TOKEN_<SLUG>   optional, one per game: a token found here is reused, see Sanity below
+#   SANITY_API_WRITE_TOKEN_PLATFORM optional: the platform's Sanity project (mhgqs6fe), pushed to Vercel for the gamemaster's News and Usage
 # The three Supabase values are required. The production keys go to the Vercel production target only: .env.local and
 # the Vercel preview/development targets get the preview project's keys, never production ones. The script exits with
 # code 1, before writing .env.local, appending to the secrets file or sending anything, when a value is missing (with a
@@ -650,7 +651,7 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
   while read -r k; do
     [[ "$FROM_VERCEL" == *"|$k|"* ]] && continue
     v="$(envget "$ENV_FILE" "$k")"; [ -n "$v" ] && push "$k" "$v" "$ALL"
-  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; [ "$PH_READ_OK" = 1 ] && printf "%s\n" POSTHOG_PERSONAL_API_KEY POSTHOG_PROJECT_ID; [ "$HIDDEN_OK" = 1 ] && printf "%s\n" GAMEMASTER_HIDDEN_MEMBERS; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
+  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID SANITY_API_WRITE_TOKEN_PLATFORM; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; [ "$PH_READ_OK" = 1 ] && printf "%s\n" POSTHOG_PERSONAL_API_KEY POSTHOG_PROJECT_ID; [ "$HIDDEN_OK" = 1 ] && printf "%s\n" GAMEMASTER_HIDDEN_MEMBERS; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
   [ -z "$(envget "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID)" ] && envset "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID "$VID"
   PUSHED=1
 fi

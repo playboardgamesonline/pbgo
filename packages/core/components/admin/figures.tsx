@@ -72,7 +72,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; hint?
 }
 
 /** The hours of a week as a grid, Monday first, each cell as dark as it has games (one hue, from faint to full). */
-export function WeekHeatmap({ cells, days }: { cells: number[][]; days: readonly string[] }) {
+export function WeekHeatmap({ cells, days, unit = "game" }: { cells: number[][]; days: readonly string[]; unit?: string }) {
   const max = Math.max(1, ...cells.flat())
   return (
     <div className="flex flex-col gap-1.5 overflow-x-auto">
@@ -83,7 +83,7 @@ export function WeekHeatmap({ cells, days }: { cells: number[][]; days: readonly
             {row.map((n, h) => (
               <span
                 key={h}
-                title={`${days[d]} ${String(h).padStart(2, "0")}:00 · ${n} ${n === 1 ? "game" : "games"}`}
+                title={`${days[d]} ${String(h).padStart(2, "0")}:00 · ${n} ${n === 1 ? unit : `${unit}s`}`}
                 className={cn("aspect-square rounded-[3px] transition-[opacity,background-color] duration-slow ease-standard", n === 0 ? "bg-muted/50" : "bg-primary")}
                 style={n ? { opacity: 0.18 + 0.82 * (n / max) } : undefined}
               />

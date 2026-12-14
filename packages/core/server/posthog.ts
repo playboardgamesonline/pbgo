@@ -1,4 +1,5 @@
 import "server-only"
+import type { LocalRow } from "../lib/local-hours"
 import { CONFIG } from "@pbgo/analytics/config"
 import { gameOfPath } from "../lib/gamemaster-stats"
 
@@ -55,6 +56,37 @@ const str = (v: unknown) => (typeof v === "string" && v !== "" ? v : null)
 export async function loadLiveVisitors(): Promise<number> {
   const rows = await hogql("select count(distinct person_id) from events where timestamp > now() - interval 5 minute and {filters}", 30_000)
   return num(rows[0]?.[0])
+}
+
+/** A page of a board, whose visitors are at a table: `/<slug>/game/:code` */
+const AT_A_BOARD = "event = '$pageview' and match(properties.$pathname, '^/[^/]+/game/')"
+
+/**
+ * The people at a board in each hour of the last 30 days, by the time zone and the country PostHog reads from their address: the
+ * dashboard turns them into each player's own local hours (`lib/local-hours.ts`). The board's views are the browser's own, so they carry
+ * the place; a game's events are the server's and do not.
+ */
+export async function loadLocalPlay(): Promise<LocalRow[]> {
+  const rows = await hogql(
+    `select toUnixTimestamp(toStartOfHour(timestamp)), properties.$geoip_time_zone, properties.$geoip_country_code, uniq(person_id) from events where ${AT_A_BOARD} and timestamp > now() - interval 30 day and {filters} group by 1, 2, 3 limit 50000`,
+    10 * 60_000,
+  )
+  return rows.map(([at, tz, country, people]) => ({ at: num(at), tz: str(tz), country: str(country), people: num(people) }))
+}
+
+/**
+ * Where the players at a table now are: for each seat id (the distinct id the server gives a player, `server/analytics.ts`), the time
+ * zone and the country of the latest page that person opened in two days. The ids come from the database and are checked before they
+ * reach the query.
+ */
+export async function loadSeatPlaces(seatIds: readonly string[]): Promise<Map<string, { tz: string | null; country: string | null }>> {
+  const ids = [...new Set(seatIds)].filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id)).slice(0, 300)
+  if (ids.length === 0) return new Map()
+  const rows = await hogql(
+    `select pdi.distinct_id, argMax(e.properties.$geoip_time_zone, e.timestamp), argMax(e.properties.$geoip_country_code, e.timestamp) from events e join person_distinct_ids pdi on e.person_id = pdi.person_id where pdi.distinct_id in (${ids.map((id) => `'${id}'`).join(", ")}) and e.event = '$pageview' and e.timestamp > now() - interval 2 day and {filters} group by pdi.distinct_id`,
+    60_000,
+  )
+  return new Map(rows.map(([id, tz, country]) => [String(id), { tz: str(tz), country: str(country) }]))
 }
 
 export type GameEvents = { started: number; finished: number; abandoned: number }

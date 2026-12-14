@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getSessionState } from "@pbgo/accounts/server"
-import { getCatalog } from "@pbgo/catalog/server"
+import { plainText } from "@pbgo/catalog/articles"
+import { getArticles, getCatalog } from "@pbgo/catalog/server"
 import { NO_AGE_STATES } from "@pbgo/core/lib/age-rules"
 import { playerRange } from "@pbgo/ui/tables"
 import { HomeAside } from "@/components/home-aside"
@@ -59,10 +60,15 @@ export default async function MemberHome() {
     })),
   )
 
-  // The right column: the latest article and the tournaments that are open. The hub reads no article yet and no tournament is recorded (`getTournaments` lists none), so a member's column says so; the demo account of development has some made up, to look at it with something in it
+  // The right column: the latest article of the news (`getArticles`) and the tournaments that are open. No tournament is recorded yet (`getTournaments` lists none), so a member's column says so; the demo account of development has some made up (and an article while there is none), to look at it with something in it
   const asideGames: AsideGame[] = playable.map((entry) => ({ slug: entry.slug, name: entry.game.name, ...gameThumb(entry.game) }))
   const demo = isDemoAccount(account)
-  const article = demo ? DEMO_ARTICLE : null
+  const latest = (await getArticles())[0]
+  const article = latest
+    ? { id: latest.id, title: latest.title, summary: latest.excerpt || plainText(latest.body), date: latest.publishedAt.slice(0, 10), ...(latest.cover ? { picture: `${latest.cover}?w=640&h=360&fit=crop&auto=format` } : {}), href: `/news/${latest.slug}` }
+    : demo
+      ? DEMO_ARTICLE
+      : null
   const tournaments = demo ? demoTournaments(asideGames, new Date()) : openTournaments(await Promise.all(asideGames.map(async (game) => ({ game, tournaments: await getTournaments(game.slug) }))))
 
   // The consent banner floats over the page, the play zone and the social panel included, and takes no room from it (the owner's call, 2026-12-10), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `xl`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does
