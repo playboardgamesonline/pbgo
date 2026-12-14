@@ -14,6 +14,16 @@ import { announcementTheme } from "./ui-theme"
 export type AnnouncementSeatMode = "none" | "inline" | "hero"
 
 export type AnnouncementSettings = {
+  /** Drawn over the screen. Off, it still plays its sound and is read out to a screen reader, and draws nothing (the start: the start screen opens onto the table; the turn: the crown and the banner say it) */
+  shown: boolean
+  /** The veil darkens the table (its opacity: `overlay`) */
+  dim: boolean
+  /** The title line */
+  showTitle: boolean
+  /** The subtitle line (the winner and the points of a victory) */
+  showSubtitle: boolean
+  /** The crown on the winner's medallion */
+  crown: boolean
   /** Seconds on screen before it leaves (the exit takes `EXIT` more) */
   duration: number
   /** Plays the sound the game gives with the announcement */
@@ -90,6 +100,11 @@ export type AnnouncementSettings = {
  * stars, a black veil. The colours repeat `DEFAULT_ANNOUNCEMENT_THEME` (kept equal by a test).
  */
 export const ANNOUNCEMENT_DEFAULTS: AnnouncementSettings = {
+  shown: true,
+  dim: true,
+  showTitle: true,
+  showSubtitle: true,
+  crown: true,
   duration: 2.4,
   sound: true,
   overlay: 0.64,
@@ -134,8 +149,8 @@ export const ANNOUNCEMENT_DEFAULTS: AnnouncementSettings = {
 
 /** The shared presets: what each kind of announcement changes over the defaults */
 export const ANNOUNCEMENT_PRESETS = {
-  /** The game starts: the big one */
-  start: {},
+  /** The game starts: the big one, not drawn (the start screen opens onto the table and the deal says it) */
+  start: { shown: false },
   /**
    * Something of the game happened in the middle of a round (a Flip 7, the bids shown, the last round): a short line over the table, high up, with no veil and no hairlines, so that the table goes on being seen under it. A new round itself is
    * not announced: the deal says it
@@ -143,6 +158,7 @@ export const ANNOUNCEMENT_PRESETS = {
   round: { duration: 1.8, overlay: 0, lines: false, size: 2.6, subtitleSize: 1.3, offsetY: -24, rise: 10, riseBlur: 4, riseDuration: 0.55 },
   /** It is your turn: one light line at the top, with your seat */
   turn: {
+    shown: false,
     offsetY: 0,
     above: true,
     fadeGradient: true,

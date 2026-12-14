@@ -10,7 +10,7 @@ import { Progress } from "@pbgo/ui/platform/progress"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { cn } from "@pbgo/ui/utils"
 import { useBinding } from "../../lib/binding-context"
-import { OPENING } from "../../lib/opening"
+import { type Opening, openingOf } from "../../lib/opening"
 import type { LoadingRow } from "../../lib/ready-curtain"
 import { useSiteSettings } from "../settings-provider"
 
@@ -47,6 +47,8 @@ export function StartScreen({
   /** The screen's own black (default true). The start screen of a table draws its black as a layer of its own, which opens onto the board (`OPENING`) */
   backdrop?: boolean
 }) {
+  // Read as the screen is drawn: what the debug panel moved applies to the next opening
+  const { words: WORDS_OUT, mark: MARK_OUT } = outOf(openingOf())
   return (
     <div className={cn("platform flex h-[calc(100dvh-var(--consent-h,0px))] flex-col overflow-y-auto font-sans text-foreground", backdrop && "bg-background")}>
       <motion.header className="px-gutter pt-6" variants={WORDS_OUT}>
@@ -110,9 +112,11 @@ export function StartScreen({
  * How the parts of the screen leave when it opens onto the board (the `gone` variant, which the start screen of a table sets as its exit): the words at once, the logo last, a little larger. Elsewhere the screen has no exit and these say
  * nothing.
  */
-const WORDS_OUT: Variants = { gone: { opacity: 0, transition: { delay: OPENING.words.delay, duration: OPENING.words.duration, ease: "easeOut" } } }
-const MARK_OUT: Variants = {
-  gone: { opacity: 0, scale: OPENING.mark.scale, transition: { delay: OPENING.mark.delay, duration: OPENING.mark.duration, ease: [0.32, 0.72, 0, 1] } },
+function outOf(o: Opening): { words: Variants; mark: Variants } {
+  return {
+    words: { gone: { opacity: 0, transition: { delay: o.words.delay, duration: o.words.duration, ease: "easeOut" } } },
+    mark: { gone: { opacity: 0, scale: o.mark.scale, transition: { delay: o.mark.delay, duration: o.mark.duration, ease: [0.32, 0.72, 0, 1] } } },
+  }
 }
 
 /** The game's logo, as it is (art is the only colour of the platform), or its name when the Studio has no logo. */

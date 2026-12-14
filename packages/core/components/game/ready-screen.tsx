@@ -10,7 +10,8 @@ import type { BoardProps } from "../../lib/binding"
 import { useApi, useBinding } from "../../lib/binding-context"
 import type { PublicGame } from "../../lib/game-types"
 import { checkWords, collectiveProgress, type CurtainState, curtainState, type LoadingRow, loadingRows, READY_LOAD_GRACE_MS, secondsLeft } from "../../lib/ready-curtain"
-import { OPENING, openingLength } from "../../lib/opening"
+import { OPENING_SETTINGS, type OpeningSettings, openingLength, openingOf } from "../../lib/opening"
+import { useDebugFolder } from "./debug-folders"
 import { useDeadline } from "../../lib/use-deadline"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
 import { StartScreen } from "./start-screen"
@@ -128,7 +129,30 @@ export function BoardEntry({
   }, [timeUp, reload])
 
   const state = curtainState({ status: game.status, confirmed, marked, loaded })
+  // The debug panel plays the opening again over the table as it is: the screen comes back for a moment, full, and goes the way it went
+  const [replay, setReplay] = useState(0)
+  const [replaying, setReplaying] = useState(false)
+  useDebugFolder({
+    folder: "Opening",
+    tab: "TRANSITION",
+    order: 0,
+    closed: false,
+    schema: ({ button }) => ({
+      ...openingKnobs(),
+      "Play again": button(() => {
+        setReplay((n) => n + 1)
+        setReplaying(true)
+      }),
+    }),
+  })
+  useEffect(() => {
+    if (!replaying) return
+    const timer = setTimeout(() => setReplaying(false), 900)
+    return () => clearTimeout(timer)
+  }, [replaying, replay])
   const lifted = state === "lifted"
+  const shown = !lifted || replaying
+  const opening = openingOf()
   const rows = useMemo(() => loadingRows({ players: game.players, ready: game.ready, reported: others, meId, own }), [game.players, game.ready, others, meId, own])
   if (!Game) return null
   const ready = rows.filter((row) => row.ready).length
@@ -141,25 +165,25 @@ export function BoardEntry({
       </div>
       <MotionConfig reducedMotion="user">
         <AnimatePresence>
-          {!lifted && (
+          {shown && (
             <motion.div
-              key="start-screen"
+              key={`start-screen-${replay}`}
               // Over the board and its HUD, below the wall of the narrow screens and the cookie banner. It covers the whole window, as the board does, so that none of the board shows under the banner; the screen inside keeps the banner's room (`--consent-h`).
               // It leaves as the opening of the game (`OPENING`): the words go, the black opens onto the table and the logo goes last; the board plays its entrance and its deal under it from the same moment
               className="fixed inset-x-0 top-0 z-[45] h-dvh"
               exit="gone"
-              variants={{ gone: { pointerEvents: "none", transition: { duration: openingLength() } } }}
+              variants={{ gone: { pointerEvents: "none", transition: { duration: openingLength(opening) } } }}
             >
               <motion.div
                 aria-hidden
                 className="platform absolute inset-0 bg-background"
-                variants={{ gone: { opacity: 0, transition: { delay: OPENING.veil.delay, duration: OPENING.veil.duration, ease: EASE_STANDARD } } }}
+                variants={{ gone: { opacity: 0, transition: { delay: opening.veil.delay, duration: opening.veil.duration, ease: EASE_STANDARD } } }}
               />
               <div className="relative">
-                {starting ? (
+                {starting && !replaying && state !== "lifted" ? (
                   <CheckScreen state={state} onConfirm={() => setConfirmed(true)} progress={collectiveProgress(rows)} caption={`${ready} of ${rows.length} players ready`} seconds={left} rows={rows} />
                 ) : (
-                  <StartScreen title="Loading the table" progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
+                  <StartScreen title="Loading the table" progress={replaying ? 1 : own} caption={`${Math.round((replaying ? 1 : own) * 100)}%`} backdrop={false} />
                 )}
               </div>
             </motion.div>
@@ -199,4 +223,26 @@ function CheckScreen({
       </Button>
     </StartScreen>
   )
+}
+
+/** The knobs of the opening in the debug panel: each writes into `OPENING_SETTINGS`, which the next opening reads */
+function openingKnobs() {
+  const knob = (key: keyof OpeningSettings, label: string, range?: [number, number, number]) => ({
+    value: OPENING_SETTINGS[key],
+    label,
+    ...(range ? { min: range[0], max: range[1], step: range[2] } : {}),
+    onChange: (value: never) => {
+      ;(OPENING_SETTINGS as Record<string, unknown>)[key] = value
+    },
+  })
+  return {
+    open: knob("open", "open onto the table (off: cut)"),
+    wordsDuration: knob("wordsDuration", "words fade (s)", [0, 2, 0.05]),
+    veilDelay: knob("veilDelay", "black: delay (s)", [0, 2, 0.05]),
+    veilDuration: knob("veilDuration", "black: fade (s)", [0, 4, 0.05]),
+    logo: knob("logo", "logo stays after the words"),
+    logoDelay: knob("logoDelay", "logo: delay (s)", [0, 3, 0.05]),
+    logoDuration: knob("logoDuration", "logo: fade (s)", [0, 3, 0.05]),
+    logoScale: knob("logoScale", "logo: grows to", [0.8, 1.5, 0.01]),
+  }
 }

@@ -96,8 +96,13 @@ describe("announcementSettings", () => {
 })
 
 describe("the shared presets", () => {
-  it("start is the defaults: the big one", () => {
-    expect(announcementSettings(ANNOUNCEMENT_PRESETS.start)).toEqual(ANNOUNCEMENT_DEFAULTS)
+  it("start is the defaults, the big one, and is not drawn: the start screen opens onto the table", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.start)).toEqual({ ...ANNOUNCEMENT_DEFAULTS, shown: false })
+  })
+
+  it("draws the round, the victory and the defeat, and not the turn", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.turn).shown).toBe(false)
+    for (const kind of ["round", "victory", "defeat"] as const) expect(announcementSettings(ANNOUNCEMENT_PRESETS[kind]).shown).toBe(true)
   })
 
   it("round is a short line over the table: smaller, shorter, no veil and no hairlines", () => {

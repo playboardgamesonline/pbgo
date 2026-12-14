@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from "three"
 import { cubicBezier } from "@pbgo/core/components/game/easing"
 import { MOTION } from "../motion/motion"
+import type { Field } from "../debug/settings"
 import type { Pose } from "../pose"
 
 /**
@@ -8,6 +9,8 @@ import type { Pose } from "../pose"
  * vanishing, all of them together, one a hair after the other, as a hand gathers the cards. Pure: the numbers and the path, tested in `sweep-path.test.ts`.
  */
 export const SWEEP = {
+  /** The cards that leave are gathered; off, they vanish as before */
+  on: true,
   /** Seconds a card takes to go: the slow end of the kit's travel, since many go at once and the eye follows the whole */
   duration: 0.8,
   /** How high it arches at mid-way, in world units */
@@ -15,7 +18,16 @@ export const SWEEP = {
   /** Seconds between two cards, and the most the last one waits */
   step: 0.025,
   most: 0.3,
-} as const
+}
+
+/** The knobs of the debug panel (TRANSITION tab, "Cards") */
+export const SWEEP_FIELDS = {
+  on: "sweep the cards that leave",
+  duration: ["sweep: duration (s)", 0.2, 3, 0.05],
+  arch: ["sweep: arch", 0, 4, 0.05],
+  step: ["sweep: between two cards (s)", 0, 0.3, 0.005],
+  most: ["sweep: last card waits at most (s)", 0, 2, 0.05],
+} satisfies Partial<Record<keyof typeof SWEEP, Field>>
 
 const travel = cubicBezier(...MOTION.travel.curve)
 const mid = new Vector3()

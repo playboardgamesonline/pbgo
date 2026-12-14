@@ -272,7 +272,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
         className="absolute inset-0"
         style={veilStyle(r)}
         initial={{ opacity: 0 }}
-        animate={{ opacity: r.overlay }}
+        animate={{ opacity: r.dim ? r.overlay : 0 }}
         exit={{ opacity: 0, transition: { duration: t.exit, ease: EASE_STANDARD } }}
         transition={tween(0, t.veil)}
       />
@@ -299,10 +299,10 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
             transition={titleTransition}
           >
             {inline && <SeatAvatarMark avatar={inline} theme={seatTheme} size="md" />}
-            <h2 style={{ ...textStyle(r), ...letters, fontSize: fontSize(titleSize) }}>{text}</h2>
+            {r.showTitle && <h2 style={{ ...textStyle(r), ...letters, fontSize: fontSize(titleSize) }}>{text}</h2>}
           </motion.div>
           {r.kicker && medallions}
-          {subtitle && (
+          {subtitle && r.showSubtitle && (
             <motion.div
               initial={subtitleTargets.from}
               animate={subtitleTargets.to}

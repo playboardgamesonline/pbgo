@@ -32,7 +32,7 @@ export function Sweep({ to }: { to: Pose | null }) {
   const reduced = usePrefersReducedMotion()
   const [ghosts, setGhosts] = useState<Ghost[]>([])
   useFrame(() => {
-    if (!memory || !to || reduced) return
+    if (!memory || !to || reduced || !SWEEP.on) return
     const found = memory.orphans(0).filter((o): o is Orphan & { look: SweptLook } => isLook(o.look))
     if (found.length === 0) return
     const added = found.map((o, i) => ({

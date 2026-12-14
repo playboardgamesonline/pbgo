@@ -7,7 +7,8 @@ import { cn } from "@pbgo/ui/utils"
 import { playSound } from "../../lib/sound"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
 import { Chat } from "./chat"
-import { Announcement, type AnnouncementSettings } from "./announcement"
+import { ANNOUNCEMENT_LABELS } from "../../lib/announcement-settings"
+import { ANNOUNCEMENT_PREVIEW, Announcement, type AnnouncementSettings } from "./announcement"
 import { useGame } from "./context"
 import { GuestDock, useGameMenu } from "./game-menu"
 import { useHudDock } from "./hud-dock"
@@ -83,13 +84,7 @@ export function GameHud({
   )
 }
 
-/**
- * The kinds of announcement that are never drawn over the screen. The start: the start screen opens onto the table (`OPENING`) and the deal says the game has begun, so a band over the cards just dealt is one transition too many. The turn: it
- * is told by the turn banner and the crown on the plate, every turn. Their sound still plays and they are still read out for a visitor who does not see the screen.
- */
-export const UNDRAWN_ANNOUNCEMENTS: readonly string[] = ["start", "turn"]
-
-type Queued<T extends string> = { id: number; text: string; subtitle?: string; type: T; sound?: string; seats?: SeatAvatarInput[] }
+type Queued<T extends string> = { id: number; text: string; subtitle?: string; type: T; sound?: string; seats?: SeatAvatarInput[]; forced?: boolean }
 let counter = 0
 
 /**
@@ -108,8 +103,12 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
   })
   // paused (e.g. during the opening), the queue waits without showing anything
   const current = paused ? null : (queue[0] ?? null)
+  // The last announcement of each kind, for the "Play" button of its folder in the debug panel
+  const last = useRef<Partial<Record<string, { text: string; subtitle?: string; seats?: SeatAvatarInput[] }>>>({})
   const announce = useCallback((text: string, type: T, options: { subtitle?: string; sound?: string; seats?: SeatAvatarInput[]; replace?: T[]; first?: boolean } = {}) => {
-    if (UNDRAWN_ANNOUNCEMENTS.includes(type)) {
+    last.current[type] = { text, subtitle: options.subtitle, seats: options.seats }
+    // A kind that is not drawn (`shown`: the start, the turn) plays its sound and is read out, and draws nothing
+    if (latest.current[type]?.shown === false) {
       if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
       setSpoken([text, options.subtitle].filter(Boolean).join(". "))
       if (options.replace) setQueue((q) => q.filter((x) => !options.replace!.includes(x.type)))
@@ -122,6 +121,17 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
     })
   }, [])
   const clear = useCallback(() => setQueue([]), [])
+  // The debug panel plays a kind again, drawn whatever its `shown`: the last one the board said, or its name
+  useEffect(() => {
+    const play = (event: Event) => {
+      const type = (event as CustomEvent<string>).detail as T
+      if (!(type in latest.current)) return
+      const seen = last.current[type] ?? { text: ANNOUNCEMENT_LABELS[type] ?? type, subtitle: "Preview" }
+      setQueue([{ id: ++counter, type, ...seen, forced: true }])
+    }
+    window.addEventListener(ANNOUNCEMENT_PREVIEW, play)
+    return () => window.removeEventListener(ANNOUNCEMENT_PREVIEW, play)
+  }, [])
   const duration = current ? settings[current.type].duration : 0
   useEffect(() => {
     if (!current) return
@@ -135,7 +145,7 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
       </div>
       <AnimatePresence>
         {current && (
-          <Announcement key={current.id} text={current.text} subtitle={current.subtitle} settings={settings[current.type]} sound={current.sound} seats={current.seats} live={false} />
+          <Announcement key={current.id} text={current.text} subtitle={current.subtitle} settings={current.forced ? { ...settings[current.type], shown: true } : settings[current.type]} sound={current.sound} seats={current.seats} live={false} />
         )}
       </AnimatePresence>
     </>
