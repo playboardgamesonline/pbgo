@@ -35,7 +35,7 @@ export type Place = { x: number; z: number }
 export const CARD = { width: 1, height: 591 / 378 }
 
 /** The tilt of the camera from the vertical, in degrees (`CAMERA` of `camera.ts` stands at it): the hands that stand up are seen where the table lies `height × tan(tilt)` farther from the camera */
-export const VIEW_TILT = 46
+export const VIEW_TILT = 40
 
 /** The most cards a hand holds: the nine dealt at three players (leaflet p. 2); a hand only shrinks, a card revealed coming back to its place */
 export const HAND_MAX = dealOf(MIN_PLAYERS).hand
@@ -73,8 +73,8 @@ export const LAYOUT_SETTINGS = {
    * The size of the cards that lie on the table, a share of the card of the game, for a table of three and for a table of six: the places of the middle and the cards revealed in front of a player. The hands that the opponents hold are 0.8 of it
    * (`HELD_CARD_RATIO` of the kit: the owner's rule), so what is revealed reads first
    */
-  cardScale3: 0.82,
-  cardScale6: 0.7,
+  cardScale3: 0.88,
+  cardScale6: 0.72,
   /** The trios won, a share of the cards that lie on the table: they are a record, and small */
   trioScale: 0.6,
   /** How far apart the three cards of a trio lie, a share of the width of a card of the trio: they overlap, each one's corner in sight */
@@ -88,7 +88,7 @@ export const LAYOUT_SETTINGS = {
   /** The clear space between the trios and the cards revealed, which share a row, in world units */
   rowGap: 0.3,
   /** The middle of the table: where the middle of its places lies (z), and the distance between two places, a share of a card's width across and of its height down */
-  middleZ: -0.7,
+  middleZ: -0.3,
   middleGapX: 1.1,
   middleGapZ: 1.08,
 }
@@ -155,10 +155,10 @@ export const viewerZOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.vie
 export const plateSettingsOf = (chairs: number) => scaledSeat(between(chairs, LAYOUT_SETTINGS.plateScale3, LAYOUT_SETTINGS.plateScale6))
 
 /**
- * How the hands of the opponents are held: the kit's numbers (`HELD_FAN_SETTINGS`), but the cards a little further apart at their feet and leaning back from standing straight, more at a seat on a side: the two ends of a hand are what a player presses in Trio
+ * How the hands of the opponents are held: the kit's numbers (`HELD_FAN_SETTINGS`), but the cards further apart at their feet, hardly fanned and hardly leaning back, more at a seat on a side (the owner, 2026-12-14: the hands straighter, their ends easy to press): the two ends of a hand are what a player presses in Trio
  * (the lowest and the highest card, leaflet p. 3), and a hand seen from a quarter turn is otherwise all but edge on, its far end hidden behind the others. The Held hands folder of the debug panel edits this object
  */
-export const HELD_SETTINGS = { ...HELD_FAN_SETTINGS, gap: 0.16, lean: 0.3, sideLean: 0.75 }
+export const HELD_SETTINGS = { ...HELD_FAN_SETTINGS, gap: 0.34, lean: 1.1, sideLean: 1.1, roll: 0, arc: 0, stack: 0.05 }
 
 /** The settings of the hands that are held at a table of `chairs` chairs: `HELD_SETTINGS`, with the cards at `HELD_CARD_RATIO` of the cards that lie on the table (`heldFanFor`) */
 const heldSettings = (chairs: number) => heldFanFor(cardScaleOf(chairs), HELD_SETTINGS)
