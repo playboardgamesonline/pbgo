@@ -20,7 +20,6 @@ import {
   CARD_MOTION,
   CardLook,
   TABLE_ICONS,
-  type CardLookProps,
   Pile,
   PlayerSeat,
   SCREEN_HAND_FIELDS,
@@ -48,26 +47,6 @@ import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Pr
  * The table, the owner's (2026-12-13, the mockup he kept): the blue of the box made dark (the owner, 2026-12-14: "le bleu de la boîte", not a violet), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
  */
 const ODIN_SURFACE = gameCloth("#0d3a46", { kind: "rings", line: "#2f6472", across: 10, width: 5, opacity: 0.13 })
-
-/**
- * How Odin's cards stand for the player, over the table's: a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, and a card picked stands higher, both
- * snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
- */
-const ODIN_CARDS: CardLookProps["states"] = {
-  interactiveBloom: 0.12,
-  hoverBloom: 0.22,
-  pressedBloom: 0.3,
-  selectedBloom: 0.3,
-  bloomPulse: 0,
-  bloomOpacity: 0.35,
-  hoverLift: 0.2,
-  hoverScale: 1,
-  selectedLift: 0.42,
-  selectedScale: 1,
-  pressedScale: 0.97,
-  liftSettle: 0.12,
-  liftBounce: 0.28,
-}
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -278,7 +257,7 @@ export function Scene(props: SceneProps) {
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={ODIN_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

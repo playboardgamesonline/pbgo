@@ -6,6 +6,7 @@ import { easing } from "maath"
 import { useRef, useState } from "react"
 import { AdditiveBlending, Color, type Mesh, NormalBlending, type ShaderMaterial, Vector2 } from "three"
 import type { Spot } from "../layout"
+import { motionDt } from "../motion/motion"
 import { AURA, AURA_LOOK, AURA_SHAPE, type AuraLook, auraPlane, tint } from "./zone-light"
 
 export type AuraProps = {
@@ -23,6 +24,8 @@ export type AuraProps = {
   bright?: string
   /** It adds its light to the table (default), which a light glow needs; false lays it over the table, which a dark one needs */
   additive?: boolean
+  /** Seconds it waits, once it is asked to come on, before it does: a row of zones that come on one after the other (`staggerOf` of the motion language). Going off is never delayed */
+  delay?: number
   /** The look: what is not given is `AURA_LOOK`. It is read on every frame, so a debug panel's knobs (`AURA_FIELDS`) move it live */
   look?: Partial<AuraLook>
 }
@@ -112,8 +115,9 @@ void main() {
  *
  * Everything moves with the clock; a visitor who asks for less motion gets the glow still, at its strength at once. The look is a game's to tune (`look`, `AURA_FIELDS`), and the colour is the game's own: the table has none.
  */
-export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247", bright = "#fff5c7", additive = true, look }: AuraProps) {
+export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247", bright = "#fff5c7", additive = true, delay, look }: AuraProps) {
   const reduced = usePrefersReducedMotion()
+  const waited = useRef<number | null>(null)
   const plane = auraPlane(size)
   const mesh = useRef<Mesh>(null)
   const material = useRef<ShaderMaterial>(null)
@@ -137,7 +141,8 @@ export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247"
     uStroke: { value: AURA_LOOK.stroke },
     uFill: { value: AURA_LOOK.fill },
   }))
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock }, frame) => {
+    const dt = motionDt(frame)
     const m = material.current
     if (!m) return
     const u = m.uniforms
@@ -157,7 +162,11 @@ export function Aura({ size, frame, y = AURA.height, strength, color = "#ffc247"
     u.uBlur!.value = l.blur
     u.uStroke!.value = l.stroke
     u.uFill!.value = l.fill
-    const target = strength * l.intensity
+    // a light asked to come on waits its delay, counted on the clock of the table's motion; one asked to go off goes at once
+    const asked = strength * l.intensity
+    if (asked <= AURA.hidden) waited.current = null
+    else waited.current = (waited.current ?? 0) + dt
+    const target = waited.current !== null && waited.current < (delay ?? 0) ? 0 : asked
     if (reduced) u.uStrength!.value = target
     else easing.damp(u.uStrength as { value: number }, "value", target, AURA.settle, dt)
     if (mesh.current) mesh.current.visible = u.uStrength!.value > AURA.hidden

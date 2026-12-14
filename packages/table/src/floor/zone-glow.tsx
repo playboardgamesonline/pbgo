@@ -16,6 +16,8 @@ export type ZoneGlowProps = {
   state: CardState
   /** How high above the table it lies (`AURA.height` by default): under the cards that lie in it */
   y?: number
+  /** Seconds it waits before it comes on (`delay` of `Aura`): the zones a picked card can go to come on one after the other, from the card outward (`staggerOf`) */
+  delay?: number
 }
 
 /**
@@ -23,8 +25,8 @@ export type ZoneGlowProps = {
  * (`UI_THEME.card`). What shows a player that can be chosen, round their cards and their plate, in the state that what the visitor does to their `Hotspot` gives (`effectiveState("interactive", touch)`), or a row of cards that can be taken one by
  * one. A light of the table, the same in every game whatever its cards look like: a game whose cards are barely lit (`CardLook`) still shows what can be chosen. It takes no pointer: the `Hotspot`, or the cards, take it, and the board says the state.
  */
-export function ZoneGlow({ size, frame, state, y }: ZoneGlowProps) {
+export function ZoneGlow({ size, frame, state, y, delay }: ZoneGlowProps) {
   const blooms = useCardBlooms()
   const bloom = blooms[stateLook(state).theme ?? "interactive"]
-  return <Aura size={size} frame={frame} y={y} strength={choiceGlow(state) * bloom.strength} color={bloom.color} bright={mix(bloom.color, "#ffffff", 0.55)} look={CLEAN_ZONE} />
+  return <Aura size={size} frame={frame} y={y} strength={choiceGlow(state) * bloom.strength} color={bloom.color} bright={mix(bloom.color, "#ffffff", 0.55)} look={CLEAN_ZONE} delay={delay} />
 }
