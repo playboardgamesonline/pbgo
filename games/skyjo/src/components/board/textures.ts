@@ -1,7 +1,7 @@
 "use client"
 
 import { missing } from "@pbgo/core/lib/missing"
-import { type CardSize, faceResolution, FELT_MAT, standIn, type SurfaceProps } from "@pbgo/table"
+import { type CardSize, faceResolution, gameCloth, standIn, type SurfaceProps } from "@pbgo/table"
 import { use } from "react"
 import { CanvasTexture, SRGBColorSpace, type Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -72,15 +72,8 @@ export function useFaces(catalog: ClientCatalog): Faces {
   }
 }
 
-/** How far the pool of light spreads, in world units: past it the table is the plain colour it fades into. The window of a table of three reaches about 11 of them from the middle, so the green is the middle of the screen and the teal its edges: a wider pool keeps the table green all over */
-const MAT_LIGHT_RADIUS = 14
-
 /**
- * The mat the table lies on, as data for the shared `Table`: a deep teal felt (`surfaceDark` of the game's settings) (`FELT_MAT` of the kit), lit in the middle by a pool of the green of `surface`, so that the table goes from that green to that teal as it moves
- * away from the piles. The colours are the settings', so changing them in the gamemaster changes the mat.
+ * The table, the owner's recipe (2026-12-14: Skyjo's table is tiles): the game's teal, flat, laid as a mosaic of uneven tiles with fine light joints, the tiles of the faces of its cards, under the felt and the wear of every game's table (`gameCloth`); the
+ * screen vignette goes on the `Table`
  */
-export const matOf = ({ surface, surfaceDark }: { surface: string; surfaceDark: string }): SurfaceProps => ({
-  color: surfaceDark,
-  ...FELT_MAT,
-  light: { center: surface, radius: MAT_LIGHT_RADIUS },
-})
+export const SKYJO_SURFACE: SurfaceProps = gameCloth("#05524c", { kind: "mosaic", cells: 14, shade: 0.07, crack: 0.09, seed: 7 })

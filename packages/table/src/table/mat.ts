@@ -51,6 +51,8 @@ export type MatLayer =
   | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
   /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table */
   | ({ kind: "fans"; line: string; across?: number; width?: number } & Laid)
+  /** Targets in a quincunx, each a ring, a finer ring inside it and a dot at its centre, as the rings of a game's art: `across` targets in one repeat (default 8), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low */
+  | ({ kind: "rings"; line: string; across?: number; width?: number } & Laid)
   /** The wear of a table that has been played on: fine light scuffs, soft smudges and a faint ring, placed at random and never a pattern (`WearOptions`). `strength` 0 to 1 (default 0.5). It moves the colour, never the light of the table. Bake it large, with a big `tile`, so that no mark is seen twice */
   | ({ kind: "wear"; strength?: number; seed?: number; opacity?: number } & WearOptions)
   /**
@@ -319,6 +321,39 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
           const x = (col + (row % 2) * 0.5) * radius * 2 + radius
           const y = ((row + 1) * size) / rows
           for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fan(x + dx, y + dy)
+        }
+      }
+      laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
+      return
+    }
+    case "rings": {
+      const [canvas, rings] = scratch(size)
+      const across = Math.max(1, Math.round(layer.across ?? 8))
+      const step = size / across
+      // As many rows as keep the rows about seven eighths of a column apart, an even number so that the quincunx repeats with no seam
+      const rows = Math.max(2, 2 * Math.round((size / (step * 0.875)) / 2))
+      const rowStep = size / rows
+      const radius = step / 4
+      const k = size / 2048
+      rings.strokeStyle = rings.fillStyle = layer.line
+      const target = (x: number, y: number) => {
+        rings.lineWidth = (layer.width ?? 5) * k
+        rings.beginPath()
+        rings.arc(x, y, radius, 0, Math.PI * 2)
+        rings.stroke()
+        rings.lineWidth = (layer.width ?? 5) * 0.5 * k
+        rings.beginPath()
+        rings.arc(x, y, radius * 0.65, 0, Math.PI * 2)
+        rings.stroke()
+        rings.beginPath()
+        rings.arc(x, y, radius * 0.15, 0, Math.PI * 2)
+        rings.fill()
+      }
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < across; col++) {
+          const x = (col + (row % 2) * 0.5) * step + step / 2
+          const y = row * rowStep + rowStep / 2
+          for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) target(x + dx, y + dy)
         }
       }
       laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
