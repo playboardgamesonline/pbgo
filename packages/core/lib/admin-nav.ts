@@ -82,7 +82,7 @@ export type PlatformItem = { key: string; href?: string; label: string; descript
 
 /**
  * Sidebar of the platform (the "Platform" choice of the switcher): what the gamemaster looks at for the whole site rather than one game. Each page sits next to
- * `/gamemaster/<slug>`, so its segment cannot be a game's slug (`RESERVED_SLUGS`). News, the feed of updates and articles, is planned and has no page yet.
+ * `/gamemaster/<slug>`, so its segment cannot be a game's slug (`RESERVED_SLUGS`).
  */
 export const PLATFORM_NAV: PlatformItem[] = [
   { key: "dashboard", href: GAMEMASTER_PATH, label: "Dashboard", description: "Games, players, visitors and what needs a look, for every game together.", icon: DashboardSquare01Icon },
@@ -91,7 +91,7 @@ export const PLATFORM_NAV: PlatformItem[] = [
   { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Sign-ups, who plays and who comes back.", icon: UserGroupIcon },
   { key: "health", href: `${GAMEMASTER_PATH}/health`, label: "Health", description: "Errors in the browser, stuck tables, services and every game of the registry.", icon: Activity01Icon },
   { key: "usage", href: `${GAMEMASTER_PATH}/usage`, label: "Usage & limits", description: "What the platform uses of each service's free plan, and how far it is from paying.", icon: PieChart01Icon },
-  { key: "news", label: "News", description: "Updates and articles of the platform. Coming later.", icon: News01Icon },
+  { key: "news", href: `${GAMEMASTER_PATH}/news`, label: "News", description: "Write and publish the articles of the hub.", icon: News01Icon },
 ]
 
 export const platformItem = (key: string) => PLATFORM_NAV.find((i) => i.key === key)

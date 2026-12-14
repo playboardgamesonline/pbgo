@@ -39,7 +39,7 @@ export function since(iso: string | null, now: number): string {
   return `${Math.floor(hours / 24)} d`
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${NUM.format(n)} ${n === 1 ? one : many}`
+export const plural = (n: number, one: string, many = `${one}s`) => `${NUM.format(n)} ${n === 1 ? one : many}`
 
 function Seat({ seat }: { seat: LiveSeat }) {
   const name = seat.tag === null ? seat.nickname : `${seat.nickname}#${String(seat.tag).padStart(4, "0")}`

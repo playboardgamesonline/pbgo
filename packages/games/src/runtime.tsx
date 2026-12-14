@@ -12,7 +12,6 @@ type Runtime = ComponentType<{ children: ReactNode }>
  */
 const RUNTIMES: Record<GameSlug, Runtime> = {
   courtisans: dynamic(() => import("@pbgo-game/courtisans/runtime")),
-  template: dynamic(() => import("@pbgo-game/template/runtime")),
   "6-nimmt": dynamic(() => import("@pbgo-game/6-nimmt/runtime")),
   "7-wonders": dynamic(() => import("@pbgo-game/7-wonders/runtime")),
   "cry-baby": dynamic(() => import("@pbgo-game/cry-baby/runtime")),

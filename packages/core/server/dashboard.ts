@@ -1,6 +1,8 @@
 import "server-only"
 import type { PublicPlayer } from "../lib/game-types"
 import { isTestTable, parseHiddenMembers } from "../lib/gamemaster-stats"
+import { type People, peopleAndGroups, type TableIn } from "../lib/player-groups"
+import { TABLE_RETENTION_DAYS } from "../lib/retention"
 import { TABLE_IDLE_MS } from "./games"
 import { loadMemberCount, loadOnlinePlayerCount } from "./stats"
 import { supabaseAdmin } from "./supabase"
@@ -237,5 +239,30 @@ export async function loadPlayers(now = new Date()): Promise<Players> {
       .sort((a, b) => b.games - a.games)
       .slice(0, 15),
     days,
+  }
+}
+
+/** Everybody who sat at a table that began in the last 30 days, members and guests, and the groups of friends they make (`lib/player-groups.ts`), the owner's accounts left out. */
+export async function loadPeople(now = new Date()): Promise<People & { at: string }> {
+  const db = supabaseAdmin()
+  const since = new Date(now.getTime() - TABLE_RETENTION_DAYS * 24 * 3600_000).toISOString()
+  const [tables, profiles] = await Promise.all([
+    // a finished table no longer has its `started_at` (only a table in play keeps it): the status says it was played, and its creation stands for its start
+    db.from("games").select("game, code, players, member_ids, status, created_at, started_at, updated_at").in("status", ["starting", "playing", "over"]).gte("updated_at", since).limit(20000),
+    db.from("profiles").select("user_id, nickname, tag").limit(10000),
+  ])
+  for (const r of [tables, profiles]) if (r.error) throw r.error
+  const rows = (tables.data ?? []) as { game: string; code: string; players: TableIn["players"]; member_ids: Record<string, string> | null; created_at: string; started_at: string | null; updated_at: string }[]
+  const hidden = hiddenMembers()
+  const names = new Map(((profiles.data ?? []) as { user_id: string; nickname: string; tag: number }[]).map((p) => [p.user_id, { nickname: p.nickname, tag: p.tag }]))
+  return {
+    at: now.toISOString(),
+    ...peopleAndGroups(
+      rows
+        .filter((r) => !isTestTable(Object.values(r.member_ids ?? {}), hidden))
+        .map((r) => ({ game: r.game, code: r.code, startedAt: r.started_at ?? r.created_at, updatedAt: r.updated_at, players: r.players ?? [], memberIds: r.member_ids ?? {} })),
+      hidden,
+      names,
+    ),
   }
 }

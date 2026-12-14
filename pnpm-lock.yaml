@@ -3103,9 +3103,6 @@ importers:
       '@pbgo-game/skyjo':
         specifier: workspace:*
         version: link:../../games/skyjo
-      '@pbgo-game/template':
-        specifier: workspace:*
-        version: link:../../template
       '@pbgo-game/timebomb':
         specifier: workspace:*
         version: link:../../games/timebomb

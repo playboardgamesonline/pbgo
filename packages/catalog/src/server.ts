@@ -1,3 +1,4 @@
+import { ARTICLES_TAG, type Article, readArticles } from "./articles"
 import "server-only"
 import { cache } from "react"
 import type { AgeRules } from "@pbgo/core/lib/age-rules"
@@ -86,5 +87,19 @@ export const getEditorial = cache(async (): Promise<Editorial> => {
   } catch (error) {
     reportOnce(`The platform's editorial could not be read, the signed-in home shows none of it: ${error instanceof Error ? error.message : "unknown error"}`)
     return { announcements: [], entries: [] }
+  }
+})
+
+/**
+ * The published articles of the platform's Sanity project, the newest first (`articles.ts`): the hub's `/news`, an article's page and the
+ * latest on the signed-in home. Cached like the catalog, and asked again at once when the gamemaster publishes or takes one down
+ * (`revalidateTag(ARTICLES_TAG)`). When the project does not answer there are none (and one line in the logs).
+ */
+export const getArticles = cache(async (): Promise<Article[]> => {
+  try {
+    return await readArticles({ init: { next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [ARTICLES_TAG] } } })
+  } catch (error) {
+    reportOnce(`The platform's articles could not be read, the hub shows none: ${error instanceof Error ? error.message : "unknown error"}`)
+    return []
   }
 })

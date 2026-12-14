@@ -14,7 +14,7 @@ pnpm build                   # production build of apps/web
 - `apps/web` — the app: hub, game pages, API
 - `games/<slug>` — one game: binding package `@pbgo-game/<slug>`, engine, Sanity Studio
 - `packages/` — shared code, including the games registry `@pbgo/games`
-- `template/` — the game template (demo game "La Plus Haute")
+- `template/` — the game template that `pnpm new-game` copies (demo engine "La Plus Haute"), not served by the site
 
 Local settings: `apps/web/.env.local` (never committed), copied from `apps/web/.env.example` or filled by `pnpm setup-env --no-push`. The script needs the maintainers' `~/.config/pbgo/secrets.env` (Supabase access token and both project references) and only writes the keys of the preview Supabase project. It also applies the pending `supabase/migrations` to the Supabase projects (`--no-push`: to the preview one only, production and Vercel are left alone). Without that file, copy `.env.example` and fill it in by hand.
 
