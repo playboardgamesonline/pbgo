@@ -1,5 +1,6 @@
 import "server-only"
 import type { LocalRow } from "../lib/local-hours"
+import { type DirectoryPlayer, mergeDirectory } from "../lib/player-directory"
 import { CONFIG } from "@pbgo/analytics/config"
 import { gameOfPath } from "../lib/gamemaster-stats"
 
@@ -87,6 +88,41 @@ export async function loadSeatPlaces(seatIds: readonly string[]): Promise<Map<st
     60_000,
   )
   return new Map(rows.map(([id, tz, country]) => [String(id), { tz: str(tz), country: str(country) }]))
+}
+
+/** The events that put a person at a table */
+const AT_A_TABLE = "event in ('game_started', 'game_finished', 'player_joined', 'game_created')"
+
+/**
+ * Every player PostHog knows since it began to name them (November 2026), members and guests: the people the server named with a
+ * `player_type` (`server/analytics.ts`), with their first and latest action at a table, how many tables they sat at (opened or joined) and which games. The tables
+ * of the database go after 30 days; these people stay. `hidden` are the owner's member ids, left out as everywhere in the gamemaster.
+ */
+export async function loadPlayerDirectory(hidden: ReadonlySet<string>): Promise<DirectoryPlayer[]> {
+  const rows = await hogql(
+    `select toString(p.id), p.properties.player_type, p.properties.username, p.properties.nickname, p.properties.member_id, p.properties.profile_url, p.properties.$geoip_country_code, toUnixTimestamp(a.f), toUnixTimestamp(a.l), a.tables, a.games from persons p join (select person_id, min(timestamp) f, max(timestamp) l, countIf(event in ('player_joined', 'game_created')) tables, groupUniqArray(toString(properties.game)) games from events where ${AT_A_TABLE} and {filters} group by person_id) a on a.person_id = p.id where p.properties.player_type in ('member', 'guest') limit 20000`,
+    5 * 60_000,
+  )
+  const people = rows.flatMap(([id, kind, username, nickname, memberId, profileUrl, country, f, l, tables, games]) => {
+    const member = str(memberId)
+    if (member && hidden.has(member.toLowerCase())) return []
+    const name = str(username) ?? str(nickname)
+    if (!name) return []
+    const player: DirectoryPlayer = {
+      id: String(id),
+      kind: kind === "member" ? "member" : "guest",
+      name,
+      profileUrl: kind === "member" ? str(profileUrl) : null,
+      memberId: member,
+      country: str(country),
+      firstSeen: num(f) * 1000,
+      lastSeen: num(l) * 1000,
+      tables: num(tables),
+      played: Array.isArray(games) ? games.filter((g): g is string => typeof g === "string" && g !== "") : [],
+    }
+    return [player]
+  })
+  return mergeDirectory(people)
 }
 
 export type GameEvents = { started: number; finished: number; abandoned: number }
