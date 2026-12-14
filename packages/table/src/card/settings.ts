@@ -14,6 +14,17 @@ export const CARD_SETTINGS = {
   shadow: 0.06,
   /** Multiplier on how long a flight lasts */
   flightDuration: 0.85,
+  /** How long a flight lasts before the multiplier, in seconds: `flightBase` plus `flightPerUnit` for each world unit it crosses, never under `flightLeast` nor over `flightMost` (`flightSeconds`) */
+  flightBase: 0.95,
+  flightPerUnit: 0.04,
+  flightLeast: 1.05,
+  flightMost: 1.6,
+  /** How far a card turns about the vertical on its way, in radians at mid-flight, toward a side drawn at random (0: it turns only as far as it must lie) */
+  flightTurn: 0.45,
+  /** How much a card swells at mid-flight, as a share of its size */
+  flightSwell: 0.14,
+  /** For a visitor who asks for less motion: 1 puts a card that would fly where it lands at once, and lights it up there for a moment (light, not movement); 0 lets it fly */
+  reducedJump: 0,
   /** Multiplier on how high a flight arches */
   flightHeight: 0.64,
   /** Name of the easing of a flight, one of `EASING_NAMES` */
@@ -31,6 +42,8 @@ export const CARD_FIELDS = {
   shadow: ["shadow", 0, 1, 0.01],
   flightDuration: ["flight duration (×)", 0.2, 3, 0.01],
   flightHeight: ["flight height (×)", 0, 3, 0.01],
+  flightTurn: ["flight turn (rad)", 0, 1, 0.01],
+  flightSwell: ["flight swell", 0, 0.4, 0.01],
   easing: ["flight easing", EASING_NAMES],
   foldable: ["bendability", 0, 1, 0.01],
 } satisfies Partial<Record<keyof typeof CARD_SETTINGS, Field>>

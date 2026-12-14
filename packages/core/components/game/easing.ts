@@ -3,8 +3,67 @@ const c1 = 1.70158
 const c3 = c1 + 1
 const c4 = (2 * Math.PI) / 3
 
+/**
+ * The curve of a CSS `cubic-bezier(x1, y1, x2, y2)` as a function of time (0 to 1), so that the table and the page move on the same curves: the x of the curve is solved for the time by Newton's method, then bisection where Newton stalls.
+ */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (u: number) => number {
+  const cx = 3 * x1
+  const bx = 3 * (x2 - x1) - cx
+  const ax = 1 - cx - bx
+  const cy = 3 * y1
+  const by = 3 * (y2 - y1) - cy
+  const ay = 1 - cy - by
+  const xAt = (t: number) => ((ax * t + bx) * t + cx) * t
+  const yAt = (t: number) => ((ay * t + by) * t + cy) * t
+  const slope = (t: number) => (3 * ax * t + 2 * bx) * t + cx
+  return (u: number) => {
+    if (u <= 0) return 0
+    if (u >= 1) return 1
+    let t = u
+    for (let i = 0; i < 8; i++) {
+      const error = xAt(t) - u
+      if (Math.abs(error) < 1e-6) return yAt(t)
+      const d = slope(t)
+      if (Math.abs(d) < 1e-6) break
+      t -= error / d
+    }
+    let lo = 0
+    let hi = 1
+    t = u
+    for (let i = 0; i < 30; i++) {
+      const x = xAt(t)
+      if (Math.abs(x - u) < 1e-6) break
+      if (x < u) lo = t
+      else hi = t
+      t = (lo + hi) / 2
+    }
+    return yAt(t)
+  }
+}
+
+/** The curves of the motion of the table, the same four numbers as CSS takes (the motion language, `MOTION` of `@pbgo/table`) */
+export const CURVES = {
+  /** Quick to leave, slow to settle: a state that changes (the platform's `--ease-standard`) */
+  standard: [0.2, 0, 0, 1],
+  /** Something that comes in: it arrives fast and settles long */
+  enter: [0.05, 0.7, 0.1, 1],
+  /** Something that goes: it gathers speed and is gone */
+  exit: [0.3, 0, 0.8, 0.15],
+  /** A card that travels across the table: it leaves at once, the way a hand throws it, and slows down for a long time so that the eye reads where it lands */
+  travel: [0.32, 0.72, 0, 1],
+} as const
+
+const standard = cubicBezier(...CURVES.standard)
+const enter = cubicBezier(...CURVES.enter)
+const exit = cubicBezier(...CURVES.exit)
+const travel = cubicBezier(...CURVES.travel)
+
 export const EASINGS = {
   linear: (u: number) => u,
+  standard,
+  enter,
+  exit,
+  travel,
   /** Very soft start and end, almost constant speed in between: the default for card flights. */
   gentle: (u: number) => u + (u * u * (3 - 2 * u) - u) * 0.55,
   smoothstep: (u: number) => u * u * (3 - 2 * u),

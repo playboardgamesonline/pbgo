@@ -56,10 +56,17 @@ export const CARD_STATE_SETTINGS = {
   missFlareSeconds: 1.1,
   /** Seconds the bloom takes to settle on a new state */
   bloomSettle: 0.12,
+  /** Seconds the bloom takes to go down, when it is dimmer in the new state: a light that goes slower than it comes leaves no flicker under a pointer that sweeps a hand (0: as `bloomSettle`) */
+  bloomSettleOut: 0,
   /** Seconds the lift and the growth of a state take to settle: the card moves as a mechanism does when it is short, and drifts when it is long */
   liftSettle: 0.08,
   /** How far the card overshoots its lift and its growth before it settles, 0 to 1: 0 glides there, a little springs there as a card that is snapped up */
   liftBounce: 0,
+  /** The same two for a card that goes back down (to a lower lift, or a smaller growth): a card that is let go settles with no bounce, slower than it was snapped up (0: as `liftSettle` and `liftBounce`) */
+  liftSettleOut: 0,
+  liftBounceOut: 0,
+  /** For a visitor who asks for less motion, the share of the lift under the pointer that is kept, put at once: 1 keeps it all, 0 none (the light alone says the card is under the pointer). A picked card always keeps its lift: where it stands says it is picked */
+  reducedHoverLift: 1,
 }
 
 /** The knobs a debug panel offers for `CARD_STATE_SETTINGS`: every one is read on a frame but `bloomSpread`, which is read when a card is drawn */
@@ -81,8 +88,12 @@ export const CARD_STATE_FIELDS = {
   missFlare: ["missed press: flare", 0, 8, 0.05],
   missFlareSeconds: ["missed press: flare (s)", 0.2, 3, 0.05],
   bloomSettle: ["bloom settle (s)", 0.01, 0.6, 0.01],
+  bloomSettleOut: ["bloom settle, going down (s, 0: same)", 0, 0.6, 0.01],
   liftSettle: ["lift settle (s)", 0.02, 0.6, 0.01],
   liftBounce: ["lift bounce", 0, 0.9, 0.01],
+  liftSettleOut: ["lift settle, going down (s, 0: same)", 0, 0.8, 0.01],
+  liftBounceOut: ["lift bounce, going down", 0, 0.9, 0.01],
+  reducedHoverLift: ["less motion: hover lift kept", 0, 1, 0.05],
 } satisfies Record<keyof typeof CARD_STATE_SETTINGS, Field>
 
 /**
@@ -94,6 +105,15 @@ export function missFlare(since: number, S: Partial<Pick<typeof CARD_STATE_SETTI
   const seconds = S.missFlareSeconds ?? CARD_STATE_SETTINGS.missFlareSeconds
   if (!(since >= 0) || since >= seconds || seconds <= 0) return 0
   return strength * Math.sin((Math.PI * since) / seconds)
+}
+
+/** How long the light of a card put down at once lasts, in seconds, for a visitor who asks for less motion (`reducedJump` of `CARD_SETTINGS`) */
+export const LAND_FLARE_SECONDS = 0.7
+
+/** How lit a card put down at once is `since` seconds after it landed, 0 to 1: on at once, then fading out over `LAND_FLARE_SECONDS`. Light, not movement */
+export function landFlare(since: number): number {
+  if (!(since >= 0) || since >= LAND_FLARE_SECONDS) return 0
+  return (1 - since / LAND_FLARE_SECONDS) ** 2
 }
 
 /** How far a card rises under the pointer or the keyboard focus, in world units: the share of its height that `hoverLift` says, at the scale it lies at. What names the card (an action label) rises as far with it */
