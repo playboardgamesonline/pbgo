@@ -29,7 +29,7 @@ export const CARD_SCALE = 1
 export const MISSION_SCALE = (CARD_W * CARD_SCALE) / MISSION_W
 
 /** The viewer's hand, held at the bottom left of the screen: the numbers of the table's own, which are the ones Courtisans holds its hand with */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, inset: 0 }
 
 /** The size of a courtier and of a mission at scale 1, the same for every card of its kind: a card on the table is drawn at `CARD_SCALE` of the first and `MISSION_SCALE` of the second */
 export const CARD_SIZE: CardSize = { width: CARD_W, height: CARD_H }

@@ -136,7 +136,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className="pointer-events-auto max-h-56 w-fit max-w-full overflow-y-auto pb-6 pl-[0.5625rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-28 short:pb-3 [&::-webkit-scrollbar]:hidden"
+          className="pointer-events-auto max-h-40 w-fit max-w-full overflow-y-auto pb-6 pl-[0.5625rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-24 short:pb-3 [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >

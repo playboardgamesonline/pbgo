@@ -155,7 +155,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * a hand that never reaches the middle of the window, where the viewer's plate and play area are (`room`): its cards pack until each shows the badge of its top left corner, where the number or the role of a card is printed (`packed`), then shrink. A card
  * under the pointer comes forward a little. `layout.test.ts` holds a hand of every size clear of the plates and of the middle of the table, in every window
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.46, x: 0.02, y: 0.34, room: 0.38, packed: 0.34, step: 0.62, fan: 0.02, curve: 0.004, raise: 0.05, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.46, x: 0, y: 0.34, room: 0.36, packed: 0.34, step: 0.62, fan: 0.02, curve: 0.004, raise: 0.05, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their play area and plate stand above it where an opponent's do. It reaches `VIEWER_ROOM`
