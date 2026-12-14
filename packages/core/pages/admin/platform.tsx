@@ -449,10 +449,15 @@ function Initials({ person }: { person: Person }) {
   )
 }
 
+/** What the Players page draws at most, so that a busy month stays light: groups, names in a group, rows of the list */
+const GROUP_CARDS = 6
+const GROUP_CHIPS = 8
+const PEOPLE_ROWS = 40
+
 /** A group of friends: who is in it, how often they played together, and what. */
-function GroupCard({ group, people, names, now }: { group: Group; people: Person[]; names: Map<string, string>; now: number }) {
-  const byKey = new Map(people.map((p) => [p.key, p]))
-  const members = group.people.map((k) => byKey.get(k)!).filter(Boolean)
+function GroupCard({ group, byKey, names, now }: { group: Group; byKey: Map<string, Person>; names: Map<string, string>; now: number }) {
+  const everyone = group.people.map((k) => byKey.get(k)!).filter(Boolean)
+  const members = everyone.slice(0, GROUP_CHIPS)
   const max = Math.max(1, ...group.games.map((g) => g.tables))
   return (
     <Card className="gap-4">
@@ -469,17 +474,18 @@ function GroupCard({ group, people, names, now }: { group: Group; people: Person
               <span className={cn("flex size-5 items-center justify-center rounded-full uppercase", p.kind === "member" ? "bg-primary/20 text-primary" : "bg-background text-muted-foreground")}>
                 {p.nickname.slice(0, 1)}
               </span>
-              {p.nickname}
+              <span className="max-w-24 truncate">{p.nickname}</span>
             </span>
           ))}
+          {everyone.length > members.length && <span className="self-center px-1 text-xs text-muted-foreground">+{NUM.format(everyone.length - members.length)}</span>}
         </div>
         <ul className="flex flex-col gap-2">
-          {group.games.slice(0, 4).map((g) => (
+          {group.games.slice(0, 3).map((g) => (
             <li key={g.game} className="flex items-center gap-2 text-sm">
               <GameMark game={{ name: names.get(g.game) ?? g.game, slug: g.game }} />
               <span className="w-28 truncate">{names.get(g.game) ?? g.game}</span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <Fill className="h-full rounded-full bg-primary" percent={(g.tables / max) * 100} />
+                <div className="h-full rounded-full bg-primary" style={{ width: `${(g.tables / max) * 100}%` }} />
               </div>
               <span className="w-6 text-right text-xs text-muted-foreground tabular-nums">{g.tables}</span>
             </li>
@@ -506,7 +512,7 @@ function PeopleTable({ people, groups, names, now }: { people: Person[]; groups:
         </TableRow>
       </TableHeader>
       <TableBody>
-        {people.slice(0, 100).map((p) => (
+        {people.slice(0, PEOPLE_ROWS).map((p) => (
           <TableRow key={p.key}>
             <TableCell>
               <div className="flex min-w-0 items-center gap-2.5">
@@ -520,7 +526,7 @@ function PeopleTable({ people, groups, names, now }: { people: Person[]; groups:
             <TableCell className="text-sm text-muted-foreground">{p.group === null ? "—" : groups[p.group]?.name}</TableCell>
             <TableCell>
               <div className="flex -space-x-1.5">
-                {p.games.slice(0, 5).map((g) => (
+                {p.games.slice(0, 3).map((g) => (
                   <GameMark key={g} game={{ name: names.get(g) ?? g, slug: g }} className="ring-2 ring-card" />
                 ))}
               </div>
@@ -528,7 +534,7 @@ function PeopleTable({ people, groups, names, now }: { people: Person[]; groups:
             <TableCell>
               <div className="flex items-center gap-2">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  <Fill className="h-full rounded-full bg-primary" percent={(p.tables / max) * 100} />
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${(p.tables / max) * 100}%` }} />
                 </div>
                 <span className="w-6 text-right text-xs tabular-nums">{p.tables}</span>
               </div>
@@ -545,6 +551,7 @@ function PeopleTable({ people, groups, names, now }: { people: Person[]; groups:
 export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
   const names = new Map(games.map((g) => [g.slug, g.name]))
   const [players, crowd] = await Promise.all([settle(() => loadPlayers()), settle(() => loadPeople())])
+  const byKey = failed(crowd) ? new Map<string, Person>() : new Map(crowd.people.map((p) => [p.key, p]))
   return (
     <PlatformFrame games={games} page="players">
       {failed(players) ? (
@@ -580,15 +587,16 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
           </Rise>
           {!failed(crowd) && crowd.groups.length > 0 && (
             <Section title="Groups of friends">
-              <Rise order={2} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {crowd.groups.map((g) => (
-                  <GroupCard key={g.name + g.lastPlayed} group={g} people={crowd.people} names={names} now={Date.parse(crowd.at)} />
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {crowd.groups.slice(0, GROUP_CARDS).map((g) => (
+                  <GroupCard key={g.name + g.lastPlayed} group={g} byKey={byKey} names={names} now={Date.parse(crowd.at)} />
                 ))}
-              </Rise>
+              </div>
+              {crowd.groups.length > GROUP_CARDS && <p className="text-xs text-muted-foreground">The {GROUP_CARDS} most recent of {NUM.format(crowd.groups.length)} groups</p>}
             </Section>
           )}
           {!failed(crowd) && (
-            <Section title="Everybody · 30 days">
+            <Section title="Everybody · 30 days" description={crowd.people.length > PEOPLE_ROWS ? `The ${PEOPLE_ROWS} seen last of ${NUM.format(crowd.people.length)}` : undefined}>
               <Card className="py-2">
                 <CardContent>
                   <PeopleTable people={crowd.people} groups={crowd.groups} names={names} now={Date.parse(crowd.at)} />
