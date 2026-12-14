@@ -679,10 +679,10 @@ export default function Scene3D(props: {
   onSkip: () => void
   settings: OpeningSettings
 }) {
-  // The table: the teal of the back of the courtiers, dark, with the lozenges of the back and its star in each, tone on tone
+  // The table: the teal of the back of the courtiers, dark, with the lozenges of the back, empty, and a very small star of the back where their lines cross, tone on tone
   const back = useMatPicture(useCourtisans().catalog.courtierBackUrl)
   const surface = useMemo(
-    () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 2, opacity: 0.3 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [0, -0.5], scale: 0.4, opacity: 0.35 }]),
+    () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.25 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.55 }]),
     [back],
   )
   return (

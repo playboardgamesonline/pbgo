@@ -37,7 +37,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, TABLE_VIGNETTE, useMatPictures} from "@pbgo/table"
+  plateScale, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
@@ -422,11 +422,9 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card or a teammate picked is let go by a press on the empty table
   const letGo = props.pick.kind !== "none" ? () => props.onPick(NO_PICK) : undefined
-  // The table: a night blue, with the bursts of the five colours of the game in their own colours, faint
-  const bursts = useMatPictures(COLORS.map((color) => props.catalog.suits[color].firework)).filter((burst) => burst !== null)
-  const burstsKey = bursts.map((burst) => burst.src).join()
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `burstsKey` says which bursts are in; the list itself is made again on every render
-  const surface = useMemo(() => gameCloth("#0a1838", bursts.length > 0 && { kind: "motif", picture: bursts, colours: true, across: 5, scale: 0.75, opacity: 0.09, scatter: { jitter: 0.9, sizes: [0.3, 1], spin: 0.6, gaps: 0.4 } }), [burstsKey])
+  // The table: a night blue, with the blue burst of the game, whole, strewn at random sizes, faint
+  const burst = useMatPicture(props.catalog.suits.blue.firework)
+  const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, colours: true, across: 5, scale: 0.7, opacity: 0.1, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
