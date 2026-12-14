@@ -230,7 +230,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
       card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), hint: hintOf(play.card), ...extra },
     }
   }
-  // The trick going on, each card toward the seat that played it; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
+  // The trick going on, in a line in the order it was played; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
   const winning = view.lastTrick && view.lastTrick.plays.some((play) => play.card.id === told.lastWinner) ? told.lastWinner : null
   const trick = [
     ...(view.lastTrick?.plays ?? []).map((play, i) => trickCard(play, i, play.card.id === winning ? { state: "selected" } : {})),
@@ -369,7 +369,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         </ScreenHand>
       )}
 
-      {/* The trick in the middle, each card toward the seat that played it, and the last trick won while it lies there */}
+      {/* The trick in the middle, in a line in the order it was played, and the last trick won while it lies there */}
       <Zone layout={trick.map(({ pose }) => pose)} size={CARD_SIZE} cards={trick.map(({ card }) => card)} />
       {/* The tricks gathered with the last move, flying to their winner */}
       <Zone layout={gatheredCards.map(({ pose }) => pose)} size={CARD_SIZE} cards={gatheredCards.map(({ card }) => card)} />
@@ -522,7 +522,7 @@ export function Scene(props: SceneProps) {
   // The table: the dark leather of the game, the squares of a sea chart, and the compass rose of the Pirate Map cards on each crossing, tone on tone
   const chart = useMatPicture(props.catalog.faces["map-1"])
   const surface = useMemo(
-    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.22 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.5, opacity: 0.35 }]),
+    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.22 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.3, opacity: 0.24 }]),
     [chart],
   )
   // A press on the empty table puts the Tigress back
