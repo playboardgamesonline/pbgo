@@ -1,4 +1,4 @@
-import { DashboardPage } from "@pbgo/core/pages/admin/platform"
+import { DashboardPage } from "@pbgo/core/pages/admin/platform-dashboard"
 import { periodOf } from "@pbgo/core/lib/gamemaster-stats"
 import { GAMES } from "@pbgo/games/registry"
 

@@ -74,6 +74,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       back: url(game?.cardBack),
       mat: url(game?.mat),
       clueToken: url(game?.clueToken),
+      holder: game?.holder ?? null,
       mistakes: url(game?.mistakes),
       suits: art,
       ratings,

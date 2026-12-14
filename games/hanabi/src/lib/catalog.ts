@@ -33,6 +33,8 @@ export type ClientCatalog = {
   mat: string | null
   /** The blue token seen from above: `clueToken` of the `game` document */
   clueToken: string | null
+  /** The stand every other player's hand is held up in, a 3D model (GLB): `cardHolderModel` of the `game` document */
+  holder: string | null
   /** The three Error tiles in their four states, from 0 to 3 mistakes, stacked from top to bottom: `mistakes` of the `game` document */
   mistakes: string | null
   /** Each colour of the base game, by its key */
@@ -49,6 +51,7 @@ export const MISSING_CATALOG: ClientCatalog = {
   back: null,
   mat: null,
   clueToken: null,
+  holder: null,
   mistakes: null,
   suits: byKey(COLORS, (key) => ({ name: missing(`suits.${key}.name`), color: null, pictogram: null, firework: null })),
   ratings: byKey(RATING_KEYS, (key) => ({ label: missing(`ratings.${key}.label`), line: missing(`ratings.${key}.line`) })),

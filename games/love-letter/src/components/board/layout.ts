@@ -162,7 +162,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * Chancellor's) packs its cards closer instead of covering what the player laid down
  */
 // The hand stands a little lower than the kit's three quarters (`y` 0.22): higher, it would cover an opponent's plate at some tables
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.28, y: 0.22 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, inset: 0, room: 0.28, y: 0.22 }
 
 /** The slots of a hand laid face up once a round that ended on a comparison has revealed it, in the frame of its seat: a row of faces where the hand stood, the size of the cards of the table */
 export function revealedPoses(n: number, line: Line): Pose[] {

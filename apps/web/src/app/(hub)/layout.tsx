@@ -14,7 +14,7 @@ import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
 
 // The hub's icon, `public/favicon.ico`, named in the head of every hub page: a search engine looks for it there. Google keeps an icon under its address and reads a changed file again only after days or weeks, so a replaced file gets a new `v`, which is a new address (and only then: Google asks for an address that stays).
-const SITE_ICON = "/favicon.ico?v=2"
+const SITE_ICON = "/favicon.ico?v=3"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

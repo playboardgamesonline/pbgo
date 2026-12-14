@@ -135,7 +135,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }
     // the start of the game, for a board that saw it (a table opened or reloaded in the middle of a game is not told it starts) and for a new game after one that ended; a new round
     if (!before ? mountedAt === 0 : before.phase === "over") announce(fill(words.round, { number: view.round }), "start", { subtitle: words.goal })
-    else if (before && before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
     // the turn that comes to the viewer, and at two players each of their two turns, for the Play Area it is for (p. 2)
     if (myTurn && (before?.turn !== turn || before?.area !== area || before?.round !== view.round || before?.phase !== phase.kind))
       announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], subtitle: view.areas === 2 ? fill(words.playArea, { number: area + 1 }) : undefined, seats: seatsFor(meId ? [meId] : []) })

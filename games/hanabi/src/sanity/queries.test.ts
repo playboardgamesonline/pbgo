@@ -12,7 +12,7 @@ describe("the catalog query", () => {
   })
 
   it("asks for the pictures of the table, the five colours of the base game and the faces of their cards", () => {
-    expect(CATALOG_QUERY).toContain('*[_id == "game"][0]{ cardBack, mat, clueToken, mistakes }')
+    expect(CATALOG_QUERY).toContain('*[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url }')
     expect(CATALOG_QUERY).toContain('*[_type == "suit" && extension == "base"]{ key, name, color, pictogram, firework }')
     expect(CATALOG_QUERY).toContain('*[_type == "card" && suit in ["white", "red", "blue", "yellow", "green"]]{ suit, rank, card }')
   })

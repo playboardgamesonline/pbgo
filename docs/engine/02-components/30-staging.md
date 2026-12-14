@@ -77,3 +77,16 @@ A sequence is a state that changes on a clock. A board starts in `start`, and ea
 
 - A sequence is the view's: it is not saved, and a visitor who reloads at the end of a game sees it from its start unless the board says otherwise (`active`, or `skip` for one who has seen it). What the engine decided is in the results, not in the film.
 - The sequence changes a state and does not draw: the board that reads it does.
+
+## Moments
+
+Three pieces say that something was won or lost, at the place it happened, for a second: `PointsPop`, `Burst` and `Shake`. Each is played by `play`, a count that the board raises when it sees the thing happen (a status that changes, a line of the log), so that a table that is opened or reloaded plays nothing, and a moment that comes again plays again (`useMoment`, `shouldPlay`). What is pure is in `moments-look.ts`, tested in `moments.test.ts`. A visitor who asks for less motion sees none of them: the plate and the banner say the same thing.
+
+| Piece | What it does | Its numbers |
+| --- | --- | --- |
+| `PointsPop` | Points that pop up over where they were won ("+15"): the text grows past its size and settles, rises while it is read, then fades. It faces the viewer, whoever won the points | `POP`: grows 0.3 s, read 0.9 s, fades 0.45 s, rises 0.7 |
+| `Burst` | A burst of light lying on the table: a thin ring runs out and fades, with short strokes thrown out of it; clean light, no blur, no sparkle. The game's accent for a gain; a dark red ring with no strokes (`rays={0}`) for a loss | `BURST`: 0.9 s, out to 1.6 times its `size`, 10 strokes |
+| `Shake` | A blow: what it holds swings from side to side and settles. For a loss (a bust) | `SHAKE`: 0.45 s, 0.12 world units, 4 swings |
+
+- **When a game says it too.** A moment that the game also announces over the screen waits for the announcement: its `delay` puts it after (Flip 7 pops the points of a Flip 7 1.6 s after its announcement starts).
+- **The plate counts.** `useCount(value)` gives the number that runs to each new value, as a `Counter` does, for a line the board writes itself: a plate's total, which counts up when a round is scored.

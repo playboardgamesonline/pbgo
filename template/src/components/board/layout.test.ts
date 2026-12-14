@@ -301,9 +301,9 @@ describe("the hands of the table", () => {
       for (let n = 1; n <= HAND_MAX; n++) {
         for (const pose of screenHandLayout(n, view, CARD_SIZE, HAND_SETTINGS)) {
           for (const corner of handCardOnScreen(camera, pose)) {
-            // Flush with the left edge (a hair past it, as Courtisans' hand hangs), cut by the bottom edge, and no farther than the room the hand may take
+            // A small gap from the left edge (`inset`, a share of half the window's height),, cut by the bottom edge, and no farther than the room the hand may take
             expect(corner.x, `a hand of ${n} at ${aspect}`).toBeGreaterThanOrEqual(-1.1)
-            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-1 + HAND_SETTINGS.room * 2 + 0.12)
+            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-1 + HAND_SETTINGS.room * 2 + 0.12 + HAND_SETTINGS.inset / aspect)
             expect(corner.y, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-0.2)
           }
         }

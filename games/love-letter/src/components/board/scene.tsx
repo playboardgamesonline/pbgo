@@ -226,12 +226,13 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     if (step.kind === "pick" || step.kind === "target" || step.kind === "name") return `${words.play} · ${names[face.type]}`
     return names[face.type]
   }
-  // a card of the hand with nothing to do (not the viewer's turn) has no state, so a click zooms it; one that can be played is played by the click
+  // a card of the hand with nothing to do (not the viewer's turn) has no state and no press; one that can be played is picked by the click
   const handCards = (cards: readonly Face[], toFrame: (pose: Pose) => Pose): ZoneCard[] =>
     (onStartScreen ? [] : cards).map((face) => {
       const state = handState(face)
       const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
-      if (state === "base") return { ...cardOf(face, {}, toFrame), onHover, hint: { title: names[face.type], text: catalog.texts[face.type] } }
+      // a card of the hand is never held up (the owner, 2026-12-14): out of the viewer's turn a click does nothing
+      if (state === "base") return { ...cardOf(face, {}, toFrame), onPress: undefined, onHover, hint: { title: names[face.type], text: catalog.texts[face.type] } }
       // after a Chancellor, each card picked to go back shows its place in the order, 1 then 2, above it
       const place = step.kind === "keep" || step.kind === "order" ? step.bottom.findIndex((under) => under.id === face.id) : -1
       return {

@@ -219,6 +219,11 @@ export function gameJsonLd(game: GameSeo, site: string): Record<string, unknown>
     url: pageUrl(site, game.slug, game.locale),
     ...(game.description ? { description: flatten(game.description.text) } : {}),
     ...(image ? { image } : {}),
+    // The page is about this game, and its picture is the one Google should show beside the result (`primaryImageOfPage`, which Google
+    // reads as the preferred image of a page): without it, Google picks an image of the page itself, which may be another game's card
+    ...(image
+      ? { mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl(site, game.slug, game.locale), primaryImageOfPage: { "@type": "ImageObject", url: image } } }
+      : {}),
     ...(players
       ? { numberOfPlayers: { "@type": "QuantitativeValue", minValue: players.min, ...(players.max === null ? {} : { maxValue: players.max }) } }
       : {}),

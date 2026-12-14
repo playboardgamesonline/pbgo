@@ -92,7 +92,7 @@ What each component is, what the engine holds of it, what the board draws, and w
 - [Rules of the board](26-rules-of-the-board.md): what holds for every board, whatever the game.
 - [The board of a card game](32-card-game-board.md): the one board of every card game as a whole: the viewer's hand in the corner of the screen, what each player played in front of them, what is everybody's in the middle.
 - [Pace](33-pace.md): how long each thing of a move takes, with the beats every board shares, a game's own values over them, and what waits for a move to end.
-- [Lens](34-lens.md): a card clicked to be read, zoomed out of where it lies into the middle of the screen and laid back by a click.
+- [Reading a card](34-card-focus.md): a card of the table clicked to be read, held up in 3D in the middle of the screen over a darkened table and laid back by a click; a card of the hand only rises.
 - [Card hints](35-card-hints.md): what a card does, told above the hand while the card is looked at or picked, in the game's words from its Sanity project.
 - [Action labels](27-action-labels.md): the word over an object that says what pressing it does, with a small arrow that points down at it, pressed and lit like the object.
 

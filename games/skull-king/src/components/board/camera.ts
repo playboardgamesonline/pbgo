@@ -1,5 +1,5 @@
-import { type CameraSettings, type Fit, fitCamera, hudBoxes, type Viewport } from "@pbgo/table"
-import { reachQuads, seenQuads, VIEW_TILT } from "./layout"
+import { type CameraSettings, type Fit, fitCamera, type Viewport, nearFit } from "@pbgo/table"
+import { seenQuads, VIEW_TILT } from "./layout"
 
 /**
  * Where the camera looks at the table from, before the window is looked at: `fitFor` stands it where the table fits (how far, and the place it looks at, which puts the table in the middle of the window). The Camera folder of the debug panel edits the object
@@ -23,9 +23,8 @@ export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 48, fov: 28, 
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
   fitCamera(viewport, base, {
     seen: seenQuads(players, seated),
-    reach: reachQuads(players, seated),
-    avoid: hudBoxes(viewport, players),
     nearest: NEAREST,
+    ...nearFit(viewport),
   })
 
 /** The camera of `fitFor`, for the board */

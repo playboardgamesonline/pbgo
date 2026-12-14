@@ -1,5 +1,5 @@
-import { type CameraSettings, type Fit, fitCamera, hudBoxes, type Viewport } from "@pbgo/table"
-import { reachQuads, seenQuads } from "./layout"
+import { type CameraSettings, type Fit, fitCamera, nearFit, type Viewport } from "@pbgo/table"
+import { seenQuads } from "./layout"
 
 /**
  * Where the camera looks at the table from, before the window is looked at: `fitFor` stands it where the table fits (how far, and the place it looks at, which puts the table in the middle of the window). The Camera folder of the debug panel edits the object
@@ -11,11 +11,11 @@ export const CAMERA: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34,
 export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, targetX: 0, targetZ: 0 }
 
 /**
- * The camera for a table of `players` players in a window, from `fitCamera` of the table kit: the middle of what is seen (the plates, the lines, the piles and the buttons) is the middle of the window, and the camera is as near as it can be with the zones that
- * are pressed in the window too and, while it can, clear of what the platform draws over the board. A spectator has no seat in front.
+ * The camera for a table of `players` players in a window, from `fitCamera` of the table kit: the middle of what is seen (the plates, the lines at their usual length, the piles and the buttons) is the middle of the window, and the camera is as near as that allows.
+ * The owner's choice (2026-12-13): big cards first, so the edges of the table may pass under the boxes of the platform and a very long line or a card set aside may reach the edge of the window. A spectator has no seat in front.
  */
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
-  fitCamera(viewport, base, { seen: seenQuads(players, seated), reach: reachQuads(players, seated), avoid: hudBoxes(viewport, players) })
+  fitCamera(viewport, base, { seen: seenQuads(players, seated), ...nearFit(viewport) })
 
 /** The camera of `fitFor`, for the board */
 export const cameraFor = (n: number, viewport: Viewport, seated = true): CameraSettings => fitFor(n, viewport, CAMERA, seated).camera
