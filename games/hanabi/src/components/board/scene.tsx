@@ -5,6 +5,7 @@ import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   CardLook,
+  type CardLookProps,
   CARD_MOTION,
   CARD_BODY,
   ActionLabel,
@@ -96,6 +97,28 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
+
+/**
+ * How a card that can be chosen shows itself (the owner, 2026-12-14: the soft haze round the cards was not nice): no haze and no breathing, only a faint light that hugs the card, and under the pointer the card is pushed up; a card picked stands higher. Snapped there with
+ * a little spring, without growing, as Odin's cards are
+ */
+const HANABI_CARDS: CardLookProps["states"] = {
+  interactiveBloom: 0.12,
+  hoverBloom: 0.25,
+  pressedBloom: 0.3,
+  selectedBloom: 0.35,
+  bloomPulse: 0,
+  bloomOpacity: 0.3,
+  bloomSpread: 0.04,
+  missFlare: 3,
+  hoverLift: 0.12,
+  hoverScale: 1,
+  selectedLift: 0.28,
+  selectedScale: 1,
+  pressedScale: 0.97,
+  liftSettle: 0.12,
+  liftBounce: 0.28,
+}
 /** The notes of a card, what a piece of information pointed it out as, in the card's own frame (its middle, x to the right, y up): over its top edge, in the plane of the card, so that they read with it whichever way it stands */
 function Notes({ notes }: { notes: ReturnType<Art["notes"]> }) {
   if (!notes) return null
@@ -431,7 +454,7 @@ export function Scene(props: SceneProps) {
   const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook states={HANABI_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

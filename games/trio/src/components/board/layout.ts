@@ -158,7 +158,7 @@ export const plateSettingsOf = (chairs: number) => scaledSeat(between(chairs, LA
  * How the hands of the opponents are held: the kit's numbers (`HELD_FAN_SETTINGS`), but the cards further apart at their feet, hardly fanned and hardly leaning back, more at a seat on a side (the owner, 2026-12-14: the hands straighter, their ends easy to press): the two ends of a hand are what a player presses in Trio
  * (the lowest and the highest card, leaflet p. 3), and a hand seen from a quarter turn is otherwise all but edge on, its far end hidden behind the others. The Held hands folder of the debug panel edits this object
  */
-export const HELD_SETTINGS = { ...HELD_FAN_SETTINGS, gap: 0.34, lean: 1.1, sideLean: 1.1, roll: 0, arc: 0, stack: 0.05 }
+export const HELD_SETTINGS = { ...HELD_FAN_SETTINGS, gap: 0.3, lean: 1.1, sideLean: 0.45, roll: 0, arc: 0, stack: 0.05 }
 
 /** The settings of the hands that are held at a table of `chairs` chairs: `HELD_SETTINGS`, with the cards at `HELD_CARD_RATIO` of the cards that lie on the table (`heldFanFor`) */
 const heldSettings = (chairs: number) => heldFanFor(cardScaleOf(chairs), HELD_SETTINGS)
@@ -192,7 +192,7 @@ export function endPose(seat: SeatSpot, count: number, end: "lowest" | "highest"
  * the block hardly turned) and a hair in from the left edge, so that every card of the hand is whole on the screen and its number, in its top corners, in sight; room up to a little under half the width of the window, short of the viewer's own row of
  * cards in the middle of the front of the table; a card under the pointer comes forward only a little. Only the two ends of the hand are ever pressed (leaflet p. 4), so the cards between them may overlap closely, each one's left corner in sight
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.44, x: 0.03, y: 0.36, room: 0.4, packed: 0.42, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.4, x: 0.03, y: 0.55, room: 0.4, packed: 0.42, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their rows and their plate stand above it where an opponent's do. It reaches `VIEWER_ROOM`

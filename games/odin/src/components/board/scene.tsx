@@ -47,7 +47,7 @@ import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Pr
 /**
  * The table, the owner's (2026-12-13, the mockup he kept): a deep violet flat colour with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
  */
-const ODIN_SURFACE = gameCloth("#1b0f33", { kind: "rings", line: "#49386b", across: 10, width: 5, opacity: 0.24 })
+const ODIN_SURFACE = gameCloth("#1b0f33", { kind: "rings", line: "#49386b", across: 10, width: 5, opacity: 0.13 })
 
 /**
  * How Odin's cards stand for the player, over the table's: a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, and a card picked stands higher, both
@@ -253,9 +253,9 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
       {/* The cards that leave the middle with the last move, while it plays out: the set beaten to the discard, the card taken back to the hand of the opponent who took it, the set left on the table back to be dealt again */}
       <Zone layout={leavingPoses} size={CARD_SIZE} cards={leaving.map(({ face }) => ({ key: `leaving-${face.id}`, id: face.id, front: faces.face(face.type), back: faces.back }))} />
 
-      {/* The cards set aside at the deal, face down on the left of the mat, and the discard on its right, face down too: piles the game only counts, each writing its count under it */}
-      <Pile frame={piles.aside} count={beforeDeal ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} {...(entering ? { enter: entering } : {})} />
-      <Pile frame={piles.discard} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} />
+      {/* The cards set aside at the deal, face down on the left of the mat, and the discard on its right, face down too, with no count under them: nobody plays from either and how many they hold changes no choice (the owner, 2026-12-14) */}
+      <Pile frame={piles.aside} count={beforeDeal ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} label={false} {...(entering ? { enter: entering } : {})} />
+      <Pile frame={piles.discard} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} label={false} />
 
       {/* Where the set will lie on a lead, lit while the cards picked can be led, and the area over the mat that a press plays them in: on a lead, and on a set whose one card is taken back, or when the play empties the hand */}
       {leading && <LightPool size={{ width: poolWidth, height: CARD.height * cardScale }} state={lit} position={[0, 0.025, MIDDLE.mat.z]} />}

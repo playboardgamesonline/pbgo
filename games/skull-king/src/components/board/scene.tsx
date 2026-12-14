@@ -522,7 +522,7 @@ export function Scene(props: SceneProps) {
   // The table: the dark leather of the game, the squares of a sea chart, and the compass rose of the Pirate Map cards on each crossing, tone on tone
   const chart = useMatPicture(props.catalog.faces["map-1"])
   const surface = useMemo(
-    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.22 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.3, opacity: 0.24 }]),
+    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.13 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.3, opacity: 0.15 }]),
     [chart],
   )
   // A press on the empty table puts the Tigress back
