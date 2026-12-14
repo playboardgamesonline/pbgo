@@ -1,7 +1,7 @@
 "use client"
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
-import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale, useMatPictures } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -10,7 +10,7 @@ import { type Landing, removalSequence, type RemovalState, restoredCells, type S
 import { cardScaleOf, cellOrigin, cellPose, chairsOf, discardPose, flightFrom, heldPose, LAYOUT_FIELDS, LAYOUT_SETTINGS, landingOn, pilePlaces, plateSettings, seatsOf } from "./layout"
 import { cardKey, cellKey, type Entrance, HELD_KEY, type Origin, PACE_FIELDS, PACE_SETTINGS, type Removal } from "./pacing"
 import { ThrownColumn } from "./thrown-column"
-import { CARD_SIZE, SKYJO_SURFACE, useFaces } from "./textures"
+import { CARD_SIZE, skyjoSurface, useFaces, WHEEL_ORDER } from "./textures"
 
 /** The most cards under the top of the discard that are drawn: a deeper pile looks no different */
 const DISCARD_DEPTH = 8
@@ -319,9 +319,11 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // The mat is data, from the colours of the game's settings: the table bakes the mosaic once and lights its middle
+  // The table: the wheel of the box's cards, from the faces of the game's Sanity project
+  const wheel = useMatPictures(WHEEL_ORDER.map((key) => props.catalog.faces[key]))
+  const surface = useMemo(() => skyjoSurface(wheel), [wheel])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

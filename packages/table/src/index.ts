@@ -104,7 +104,7 @@ export { FELT_DEFAULTS, type FeltOptions, feltField, feltRelief } from "./table/
 export { type WearOptions, wearField } from "./table/wear-field"
 export { bakeMat, type Blend, BLENDS, FELT_MAT, MAT_SIZE, type MatLayer, type MatSource, useMatPicture, useMatPictures } from "./table/mat"
 export { type MotifInk, motifInk } from "./table/motif-ink"
-export type { MotifScatter } from "./table/mat"
+export type { MotifScatter, MotifWheel } from "./table/mat"
 export { MATCAP_DEFAULTS, type SurfaceMatcap } from "./table/matcap"
 export { type MatcapPaint, matcapPixels, normalPixels, reliefHeights } from "./table/matcap-field"
 export { Table, TABLE_VIGNETTE, type TableProps, type Vignette, vignetteGradient } from "./table/table"

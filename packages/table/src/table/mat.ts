@@ -61,13 +61,19 @@ export type MatLayer =
    * pictures takes them in turn. `rows` sets how many rows a repeat has (an even number; by default as many as keep a cell the crop's shape) and `offset` moves every copy by shares of its cell, so that a motif can sit in the diamonds of a `lattice` of
    * as many diamonds as it has copies across (`rows` twice that, `offset` [0, -0.5]). Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. A picture that is not in yet lays nothing
    */
-  | ({ kind: "motif"; picture: MatSource | readonly MatSource[]; line?: string; ink?: MotifInk; levels?: readonly [number, number]; crop?: readonly [number, number, number, number]; across?: number; drop?: number; scale?: number; colours?: boolean; scatter?: MotifScatter; rows?: number; offset?: readonly [number, number] } & Laid)
+  | ({ kind: "motif"; picture: MatSource | readonly MatSource[]; line?: string; ink?: MotifInk; levels?: readonly [number, number]; crop?: readonly [number, number, number, number]; across?: number; drop?: number; scale?: number; colours?: boolean; scatter?: MotifScatter; wheel?: MotifWheel; rows?: number; offset?: readonly [number, number] } & Laid)
 
 /**
  * How the copies of a motif are strewn instead of lying on a grid, each drawn at random and the same for the same `seed`: moved off its place by up to `jitter` of a cell (0 to 1), sized between `sizes` of its cell, turned by up to `spin` radians
  * either way, and a share `gaps` of the cells left empty, so that the spacing is never even
  */
 export type MotifScatter = { jitter?: number; sizes?: readonly [number, number]; spin?: number; gaps?: number; seed?: number }
+
+/**
+ * The pictures of a motif laid as a wheel of cards, the way the box of a card game shows its cards: every picture of the list once, in its order, round a circle, each card's top turned out and leant by `lean` radians so that each overlaps the next, and the
+ * wheel is the copy that the motif lays in each cell (with `scatter`, a wheel is moved, sized and turned as one). `size` is a card's height as a share of the wheel's width (default 0.34), `turn` where the first card stands, in radians from the top (default 0)
+ */
+export type MotifWheel = { size?: number; lean?: number; turn?: number }
 
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
@@ -154,6 +160,32 @@ function motifCopy(picture: MatSource, layer: Extract<MatLayer, { kind: "motif" 
     image.data[i * 4 + 3] = Math.round(ink[i]! * 255)
   }
   g.putImageData(image, 0, 0)
+  return canvas
+}
+
+/** A wheel of cards (`MotifWheel`), `across` pixels wide: the cards of `pictures` round a circle, each as the motif reads it, laid in turn so that each overlaps the one before */
+function wheelCopy(pictures: readonly MatSource[], layer: Extract<MatLayer, { kind: "motif" }>, across: number): HTMLCanvasElement | null {
+  const sizes = pictures.map(sizeOf)
+  if (sizes.some((size) => size === null)) return null
+  const { size = 0.34, lean = 0, turn = 0 } = layer.wheel ?? {}
+  const [, , w, h] = layer.crop ?? [0, 0, 1, 1]
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = Math.max(1, Math.round(across))
+  const g = canvas.getContext("2d")!
+  const height = canvas.width * size
+  // The middle of each card on a circle that keeps the card's far corners inside the wheel
+  const radius = canvas.width / 2 - height * 0.55
+  pictures.forEach((picture, i) => {
+    const [pw, ph] = sizes[i]!
+    const card = motifCopy(picture, layer, (height * w * pw) / (h * ph), height)
+    if (!card) return
+    const angle = turn + (i / pictures.length) * Math.PI * 2
+    g.save()
+    g.translate(canvas.width / 2 + Math.sin(angle) * radius, canvas.height / 2 - Math.cos(angle) * radius)
+    g.rotate(angle + lean)
+    g.drawImage(card, -card.width / 2, -card.height / 2)
+    g.restore()
+  })
   return canvas
 }
 
@@ -366,7 +398,8 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       const [, , w, h] = layer.crop ?? [0, 0, 1, 1]
       const across = Math.max(1, Math.round(layer.across ?? 4))
       const cell = size / across
-      const aspect = (h * first[1]) / (w * first[0])
+      // A wheel of cards is round: its copy is a square
+      const aspect = layer.wheel ? 1 : (h * first[1]) / (w * first[0])
       // Rows of whole cells down the repeat, an even number of them so that a slid row meets its like across the seam
       const rows = layer.rows ? Math.max(2, Math.round(layer.rows / 2) * 2) : Math.max(2, Math.round(size / (cell * aspect) / 2) * 2)
       const cellHeight = size / rows
@@ -375,7 +408,9 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       const copyWidth = Math.min(cell, cellHeight / aspect)
       const scatter = layer.scatter
       const largest = scatter?.sizes ? Math.max(...scatter.sizes) : 1
-      const copies = pictures.map((picture) => motifCopy(picture, layer, copyWidth * scale * largest, copyWidth * aspect * scale * largest))
+      const copies = layer.wheel
+        ? [wheelCopy(pictures, layer, copyWidth * scale * largest)]
+        : pictures.map((picture) => motifCopy(picture, layer, copyWidth * scale * largest, copyWidth * aspect * scale * largest))
       const random = seeded(scatter?.seed ?? 9)
       const [canvas, motif] = scratch(size)
       for (let row = 0; row < rows; row++) {
