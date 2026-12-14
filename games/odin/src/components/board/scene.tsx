@@ -1,10 +1,9 @@
 "use client"
 
 import { CARDS, COLORS, type Face, type PlayerView, type PublicSeat } from "@odin/engine"
-import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  type MatLayer,
-  FELT_MAT,
+  gameCloth,
+  TABLE_VIGNETTE,
   type CardState,
   effectiveState,
   HandAction,
@@ -45,14 +44,10 @@ import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./paci
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
-/** The table is a woven cloth of its own colour: a plain weave whose threads are seen up close, under a slow unevenness of the dye */
-const ODIN_CLOTH: readonly MatLayer[] = [
-  { kind: "velvet", strength: 0.3, patches: 4 },
-  { kind: "weave", strength: 0.4, threads: 64 },
-]
-
-/** How far the pool of light of the table reaches, in world units: past it the table is its edge colour */
-const POOL_RADIUS = 16
+/**
+ * The table, the owner's (2026-12-13, the mockup he kept): the blue of the box made dark (the owner, 2026-12-14: "le bleu de la boîte", not a violet), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
+ */
+const ODIN_SURFACE = gameCloth("#0d3a46", { kind: "rings", line: "#2f6472", across: 10, width: 5, opacity: 0.13 })
 
 /**
  * How Odin's cards stand for the player, over the table's: a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, and a card picked stands higher, both
@@ -258,9 +253,9 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
       {/* The cards that leave the middle with the last move, while it plays out: the set beaten to the discard, the card taken back to the hand of the opponent who took it, the set left on the table back to be dealt again */}
       <Zone layout={leavingPoses} size={CARD_SIZE} cards={leaving.map(({ face }) => ({ key: `leaving-${face.id}`, id: face.id, front: faces.face(face.type), back: faces.back }))} />
 
-      {/* The cards set aside at the deal, face down on the left of the mat, and the discard on its right, face down too: piles the game only counts, each writing its count under it */}
-      <Pile frame={piles.aside} count={beforeDeal ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} {...(entering ? { enter: entering } : {})} />
-      <Pile frame={piles.discard} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} />
+      {/* The cards set aside at the deal, face down on the left of the mat, and the discard on its right, face down too, with no count under them: nobody plays from either and how many they hold changes no choice (the owner, 2026-12-14) */}
+      <Pile frame={piles.aside} count={beforeDeal ? 0 : view.aside} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} label={false} {...(entering ? { enter: entering } : {})} />
+      <Pile frame={piles.discard} count={view.discard} size={CARD_SIZE} back={faces.back} scale={cardScale} limit={12} label={false} />
 
       {/* Where the set will lie on a lead, lit while the cards picked can be led, and the area over the mat that a press plays them in: on a lead, and on a set whose one card is taken back, or when the play empties the hand */}
       {leading && <LightPool size={{ width: poolWidth, height: CARD.height * cardScale }} state={lit} position={[0, 0.025, MIDDLE.mat.z]} />}
@@ -273,19 +268,16 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
 }
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, layers: ODIN_CLOTH, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
   // A press on the empty table puts back the cards picked
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook states={ODIN_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -13,7 +13,7 @@ export const CARD_SETTINGS = {
   /** Opacity of the drop shadow */
   shadow: 0.06,
   /** Multiplier on how long a flight lasts */
-  flightDuration: 0.64,
+  flightDuration: 0.85,
   /** Multiplier on how high a flight arches */
   flightHeight: 0.64,
   /** Name of the easing of a flight, one of `EASING_NAMES` */

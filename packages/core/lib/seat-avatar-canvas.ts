@@ -118,10 +118,11 @@ export function paintSeatAvatar(
   } else {
     ctx.fillStyle = avatar.ink
     ctx.font = `900 ${Math.round(diameter * INITIAL)}px ${family}`
-    ctx.textAlign = "center"
+    ctx.textAlign = "left"
     ctx.textBaseline = "alphabetic"
     const m = ctx.measureText(avatar.initial)
-    ctx.fillText(avatar.initial, center, center + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
+    // Centred by its ink, both ways: a letter's advance and its line box carry the font's side bearings and ascender, which put it off centre in a small round
+    ctx.fillText(avatar.initial, center - (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2 + m.actualBoundingBoxLeft, center + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
   }
   ctx.restore()
 

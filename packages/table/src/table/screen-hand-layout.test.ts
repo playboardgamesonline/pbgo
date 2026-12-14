@@ -26,10 +26,12 @@ describe("the edges of the picture", () => {
 })
 
 describe("the hand held at the bottom left", () => {
-  it("has its first card flush with the left edge of the picture, a hair past it", () => {
+  it("keeps its first card `inset` of the picture's half height in from the left edge, and flush with it, a hair past, at no inset", () => {
     const [first] = screenHandLayout(3, VIEW, CARD, SQUARE)
     const width = CARD.width * first!.scale
-    expect(first!.position.x - width / 2).toBeCloseTo(-VIEW.halfWidth - width * 0.02, 6)
+    expect(first!.position.x - width / 2).toBeCloseTo(-VIEW.halfWidth - width * 0.02 + SQUARE.inset * VIEW.halfHeight, 6)
+    const [flush] = screenHandLayout(3, VIEW, CARD, { ...SQUARE, inset: 0 })
+    expect(flush!.position.x - width / 2).toBeCloseTo(-VIEW.halfWidth - width * 0.02, 6)
   })
 
   it("has the bottom of its cards cut by the bottom edge of the picture", () => {

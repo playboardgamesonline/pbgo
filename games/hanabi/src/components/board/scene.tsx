@@ -1,11 +1,12 @@
 "use client"
 
-import { COLORS, type Face, type HandCard, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
+  CardFocus,
   CardLook,
+  type CardLookProps,
   CARD_MOTION,
   CARD_BODY,
   ActionLabel,
@@ -28,7 +29,6 @@ import {
   type ScreenHandView,
   shifted,
   Stamp,
-  type SurfaceProps,
   Table,
   type TableBox,
   type Touch,
@@ -39,12 +39,10 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale,
-} from "@pbgo/table"
-import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
-import { Color as Tint } from "three"
+  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Fragment, useDeferredValue, useMemo, useState } from "react"
+import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { usePointed } from "./film"
@@ -62,6 +60,8 @@ import {
   handPoses,
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
+  holderPose,
+  type SeatSpot,
   clueSpot,
   type Line,
   lines,
@@ -76,21 +76,6 @@ import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
 import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
-
-/** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 20
-
-/** How far the table and its pool of light are taken toward black from the colours of the settings: the owner's call for every table, dark, with no grain */
-const DARKER = 0.2
-
-/** A colour of the settings taken toward black by a share */
-const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
-
-/** The felt of the table: the kit's (`FELT_MAT`), its light in the cloth's own hue (`hue`) so that the table keeps its colour (a deeper, longer fibre was too loud: the owner, 2026-12-07) */
-const HANABI_FELT: SurfaceProps["layers"] = [{ kind: "felt", strength: 0.4, fibre: 16, mottle: 0.1, hue: true }]
-
-/** The table: the edge colour of the settings taken toward black, under the felt of the platform's tables, and a pool of light of the settings' surface colour round the middle, where the cards lie */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, layers: HANABI_FELT, color: darker(theme.surfaceDark, DARKER), light: { center: darker(theme.surface, DARKER * 0.6), radius: POOL_RADIUS } })
 
 export type SceneProps = {
   view: PlayerView
@@ -113,6 +98,28 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
+
+/**
+ * How a card that can be chosen shows itself (the owner, 2026-12-14: the soft haze round the cards was not nice): no haze and no breathing, only a faint light that hugs the card, and under the pointer the card is pushed up; a card picked stands higher. Snapped there with
+ * a little spring, without growing, as Odin's cards are
+ */
+const HANABI_CARDS: CardLookProps["states"] = {
+  interactiveBloom: 0.12,
+  hoverBloom: 0.25,
+  pressedBloom: 0.3,
+  selectedBloom: 0.35,
+  bloomPulse: 0,
+  bloomOpacity: 0.3,
+  bloomSpread: 0.04,
+  missFlare: 3,
+  hoverLift: 0.12,
+  hoverScale: 1,
+  selectedLift: 0.28,
+  selectedScale: 1,
+  pressedScale: 0.97,
+  liftSettle: 0.12,
+  liftBounce: 0.28,
+}
 /** The notes of a card, what a piece of information pointed it out as, in the card's own frame (its middle, x to the right, y up): over its top edge, in the plane of the card, so that they read with it whichever way it stands */
 function Notes({ notes }: { notes: ReturnType<Art["notes"]> }) {
   if (!notes) return null
@@ -132,7 +139,7 @@ const areaOf = (box: TableBox) => hotspotOf({ frame: { x: 0, z: 0, yaw: 0 }, box
 /** The cards a click zooms now: the ones of the table that have nothing else to do (a hand that cannot be told anything, the top card of each firework while no card can be played on them, the top card of the discard pile while no card can be discarded, the viewer's own once the game is over); a card zoomed that is no longer one of them is laid back */
 function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number>): number[] {
   const hands = view.hands.flatMap((hand) => {
-    if (hand.playerId === view.me) return offer.hand ? [] : hand.cards.map((card) => card.id)
+    if (hand.playerId === view.me) return []
     if (offer.clue?.player === hand.playerId || offer.teammates.includes(hand.playerId)) return []
     return hand.cards.filter((card) => !pointed.has(card.id)).map((card) => card.id)
   })
@@ -170,11 +177,14 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
     return at === undefined ? undefined : { ...dealt, delay: at }
   }
 
-  // a card zoomed to be read is laid back when the board goes
-  useEffect(() => () => closeZoom(), [])
-  /** A card that does nothing when pressed is zoomed by a click, to be read with its notes (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number, face: Face | null, notes: ReturnType<Art["notes"]>, at: "top" | "bottom") =>
-    toggleZoom({ id, face: (face ? art.face(face) : art.back).image as HTMLCanvasElement, notes: notes ? { canvas: notes.texture.image as HTMLCanvasElement, at, height: notes.height } : null })
+  /**
+   * A card of the table that does nothing when pressed (a teammate's card, the top of a firework, the last card discarded) is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit, as Courtisans
+   * holds its missions), and laid back by another. A card of the viewer's own hand is never held up (the owner, 2026-12-14)
+   */
+  const [focus, setFocus] = useState<{ id: number; front: Texture } | null>(null)
+  const zoom = (id: number, front: Texture) => setFocus((now) => (now?.id === id ? null : { id, front }))
+  /** A card of the table while it is held up: it keeps its slot under another key, not drawn, so that the card with its id flies from there and back */
+  const held = (card: ZoneCard): ZoneCard => (focus !== null && focus.id === card.id ? { ...card, key: `held-${focus.id}`, id: undefined, hidden: true } : card)
 
   // What the viewer does to the areas that take a press (the hands of the teammates, the fireworks, the discard pile): the cards under an area are lit from it
   const [touches, setTouches] = useState<Record<string, Touch>>({})
@@ -196,7 +206,6 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   /** A card of another player's hand as the table draws it: its face (a back for a spectator), its notes across its lower part, the light of a hand that can be told something, and the zoom of a click when it has nothing else to do */
   const otherCard = (card: HandCard, player: string, seat: number, index: number, hand: readonly HandCard[]): ZoneCard => {
     const notes = art.notes(notesPlan(card.notes))
-    const at = "top"
     let state: CardState | undefined
     // what the viewer is about to tell, then what the last move told (for the time it takes to see it), then a hand that can be told something
     if (offer.clue?.player === player) state = offer.clue.told ? (pointedBy(hand, offer.clue.told).includes(card.id) ? "selected" : "disabled") : "selected"
@@ -212,13 +221,12 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       ...(from ? { from } : {}),
     }
     if (state) return { ...base, state }
-    return { ...base, onPress: () => zoom(card.id, card.face, notes, at) }
+    return held({ ...base, onPress: () => zoom(card.id, base.front) })
   }
 
   /** A card of the viewer's hand: the back (the face once the game is over), the notes across its upper part, picked or pointed at, lit on the viewer's turn, and picked by a press at any moment of a game that runs, to be moved, shifted, played or discarded */
   const ownCard = (card: HandCard, seat: number, index: number, toFrame: (pose: Pose) => Pose): ZoneCard => {
     const notes = art.notes(notesPlan(card.notes))
-    const at = "top"
     const from = entranceOf(card.id, seat, index)
     const base: ZoneCard = {
       key: card.id,
@@ -228,15 +236,12 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       children: <Notes notes={notes} />,
       ...(from ? { from: toFrame(from) } : {}),
     }
-    if (!offer.hand) return { ...base, onPress: () => zoom(card.id, card.face, notes, at) }
+    if (!offer.hand) return base
     const state: CardState | undefined = card.id === picked || pointed.has(card.id) ? "selected" : offer.myTurn ? "interactive" : undefined
     return {
       ...base,
       ...(state ? { state } : {}),
-      onPress: () => {
-        closeZoom()
-        onPick(pressOwnCard(pick, card.id))
-      },
+      onPress: () => onPick(pressOwnCard(pick, card.id)),
       ariaLabel: fill(words.yourCard, { number: index + 1 }),
     }
   }
@@ -258,13 +263,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       fireworkSlots.push(slots[i]!)
       // the card on top of its firework is the one that is seen, and the one a click zooms: the cards under it lie hidden
       const top = i === firework.cards.length - 1
-      fireworkCards.push({
-        key: face.id,
-        id: face.id,
-        front: art.face(face.type),
-        back: art.back,
-        ...(playLit ? { state: playLit } : top ? { onPress: () => zoom(face.id, face.type, null, "bottom") } : {}),
-      })
+      const front = art.face(face.type)
+      fireworkCards.push(held({ key: face.id, id: face.id, front, back: art.back, ...(playLit ? { state: playLit } : top ? { onPress: () => zoom(face.id, front) } : {}) }))
     })
   })
 
@@ -272,17 +272,13 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const discardLit = offer.discard ? effectiveState("interactive", touched("discard")) : undefined
   const discarded = view.discard
   const lastDiscarded = discarded.at(-1)?.id
-  const discardCards: ZoneCard[] = discarded.map((face) => ({
-    key: face.id,
-    id: face.id,
-    front: art.face(face.type),
-    back: art.back,
-    ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, face.type, null, "top") } : {}),
-  }))
+  const discardCards: ZoneCard[] = discarded.map((face) => {
+    const front = art.face(face.type)
+    return held({ key: face.id, id: face.id, front, back: art.back, ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, front) } : {}) })
+  })
 
-  // a card zoomed that can now be pressed for something else, or that left its place, is laid back
-  const alive = zoomableIds(view, offer, pointed).join(",")
-  useEffect(() => closeZoomUnless(new Set(alive ? alive.split(",").map(Number) : [])), [alive])
+  // a card held up that can now be pressed for something else, or that left its place, is laid back
+  if (focus && !zoomableIds(view, offer, pointed).includes(focus.id)) setFocus(null)
 
   const middle = middleCard()
   const mistakes = mistakesPlace()
@@ -301,6 +297,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
         return (
           <group key={hand.playerId}>
             <PlayerSeat id={hand.playerId} frame={line.seat} above={line.over} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
+            {!viewer && catalog.holder && <HandHolder url={catalog.holder} chairs={chairs} cards={handSize(ids.length)} seat={line.seat} />}
             {!viewer && (
               <Zone
                 frame={line.seat}
@@ -397,6 +394,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       {/* The Error tiles, in the state of the mistakes made: a mistake of the last move turns them once its card has gone to the discard pile */}
       <MistakeTiles art={art} mistakes={view.mistakes} turning={turning} at={timeline.mistakeAt ?? 0} place={mistakes} />
 
+      {/* A card of the table held up to be read */}
+      <CardFocus card={focus ? { id: focus.id, front: focus.front, back: art.back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
     </>
   )
 }
@@ -431,7 +430,6 @@ function MistakeTiles({ art, mistakes, turning, at, place }: { art: Art; mistake
 const PLATES_AS_AT = 5
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.hands.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
@@ -442,12 +440,27 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card or a teammate picked is let go by a press on the empty table
   const letGo = props.pick.kind !== "none" ? () => props.onPick(NO_PICK) : undefined
-  const surface = useMemo(() => surfaceOf(theme), [theme])
+  // The table: a night blue, with a burst of the game strewn at random sizes, faint
+  // the red firework of the game, a whole round burst (the blue one is half a round), read as its two tones and laid in shades of blue (the owner, 2026-12-14)
+  const burst = useMatPicture(props.catalog.suits.red.firework)
+  const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+      <CardLook states={HANABI_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
   )
+}
+
+/** The colour of the stands: the model's black lost in the night blue of the table, so a slate that reads on it, lit by the table's lights (the owner, 2026-12-14: the stand is not seen) */
+const HOLDER_COLOR = "#34415f"
+
+/** The stand the hand of another player is held up in: the game's own model, under the feet of their cards */
+function HandHolder({ url, chairs, cards, seat }: { url: string; chairs: number; cards: number; seat: SeatSpot }) {
+  const pose = useMemo(() => {
+    const local = holderPose(chairs, seat, cards)
+    return { ...inFrame(seat, local), size: local.size }
+  }, [chairs, cards, seat])
+  return <Model url={url} size={pose.size} color={HOLDER_COLOR} position={[pose.position.x, pose.position.y, pose.position.z]} quaternion={pose.quaternion} />
 }

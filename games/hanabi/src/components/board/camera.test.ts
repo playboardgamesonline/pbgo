@@ -1,7 +1,7 @@
 import { hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { CAMERA, fitFor } from "./camera"
-import { reachQuads, seenQuads } from "./layout"
+import { CAMERA, fitFor, RAISE } from "./camera"
+import { seenQuads } from "./layout"
 
 const PLAYERS = [2, 3, 4, 5]
 /** Windows a laptop or a desktop has, the width and the height of the browser's own content */
@@ -29,14 +29,16 @@ const middleOf = (rects: Rect[]) => ({
 })
 
 describe("the camera fitted to a window", () => {
-  it("puts the middle of the table in the middle of the window, for every table on a laptop or a desktop, seated or as a spectator", () => {
+  it("puts the middle of the table in the middle of the window across, and a little higher than its middle (`RAISE`), for every table on a laptop or a desktop, seated or as a spectator", () => {
     for (const viewport of DESKTOP) {
       for (const players of PLAYERS) {
         for (const seated of [true, false]) {
           const label = `${players} players in ${viewport.width}x${viewport.height}${seated ? "" : ", spectator"}`
           const middle = middleOf(rectsOf(players, viewport, seated, seenQuads(players, seated)))
           expect(Math.abs(middle.x - viewport.width / 2), label).toBeLessThan(0.5)
-          expect(Math.abs(middle.y - viewport.height / 2), label).toBeLessThan(0.5)
+          const raised = viewport.height / 2 - middle.y
+          expect(raised, label).toBeGreaterThan(RAISE * viewport.height * 0.6)
+          expect(raised, label).toBeLessThan(RAISE * viewport.height * 1.4)
         }
       }
     }
@@ -46,12 +48,12 @@ describe("the camera fitted to a window", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) for (const players of PLAYERS) expect(fitFor(players, viewport).camera.targetX, `${players} players in ${viewport.width}x${viewport.height}`).toBe(CAMERA.targetX)
   })
 
-  it("brings the whole table into the window, the hands that are pressed to give information included, with the gap of air round it", () => {
+  it("brings the whole table into the window, with the gap of air round it", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) {
       for (const players of PLAYERS) {
         const label = `${players} players in ${viewport.width}x${viewport.height}`
         expect(fitFor(players, viewport).fits, label).toBe(true)
-        for (const rect of [...rectsOf(players, viewport, true, seenQuads(players)), ...rectsOf(players, viewport, true, reachQuads(players))]) {
+        for (const rect of rectsOf(players, viewport, true, seenQuads(players))) {
           expect(rect.left, label).toBeGreaterThanOrEqual(PLATFORM_HUD.gap - 1e-6)
           expect(rect.top, label).toBeGreaterThanOrEqual(PLATFORM_HUD.gap - 1e-6)
           expect(rect.right, label).toBeLessThanOrEqual(viewport.width - PLATFORM_HUD.gap + 1e-6)

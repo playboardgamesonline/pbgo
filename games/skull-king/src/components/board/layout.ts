@@ -67,9 +67,9 @@ export const LAYOUT_SETTINGS = {
   /** How big the plates of the players are: the camera comes nearer a small table, so a plate of one size would look bigger there */
   plateScale3: 0.8,
   plateScale8: 1,
-  /** The ring of the trick in the middle, each card toward the seat that played it: its half width and half depth */
+  /** The room of the trick in the middle: the half width its line may take, and the half depth of the room the bid cards lie in */
   trickX3: 1.25,
-  trickX8: 1.75,
+  trickX8: 2.85,
   trickZ3: 1.05,
   trickZ8: 1.5,
   /** The size of the viewer's bid cards while they bid, a share of the card of the game: they lie across the middle of the table, bigger than the cards of the trick, so that each number printed on them is pressed easily; a row of three (when ten can be bid) is made smaller to keep within the trick's room */
@@ -155,7 +155,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * a hand that never reaches the middle of the window, where the viewer's plate and play area are (`room`): its cards pack until each shows the badge of its top left corner, where the number or the role of a card is printed (`packed`), then shrink. A card
  * under the pointer comes forward a little. `layout.test.ts` holds a hand of every size clear of the plates and of the middle of the table, in every window
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.46, x: 0.02, y: 0.34, room: 0.38, packed: 0.34, step: 0.62, fan: 0.02, curve: 0.004, raise: 0.05, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.46, x: 0, y: 0.45, room: 0.36, packed: 0.34, step: 0.62, fan: 0.02, curve: 0.004, raise: 0.05, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their play area and plate stand above it where an opponent's do. It reaches `VIEWER_ROOM`
@@ -276,7 +276,7 @@ export function ghostFrom(line: Line, chairs: number, count: number): Pose {
 }
 
 /**
- * The middle of the table: the trick, a card toward each seat that played it on a ring (`TRICK`), the pictogram of the lead suit in its middle, and while the players bid the viewer's bid cards across it. It lies well above the bottom band of the window that the
+ * The middle of the table: the trick, a line of the cards in the order they were played, the pictogram of the lead suit in its middle, and while the players bid the viewer's bid cards across it. It lies well above the bottom band of the window that the
  * banner of the cookie settings covers, and clear of the plates and the play areas of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence: what to do is said by the ticker.
  */
 export const MIDDLE = {
@@ -290,23 +290,34 @@ export const MIDDLE = {
 /** The ring of the trick at a table of `chairs` chairs: its half width and half depth */
 const trickRing = (chairs: number) => ({ x: between(chairs, LAYOUT_SETTINGS.trickX3, LAYOUT_SETTINGS.trickX8), z: between(chairs, LAYOUT_SETTINGS.trickZ3, LAYOUT_SETTINGS.trickZ8) })
 
-/**
- * Where the card of a chair lies in the trick: toward its seat on the ring of the trick, upright for the viewer (a card is read whole from the viewer's side, its badges in both corners), a hair turned by its id, a hair higher than the card played before it so
- * that two that touch never fight for a pixel
- */
-export function trickPose(seat: SeatSpot, chairs: number, order: number, id: number): Pose {
-  const ring = trickRing(chairs)
-  const toward = Math.atan2(seat.x, seat.z)
-  return onTable(Math.sin(toward) * ring.x, MIDDLE.z + Math.cos(toward) * ring.z, { y: 0.02 + order * 0.014, lean: `trick:${id}`, leanAmplitude: 0.06, scale: cardScaleOf(chairs) })
+/** The gap between two cards of the trick in its line, as a share of a card's width, while the line has the room for it */
+const TRICK_GAP = 0.12
+
+/** The step from one card of the trick to the next at a table of `chairs` chairs: a card and its gap, or less (the cards overlapping, each one's left corner seen, as in a hand) when the line of a full trick would be wider than the room of the trick */
+function trickStep(chairs: number): number {
+  const card = tableCard(chairs)
+  const room = 2 * trickRing(chairs).x
+  return chairs > 1 ? Math.min(card.width * (1 + TRICK_GAP), room / (chairs - 1)) : 0
 }
 
-/** The box of the trick at a table of `chairs` chairs: every slot of the ring with its card */
+/**
+ * Where a card of the trick lies: in a line across the middle in the order the cards were played, the first on the left, each one played next laid just after the one before (the owner, 2026-12-14: the trick in a line, not toward each seat), the line of a
+ * full trick centred, a hair turned by the card's id, a hair higher than the card played before it so that two that overlap never fight for a pixel. `seat` is the seat of the chair that played it, which the line no longer reads
+ */
+export function trickPose(_seat: SeatSpot, chairs: number, order: number, id: number): Pose {
+  const step = trickStep(chairs)
+  const x = (order - (chairs - 1) / 2) * step
+  return onTable(x, MIDDLE.z, { y: 0.02 + order * 0.014, lean: `trick:${id}`, leanAmplitude: 0.03, scale: cardScaleOf(chairs) })
+}
+
+/** The box of the trick at a table of `chairs` chairs: the line of a full trick, with the room of the ring across (the bid cards lie in it while the players bid) */
 export function trickBox(chairs: number): TableBox {
   const ring = trickRing(chairs)
   const card = tableCard(chairs)
   // a card leans a hair by its id (`trickPose`): its corners reach a little past its upright footprint
-  const lean = 0.06 * card.height
-  return { minX: -ring.x - card.width / 2 - lean, maxX: ring.x + card.width / 2 + lean, minZ: MIDDLE.z - ring.z - card.height / 2 - lean, maxZ: MIDDLE.z + ring.z + card.height / 2 + lean }
+  const lean = 0.03 * card.height
+  const half = Math.max(ring.x, ((chairs - 1) / 2) * trickStep(chairs)) + card.width / 2 + lean
+  return { minX: -half, maxX: half, minZ: MIDDLE.z - card.height / 2 - lean, maxZ: MIDDLE.z + card.height / 2 + lean }
 }
 
 /** Where the pictogram of the lead suit lies: in the middle of the trick, flat, and how big it is */

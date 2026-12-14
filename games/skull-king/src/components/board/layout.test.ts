@@ -160,7 +160,7 @@ describe("the trick", () => {
     })
   }
 
-  it("lays a card toward each chair, none over another, all within the box of the trick", () => {
+  it("lays a card for each chair, none over another, all within the box of the trick", () => {
     for (const table of TABLES) {
       const chairs = chairsOf(table.count, table.seated)
       const ring = seats(chairIds(ids(table.count)), table.seated ? "p0" : null)
@@ -178,12 +178,12 @@ describe("the trick", () => {
     }
   })
 
-  it("lays the card of the viewer nearest them, and the card of the chair across farthest", () => {
+  it("lays the trick in a line across the middle in the order it is played, the first card on the left", () => {
     const ring = seats(ids(4), "p0")
-    const near = trickPose(ring.get("p0")!, 4, 0, 1)
-    const far = trickPose(ring.get("p2")!, 4, 1, 2)
-    expect(near.position.z).toBeGreaterThan(far.position.z)
-    expect(near.position.x).toBeCloseTo(0, 6)
+    const poses = [0, 1, 2, 3].map((order) => trickPose(ring.get(`p${(order + 2) % 4}`)!, 4, order, order))
+    poses.slice(1).forEach((pose, i) => expect(pose.position.x).toBeGreaterThan(poses[i]!.position.x))
+    for (const pose of poses) expect(pose.position.z).toBeCloseTo(poses[0]!.position.z, 9)
+    expect(poses[0]!.position.x + poses[3]!.position.x).toBeCloseTo(0, 9)
   })
 })
 

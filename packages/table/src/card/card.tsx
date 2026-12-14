@@ -59,6 +59,8 @@ export type CardProps = {
   state?: CardState
   /** The card was pressed: a click, a tap, or Enter or Space on its keyboard stand-in. A card in a state takes it only while it can be pressed; one with no state takes a click or a tap alone, with no light and no key */
   onPress?: () => void
+  /** The card keeps its slot but is not drawn and takes no pointer: a card lifted out of its zone (`CardFocus`) while the zone keeps its place, so that nothing beside it moves */
+  hidden?: boolean
   /** What a screen reader says of the card and what the keyboard focus lands on: the game's word and the card's name ("Take the discard", "Guard"). A card that can be pressed must give it, or no key reaches it: it has no stand-in */
   ariaLabel?: string
   /** Seconds the card takes to settle on a new `target`, about: the smaller, the snappier (default 0.11: a card goes where it is sent at once, as a card dealt by a hand does) */
@@ -135,7 +137,8 @@ export function Card({
   shadow = true,
   above = false,
   state,
-  onPress,
+  onPress: press,
+  hidden = false,
   ariaLabel,
   speed = 0.11,
   onHover,
@@ -153,6 +156,7 @@ export function Card({
   const reduced = usePrefersReducedMotion()
   const blooms = useCardBlooms()
   const stated = state !== undefined
+  const onPress = hidden ? undefined : press
   const out = state === "out"
   const cardLook = useCardLook()
   const thickness = width * (cardLook.body.thickness ?? CARD_SETTINGS.thickness)
@@ -408,6 +412,7 @@ export function Card({
   return (
     <group
       ref={ref}
+      visible={!hidden}
       renderOrder={above ? 20 : 0}
       // A handler only on a card that can be pressed or dragged: one with none is no control, to the pointer or to a check of the board
       onPointerDown={

@@ -66,8 +66,8 @@ export const LAYOUT_SETTINGS = {
    * How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be), for a table of two and for a table of six: further at a full table, whose seats on the sides come down toward the viewer (-30° at six),
    * so that the band at the foot of the window where the hand is held stays below them
    */
-  viewerZ2: 3.4,
-  viewerZ6: 4.8,
+  viewerZ2: 2,
+  viewerZ6: 4.6,
   /**
    * The size of the cards that lie on the table, a share of the card of the game, for a table of two and for a table of six: the set in the middle and the two piles. The hands that the opponents hold are 0.8 of it (`HELD_CARD_RATIO` of the kit: the owner's rule,
    * 2026-12-01), so the set reads first. A small table has bigger cards, a full one smaller ones (in steps in between). The viewer's hand, held on the screen, has a size of its own

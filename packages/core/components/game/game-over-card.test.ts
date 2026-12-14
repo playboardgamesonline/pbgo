@@ -69,7 +69,7 @@ const rows = (html: string) => (/aria-label="Final ranking"[^>]*><ol[^>]*>(.*?)<
 /** The tabs of the card, as their opening tags. */
 const tabs = (html: string) => [...html.matchAll(/<button\b[^>]*role="tab"[^>]*>/g)].map((match) => match[0])
 /** The pictures on a step: the initial of each, as the seat label draws it. */
-const faces = (step: string | undefined) => (step?.match(/<span aria-hidden="true" class="ph-mask">/g) ?? []).length
+const faces = (step: string | undefined) => (step?.match(/<span aria-hidden="true" class="ph-mask[^"]*">/g) ?? []).length
 
 const HERE = fileURLToPath(new URL(".", import.meta.url))
 

@@ -68,7 +68,7 @@ export function SeatAvatarMark({
           // eslint-disable-next-line @next/next/no-img-element -- a profile picture from wherever the account stores it, decorative
           <img src={avatar.imageUrl} alt="" draggable={false} className="size-full object-cover" />
         ) : (
-          <span aria-hidden className="ph-mask">
+          <span aria-hidden className="ph-mask block [text-box:trim-both_cap_alphabetic]">
             {avatar.initial}
           </span>
         )}
