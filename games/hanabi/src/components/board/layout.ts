@@ -156,7 +156,7 @@ export function handPoses(n: number, chairs: number, shifted: readonly boolean[]
 }
 
 /** The stand a hand of another player is held up in (`cardHolderModel` of the Studio): its length and its height and depth, as shares of a card of the hand */
-export const HOLDER = { margin: 0.25, height: 0.08, depth: 0.1 }
+export const HOLDER = { margin: 0.25, height: 0.12, depth: 0.2 }
 
 /**
  * The stand of the hand of another player, in the frame of their seat: a bar along the row of the fullest hand, a little longer than it, its foot on the table under the feet of the cards and leaning back with them, so that each card stands in its slot

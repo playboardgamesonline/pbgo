@@ -425,11 +425,12 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card or a teammate picked is let go by a press on the empty table
   const letGo = props.pick.kind !== "none" ? () => props.onPick(NO_PICK) : undefined
-  // The table: a night blue, with the blue burst of the game, whole, strewn at random sizes, faint
-  const burst = useMatPicture(props.catalog.suits.blue.firework)
-  const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, colours: true, across: 5, scale: 0.7, opacity: 0.1, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
+  // The table: a night blue, with a burst of the game strewn at random sizes, faint
+  // the red firework of the game, a whole round burst (the blue one is half a round), read as its two tones and laid in shades of blue (the owner, 2026-12-14)
+  const burst = useMatPicture(props.catalog.suits.red.firework)
+  const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
@@ -437,11 +438,14 @@ export function Scene(props: SceneProps) {
   )
 }
 
+/** The colour of the stands: the model's black lost in the night blue of the table, so a slate that reads on it, lit by the table's lights (the owner, 2026-12-14: the stand is not seen) */
+const HOLDER_COLOR = "#34415f"
+
 /** The stand the hand of another player is held up in: the game's own model, under the feet of their cards */
 function HandHolder({ url, chairs, cards, seat }: { url: string; chairs: number; cards: number; seat: SeatSpot }) {
   const pose = useMemo(() => {
     const local = holderPose(chairs, seat, cards)
     return { ...inFrame(seat, local), size: local.size }
   }, [chairs, cards, seat])
-  return <Model url={url} size={pose.size} position={[pose.position.x, pose.position.y, pose.position.z]} quaternion={pose.quaternion} />
+  return <Model url={url} size={pose.size} color={HOLDER_COLOR} position={[pose.position.x, pose.position.y, pose.position.z]} quaternion={pose.quaternion} />
 }
