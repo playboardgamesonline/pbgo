@@ -40,14 +40,15 @@ import {
   ZoneGlow,
   type ZoneCard,
   plateScale,
+  type Spot,
+  CardFocus,
 } from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
-import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, columnsBox, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, revealedPoses } from "./layout"
+import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
 import { type Holds, RevealView } from "./sequence"
@@ -126,10 +127,10 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const placed = lines(ids, meId)
 
   const [hovered, setHovered] = useState<number | null>(null)
-  // a card zoomed to be read is laid back when the board goes
-  useEffect(() => () => closeZoom(), [])
-  /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number, type: Face["type"]) => toggleZoom({ id, face: faces.source(type) })
+  /** A card that does nothing when pressed is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit), and laid back by another */
+  const [focus, setFocus] = useState<Face | null>(null)
+  const zoom = (face: Face) => setFocus((now) => (now?.id === face.id ? null : face))
+  const closeZoom = () => setFocus(null)
   /** What the viewer pressed: a card held or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
@@ -161,7 +162,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const entering = deal && !onStartScreen ? dealt : undefined
   // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
   const alive = useMemo(() => lensIds(view, !!reveal), [view, reveal])
-  useEffect(() => closeZoomUnless(alive), [alive])
+  if (focus && !alive.has(focus.id)) setFocus(null)
 
 
   // The players the picked card can choose are pressed by their cards: an invisible area over each (`Hotspot`) says how it is touched, and their cards are in the state `interactive`, `hover` and `pressed`; a Guard's chosen player is `selected`, the others stay to change one's mind
@@ -183,19 +184,26 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       front: faces.face(face.type),
       back: faces.back,
       ...(origin && arrival ? { from: { ...(toFrame ? toFrame(origin) : origin), delay: arrival.delay } } : {}),
-      ...(extra.state ? {} : { onPress: () => zoom(face.id, face.type) }),
+      ...(extra.state ? {} : { onPress: () => zoom(face) }),
       ...extra,
+      // the card held up leaves its zone for the middle of the screen: its slot stays, empty, under another key, so that the card with its id flies there and back
+      ...(focus?.id === face.id ? { key: `held-${face.id}`, id: undefined, hidden: true } : {}),
     }
   }
 
-  // A card that picks a player lies on the table in front of the viewer while they choose it, and the others' cards of the round are in the middle or in front of their players (`tableCards`): the hand holds what is left
-  const picked = step.kind === "target" || step.kind === "name" ? step.card : null
-  const { middle, front } = tableCards(view, picked)
-  const hand = (view.me?.hand ?? []).filter((face) => face.id !== picked?.id)
+  // The cards of the round are in the middle or in front of their players (`tableCards`); a card picked stays in the hand until it is played
+  const table = tableCards(view)
+  // a Baron the viewer played stays in their hand while its comparison is read, then joins the middle (`holds.played`)
+  const mine = view.players.find((player) => player.id === meId)
+  const keptBack = holds.played !== null && mine?.area.some((face) => face.id === holds.played) ? (table.middle.find((face) => face.id === holds.played) ?? null) : null
+  const middle = keptBack ? table.middle.filter((face) => face.id !== keptBack.id) : table.middle
+  const front = table.front
+  const hand = keptBack ? [...(view.me?.hand ?? []), keptBack] : (view.me?.hand ?? [])
   const held = hand
-  // the card under the pointer is brought forward in the hand, and the card picked to play (or, after a Chancellor, each card picked to go back under the deck) rises whole above the edge of the screen, so that its text is read
+  // the card under the pointer is brought forward in the hand, and the card picked to play (or, after a Chancellor, each card picked to go back under the deck) rises a little, its power shown above the hand
   const raised = hand.findIndex((face) => face.id === hovered)
-  const chosenIds = step.kind === "pick" ? (step.selected ? [step.selected.id] : []) : step.kind === "keep" || step.kind === "order" ? step.bottom.map((face) => face.id) : []
+  const chosenIds =
+    step.kind === "pick" ? (step.selected ? [step.selected.id] : []) : step.kind === "target" || step.kind === "name" ? [step.card.id] : step.kind === "keep" || step.kind === "order" ? step.bottom.map((face) => face.id) : []
   const lifted = hand.flatMap((face, i) => (chosenIds.includes(face.id) ? [i] : []))
   /** How a card of the viewer's hand stands: it can be pressed while there is something to do with it, picked when it is held, and dark when the Countess rule forbids it; the table draws the rest */
   const handState = (face: Face): CardState => {
@@ -205,7 +213,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         return face.id === step.selected?.id ? "selected" : view.me?.playable.includes(face.id) ? "interactive" : "disabled"
       case "target":
       case "name":
-        return view.me?.playable.includes(face.id) ? "interactive" : "disabled"
+        return face.id === step.card.id ? "selected" : view.me?.playable.includes(face.id) ? "interactive" : "disabled"
       case "keep":
       case "order":
         return step.bottom.some((under) => under.id === face.id) ? "selected" : "interactive"
@@ -218,12 +226,13 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     if (step.kind === "pick" || step.kind === "target" || step.kind === "name") return `${words.play} · ${names[face.type]}`
     return names[face.type]
   }
-  // a card of the hand with nothing to do (not the viewer's turn) has no state, so a click zooms it; one that can be played is played by the click
+  // a card of the hand with nothing to do (not the viewer's turn) has no state and no press; one that can be played is picked by the click
   const handCards = (cards: readonly Face[], toFrame: (pose: Pose) => Pose): ZoneCard[] =>
     (onStartScreen ? [] : cards).map((face) => {
       const state = handState(face)
       const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
-      if (state === "base") return { ...cardOf(face, {}, toFrame), onHover, hint: { title: names[face.type], text: catalog.texts[face.type] } }
+      // a card of the hand is never held up (the owner, 2026-12-14): out of the viewer's turn a click does nothing
+      if (state === "base") return { ...cardOf(face, {}, toFrame), onPress: undefined, onHover, hint: { title: names[face.type], text: catalog.texts[face.type] } }
       // after a Chancellor, each card picked to go back shows its place in the order, 1 then 2, above it
       const place = step.kind === "keep" || step.kind === "order" ? step.bottom.findIndex((under) => under.id === face.id) : -1
       return {
@@ -240,14 +249,6 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       }
     })
 
-  /** The card picked, laid in front of the viewer: it stands as picked, and pressed again it goes back to the hand */
-  const laidCard = (face: Face): ZoneCard =>
-    cardOf(face, {
-      state: "selected",
-      onPress: () => apply(pressCard(view, choice, face)),
-      ariaLabel: handName(face),
-    })
-
   /** The area that a press counts in to choose a player: their cards (their hand and what lies in front of them), not their plate nor the room around, in the frame of their seat (the owner's call, 2026-12-05: a player is chosen by their card) */
   const hotspot = (id: string, line: Line) => (
     <Hotspot
@@ -260,8 +261,12 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   )
 
   const { deck } = middlePlaces(chairs)
-  // Where a card picked is played: the middle of the table, where the cards that are done with lie, lit while a card is picked and pressed to lay it there. After a Chancellor, the deck is lit once the cards that go back under it are picked, and pressed to put them there
-  const middleArea = columnsBox(chairs)
+  // Where a card that picks nobody is played: a wide place in the middle of the table round every card that lies there, where the cards that are done with lie, lit while such a card is picked and pressed to play it. After a Chancellor, the deck is lit once the cards that go back under it are picked, and pressed to put them there
+  const middleArea = playBox(columnCounts(middle), chairs)
+  // A Spy, and a Handmaid that protects, stay in front of the player who plays them (the rules: a Spy counts at the end of the round, a Handmaid shows the protection): picked, the place lit is the slot in front of the viewer where it will lie, not the middle
+  const myLine = meId ? placed.get(meId) : undefined
+  const staysInFront = step.kind === "pick" && step.selected !== null && (step.selected.type === "spy" || step.selected.type === "handmaid") && myLine !== undefined
+  const playZone: { frame: Spot; box: TableBox } = staysInFront ? { frame: myLine.seat, box: frontSlot(myLine) } : { frame: WORLD, box: middleArea }
   const deckArea = { minX: deck.x - (CARD.width * cardScale) / 2 - 0.15, maxX: deck.x + (CARD.width * cardScale) / 2 + 0.15, minZ: deck.z - (CARD.height * cardScale) / 2 - 0.15, maxZ: deck.z + (CARD.height * cardScale) / 2 + 0.15 }
   const onMiddle = !busy && step.kind === "pick" && step.selected !== null
   const onDeck = !busy && step.kind === "order"
@@ -277,7 +282,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         const viewer = player.id === meId
         const lit = stateOf(player.id)
         const areaZ = (line.play.minZ + line.play.maxZ) / 2
-        // what stays in front of the player: a Spy, a Handmaid that protects, and for the viewer the card they have picked; everything else they played is in the middle
+        // what stays in front of the player: a Spy, a Handmaid that protects; everything else they played is in the middle
         const inFront = front.get(player.id) ?? []
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
         // a player that the move knocks out is drawn still in until they lay their hand down (`holds`): their card held, no word Out
@@ -298,12 +303,12 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               lineStyle={{ weight: lettering.weight }}
               trailing={<Tokens id={player.id} count={player.tokens} color={theme.accent} />}
             />
-            {/* What stays in front of the player, face up, in a row on the axis of their seat: the Spies they played, the Handmaid that protects them, and for the viewer the card they have picked and not yet played. The other cards they played are in the middle */}
+            {/* What stays in front of the player, face up, in a row on the axis of their seat: the Spies they played, the Handmaid that protects them. The other cards they played are in the middle */}
             <Zone
               frame={line.seat}
               layout={areaPoses(inFront.length, line.area, areaZ)}
               size={CARD_SIZE}
-              cards={inFront.map((face) => (face.id === picked?.id ? laidCard(face) : cardOf(face, lit ? { state: lit } : {})))}
+              cards={inFront.map((face) => cardOf(face, lit ? { state: lit } : {}))}
             />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it. The viewer's own is held on the screen */}
             {!viewer &&
@@ -325,6 +330,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
             {lit && inFront.length === 0 && (player.cards === 0 || viewer) && (
               <LightPool size={{ width: CARD.width * line.area.scale, height: CARD.height * line.area.scale }} state={lit} position={[middle.x, 0.013, middle.z]} yaw={line.seat.yaw} />
             )}
+            {/* A player that the card picked can choose is ringed by a clean light round their cards, as bright as the pointer on them says: a protected player is not choosable, so has none */}
+            {lit && <ZoneGlow {...glowOf(line)} state={lit} />}
             {choosable.includes(player.id) && hotspot(player.id, line)}
           </group>
         )
@@ -332,7 +339,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* The viewer's hand, held at the bottom left of the screen: one card between turns, two on their turn (the card drawn last), three while a Chancellor is read */}
       {meId && (
-        <ScreenHand settings={HAND_SETTINGS}>
+        <ScreenHand settings={HAND_SETTINGS} picks>
           {(screen) => <Zone layout={screenHandLayout(held.length, screen, CARD_SIZE, HAND_SETTINGS, raised, lifted)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering) } : {})} cards={handCards(held, screen.local)} />}
         </ScreenHand>
       )}
@@ -357,7 +364,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         />
       )}
 
-      {onMiddle && <PressZone id="middle" box={middleArea} label={words.play} touch={touches.middle} onTouch={(touch) => setTouches((now) => ({ ...now, middle: touch }))} onPress={() => apply(pressMiddle(view, step))} />}
+      {onMiddle && <PressZone id="middle" {...playZone} label={words.play} touch={touches.middle} onTouch={(touch) => setTouches((now) => ({ ...now, middle: touch }))} onPress={() => apply(pressMiddle(step))} />}
       {onDeck && <PressZone id="deck" box={deckArea} label={step.kind === "order" ? `${words.keep} · ${names[step.kept.type]}` : words.putBack} touch={touches.deck} onTouch={(touch) => setTouches((now) => ({ ...now, deck: touch }))} onPress={() => apply(pressDeck(step))} />}
 
       {/* A round that ended with no clock is dealt by the player who takes the first turn */}
@@ -379,21 +386,39 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
 
       {/* What the last move shows to be read: a Guard's guess, a Priest's look, a Baron's comparison, a King's trade, in the middle of the table for the time it takes to read it */}
       {reveal && (
-        <RevealView reveal={reveal} faces={faces} originOf={handOf} askedOf={askedOf} onZoom={zoom} cardScale={cardScale} medallions={medallions} />
+        <RevealView reveal={reveal} faces={faces} originOf={handOf} askedOf={askedOf} cardScale={cardScale} medallions={medallions} meId={meId} />
       )}
+
+      {/* A card of the table held up to be read, in 3D, over the darkened table */}
+      <CardFocus card={focus ? { id: focus.id, front: faces.face(focus.type), back: faces.back } : null} size={CARD_SIZE} onClose={closeZoom} />
     </>
   )
+}
+
+/** The space in front of a player where the cards that stay lie, in the frame of their seat: the whole of their play area, a little grown, so that it reads as theirs and a card is seen to land in it */
+function frontSlot(line: Line): TableBox {
+  const pad = CARD.width * line.area.scale * 0.3
+  return { minX: line.play.minX - pad, maxX: line.play.maxX + pad, minZ: line.play.minZ - pad, maxZ: line.play.maxZ + pad }
+}
+
+/** How far the light round a choosable player's cards reaches past them, in world units */
+const TARGET_GLOW_PAD = 0.18
+
+/** The light round a choosable player's cards: their box, a little grown, in the frame of their seat */
+function glowOf(line: Line) {
+  const area = hotspotOf({ frame: line.seat, box: { minX: line.cards.minX - TARGET_GLOW_PAD, maxX: line.cards.maxX + TARGET_GLOW_PAD, minZ: line.cards.minZ - TARGET_GLOW_PAD, maxZ: line.cards.maxZ + TARGET_GLOW_PAD } })
+  return { size: { width: area.width, depth: area.depth }, frame: area.at }
 }
 
 /** The world's own frame: the middle of the table lies in it */
 const WORLD = { x: 0, z: 0, yaw: 0 }
 
 /** A zone of the middle of the table that a press plays into (the middle, where a card picked is laid; the deck, where the cards a Chancellor puts back go): its clean light, as bright as the pointer on it says, and the invisible area that takes the press */
-function PressZone({ id, box, label, touch, onTouch, onPress }: { id: string; box: TableBox; label: string; touch: Touch | undefined; onTouch: (touch: Touch) => void; onPress: () => void }) {
-  const area = hotspotOf({ frame: WORLD, box })
+function PressZone({ id, frame = WORLD, box, label, touch, onTouch, onPress }: { id: string; frame?: Spot; box: TableBox; label: string; touch: Touch | undefined; onTouch: (touch: Touch) => void; onPress: () => void }) {
+  const area = hotspotOf({ frame, box })
   return (
     <group key={id}>
-      <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={{ x: area.at.x, z: area.at.z, yaw: 0 }} state={effectiveState("interactive", touch ?? NO_TOUCH)} />
+      <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={effectiveState("interactive", touch ?? NO_TOUCH)} />
       <Hotspot {...area} ariaLabel={label} onPress={onPress} onTouch={onTouch} />
     </group>
   )
@@ -412,7 +437,7 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // A card picked that picks a player lies in front of the viewer: a press on the empty table puts it back in the hand, as pressing it again or pressing another card does (the Prince's own area answers a press, so it is the way back when the Prince is the card)
+  // A card picked that picks a player waits for that player: a press on the empty table puts it back, as pressing it again or pressing another card does
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])

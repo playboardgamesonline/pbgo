@@ -62,6 +62,14 @@ describe("the pace of a move", () => {
 })
 
 describe("what a move shows to be read", () => {
+  it("holds a Baron in its player's hand while its comparison is read, then sends it to the middle", () => {
+    const timeline = timelineOf(lines(5, { kind: "play", by: "a", card: face(1, "baron") }, { kind: "compare", by: "a", target: "b", cards: { by: "priest", target: "king" } }))
+    const end = timeline.reveals[0]!.at + PACE_SETTINGS.compare
+    expect(timeline.heldPlay).toEqual({ id: 1, until: end })
+    expect(timeline.entrances.get(1)!.delay).toBeCloseTo(end)
+    expect(timelineOf(lines(5, { kind: "play", by: "a", card: face(1, "guard") })).heldPlay).toBeNull()
+  })
+
   it("shows a Guard's guess to everybody: the character it named", () => {
     const [reveal] = timelineOf(lines(5, { kind: "play", by: "a", card: face(1, "guard") }, { kind: "guess", by: "a", target: "b", guess: "baron", hit: false })).reveals
     expect(reveal).toMatchObject({ kind: "guess", cards: ["baron"] })

@@ -49,7 +49,7 @@ Nothing on the board is a button when an object can be pressed instead.
 
 | The viewer wants to | They press |
 | --- | --- |
-| Play a card | The card |
+| Play a card | The card, which rises a little and shows its power, then where it goes: the player it picks, or the zone it is played into, lit while the card is picked |
 | Play several cards | The cards, which stay picked, then their own space, which is lit while the picked cards can be played ([Zone lights](29-zone-lights.md)) |
 | Draw, or take the discard | The pile, under its action label ([Over a pile](27-action-labels.md#over-a-pile)) |
 | Choose a player | That player's cards ([Choosing a player](25-floor-buttons.md#choosing-a-player)) |
@@ -59,7 +59,8 @@ Nothing on the board is a button when an object can be pressed instead.
 - There is no Play button and no word written in a zone: the light of the zone is the instruction.
 - Pass is a grey cross (`TABLE_ICONS.pass`), Stay an open hand held up (`TABLE_ICONS.stay`). An icon button has no text and no rim; a word is kept for an action no icon says.
 - Nobody deals. A round that ends rests for six seconds, then the clock deals the next one ([The break between two rounds](20-timers.md#the-break-between-two-rounds)).
-- The light of a zone is clean: a crisp line, a faint flat fill and a tight glow, softly rounded, with no halo, no stars and no shimmer (`look` of an `Aura`: `stroke`, `fill`, `blur`, `shimmer: 0`; the kit's `CLEAN_ZONE`). A player that can be chosen, in a game whose cards are barely lit, is lit the same way, round their cards and their plate, brighter under the pointer (`ZoneGlow`, [Zone lights](29-zone-lights.md#the-light-of-a-zone-that-can-be-chosen)).
+- A zone a card is played into is wide: it takes in every card already lying there and the place the next one lands, with room all round, so that the card is seen to land inside it. A player's own space is lit the same way, the whole of it.
+- The light of a zone is clean: a crisp line, a coloured fill (the inside is lit too, not only the rim) and a tight glow, softly rounded, with no halo, no stars and no shimmer (`look` of an `Aura`: `stroke`, `fill`, `blur`, `shimmer: 0`; the kit's `CLEAN_ZONE`). A player that can be chosen, in a game whose cards are barely lit, is lit the same way, round their cards and their plate, brighter under the pointer (`ZoneGlow`, [Zone lights](29-zone-lights.md#the-light-of-a-zone-that-can-be-chosen)).
 
 ## The other players
 
