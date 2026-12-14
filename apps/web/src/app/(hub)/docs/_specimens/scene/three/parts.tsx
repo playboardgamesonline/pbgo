@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, type CameraIntro, type CameraSettings, onTable, type Pose, type SurfaceProps, Table } from "@pbgo/table"
+import { Card, type CameraIntro, type CameraSettings, onTable, type Pose, type SurfaceProps, Table, type Vignette } from "@pbgo/table"
 import { useFrame } from "@react-three/fiber"
 import { type ReactNode, useRef } from "react"
 import { useSceneReady } from "../frame"
@@ -27,6 +27,7 @@ export function Stage({
   intro,
   playIntro,
   surface,
+  vignette,
   children,
 }: {
   id: string
@@ -35,10 +36,12 @@ export function Stage({
   playIntro?: boolean
   /** The felt of the table, when a scene has one of its own (default: the specimens' felt) */
   surface?: SurfaceProps
+  /** The table darkens toward the edges of the window (`vignette` of `Table`) */
+  vignette?: Vignette
   children: ReactNode
 }) {
   return (
-    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} surface={surface ?? feltSurface()}>
+    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} surface={surface ?? feltSurface()} vignette={vignette}>
       <Ready />
       {children}
     </Table>

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { ease } from "@pbgo/core/components/game/easing"
 import { springStep } from "../card/look"
-import { MOTION, MOTION_CARD_STATES, motionDt, MOTION_CLOCK, staggerOf } from "./motion"
+import { cardStatesOf, flightOf, MOTION_CLOCK, MOTION_STYLES, motionDt, staggerOf } from "./motion"
 
-/** Where a spring is after `seconds`, from 0 toward 1, and the most it went */
+/** Where a spring is after `seconds`, from 0 toward 1, the most it went, and when it was 90 % of the way */
 function run(settle: number, bounce: number, seconds: number) {
   let state = { value: 0, velocity: 0 }
   let peak = 0
@@ -15,45 +16,58 @@ function run(settle: number, bounce: number, seconds: number) {
   return { value: state.value, peak, reached }
 }
 
-describe("the springs of the motion language", () => {
-  it("snap: the card is most of the way up in a seventh of a second, a hair past its place, and still in a third", () => {
-    const { settle, bounce } = MOTION.spring.snap
-    const { reached, peak } = run(settle, bounce, 1)
-    expect(reached).toBeGreaterThan(0.1)
-    expect(reached).toBeLessThan(0.18)
-    expect(peak - 1).toBeGreaterThan(0.01)
-    expect(peak - 1).toBeLessThan(0.06)
-    expect(Math.abs(run(settle, bounce, 0.34).value - 1)).toBeLessThan(0.03)
+const STYLES = Object.values(MOTION_STYLES)
+
+describe("every style of motion", () => {
+  it("is calm: a card rises a little, never grows, and is up in more than a tenth of a second", () => {
+    for (const style of STYLES) {
+      expect(style.hover).toBeLessThanOrEqual(0.06)
+      expect(style.select).toBeLessThanOrEqual(0.12)
+      expect(style.hover).toBeLessThan(style.select)
+      const states = cardStatesOf(style)
+      expect(states.hoverScale).toBe(1)
+      expect(states.selectedScale).toBe(1)
+      expect(run(style.rise.settle, style.rise.bounce, 1).reached).toBeGreaterThan(0.1)
+    }
   })
 
-  it("release: the card goes back down with no bounce", () => {
-    const { settle, bounce } = MOTION.spring.release
-    expect(run(settle, bounce, 1).peak).toBeLessThanOrEqual(1.0001)
-  })
-})
-
-describe("the distances", () => {
-  it("a card under the pointer rises less than a picked one, and neither grows", () => {
-    expect(MOTION_CARD_STATES.hoverLift!).toBeLessThan(MOTION_CARD_STATES.selectedLift!)
-    expect(MOTION_CARD_STATES.selectedLift!).toBeLessThanOrEqual(0.15)
-    expect(MOTION_CARD_STATES.hoverScale).toBe(1)
-    expect(MOTION_CARD_STATES.selectedScale).toBe(1)
+  it("overshoots its place by a hair at most, and goes back down with no bounce", () => {
+    for (const style of STYLES) {
+      expect(run(style.rise.settle, style.rise.bounce, 1.5).peak - 1).toBeLessThan(0.05)
+      expect(run(style.fall.settle, style.fall.bounce, 1.5).peak).toBeLessThanOrEqual(1.0001)
+    }
   })
 
-  it("the light says the state: targetable < hover < pressed, and nothing breathes", () => {
-    expect(MOTION.light.targetable).toBeLessThan(MOTION.light.hover)
-    expect(MOTION.light.hover).toBeLessThan(MOTION.light.pressed)
-    expect(MOTION_CARD_STATES.bloomPulse).toBe(0)
+  it("throws a card on a curve that only goes forward, for long enough to be followed", () => {
+    for (const style of STYLES) {
+      const flight = flightOf(style)
+      let last = 0
+      for (let i = 1; i <= 50; i++) {
+        const y = ease(flight.easing!, i / 50)
+        expect(y).toBeGreaterThanOrEqual(last - 1e-9)
+        last = y
+      }
+      expect(style.travel.least).toBeGreaterThanOrEqual(0.5)
+      expect(style.travel.most).toBeGreaterThan(style.travel.least)
+    }
+  })
+
+  it("says what can be chosen with light that comes on faster than it goes, and never breathes", () => {
+    for (const style of STYLES) {
+      expect(style.light.on).toBeLessThan(style.light.off)
+      expect(style.light.targetable).toBeLessThan(style.light.hover)
+      expect(cardStatesOf(style).bloomPulse).toBe(0)
+    }
   })
 })
 
 describe("staggerOf", () => {
   it("spaces a short row by a step", () => {
-    expect([0, 1, 2].map((i) => staggerOf(i, 3))).toEqual([0, MOTION.stagger.step, MOTION.stagger.step * 2])
+    expect([0, 1, 2].map((i) => staggerOf(i, 3, { step: 0.05, most: 0.3 }))).toEqual([0, 0.05, 0.1])
   })
 
   it("packs a long row into the most it may take", () => {
-    expect(staggerOf(19, 20)).toBeCloseTo(MOTION.stagger.most, 6)
+    expect(staggerOf(19, 20, { step: 0.05, most: 0.3 })).toBeCloseTo(0.3, 6)
     expect(staggerOf(0, 1)).toBe(0)
   })
 })

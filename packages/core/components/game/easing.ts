@@ -84,6 +84,24 @@ export type EasingName = keyof typeof EASINGS
 export const EASING_NAMES = Object.keys(EASINGS) as EasingName[]
 export const DEFAULT_EASING: EasingName = "gentle"
 
-export function ease(name: string, u: number): number {
-  return (EASINGS[name as EasingName] ?? EASINGS[DEFAULT_EASING])(u)
+const written = new Map<string, (u: number) => number>()
+
+/** The curve a name of `EASINGS` says, or one written as CSS writes it, `cubic-bezier(0.4, 0, 0.2, 1)`: a style of motion may give its own four numbers */
+function curveOf(name: string): (u: number) => number {
+  const known = EASINGS[name as EasingName]
+  if (known) return known
+  let curve = written.get(name)
+  if (!curve) {
+    const numbers = /^cubic-bezier\(([^)]*)\)$/.exec(name.trim())?.[1]?.split(",").map(Number)
+    curve = numbers && numbers.length === 4 && numbers.every(Number.isFinite) ? cubicBezier(numbers[0]!, numbers[1]!, numbers[2]!, numbers[3]!) : EASINGS[DEFAULT_EASING]
+    written.set(name, curve)
+  }
+  return curve
 }
+
+export function ease(name: string, u: number): number {
+  return curveOf(name)(u)
+}
+
+/** A curve of four numbers as CSS writes it, for `ease` and a stylesheet alike */
+export const bezierName = (curve: readonly [number, number, number, number]) => `cubic-bezier(${curve.join(", ")})`

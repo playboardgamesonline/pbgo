@@ -1,7 +1,7 @@
-// The motion language of the table: one set of durations, curves, springs, distances, staggers and lights that every game reads, so that a card is hovered, picked, thrown and lit the same way at every table. Pure: no three.js and no React.
-// `motion.test.ts` holds it. What a card reads of it goes through `MOTION_CARD_STATES`, `MOTION_FLIGHT` and `MOTION_CARD_MOTION`, which a game gives its `CardLook` and `CARD_SETTINGS` (the playground's motion lab shows them side by side with a game's own).
+// The motion language of the table: durations, curves, springs, distances, staggers and lights that every game reads, so that a card is hovered, picked, thrown and lit the same way at every table. A style is one full set of these
+// numbers; the motion lab of the docs plays each style on the same table so that the owner picks one, which then becomes the kit's. Pure: no three.js and no React. `motion.test.ts` holds it.
 
-import { CURVES } from "@pbgo/core/components/game/easing"
+import { bezierName } from "@pbgo/core/components/game/easing"
 import type { CARD_STATE_SETTINGS } from "../card/states"
 import type { CardMotion } from "../card/look"
 import type { CARD_SETTINGS } from "../card/settings"
@@ -12,76 +12,152 @@ import type { CARD_SETTINGS } from "../card/settings"
  */
 export type Spring = { settle: number; bounce: number }
 
+/** A curve as CSS writes it: the four numbers of a cubic Bézier */
+export type Curve = readonly [number, number, number, number]
+
 /**
- * The motion language, in seconds, shares of a card's height and multipliers.
+ * One style of motion, every number of it.
  *
- * - Durations: `instant` is the answer to a press, `quick` a light that comes on, `base` a state that changes, `gentle` something that comes in or goes, `travel` a card that crosses the table (the least and the most: a far card takes longer).
- * - Curves: the four of `CURVES` (core's easing), the same numbers as CSS.
- * - Springs: `snap` takes a card up under the pointer and when it is picked (the eye sees it rise at once, a hair past its place, and stop), `release` lets it back down with no bounce, `land` is the settle of a card that lands.
- * - Distances: a share of the card's height, the same on a big card of a hand and a small card of the table, so that both move the same way on the screen.
- * - Stagger: the seconds between two things that come one after the other, and the most a whole row takes, whatever its length.
- * - Light: how far a card or a zone is lit in each state, 0 to 1. One colour for each meaning (the game's `UI_THEME.card`), and the strength says the state.
+ * - `hover`, `select`: how far a card rises under the pointer and once picked, as a share of its height (the same on a big card of a hand and a small card of the table); `rise` the spring it rises on, `fall` the one it goes back down on.
+ * - `light`: how fast a light comes on and goes (seconds), and how lit a card is in each state, 0 to 1. One colour for each meaning (the game's `UI_THEME.card`): the accent says "you can act here", the text colour "this one is held".
+ * - `travel`: a card that crosses the table: its curve, the least and the most seconds it takes (with the distance between), how high it arches, how much it swells, how far it turns on the way.
+ * - `land`: how much a card that lands is squashed before it settles; `turn` the seconds a card takes to turn over, and how high it hops as it does.
+ * - `stagger`: the seconds between two things that come one after the other (the places a card can go, a deal), and the most a whole row takes.
  */
-export const MOTION = {
-  duration: { instant: 0.08, quick: 0.16, base: 0.24, gentle: 0.36, travel: { least: 0.62, most: 0.9, perUnit: 0.025 } },
-  curve: CURVES,
-  spring: {
-    snap: { settle: 0.32, bounce: 0.3 },
-    release: { settle: 0.4, bounce: 0 },
-    land: { settle: 0.3, bounce: 0.2 },
+export type MotionStyle = {
+  name: string
+  hover: number
+  select: number
+  rise: Spring
+  fall: Spring
+  press: number
+  light: { on: number; off: number; targetable: number; hover: number; pressed: number; selected: number; opacity: number }
+  travel: { curve: Curve; least: number; most: number; perUnit: number; arch: number; swell: number; turn: number; fold: number }
+  land: number
+  turn: { seconds: number; hop: number }
+  stagger: { step: number; most: number; deal: number }
+}
+
+const LIGHT = { on: 0.08, off: 0.16, targetable: 0.3, hover: 0.55, pressed: 0.7, selected: 0.65, opacity: 0.5 }
+
+/** The styles of motion the owner chooses from. Each is calm: none of them makes a card jump */
+export const MOTION_STYLES = {
+  /** Soft: everything glides, nothing bounces, the flights take their time and land without a squash. The quietest */
+  soft: {
+    name: "Soft",
+    hover: 0.04,
+    select: 0.1,
+    rise: { settle: 0.5, bounce: 0.02 },
+    fall: { settle: 0.55, bounce: 0 },
+    press: 0.98,
+    light: { ...LIGHT, on: 0.12, off: 0.24 },
+    travel: { curve: [0.45, 0, 0.2, 1], least: 0.75, most: 1.05, perUnit: 0.03, arch: 0.3, swell: 0.02, turn: 0, fold: 0.015 },
+    land: 0,
+    turn: { seconds: 0.35, hop: 0.15 },
+    stagger: { step: 0.06, most: 0.36, deal: 0.13 },
   },
-  distance: { hover: 0.05, select: 0.12, press: 0.97, travelArch: 0.4, travelSwell: 0.03 },
-  stagger: { step: 0.04, most: 0.24 },
-  light: { targetable: 0.32, hover: 0.6, pressed: 0.75, selected: 0.7, opacity: 0.5, dim: 0.33 },
-} as const
+  /** Precise: short and exact, as a well-made mechanism: a card goes where it is sent and stops dead, with no overshoot */
+  precise: {
+    name: "Precise",
+    hover: 0.04,
+    select: 0.1,
+    rise: { settle: 0.3, bounce: 0 },
+    fall: { settle: 0.34, bounce: 0 },
+    press: 0.97,
+    light: LIGHT,
+    travel: { curve: [0.2, 0, 0, 1], least: 0.55, most: 0.8, perUnit: 0.025, arch: 0.25, swell: 0, turn: 0, fold: 0.01 },
+    land: 0,
+    turn: { seconds: 0.24, hop: 0.12 },
+    stagger: { step: 0.035, most: 0.21, deal: 0.1 },
+  },
+  /** Supple: a soft spring, a hair past its place and back, as a card held between two fingers; flights that leave smoothly and land with a small give */
+  supple: {
+    name: "Supple",
+    hover: 0.05,
+    select: 0.11,
+    rise: { settle: 0.42, bounce: 0.25 },
+    fall: { settle: 0.48, bounce: 0 },
+    press: 0.97,
+    light: { ...LIGHT, off: 0.2 },
+    travel: { curve: [0.3, 0.1, 0.15, 1], least: 0.7, most: 0.95, perUnit: 0.025, arch: 0.4, swell: 0.03, turn: 0.08, fold: 0.02 },
+    land: 0.15,
+    turn: { seconds: 0.3, hop: 0.22 },
+    stagger: { step: 0.05, most: 0.3, deal: 0.12 },
+  },
+  /** Cinematic: slow and wide, made to be watched: high arcs, long ease in and out, a deal that is seen card by card */
+  cinematic: {
+    name: "Cinematic",
+    hover: 0.04,
+    select: 0.1,
+    rise: { settle: 0.6, bounce: 0.06 },
+    fall: { settle: 0.65, bounce: 0 },
+    press: 0.98,
+    light: { ...LIGHT, on: 0.16, off: 0.3 },
+    travel: { curve: [0.65, 0, 0.35, 1], least: 0.95, most: 1.3, perUnit: 0.03, arch: 0.6, swell: 0.04, turn: 0.12, fold: 0.03 },
+    land: 0.1,
+    turn: { seconds: 0.45, hop: 0.3 },
+    stagger: { step: 0.08, most: 0.48, deal: 0.18 },
+  },
+} as const satisfies Record<string, MotionStyle>
+
+export type MotionStyleName = keyof typeof MOTION_STYLES
+
+/** The style the kit would take: the one the owner picks in the motion lab */
+export const MOTION: MotionStyle = MOTION_STYLES.supple
 
 /**
- * How a card stands for the player in the motion language, for a game's `CardLook` (`states`): under the pointer it rises a twentieth of its height on the `snap` spring and goes back on the `release` one; picked, an eighth (the owner's rule: a
- * picked card rises only a little, it never comes to the middle); pressed, it dips. No card grows: a card that grows hides the ones beside it. The light comes on quickly and goes a little slower, so that a pointer that sweeps a hand leaves
- * no flicker. No light breathes: what can be chosen is said once, and a press beside it swells it once (`missFlare`).
+ * How a card stands for the player in a style, for a game's `CardLook` (`states`): it rises under the pointer and once picked on the style's springs and comes back down on its `fall`; it dips when pressed. No card grows: a card that grows
+ * hides the ones beside it. The light comes on quickly and goes a little slower, so that a pointer that sweeps a hand leaves no flicker, and no light breathes: what can be chosen is said once, and a press beside it swells it once
+ * (`missFlare`). For a visitor who asks for less motion, the light alone says a card is under the pointer.
  */
-export const MOTION_CARD_STATES: Partial<typeof CARD_STATE_SETTINGS> = {
-  interactiveBloom: MOTION.light.targetable,
-  hoverBloom: MOTION.light.hover,
-  pressedBloom: MOTION.light.pressed,
-  selectedBloom: MOTION.light.selected,
-  bloomOpacity: MOTION.light.opacity,
-  bloomPulse: 0,
-  disabledDim: MOTION.light.dim,
-  hoverLift: MOTION.distance.hover,
-  hoverScale: 1,
-  selectedLift: MOTION.distance.select,
-  selectedScale: 1,
-  pressedScale: MOTION.distance.press,
-  bloomSettle: MOTION.duration.quick / 2,
-  bloomSettleOut: MOTION.duration.base / 2,
-  liftSettle: MOTION.spring.snap.settle,
-  liftBounce: MOTION.spring.snap.bounce,
-  liftSettleOut: MOTION.spring.release.settle,
-  liftBounceOut: MOTION.spring.release.bounce,
-  reducedHoverLift: 0,
+export function cardStatesOf(style: MotionStyle = MOTION): Partial<typeof CARD_STATE_SETTINGS> {
+  return {
+    interactiveBloom: style.light.targetable,
+    hoverBloom: style.light.hover,
+    pressedBloom: style.light.pressed,
+    selectedBloom: style.light.selected,
+    bloomOpacity: style.light.opacity,
+    bloomPulse: 0,
+    hoverLift: style.hover,
+    hoverScale: 1,
+    selectedLift: style.select,
+    selectedScale: 1,
+    pressedScale: style.press,
+    bloomSettle: style.light.on,
+    bloomSettleOut: style.light.off,
+    liftSettle: style.rise.settle,
+    liftBounce: Math.max(0.001, style.rise.bounce),
+    liftSettleOut: style.fall.settle,
+    liftBounceOut: style.fall.bounce,
+    reducedHoverLift: 0,
+  }
 }
 
-/**
- * How a card crosses the table in the motion language, for `CARD_SETTINGS`: it leaves at once and slows down for a long time on the `travel` curve, so that the eye follows it and reads where it lands; it takes from `least` to `most` seconds
- * with the distance; it arches low, does not spin on the way (it turns only as far as it must lie) and hardly swells.
- */
-export const MOTION_FLIGHT: Partial<typeof CARD_SETTINGS> = {
-  easing: "travel",
-  flightDuration: 1,
-  flightHeight: MOTION.distance.travelArch,
-  flightLeast: MOTION.duration.travel.least,
-  flightMost: MOTION.duration.travel.most,
-  flightPerUnit: MOTION.duration.travel.perUnit,
-  flightBase: MOTION.duration.travel.least - 0.05,
-  flightTurn: 0,
-  flightSwell: MOTION.distance.travelSwell,
-  foldable: 0.02,
-  reducedJump: 1,
+/** How a card crosses the table in a style, for `CARD_SETTINGS`; and, for a visitor who asks for less motion, the card is where it lands at once and lights up there */
+export function flightOf(style: MotionStyle = MOTION): Partial<typeof CARD_SETTINGS> {
+  return {
+    easing: bezierName(style.travel.curve),
+    flightDuration: 1,
+    flightHeight: style.travel.arch,
+    flightLeast: style.travel.least,
+    flightMost: style.travel.most,
+    flightPerUnit: style.travel.perUnit,
+    flightBase: style.travel.least - 0.05,
+    flightTurn: style.travel.turn,
+    flightSwell: style.travel.swell,
+    foldable: style.travel.fold,
+    reducedJump: 1,
+  }
 }
 
-/** How a card lands and turns over in the motion language, for a game's `CardLook` (`motion`): a short settle where it lands, and a turn that rises a little, in the time of a state */
-export const MOTION_CARD_MOTION: CardMotion = { land: 0.2, hop: 0.25, turn: MOTION.duration.base }
+/** How a card lands and turns over in a style, for a game's `CardLook` (`motion`) */
+export function cardMotionOf(style: MotionStyle = MOTION): CardMotion {
+  return { land: style.land, hop: style.turn.hop, turn: style.turn.seconds }
+}
+
+export const MOTION_CARD_STATES = cardStatesOf()
+export const MOTION_FLIGHT = flightOf()
+export const MOTION_CARD_MOTION = cardMotionOf()
 
 /**
  * The seconds the item at `index` of `count` waits after the first: `step` apart, and closer when the row would take longer than `most`, so that a long row comes in as fast as a short one. A row is read in the order of its items, so a

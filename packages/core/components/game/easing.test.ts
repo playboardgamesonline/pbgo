@@ -40,6 +40,11 @@ describe("cubicBezier", () => {
     expect(ease("exit", 0.5)).toBeLessThan(0.35)
   })
 
+  it("reads a curve written as CSS writes it", () => {
+    expect(ease("cubic-bezier(0.25, 0.1, 0.25, 1)", 0.5)).toBeCloseTo(0.8024, 3)
+    expect(ease("cubic-bezier(nope)", 0.5)).toBe(ease("gentle", 0.5))
+  })
+
   it("names every curve as an easing", () => {
     for (const name of Object.keys(CURVES)) expect(EASING_NAMES).toContain(name)
   })
