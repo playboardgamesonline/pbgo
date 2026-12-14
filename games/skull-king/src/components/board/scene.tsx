@@ -7,6 +7,7 @@ import {
   Card,
   CARD_BODY,
   CARD_MOTION,
+  CardFocus,
   CardLook,
   type CardLookProps,
   type CardState,
@@ -36,9 +37,9 @@ import {
   useViewport,
   Zone,
   type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
+import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { signed } from "../../lib/history"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -195,14 +196,18 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const entering = dealing && !onStartScreen ? dealtFrom(count) : undefined
   const lineOfChair = (playerId: string | null) => placed.get(playerId ?? GHOST)
 
-  // a card zoomed to be read is laid back when the board goes
-  useEffect(() => () => closeZoom(), [])
-  /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number | string, texture: ReturnType<Faces["face"]>) => toggleZoom({ id, face: texture.image as HTMLCanvasElement })
+  /**
+   * A card of the table that does nothing when pressed (a card of the trick, a bid shown, a bonus card) is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit, as Courtisans holds its missions),
+   * and laid back by another. A card of the viewer's own hand is never held up (the owner, 2026-12-14)
+   */
+  const [focus, setFocus] = useState<{ id: number | string; front: Texture; back: Texture } | null>(null)
+  const zoom = (id: number | string, front: Texture, back: Texture = faces.back) => setFocus((now) => (now?.id === id ? null : { id, front, back }))
+  /** A card of the table while it is held up: it keeps its slot under another key, not drawn, so that the card with its id flies from there and back */
+  const held = (card: ZoneCard): ZoneCard => (focus !== null && focus.id === card.id ? { ...card, key: `held-${String(focus.id)}`, id: undefined, hidden: true } : card)
   /** What the viewer pressed: a card picked or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
-    closeZoom()
+    setFocus(null)
     if (press.kind === "choose") onChoice(press.choice)
     else onAction(press.action)
   }
@@ -227,7 +232,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     const front = faces.face(play.card.type)
     return {
       pose: trickPose(line.seat, count, order, play.card.id),
-      card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), hint: hintOf(play.card), ...extra },
+      card: held({ key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), hint: hintOf(play.card), ...extra }),
     }
   }
   // The trick going on, in a line in the order it was played; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
@@ -271,13 +276,13 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const [hovered, setHovered] = useState<number | null>(null)
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
-  /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn a click zooms it */
+  /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn it only lifts under the pointer */
   const handCard = (face: Face): ZoneCard => {
     const state = handState(step, choice, face, busy)
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }
-    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "base") return { ...base, ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return { ...base, state, onPress: () => apply(pressHand(step, choice, face)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
   }
@@ -293,13 +298,13 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const lead = view.phase.kind === "play" && view.phase.led ? faces.suit(view.phase.led) : null
   const spot = leadSpot(count)
 
-  // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
+  // The cards that can be held up that are on the table now: the one held up is laid back when its card is no longer there
   const alive = new Set<number | string>([
-    ...trick.map(({ card }) => card.id as number),
-    ...hand.map((face) => face.id),
-    ...view.players.flatMap((player) => [...(player.captured ?? []).map((face) => face.id), `bid-${player.id}`]),
+    // a card held up stays in its zone under another key, hidden
+    ...trick.map(({ card }) => (card.hidden ? focus?.id : card.id) as number | string),
+    ...view.players.flatMap((player) => [...(player.captured ?? []).map((face) => `bonus-${face.id}`), `bid-${player.id}`]),
   ])
-  useEffect(() => closeZoomUnless(alive))
+  if (focus && !alive.has(focus.id)) setFocus(null)
 
   return (
     <>
@@ -325,7 +330,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
                 front={bidFaceOf(faces, player.bid)}
                 back={faces.bidBack}
                 size={CARD_SIZE}
-                {...(shown && (player.bid ?? 0) < 10 ? { onPress: () => zoom(`bid-${player.id}`, bidFaceOf(faces, player.bid)), ariaLabel: fill(words.bidStatus, { count: player.bid ?? 0 }) } : {})}
+                {...(shown && (player.bid ?? 0) < 10 ? { onPress: () => zoom(`bid-${player.id}`, bidFaceOf(faces, player.bid), faces.bidBack), ariaLabel: fill(words.bidStatus, { count: player.bid ?? 0 }) } : {})}
+                hidden={focus?.id === `bid-${player.id}`}
               >
                 {shown && player.bid !== null && player.bid < 10 && <BandLight band={player.bid % 5} state="selected" />}
               </Card>
@@ -340,7 +346,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
                 cards={player.captured.map((face) => {
                   const front = faces.face(face.type)
                   const from = timeline?.scoredAt !== null && timeline?.scoredAt !== undefined ? { ...tricksPoses(line, count, 1)[0]!, delay: timeline.scoredAt } : undefined
-                  return { key: `bonus-${face.id}`, id: `bonus-${face.id}`, front, back: faces.back, ...(from ? { from } : {}), onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+                  return held({ key: `bonus-${face.id}`, id: `bonus-${face.id}`, front, back: faces.back, ...(from ? { from } : {}), onPress: () => zoom(`bonus-${face.id}`, front), ariaLabel: named(face) })
                 })}
               />
             )}
@@ -383,6 +389,9 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
       {bidCards.map((card, k) => (
         <BidRowCard key={card.kind} card={card} k={k} kinds={bidCards.map((each) => each.kind)} chairs={count} max={step.kind === "bid" ? step.max : 0} mine={mine} faces={faces} words={words} busy={busy} touchOf={touchOf} touched={touched} onBid={(amount) => apply(pressBid(step, amount))} />
       ))}
+
+      {/* A card of the table held up to be read */}
+      <CardFocus card={focus ? { id: focus.id, front: focus.front, back: focus.back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
     </>
   )
 }

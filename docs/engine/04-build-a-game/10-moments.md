@@ -47,7 +47,7 @@ A moment that is only seen is a moment that a player who looks away misses; a mo
 
 - A card that is revealed hops and turns over (`CardMotion` `hop`, `turn`), and stays long enough to be read (`PACE.read`).
 - A card shown to one player alone comes to the middle of that player's screen (`screenMiddleLayout` in a `ScreenHand`), in 3D, with the table darkened; the others see who looked, not the card.
-- A card of the table that a player clicks comes to the front to be read ([Lens](../02-components/34-lens.md)). Held up in 3D and tilted by the pointer, as Courtisans holds its missions: not in the kit yet.
+- A card of the table that a player clicks comes to the front to be read, held up in 3D and tilted by the pointer over a darkened table, as Courtisans holds its missions; a card of the hand only rises ([Reading a card](../02-components/34-card-focus.md)).
 
 ## Points
 

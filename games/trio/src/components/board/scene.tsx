@@ -30,11 +30,11 @@ import {
   useSettings,
   useViewport,
   Zone,
+  CardFocus,
   type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { type Drawn, drawnOf, type Moment } from "./drawn"
@@ -112,14 +112,12 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
-/** The ids of the cards a click zooms now: every card that lies face up and has nothing else to do; a card zoomed that is no longer one of them is laid back */
-function zoomableIds(drawn: Drawn, revealable: { own: boolean }): number[] {
+/** The ids of the cards of the table a click holds up now: every card that lies face up on the table; a card held up that is no longer one of them is laid back */
+function zoomableIds(drawn: Drawn): number[] {
   const middle = drawn.middle.flatMap((place) => (place.kind === "up" ? [place.face.id] : []))
   const shown = [...drawn.shown.values()].flat().map((card) => card.card.id)
   const trios = [...drawn.trios.values()].flat(2).map((face) => face.id)
-  // the ends of the viewer's hand are revealed by a press on their turn, the cards between them are read
-  const mine = drawn.mine.filter((_, i) => !revealable.own || (i > 0 && i < drawn.mine.length - 1)).map((face) => face.id)
-  return [...middle, ...shown, ...trios, ...mine]
+  return [...middle, ...shown, ...trios]
 }
 
 function World({ view, catalog, onAction, busy, timeline, playing, moment, nickname, held: onStartScreen }: SceneProps) {
@@ -154,12 +152,13 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
   const revealPlace = (place: number) => onAction(placeAction(place))
   const revealHand = (target: string, end: End) => onAction(handAction(target, end))
 
-  // a card zoomed to be read is laid back when the board goes, and when it is no longer face up with nothing else to do
-  useEffect(() => () => closeZoom(), [])
-  const alive = zoomableIds(drawn, { own: meId !== null && hands.has(meId) }).join(",")
-  useEffect(() => closeZoomUnless(new Set(alive ? alive.split(",").map(Number) : [])), [alive])
-  /** A card that lies face up and does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (face: Face) => () => toggleZoom({ id: face.id, face: faces.face(face.number).image as HTMLCanvasElement })
+  /** A card of the table that lies face up and does nothing when pressed is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit, as Courtisans holds its missions), and laid back by another */
+  const [focus, setFocus] = useState<Face | null>(null)
+  const zoom = (face: Face) => () => setFocus((now) => (now?.id === face.id ? null : face))
+  // laid back when it is no longer face up on the table
+  if (focus && !zoomableIds(drawn).includes(focus.id)) setFocus(null)
+  /** A card of the table while it is held up: it keeps its slot under another key, not drawn, so that the card with its id flies from there and back */
+  const held = (face: Face, card: ZoneCard): ZoneCard => (focus?.id === face.id ? { ...card, key: `held-${face.id}`, id: undefined, hidden: true } : card)
 
   /** The card the last move revealed, from the hand of an opponent, laid in front of them: it flies from the end of their fan it was revealed from, the hand still the size it was */
   const revealedFrom = (owner: string, card: ShownCard, row: readonly ShownCard[]): Pose | undefined => {
@@ -185,7 +184,7 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
       const revealedNow = playing && timeline.revealed !== null && "place" in timeline.revealed.from && timeline.revealed.from.place === i
       const ended = playing && view.results !== null
       middleLayout.push(up)
-      middleCards.push({ key: `card-${place.face.id}`, id: `card-${place.face.id}`, front: faces.face(place.face.number), back: faces.back, ...(revealedNow || ended ? { from: down } : {}), onPress: zoom(place.face) })
+      middleCards.push(held(place.face, { key: `card-${place.face.id}`, id: `card-${place.face.id}`, front: faces.face(place.face.number), back: faces.back, ...(revealedNow || ended ? { from: down } : {}), onPress: zoom(place.face) }))
       return
     }
     // a card of a turn that failed, going back face down: it turns over from face up where it lay
@@ -208,7 +207,8 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
     // the two ends of the hand, its lowest and its highest card, are revealed by a press on the viewer's turn (leaflet p. 4: never a card from the middle of a hand, the player's own included)
     const end: End | null = !ownPressable ? null : i === 0 ? "lowest" : i === mine.length - 1 ? "highest" : null
     if (end && meId) return { ...base, state: "interactive", onPress: () => revealHand(meId, end), ariaLabel: end === "lowest" ? words.revealOwnLowest : words.revealOwnHighest }
-    return { ...base, onPress: zoom(face) }
+    // a card of the viewer's own hand is never held up: it is theirs to read already (the owner, 2026-12-14)
+    return base
   }
 
   return (
@@ -231,11 +231,11 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
               size={CARD_SIZE}
               cards={shown.map((card) => {
                 const from = revealedFrom(player.id, card, shown)
-                return { key: `card-${card.card.id}`, id: `card-${card.card.id}`, front: faces.face(card.card.number), back: faces.back, ...(from ? { from } : {}), onPress: zoom(card.card) }
+                return held(card.card, { key: `card-${card.card.id}`, id: `card-${card.card.id}`, front: faces.face(card.card.number), back: faces.back, ...(from ? { from } : {}), onPress: zoom(card.card) })
               })}
             />
             {/* The trios the player won, face up for good, three cards each, in the order won */}
-            <Zone frame={line.seat} layout={trioPoses(trios.length, line, chairs)} size={CARD_SIZE} cards={trios.flat().map((face) => ({ key: `card-${face.id}`, id: `card-${face.id}`, front: faces.face(face.number), back: faces.back, onPress: zoom(face) }))} />
+            <Zone frame={line.seat} layout={trioPoses(trios.length, line, chairs)} size={CARD_SIZE} cards={trios.flat().map((face) => held(face, { key: `card-${face.id}`, id: `card-${face.id}`, front: faces.face(face.number), back: faces.back, onPress: zoom(face) }))} />
             {/* An opponent's hand: a small fan of backs that stands, its two ends pressed on the viewer's turn. The viewer's own is held on the screen */}
             {!viewer && !beforeDeal && (
               <OpponentHand
@@ -265,6 +265,9 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
 
       {/* The middle of the table, on the bare table: its places, face down, face up while revealed, empty once won */}
       <Zone layout={middleLayout} size={CARD_SIZE} cards={middleCards} />
+
+      {/* A card of the table held up to be read */}
+      <CardFocus card={focus ? { id: `card-${focus.id}`, front: faces.face(focus.number), back: faces.back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
     </>
   )
 }

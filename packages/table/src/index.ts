@@ -140,6 +140,7 @@ export { type Sequence, type SequenceOptions, useSequence } from "./staging/use-
 export { Stamp, type StampProps } from "./staging/stamp"
 export { STAMP, type StampTiming, stampAt } from "./staging/stamp-look"
 export { Veil, type VeilProps } from "./staging/veil"
+export { CARD_FOCUS, CardFocus, type FocusedCard } from "./staging/card-focus"
 export { VEIL } from "./staging/veil-look"
 export { Burst, type BurstProps } from "./staging/burst"
 export { BURST, type BurstTiming, burstAt, POP, popAt, popEnd, type PopTiming, SHAKE, shakeAt, type ShakeTiming, shouldPlay } from "./staging/moments-look"

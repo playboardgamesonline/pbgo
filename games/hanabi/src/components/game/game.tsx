@@ -24,7 +24,6 @@ import { actorsOf, sentenceOf } from "../../lib/history"
 import { timelineOf } from "../board/pacing"
 import { type ClientAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
 import { HandBar } from "./bars"
-import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -227,7 +226,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
               onShift={() => void send({ type: "shift", card: pickedCard.id, shifted: !pickedCard.shifted })}
             />
           )}
-          <Lens radius="8.5% / 3%" />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
