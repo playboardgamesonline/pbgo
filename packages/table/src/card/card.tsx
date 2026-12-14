@@ -95,6 +95,8 @@ const quatTmp = new Quaternion()
 
 // A target that moves farther than this in one go sends the card flying instead of gliding
 const JUMP = 4
+// A card that comes back from the memory (it changed zone) flies from farther than this: a card that goes from the middle to a pile beside it is carried there, not snapped (a glide takes about a tenth of a second)
+const RECALL_JUMP = 1
 
 // How far each coplanar layer sits outside the card's surface (`thickness / 2` from its middle), on the side its name says.
 // At least 0.001 apart: the depth buffer is only about 0.0004 precise at the usual camera distance, so closer layers would flicker into one another
@@ -278,6 +280,12 @@ export function Card({
     for (const cue of flightCues(delay, flight.current.duration)) playSound(cue.name, { delay: cue.delay, optional: true })
   }
 
+  // What the card looks like now, read as it leaves the table
+  const looks = useRef({ front, back, size, hidden })
+  useLayoutEffect(() => {
+    looks.current = { front, back, size, hidden }
+  })
+
   useLayoutEffect(() => {
     const g = ref.current
     if (!g) return
@@ -290,10 +298,10 @@ export function Card({
     lastOne.current.copy(target.position)
     if (from) start(g, from.delay ?? 0)
     // From a pose that is not given, the card flies when it is far from its target and glides when it is near, like a target that moves
-    else if (left && g.position.distanceTo(target.position) > JUMP) start(g)
-    // On its way out the card writes down where it was, for the card with the same id that appears next
+    else if (left && g.position.distanceTo(target.position) > RECALL_JUMP) start(g)
+    // On its way out the card writes down where it was, for the card with the same id that appears next, and what it looked like, for the sweep of a table that gathers the cards that leave it for good (`sweepTo` of `Table`)
     return () => {
-      if (memory && id !== undefined) memory.remember(id, g)
+      if (memory && id !== undefined) memory.remember(id, g, looks.current.hidden ? undefined : { front: looks.current.front, back: looks.current.back, size: looks.current.size })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

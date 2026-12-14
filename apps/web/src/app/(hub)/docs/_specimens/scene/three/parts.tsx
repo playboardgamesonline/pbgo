@@ -28,6 +28,7 @@ export function Stage({
   playIntro,
   surface,
   vignette,
+  sweepTo,
   children,
 }: {
   id: string
@@ -38,10 +39,12 @@ export function Stage({
   surface?: SurfaceProps
   /** The table darkens toward the edges of the window (`vignette` of `Table`) */
   vignette?: Vignette
+  /** Where the cards that leave the table for good go (`sweepTo` of `Table`) */
+  sweepTo?: Pose | null
   children: ReactNode
 }) {
   return (
-    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} surface={surface ?? feltSurface()} vignette={vignette}>
+    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} surface={surface ?? feltSurface()} vignette={vignette} sweepTo={sweepTo}>
       <Ready />
       {children}
     </Table>

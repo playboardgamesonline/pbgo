@@ -14,7 +14,6 @@ import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
-import { ANNOUNCEMENT_PRESETS } from "@pbgo/core/lib/announcement-settings"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
@@ -34,11 +33,6 @@ const DEALT = 36
  * The announcements stay up longer than the platform's defaults: a game of remembering where the cards are, where the start of the game and the turn that comes to the viewer must be read before the table moves on (the owner's word for every board). The presets
  * are the platform's, only their time is the game's, and the TRANSITION tab of the debug panel edits them.
  */
-const ANNOUNCEMENTS = {
-  start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.2 },
-  turn: { ...ANNOUNCEMENT_PRESETS.turn, duration: 2.2 },
-}
-
 /** The engine's commands that bring the table to a situation of the board at once (`GAME.debug` of the engine, the scenarios of the sandbox), with the name each has in the debug panel */
 const RIGS: [command: string, label: string][] = [
   ["pair", "Two of a number on show"],
@@ -94,7 +88,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const { busy, playing } = useMoveClock(timeline, held && opening)
   // The cards of the turn the last move ended, while it plays out: where they were revealed, face up (reading 6)
   const moment = playing && busy ? momentOf(view, timeline.ending) : null
-  const settings = useAnnouncementSettings(ANNOUNCEMENTS)
+  const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const [sending, setSending] = useState(false)
   const previous = useRef<{ turn: string | null; over: boolean } | null>(null)

@@ -53,6 +53,7 @@ function schema(defaults: AnnouncementSettings, folder: string) {
     fadeGradient: { value: defaults.fadeGradient, label: "gradient veil" },
     gradientHeight: { value: defaults.gradientHeight, min: 5, max: 100, step: 1, label: "gradient height (%)" },
     seat: { value: defaults.seat, options: ["none", "inline", "hero"], label: "player seat" },
+    kicker: { value: defaults.kicker, label: "end of game layout" },
     confetti: { value: defaults.confetti, label: "confetti (lively games)" },
     confettiCount: { value: defaults.confettiCount, min: 0, max: 400, step: 1, label: "confetti count" },
     confettiColor: { value: defaults.confettiColor, label: "confetti color" },

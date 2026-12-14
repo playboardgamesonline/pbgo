@@ -2,7 +2,7 @@
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { DURATION, EASE_STANDARD } from "@pbgo/ui/motion"
+import { EASE_STANDARD } from "@pbgo/ui/motion"
 import { Button } from "@pbgo/ui/platform/button"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { ApiClientError } from "../../lib/api"
@@ -10,6 +10,7 @@ import type { BoardProps } from "../../lib/binding"
 import { useApi, useBinding } from "../../lib/binding-context"
 import type { PublicGame } from "../../lib/game-types"
 import { checkWords, collectiveProgress, type CurtainState, curtainState, type LoadingRow, loadingRows, READY_LOAD_GRACE_MS, secondsLeft } from "../../lib/ready-curtain"
+import { OPENING, openingLength } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
 import { StartScreen } from "./start-screen"
@@ -143,18 +144,24 @@ export function BoardEntry({
           {!lifted && (
             <motion.div
               key="start-screen"
-              // Over the board and its HUD, below the wall of the narrow screens and the cookie banner. It covers the whole window, as the board does, so that none of the board shows under the banner; the screen inside keeps the banner's room (`--consent-h`)
-              className="fixed inset-x-0 top-0 z-[45] h-dvh bg-background"
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, pointerEvents: "none" }}
-              transition={{ duration: DURATION.slow, ease: EASE_STANDARD }}
+              // Over the board and its HUD, below the wall of the narrow screens and the cookie banner. It covers the whole window, as the board does, so that none of the board shows under the banner; the screen inside keeps the banner's room (`--consent-h`).
+              // It leaves as the opening of the game (`OPENING`): the words go, the black opens onto the table and the logo goes last; the board plays its entrance and its deal under it from the same moment
+              className="fixed inset-x-0 top-0 z-[45] h-dvh"
+              exit="gone"
+              variants={{ gone: { pointerEvents: "none", transition: { duration: openingLength() } } }}
             >
-              {starting ? (
-                <CheckScreen state={state} onConfirm={() => setConfirmed(true)} progress={collectiveProgress(rows)} caption={`${ready} of ${rows.length} players ready`} seconds={left} rows={rows} />
-              ) : (
-                <StartScreen title="Loading the table" progress={own} caption={`${Math.round(own * 100)}%`} />
-              )}
+              <motion.div
+                aria-hidden
+                className="platform absolute inset-0 bg-background"
+                variants={{ gone: { opacity: 0, transition: { delay: OPENING.veil.delay, duration: OPENING.veil.duration, ease: EASE_STANDARD } } }}
+              />
+              <div className="relative">
+                {starting ? (
+                  <CheckScreen state={state} onConfirm={() => setConfirmed(true)} progress={collectiveProgress(rows)} caption={`${ready} of ${rows.length} players ready`} seconds={left} rows={rows} />
+                ) : (
+                  <StartScreen title="Loading the table" progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -185,7 +192,7 @@ function CheckScreen({
   const words = checkWords(state)
   const pressed = state !== "confirm"
   return (
-    <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows}>
+    <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows} backdrop={false}>
       <Button size="xl" className="min-w-64" autoFocus disabled={pressed} onClick={onConfirm}>
         {pressed && <Spinner data-icon="inline-start" />}
         {words.button}

@@ -14,6 +14,8 @@ import { CameraRig } from "./camera-rig"
 import { Lights, type LightsProps } from "./lights"
 import { createPoseMemory } from "./memory"
 import { PoseMemoryContext } from "./memory-context"
+import { Sweep } from "./sweep"
+import type { Pose } from "../pose"
 import { SharePhoto } from "./share-photo"
 import { Surface, type SurfaceProps } from "./surface"
 import type { Vignette } from "./table-vignette"
@@ -55,6 +57,11 @@ export type TableProps = {
   plates?: number
   /** A vignette of the table: the table darkens evenly toward the edges of the window, in an ellipse of the window's shape, whatever the camera looks at; laid on the table itself, under the cards, which keep their light (`vignetteTable`) */
   vignette?: Vignette
+  /**
+   * Where the cards that leave the table for good go (the cards of a round, when the next one is dealt): the board's draw pile or discard, as a pose in the world, the way a card lies there. They fly there together and are gone (`Sweep`), where
+   * without it they vanish where they were. A card that changes place (it leaves and a card with its id comes) is not swept: it flies to its new place
+   */
+  sweepTo?: Pose | null
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
@@ -104,7 +111,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, children }: TableProps) {
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
   // The zones the things of this table are let go on, and the drag that is going on over them
@@ -127,6 +134,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
             {lights && <Lights {...(lights === true ? {} : lights)} />}
             {photo && <SharePhoto settings={photo} />}
             <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+            <Sweep to={sweepTo} />
             {debugging && (
               <Suspense fallback={null}>
                 <TableDebug camera={camera} intro={intro} photo={photo} lights={lights} surface={surface} />

@@ -11,6 +11,7 @@ export const CameraScene = dynamic(() => import("./three/camera").then((m) => m.
 export const CardScene = dynamic(() => import("./three/card").then((m) => m.CardScene), { ssr: false })
 export const CardStatesScene = dynamic(() => import("./three/card-states").then((m) => m.CardStatesScene), { ssr: false })
 export const FlightScene = dynamic(() => import("./three/flight").then((m) => m.FlightScene), { ssr: false })
+export const SweepScene = dynamic(() => import("./three/sweep").then((m) => m.SweepScene), { ssr: false })
 export const PoseMemoryScene = dynamic(() => import("./three/pose-memory").then((m) => m.PoseMemoryScene), { ssr: false })
 export const LayoutsScene = dynamic(() => import("./three/layouts").then((m) => m.LayoutsScene), { ssr: false })
 export const ZonesScene = dynamic(() => import("./three/zones").then((m) => m.ZonesScene), { ssr: false })

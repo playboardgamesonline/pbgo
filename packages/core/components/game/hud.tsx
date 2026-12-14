@@ -84,10 +84,10 @@ export function GameHud({
 }
 
 /**
- * The kinds of announcement that are never drawn over the screen: the turn is told by the turn banner and the crown on the plate, every turn, so a band across the screen for it is one too many. Its sound still plays and it is still
- * read out for a visitor who does not see the screen.
+ * The kinds of announcement that are never drawn over the screen. The start: the start screen opens onto the table (`OPENING`) and the deal says the game has begun, so a band over the cards just dealt is one transition too many. The turn: it
+ * is told by the turn banner and the crown on the plate, every turn. Their sound still plays and they are still read out for a visitor who does not see the screen.
  */
-export const UNDRAWN_ANNOUNCEMENTS: readonly string[] = ["turn"]
+export const UNDRAWN_ANNOUNCEMENTS: readonly string[] = ["start", "turn"]
 
 type Queued<T extends string> = { id: number; text: string; subtitle?: string; type: T; sound?: string; seats?: SeatAvatarInput[] }
 let counter = 0
