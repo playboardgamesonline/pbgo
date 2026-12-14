@@ -181,31 +181,9 @@ function supabaseRows(r: Awaited<ReturnType<typeof loadSupabaseUsage>>): Row[] {
   return limitsOf("supabase").map((limit) => ({ limit, used: known[limit.key] ?? null, note: "On Supabase's page" }))
 }
 
-/** Vercel's billing names its services in words: each Hobby limit is matched by the words of its name. */
-const VERCEL_MATCH: Record<string, RegExp> = {
-  cdnRequests: /edge requests|cdn requests/i,
-  fastDataTransfer: /fast data transfer/i,
-  fastOriginTransfer: /fast origin transfer/i,
-  functionInvocations: /function invocations/i,
-  activeCpu: /active cpu/i,
-  provisionedMemory: /provisioned memory/i,
-  imageTransformations: /image (optimization )?transformations/i,
-}
-
-function vercelQuantity(limit: Limit, services: VercelUsage["services"]): number | null {
-  const match = services.filter((s) => VERCEL_MATCH[limit.key]?.test(s.name))
-  if (match.length === 0) return null
-  return match.reduce((sum, s) => {
-    const unit = s.unit.toLowerCase()
-    if (limit.unit === "bytes") return sum + s.quantity * (unit.includes("gb") ? 1024 ** 3 : unit.includes("mb") ? 1024 ** 2 : 1)
-    if (limit.unit === "hours") return sum + s.quantity / (unit.includes("second") ? 3600 : unit.includes("minute") ? 60 : 1)
-    return sum + s.quantity
-  }, 0)
-}
-
 function vercelRows(r: Reading<VercelUsage>): Row[] {
   if (!r.ok) return unmeasured("vercel")
-  return limitsOf("vercel").map((limit) => ({ limit, used: vercelQuantity(limit, r.value.services) ?? 0 }))
+  return limitsOf("vercel").map((limit) => ({ limit, used: r.value.used[limit.key] ?? null, note: "On Vercel's page" }))
 }
 
 function postHogRows(r: Awaited<ReturnType<typeof loadPostHogPlanUsage>>): Row[] {
@@ -307,7 +285,7 @@ export async function UsagePage({ games }: { games: readonly GameEntry[] }) {
           Day {Math.floor(elapsed)} of the month · allowances of {CHECKED_ON}
         </p>
         <ServiceSection service={v.service} rows={v.rows} reason={v.reason} elapsed={elapsed}>
-          {vercel.ok && <p className="text-xs text-muted-foreground">From the team’s billing records of the last 30 days{vercel.value.plan ? ` (plan: ${vercel.value.plan})` : ""}.</p>}
+          {vercel.ok && <p className="text-xs text-muted-foreground">Vercel’s usage of the month so far{vercel.value.plan ? ` (plan: ${vercel.value.plan})` : ""}.</p>}
         </ServiceSection>
         <ServiceSection service={s.service} rows={s.rows} reason={s.reason} elapsed={elapsed}>
           <p className="text-xs text-muted-foreground">
