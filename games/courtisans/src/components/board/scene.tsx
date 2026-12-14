@@ -46,7 +46,7 @@ import {
   BUTTON_PAD,
 } from "./layout"
 import { PACE_SETTINGS } from "./pacing"
-import { CAMERA, INTRO, PHOTO } from "./camera"
+import { cameraFor, INTRO, PHOTO } from "./camera"
 import { type Textures, useTextures } from "./textures"
 
 type Placed = { card: VisibleCard; pose: Pose; playerId?: string }
@@ -680,13 +680,15 @@ export default function Scene3D(props: {
   settings: OpeningSettings
 }) {
   // The table: the teal of the back of the courtiers, dark, with the lozenges of the back, empty, and a very small star of the back where their lines cross, tone on tone
-  const back = useMatPicture(useCourtisans().catalog.courtierBackUrl)
+  const { catalog, view } = useCourtisans()
+  const back = useMatPicture(catalog.courtierBackUrl)
+  const camera = useMemo(() => cameraFor(view.players.length), [view.players.length])
   const surface = useMemo(
     () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.25 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.55 }]),
     [back],
   )
   return (
-    <Table camera={CAMERA} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}
