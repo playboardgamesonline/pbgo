@@ -7,7 +7,7 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Courtisans | n/a | n/a | its own | n/a | yes | yes | yes | no |
 | Flip 7 | yes | yes | yes | n/a | yes, and on the clock | n/a | n/a | no |
 | Skyjo | yes | yes | yes | n/a | yes, and on the clock | yes | n/a | no |
-| Love Letter | yes | yes | yes | page lens until its board moves | yes, and on the clock | yes | yes | no |
+| Love Letter | yes | yes | yes | yes | yes, and on the clock | yes | yes | no |
 | Time Bomb | yes | n/a | yes | n/a | yes | n/a | n/a | no |
 | Odin | yes | yes | yes | n/a | yes, and on the clock | yes | yes | yes |
 | dnup | yes | yes | yes | n/a | yes, and on the clock | yes | yes | no |

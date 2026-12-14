@@ -56,4 +56,4 @@ if (focus && !zoomableIds(drawn).includes(focus.id)) setFocus(null)
 - Only a card of the table is held up, never a card of the hand.
 - A card held up keeps its press for the game: `onPress` holds it up only while the card has nothing else to do.
 - Before a move is sent, the board lays the card back.
-- A board writes no focus of its own and no page lens. What a game's cards need and `CardFocus` lacks is added here. No board uses the page lens of core (`Lens`, `toggleZoom`) any more.
+- A board writes no focus of its own and no page lens. What a game's cards need and `CardFocus` lacks is added here. Core has no page lens any more.
