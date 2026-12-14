@@ -39,6 +39,8 @@ export const LAYOUT_SETTINGS = {
   /** The ellipse of a table of three, which sits the two others near the top, on either side of the fireworks, clear of the platform's boxes in the top corners of the window, so that the camera stands near (the owner, 2026-12-08: too much room at three) */
   radiusX3: 12,
   radiusZ3: 8.6,
+  /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
+  radiusX4: 5,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
   first3: 155,
   first4: 88,
@@ -65,6 +67,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   radiusZ5: ["ring radius z · 5 players", 2, 12, 0.1],
   radiusX3: ["ring radius x · 3 players", 3, 16, 0.1],
   radiusZ3: ["ring radius z · 3 players", 2, 12, 0.1],
+  radiusX4: ["ring radius x · 4 players", 2, 14, 0.1],
   first3: ["first other · 3 players", 90, 180, 1],
   first4: ["first other · 4 players", 50, 180, 1],
   first5: ["first other · 5 players", 40, 180, 1],
@@ -104,7 +107,8 @@ export function seats(ids: readonly string[], meId: string | null): Map<string, 
   const R = LAYOUT_SETTINGS
   const viewer = ids.indexOf(meId ?? "")
   const three = ids.length + (viewer < 0 ? 1 : 0) === 3
-  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
+  const players4 = ids.length + (viewer < 0 ? 1 : 0) === 4
+  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : players4 ? R.radiusX4 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
 
@@ -149,6 +153,29 @@ function heldOffset(chairs: number, seat: Spot): { x: number; z: number } {
 export function handPoses(n: number, chairs: number, shifted: readonly boolean[] = [], seat: Spot = { x: 0, z: 0, yaw: 0 }): Pose[] {
   const offset = heldOffset(chairs, seat)
   return heldRow(n, chairs, shifted).map((pose) => ({ ...pose, position: pose.position.clone().sub(new Vector3(offset.x, 0, offset.z)) }))
+}
+
+/** The stand a hand of another player is held up in (`cardHolderModel` of the Studio): its length and its height and depth, as shares of a card of the hand */
+export const HOLDER = { margin: 0.25, height: 0.08, depth: 0.1 }
+
+/**
+ * The stand of the hand of another player, in the frame of their seat: a bar along the row of the fullest hand, a little longer than it, its foot on the table under the feet of the cards and leaning back with them, so that each card stands in its slot
+ * (the owner, 2026-12-14: the stands modelled for the cards), as long as a hand of `cards` cards, the most the table holds. `size` is the box the model is stretched to.
+ */
+export function holderPose(chairs: number, seat: Spot, cards: number = HAND_MAX): Pose & { size: readonly [number, number, number] } {
+  const R = LAYOUT_SETTINGS
+  const scale = handScaleOf(chairs)
+  const width = CARD.width * scale
+  const height = CARD.height * scale
+  const row = cards * width + (cards - 1) * width * R.handGap
+  const offset = heldOffset(chairs, seat)
+  const lean = (R.handLean * Math.PI) / 180
+  return {
+    position: new Vector3(-offset.x, 0, -offset.z),
+    quaternion: new Quaternion().setFromEuler(new Euler(lean, 0, 0)),
+    scale: 1,
+    size: [row + width * HOLDER.margin * 2, height * HOLDER.height, height * HOLDER.depth],
+  }
 }
 
 /** Where a card that comes in to the left end of a hand of another player lies, for the cards that are drawn: the slot of the first card of a hand of `n` */

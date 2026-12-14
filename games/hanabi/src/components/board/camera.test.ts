@@ -1,6 +1,6 @@
 import { hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { CAMERA, fitFor } from "./camera"
+import { CAMERA, fitFor, RAISE } from "./camera"
 import { seenQuads } from "./layout"
 
 const PLAYERS = [2, 3, 4, 5]
@@ -29,14 +29,16 @@ const middleOf = (rects: Rect[]) => ({
 })
 
 describe("the camera fitted to a window", () => {
-  it("puts the middle of the table in the middle of the window, for every table on a laptop or a desktop, seated or as a spectator", () => {
+  it("puts the middle of the table in the middle of the window across, and a little higher than its middle (`RAISE`), for every table on a laptop or a desktop, seated or as a spectator", () => {
     for (const viewport of DESKTOP) {
       for (const players of PLAYERS) {
         for (const seated of [true, false]) {
           const label = `${players} players in ${viewport.width}x${viewport.height}${seated ? "" : ", spectator"}`
           const middle = middleOf(rectsOf(players, viewport, seated, seenQuads(players, seated)))
           expect(Math.abs(middle.x - viewport.width / 2), label).toBeLessThan(0.5)
-          expect(Math.abs(middle.y - viewport.height / 2), label).toBeLessThan(0.5)
+          const raised = viewport.height / 2 - middle.y
+          expect(raised, label).toBeGreaterThan(RAISE * viewport.height * 0.6)
+          expect(raised, label).toBeLessThan(RAISE * viewport.height * 1.4)
         }
       }
     }

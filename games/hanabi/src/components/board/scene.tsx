@@ -1,6 +1,6 @@
 "use client"
 
-import { COLORS, type Face, type HandCard, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { COLORS, type Face, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
@@ -37,7 +37,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
@@ -58,6 +58,8 @@ import {
   handPoses,
   LAYOUT_FIELDS,
   LAYOUT_SETTINGS,
+  holderPose,
+  type SeatSpot,
   clueSpot,
   type Line,
   lines,
@@ -282,6 +284,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
         return (
           <group key={hand.playerId}>
             <PlayerSeat id={hand.playerId} frame={line.seat} above={line.over} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
+            {!viewer && catalog.holder && <HandHolder url={catalog.holder} chairs={chairs} cards={handSize(ids.length)} seat={line.seat} />}
             {!viewer && (
               <Zone
                 frame={line.seat}
@@ -432,4 +435,13 @@ export function Scene(props: SceneProps) {
       </CardLook>
     </Table>
   )
+}
+
+/** The stand the hand of another player is held up in: the game's own model, under the feet of their cards */
+function HandHolder({ url, chairs, cards, seat }: { url: string; chairs: number; cards: number; seat: SeatSpot }) {
+  const pose = useMemo(() => {
+    const local = holderPose(chairs, seat, cards)
+    return { ...inFrame(seat, local), size: local.size }
+  }, [chairs, cards, seat])
+  return <Model url={url} size={pose.size} position={[pose.position.x, pose.position.y, pose.position.z]} quaternion={pose.quaternion} />
 }
