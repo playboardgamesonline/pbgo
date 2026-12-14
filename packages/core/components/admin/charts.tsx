@@ -4,6 +4,7 @@ import * as React from "react"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@pbgo/ui/platform/chart"
 import { cn } from "@pbgo/ui/utils"
+import { useChartMotion } from "./motion"
 
 // The charts of the platform's dashboard in the gamemaster, on shadcn's chart (Recharts) in the platform's theme: one measure at a time on
 // one axis, the series in the theme's colours, the axes and the grid quiet, a tooltip under the pointer. The CSS ones (the funnel, the
@@ -22,6 +23,7 @@ const longTick = (at: number, hourly: boolean) => (hourly ? `${LONG_FMT.format(a
 /** A sparkline: the shape of a figure over the period, no axis. */
 export function Sparkline({ data, className }: { data: number[]; className?: string }) {
   const id = React.useId().replace(/:/g, "")
+  const motion = useChartMotion()
   const points = data.map((value, i) => ({ i, value }))
   return (
     <ChartContainer config={{ value: { label: "Value", color: "var(--primary)" } }} className={cn("aspect-auto h-10 w-full", className)}>
@@ -32,7 +34,7 @@ export function Sparkline({ data, className }: { data: number[]; className?: str
             <stop offset="100%" stopColor="var(--color-value)" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <Area dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={1.5} fill={`url(#spark-${id})`} isAnimationActive={false} dot={false} />
+        <Area dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={1.5} fill={`url(#spark-${id})`} dot={false} {...motion} />
       </AreaChart>
     </ChartContainer>
   )
@@ -48,6 +50,7 @@ export type ActivityMetric = { key: string; label: string; total: string; values
  */
 export function ActivityChart({ times, hourly, metrics }: { times: number[]; hourly: boolean; metrics: ActivityMetric[] }) {
   const [picked, setPicked] = React.useState(metrics[0]?.key ?? "")
+  const motion = useChartMotion()
   const metric = metrics.find((m) => m.key === picked) ?? metrics[0]
   if (!metric) return null
   const data = times.map((at, i) => ({ at, value: metric.values[i] ?? 0 }))
@@ -82,7 +85,7 @@ export function ActivityChart({ times, hourly, metrics }: { times: number[]; hou
           <XAxis dataKey="at" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} tickFormatter={(at: number) => tick(at, hourly)} />
           <YAxis width={32} tickLine={false} axisLine={false} allowDecimals={false} tickMargin={4} />
           <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" labelFormatter={(_, payload) => longTick(Number(payload[0]?.payload?.at), hourly)} />} />
-          <Area dataKey="value" name={metric.label} type="monotone" stroke="var(--color-value)" strokeWidth={2} fill="url(#activity-fill)" isAnimationActive={false} />
+          <Area dataKey="value" name={metric.label} type="monotone" stroke="var(--color-value)" strokeWidth={2} fill="url(#activity-fill)" {...motion} />
         </AreaChart>
       </ChartContainer>
     </div>
@@ -94,6 +97,7 @@ export function ActivityChart({ times, hourly, metrics }: { times: number[]; hou
 /** Vertical bars of a few categories ("2 players", "3 players"…): how many in each. */
 export function ColumnChart({ data, unit, className }: { data: { label: string; value: number }[]; unit: string; className?: string }) {
   const config: ChartConfig = { value: { label: unit, color: "var(--chart-1)" } }
+  const motion = useChartMotion()
   return (
     <ChartContainer config={config} className={cn("aspect-auto h-44 w-full", className)}>
       <BarChart data={data} margin={{ left: 0, right: 4, top: 8 }}>
@@ -101,7 +105,7 @@ export function ColumnChart({ data, unit, className }: { data: { label: string; 
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
         <YAxis width={28} tickLine={false} axisLine={false} allowDecimals={false} />
         <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator />} />
-        <Bar dataKey="value" name={unit} fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+        <Bar dataKey="value" name={unit} fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={40} {...motion} />
       </BarChart>
     </ChartContainer>
   )

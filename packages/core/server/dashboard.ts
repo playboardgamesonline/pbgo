@@ -172,6 +172,8 @@ export type Players = {
   returning: { cohort: number; back: number }
   latest: PlayerRow[]
   mostActive: PlayerRow[]
+  /** The last 30 days, one bucket a day ending now: the bucket's end, the sign-ups, the members who finished a game and the members in all at its end */
+  days: { at: number; signups: number; active: number; members: number }[]
 }
 
 /** The members: how many, who plays, who comes back, the latest to sign up and the most active of the last 30 days. */
@@ -192,7 +194,25 @@ export async function loadPlayers(now = new Date()): Promise<Players> {
   for (const r of [profiles, seats]) if (r.error) throw r.error
   const people = ((profiles.data ?? []) as { user_id: string; nickname: string; tag: number; created_at: string }[]).filter((p) => !hidden.has(p.user_id.toLowerCase()))
   const games = new Map<string, { count: number; last: string; last7: boolean }>()
-  for (const s of (seats.data ?? []) as { user_id: string; finished_at: string }[]) {
+  const seatRows = ((seats.data ?? []) as { user_id: string; finished_at: string }[]).filter((s) => !hidden.has(s.user_id.toLowerCase()))
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const end = ms - (29 - i) * day
+    const start = end - day
+    const active = new Set(seatRows.filter((s) => {
+      const t = Date.parse(s.finished_at)
+      return t > start && t <= end
+    }).map((s) => s.user_id))
+    return {
+      at: end,
+      signups: people.filter((p) => {
+        const t = Date.parse(p.created_at)
+        return t > start && t <= end
+      }).length,
+      active: active.size,
+      members: people.filter((p) => Date.parse(p.created_at) <= end).length,
+    }
+  })
+  for (const s of seatRows) {
     const g = games.get(s.user_id) ?? { count: 0, last: s.finished_at, last7: false }
     g.count++
     if (s.finished_at > g.last) g.last = s.finished_at
@@ -216,5 +236,6 @@ export async function loadPlayers(now = new Date()): Promise<Players> {
       .map(row)
       .sort((a, b) => b.games - a.games)
       .slice(0, 15),
+    days,
   }
 }

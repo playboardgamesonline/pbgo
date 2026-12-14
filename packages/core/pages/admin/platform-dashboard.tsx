@@ -2,11 +2,11 @@ import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { InformationCircleIcon } from "@hugeicons/core-free-icons"
 import { Badge } from "@pbgo/ui/platform/badge"
-import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { cn } from "@pbgo/ui/utils"
 import { ActivityChart, ColumnChart, Sparkline } from "../../components/admin/charts"
+import { CountUp, Fill, type FigureFormat, PeriodContent, PeriodPicker, PeriodScope, Rise } from "../../components/admin/motion"
 import { BarList, Delta, Funnel, RetentionTable, WeekHeatmap } from "../../components/admin/figures"
 import { LiveRefresh } from "../../components/admin/live-refresh"
 import { adminHref, GAMEMASTER_PATH } from "../../lib/admin-nav"
@@ -106,26 +106,31 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
   const ph = data.insights && !failed(data.insights) ? data.insights : null
   const phReason = data.insights === null ? "PostHog is not connected." : failed(data.insights) ? data.insights.error : ""
   return (
-    <div className="flex flex-col gap-8">
-      {!posthog && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
-      <NowStrip now={data.now} visitors={data.liveVisitors} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg">{period.long}</h2>
-          <p className="text-sm text-muted-foreground">A rolling window that ends now, each figure against the {period.label} before it. Your own accounts and the tables you played alone are left out.</p>
+    <PeriodScope>
+      <div className="flex flex-col gap-8">
+        {!posthog && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
+        <Rise>
+          <NowStrip now={data.now} visitors={data.liveVisitors} />
+        </Rise>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg" title={`A rolling window that ends now, each figure against the ${period.label} before it. Your own accounts are left out.`}>
+            {period.long}
+          </h2>
+          <PeriodPicker current={period.key} options={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === "24h" ? GAMEMASTER_PATH : `${GAMEMASTER_PATH}?period=${p.key}` }))} />
         </div>
-        <PeriodPicker period={period} />
+        <PeriodContent className="flex flex-col gap-8">
+          {failed(data.rows) ? (
+            <Unavailable title="The database could not be read" detail={data.rows.error} />
+          ) : (
+            <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} />
+          )}
+          <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} />
+          <Section title="Needs a look">
+            <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
+          </Section>
+        </PeriodContent>
       </div>
-      {failed(data.rows) ? (
-        <Unavailable title="The database could not be read" detail={data.rows.error} />
-      ) : (
-        <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} />
-      )}
-      <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} />
-      <Section title="Needs a look">
-        <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
-      </Section>
-    </div>
+    </PeriodScope>
   )
 }
 
@@ -154,7 +159,7 @@ function NowStrip({ now, visitors }: { now: Now | { error: string }; visitors: n
               )}
               {item.label}
             </span>
-            <span className="font-heading text-3xl leading-none tabular-nums">{item.value === null || item.value === undefined ? "—" : NUM.format(item.value)}</span>
+            <span className="font-heading text-3xl leading-none tabular-nums">{item.value === null || item.value === undefined ? "—" : <CountUp value={item.value} />}</span>
             <span className="truncate text-xs text-muted-foreground">{item.hint}</span>
           </div>
         ))}
@@ -163,23 +168,9 @@ function NowStrip({ now, visitors }: { now: Now | { error: string }; visitors: n
   )
 }
 
-function PeriodPicker({ period }: { period: Period }) {
-  return (
-    <div className="flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Period">
-      {PERIODS.map((p) => (
-        <Button key={p.key} asChild size="sm" variant={p.key === period.key ? "secondary" : "ghost"}>
-          <Link href={p.key === "24h" ? GAMEMASTER_PATH : `${GAMEMASTER_PATH}?period=${p.key}`} aria-current={p.key === period.key ? "page" : undefined} scroll={false}>
-            {p.label}
-          </Link>
-        </Button>
-      ))}
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------- The period
 
-function Kpi({ label, value, delta, previous, series, hint, invert, source }: { label: string; value: string; delta: number | null; previous?: number; series?: number[]; hint?: string; invert?: boolean; source?: string }) {
+function Kpi({ label, value, format = "number", delta, previous, series, hint, invert, source }: { label: string; value: number | null; format?: FigureFormat; delta: number | null; previous?: number; series?: number[]; hint?: string; invert?: boolean; source?: string }) {
   return (
     <Card className="gap-3 pb-0">
       <CardHeader>
@@ -188,7 +179,7 @@ function Kpi({ label, value, delta, previous, series, hint, invert, source }: { 
           {source && <span className="text-xs">{source}</span>}
         </CardDescription>
         <div className="flex items-baseline gap-2.5">
-          <CardTitle className="text-3xl leading-none tabular-nums">{value}</CardTitle>
+          <CardTitle className="text-3xl leading-none tabular-nums">{value === null ? "—" : <CountUp value={value} format={format} />}</CardTitle>
           <Delta value={delta} previous={previous} invert={invert} />
         </div>
       </CardHeader>
@@ -206,25 +197,26 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
       <Kpi
         label="Visitors"
         source="PostHog"
-        value={ph ? NUM.format(ph.visitors.value) : "—"}
+        value={ph ? ph.visitors.value : null}
         delta={ph ? change(ph.visitors.value, ph.visitors.previous) : 0}
         previous={ph?.visitors.previous}
         series={ph?.visitors.series}
         hint={ph ? `${NUM.format(ph.pageviews.value)} page views` : phReason}
       />
-      <Kpi label="New members" value={NUM.format(o.newMembers.value)} delta={change(o.newMembers.value, o.newMembers.previous)} previous={o.newMembers.previous} series={o.newMembers.series} hint="Accounts made in the period" />
+      <Kpi label="New members" value={o.newMembers.value} delta={change(o.newMembers.value, o.newMembers.previous)} previous={o.newMembers.previous} series={o.newMembers.series} hint="Accounts made in the period" />
       <Kpi
         label="Games played"
-        value={NUM.format(o.gamesFinished.value)}
+        value={o.gamesFinished.value}
         delta={change(o.gamesFinished.value, o.gamesFinished.previous)}
         previous={o.gamesFinished.previous}
         series={o.gamesFinished.series}
         hint={completion === null ? "Games played to the end" : `Played to the end: ${Math.min(100, completion)}% of the ${NUM.format(o.gamesStarted.value)} tables that began and are still kept`}
       />
-      <Kpi label="Players" value={NUM.format(o.players.value)} delta={change(o.players.value, o.players.previous)} previous={o.players.previous} series={o.players.series} hint="Each member once, plus every guest seat, in the games played" />
+      <Kpi label="Players" value={o.players.value} delta={change(o.players.value, o.players.previous)} previous={o.players.previous} series={o.players.series} hint="Each member once, plus every guest seat, in the games played" />
       <Kpi
         label="Hours played"
-        value={hoursText(o.playerHours.value)}
+        value={o.playerHours.value}
+        format="hours"
         delta={change(Math.round(o.playerHours.value * 10), Math.round(o.playerHours.previous * 10))}
         previous={o.playerHours.previous}
         series={o.playerHours.series}
@@ -232,7 +224,8 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
       />
       <Kpi
         label="Mean game length"
-        value={duration(meanNow)}
+        value={meanNow === null ? null : meanNow / 60}
+        format="minutes"
         delta={meanNow !== null && meanBefore !== null ? change(Math.round(meanNow), Math.round(meanBefore)) : meanNow === null ? 0 : null}
         previous={meanBefore === null ? 0 : undefined}
         hint="From the first move to the end"
@@ -395,7 +388,7 @@ function GamesCard({ games, names, now, pages, period, className }: { games: Gam
                       <div className="flex min-w-28 items-center gap-2">
                         <span className="w-6 text-right tabular-nums">{NUM.format(g.finished)}</span>
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <span className="block h-full rounded-full bg-primary" style={{ width: `${(g.finished / max) * 100}%` }} />
+                          <Fill className="h-full rounded-full bg-primary" percent={(g.finished / max) * 100} />
                         </span>
                         <Delta value={change(g.finished, g.previous)} previous={g.previous} />
                       </div>
@@ -488,7 +481,7 @@ function AudienceSection({ ph, wanted, names }: { ph: Insights | null; wanted: P
                   {outcomes
                     .filter((o) => o.value)
                     .map((o) => (
-                      <span key={o.key} className={cn("h-full", o.tone)} style={{ width: `${(o.value / ended) * 100}%` }} />
+                      <Fill key={o.key} className={cn("h-full", o.tone)} percent={(o.value / ended) * 100} />
                     ))}
                 </div>
                 <ul className="flex flex-col gap-2 text-sm">

@@ -17,7 +17,12 @@ import { adminConfigured, isAdmin } from "../../server/admin"
 import { type Inbox, loadFeedbackAndBugs, loadInbox, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
 import { loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
 import { loadWebAnalytics } from "../../server/vercel"
+import { cn } from "@pbgo/ui/utils"
 import { since } from "./live"
+import { ActivityChart } from "../../components/admin/charts"
+import { BarList } from "../../components/admin/figures"
+import { Fill, Rise } from "../../components/admin/motion"
+import { StatTile } from "../../components/admin/stat-tile"
 import { switcherGames } from "./games"
 
 /*
@@ -38,7 +43,7 @@ export async function PlatformFrame({ games, page, actions, children }: { games:
   const feedback = await newFeedbackCount().catch(() => null)
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title={item.label} description={item.description} actions={actions} />
+      <PageHeader title={item.label} actions={actions} />
       {children}
     </AdminShell>
   )
@@ -55,24 +60,10 @@ export async function settle<T>(load: () => Promise<T>): Promise<T | { error: st
 
 export const failed = <T,>(value: T | { error: string }): value is { error: string } => typeof value === "object" && value !== null && "error" in value
 
-function Stat({ label, value, hint, source }: { label: string; value: string; hint?: React.ReactNode; source?: "PostHog" }) {
-  return (
-    <Card className="gap-1">
-      <CardHeader>
-        <CardDescription className="flex items-center justify-between gap-2">
-          {label}
-          {source && <span className="text-xs">{source}</span>}
-        </CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      {hint && <CardContent className="text-sm text-muted-foreground">{hint}</CardContent>}
-    </Card>
-  )
-}
 
-export function Section({ title, description, actions, children }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export function Section({ id, title, description, actions, children }: { id?: string; title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4">
+    <section id={id} className="flex scroll-mt-6 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg">{title}</h2>
@@ -101,7 +92,7 @@ export function GameName({ slug, names }: { slug: string; names: Map<string, str
   const name = names.get(slug) ?? slug
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <GameMark game={{ name }} />
+      <GameMark game={{ name, slug }} />
       <span className="truncate">{name}</span>
     </span>
   )
@@ -245,6 +236,58 @@ export function InboxSection({ inbox, ph, names }: { inbox: Inbox | { error: str
 const FEEDBACK_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = { bug: "destructive", suggestion: "secondary", review: "outline", other: "outline" }
 const PRIORITY_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = { high: "destructive", medium: "secondary", low: "outline" }
 
+/** A week before now, in ms. */
+const weekAgo = () => Date.now() - 7 * 24 * 3600_000
+
+/** The head of Feedback & bugs: how much waits, and where it comes from. */
+function FeedbackOverview({ data, names }: { data: Awaited<ReturnType<typeof loadFeedbackAndBugs>>; names: Map<string, string> }) {
+  const fresh = data.feedback.filter((f) => f.status === "new").length
+  const high = data.bugs.filter((b) => b.priority === "high").length
+  const week = weekAgo()
+  const lastWeek = data.feedback.filter((f) => Date.parse(f.created_at) > week).length
+  const count = <T,>(rows: T[], key: (r: T) => string) => [...rows.reduce((m, r) => m.set(key(r), (m.get(key(r)) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])
+  const byGame = count([...data.feedback.map((f) => f.game), ...data.bugs.map((b) => b.game)], (g) => g)
+  return (
+    <>
+      <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="New feedback" value={fresh} hint="Not read yet" tone={fresh ? "gold" : undefined} />
+        <StatTile label="Feedback · 7 days" value={lastWeek} hint={`${NUM.format(data.feedback.length)} not archived`} />
+        <StatTile label="Open bugs" value={data.bugs.length} hint="Not done yet" />
+        <StatTile label="High priority" value={high} hint="Bugs to fix first" tone={high ? "destructive" : undefined} />
+      </Rise>
+      <Rise order={1} className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>By game</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BarList rows={byGame.map(([g, n]) => ({ key: g, label: <GameName slug={g} names={names} />, value: n }))} empty="Nothing waits." />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Feedback by type</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BarList rows={count(data.feedback, (f) => f.type).map(([t, n]) => ({ key: t, label: <span className="capitalize">{t}</span>, value: n }))} empty="No feedback." />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Bugs by priority</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BarList
+              rows={["high", "medium", "low"].map((p) => ({ key: p, label: <span className="capitalize">{p}</span>, value: data.bugs.filter((b) => b.priority === p).length })).filter((r) => r.value)}
+              empty="No open bug."
+            />
+          </CardContent>
+        </Card>
+      </Rise>
+    </>
+  )
+}
+
 /** `/gamemaster/feedback`: what players sent and the open bugs, every game together. Each row leads to its game's page, where it is answered, read or done. */
 export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] }) {
   const names = new Map(games.map((g) => [g.slug, g.name]))
@@ -255,7 +298,8 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
         <Unavailable title="The database could not be read" detail={data.error} />
       ) : (
         <div className="flex flex-col gap-10">
-          <Section title="Feedback" description="Not fixed or archived, the newest first. Read it, answer it, mark it fixed or archive it on its game's Feedback page.">
+          <FeedbackOverview data={data} names={names} />
+          <Section title="Feedback">
             <Card>
               <CardContent>
                 {data.feedback.length === 0 ? (
@@ -299,7 +343,7 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
               </CardContent>
             </Card>
           </Section>
-          <Section title="Open bugs" description="Not done, the newest first. Fix and tick them on their game's Bugs page.">
+          <Section title="Open bugs">
             <Card id="bugs">
               <CardContent>
                 {data.bugs.length === 0 ? (
@@ -346,34 +390,38 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
 
 /* ---------- Players ---------- */
 
-function PlayerTable({ rows, empty, now }: { rows: Awaited<ReturnType<typeof loadPlayers>>["latest"]; empty: string; now: number }) {
+function PlayerList({ rows, empty, now, show }: { rows: Awaited<ReturnType<typeof loadPlayers>>["latest"]; empty: string; now: number; show: "joined" | "games" }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>
+  const max = Math.max(1, ...rows.map((r) => r.games))
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Member</TableHead>
-          <TableHead className="text-right">Joined</TableHead>
-          <TableHead className="text-right">Games · 30 d</TableHead>
-          <TableHead className="text-right">Last game</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((p) => (
-          <TableRow key={`${p.nickname}#${p.tag}`}>
-            <TableCell>
-              <a href={profilePath({ nickname: p.nickname, tag: p.tag })} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
-                {p.nickname}
-                <span className="text-muted-foreground">#{String(p.tag).padStart(4, "0")}</span>
-              </a>
-            </TableCell>
-            <TableCell className="text-right whitespace-nowrap text-muted-foreground">{DATE.format(new Date(p.createdAt))}</TableCell>
-            <TableCell className="text-right tabular-nums">{NUM.format(p.games)}</TableCell>
-            <TableCell className="text-right tabular-nums text-muted-foreground">{p.lastGameAt ? `${since(p.lastGameAt, now)} ago` : "—"}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <ul className="flex flex-col">
+      {rows.map((p) => (
+        <li key={`${p.nickname}#${p.tag}`} className="flex items-center gap-3 border-b py-2.5 text-sm last:border-b-0">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs uppercase" aria-hidden="true">
+            {p.nickname.slice(0, 2)}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <a href={profilePath({ nickname: p.nickname, tag: p.tag })} target="_blank" rel="noreferrer" className="truncate underline-offset-4 hover:underline">
+              {p.nickname}
+              <span className="text-muted-foreground">#{String(p.tag).padStart(4, "0")}</span>
+            </a>
+            <span className="text-xs text-muted-foreground">
+              {show === "joined" ? `Joined ${DATE.format(new Date(p.createdAt))}` : p.lastGameAt ? `Last game ${since(p.lastGameAt, now)} ago` : "No game yet"}
+            </span>
+          </div>
+          {show === "games" ? (
+            <div className="flex w-32 shrink-0 items-center gap-2">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <Fill className="h-full rounded-full bg-primary" percent={(p.games / max) * 100} />
+              </div>
+              <span className="w-6 text-right tabular-nums">{NUM.format(p.games)}</span>
+            </div>
+          ) : (
+            <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">{p.games ? `${NUM.format(p.games)} ${p.games === 1 ? "game" : "games"}` : "—"}</span>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -385,36 +433,48 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
       {failed(players) ? (
         <Unavailable title="The database could not be read" detail={players.error} />
       ) : (
-        <div className="flex flex-col gap-8">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Members" value={NUM.format(players.members)} hint="Accounts, yours left out" />
-            <Stat label="Active · 7 d" value={NUM.format(players.active7d)} hint="Members who finished a game" />
-            <Stat label="Active · 30 d" value={NUM.format(players.active30d)} hint={`${percent(players.active30d, players.members) ?? 0}% of the members`} />
-            <Stat
+        <div className="flex flex-col gap-6">
+          <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatTile label="Members" value={players.members} hint="Accounts, yours left out" series={players.days.map((d) => d.members)} />
+            <StatTile label="Active · 7 days" value={players.active7d} hint="Finished a game" series={players.days.slice(-7).map((d) => d.active)} />
+            <StatTile label="Active · 30 days" value={players.active30d} hint={`${percent(players.active30d, players.members) ?? 0}% of the members`} series={players.days.map((d) => d.active)} />
+            <StatTile
               label="Came back"
-              value={players.returning.cohort ? `${percent(players.returning.back, players.returning.cohort)}%` : "—"}
-              hint={`Of the ${NUM.format(players.returning.cohort)} members who joined 8 to 30 days ago, ${NUM.format(players.returning.back)} played in the last 7 days`}
+              value={players.returning.cohort ? (percent(players.returning.back, players.returning.cohort) ?? 0) : null}
+              format="percent"
+              hint={`${NUM.format(players.returning.back)} of ${NUM.format(players.returning.cohort)} who joined 8 to 30 days ago`}
             />
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          </Rise>
+          <Rise order={1}>
+            <Card className="gap-0 overflow-hidden py-0">
+              <ActivityChart
+                times={players.days.map((d) => d.at)}
+                hourly={false}
+                metrics={[
+                  { key: "active", label: "Active members", total: NUM.format(players.active30d), values: players.days.map((d) => d.active) },
+                  { key: "signups", label: "Sign-ups", total: NUM.format(players.days.reduce((n, d) => n + d.signups, 0)), values: players.days.map((d) => d.signups) },
+                ]}
+              />
+            </Card>
+          </Rise>
+          <Rise order={2} className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Latest members</CardTitle>
               </CardHeader>
               <CardContent>
-                <PlayerTable rows={players.latest} empty="No member yet." now={Date.parse(players.at)} />
+                <PlayerList rows={players.latest} empty="No member yet." now={Date.parse(players.at)} show="joined" />
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Most active · 30 d</CardTitle>
-                <CardDescription>Members by finished games</CardDescription>
+                <CardTitle>Most active · 30 days</CardTitle>
               </CardHeader>
               <CardContent>
-                <PlayerTable rows={players.mostActive} empty="No member finished a game in 30 days." now={Date.parse(players.at)} />
+                <PlayerList rows={players.mostActive} empty="No member finished a game in 30 days." now={Date.parse(players.at)} show="games" />
               </CardContent>
             </Card>
-          </div>
+          </Rise>
         </div>
       )}
     </PlatformFrame>
@@ -423,17 +483,6 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
 
 /* ---------- Health ---------- */
 
-function Check({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
-      <span>{label}</span>
-      <span className="flex min-w-0 items-center gap-2">
-        {detail && <span className="truncate text-muted-foreground">{detail}</span>}
-        <Badge variant={ok ? "secondary" : "outline"}>{ok ? "OK" : "To do"}</Badge>
-      </span>
-    </div>
-  )
-}
 
 /** `/gamemaster/health`: the errors of the browser, the stuck tables, the services and every game of the registry. */
 export async function PlatformHealthPage({ games }: { games: readonly GameEntry[] }) {
@@ -446,10 +495,34 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
   ])
   const env = process.env.VERCEL_ENV ?? process.env.NODE_ENV
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
+  const checks = [
+    { label: "Supabase", ok: !failed(inbox), detail: failed(inbox) ? inbox.error : undefined },
+    { label: "PostHog (reads)", ok: connected && !!ph && !failed(ph), detail: connected ? (ph && failed(ph) ? ph.error : undefined) : "POSTHOG_PERSONAL_API_KEY" },
+    { label: "Gamemaster account", ok: adminConfigured() },
+    { label: "Vercel Web Analytics", ok: !!analytics && !("error" in analytics), detail: "VERCEL_TOKEN" },
+    { label: "Your accounts hidden", ok: !!process.env.GAMEMASTER_HIDDEN_MEMBERS?.trim(), detail: "GAMEMASTER_HIDDEN_MEMBERS" },
+  ]
   return (
     <PlatformFrame games={games} page="health">
       <div className="flex flex-col gap-10">
-        <Section title="Errors in the browser" description="Last 24 hours, the most frequent first (PostHog's exception capture). Open PostHog's Error tracking for the stack traces.">
+        <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile label="Errors · 24 h" value={ph && !failed(ph) ? ph.errors.reduce((n, e) => n + e.count, 0) : null} hint={ph && !failed(ph) ? `${NUM.format(ph.errors.reduce((n, e) => n + e.people, 0))} people hit one` : "PostHog is not connected"} tone={ph && !failed(ph) && ph.errors.length ? "gold" : undefined} />
+          <StatTile label="Stuck tables" value={failed(inbox) ? null : inbox.stuck.length} hint={`No move for ${STUCK_MS / 3600_000} hours`} tone={!failed(inbox) && inbox.stuck.length ? "gold" : undefined} />
+          <StatTile label="Services up" value={checks.filter((c) => c.ok).length} hint={`of ${checks.length} · ${env}${commit ? ` · ${commit}` : ""}`} tone={checks.every((c) => c.ok) ? "success" : "gold"} />
+          <StatTile label="Live games" value={games.filter((g) => g.live).length} hint={`${games.length} in the registry`} />
+        </Rise>
+        <Rise order={1} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {checks.map((c) => (
+            <div key={c.label} className="flex items-center gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border">
+              <span className={cn("size-2.5 shrink-0 rounded-full", c.ok ? "bg-success" : "bg-piece-gold")} aria-hidden="true" />
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate text-sm">{c.label}</span>
+                <span className="truncate text-xs text-muted-foreground">{c.ok ? "OK" : (c.detail ?? "To do")}</span>
+              </div>
+            </div>
+          ))}
+        </Rise>
+        <Section title="Errors in the browser">
           <Card>
             <CardContent>
               {ph === null ? (
@@ -491,7 +564,7 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
             </CardContent>
           </Card>
         </Section>
-        <Section title="Stuck tables" description={`Playing or starting with no move for ${STUCK_MS / 3600_000} hours: nobody plays them, and only the nightly clean-up removes them, after their retention.`}>
+        <Section title="Stuck tables">
           <Card id="stuck">
             <CardContent>
               {failed(inbox) ? (
@@ -513,7 +586,7 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {inbox.stuck.slice(0, 50).map((t) => (
+                    {inbox.stuck.slice(0, 12).map((t) => (
                       <TableRow key={`${t.game}/${t.code}`}>
                         <TableCell>
                           <GameName slug={t.game} names={names} />
@@ -536,76 +609,38 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
                   </TableBody>
                 </Table>
               )}
-              {!failed(inbox) && inbox.stuck.length > 50 && <p className="pt-3 text-sm text-muted-foreground">And {NUM.format(inbox.stuck.length - 50)} more, the oldest shown first.</p>}
+              {!failed(inbox) && inbox.stuck.length > 12 && <p className="pt-3 text-sm text-muted-foreground">And {NUM.format(inbox.stuck.length - 12)} more.</p>}
             </CardContent>
           </Card>
         </Section>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                Services <Badge variant="outline">{env}</Badge>
-              </CardTitle>
-              {commit && (
-                <CardAction>
-                  <Badge variant="outline" className="font-mono">
-                    {commit}
-                  </Badge>
-                </CardAction>
-              )}
-            </CardHeader>
-            <CardContent className="divide-y">
-              <Check label="Supabase" ok={!failed(inbox)} />
-              <Check label="PostHog (reads)" ok={connected && !!ph && !failed(ph)} detail={connected ? undefined : "POSTHOG_PERSONAL_API_KEY"} />
-              <Check label="Gamemaster account" ok={adminConfigured()} />
-              <Check label="Vercel Web Analytics" ok={!!analytics && !("error" in analytics)} />
-              <Check label="Your accounts hidden" ok={!!process.env.GAMEMASTER_HIDDEN_MEMBERS?.trim()} detail={process.env.GAMEMASTER_HIDDEN_MEMBERS?.trim() ? undefined : "GAMEMASTER_HIDDEN_MEMBERS"} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Games</CardTitle>
-              <CardDescription>Every game of the registry (packages/games)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Game</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Sanity</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {games.map((g) => {
-                    const writable = sanityWritable(g)
-                    return (
-                      <TableRow key={g.slug}>
-                        <TableCell className="max-w-48">
-                          <Link href={adminHref(g.slug)} prefetch={false} className="underline-offset-4 hover:underline">
-                            <GameName slug={g.slug} names={names} />
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={g.live ? "secondary" : "outline"}>{g.live ? (g.indexable ? "Live · indexed" : "Live") : "Coming soon"}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          {sanityConfigured(g) ? (
-                            <Badge variant={writable ? "secondary" : "outline"} title={writable ? g.sanityProjectId : `${writeTokenName(g.slug)} is missing`}>
-                              {writable ? "Connected" : "Read-only"}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground">Not set</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </div>
+        <Section title="Games">
+          <Rise className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {[...games]
+              .sort((x, y) => Number(y.live) - Number(x.live))
+              .map((g) => {
+                const writable = sanityWritable(g)
+                const sanity = sanityConfigured(g) ? (writable ? "Sanity connected" : `${writeTokenName(g.slug)} missing`) : "No Sanity project"
+                return (
+                  <Link
+                    key={g.slug}
+                    href={adminHref(g.slug)}
+                    prefetch={false}
+                    className="flex items-center gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border transition-colors duration-fast ease-standard hover:bg-accent/40"
+                  >
+                    <GameMark game={{ name: names.get(g.slug) ?? g.slug, slug: g.slug }} size="default" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm">{names.get(g.slug) ?? g.slug}</span>
+                      <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                        <span className={cn("size-1.5 shrink-0 rounded-full", sanityConfigured(g) && writable ? "bg-success" : "bg-piece-gold")} aria-hidden="true" />
+                        {sanity}
+                      </span>
+                    </div>
+                    <Badge variant={g.live ? "secondary" : "outline"}>{g.live ? (g.indexable ? "Live" : "Live · hidden") : "Soon"}</Badge>
+                  </Link>
+                )
+              })}
+          </Rise>
+        </Section>
       </div>
     </PlatformFrame>
   )
