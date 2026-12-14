@@ -1,7 +1,7 @@
 // The motion language of the table: durations, curves, springs, distances, staggers and lights that every game reads, so that a card is hovered, picked, thrown and lit the same way at every table. A style is one full set of these
 // numbers; the motion lab of the docs plays each style on the same table so that the owner picks one, which then becomes the kit's. Pure: no three.js and no React. `motion.test.ts` holds it.
 
-import { bezierName } from "@pbgo/core/components/game/easing"
+import { bezierName, CURVES } from "@pbgo/core/components/game/easing"
 import type { CARD_STATE_SETTINGS } from "../card/states"
 import type { CardMotion } from "../card/look"
 import type { CARD_SETTINGS } from "../card/settings"
@@ -79,7 +79,7 @@ export const MOTION_STYLES = {
     fall: { settle: 0.48, bounce: 0 },
     press: 0.97,
     light: { ...LIGHT, off: 0.2 },
-    travel: { curve: [0.3, 0.1, 0.15, 1], least: 0.7, most: 0.95, perUnit: 0.025, arch: 0.4, swell: 0.03, turn: 0.08, fold: 0.02 },
+    travel: { curve: CURVES.travel, least: 0.7, most: 0.95, perUnit: 0.025, arch: 0.4, swell: 0.03, turn: 0.08, fold: 0.02 },
     land: 0.15,
     turn: { seconds: 0.3, hop: 0.22 },
     stagger: { step: 0.05, most: 0.3, deal: 0.12 },
@@ -102,7 +102,7 @@ export const MOTION_STYLES = {
 
 export type MotionStyleName = keyof typeof MOTION_STYLES
 
-/** The style the kit would take: the one the owner picks in the motion lab */
+/** The kit's style, the owner's pick in the motion lab (2026-12-14): Supple. `CARD_STATE_SETTINGS`, `CARD_SETTINGS` and `CARD_MOTION` hold its numbers, which `motion.test.ts` keeps equal */
 export const MOTION: MotionStyle = MOTION_STYLES.supple
 
 /**

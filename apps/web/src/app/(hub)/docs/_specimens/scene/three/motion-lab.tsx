@@ -54,7 +54,7 @@ export type LabControl = (moment: LabMoment) => void
 
 export type LabProps = { style: LabStyle; reduced: boolean; slow: number; onControl: (control: LabControl | null) => void }
 
-/** Trio's own look of its cards, as it is in its board today (`TRIO_CARDS` of `games/trio`): the motion the owner found too far and too fast */
+/** Trio's own look of its cards before the kit took the Supple style (`TRIO_CARDS` of `games/trio`, gone since): the motion the owner found too far and too fast */
 const TRIO_STATES: CardLookProps["states"] = {
   interactiveBloom: 0.16,
   hoverBloom: 0.26,
@@ -73,6 +73,9 @@ const TRIO_STATES: CardLookProps["states"] = {
 
 /** What the lab changes of the cards' shared settings, as the package ships them, so that leaving the page or the style puts them back */
 const SHIPPED = { ...CARD_SETTINGS }
+
+/** How the cards flew before the kit took the Supple style (2026-12-14): a nearly straight curve, a spin and a swell, a second and more */
+const BEFORE: Partial<typeof CARD_SETTINGS> = { easing: "gentle", flightDuration: 0.85, flightBase: 0.95, flightPerUnit: 0.04, flightLeast: 1.05, flightMost: 1.6, flightTurn: 0.45, flightSwell: 0.14, flightHeight: 0.64, foldable: 0.04, reducedJump: 0 }
 
 const CAMERA: CameraSettings = { tilt: 52, yaw: 0, distance: 19, fov: 34, targetX: 0, targetZ: -3.1 }
 
@@ -155,7 +158,7 @@ export function MotionLabScene({ style, reduced, slow, onControl }: LabProps) {
 
   // The style asked for: the shared settings of the cards, the clock and the visitor's motion. Put back as shipped when the lab is left
   useEffect(() => {
-    Object.assign(CARD_SETTINGS, SHIPPED, kit ? flightOf(kit) : {})
+    Object.assign(CARD_SETTINGS, SHIPPED, kit ? flightOf(kit) : BEFORE)
   }, [kit])
   useEffect(() => {
     MOTION_CLOCK.scale = slow

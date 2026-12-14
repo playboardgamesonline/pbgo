@@ -49,8 +49,8 @@ export const CURVES = {
   enter: [0.05, 0.7, 0.1, 1],
   /** Something that goes: it gathers speed and is gone */
   exit: [0.3, 0, 0.8, 0.15],
-  /** A card that travels across the table: it leaves at once, the way a hand throws it, and slows down for a long time so that the eye reads where it lands */
-  travel: [0.32, 0.72, 0, 1],
+  /** A card that travels across the table (the kit's "Supple" motion, the owner's pick of 2026-12-14): it leaves smoothly, crosses briskly and settles long, so that the eye reads where it lands */
+  travel: [0.3, 0.1, 0.15, 1],
 } as const
 
 const standard = cubicBezier(...CURVES.standard)

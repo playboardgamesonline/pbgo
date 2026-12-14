@@ -45,7 +45,7 @@ function CurveSwatch({ curve, label }: { curve: Curve | null; label: string }) {
 }
 
 const STYLES: readonly { id: LabStyle; label: string; note: string }[] = [
-  { id: "today", label: "Today", note: "Trio as it plays now: a card jumps a fifth of its height in a twentieth of a second, flights spin and swell." },
+  { id: "today", label: "Before", note: "Trio as it played before Supple: a card jumps a fifth of its height in a twentieth of a second, flights spin and swell." },
   { id: "soft", label: "Soft", note: "Everything glides, nothing bounces. Flights take their time and land flat. The quietest." },
   { id: "precise", label: "Precise", note: "Short and exact, like a well-made mechanism: a card goes where it is sent and stops, no overshoot." },
   { id: "supple", label: "Supple", note: "A soft spring, a hair past its place and back, as a card held between two fingers. Flights land with a small give." },

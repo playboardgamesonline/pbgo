@@ -34,8 +34,9 @@ describe("cubicBezier", () => {
     }
   })
 
-  it("a travel has covered most of the way by half its time, and a standard less", () => {
-    expect(ease("travel", 0.5)).toBeGreaterThan(0.85)
+  it("a travel leaves smoothly and has covered most of the way by half its time", () => {
+    expect(ease("travel", 0.2)).toBeLessThan(ease("standard", 0.2))
+    expect(ease("travel", 0.5)).toBeGreaterThan(0.8)
     expect(ease("standard", 0.5)).toBeGreaterThan(0.8)
     expect(ease("exit", 0.5)).toBeLessThan(0.35)
   })

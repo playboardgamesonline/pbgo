@@ -9,7 +9,6 @@ import {
   CARD_MOTION,
   CardFocus,
   CardLook,
-  type CardLookProps,
   type CardState,
   effectiveState,
   HandAction,
@@ -75,26 +74,6 @@ import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } 
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
 
-
-/**
- * How Skull King's cards stand for the player, over the table's: a card that can be played is barely lit and never breathes, and no shine follows the pointer, since the faces are printed paper; under the pointer a card is pushed up, and the Tigress picked
- * stands higher, both with a little spring, without growing. The debug panel still tunes the rest
- */
-const SKULL_KING_CARDS: CardLookProps["states"] = {
-  interactiveBloom: 0.12,
-  hoverBloom: 0.22,
-  pressedBloom: 0.3,
-  selectedBloom: 0.34,
-  bloomPulse: 0,
-  bloomOpacity: 0.4,
-  hoverLift: 0.2,
-  hoverScale: 1,
-  selectedLift: 0.4,
-  selectedScale: 1,
-  pressedScale: 0.97,
-  liftSettle: 0.12,
-  liftBounce: 0.28,
-}
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -538,7 +517,7 @@ export function Scene(props: SceneProps) {
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={SKULL_KING_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

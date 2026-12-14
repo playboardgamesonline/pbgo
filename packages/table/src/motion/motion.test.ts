@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { ease } from "@pbgo/core/components/game/easing"
-import { springStep } from "../card/look"
-import { cardStatesOf, flightOf, MOTION_CLOCK, MOTION_STYLES, motionDt, staggerOf } from "./motion"
+import { CARD_MOTION, springStep } from "../card/look"
+import { CARD_SETTINGS } from "../card/settings"
+import { CARD_STATE_SETTINGS } from "../card/states"
+import { cardMotionOf, cardStatesOf, flightOf, MOTION, MOTION_CLOCK, MOTION_STYLES, motionDt, staggerOf } from "./motion"
 
 /** Where a spring is after `seconds`, from 0 toward 1, the most it went, and when it was 90 % of the way */
 function run(settle: number, bounce: number, seconds: number) {
@@ -78,5 +80,18 @@ describe("the clock", () => {
     expect(motionDt(0.016)).toBeCloseTo(0.004, 6)
     MOTION_CLOCK.scale = 1
     expect(motionDt(0.016)).toBe(0.016)
+  })
+})
+
+describe("the kit's motion", () => {
+  it("is the Supple style: the card states, the flights and the landings hold its numbers", () => {
+    expect(MOTION).toBe(MOTION_STYLES.supple)
+    const states = cardStatesOf(MOTION)
+    for (const [key, value] of Object.entries(states)) expect(CARD_STATE_SETTINGS[key as keyof typeof CARD_STATE_SETTINGS], key).toBeCloseTo(key === "liftBounce" ? MOTION.rise.bounce : (value as number), 6)
+    const { easing, ...flight } = flightOf(MOTION)
+    for (const [key, value] of Object.entries(flight)) expect(CARD_SETTINGS[key as keyof typeof CARD_SETTINGS], key).toBeCloseTo(value as number, 6)
+    for (const t of [0.1, 0.3, 0.5, 0.8]) expect(ease(CARD_SETTINGS.easing, t)).toBeCloseTo(ease(easing!, t), 4)
+    expect(CARD_MOTION).toEqual(cardMotionOf(MOTION))
+    expect(CARD_SETTINGS.gloss).toBe(0)
   })
 })
