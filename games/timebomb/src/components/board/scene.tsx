@@ -213,7 +213,7 @@ export function Scene(props: SceneProps) {
   // The table is the settings' dark edge colour, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the cards lie on it, with no mat
   // The table: a dark sepia, with the damask wallpaper of the game's own mat laid tone on tone, one repeat of its print a cell (186 by 145 pixels of the mat, every other row slid by half)
   const mat = useMatPicture(props.catalog.matUrl)
-  const surface = useMemo(() => gameCloth("#22140e", mat && { kind: "motif", picture: mat, line: "#533f36", ink: "dark", levels: [208, 222], crop: [900 / 2206, 600 / 1734, 186 / 2206, 145 / 1734], across: 7, scale: 1, opacity: 0.5 }), [mat])
+  const surface = useMemo(() => gameCloth("#22140e", mat && { kind: "motif", picture: mat, line: "#533f36", ink: "dark", levels: [208, 222], crop: [900 / 2206, 600 / 1734, 186 / 2206, 145 / 1734], across: 7, scale: 1, opacity: 0.2 }), [mat])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>

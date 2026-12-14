@@ -426,7 +426,7 @@ export function Scene(props: SceneProps) {
   const bursts = useMatPictures(COLORS.map((color) => props.catalog.suits[color].firework)).filter((burst) => burst !== null)
   const burstsKey = bursts.map((burst) => burst.src).join()
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `burstsKey` says which bursts are in; the list itself is made again on every render
-  const surface = useMemo(() => gameCloth("#0a1838", bursts.length > 0 && { kind: "motif", picture: bursts, colours: true, across: 4, scale: 0.5, opacity: 0.16 }), [burstsKey])
+  const surface = useMemo(() => gameCloth("#0a1838", bursts.length > 0 && { kind: "motif", picture: bursts, colours: true, across: 5, scale: 0.75, opacity: 0.09, scatter: { jitter: 0.9, sizes: [0.3, 1], spin: 0.6, gaps: 0.4 } }), [burstsKey])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>

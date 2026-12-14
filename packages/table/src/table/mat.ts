@@ -35,6 +35,8 @@ export type MatLayer =
   | ({ kind: "fill"; color: string } & Laid)
   /** Thin lines that cross at an angle, as a printed playing mat has: a lattice of diamonds, `diamonds` across one repeat. Keep `line` close to the colour of the mat: a lattice that is seen is too loud for a table */
   | ({ kind: "lattice"; line: string; diamonds?: number; width?: number } & Laid)
+  /** Straight lines across and down, dashed, as the squares of a sea chart: `cells` squares across one repeat (default 4), `dash` the share of a dash's period that is drawn (default 0.5, 1 for plain lines), `dashes` across a square (default 8). Keep `line` close to the colour of the mat */
+  | ({ kind: "grid"; line: string; cells?: number; dash?: number; dashes?: number; width?: number } & Laid)
   /** A picture of the game's own: wood, stone, leather, cloth. It must repeat with no seam, and it is drawn `repeat` times across one repeat of the mat (default 1) */
   | ({ kind: "picture"; picture: MatSource; repeat?: number } & Laid)
   /** A cracked-glass mosaic: `cells` across one repeat (default 9), each cell a hair lighter or darker than what is below (`shade`) and a fine light crack along every border (`crack`), with a fine grain over it all (`grain`), each a share of the colour. Low, so that it reads as a surface and not as a pattern */
@@ -54,9 +56,16 @@ export type MatLayer =
   /**
    * A motif cut out of a picture of the game's own (a card back's gilding, the lace of a back, the damask of the game's mat), laid tone on tone: the part of the picture in `crop` (shares of its width and height, default all of it) read as `ink` says
    * (`MotifInk`) and painted in `line`, `across` copies across one repeat (default 4) in rows, each row slid by `drop` of a copy (default 0.5). With `colours` the picture keeps its own colours and its own transparency instead (a burst of fireworks), and a list of
-   * pictures takes them in turn. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. A picture that is not in yet lays nothing
+   * pictures takes them in turn. `rows` sets how many rows a repeat has (an even number; by default as many as keep a cell the crop's shape) and `offset` moves every copy by shares of its cell, so that a motif can sit in the diamonds of a `lattice` of
+   * as many diamonds as it has copies across (`rows` twice that, `offset` [0, -0.5]). Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. A picture that is not in yet lays nothing
    */
-  | ({ kind: "motif"; picture: MatSource | readonly MatSource[]; line?: string; ink?: MotifInk; levels?: readonly [number, number]; crop?: readonly [number, number, number, number]; across?: number; drop?: number; scale?: number; colours?: boolean } & Laid)
+  | ({ kind: "motif"; picture: MatSource | readonly MatSource[]; line?: string; ink?: MotifInk; levels?: readonly [number, number]; crop?: readonly [number, number, number, number]; across?: number; drop?: number; scale?: number; colours?: boolean; scatter?: MotifScatter; rows?: number; offset?: readonly [number, number] } & Laid)
+
+/**
+ * How the copies of a motif are strewn instead of lying on a grid, each drawn at random and the same for the same `seed`: moved off its place by up to `jitter` of a cell (0 to 1), sized between `sizes` of its cell, turned by up to `spin` radians
+ * either way, and a share `gaps` of the cells left empty, so that the spacing is never even
+ */
+export type MotifScatter = { jitter?: number; sizes?: readonly [number, number]; spin?: number; gaps?: number; seed?: number }
 
 /** Pixels across the picture a mat is baked to unless told otherwise: one repeat of the mat */
 export const MAT_SIZE = 512
@@ -176,6 +185,26 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
         ctx.fillRect(0, 0, size, size)
       })
       return
+    case "grid": {
+      const [canvas, lines] = scratch(size)
+      const cells = Math.max(1, Math.round(layer.cells ?? 4))
+      const step = size / cells
+      const period = step / Math.max(1, Math.round(layer.dashes ?? 8))
+      lines.strokeStyle = layer.line
+      lines.lineWidth = layer.width ?? 2
+      lines.setLineDash([period * (layer.dash ?? 0.5), period * (1 - (layer.dash ?? 0.5))])
+      for (let k = 0; k < cells; k++) {
+        const at = k * step + step / 2
+        lines.beginPath()
+        lines.moveTo(0, at)
+        lines.lineTo(size, at)
+        lines.moveTo(at, 0)
+        lines.lineTo(at, size)
+        lines.stroke()
+      }
+      laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
+      return
+    }
     case "lattice": {
       const [canvas, lines] = scratch(size)
       lines.strokeStyle = layer.line
@@ -304,18 +333,37 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       const cell = size / across
       const aspect = (h * first[1]) / (w * first[0])
       // Rows of whole cells down the repeat, an even number of them so that a slid row meets its like across the seam
-      const rows = Math.max(2, Math.round(size / (cell * aspect) / 2) * 2)
+      const rows = layer.rows ? Math.max(2, Math.round(layer.rows / 2) * 2) : Math.max(2, Math.round(size / (cell * aspect) / 2) * 2)
       const cellHeight = size / rows
       const scale = layer.scale ?? 0.9
-      const copies = pictures.map((picture) => motifCopy(picture, layer, cell * scale, cellHeight * scale))
+      // A copy keeps the crop's shape and fits its cell
+      const copyWidth = Math.min(cell, cellHeight / aspect)
+      const scatter = layer.scatter
+      const largest = scatter?.sizes ? Math.max(...scatter.sizes) : 1
+      const copies = pictures.map((picture) => motifCopy(picture, layer, copyWidth * scale * largest, copyWidth * aspect * scale * largest))
+      const random = seeded(scatter?.seed ?? 9)
       const [canvas, motif] = scratch(size)
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < across; col++) {
-          const copy = copies[(row * across + col) % copies.length]
-          if (!copy) continue
-          const x = (col + (row % 2) * (layer.drop ?? 0.5)) * cell + (cell - copy.width) / 2
-          const y = row * cellHeight + (cellHeight - copy.height) / 2
-          for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) motif.drawImage(copy, x + dx, y + dy)
+          const [pick, gap, sized, dx0, dy0, turn] = [random(), random(), random(), random(), random(), random()]
+          const copy = scatter ? copies[Math.floor(pick * copies.length)] : copies[(row * across + col) % copies.length]
+          if (!copy || (scatter && gap < (scatter.gaps ?? 0))) continue
+          const [low, high] = scatter?.sizes ?? [1, 1]
+          const k = (low + (high - low) * sized) / largest
+          const jitter = scatter?.jitter ?? 0
+          const [ox, oy] = layer.offset ?? [0, 0]
+          const cx = (col + (row % 2) * (layer.drop ?? 0.5) + 0.5 + ox + (dx0 - 0.5) * jitter) * cell
+          const cy = (row + 0.5 + oy + (dy0 - 0.5) * jitter) * cellHeight
+          const angle = (turn - 0.5) * 2 * (scatter?.spin ?? 0)
+          for (const dx of [-size, 0, size]) {
+            for (const dy of [-size, 0, size]) {
+              motif.save()
+              motif.translate(cx + dx, cy + dy)
+              motif.rotate(angle)
+              motif.drawImage(copy, (-copy.width * k) / 2, (-copy.height * k) / 2, copy.width * k, copy.height * k)
+              motif.restore()
+            }
+          }
         }
       }
       laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))

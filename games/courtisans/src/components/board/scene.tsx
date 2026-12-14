@@ -679,9 +679,12 @@ export default function Scene3D(props: {
   onSkip: () => void
   settings: OpeningSettings
 }) {
-  // The table: the teal of the back of the courtiers, dark, with the gilding of the back (its lozenge, its star and the six animals of the families) laid tone on tone
+  // The table: the teal of the back of the courtiers, dark, with the lozenges of the back and its star in each, tone on tone
   const back = useMatPicture(useCourtisans().catalog.courtierBackUrl)
-  const surface = useMemo(() => gameCloth("#0c2426", back && { kind: "motif", picture: back, line: "#345558", ink: "gold", crop: [0.064, 0.034, 0.873, 0.933], across: 6, opacity: 0.3 }), [back])
+  const surface = useMemo(
+    () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 2, opacity: 0.3 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [0, -0.5], scale: 0.4, opacity: 0.35 }]),
+    [back],
+  )
   return (
     <Table camera={CAMERA} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World

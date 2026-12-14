@@ -519,9 +519,12 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond, with no grain: the leather of the rulebook as colours
-  // The table: the dark leather of the game, with the crowned skull and the sabres of the back of the cards laid tone on tone
-  const back = useMatPicture(props.catalog.backUrl)
-  const surface = useMemo(() => gameCloth("#2a1307", back && { kind: "motif", picture: back, line: "#5e3d2c", ink: "edges", levels: [3, 35], crop: [0.08, 0.029, 0.84, 0.3], across: 5, scale: 0.75, opacity: 0.45 }), [back])
+  // The table: the dark leather of the game, the squares of a sea chart, and the compass rose of the Pirate Map cards on its crossings, tone on tone
+  const chart = useMatPicture(props.catalog.faces["map-1"])
+  const surface = useMemo(
+    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 3, dashes: 12, width: 2, opacity: 0.35 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 3, rows: 6, offset: [0, 0.5], scale: 0.6, opacity: 0.5 }]),
+    [chart],
+  )
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (

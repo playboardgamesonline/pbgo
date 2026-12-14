@@ -52,11 +52,12 @@ export type SurfaceProps = {
 export const LIGHT_RADIUS = 20
 
 /**
- * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a dark flat colour of the game's own hue, a fine felt, a motif of the game's own laid tone on tone (`motif`, a `MatLayer`, left out while its picture loads),
+ * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a dark flat colour of the game's own hue, a fine felt, a motif of the game's own laid tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads),
  * and the wear of a table that has been played on; no pool of light. Give it a screen vignette (`TABLE_VIGNETTE`) on the `Table`
  */
-export function gameCloth(color: string, motif?: MatLayer | null | false): SurfaceProps {
-  return { color, layers: [{ kind: "felt", strength: 0.22, fibre: 18 }, ...(motif ? [motif] : []), { kind: "wear", strength: 0.6 }], resolution: 2048, tile: 10 }
+export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false): SurfaceProps {
+  const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
+  return { color, layers: [{ kind: "felt", strength: 0.22, fibre: 18 }, ...motifs, { kind: "wear", strength: 0.6 }], resolution: 2048, tile: 10 }
 }
 
 /** World units one repeat of the picture covers unless told otherwise */

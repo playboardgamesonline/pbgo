@@ -381,9 +381,12 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table: the grey of the papel picado of the back, dark, with the lace of the back (its pictograms, flowers and lattice) laid tone on tone
+  // The table: the grey of the papel picado of the back, dark, with the lattice of its lace and one of its flowers in each diamond, tone on tone
   const back = useMatPicture(props.catalog.backUrl)
-  const surface = useMemo(() => gameCloth("#24242a", back && { kind: "motif", picture: back, line: "#55555e", ink: "light", levels: [60, 145], crop: [0.053, 0.034, 0.841, 0.355], across: 5, opacity: 0.35 }), [back])
+  const surface = useMemo(
+    () => gameCloth("#24242a", [{ kind: "lattice", line: "#55555e", diamonds: 6, width: 2, opacity: 0.3 }, back && { kind: "motif", picture: back, line: "#55555e", ink: "light", levels: [60, 145], crop: [282 / 378, 215 / 591, 42 / 378, 42 / 591], across: 6, rows: 12, offset: [0, -0.5], scale: 0.5, opacity: 0.4 }]),
+    [back],
+  )
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook states={TRIO_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
