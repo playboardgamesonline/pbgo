@@ -133,13 +133,13 @@ const OPPOSITE = (x = 0): SeatSpot => ({ x, z: ACROSS + REACH, yaw: Math.PI })
 const OPPONENTS: Record<number, Omit<Seat, "viewer">[]> = {
   1: [{ frame: OPPOSITE(), maxWidth: 12 }],
   2: [
-    { frame: LEFT(), maxWidth: 9.2 },
-    { frame: RIGHT(), maxWidth: 9.2 },
+    { frame: LEFT(), maxWidth: 7.4 },
+    { frame: RIGHT(), maxWidth: 7.4 },
   ],
   3: [
-    { frame: LEFT(), maxWidth: 9.2 },
+    { frame: LEFT(), maxWidth: 7.4 },
     { frame: OPPOSITE(), maxWidth: 12 },
-    { frame: RIGHT(), maxWidth: 9.2 },
+    { frame: RIGHT(), maxWidth: 7.4 },
   ],
   // The two seats across take the corners of the table, so the seats at the sides are not as long, or their domains would meet in the corner
   4: [
