@@ -5,7 +5,7 @@ import { directionOf, type SiteLocale } from "@/lib/i18n/locales"
 
 /**
  * The changelog, in one of the hub's languages (`/changelog`, `/fr/changelog`…): a chronology, the way the owner liked Arc's release notes. From `lg`, every day in a quiet list at the side, stuck under the
- * navbar, each a link to its entry, and the entries in the middle of the page under the title (an empty column of the list's width on the other side keeps them centred), the newest first, each its day as a heading and one short paragraph in the first person (no title, no list, no picture), with an anchor of its own
+ * navbar, each a link to its entry, and the entries in the middle of the page under the title (an empty column of the list's width on the other side keeps them centred), the newest first, each its day as a heading, a greeting, one short paragraph in the first person and a sign-off (no title, no list, no picture), with an anchor of its own
  * (`#<id>`). Then the page in the other languages.
  */
 export function ChangelogView({ locale }: { locale: SiteLocale }) {
@@ -32,7 +32,11 @@ export function ChangelogView({ locale }: { locale: SiteLocale }) {
                 <h2 className="font-heading text-xl">
                   <time dateTime={entry.date}>{entryDay(entry.date, locale)}</time>
                 </h2>
-                <p className="text-pretty text-muted-foreground">{entry.texts[locale]}</p>
+                <div className="flex flex-col gap-3 text-pretty text-muted-foreground">
+                  <p className="text-foreground">{entry.hello[locale]}</p>
+                  <p>{entry.texts[locale]}</p>
+                  <p>{entry.bye[locale]}</p>
+                </div>
               </li>
             ))}
           </ol>

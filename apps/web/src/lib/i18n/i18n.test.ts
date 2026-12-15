@@ -66,7 +66,7 @@ describe("the changelog", () => {
   it("has its entries in every language, the same list in each", () => {
     for (const entry of CHANGELOG) {
       for (const locale of SITE_LOCALES) {
-        expect(entry.texts[locale].trim(), `${entry.id} ${locale}`).toBeTruthy()
+        for (const part of [entry.hello, entry.texts, entry.bye]) expect(part[locale].trim(), `${entry.id} ${locale}`).toBeTruthy()
       }
     }
   })
