@@ -54,13 +54,17 @@ function arrange(view: PlayerView, places: Map<string, Seat>, unfolded: string |
   const map = new Map<number, Placed>()
   const ranks = new Map<string, number>()
   const zones = new Map<string, DomainZone>()
+  const laneOf = (card: VisibleCard) => (!!ending && card.role === "spy" && ending.tableSpies !== "sort" ? "queen" : columnOf(card))
+  // How many cards each lane holds: a long lane closes up (`laneStep`)
+  const counts = new Map<string, number>()
+  for (const { card, level } of view.table) counts.set(`${laneOf(card)}:${level}`, (counts.get(`${laneOf(card)}:${level}`) ?? 0) + 1)
   for (const { card, level } of view.table) {
     const spy = !!ending && card.role === "spy"
-    const col = spy && ending.tableSpies !== "sort" ? "queen" : columnOf(card)
+    const col = laneOf(card)
     const key = `${col}:${level}`
     const rank = ranks.get(key) ?? 0
     ranks.set(key, rank + 1)
-    const pose = tablePose(col, level, rank, card.id)
+    const pose = tablePose(col, level, rank, card.id, counts.get(key))
     if (spy && ending.tableSpies === "cache") pose.quaternion.copy(lean(String(card.id))).multiply(FACE_DOWN)
     map.set(card.id, { card, pose })
   }
@@ -249,6 +253,9 @@ function World({
   // piles are then put on it as the opening moves on, never left off
   const [rolledOut, setRolledOut] = useState(!flow)
   const piled = rolledOut || openingStep !== "unroll"
+  // The pile of the missions holds the missions of the table, two a player, and nothing more: they are all dealt, so it is gone once the missions are on the table
+  const missionCount = 2 * view.players.length
+  const missionsToDeal = openingStep === "unroll" || openingStep === "deal"
   const [deal, setDeal] = useState<Map<number, Pose>>(new Map())
   const [missionOrigins, setMissionOrigins] = useState<Map<string, Pose>>(new Map())
   if (prevStep !== openingStep) {
@@ -267,7 +274,7 @@ function World({
     }
     if (openingStep === "missions") {
       // Where each mission starts, on the table, and how long it waits: the screen frame puts it in the frame of the camera when the card is drawn
-      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(MISSION_PILE.size + i), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
+      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(Math.max(0, missionCount - 1 - i)), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
     }
   }
   const intro = openingStep === "missions"
@@ -530,7 +537,7 @@ function World({
           const order = view.players.findIndex((x) => x.id === j.id)
           return [0, 1].map((k) => {
             const back = tex.missionBack(missions[k % missions.length]!)
-            const origin = openingStep === "missions" ? { ...missionPilePose(MISSION_PILE.size + 2 + k), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
+            const origin = openingStep === "missions" ? { ...missionPilePose(Math.max(0, missionCount - 3 - (order * 2 + k))), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
             return <Card key={`mission-dos-${j.id}-${k}`} id={`mission-dos-${j.id}-${k}`} target={restPose(zone, j.id, k)} from={origin} front={back} back={back} size={MISSION_SIZE} shadow={false} />
           })
         })}
@@ -567,11 +574,11 @@ function World({
         <Ephemeral key={t.id} item={t} tex={tex} onEnd={() => setTransients((l) => l.filter((x) => x.id !== t.id))} />
       ))}
 
-      {/* The two piles: the missions that are dealt, left of the mat, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
-      {piled && missions.length > 0 && (
+      {/* The two piles: the missions that are dealt, left of the mat, until they are all dealt, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
+      {piled && missionsToDeal && missions.length > 0 && (
         <Pile
           frame={{ x: MISSION_PILE.x, z: MISSION_PILE.z }}
-          count={MISSION_PILE.size}
+          count={missionCount}
           size={MISSION_SIZE}
           back={tex.missionBack(missions[0]!)}
           scale={MISSION_SCALE}

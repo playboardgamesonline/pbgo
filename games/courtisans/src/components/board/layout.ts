@@ -46,8 +46,16 @@ export const TABLE_FAMILIES = MAT_ORDER.filter((c): c is Family => c !== "queen"
 export const DL = CARD_W * CARD_SCALE
 export const DH = CARD_H * CARD_SCALE
 
-export function tablePose(column: Column, level: Level, rank: number, id?: number): Pose {
-  const edge = MAT_D / 2 + DH / 2 + rank * OFFSET
+/**
+ * How far the cards of a lane of the Queen's table may reach beyond the first one, from the edge of the mat outward: two cards deep at the full step (`OFFSET`), then a longer lane closes up to stay in that room, so that it never runs into the domain and the name
+ * of the seat beyond it
+ */
+export const LANE_MAX = 2 * OFFSET
+export const laneStep = (count: number) => (count > 1 ? Math.min(OFFSET, LANE_MAX / (count - 1)) : OFFSET)
+
+/** A card of the Queen's table: the `rank`-th of the `count` that lie in its lane */
+export function tablePose(column: Column, level: Level, rank: number, id?: number, count = rank + 1): Pose {
+  const edge = MAT_D / 2 + DH / 2 + rank * laneStep(count)
   return onTable(columnX(column), level === "up" ? -edge : edge, { y: RESTING_HEIGHT + rank * LAYOUT_SETTINGS.pileSpacing, lean: id === undefined ? undefined : String(id), scale: CARD_SCALE })
 }
 
@@ -92,9 +100,8 @@ export const missionPilePose = (n: number): Pose =>
   onTable(MISSION_PILE.x, MISSION_PILE.z, { y: RESTING_HEIGHT + n * MISSION_PILE.spacing, face: "down", lean: `mission-pile${n}`, leanAmplitude: 0.05, scale: MISSION_SCALE })
 
 const FAMILY_ORDER: Family[] = [...FAMILIES]
-const OVERLAP = 0.32
 const GAP = 0.35
-/** The least share of a pile's first card left in view when a domain too long for its seat lays its piles over one another */
+/** The least share of a pile's cards left in view when a domain too wide for its seat lays its piles over one another */
 const PILE_SHOWN = 0.5
 
 /**
@@ -111,6 +118,13 @@ export type Seat = { frame: SeatSpot; maxWidth: number; viewer: boolean }
  * and takes no room on the table, so the line only places the foot of their domain.
  */
 const REACH = DH / 2 + 0.4
+
+/**
+ * How far the cards of a family of a domain reach beyond its first one: they lie one under the other, each showing the top of the one before (its pictogram and its colour), as the lanes of the Queen's table do, and a long pile closes up to stay in this room. The hand of an
+ * opponent stands that much farther out, beyond it
+ */
+export const DOMAIN_EXTRA = 1
+export const domainStep = (count: number) => (count > 1 ? Math.min(OFFSET, DOMAIN_EXTRA / (count - 1)) : OFFSET)
 
 /**
  * Where the line of the hand of each seat stands: across the table, at the sides, and in front for the viewer, whose domain lies beyond it. The hands stand as tall as a card of the table, and the camera sees the tops of the ones across farther up the picture than their feet: the line across
@@ -191,7 +205,7 @@ export const HELD_SHADOW = heldShadow(HELD_SETTINGS)
 
 /** The frame of the line of a seat's hand: beyond its domain, turned as the seat is */
 export function heldFrame(seat: Seat): SeatSpot {
-  const { x, z } = pointInFrame(seat.frame, { x: 0, z: REACH })
+  const { x, z } = pointInFrame(seat.frame, { x: 0, z: REACH + DOMAIN_EXTRA })
   return { x, z, yaw: seat.frame.yaw }
 }
 
@@ -212,12 +226,12 @@ export function handBox(seat: Seat): TableBox | null {
   const line = Array.from({ length: HAND_MAX }, (_, i) => frameBoxOfPoses(heldLayout(i + 1, seat), CARD_SIZE, seat.frame, { tilt: CAMERA.tilt }))
   const box = joinBoxes(line)
   // Drawn in the frame of the hand line, which stands `REACH` beyond the middle of the domain
-  return box && { ...box, minZ: box.minZ + REACH, maxZ: box.maxZ + REACH }
+  return box && { ...box, minZ: box.minZ + REACH + DOMAIN_EXTRA, maxZ: box.maxZ + REACH + DOMAIN_EXTRA }
 }
 
 /** The room of a domain in the frame of its seat: as wide as it may spread, as deep as a card of it, whatever it holds now, so that nothing moves as cards are played */
 export function domainBox(seat: Seat): TableBox {
-  return { minX: -seat.maxWidth / 2, maxX: seat.maxWidth / 2, minZ: -DH / 2, maxZ: DH / 2 }
+  return { minX: -seat.maxWidth / 2, maxX: seat.maxWidth / 2, minZ: -DH / 2, maxZ: DH / 2 + DOMAIN_EXTRA }
 }
 
 /**
@@ -242,7 +256,7 @@ export function seatHotspot(seat: Seat, width: number): ReturnType<typeof hotspo
 export const GLOW_PADDING = { side: 0.1, ends: 0.3 }
 export function domainGlow(zone: DomainZone): { size: { width: number; depth: number }; frame: Required<Spot> } {
   const side = Math.min(GLOW_PADDING.side, MISSION_REST.gap / 3)
-  return { size: { width: zone.width + 2 * side, depth: DH + 2 * GLOW_PADDING.ends }, frame: { x: zone.center.x, z: zone.center.z, yaw: zone.yaw } }
+  return { size: { width: zone.width + 2 * side, depth: zone.depth - 0.5 + 2 * GLOW_PADDING.ends }, frame: { x: zone.center.x, z: zone.center.z, yaw: zone.yaw } }
 }
 
 /**
@@ -286,15 +300,16 @@ export function arrangeDomain(
   const groups = [...FAMILY_ORDER.map((f) => domain.filter((c) => family(c) === f)), domain.filter((c) => !family(c))].filter(
     (g) => g.length > 0,
   )
-  const natural = groups.reduce((s, g) => s + DL + (g.length - 1) * OVERLAP, 0) + GAP * Math.max(0, groups.length - 1)
+  // The piles stand side by side, a card wide each; a domain too wide for its seat closes the gaps, then lays its piles over one another, each keeping at least `PILE_SHOWN` of its cards in view (their family's colour and portrait)
   const fixed = DL * groups.length
-  const f = natural > maxWidth && natural > fixed ? Math.max(0.3, (maxWidth - fixed) / (natural - fixed)) : 1
-  const loose = groups.length ? fixed + (natural - fixed) * f : DL * 2
-  // Still too wide once the overlaps and the gaps are closed: the piles go over one another, each keeping at least `PILE_SHOWN` of its first card in view (its family's colour and portrait)
-  const cover = groups.length > 1 && loose > maxWidth ? Math.min(DL * (1 - PILE_SHOWN), (loose - maxWidth) / (groups.length - 1)) : 0
-  const width = loose - cover * Math.max(0, groups.length - 1)
+  const gaps = Math.max(0, groups.length - 1)
+  const gap = gaps && fixed + GAP * gaps > maxWidth ? Math.max(0, (maxWidth - fixed) / gaps) : GAP
+  const cover = gaps && fixed > maxWidth ? Math.min(DL * (1 - PILE_SHOWN), (fixed - maxWidth) / gaps) : 0
+  const width = groups.length ? fixed + gaps * (gap - cover) : DL * 2
+  // How far the longest pile reaches beyond its first card: the room the domain takes under the first row
+  const reach = Math.max(0, ...groups.map((g) => (g.length - 1) * domainStep(g.length)))
 
-  const place = (u: number, y: number, q: Quaternion): Pose => inFrame(frame, { position: new Vector3(u, y, 0), quaternion: q, scale: CARD_SCALE })
+  const place = (u: number, v: number, y: number, q: Quaternion): Pose => inFrame(frame, { position: new Vector3(u, y, v), quaternion: q, scale: CARD_SCALE })
 
   const poses = new Map<number, Pose>()
   const piles: DomainPile[] = []
@@ -304,26 +319,24 @@ export function arrangeDomain(
   groups.forEach((group, groupIndex) => {
     const open = unfolded !== null && groupKey(group[0]) === unfolded && group.length > 1
     const lifted = liftedPile === groupIndex ? 0.45 : 0
-    const middle = u + ((group.length - 1) * OVERLAP * f) / 2
-    // The count of a pile stands beyond it, away from the middle of the table
-    piles.push({ family: family(group[0]), position: onSeat(frame, middle, 0.05, DH / 2 + 0.55) })
+    // A pile runs from the top of the domain away from the middle of the table, each card over the one before and lower down, so that the top of every card shows; an unfolded pile (an assassin choosing its victim) opens to the full step
+    const step = open ? OFFSET : domainStep(group.length)
+    const length = (group.length - 1) * step
+    // The count of a pile stands beyond its last card, away from the middle of the table
+    piles.push({ family: family(group[0]), position: onSeat(frame, u, 0.05, DH / 2 + length + 0.55) })
     group.forEach((card, k) => {
-      const position = open ? middle + (k - (group.length - 1) / 2) * DL * 0.6 : u + k * OVERLAP * f
-      poses.set(
-        card.id,
-        place(position, (open ? 0.35 : 0.03) + base + lifted + k * LAYOUT_SETTINGS.pileSpacing, lean(String(card.id)).multiply(family(card) ? FACE_UP : FACE_DOWN)),
-      )
+      poses.set(card.id, place(u, k * step, (open ? 0.35 : 0.03) + base + lifted + k * LAYOUT_SETTINGS.pileSpacing, lean(String(card.id)).multiply(family(card) ? FACE_UP : FACE_DOWN)))
     })
-    u += DL + (group.length - 1) * OVERLAP * f + GAP * f - cover
+    u += DL + gap - cover
     if (cover) base += group.length * LAYOUT_SETTINGS.pileSpacing
   })
 
   return {
     poses,
     zone: {
-      center: onSeat(frame, 0, 0.012, 0),
+      center: onSeat(frame, 0, 0.012, reach / 2),
       width: Math.max(width, 3 * DL + 2 * GAP) + 0.6,
-      depth: DH + 0.5,
+      depth: DH + reach + 0.5,
       yaw: frame.yaw,
       labelPos: onSeat(frame, 0, 0.02, -(DH / 2 + 0.25)),
       labelYaw: frame.yaw,
