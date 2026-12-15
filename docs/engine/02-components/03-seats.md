@@ -15,11 +15,12 @@ A seat is a place at the table where a player sits, and it faces the middle of t
 | `players` | The fewest and the most players that the pairs and `first` are given for (2 and 8 by default): a table of fewer or more takes the nearest end |
 | `viewerZ` | How far toward the viewer their own seat lies (the depth of the ring by default): less when the viewer's cards are bigger than the others' and want to stand nearer the middle |
 | `widen` | How much wider the ring of a spectator of a full table is (1.25 by default) |
+| `shape` | The shape of what lies in the middle, which the players sit around: `"round"` (the default) or `"rect"` ([The shape of the middle](#the-shape-of-the-middle)) |
 
 - The viewer sits in front, on the +z side, with a yaw of zero: their frame is the world's, and what lies there reads upright.
 - The others sit around the ring in turn order, starting with the player after the viewer, who sits at the viewer's left: the turn passes to the left. A single opponent sits straight across. Up to four players they share the far half of the ring. From five (four opponents and the viewer) they take more than a half turn: the seats at the sides come down toward the viewer, and at eight they go all the way round ([The angles of the kit](#the-angles-of-the-kit)).
 - Without a viewer, as at a spectator's view, the players take the chairs of a table of one more player, the viewer's chair in front staying empty: nobody sits where the viewer would, and the front keeps the room for the piles and the buttons. A spectator of a full table gets a ring `widen` times wider, since nine chairs on the ring of eight are closer together than a plate allows.
-- Every seat faces the middle of the table: the top of its frame, its least z, points at the middle, so that whatever a game lays in the frame of a seat is laid as the player who sits there sees it. The cards of a seat across from the viewer lie upside down for the viewer and upright for that player, and those of a seat at the side lie on their side. The viewer's seat has the yaw of zero, and the others the yaw that turns the top of their frame toward the middle.
+- Every seat faces the middle of the table (on a `"rect"` table, the side of the middle it sits at): the top of its frame, its least z, points at the middle, so that whatever a game lays in the frame of a seat is laid as the player who sits there sees it. The cards of a seat across from the viewer lie upside down for the viewer and upright for that player, and those of a seat at the side lie on their side. The viewer's seat has the yaw of zero, and the others the yaw that turns the top of their frame toward the middle.
 - The ring is symmetric: the opponents mirror each other.
 
 The ring for two to eight players at the angles of the kit, with the viewer's seat in front or with none: from five players the opponents take more than a half turn. The arrow is the top of the frame, the way a layout drawn in the seat's frame points: toward the middle of the table, at every seat.
@@ -75,6 +76,20 @@ In the degrees of `first` that is `{ 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45,
 - The radii of the ring stay the game's: the angles say where a seat is around the table, the radii how far from the middle, and that follows the size of what a player lays in front of them.
 - A new board starts on `SEAT_ARCS`: the template's does, so a game made from it has them from its first day, and keeps angles of its own when its table reads better with them ([Variants](#variants)).
 - With seats on the near half, a board cannot tell the viewer's seat by its side of the table: the viewer's is the one straight in front, at a yaw of zero (`isViewerSeat` of the template). What stands in the corners by the viewer moves too: the template's clock stands at the viewer's right, between their seat and the first seat on that side, and a pile beside a hand lies on the side of it that is farther from the viewer, clear of the hand held on the screen.
+
+### The shape of the middle
+
+The players sit around what lies in the middle of the table, and the seats follow its shape, as chairs follow the shape of a real table. The middle is what every player reaches for: a board, a mat, the row of the shared cards, the piles.
+
+| The middle | `shape` | Where the seats stand | How they face |
+| --- | --- | --- | --- |
+| Round, or small: a pile, a few cards, a round board, nothing | `"round"` (default) | On an ellipse round the middle (`seatAt`) | Each toward the centre of the table |
+| A rectangle: a board, a mat, a long row or a grid of shared cards | `"rect"` | On the sides of a rectangle that frames the middle with room for each player's cards (`seatOnRect`) | Each square to its side, toward the middle of that side, not toward the centre |
+
+- The rule: a board gives the shape of its middle. A game whose middle is a rectangle seats its players along its sides, so that each player's cards and plate line up with the edge in front of them, and the ones along one side stand in a straight row instead of curving round a ring.
+- The angles (`first`, `SEAT_ARCS`) are the same for both shapes: they say where a seat is around the table, the shape how it meets the middle. At four players, the seats in front, at the sides and across are the same on both.
+- `radiusX` and `radiusZ` are the half-width and half-depth of the rectangle on a `"rect"` table: the middle's own half-sizes plus the room each player's cards and plate take in front of them.
+- A seat that falls on a corner takes the long side across or in front. A game whose layout puts a seat right on a corner gives other angles instead, as a variant.
 
 ### Variants
 
