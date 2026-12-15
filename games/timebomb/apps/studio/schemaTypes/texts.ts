@@ -30,6 +30,7 @@ export const texts = createTexts(
     word("eventLook", "History · a player looks at their wires"),
     word("eventCut", "History · a wire is cut ({target}, {wire})"),
     word("eventReveal", "History · everything is turned face up at the end"),
+    word("momentCut", "Moment · on the viewer's screen: a player cuts one of their wires ({player})"),
   ],
   [{ name: "board", title: "Board" }],
 )

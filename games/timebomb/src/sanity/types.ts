@@ -112,6 +112,7 @@ export type Texts = {
     feedbackTypeOther?: LocaleString;
     feedbackPlaceholder?: LocaleString;
     feedbackEmail?: LocaleString;
+    feedbackNotifyFixed?: LocaleString;
     feedbackScreenshotAdd?: LocaleString;
     feedbackScreenshotRemove?: LocaleString;
     feedbackSend?: LocaleString;
@@ -143,6 +144,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -169,6 +184,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -250,6 +267,7 @@ export type Texts = {
   eventLook?: LocaleString;
   eventCut?: LocaleString;
   eventReveal?: LocaleString;
+  momentCut?: LocaleString;
 };
 
 export type LocaleText = {
@@ -663,7 +681,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ roleCardBack, wireCardBack, wireCutters, mat },  "texts": *[_id == "texts"][0]{ round, cutsLeft, yourWires, wireCounts, cutPrompt, defusingToFind, teamWins, endDefused, endExploded, endTime, cutWire, eventRole, eventRound, eventLook, eventCut, eventReveal },  "teams": *[_type == "team"]{ key, name },  "roleCards": *[_type == "roleCard"]{ team, face, image },  "wireCards": *[_type == "wireCard"]{ key, name, image }}
+// Query: {  "game": *[_id == "game"][0]{ roleCardBack, wireCardBack, wireCutters, mat },  "texts": *[_id == "texts"][0]{ round, cutsLeft, yourWires, wireCounts, cutPrompt, defusingToFind, teamWins, endDefused, endExploded, endTime, cutWire, eventRole, eventRound, eventLook, eventCut, eventReveal, momentCut },  "teams": *[_type == "team"]{ key, name },  "roleCards": *[_type == "roleCard"]{ team, face, image },  "wireCards": *[_type == "wireCard"]{ key, name, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -721,6 +739,7 @@ export type CATALOG_QUERY_RESULT = {
         eventLook: null;
         eventCut: null;
         eventReveal: null;
+        momentCut: null;
       }
     | {
         round: LocaleString | null;
@@ -739,6 +758,7 @@ export type CATALOG_QUERY_RESULT = {
         eventLook: LocaleString | null;
         eventCut: LocaleString | null;
         eventReveal: LocaleString | null;
+        momentCut: LocaleString | null;
       }
     | null;
   teams: Array<{
@@ -772,7 +792,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ roleCardBack, wireCardBack, wireCutters, mat },\n  "texts": *[_id == "texts"][0]{ round, cutsLeft, yourWires, wireCounts, cutPrompt, defusingToFind, teamWins, endDefused, endExploded, endTime, cutWire, eventRole, eventRound, eventLook, eventCut, eventReveal },\n  "teams": *[_type == "team"]{ key, name },\n  "roleCards": *[_type == "roleCard"]{ team, face, image },\n  "wireCards": *[_type == "wireCard"]{ key, name, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ roleCardBack, wireCardBack, wireCutters, mat },\n  "texts": *[_id == "texts"][0]{ round, cutsLeft, yourWires, wireCounts, cutPrompt, defusingToFind, teamWins, endDefused, endExploded, endTime, cutWire, eventRole, eventRound, eventLook, eventCut, eventReveal, momentCut },\n  "teams": *[_type == "team"]{ key, name },\n  "roleCards": *[_type == "roleCard"]{ team, face, image },\n  "wireCards": *[_type == "wireCard"]{ key, name, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

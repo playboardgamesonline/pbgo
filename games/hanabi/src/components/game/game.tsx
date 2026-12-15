@@ -11,6 +11,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -18,6 +19,7 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
+import { fill } from "../../lib/words"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { timelineOf } from "../board/pacing"
@@ -198,6 +200,19 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const prompt = sending ? null : promptOf(view, offer, words, nickname)
   const pickedCard = pick.kind === "card" ? handOfViewer(view).find((card) => card.id === pick.card) : undefined
 
+  // What a teammate told the viewer, said on their screen alone (the kit's moments of information): the colour or the value, and the cards of their hand that it points at light on the table
+  const moments = useInfoMoments<HanabiEvent>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) => {
+      if (event.kind !== "clue" || event.to !== meId) return null
+      const told = "color" in event ? catalog.suits[event.color].name : String(event.value)
+      const text = fill(event.cards.length === 0 ? words.momentClueNone : words.momentClue, { told })
+      return "color" in event ? { by: event.by, text, swatch: catalog.suits[event.color].color } : { by: event.by, text, figure: event.value }
+    },
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -205,6 +220,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       overlay={
         <>
           {announcement}
+          {moments}
           {offer.move && pickedCard && (
             <HandBar
               catalog={catalog}

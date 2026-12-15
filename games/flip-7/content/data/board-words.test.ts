@@ -23,8 +23,8 @@ describe("the seed's words of the board", () => {
     }
   })
 
-  it("only name what the board fills in: a target player, a card, points or a number (the history leaves out who acts: the ticker names them)", () => {
-    const known = ["card", "number", "points", "target"]
+  it("only name what the board fills in: a target player, a card, points or a number (the history leaves out who acts: the ticker names them), and the player who acts in a moment of information", () => {
+    const known = ["card", "number", "player", "points", "target"]
     for (const word of BOARD_WORDS) for (const name of placeholders(word.en)) expect(known, `${word.key} {${name}}`).toContain(name)
   })
 

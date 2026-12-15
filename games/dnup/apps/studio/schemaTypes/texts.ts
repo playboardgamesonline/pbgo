@@ -41,6 +41,8 @@ export const texts = createTexts(
     word("eventRoundWon", "History · a round won, two players"),
     word("eventEnd", "History · the round ends"),
     word("eventOver", "History · the game is won"),
+    word("momentAdd", "Moment · on the viewer's screen: a player adds a card to their set ({player})"),
+    word("momentTake", "Moment · on the viewer's screen: a player takes their set ({player})"),
   ],
   [{ name: "board", title: "Board" }],
 )

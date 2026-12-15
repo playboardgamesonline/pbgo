@@ -10,6 +10,7 @@ import { Announcement, useAnnouncementSettings } from "@pbgo/core/components/gam
 import { GameProvider } from "@pbgo/core/components/game/context"
 import { button, copyButton, debugTab, DebugSlot, useControls, useDebugTools } from "@pbgo/core/components/game/debug-controls"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
@@ -18,7 +19,7 @@ import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
-import { MISSING_CATALOG, type ClientCatalog } from "../../lib/catalog"
+import { cardKey, MISSING_CATALOG, type ClientCatalog } from "../../lib/catalog"
 import { turnPrompt } from "../../lib/turn-prompt"
 import { CourtisansProvider, useCourtisans } from "./context"
 import { renderFamilyCards } from "./score-details"
@@ -127,7 +128,7 @@ function BoardContent({
   const [confirming, setConfirming] = useState(false)
   const [marker, setMarker] = useState(`${view.phase}:${view.activePlayerId}:${mustRead(view) ? 1 : 0}`)
   const announcementSettings = useAnnouncementSettings()
-  const { announce, clear: clearAnnouncements, element: announcementElement } = useAnnouncements(announcementSettings, { paused: openingStep !== null || held })
+  const { announce, clear: clearAnnouncements, element: announcementElement, current: announcing } = useAnnouncements(announcementSettings, { paused: openingStep !== null || held })
   const currentMarker = `${view.phase}:${view.activePlayerId}:${mustRead(view) ? 1 : 0}`
   if (marker !== currentMarker) {
     const [prevPhase, prevActive, prevRead] = marker.split(":")
@@ -335,6 +336,17 @@ function BoardContent({
   )
   const victory = ending?.text && !ending.scoreboard ? winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points })) : null
 
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information): an assassin that eliminated a card of their domain, shown since it is gone from the table
+  const moments = useInfoMoments<CourtisansEvent>({
+    log,
+    held: held || openingStep !== null,
+    paused: !!announcing,
+    momentOf: (event) =>
+      event.type === "cardEliminated" && event.target.zone === "domain" && event.target.playerId === meId && event.playerId !== meId
+        ? { by: event.playerId, text: catalog.words.momentEliminated, picture: event.card.family ? (catalog.cards[cardKey(event.card.family, event.card.role)] ?? null) : null }
+        : null,
+  })
+
   return (
     <InteractionContext.Provider value={interaction}>
       <GameHud
@@ -365,6 +377,7 @@ function BoardContent({
             )}
 
             {announcementElement}
+            {moments}
 
             <StalledTurn
               onUpdate={onUpdate}

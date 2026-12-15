@@ -22,8 +22,8 @@ describe("the seed's words of the board", () => {
     }
   })
 
-  it("only name what the board fills in: a round and the rounds of a game, a count, the wires of each kind or dealt to each player, the name of a player, of a wire card or of a team", () => {
-    const known = ["bomb", "count", "defusing", "number", "rounds", "safe", "target", "team", "wire", "wires"]
+  it("only name what the board fills in: a round and the rounds of a game, a count, the wires of each kind or dealt to each player, the name of a player, of a wire card or of a team, and the player who acts in a moment of information", () => {
+    const known = ["bomb", "count", "defusing", "number", "player", "rounds", "safe", "target", "team", "wire", "wires"]
     for (const word of BOARD_WORDS) for (const name of placeholders(word.en)) expect(known, `${word.key} {${name}}`).toContain(name)
   })
 

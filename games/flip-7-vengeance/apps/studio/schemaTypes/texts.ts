@@ -47,6 +47,10 @@ export const texts = createTexts(
     word("eventFlip7", "History · makes a Flip 7"),
     word("eventEnd", "History · ends the round"),
     word("eventOver", "History · ends the game"),
+    word("momentPlay", "Moment · on the viewer's screen: a player gives them a card ({player}, {card})"),
+    word("momentSteal", "Moment · on the viewer's screen: a player steals a card of their line ({player}, {card})"),
+    word("momentSwap", "Moment · on the viewer's screen: a player swaps a card of their line ({player})"),
+    word("momentRemove", "Moment · on the viewer's screen: a player makes them discard a card ({player}, {card})"),
   ],
   [{ name: "board", title: "Board" }],
 )

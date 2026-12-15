@@ -15,6 +15,7 @@ import { getGame } from "@pbgo/games"
 import { AnnouncementSpecimen } from "./announcement-specimen"
 import { GameOverSpecimen } from "./game-over-specimen"
 import { RoundBreakSpecimen } from "./round-break-specimen"
+import { InfoMomentSpecimen } from "./info-moment-specimen"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
 import { Frame, Snippet } from "./text"
 
@@ -322,6 +323,16 @@ async function RoundBreaks() {
   )
 }
 
+/** The moments of information, in the look of the two games of the banner */
+async function InfoMoments() {
+  const looks = (await Promise.all(BANNER_SLUGS.map(lookOf))).filter((look): look is GameLook => look !== null)
+  return (
+    <Frame>
+      <InfoMomentSpecimen looks={looks} />
+    </Frame>
+  )
+}
+
 export const inGameSpecimens: Specimens = {
   "game-themes": GameThemes,
   "seat-label": SeatLabels,
@@ -330,4 +341,5 @@ export const inGameSpecimens: Specimens = {
   "game-over": GameOverScreens,
   "turn-banner": TurnBanners,
   "round-break": RoundBreaks,
+  "info-moments": InfoMoments,
 }

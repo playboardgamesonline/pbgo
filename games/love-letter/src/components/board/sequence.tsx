@@ -1,9 +1,8 @@
 "use client"
 
 import { CARDS, type CharacterKey } from "@love-letter/engine"
-import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Appear, PeekMarker, Picture, type Pose, ScreenHand, type ScreenHandView, screenMiddleLayout, type SequenceStep, Stamp, TableText, useLettering, useSequence, Veil, Zone, type ZoneCard } from "@pbgo/table"
+import { Appear, PeekMarker, Picture, type Pose, ScreenHand, type ScreenHandView, screenMiddleLayout, type SequenceStep, Stamp, useLettering, useSequence, Veil, Zone, type ZoneCard } from "@pbgo/table"
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, SRGBColorSpace, Vector3 } from "three"
 import { CARD } from "./layout"
@@ -160,13 +159,10 @@ function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; 
   )
 }
 
-/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, centred, over everything, and under it, small, who asks (the owner's call, 2026-12-13) */
-const ON_SCREEN = { size: 0.42, y: 0.12, name: 0.09, nameGap: 0.62 }
+/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, centred, over everything (the owner's call, 2026-12-13). Who asks, and what, is said above it by the moment of information of the kit (`useInfoMoments`, the word `momentGuess`) */
+const ON_SCREEN = { size: 0.42, y: 0.12 }
 
-function ScreenQuestion({ by, type, hit, medallions }: { by: string; type: CharacterKey; hit: boolean; medallions: Medallions }) {
-  const { nickname } = useGame()
-  const { theme } = useSiteSettings()
-  const { display } = useLettering()
+function ScreenQuestion({ type, hit, medallions }: { type: CharacterKey; hit: boolean; medallions: Medallions }) {
   return (
     <>
     <Veil active opacity={REVEAL_VEIL} />
@@ -176,9 +172,6 @@ function ScreenQuestion({ by, type, hit, medallions }: { by: string; type: Chara
         return (
           <group position={[0, screen.halfHeight * ON_SCREEN.y, -screen.distance]} rotation-x={Math.PI / 2}>
             <QuestionPicture type={type} hit={hit} width={width} medallions={medallions} above />
-            <Appear>
-              <TableText text={nickname(by)} style={{ color: theme.foreground, shadow: "rgba(0,0,0,0.6)|12|4" }} height={screen.halfHeight * ON_SCREEN.name} position={[0, 0.02, width * ON_SCREEN.nameGap]} font={display} layer={30} />
-            </Appear>
           </group>
         )
       }}
@@ -255,7 +248,7 @@ function Peek({ by, at, cardScale }: { by: string; at: { card: Pose; stands: boo
 export function RevealView({ reveal, faces, originOf, askedOf, cardScale, medallions, meId }: RevealProps) {
   const { cards, event } = reveal
   if (event.kind === "guess") {
-    if (event.target === meId) return <ScreenQuestion by={event.by} type={event.guess} hit={event.hit} medallions={medallions} />
+    if (event.target === meId) return <ScreenQuestion type={event.guess} hit={event.hit} medallions={medallions} />
     return <Question at={askedOf(event.target)} type={event.guess} hit={event.hit} cardScale={cardScale} medallions={medallions} />
   }
   // a look, a comparison or a trade the viewer was not part of shows no back of a card: a Priest's look is the avatar of who looked, with an eye, on the card looked at; the others are told by the ticker

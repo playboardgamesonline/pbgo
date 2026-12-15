@@ -45,6 +45,11 @@ export const WORD_FIELDS = [
   "eventSpy",
   "eventOver",
   "outOfRound",
+  "momentGuess",
+  "momentLook",
+  "momentCompare",
+  "momentSwap",
+  "momentDiscard",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

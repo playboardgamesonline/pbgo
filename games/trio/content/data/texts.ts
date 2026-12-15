@@ -87,6 +87,8 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "goalTrios", fr: "Trois trios", en: "Three trios", es: "Tres tríos", de: "Drei Trios" },
   { key: "goalConnected", fr: "Deux trios liés", en: "Two connected trios", es: "Dos tríos conectados", de: "Zwei verbundene Trios" },
   { key: "goalSevens", fr: "Le trio de 7", en: "The 7 trio", es: "El trío de 7", de: "Das 7er-Trio" },
+  { key: "momentLowest", fr: "{player} demande ton plus petit numéro", en: "{player} asks for your lowest card", es: "{player} te pide tu carta más baja", de: "{player} fragt dich nach deiner niedrigsten Karte" },
+  { key: "momentHighest", fr: "{player} demande ton plus grand numéro", en: "{player} asks for your highest card", es: "{player} te pide tu carta más alta", de: "{player} fragt dich nach deiner höchsten Karte" },
 ]
 
 /**

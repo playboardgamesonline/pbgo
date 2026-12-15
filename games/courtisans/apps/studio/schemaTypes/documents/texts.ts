@@ -39,6 +39,7 @@ export const texts = createTexts(
     word("missionsSucceeded", "Score · missions succeeded"),
     word("noAssassination", "Button · don't assassinate"),
     word("skip", "Button · skip the end sequence"),
+    word("momentEliminated", "Moment · on the viewer's screen: an assassin of a player eliminated one of their cards ({player})"),
   ],
   [{ name: "board", title: "Board" }],
 )
