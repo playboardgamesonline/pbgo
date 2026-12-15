@@ -12,7 +12,7 @@ import { SITE_URL } from "@/site"
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: ["/", "/api/catalog/"], disallow: ["/api/", "/ingest/", "/gamemaster", "/login", "/signup", "/logout", "/auth/", "/me", "/settings", "/home", "/player/", "/*/preview", "/*/game/", "/game/*/"] }],
+    rules: [{ userAgent: "*", allow: ["/", "/api/catalog/"], disallow: ["/api/", "/ingest/", "/gamemaster", "/login", "/signup", "/*/login", "/*/signup", "/logout", "/auth/", "/me", "/settings", "/home", "/player/", "/*/preview", "/*/game/", "/game/*/"] }],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   }

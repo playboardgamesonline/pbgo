@@ -136,10 +136,10 @@ export function SiteHeader() {
           ) : (
             <NavbarEnd>
               <Button variant="ghost" size="lg" className={hidden} asChild>
-                <Link href={`/login?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</Link>
+                <Link href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</Link>
               </Button>
               <Button size="lg" className={hidden} asChild>
-                <Link href={`/signup?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</Link>
+                <Link href={`${hrefIn("/signup", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</Link>
               </Button>
             </NavbarEnd>
           )}

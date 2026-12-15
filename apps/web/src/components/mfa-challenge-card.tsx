@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 import { CONTACT, SITE_NAME } from "@/site"
 
 /**
@@ -17,6 +18,8 @@ import { CONTACT, SITE_NAME } from "@/site"
  * another device, or another device passed its second step, which ends the sessions that have not), a try says so and the card offers to sign in again, since another try could not work.
  */
 export function MfaChallengeCard({ next }: { next: string }) {
+  const t = useAuthTexts().mfa
+  const hrefIn = useHrefIn()
   const [code, setCode] = useState("")
   const [wrong, setWrong] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,11 +57,11 @@ export function MfaChallengeCard({ next }: { next: string }) {
     <section aria-labelledby="mfa-title" className="w-full max-w-md rounded-4xl border glass p-8 shadow-float sm:p-10">
       <div className="flex flex-col gap-2 text-center">
         <h1 id="mfa-title" className="font-heading text-3xl sm:text-4xl">
-          Enter your code
+          {t.title}
         </h1>
         {!ended && (
           <p id="mfa-help" className="text-balance text-muted-foreground">
-            Open your authenticator app and enter the {TOTP_LENGTH}-digit code it shows for {SITE_NAME}.
+            {t.help(TOTP_LENGTH, SITE_NAME)}
           </p>
         )}
       </div>
@@ -71,7 +74,7 @@ export function MfaChallengeCard({ next }: { next: string }) {
 
       {ended ? (
         <Button asChild size="xl" className="mt-8 w-full">
-          <a href={`/login?next=${encodeURIComponent(safeNext(next))}`}>Sign in</a>
+          <a href={`${hrefIn("/login")}?next=${encodeURIComponent(safeNext(next))}`}>{t.signIn}</a>
         </Button>
       ) : (
         <>
@@ -94,7 +97,7 @@ export function MfaChallengeCard({ next }: { next: string }) {
               }}
               onComplete={verify}
               disabled={pending}
-              aria-label="Code from your authenticator app"
+              aria-label={t.label}
               aria-describedby="mfa-help"
               aria-invalid={wrong ? true : undefined}
               containerClassName="w-full"
@@ -107,27 +110,27 @@ export function MfaChallengeCard({ next }: { next: string }) {
             </InputOTP>
             <Button type="submit" size="xl" className="w-full" disabled={!isTotpCode(code) || pending}>
               {pending && <Spinner data-icon="inline-start" />}
-              Confirm
+              {t.confirm}
             </Button>
           </form>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <Button type="button" variant="ghost" size="sm" aria-expanded={lost} aria-controls="mfa-lost" onClick={() => setLost((current) => !current)}>
-              I lost my device
+              {t.lost}
             </Button>
             <form action="/logout" method="post">
               <Button type="submit" variant="ghost" size="sm">
-                Sign out
+                {t.signOut}
               </Button>
             </form>
           </div>
           {lost && (
             <p id="mfa-lost" className="mt-4 text-center text-sm text-muted-foreground">
-              Write to{" "}
-              <a className="text-foreground underline underline-offset-4" href={`mailto:${CONTACT}?subject=${encodeURIComponent("I lost my authenticator app")}`}>
+              {t.lostHelp[0]}
+              <a className="text-foreground underline underline-offset-4" href={`mailto:${CONTACT}?subject=${encodeURIComponent(t.mailSubject)}`}>
                 {CONTACT}
-              </a>{" "}
-              from the e-mail address of your account. We check that it is you and turn the second step off, and you can sign in again.
+              </a>
+              {t.lostHelp[1]}
             </p>
           )}
         </>

@@ -7,6 +7,7 @@ import { ABOUT_TEXTS } from "./about"
 import { CHANGELOG, CHANGELOG_PAGE } from "./changelog"
 import { CHROME_TEXTS } from "./chrome"
 import { playLine, playTitle } from "@pbgo/catalog/seo"
+import { AUTH_TEXTS, LIST_TEXTS } from "./auth"
 import { GAME_PAGE_TEXTS } from "./game-page"
 import { categoryName, HUB_TEXTS } from "./hub"
 import { uiWordsOf } from "./ui-words"
@@ -50,13 +51,15 @@ describe("the languages of the hub's pages", () => {
     expect(translatedPath("/games", "fr")).toBe("/fr/games")
     expect(translatedPath("/", "ar")).toBe("/ar")
     expect(translatedPath("/games/cooperative", "ko")).toBe("/ko/games/cooperative")
-    expect(translatedPath("/tables", "fr")).toBeNull()
+    expect(translatedPath("/tables", "fr")).toBe("/fr/tables")
+    expect(translatedPath("/login", "ja")).toBe("/ja/login")
+    expect(translatedPath("/news", "fr")).toBeNull()
     expect(translatedPath("/games", "en")).toBe("/games")
     expect(hrefIn("/games?players=4", "fr")).toBe("/fr/games?players=4")
-    expect(hrefIn("/tables", "fr")).toBe("/tables")
+    expect(hrefIn("/tables", "fr")).toBe("/fr/tables")
     expect(hrefIn("/game/skyjo", "fr")).toBe("/fr/game/skyjo")
     expect(hrefIn("/game/skyjo", "ja")).toBe("/ja/game/skyjo")
-    expect(hrefIn("/tables", "ja")).toBe("/tables")
+    expect(hrefIn("/news", "ja")).toBe("/news")
     expect(hrefIn("https://example.com", "fr")).toBe("https://example.com")
   })
 })
@@ -136,5 +139,22 @@ describe("a game's page in every language", () => {
       expect(playLine({ name: "Skyjo", players: null, locale })).toContain("Skyjo")
     }
     expect(playTitle("Skyjo", "de")).toBe("Skyjo online spielen")
+  })
+})
+
+describe("the tabs and the sign-in in every language", () => {
+  it("has its words in each language, filled", () => {
+    for (const locale of SITE_LOCALES) {
+      const auth = AUTH_TEXTS[locale]
+      expect(auth.signIn.title, locale).not.toBe("")
+      expect(auth.accept.signUp, locale).toHaveLength(3)
+      expect(auth.code.sent(6).join(""), locale).toMatch(/6/)
+      expect(LIST_TEXTS[locale].tables.search, locale).not.toBe("")
+      if (locale !== "en") expect(auth.signUp.submit, locale).not.toBe(AUTH_TEXTS.en.signUp.submit)
+    }
+  })
+
+  it("has a page for each language under the folder of the translations", () => {
+    for (const page of ["tables", "tournaments", "login", "signup"]) expect(existsSync(join(__dirname, "../../app/(hub)", INTL_FOLDER, "[lang]", page, "page.tsx")), page).toBe(true)
   })
 })
