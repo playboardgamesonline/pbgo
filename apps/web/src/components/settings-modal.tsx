@@ -13,7 +13,7 @@ import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
  * The settings of a signed-in member as a window, the way the apps the owner pointed to have them: the sidebar at the left (the member's name, which leads to their profile, the sections and Sign out), the section at its right, a close button at its
  * top right, and the page behind it dimmed. The window is the same wherever it comes from. `over` says whether it opens over the page the member was on (a link from the account menu, intercepted by `@modal`, the hub's or, over a game's board, the game's: the page stays under it and closing goes
  * back to it) or is the page itself (the address was typed, a link of an e-mail opened it, the page was reloaded: there is nothing under it, and closing leads to the front page, which sends a member to their home). The sections are the pages
- * under `/me/settings`, so a link can lead straight to one. It keeps the room of the consent banner free (`--consent-h`: `docs/design/01-guidelines/04-in-game-rules.md`), as every screen of the hub does: shorter by the banner's height and lifted by half of it. A slot keeps what it showed when the page changes under it, so the window draws nothing once the address is no longer the settings' (a link of the sidebar to the profile, for one).
+ * under `/me/settings`, so a link can lead straight to one. It is centred in the whole window and keeps its size whatever the consent banner does: the banner floats over it (`docs/design/03-components/03-overlays/06-cookie-banner.md`). A slot keeps what it showed when the page changes under it, so the window draws nothing once the address is no longer the settings' (a link of the sidebar to the profile, for one).
  */
 export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { nickname: string; /** The member's tag, which the head of the window says after their name; null where it is not known. */ tag?: number | null; avatarUrl: string | null; over: boolean; children: ReactNode }) {
   const router = useRouter()
@@ -39,7 +39,7 @@ export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { ni
           content.current?.focus()
         }}
         showCloseButton
-        className="flex flex-col gap-0 overflow-hidden bg-background p-0 md:flex-row max-sm:top-0 max-sm:left-0 max-sm:h-svh max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:top-[calc((100svh-var(--consent-h,0px))/2)] sm:h-[min(52rem,calc(100svh-4rem-var(--consent-h,0px)))] sm:w-[min(68rem,calc(100vw-4rem))] sm:max-w-none sm:rounded-4xl"
+        className="flex flex-col gap-0 overflow-hidden bg-background p-0 md:flex-row max-sm:top-0 max-sm:left-0 max-sm:h-svh max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:h-[min(52rem,calc(100svh-4rem))] sm:w-[min(68rem,calc(100vw-4rem))] sm:max-w-none sm:rounded-4xl"
       >
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <aside className="flex min-h-0 shrink-0 flex-col gap-3 border-b bg-card/50 p-3 md:w-72 md:gap-4 md:border-r md:border-b-0 md:p-5">
