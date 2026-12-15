@@ -8,13 +8,18 @@ import {
   Confetti,
   dropFrom,
   dropPlan,
+  Emerge,
   Fireworks,
+  MatUnroll,
   MOTION_CLOCK,
   MOTION_STYLES,
   cardMotionOf,
   cardStatesOf,
   onTable,
+  openingIntro,
+  openingTimes,
   PackShuffle,
+  Piece,
   seeded,
   type PackCard,
   type PackPlan,
@@ -59,8 +64,6 @@ const SEATS: readonly Seat[] = [
   { id: "sam", name: "Sam", area: { x: 5.2, z: -2.6 }, hand: { x: 8.4, z: -2.6, yaw: -Math.PI / 2 } },
   { id: "me", name: "You", area: { x: 0, z: 0.6 }, hand: { x: 0, z: 3.2, yaw: 0 } },
 ]
-const MIDDLE: Spot = { x: 0, z: -2.6 }
-const DECK: Spot = { x: 3.4, z: 0.9 }
 const PER_SEAT = 3
 const HAND = 4
 
@@ -79,12 +82,12 @@ const handPoses = (seat: Seat, count: number): Pose[] =>
     return onTable(seat.hand.x + Math.cos(seat.hand.yaw) * t, seat.hand.z - Math.sin(seat.hand.yaw) * t, { face: "down", yaw: seat.hand.yaw, y: 0.02 + i * 0.006, scale: 0.72 })
   })
 const DECK_COUNT = 14
-const DECK_POSES: Pose[] = Array.from({ length: DECK_COUNT }, (_, i) => pileSlot(DECK, i, Math.sin(i * 12.9898) * 0.04))
-const DECK_TOP: Pose = onTable(DECK.x, DECK.z, { face: "down", y: 0.12 })
+const deckPoses = (deck: Spot): Pose[] => Array.from({ length: DECK_COUNT }, (_, i) => pileSlot(deck, i, Math.sin(i * 12.9898) * 0.04))
+const deckTop = (deck: Spot): Pose => onTable(deck.x, deck.z, { face: "down", y: 0.12 })
 
 /** A table in the middle of a round: cards in front of every player, a few in the middle, every hand held */
-function midRound(round: number): Deal {
-  const table: Record<string, Card[]> = { middle: [0, 1].map((i) => ({ id: fresh("m"), n: numberOf(round * 9 + i) })) }
+function midRound(round: number, middleCards: number): Deal {
+  const table: Record<string, Card[]> = { middle: Array.from({ length: middleCards }, (_, i) => i).map((i) => ({ id: fresh("m"), n: numberOf(round * 9 + i) })) }
   const hands: Record<string, Card[]> = {}
   SEATS.forEach((seat, s) => {
     table[seat.id] = Array.from({ length: PER_SEAT }, (_, i) => ({ id: fresh(seat.id), n: numberOf(round * 13 + s * 3 + i) }))
@@ -94,7 +97,8 @@ function midRound(round: number): Deal {
 }
 
 /** A deal from the draw pile: every hand, one card at a time round the table, and one card face up in front of each player */
-function dealt(round: number, step: number): Deal {
+function dealt(round: number, step: number, deck: Spot): Deal {
+  const DECK_TOP = deckTop(deck)
   const table: Record<string, Card[]> = { middle: [] }
   const hands: Record<string, Card[]> = {}
   SEATS.forEach((seat) => {
@@ -125,6 +129,12 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
   const camera = useMemo(() => ({ ...BASE }), [])
   const cameraRef = useMemo(() => ({ current: camera }), [camera])
   const surface: SurfaceProps = art.surface
+  const layout = art.layout
+  const MIDDLE = layout.middle
+  const DECK = layout.deck
+  const DECK_POSES = useMemo(() => deckPoses(DECK), [DECK])
+  const hasMat = !!(layout.mat && art.mat)
+  const tokenCount = layout.tokens?.count ?? 0
   useEffect(() => {
     MOTION_CLOCK.scale = slow
   }, [slow])
@@ -140,7 +150,13 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
   )
 
   const [round, setRound] = useState(1)
-  const [deal, setDeal] = useState<Deal>(() => midRound(1))
+  const [deal, setDeal] = useState<Deal>(() => midRound(1, layout.middleCards))
+  // the opening: how many times it was played (each new count plays the names, the tokens and the mat again), and the camera's entrance
+  const [opened, setOpened] = useState(0)
+  const [introOn, setIntroOn] = useState(false)
+  const [held, setHeld] = useState(false)
+  const intro = openingIntro()
+
   const [deckIn, setDeckIn] = useState(true)
   const [pack, setPack] = useState<{ cards: PackCard[]; key: number; plan?: PackPlan; done: () => void } | null>(null)
   const [winners, setWinners] = useState<Spot[] | null>(null)
@@ -156,7 +172,7 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
   const dealNow = (next: number) => {
     onPhase("Deal")
     const step = TRANSITIONS.opening.dealStep
-    setDeal(dealt(next, step))
+    setDeal(dealt(next, step, DECK))
     later((HAND + 1) * SEATS.length * step + 1.2, () => onPhase(""))
   }
 
@@ -188,18 +204,25 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
     setDeckIn(true)
     if (which === "reset") {
       setPack(null)
-      setDeal(midRound(round))
+      setDeal(midRound(round, layout.middleCards))
+      setIntroOn(false)
       onPhase("")
     }
     if (which === "opening") {
-      // the table is empty when the start screen goes; the draw pile drops in card by card, then the deal
-      const o = TRANSITIONS.opening
+      // the table is empty when the start screen goes; the camera comes in from far while the draw pile falls, the mat unrolls and the names and tokens come out of the cloth; once all is in place and the camera still, the deal
+      const times = openingTimes({ names: SEATS.length, pile: DECK_COUNT, mat: hasMat, tokens: tokenCount })
       setPack(null)
       setDeal({ table: {}, hands: {} })
       setDeckIn(false)
+      setOpened((n) => n + 1)
+      setIntroOn(true)
+      setHeld(true)
       onPhase("Start screen goes")
-      later(o.hold, () => {
-        onPhase("The draw pile")
+      later(times.camera, () => {
+        setHeld(false)
+        onPhase("Camera, pile, names")
+      })
+      later(times.pile, () => {
         const cards = DECK_POSES.map((_, i) => ({ key: `drop-${i}`, front: face(1), back: cardBack, from: dropFrom(DECK, i) }))
         setPack({
           cards,
@@ -208,10 +231,11 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
           done: () => {
             setDeckIn(true)
             setPack(null)
-            later(o.gap, () => dealNow(round))
           },
         })
       })
+      later(times.ready, () => onPhase("All in place"))
+      later(times.deal, () => dealNow(round))
     }
     if (which === "roundEnd") {
       const r = TRANSITIONS.roundEnd
@@ -249,10 +273,22 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
   const focus = winners ? winnersFocus(winners) : null
   const celebrationAt = focus ?? MIDDLE
   const Celebration = CELEBRATION[TRANSITIONS.end.celebration]
+  const times = openingTimes({ names: SEATS.length, pile: DECK_COUNT, mat: hasMat, tokens: tokenCount })
 
   return (
     <CardLook states={cardStatesOf(kit)} gloss={0} motion={cardMotionOf(kit)}>
-      <Stage id="scene-transitions-lab" camera={camera} playIntro={false} surface={surface} vignette={VIGNETTE}>
+      <Stage id="scene-transitions-lab" camera={camera} intro={intro} playIntro={introOn} held={held} surface={surface} vignette={VIGNETTE}>
+        {layout.mat && art.mat && <MatUnroll picture={art.mat} turned={layout.mat.turned} at={layout.mat.at} width={layout.mat.width} depth={layout.mat.depth} roll={layout.mat.roll} play={opened} delay={times.mat ?? 0} duration={TRANSITIONS.opening.unroll} />}
+        {layout.tokens &&
+          Array.from({ length: layout.tokens.count }, (_, i) => {
+            const t = layout.tokens!
+            const at = { x: t.at.x + (i - (t.count - 1) / 2) * (t.size + t.gap), z: t.at.z }
+            return (
+              <Emerge key={`token-${i}`} at={at} play={opened} delay={times.tokens[i] ?? 0} duration={TRANSITIONS.opening.nameRise}>
+                <Piece model="disc" at={at} size={t.size} color="#1a5fb4" shadow={false} {...(art.token ? { faces: { top: art.token } } : {})} />
+              </Emerge>
+            )
+          })}
         <WinnerCamera camera={cameraRef} base={BASE} to={focus} />
         <Zone layout={pack || !deckIn ? [] : DECK_POSES} size={CARD_SIZE} cards={pack || !deckIn ? [] : DECK_POSES.map((_, i) => ({ key: `deck-${i}`, front: face(1), back: cardBack }))} />
         <Zone layout={rowPoses(MIDDLE, (deal.table.middle ?? []).length, across)} size={CARD_SIZE} cards={(deal.table.middle ?? []).map(asZone)} />
@@ -262,7 +298,9 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
           const won = winners?.some((w) => w.x === seat.area.x && w.z === seat.area.z)
           return (
             <group key={seat.id}>
-              <TableLabel text={seat.name} x={seat.area.x} z={seat.area.z + 1.55} height={0.5} />
+              <Emerge at={{ x: seat.area.x, z: seat.area.z + 1.55 }} play={opened} delay={times.names[SEATS.indexOf(seat)] ?? 0} duration={TRANSITIONS.opening.nameRise}>
+                <TableLabel text={seat.name} x={seat.area.x} z={seat.area.z + 1.55} height={0.5} />
+              </Emerge>
               <ZoneGlow size={{ width: 4.6, depth: 2.6 }} frame={{ x: seat.area.x, z: seat.area.z, yaw: 0 }} state={won ? "selected" : "base"} />
               <Zone layout={rowPoses(seat.area, mine.length, across)} size={CARD_SIZE} cards={mine.map(asZone)} />
               <Zone layout={handPoses(seat, hand.length)} size={CARD_SIZE} cards={hand.map(asZone)} />

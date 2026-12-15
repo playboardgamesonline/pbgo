@@ -8,18 +8,34 @@ export const CELEBRATIONS = ["confetti", "coins", "petals", "streamers", "firewo
 export type Celebration = (typeof CELEBRATIONS)[number]
 
 export const TRANSITIONS = {
-  /** The opening: what lies on the table comes in, one thing after the other: the draw pile falls card by card down a tower, showing more as it comes down (`dropPlan`), then the deal */
+  /**
+   * The opening, before the deal: the camera comes in from far, turning and closing in, while what lies on the table takes its place: the draw pile falls card by card down a tower, showing more as it comes down (`dropPlan`), the names of the
+   * players come out of the cloth one after the other (`Emerge`), the mat unrolls where the game has one (`MatUnroll`), its tokens come out. Once everything is in place and the camera still, the deal (`openingTimes`)
+   */
   opening: {
     /** Seconds the start screen takes to go before anything moves */
-    hold: 0.3,
-    /** The draw pile: seconds between two of its cards (on average), the seconds one takes to fall, and how high the tower it falls down is, in world units */
-    deckStep: 0.09,
-    deckFall: 0.7,
-    tower: 4,
-    /** Seconds between the pile and the first card dealt */
-    gap: 0.35,
+    hold: 0.2,
+    /** The camera: the seconds it takes to settle, how many times farther it starts, how many degrees round the table and how many degrees more tilted */
+    cameraDuration: 3.2,
+    cameraZoom: 1.9,
+    cameraRotate: 40,
+    cameraTilt: 14,
+    /** The draw pile: seconds after the camera starts, between two of its cards (on average), the seconds one takes to fall, and how high the tower it falls down is, in world units */
+    pileDelay: 0.3,
+    deckStep: 0.03,
+    deckFall: 0.4,
+    tower: 3.2,
+    /** The mat, where the game has one: seconds after the camera starts, and the seconds it takes to unroll */
+    matDelay: 0.1,
+    unroll: 1.6,
+    /** The names of the players (and the tokens after them): seconds after the camera starts, between two, and the seconds one takes to come out of the cloth */
+    nameDelay: 0.8,
+    nameStep: 0.22,
+    nameRise: 0.7,
+    /** Seconds between everything in place (the camera still) and the first card dealt */
+    gap: 0.6,
     /** Seconds between two cards of the deal */
-    dealStep: 0.16,
+    dealStep: 0.2,
   },
   /** The end of a round: the cards land scattered in the middle, each turned a little, then square up into one pile, which rises and goes to the draw pile; the table breathes before the next deal (`packPlan`) */
   roundEnd: {
@@ -73,10 +89,20 @@ export const TRANSITIONS = {
 export const TRANSITION_FIELDS = {
   opening: {
     hold: ["start screen goes (s)", 0, 2, 0.05],
+    cameraDuration: ["camera comes in (s)", 0, 8, 0.1],
+    cameraZoom: ["camera starts farther (×)", 1, 4, 0.05],
+    cameraRotate: ["camera turns (°)", -180, 180, 1],
+    cameraTilt: ["camera tilts (°)", -45, 45, 0.5],
+    pileDelay: ["pile starts after (s)", 0, 4, 0.05],
     deckStep: ["between two cards of the pile (s)", 0, 0.3, 0.01],
     deckFall: ["a card falls (s)", 0.1, 2, 0.05],
     tower: ["tower height", 0.5, 10, 0.1],
-    gap: ["pile, then deal (s)", 0, 2, 0.05],
+    matDelay: ["mat starts after (s)", 0, 4, 0.05],
+    unroll: ["mat unrolls (s)", 0.2, 5, 0.05],
+    nameDelay: ["names start after (s)", 0, 4, 0.05],
+    nameStep: ["between two names (s)", 0, 1, 0.01],
+    nameRise: ["a name comes out (s)", 0.1, 3, 0.05],
+    gap: ["all in place, then deal (s)", 0, 3, 0.05],
     dealStep: ["between two cards dealt (s)", 0.04, 0.5, 0.01],
   },
   roundEnd: {

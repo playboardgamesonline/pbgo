@@ -103,7 +103,7 @@ function Knobs({ section, onChange }: { section: Section; onChange: () => void }
 }
 
 const MOMENTS: readonly { section: Section; title: string; note: string; buttons: readonly { key: TransitionMoment | "event"; label: string }[] }[] = [
-  { section: "opening", title: "Opening", note: "The start screen goes and what lies on the table comes in, one thing after the other: the draw pile drops in card by card, then the deal.", buttons: [{ key: "opening", label: "Play the opening" }] },
+  { section: "opening", title: "Opening", note: "Before the deal: the camera comes in from far, turning and closing in, while the draw pile falls down its tower, the mat unrolls (Hanabi: its board), the names and the tokens come out of the cloth. Everything in place and the camera still, the deal.", buttons: [{ key: "opening", label: "Play the opening" }] },
   {
     section: "roundEnd",
     title: "End of a round",
@@ -168,7 +168,7 @@ export function TransitionsLab() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main className="relative min-h-0 flex-1 max-lg:min-h-[55svh]">
           <SceneFrame fill label="A card table with four players, to play the opening, the end of a round and the end of a game">
-            <TransitionsLabScene look={look} reduced={reduced} slow={Number(slow)} onControl={onControl} onPhase={setPhase} />
+            <TransitionsLabScene key={look.game} look={look} reduced={reduced} slow={Number(slow)} onControl={onControl} onPhase={setPhase} />
           </SceneFrame>
           <AnnouncementPresence show={event > 0} text="Flip 7!" settings={eventSettings} motion="lively" seats={[{ nickname: "Marly", color: look.edge }]} seatTheme={seatTheme(undefined)} />
           {phase && <div className="pointer-events-none absolute right-4 bottom-4 rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground">{phase}</div>}

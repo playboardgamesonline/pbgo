@@ -114,6 +114,7 @@ export { dropFrom, dropPlan, packPlan, type PackPlan, packPose, pileSlot, seeded
 export { PackShuffle, type PackCard, type PackShuffleProps } from "./transitions/pack-shuffle"
 export { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./transitions/celebration"
 export { TableSpot, WinnerCamera, winnersFocus } from "./transitions/end"
+export { Emerge, type EmergeProps, MatUnroll, type MatUnrollProps, openingIntro, openingTimes, type OpeningTimes } from "./transitions/opening"
 export { ChoiceField, type ChoiceFieldProps } from "./field/choice-field"
 export { NumberField, type NumberFieldProps } from "./field/number-field"
 export { Paper, type PaperProps } from "./field/paper"
