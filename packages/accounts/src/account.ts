@@ -103,7 +103,7 @@ export type Account = {
   language: PlatformLanguage | null
   /** Their preferences (`preferencesOf`): what they set, else the default of each. */
   preferences: Preferences
-  /** The aids of the games they switched off, game by game (`aidsOffOf`): null while they never switched one, which lets a device that has choices of its own give them to the account (`@pbgo/core/lib/aids`). */
+  /** The aids of the games they switched off, for every game (`aidsOffOf`): null while they never switched one, which lets a device that has choices of its own give them to the account (`@pbgo/core/lib/aids`). */
   aidsOff: AidsOff | null
   /** The country or region they recorded, an ISO 3166-1 alpha-2 code (`countryOf`); null until they record one. Never a permission: the member can write their own metadata. */
   country: string | null

@@ -205,7 +205,7 @@ export function savePreference<Name extends PreferenceName>(name: Name, value: P
   return change((supabase) => supabase.auth.updateUser({ data: { [PREFERENCE_KEYS[name]]: value } }))
 }
 
-/** Keeps the aids the member switched off, every game at once (`AIDS_KEY`): the whole object is replaced, the other keys of the account are left as they are. */
+/** Keeps the aids the member switched off (`AIDS_KEY`): the whole list is replaced, the other keys of the account are left as they are. */
 export function saveAidsOff(off: AidsOff): Promise<ChangeOutcome> {
   return change((supabase) => supabase.auth.updateUser({ data: { [AIDS_KEY]: off } }))
 }

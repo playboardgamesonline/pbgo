@@ -45,7 +45,6 @@ import { Fragment, useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { SLUG } from "../../lib/site"
 import { cameraFor, PHOTO } from "./camera"
 import { usePointed } from "./film"
 import {
@@ -145,7 +144,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const { words } = catalog
   const meId = view.me
   // The notes of the cards are an aid (`clue-notes`): the table may switch them off for everyone, and a player for themselves (the game's menu, their settings), whose cards then carry none
-  const notesOn = useAid(SLUG, CLUE_NOTES)
+  const notesOn = useAid(CLUE_NOTES)
   const ids = view.hands.map((hand) => hand.playerId)
   // The line of every player, along the axis of their seat: the plate and the hand, in the frame of the seat
   const placed = lines(ids, meId)

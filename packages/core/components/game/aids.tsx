@@ -37,20 +37,20 @@ export function useAidsSync(): void {
     const account = state.account.aidsOff
     const device = aidsOffNow()
     if (account === null) {
-      if (Object.keys(device).length > 0) void saveAidsOff(device)
+      if (device.length > 0) void saveAidsOff(device)
     } else if (!sameAidsOff(account, device)) writeDeviceAids(account)
     return () => keepAidsWith(null)
   }, [state])
 }
 
 /**
- * The window of the aids of a game, which the row "Game aids" of the menu of a game's screen opens: a row for each aid of the game, its name, what it does and a switch, for this player alone and in this game alone. A game's own aid that
- * the table switched off for everyone (its option) is shown off and cannot be pressed. A member finds the same switches in their settings (Helpers), with every game.
+ * The window of the aids of a game, which the row "Game aids" of the menu of a game's screen opens: a row for each aid of this game only, its name, what it does and a switch, for this player alone. A choice is global: an aid switched
+ * off here is off in every game that has it. A game's own aid that the table switched off for everyone (its option) is shown off and cannot be pressed. A member finds every aid of every game in their settings (Helpers).
  */
 export function AidsWindow({ open, onOpenChange, options }: { open: boolean; onOpenChange: (open: boolean) => void; options: OptionValues }) {
   const t = useText()
   const { text: words, optional } = useEngineTexts()
-  const { SLUG, GAME } = useBinding()
+  const { GAME } = useBinding()
   const aids = useGameAids()
   const off = useAidsOff()
   const rows = aids.map((id) => {
@@ -74,7 +74,7 @@ export function AidsWindow({ open, onOpenChange, options }: { open: boolean; onO
                   <span className="text-sm">{row.label}</span>
                   {(row.table ? row.help : t("aidTableOff")) && <span className="text-xs text-muted-foreground">{row.table ? row.help : t("aidTableOff")}</span>}
                 </label>
-                <Switch id={id} checked={row.table && isAidOn(off, SLUG, row.id)} disabled={!row.table} onCheckedChange={(on) => setAid(SLUG, row.id, on)} />
+                <Switch id={id} checked={row.table && isAidOn(off, row.id)} disabled={!row.table} onCheckedChange={(on) => setAid(row.id, on)} />
               </li>
             )
           })}

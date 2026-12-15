@@ -8,7 +8,7 @@ import { AIDS_STORAGE_KEY, aidsFromStorage, isAidOn, withAid, type AidsOff } fro
  */
 let current: AidsOff | null = null
 const listeners = new Set<() => void>()
-const EMPTY: AidsOff = {}
+const EMPTY: AidsOff = []
 
 /** Where a change is kept besides the device: the account of the member who is signed in, set by `useAidsSync`; none for a guest. */
 let keeper: ((off: AidsOff) => void) | null = null
@@ -45,14 +45,14 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-/** Every aid this device has switched off, by game. The server renders with none switched off, so a board's first paint is the same everywhere. */
+/** Every aid this device has switched off. The server renders with none switched off, so a board's first paint is the same everywhere. */
 export function useAidsOff(): AidsOff {
   return useSyncExternalStore(subscribe, read, () => EMPTY)
 }
 
-/** Whether an aid of a game is on for this player: on until they switch it off. A board asks it of its game's own aids (`useAid(SLUG, "clue-notes")`); the kit asks it of its own (`card-powers`). */
-export function useAid(game: string, aid: string): boolean {
-  return isAidOn(useAidsOff(), game, aid)
+/** Whether an aid is on for this player: on until they switch it off, in every game that has it. A board asks it of its game's own aids (`useAid("clue-notes")`); the kit asks it of its own (`card-powers`). */
+export function useAid(aid: string): boolean {
+  return isAidOn(useAidsOff(), aid)
 }
 
 /** The aids this device keeps, now (outside React). */
@@ -69,9 +69,9 @@ export function writeDeviceAids(off: AidsOff): void {
   notify()
 }
 
-/** Switches an aid of a game on or off for this player: on the device at once, and on their account when a member is signed in. */
-export function setAid(game: string, aid: string, on: boolean): void {
-  const next = withAid(read(), game, aid, on)
+/** Switches an aid on or off for this player, in every game that has it: on the device at once, and on their account when a member is signed in. */
+export function setAid(aid: string, on: boolean): void {
+  const next = withAid(read(), aid, on)
   writeDeviceAids(next)
   keeper?.(next)
 }

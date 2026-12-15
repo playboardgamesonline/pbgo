@@ -114,7 +114,7 @@ export default function CookiePolicy() {
             },
             {
               name: "pbgo:aids-off",
-              text: "Local storage. The helpers of a game that you switched off for yourself (the power of a card above your hand, the notes on the cards…), game by game, so that the game's screen follows your choice. Written when you switch one off, in a game's menu or in your settings, and, if you have an account, when your account's choice is applied to this device. It stays until you clear your browser's data; your account keeps the choice too, so that it follows you from one device to the next.",
+              text: "Local storage. The helpers of the games that you switched off for yourself (the power of a card above your hand, the notes on the cards…), so that a game's screen follows your choice. Written when you switch one off, in a game's menu or in your settings, and, if you have an account, when your account's choice is applied to this device. It stays until you clear your browser's data; your account keeps the choice too, so that it follows you from one device to the next.",
             },
             {
               name: "pbgo:folded-games",

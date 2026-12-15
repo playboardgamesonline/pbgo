@@ -46,7 +46,6 @@ import {
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
-import { SLUG } from "../../lib/site"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
@@ -124,7 +123,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const medallions = useMedallions(catalog.faces)
   const { nickname } = useGame()
   // The values a Guard cannot name are greyed: an aid (`guess-hints`) the table may switch off for everyone and a player for themselves
-  const guessHints = useAid(SLUG, GUESS_HINTS)
+  const guessHints = useAid(GUESS_HINTS)
   const meId = view.me?.id ?? null
   const ids = view.players.map((player) => player.id)
   // The line of every player, along the axis of their seat: the plate, the play area and the hand, in the frame of the seat
