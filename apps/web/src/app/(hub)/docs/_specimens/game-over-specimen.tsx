@@ -92,7 +92,7 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
 /** The cloths of the tables of the two games drawn here, as their boards bake them (Courtisans' lattice without its card back, Skyjo's tiles): a board gives the card its own (`useTableCloth`). */
 const CLOTH_RECIPES = {
   courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]),
-  skyjo: gameCloth("#06726c", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }),
+  skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }),
 } as Record<string, ReturnType<typeof gameCloth>>
 
 /** The pictures of those cloths, baked once in the browser; none on the server. */
