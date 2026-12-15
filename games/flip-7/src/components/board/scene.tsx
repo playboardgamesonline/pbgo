@@ -15,14 +15,14 @@ import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
 /**
- * The table: the teal of the card back, darker, so the light cards stand out, flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, a fine felt and the scuffs of a table that has been played on; the window
+ * The table: the teal of its box itself, not a darker one (#0aa5a7, the median of the teal frame of its cover in the platform's Sanity project; the owner, 2026-12-15: "la couleur de la boîte"), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, a fine felt and the scuffs of a table that has been played on; the window
  * darkens evenly toward its edges (the owner's choices, 2026-12-13)
  */
 const TABLE_SURFACE = {
-  color: "#063a44",
+  color: "#0aa5a7",
   layers: [
     { kind: "felt", strength: 0.22, fibre: 18 },
-    { kind: "fans", line: "#0d5462", across: 10, opacity: 0.24 },
+    { kind: "fans", line: "#2bb8ba", across: 10, opacity: 0.24 },
     { kind: "wear", strength: 0.6 },
   ],
   resolution: 2048,
