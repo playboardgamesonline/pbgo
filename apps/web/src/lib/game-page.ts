@@ -46,8 +46,6 @@ export type GamePage = {
   rulebooks: GameRulebook[]
   /** The game's page on BoardGameGeek, with BoardGameGeek's icon (an address on this site: the server finds it there). Null when the Studio has no id for the game there: the page has no such button. */
   bgg: { href: string; icon: string } | null
-  /** A shop's page for the game, which the page links to under its credits. Null when the Studio has none: the page has no such link. */
-  shop: string | null
   /** The pictures of the head: the game's background, drawn across the whole width of the page behind it, and its logo, drawn in place of its name. A picture the game does not have is left out: the head writes the name, and has no art. */
   hero: { logo?: string; background?: string }
   /** A short clip of the game being played, drawn at the bottom right of the head (`GameClip`): the first clip of the game's gallery in the platform's Sanity project, with its poster. Null when the gallery has none: the head has no clip. */
@@ -107,7 +105,6 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     facts: [...creditLines(game), ...(year === null ? [] : [{ label: fr ? "Sortie" : "Released", values: [{ text: year }] }])],
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
-    shop: game.buyUrl,
     hero: heroPicture(game),
     clip: clipOf(game),
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),

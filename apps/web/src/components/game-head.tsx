@@ -42,14 +42,14 @@ function easedFade(direction: "to right" | "to top", strength: number, reach: nu
 const FADE_FROM_LEFT = easedFade("to right", 0.35, 0.65)
 const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 
-export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "clip" | "facts" | "bgg" | "shop"> & {
+export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "clip" | "facts" | "bgg"> & {
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
   ageRefusal?: AgeRefusal | null
   /** The language of the page: its heading ("Jouer à <name> en ligne" on the French page) and the words of its head that are the page's own. The buttons are the hub's, in English until the language pass. */
   locale?: PageLocale
 }
 
-export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, clip, facts, bgg, shop, ageRefusal = null, locale = "en" }: GameHeadProps) {
+export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, clip, facts, bgg, ageRefusal = null, locale = "en" }: GameHeadProps) {
   const figures = [
     { icon: UserMultipleIcon, text: players },
     { icon: HourglassIcon, text: duration },
@@ -76,7 +76,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
         </Link>
 
         {/* With a clip, the column keeps clear of it from `xl`, where the clip is drawn: its width and 2rem, so that a long line of credits wraps instead of running under it */}
-        <div className={cn("flex flex-col items-start gap-6", clip && "xl:pr-88 2xl:pr-104")}>
+        <div className={cn("flex flex-col items-start gap-6", clip && "xl:pr-72 2xl:pr-80")}>
           <h1 className={hero.logo ? undefined : "font-heading text-4xl md:text-6xl"}>
             {hero.logo ? (
               // The logo is the name: its text is the picture's, said as the heading is, "Play <name> Online" (`playTitle`), and it is as wide as 18rem (24rem from `md`) and as tall as 5rem (7rem), whatever its shape
@@ -160,11 +160,11 @@ export function GameHead({ slug, name, live, description, players, duration, com
             <RulesButton slug={slug} rulebooks={rulebooks} />
           </div>
 
-          <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} className="mt-6" />
+          <GameCredits facts={facts} bgg={bgg} className="mt-6" />
         </div>
 
         {/* A clip of the game being played, at the bottom right, its foot on the line of the credits' (from `xl`; none on a narrower window, nor for a game whose gallery has none) */}
-        {clip && <GameClip video={clip.video} poster={clip.poster} name={name} className="absolute right-gutter bottom-14 w-80 2xl:w-96" />}
+        {clip && <GameClip video={clip.video} poster={clip.poster} name={name} className="absolute right-gutter bottom-14 w-64 2xl:w-72" />}
       </div>
     </div>
   )

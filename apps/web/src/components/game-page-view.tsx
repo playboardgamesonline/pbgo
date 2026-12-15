@@ -98,7 +98,6 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         clip={game.clip}
         facts={game.facts}
         bgg={game.bgg}
-        shop={game.shop}
         ageRefusal={ages.game?.refusal ?? null}
       />
 
