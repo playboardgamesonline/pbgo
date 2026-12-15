@@ -8,7 +8,7 @@ import { cardGeometry, type CardSize } from "../card/geometry"
 import { motionDt } from "../motion/motion"
 import type { Pose } from "../pose"
 import { scratchPose } from "../table/sweep-path"
-import { packPlan, packPose, type PileAt } from "./pack"
+import { packPlan, type PackPlan, packPose, type PileAt } from "./pack"
 
 export type PackCard = { key: string; front: Texture; back: Texture; from: Pose }
 
@@ -20,6 +20,8 @@ export type PackShuffleProps = {
   /** Where the pack goes once shuffled: the game's draw pile (none: it stays where it is made) */
   settle?: PileAt
   size: CardSize
+  /** Another plan than the end of a round's: the draw pile dropping in at the opening (`dropPlan`) */
+  plan?: PackPlan
   /** Told once the pack is made, the shuffle over */
   onDone?: () => void
 }
@@ -27,12 +29,12 @@ export type PackShuffleProps = {
 const noRaycast = () => null
 
 /**
- * The end of a round as a pack (`TRANSITIONS.roundEnd`): the cards that were on the table gather face down in the middle, then are cut and riffled back together, once or more (`packPlan`). The pack stays where it is made until the board
+ * The end of a round as a pack (`TRANSITIONS.roundEnd`): the cards that were on the table gather face down in the middle, then are shuffled by hand, flat, once or more (`packPlan`). The pack stays where it is made until the board
  * deals again. For a visitor who asks for less motion, the pack is there at once.
  */
-export function PackShuffle({ cards, at, settle, size, onDone }: PackShuffleProps) {
+export function PackShuffle({ cards, at, settle, size, plan: given, onDone }: PackShuffleProps) {
   const reduced = usePrefersReducedMotion()
-  const plan = useMemo(() => packPlan(cards.length, at, undefined, settle), [cards, at, settle])
+  const plan = useMemo(() => given ?? packPlan(cards.length, at, undefined, settle), [given, cards, at, settle])
   const clock = useRef(0)
   const told = useRef(false)
   const groups = useRef<(Group | null)[]>([])

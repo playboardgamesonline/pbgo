@@ -3,9 +3,13 @@
 import {
   type CameraSettings,
   CardLook,
+  type Celebration as CelebrationKind,
+  Coins,
   Confetti,
-  Curtain,
+  dropFrom,
+  dropPlan,
   Fireworks,
+  MatUnroll,
   MOTION_CLOCK,
   MOTION_STYLES,
   cardMotionOf,
@@ -13,6 +17,10 @@ import {
   onTable,
   PackShuffle,
   type PackCard,
+  type PackPlan,
+  Petals,
+  pileSlot,
+  Streamers,
   type Pose,
   type SurfaceProps,
   TableSpot,
@@ -29,19 +37,20 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { back, CARD_SIZE, face } from "./art"
 import { Stage, TableLabel } from "./parts"
 
-// The transitions lab: one table where the transitions of the kit are played (`TRANSITIONS` of @pbgo/table), each from a button of the page: the opening (a curtain in the game's colours drawn aside onto the table, then the deal), the end of a
-// round (the cards gather into one pack, it is riffled, it goes to the draw pile, the table breathes, then the deal), the end of a game (the camera goes to the winner's place, the table darkens around it, it rains confetti or fireworks), and a
+// The transitions lab: one table where the transitions of the kit are played (`TRANSITIONS` of @pbgo/table), each from a button of the page: the opening (the mat unrolls, the draw pile drops in card by card, then the deal), the end of a
+// round (the cards gather into one pack, it is shuffled by hand, it goes to the draw pile, the table breathes, then the deal), the end of a game (the camera goes to the winner's place, the table darkens around it, something falls and stays), and a
 // moment of the game told at the top of the screen (drawn by the page, over the canvas).
 
 export type TransitionMoment = "opening" | "roundEnd" | "endOne" | "endApart" | "reset"
 export type TransitionControl = (moment: TransitionMoment) => void
-export type TransitionLook = { felt: string; curtain: string; trim: string; confetti: readonly string[] }
+export type TransitionLook = { felt: string; mat: string; edge: string; confetti: readonly string[] }
 export type TransitionLabProps = { look: TransitionLook; reduced: boolean; slow: number; onControl: (control: TransitionControl | null) => void; onPhase: (phase: string) => void }
 
 const BASE: CameraSettings = { tilt: 50, yaw: 0, distance: 21, fov: 34, targetX: 0, targetZ: -2.6 }
 const VIGNETTE: Vignette = { strength: 0.62, reach: 0.38 }
 
 type Spot = { x: number; z: number }
+const CELEBRATION: Record<CelebrationKind, typeof Confetti | null> = { confetti: Confetti, coins: Coins, petals: Petals, streamers: Streamers, fireworks: Fireworks, none: null }
 type Seat = { id: string; name: string; area: Spot; hand: Spot & { yaw: number } }
 const SEATS: readonly Seat[] = [
   { id: "marly", name: "Marly", area: { x: -5.2, z: -2.6 }, hand: { x: -8.4, z: -2.6, yaw: Math.PI / 2 } },
@@ -68,7 +77,8 @@ const handPoses = (seat: Seat, count: number): Pose[] =>
     const t = (i - (count - 1) / 2) * 0.42
     return onTable(seat.hand.x + Math.cos(seat.hand.yaw) * t, seat.hand.z - Math.sin(seat.hand.yaw) * t, { face: "down", yaw: seat.hand.yaw, y: 0.02 + i * 0.006, scale: 0.72 })
   })
-const DECK_POSES: Pose[] = Array.from({ length: 6 }, (_, i) => onTable(DECK.x, DECK.z, { face: "down", y: 0.02 + i * 0.012, lean: `deck-${i}`, leanAmplitude: 0.05 }))
+const DECK_COUNT = 14
+const DECK_POSES: Pose[] = Array.from({ length: DECK_COUNT }, (_, i) => pileSlot(DECK, i, Math.sin(i * 12.9898) * 0.04))
 const DECK_TOP: Pose = onTable(DECK.x, DECK.z, { face: "down", y: 0.12 })
 
 /** A table in the middle of a round: cards in front of every player, a few in the middle, every hand held */
@@ -121,9 +131,9 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
 
   const [round, setRound] = useState(1)
   const [deal, setDeal] = useState<Deal>(() => midRound(1))
-  const [curtain, setCurtain] = useState(0)
-  const [held, setHeld] = useState(false)
-  const [pack, setPack] = useState<{ cards: PackCard[]; key: number } | null>(null)
+  const [mat, setMat] = useState(0)
+  const [deckIn, setDeckIn] = useState(true)
+  const [pack, setPack] = useState<{ cards: PackCard[]; key: number; plan?: PackPlan; done: () => void } | null>(null)
   const [winners, setWinners] = useState<Spot[] | null>(null)
   const [celebrate, setCelebrate] = useState(0)
   const timers = useRef<number[]>([])
@@ -136,8 +146,9 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
 
   const dealNow = (next: number) => {
     onPhase("Deal")
-    setDeal(dealt(next, kit.stagger.deal))
-    later(HAND * SEATS.length * kit.stagger.deal + 1, () => onPhase(""))
+    const step = TRANSITIONS.opening.dealStep
+    setDeal(dealt(next, step))
+    later((HAND + 1) * SEATS.length * step + 1.2, () => onPhase(""))
   }
 
   // Every card that lies on the table, where it lies, for the pack to gather
@@ -152,45 +163,6 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
     return cards
   }
 
-  const control = (which: TransitionMoment) => {
-    clear()
-    setWinners(null)
-    if (which === "reset") {
-      setPack(null)
-      setDeal(midRound(round))
-      onPhase("")
-    }
-    if (which === "opening") {
-      // the curtain closes at once over an empty table, the screen goes, the curtain is drawn aside and the deal begins under it
-      setPack(null)
-      setDeal({ table: {}, hands: {} })
-      setHeld(true)
-      setCurtain((n) => n + 1)
-      onPhase("Start screen")
-      later(0.8, () => {
-        setHeld(false)
-        onPhase("Curtain")
-        later(TRANSITIONS.opening.hold + TRANSITIONS.opening.duration * 0.45, () => dealNow(round))
-      })
-    }
-    if (which === "roundEnd") {
-      const r = TRANSITIONS.roundEnd
-      onPhase("Look at the end of the round")
-      later(r.look, () => {
-        const cards = lying()
-        onPhase("Gather and shuffle")
-        setDeal({ table: {}, hands: {} })
-        setPack({ cards, key: Date.now() })
-      })
-    }
-    if (which === "endOne" || which === "endApart") {
-      const places = which === "endOne" ? [SEATS[1]!.area] : [SEATS[0]!.area, SEATS[2]!.area]
-      onPhase("End of the game")
-      setWinners(places)
-      setCelebrate((n) => n + 1)
-      later(TRANSITIONS.end.hold, () => onPhase("The end screen comes here"))
-    }
-  }
   const onPacked = () => {
     onPhase("Breathe")
     later(TRANSITIONS.roundEnd.pause, () => {
@@ -201,6 +173,59 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
     })
   }
 
+  const control = (which: TransitionMoment) => {
+    clear()
+    setWinners(null)
+    setDeckIn(true)
+    if (which === "reset") {
+      setPack(null)
+      setDeal(midRound(round))
+      onPhase("")
+    }
+    if (which === "opening") {
+      // the table is empty when the start screen goes; the mat unrolls, the draw pile drops in card by card, then the deal
+      const o = TRANSITIONS.opening
+      setPack(null)
+      setDeal({ table: {}, hands: {} })
+      setDeckIn(false)
+      setMat((n) => n + 1)
+      onPhase("Start screen goes")
+      later(o.hold, () => {
+        if (o.mat) onPhase("The mat unrolls")
+        later(o.mat ? o.unroll : 0, () => {
+          onPhase("The draw pile")
+          const cards = DECK_POSES.map((_, i) => ({ key: `drop-${i}`, front: face(1), back: cardBack, from: dropFrom(DECK, i) }))
+          setPack({
+            cards,
+            key: Date.now(),
+            plan: dropPlan(cards.length, DECK),
+            done: () => {
+              setDeckIn(true)
+              setPack(null)
+              later(o.gap, () => dealNow(round))
+            },
+          })
+        })
+      })
+    }
+    if (which === "roundEnd") {
+      const r = TRANSITIONS.roundEnd
+      onPhase("Look at the end of the round")
+      later(r.look, () => {
+        const cards = lying()
+        onPhase("Gather and shuffle")
+        setDeal({ table: {}, hands: {} })
+        setPack({ cards, key: Date.now(), done: onPacked })
+      })
+    }
+    if (which === "endOne" || which === "endApart") {
+      const places = which === "endOne" ? [SEATS[1]!.area] : [SEATS[0]!.area, SEATS[2]!.area]
+      onPhase("End of the game")
+      setWinners(places)
+      setCelebrate((n) => n + 1)
+      later(TRANSITIONS.end.hold, () => onPhase("The end screen comes here"))
+    }
+  }
   const latest = useRef(control)
   useEffect(() => {
     latest.current = control
@@ -218,13 +243,14 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
   const asZone = (card: Card): ZoneCard => ({ key: card.id, id: card.id, front: face(card.n), back: cardBack, from: card.from ?? null, onArrive: arrive(card.id) })
   const focus = winners ? winnersFocus(winners) : null
   const celebrationAt = focus ?? MIDDLE
-  const Celebration = TRANSITIONS.end.celebration === "fireworks" ? Fireworks : TRANSITIONS.end.celebration === "confetti" ? Confetti : null
+  const Celebration = CELEBRATION[TRANSITIONS.end.celebration]
 
   return (
     <CardLook states={cardStatesOf(kit)} gloss={0} motion={cardMotionOf(kit)}>
       <Stage id="scene-transitions-lab" camera={camera} playIntro={false} surface={surface} vignette={VIGNETTE}>
         <WinnerCamera camera={cameraRef} base={BASE} to={focus} />
-        <Zone layout={pack ? [] : DECK_POSES} size={CARD_SIZE} cards={pack ? [] : DECK_POSES.map((_, i) => ({ key: `deck-${i}`, front: face(1), back: cardBack }))} />
+        <MatUnroll at={MIDDLE} width={13.6} depth={9.2} color={look.mat} edge={look.edge} play={mat} />
+        <Zone layout={pack || !deckIn ? [] : DECK_POSES} size={CARD_SIZE} cards={pack || !deckIn ? [] : DECK_POSES.map((_, i) => ({ key: `deck-${i}`, front: face(1), back: cardBack }))} />
         <Zone layout={rowPoses(MIDDLE, (deal.table.middle ?? []).length)} size={CARD_SIZE} cards={(deal.table.middle ?? []).map(asZone)} />
         {SEATS.map((seat) => {
           const mine = deal.table[seat.id] ?? []
@@ -239,10 +265,9 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
             </group>
           )
         })}
-        {pack && <PackShuffle key={pack.key} cards={pack.cards} at={{ x: MIDDLE.x, z: MIDDLE.z }} settle={{ x: DECK.x, z: DECK.z }} size={CARD_SIZE} onDone={onPacked} />}
+        {pack && <PackShuffle key={pack.key} cards={pack.cards} at={MIDDLE} settle={DECK} plan={pack.plan} size={CARD_SIZE} onDone={pack.done} />}
         <TableSpot at={winners} radius={2.8} />
-        {Celebration && <Celebration play={celebrate} at={celebrationAt} radius={focus ? 3 : 7} colors={look.confetti} />}
-        <Curtain color={look.curtain} trim={look.trim} held={held} play={curtain} />
+        {winners && Celebration && <Celebration play={celebrate} at={celebrationAt} radius={focus ? 3 : 7} colors={look.confetti} />}
       </Stage>
     </CardLook>
   )

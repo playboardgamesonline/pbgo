@@ -20,11 +20,11 @@ import type { TransitionControl, TransitionLook, TransitionMoment } from "../../
 // games (the felt, the cloth of the curtain, its trim, what rains) shows how the same transition takes each game's colours.
 
 const LOOKS: Record<string, TransitionLook & { label: string; fireworks?: boolean }> = {
-  flip7: { label: "Flip 7", felt: "#063a44", curtain: "#0f6b78", trim: "#f5c542", confetti: ["#f5c542", "#e8493f", "#3fb6c7", "#ffffff", "#8fd16a"] },
-  odin: { label: "Odin", felt: "#3c98ab", curtain: "#235f86", trim: "#f4e3b5", confetti: ["#ffffff", "#7cd2e3", "#c8312f", "#f2c14e"] },
-  skull: { label: "Skull King", felt: "#2a1307", curtain: "#7a1d12", trim: "#d8a640", confetti: ["#d8a640", "#f3e2b0", "#b3261e", "#1d1d1d"] },
-  love: { label: "Love Letter", felt: "#2c0a14", curtain: "#6b1430", trim: "#e0b75a", confetti: ["#e0b75a", "#f7d9e3", "#b8264f", "#ffffff"] },
-  hanabi: { label: "Hanabi", felt: "#0a1838", curtain: "#1b2f6b", trim: "#e9d38a", confetti: ["#ff5a5a", "#ffd24a", "#5ad1ff", "#7dff7a", "#ffffff"], fireworks: true },
+  flip7: { label: "Flip 7", felt: "#063a44", mat: "#0b5260", edge: "#f5c542", confetti: ["#f5c542", "#e8493f", "#3fb6c7", "#ffffff", "#8fd16a"] },
+  odin: { label: "Odin", felt: "#3c98ab", mat: "#2f8496", edge: "#f4e3b5", confetti: ["#ffffff", "#7cd2e3", "#c8312f", "#f2c14e"] },
+  skull: { label: "Skull King", felt: "#2a1307", mat: "#3a1d0c", edge: "#d8a640", confetti: ["#d8a640", "#f3e2b0", "#b3261e", "#1d1d1d"] },
+  love: { label: "Love Letter", felt: "#2c0a14", mat: "#3f0f1e", edge: "#e0b75a", confetti: ["#e0b75a", "#f7d9e3", "#b8264f", "#ffffff"] },
+  hanabi: { label: "Hanabi", felt: "#0a1838", mat: "#13245a", edge: "#e9d38a", confetti: ["#ff5a5a", "#ffd24a", "#5ad1ff", "#7dff7a", "#ffffff"], fireworks: true },
 }
 
 const SPEEDS = [
@@ -57,9 +57,9 @@ function Knobs({ section, onChange }: { section: Section; onChange: () => void }
         if (rest.length === 1) {
           const options = rest[0] as readonly string[]
           return (
-            <div key={key} className="flex items-center justify-between gap-3 text-sm">
+            <div key={key} className="flex flex-col gap-1.5 text-sm">
               {label}
-              <ToggleGroup type="single" value={String(values[key])} onValueChange={(value: string) => value && set(key, value)} variant="segmented">
+              <ToggleGroup type="single" value={String(values[key])} onValueChange={(value: string) => value && set(key, value)} variant="segmented" className="flex-wrap">
                 {options.map((option) => (
                   <ToggleGroupItem key={option} value={option} className="px-2 text-xs">
                     {option}
@@ -86,17 +86,17 @@ function Knobs({ section, onChange }: { section: Section; onChange: () => void }
 }
 
 const MOMENTS: readonly { section: Section; title: string; note: string; buttons: readonly { key: TransitionMoment | "event"; label: string }[] }[] = [
-  { section: "opening", title: "Opening", note: "The start screen goes: a curtain in the game's colours is drawn aside onto the table, the foot first, and the deal begins under it.", buttons: [{ key: "opening", label: "Play the opening" }] },
+  { section: "opening", title: "Opening", note: "The start screen goes and what lies on the table comes in, one thing after the other: the mat unrolls (a game that has one), the draw pile drops in card by card, then the deal.", buttons: [{ key: "opening", label: "Play the opening" }] },
   {
     section: "roundEnd",
     title: "End of a round",
-    note: "The table stays as it ended for a moment, the cards gather into one pack in the middle, it is cut and riffled, it goes to the draw pile, the table breathes, then the next deal.",
+    note: "The table stays as it ended for a moment, the cards gather one by one into a pack in the middle, it is cut and shuffled by hand, flat, it goes to the draw pile, the table breathes, then the next deal.",
     buttons: [{ key: "roundEnd", label: "End the round" }],
   },
   {
     section: "end",
     title: "End of the game",
-    note: "The camera goes to the winner's place and the table darkens around it while it rains. Two winners who sit apart: the camera stays, both places are lit.",
+    note: "The camera goes to the winner's place and the table darkens around it; something falls on it and stays on the table. Two winners who sit apart: the camera stays, both places are lit.",
     buttons: [
       { key: "endOne", label: "One winner" },
       { key: "endApart", label: "Two winners apart" },
@@ -119,7 +119,8 @@ export function TransitionsLab() {
   const look = LOOKS[lookKey]!
   const pickLook = (key: string) => {
     setLookKey(key)
-    TRANSITIONS.end.celebration = LOOKS[key]!.fireworks ? "fireworks" : "confetti"
+    if (LOOKS[key]!.fireworks) TRANSITIONS.end.celebration = "fireworks"
+    else if (TRANSITIONS.end.celebration === "fireworks") TRANSITIONS.end.celebration = "confetti"
     redraw()
   }
   const press = (key: TransitionMoment | "event") => {
@@ -147,7 +148,7 @@ export function TransitionsLab() {
           <SceneFrame fill label="A card table with four players, to play the opening, the end of a round and the end of a game">
             <TransitionsLabScene look={look} reduced={reduced} slow={Number(slow)} onControl={onControl} onPhase={setPhase} />
           </SceneFrame>
-          <AnnouncementPresence show={event > 0} text="Flip 7!" settings={eventSettings} motion="lively" seats={[{ nickname: "Marly", color: look.trim }]} seatTheme={seatTheme(undefined)} />
+          <AnnouncementPresence show={event > 0} text="Flip 7!" settings={eventSettings} motion="lively" seats={[{ nickname: "Marly", color: look.edge }]} seatTheme={seatTheme(undefined)} />
           {phase && <div className="pointer-events-none absolute right-4 bottom-4 rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground">{phase}</div>}
         </main>
         <aside aria-label="Controls" className="flex w-full shrink-0 flex-col gap-6 overflow-y-auto border-t p-5 lg:w-[26rem] lg:border-t-0 lg:border-l">
