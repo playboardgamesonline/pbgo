@@ -73,10 +73,10 @@ export type MotifScatter = { jitter?: number; sizes?: readonly [number, number];
 export const MAT_SIZE = 512
 
 /**
- * The felt of the platform's tables, as the part of a `Surface` that draws it: one layer of fibres over the table's colour, baked large enough for a fibre to be about a twentieth of a card's width long, one repeat every four world units.
- * A game spreads it into its surface and keeps its own colour and pool of light
+ * The fabric of the platform's tables for a board that lays its own pool of light, as the part of a `Surface` that draws it: the fine, even weave of every game's table (`TABLE_WEAVE`, the owner, 2026-12-15: no felt fibres, no hairs), one repeat every
+ * four world units. A game spreads it into its surface and keeps its own colour and pool of light
  */
-export const FELT_MAT: { layers: readonly MatLayer[]; resolution: number; tile: number } = { layers: [{ kind: "felt", strength: 0.75, fibre: 18 }], resolution: 1024, tile: 4 }
+export const FELT_MAT: { layers: readonly MatLayer[]; resolution: number; tile: number } = { layers: [{ kind: "weave", strength: 0.22, threads: 120 }], resolution: 1024, tile: 4 }
 
 /** How much of its colour a fibre moves the cloth by at a strength of 1, and the light, of 255, it adds to what is lit */
 const FELT_DEPTH = 0.7

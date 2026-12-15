@@ -53,13 +53,19 @@ export type SurfaceProps = {
 export const LIGHT_RADIUS = 20
 
 /**
- * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a dark flat colour of the game's own hue, a fine felt, a motif of the game's own laid tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads),
- * and the wear of a table that has been played on; no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
+ * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a flat colour of the game's own hue, a fine weave (`TABLE_WEAVE`) and a motif of the game's own laid tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads);
+ * no wear and no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
  */
 export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false): SurfaceProps {
   const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
-  return { color, layers: [{ kind: "felt", strength: 0.22, fibre: 18 }, ...motifs, { kind: "wear", strength: 0.6 }], resolution: 2048, tile: 10 }
+  return { color, layers: [TABLE_WEAVE, ...motifs], resolution: 2048, tile: 10 }
 }
+
+/**
+ * The fabric of every game's table: a fine, even weave of the cloth's own colour, seen from where the players sit (the owner, 2026-12-15: no fingerprints, scuffs, rings or hairs on a table, the felt and the wear made it look dirty). `gameCloth` lays it
+ * under the motif; a board that builds its own cloth lays it too
+ */
+export const TABLE_WEAVE: MatLayer = { kind: "weave", strength: 0.22, threads: 300 }
 
 /** World units one repeat of the picture covers unless told otherwise */
 export const SURFACE_TILE = 2
