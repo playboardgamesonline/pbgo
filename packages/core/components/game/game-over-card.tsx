@@ -131,9 +131,12 @@ function Row({
   scored,
   seat,
   pointsOf,
+  crown,
 }: {
   place: PodiumPlace;
   meId: string | null;
+  /** The mark of a winner, drawn in place of the rank when this row is the winners' (the visitor lost and stands at the head) */
+  crown?: CrownMark;
   scored: boolean;
   seat: SeatTheme;
   pointsOf?: Readonly<Record<string, number>>;
@@ -156,11 +159,17 @@ function Row({
       <span
         className={cn(
           "min-w-3 shrink-0 text-center font-display text-sm font-semibold tabular-nums",
-          !medal && "opacity-50",
+          !medal && !crown && "opacity-50",
         )}
         style={medal ? { color: medal } : undefined}
       >
-        {place.rank}
+        {crown ? (
+          <span style={ACCENT}>
+            <Crowned crown={crown} size="size-4" />
+          </span>
+        ) : (
+          place.rank
+        )}
       </span>
       <Faces entries={entries} seat={seat} className="size-7 text-xs" />
       <span className="ph-mask min-w-0 flex-1 truncate text-sm font-semibold">
@@ -517,8 +526,11 @@ function Champion({
   seat,
   crown,
   pointsOf,
+  label = "First place",
 }: {
   place: PodiumPlace;
+  /** What the head is: the winners, or the visitor's own place when they did not win */
+  label?: string;
   crowned: boolean;
   meId: string | null;
   seat: SeatTheme;
@@ -530,15 +542,15 @@ function Champion({
   return (
     <div
       role="group"
-      aria-label="First place"
+      aria-label={label}
       className="flex flex-col items-center gap-1.5"
     >
       <div className="flex flex-col items-center gap-1" style={ACCENT}>
         {crowned ? (
           <Crowned crown={crown} size="size-7" />
-        ) : (
+        ) : label === "First place" ? (
           <span aria-hidden className="h-7" />
-        )}
+        ) : null}
         <Faces
           entries={entries}
           seat={seat}
@@ -568,12 +580,17 @@ function Standings({
   scored,
   seat,
   pointsOf,
+  crown,
+  winners = [],
 }: {
   places: PodiumPlace[];
   meId: string | null;
   scored: boolean;
   seat: SeatTheme;
   pointsOf?: Readonly<Record<string, number>>;
+  /** Given when the winners are among the rows: their row wears the crown */
+  crown?: CrownMark;
+  winners?: readonly string[];
 }) {
   if (places.length === 0) return null;
   return (
@@ -586,6 +603,14 @@ function Standings({
           scored={scored}
           seat={seat}
           pointsOf={pointsOf}
+          crown={
+            crown &&
+            place.entries.some((entry) =>
+              winners.includes(entry.result.playerId),
+            )
+              ? crown
+              : undefined
+          }
         />
       ))}
     </ol>
@@ -689,11 +714,24 @@ export function GameOverCard({
   const faces: SeatTheme = { ...seat, shape: "disc" };
   const won = summary.outcome === "win";
   const sub = resultLine(summary, places, winners, meId);
-  const head = places[0];
+  // The card speaks of the visitor first: one who did not win stands at the head with their place, and the winners lead the rows under it with their crown
+  const mine = (place: PodiumPlace) =>
+    place.entries.some((entry) => entry.result.playerId === meId);
+  const isWinner = (place: PodiumPlace) =>
+    place.entries.some((entry) => winners.includes(entry.result.playerId));
+  const myPlace =
+    !together && winners.length > 0
+      ? places.find((place) => mine(place) && !isWinner(place))
+      : undefined;
+  const head = myPlace ?? places[0];
   const crowned = together
     ? together === "won"
-    : !!head?.entries.some((entry) => winners.includes(entry.result.playerId));
-  const others = together ? [] : places.slice(1);
+    : !myPlace && !!head && isWinner(head);
+  const others = together
+    ? []
+    : myPlace
+      ? places.filter((place) => place !== myPlace)
+      : places.slice(1);
   const result =
     others.length > 0 ? (
       <Standings
@@ -702,6 +740,8 @@ export function GameOverCard({
         scored={scored}
         seat={faces}
         pointsOf={pointsOf}
+        crown={myPlace ? crown : undefined}
+        winners={winners}
       />
     ) : null;
   const other =
@@ -796,6 +836,7 @@ export function GameOverCard({
               seat={faces}
               crown={crown}
               pointsOf={pointsOf}
+              label={myPlace ? "Your place" : "First place"}
             />
           )}
           <h2

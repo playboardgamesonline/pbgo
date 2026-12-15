@@ -202,12 +202,19 @@ describe("the head and the places", () => {
     expect(markup({ places: [place(1, [A])] })).not.toContain('aria-label="Other places"')
   })
 
-  it("lights the row of the visitor", () => {
+  it("puts a visitor who did not win at the head, and the winners first in the rows with their crown", () => {
     const D = entry("d", "Dee", 2, 4)
     const html = markup({ places: [...THREE, place(4, [D])], meId: "d", summary: { title: "4th place", outcome: "loss", place: 4, of: 4, points: 2 } })
+    const head = /aria-label="Your place"(.*?)<h2/s.exec(html)?.[1] ?? ""
+    expect(head).not.toBe("")
+    expect(head).not.toContain('aria-label="Winner"')
+    expect(html).not.toContain('aria-label="First place"')
     const rows = standings(html)
-    expect(rows[2]).toContain("bg-current/[0.13]")
-    expect(rows[2]).toContain(">You</span>")
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain("Ann")
+    expect(rows[0]).toContain('aria-label="Winner"')
+    expect(rows[1]).not.toContain('aria-label="Winner"')
+    expect(rows.join()).not.toContain("Dee")
   })
 
   it("draws the pictures of the players round, even for a game whose seats are square", () => {

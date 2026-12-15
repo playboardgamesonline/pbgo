@@ -38,7 +38,8 @@ game-over
 
 ## The places
 
-- There is no podium: the winner is at the head of the card, and the places after theirs are rows under the title, in their order: the rank, the picture, the name, the rank points the game gave or took from that player in a ranked game (a green or red badge, `PointsBadge`, also beside the winner), and, for a game that counts points, the score.
+- The card speaks of the visitor first. A visitor who did not win stands at the head with their own place (their picture, no crown, "4th place" and the line that names the winner under it), and the winners lead the rows under it, a crown in place of their rank; the visitor has no row of their own then.
+- There is no podium: when the visitor won, or nobody did, the winner is at the head of the card, and the places after theirs are rows under the title, in their order: the rank, the picture, the name, the rank points the game gave or took from that player in a ranked game (a green or red badge, `PointsBadge`, also beside the winner), and, for a game that counts points, the score.
 - The rank of the second and the third places keeps its medal, silver and bronze, in every game whatever its accent; the others are in a quieter ink.
 - The visitor is marked with a small "You" after their name, and their row is lit.
 - The place after a tie for the first place keeps its rank (the third). A game gives its teams their ranks, and may name them (`labelOf`): a row then shows the team's name.
