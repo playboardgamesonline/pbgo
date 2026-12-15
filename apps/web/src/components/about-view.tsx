@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { Button } from "@pbgo/ui/platform/button"
-import { Card } from "@pbgo/ui/platform/card"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PublisherCall } from "@/components/publisher-call"
 import { SiteFooter } from "@/components/site-footer"
@@ -9,12 +8,12 @@ import { CHANGELOG, CHANGELOG_PAGE, entryDay, summaryOf } from "@/lib/i18n/chang
 import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 
 /** How many entries of the changelog the page shows as cards. */
-const LATEST = 3
+const LATEST = 2
 
 /**
- * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title, what the site is in one line; then three short paragraphs in the first person, centred and with
- * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the latest entries of the
- * changelog as cards (each leading to its entry) with a link to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
+ * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title (and no line under it: the lead is the description of the head alone), three short paragraphs in the first person, centred and with
+ * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the two latest entries of
+ * the changelog as a small timeline (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
  * on `<main>`: the footer keeps its own layout (its letters are a picture).
  */
 export function AboutView({ locale }: { locale: SiteLocale }) {
@@ -24,8 +23,8 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
-        <ListPageHeader title={t.title} description={t.lead} />
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-gutter pt-4 text-center">
+        <ListPageHeader title={t.title} />
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-gutter text-center">
           {t.paragraphs.map((text) => (
             <p key={text} className="text-lg text-balance text-muted-foreground">
               {text}
@@ -33,29 +32,30 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
           ))}
         </div>
         {latest.length > 0 && (
-          <section aria-labelledby="whats-new-title" className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-gutter pt-section">
-            <div className="flex items-center justify-between gap-4">
-              <h2 id="whats-new-title" className="font-heading text-2xl">
-                {CHANGELOG_PAGE[locale].title}
-              </h2>
-              <Button asChild variant="outline" size="sm">
-                <Link href={changelog}>{t.changelog}</Link>
-              </Button>
-            </div>
-            <ul className="grid gap-3 md:grid-cols-3">
-              {latest.map((entry) => (
-                <li key={entry.id} className="flex">
-                  <Link href={`${changelog}#${entry.id}`} className="group flex w-full">
-                    <Card size="sm" className="w-full gap-2 px-(--card-spacing) transition-colors group-hover:bg-accent">
-                      <time dateTime={entry.date} className="text-sm text-foreground">
-                        {entryDay(entry.date, locale)}
-                      </time>
-                      <span className="line-clamp-4 text-pretty text-muted-foreground">{summaryOf(entry.texts[locale])}</span>
-                    </Card>
+          <section aria-labelledby="whats-new-title" className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-gutter pt-section">
+            <h2 id="whats-new-title" className="text-center font-heading text-2xl">
+              {CHANGELOG_PAGE[locale].title}
+            </h2>
+            <ol className="flex flex-col">
+              {latest.map((entry, index) => (
+                <li key={entry.id} className="relative flex gap-4 pb-8 last:pb-0">
+                  {/* The line that joins a dot to the next one, under the dot */}
+                  {index < latest.length - 1 && <span aria-hidden="true" className="absolute start-1 top-4 bottom-0 w-px -translate-x-1/2 bg-border rtl:translate-x-1/2" />}
+                  <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
+                  <Link href={`${changelog}#${entry.id}`} className="group flex flex-col gap-1">
+                    <time dateTime={entry.date} className="text-sm text-foreground group-hover:underline group-hover:underline-offset-4">
+                      {entryDay(entry.date, locale)}
+                    </time>
+                    <span className="text-pretty text-muted-foreground">{summaryOf(entry.texts[locale])}</span>
                   </Link>
                 </li>
               ))}
-            </ul>
+            </ol>
+            <div className="flex justify-center">
+              <Button asChild variant="outline">
+                <Link href={changelog}>{t.changelog}</Link>
+              </Button>
+            </div>
           </section>
         )}
         <div className="mx-auto w-full max-w-page px-gutter py-section">
