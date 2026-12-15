@@ -12,9 +12,9 @@ Every aid is a concept of the kit, worded once and never after a game: its words
 | `clue-notes` | Clue memory | Your cards keep what the other players told you about them | yes |
 | `guess-hints` | Ruled-out choices | When you name a card, the ones that can no longer be right are greyed out | yes |
 | `discard-view` | Discard pile | The cards of the discard pile, in a small window over it when you point at it | no |
-| `reveal-memory` | Reveal memory | What was shown during the game stays marked on the cards | no |
+| `unplayable-cards` | Unplayable cards | The cards of your hand that cannot be played now are greyed out | no |
 
-An aid never plays nor counts for the player: it shows what the rules let them look at, never which move to make, a chance or a score worked out for them. A move that can be made is not lit as a help, and no odds, cards left by kind, live score or goal is shown (the owner, 2026-12-15: that is cheating). The number of cards in the draw pile is the pile's own count, written under it. A sorted hand is no aid either: it is the default of every board.
+An aid never plays nor counts for the player: it shows what the rules let them look at, never which move to make, a chance or a score worked out for them. A move that can be made is not lit as a help (greying the cards the rules forbid is allowed, as `unplayable-cards`: a press on one would be refused anyway), and no odds, cards left by kind, live score or goal is shown (the owner, 2026-12-15: that is cheating). The number of cards in the draw pile is the pile's own count, written under it. A sorted hand is no aid either: it is the default of every board.
 
 ## The window over the discard pile
 
@@ -29,6 +29,17 @@ const cards = discarded.map((card, i) => (i === discarded.length - 1 ? { ...card
 ```
 
 A game whose discards lie spread in front of their players (each one read already) has no window. `packages/games/src/aids.test.ts` keeps `discard-view` in the `aids` of a game whose board draws a `DiscardPeek`, and only there.
+
+## The cards that cannot be played
+
+A board greys the cards of the viewer's hand that the rules forbid now (`disabled`). It passes every state of its hand through `useUnplayable()` of `@pbgo/table`: while `unplayable-cards` is switched off, a forbidden card looks like the others (`interactive`), and the board's own press of it still does nothing. What was shown during a game (a card revealed, a clue told) is no aid: the log of the game already says it.
+
+```tsx
+const shown = useUnplayable()
+const state = shown(handState(step, choice, face, busy))
+```
+
+`packages/games/src/aids.test.ts` keeps `unplayable-cards` in the `aids` of a game whose board calls `useUnplayable`, and only there.
 
 ## Where a player switches one
 
@@ -64,10 +75,11 @@ An entry of `AIDS` (a concept: words that fit any game, `option: true` when it i
 | Game | Aids |
 | --- | --- |
 | Courtisans | `card-powers` |
-| Skull King | `card-powers` |
-| Love Letter | `card-powers`, `guess-hints` |
+| Skull King | `card-powers`, `unplayable-cards` |
+| Love Letter | `card-powers`, `guess-hints`, `unplayable-cards` |
+| Odin | `unplayable-cards` |
+| dnup | `unplayable-cards` |
 | Flip 7 | `card-powers`, `discard-view` |
 | Flip 7: With a Vengeance | `card-powers`, `discard-view` |
 | Hanabi | `clue-notes`, `discard-view` |
 
-`reveal-memory` is in the list and drawn by no board yet: it needs the engine to keep what was shown, so that a reload remembers it too.

@@ -43,12 +43,12 @@ export const AIDS = {
     helpKey: "aidDiscardHelp",
     option: false,
   },
-  /** What was shown during the game stays marked on the cards it was shown of, drawn by the board (`useAid`). */
-  "reveal-memory": {
-    label: "Reveal memory",
-    description: "What was shown during the game stays marked on the cards.",
-    labelKey: "aidRevealMemory",
-    helpKey: "aidRevealMemoryHelp",
+  /** The cards of the hand that the rules forbid now are greyed (`disabled`); switched off, they look like the others and a press on one plays nothing (`useUnplayable` of `@pbgo/table`). */
+  "unplayable-cards": {
+    label: "Unplayable cards",
+    description: "The cards of your hand that cannot be played now are greyed out.",
+    labelKey: "aidUnplayable",
+    helpKey: "aidUnplayableHelp",
     option: false,
   },
 } as const satisfies Record<string, { label: string; description: string; labelKey: UiTextKey; helpKey: UiTextKey; option: boolean }>

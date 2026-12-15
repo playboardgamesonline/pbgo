@@ -92,7 +92,7 @@ export const GAMES = [
     sanityProjectId: "8h6tuu2t",
     live: true,
     indexable: true,
-    aids: ["card-powers", "guess-hints"],
+    aids: ["card-powers", "guess-hints", "unplayable-cards"],
   },
   {
     slug: "odin",
@@ -101,6 +101,7 @@ export const GAMES = [
     players: { min: 2, max: 6 },
     sanityProjectId: "xkfqz8gl",
     live: true,
+    aids: ["unplayable-cards"],
     indexable: true,
   },
   {
@@ -119,7 +120,7 @@ export const GAMES = [
     sanityProjectId: "k6kmi323",
     live: true,
     indexable: true,
-    aids: ["card-powers"],
+    aids: ["card-powers", "unplayable-cards"],
   },
   {
     slug: "sky-team",
@@ -184,6 +185,7 @@ export const GAMES = [
     duration: { min: 15, max: 15 },
     sanityProjectId: "mw8i8v45",
     live: true,
+    aids: ["unplayable-cards"],
     indexable: true,
   },
 ] as const satisfies readonly GameEntry[]

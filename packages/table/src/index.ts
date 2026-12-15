@@ -133,6 +133,7 @@ export { HELD_CARD_RATIO, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, type HeldFanSettin
 export { HeldHand, type HeldHandProps } from "./zone/held-hand"
 export { type HeldKeys, heldKeysFor, heldLeftPose, leftEndIsFirst } from "./zone/held-hand-keys"
 export { Pile, type PileAction, type PileProps, type PileTop } from "./zone/pile"
+export { unplayableState, useUnplayable } from "./card/unplayable"
 export { DiscardPeek, type PeekCard, type PeekRow, peekRows, usePeek } from "./zone/discard-peek"
 export { PILE_LABEL_GAP, PILE_LABEL_HEIGHT, pileAboveAt, pileFootprint, pileLabelAt } from "./zone/pile-label"
 export { Zone, type ZoneCard, type ZoneProps } from "./zone/zone"
