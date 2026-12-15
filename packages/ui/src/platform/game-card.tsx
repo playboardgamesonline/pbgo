@@ -26,6 +26,8 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   variant?: "play" | "soon"
   /** A game that is playable but still being polished: a small "Beta" badge at the top right, where a game to come has its "Coming soon". Ignored for `soon`. */
   beta?: boolean
+  /** The words of the two badges in the page's language ("Coming soon" and "Beta" by default). */
+  badges?: { soon: string; beta: string }
   /** Already formatted, e.g. "2–5 players": the card does not know the visitor's language. */
   players?: string
   /** Already formatted, e.g. "30 min". */
@@ -74,12 +76,13 @@ function GameCard({
   logo,
   variant = "play",
   beta = false,
+  badges,
   players,
   duration,
   ...props
 }: GameCardProps) {
   const soon = variant === "soon"
-  const badge = soon ? "Coming soon" : beta ? "Beta" : null
+  const badge = soon ? (badges?.soon ?? "Coming soon") : beta ? (badges?.beta ?? "Beta") : null
   return (
     <a
       data-slot="game-card"
@@ -118,7 +121,7 @@ function GameCard({
       {/* After the name in the document, so that the link reads "<name>, Coming soon" (or "<name>, Beta"); the badge is placed over the corner of the frame,
           on a `background` fill since a `secondary` one is the frame's own grey */}
       {badge && (
-        <Badge variant="outline" data-slot="game-card-badge" className="absolute top-3 right-3 bg-background">
+        <Badge variant="outline" data-slot="game-card-badge" className="absolute end-3 top-3 bg-background">
           {badge}
         </Badge>
       )}

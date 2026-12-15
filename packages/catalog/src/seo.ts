@@ -260,13 +260,13 @@ export function siteJsonLd(site: string, name: string, alternateNames: readonly 
   }
 }
 
-export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[]) {
+export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[], path = `/games/${page.slug}`) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: page.title,
     description: page.description,
-    url: `${site}/games/${page.slug}`,
+    url: `${site}${path}`,
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: entries.length,

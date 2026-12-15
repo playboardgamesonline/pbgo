@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { FIGURES_PATH, FIGURES_REFRESH_MS, figure, type HubFigures, parseFigures, statsItems } from "@pbgo/core/lib/hub-figures"
 import { LiveCount, Stats } from "@pbgo/ui/platform/stats"
+import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
  * The figures of the hub, kept alive: a page brings the figures it was built with, and the browser asks for fresh ones when the page opens and every half minute while it is in view
@@ -43,7 +44,8 @@ function useLiveFigures(initial: HubFigures): HubFigures {
  */
 export function LiveStats({ initial, games, className }: { initial: HubFigures; games: number; className?: string }) {
   const figures = useLiveFigures(initial)
-  return <Stats className={className} items={statsItems(figures, games)} />
+  const t = useHubTexts()
+  return <Stats className={className} items={statsItems(figures, games, t.figures)} />
 }
 
 /**

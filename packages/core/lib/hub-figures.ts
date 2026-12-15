@@ -21,12 +21,21 @@ export type StatsItem = { value: string; label: string; live?: boolean }
  * The pills of the home in the order they are read: the players online (with the dot of what is happening now), the members and the games. A figure that could not be counted has no pill, and one reads
  * "1 member", not "1 members".
  */
-export function statsItems(figures: HubFigures, games: number): StatsItem[] {
+export function statsItems(figures: HubFigures, games: number, words: StatsWords = ENGLISH_WORDS): StatsItem[] {
   return [
-    ...(figures.online === null ? [] : [{ value: figure(figures.online), label: noun(figures.online, "player online", "players online"), live: true }]),
-    ...(figures.members === null ? [] : [{ value: figure(figures.members), label: noun(figures.members, "member", "members") }]),
-    { value: figure(games), label: noun(games, "game", "games") },
+    ...(figures.online === null ? [] : [{ value: figure(figures.online), label: words.online(figures.online), live: true }]),
+    ...(figures.members === null ? [] : [{ value: figure(figures.members), label: words.members(figures.members) }]),
+    { value: figure(games), label: words.games(games) },
   ]
+}
+
+/** What each figure counts, for a number of it, in the page's language: English by default. */
+export type StatsWords = { online: (count: number) => string; members: (count: number) => string; games: (count: number) => string }
+
+const ENGLISH_WORDS: StatsWords = {
+  online: (count) => noun(count, "player online", "players online"),
+  members: (count) => noun(count, "member", "members"),
+  games: (count) => noun(count, "game", "games"),
 }
 
 /** A count in what the figures route answered: a whole number of 0 or more, or `null` for a figure the server could not count. `undefined` for anything else. */

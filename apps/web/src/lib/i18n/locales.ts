@@ -37,25 +37,47 @@ export function localizedPath(path: string, locale: SiteLocale): string {
 }
 
 /**
+ * The folder the pages in another language are served from: `/fr/games` is rewritten to `/intl/fr/games` (`next.config.ts`), since a `[lang]` segment at the root would clash with the games' `[game]`.
+ * The address the visitor reads never has it, and `/intl/…` typed by hand is sent back to the address without it.
+ */
+export const INTL_FOLDER = "intl"
+
+/**
  * The language of an address and the English path it stands for: `/fr/about` is French and `/about`, `/about` is English and `/about`. Only a prefix that is a language counts, so `/fruits` stays
- * an English path.
+ * an English path. The served address of a translated page (`/intl/fr/about`, which the server may read while it renders) reads the same as the visitor's.
  */
 export function localeOfPath(pathname: string): { locale: SiteLocale; path: string } {
-  const match = /^\/([a-z]{2})(?=\/|$)(.*)$/.exec(pathname)
+  const match = /^(?:\/intl)?\/([a-z]{2})(?=\/|$)(.*)$/.exec(pathname)
   if (match && match[1] !== "en" && isSiteLocale(match[1]!)) return { locale: match[1] as SiteLocale, path: match[2] || "/" }
   return { locale: "en", path: pathname }
 }
 
-/** The hub's pages written in every language (`/about` → `/fr/about`…). */
-const EVERY_LANGUAGE = new Set(["/about", "/changelog"])
+/** The hub's pages written in every language: the front page, the games, the pages of the shelves, About and the changelog. */
+const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0-9-]+$/, /^\/about$/, /^\/changelog$/]
+
+/** The hub's pages written in French too, for now: a game's page (`/game/<slug>`). */
+const FRENCH_TOO: readonly RegExp[] = [/^\/game\/[^/]+$/]
+
+/** Whether the English page `path` has a version in `locale`. */
+export const isTranslated = (path: string, locale: SiteLocale): boolean =>
+  locale === "en" || EVERY_LANGUAGE.some((page) => page.test(path)) || (locale === "fr" && FRENCH_TOO.some((page) => page.test(path)))
 
 /**
- * The address of the English page `path` in a language, when that page is written in it: About and the changelog in every language, a game's page (`/game/<slug>`) in French too, any page in English.
- * `null` when the page has no version in that language: the language picker of the footer then keeps the choice for the visitor and stays on the page.
+ * The address of the English page `path` in a language, when that page is written in it (`isTranslated`): `null` when it has no version in that language, and the language picker of the footer then
+ * keeps the choice for the visitor and stays on the page.
  */
 export function translatedPath(path: string, locale: SiteLocale): string | null {
-  if (locale === "en") return path
-  if (EVERY_LANGUAGE.has(path)) return localizedPath(path, locale)
-  if (locale === "fr" && /^\/game\/[^/]+$/.test(path)) return localizedPath(path, locale)
-  return null
+  return isTranslated(path, locale) ? localizedPath(path, locale) : null
+}
+
+/**
+ * Where a link of a page in `locale` leads: the page in that language when it is written in it, else the English page. So a French page keeps the visitor in French as far as the French pages go.
+ * The query and the anchor are kept (`/games?players=4` → `/fr/games?players=4`).
+ */
+export function hrefIn(href: string, locale: SiteLocale): string {
+  if (locale === "en" || !href.startsWith("/")) return href
+  const cut = href.search(/[?#]/)
+  const path = cut === -1 ? href : href.slice(0, cut)
+  const rest = cut === -1 ? "" : href.slice(cut)
+  return isTranslated(path, locale) ? `${localizedPath(path, locale)}${rest}` : href
 }

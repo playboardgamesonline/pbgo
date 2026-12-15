@@ -5,14 +5,11 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard } from "@pbgo/ui/platform/game-card"
 import { useGameSearch } from "@/components/game-search"
+import { useHubTexts } from "@/lib/i18n/site-locale"
 
 // The platform speaks English (a game's own pages are localized by the game)
 
 /** "31 games", or "5 of 31 games" once the list is cut. */
-function countText(shown: number, total: number): string {
-  const games = total === 1 ? "game" : "games"
-  return shown === total ? `${total} ${games}` : `${shown} of ${total} ${games}`
-}
 
 /**
  * The hub's list of games: the cards of the games that match the search bar of the home (`HeroSearch`: its text and its filters, held by
@@ -23,12 +20,13 @@ function countText(shown: number, total: number): string {
  */
 export function GameList() {
   const { games, shown, pick } = useGameSearch()
+  const t = useHubTexts()
 
   // `data-game` only on the live games: analytics counts the games opened from the hub, and a game to come is not one
   return (
     <>
       <p role="status" className="sr-only">
-        {countText(shown.length, games.length)}
+        {t.list.count(shown.length, games.length)}
       </p>
 
       {shown.length > 0 ? (
@@ -40,12 +38,12 @@ export function GameList() {
       ) : (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No game matches</EmptyTitle>
-            <EmptyDescription>Try another word, or put the filters back where they start.</EmptyDescription>
+            <EmptyTitle>{t.list.noMatch}</EmptyTitle>
+            <EmptyDescription>{t.list.noMatchHint}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" onClick={() => pick(DEFAULT_FILTER)}>
-              Reset filters
+              {t.list.reset}
             </Button>
           </EmptyContent>
         </Empty>
@@ -60,15 +58,16 @@ export function GameList() {
  */
 export function ResultsHeading() {
   const { games, shown, filter } = useGameSearch()
+  const t = useHubTexts()
   const text = filter.query.trim()
   const filters = countFilters({ ...filter, query: "" })
   const searched = isFiltered(filter)
-  const count = `${shown.length} ${shown.length === 1 ? "game" : "games"}`
+  const count = t.list.games(shown.length)
   return (
     <div className="flex min-w-0 flex-col">
-      <h2 className="truncate font-heading text-lg text-foreground">{searched ? (text !== "" ? `Results for “${text}”` : "Results") : "All games"}</h2>
+      <h2 className="truncate font-heading text-lg text-foreground">{searched ? (text !== "" ? t.list.resultsFor(text) : t.list.results) : t.list.allGames}</h2>
       <p className="text-sm text-muted-foreground tabular-nums">
-        {searched ? [count, filters > 0 && `${filters} ${filters === 1 ? "filter" : "filters"}`].filter(Boolean).join(" · ") : countText(games.length, games.length)}
+        {searched ? [count, filters > 0 && t.list.filtersCount(filters)].filter(Boolean).join(" · ") : t.list.count(games.length, games.length)}
       </p>
     </div>
   )

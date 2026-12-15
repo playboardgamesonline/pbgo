@@ -1,9 +1,13 @@
 import type { NextConfig } from "next"
 import { CONFIG, INGEST_PATH } from "@pbgo/analytics/config"
 import { GAMES } from "@pbgo/games/registry"
+import { INTL_FOLDER, PREFIXED_LOCALES } from "./src/lib/i18n/locales"
 
 /** The slugs of the registry as a path-to-regexp alternative: `skyjo|trio|6-nimmt|…`. */
 const SLUGS = GAMES.map((game) => game.slug).join("|")
+
+/** The languages of the hub's pages that have a prefix, as a path-to-regexp alternative: `fr|es|de|…`. */
+const LANGS = PREFIXED_LOCALES.join("|")
 
 /**
  * PostHog behind the site's own domain (PLT-52): the browser talks to `/ingest`, so a blocker that lists PostHog's hosts does not
@@ -69,6 +73,9 @@ const nextConfig: NextConfig = {
       // The member's own pages: the profile is at /me/profile, and the games they finished became their career. `/me` stays a temporary redirect, since it is the address of the whole account area
       { source: "/me", destination: "/me/profile", permanent: false },
       { source: "/me/games", destination: "/me/career", permanent: true },
+      // The folder the pages in another language are served from is no address of its own: `/intl/fr/games` is `/fr/games` (the rewrite below serves the one from the other)
+      { source: `/${INTL_FOLDER}/:lang(${LANGS})`, destination: "/:lang", permanent: true },
+      { source: `/${INTL_FOLDER}/:lang(${LANGS})/:path*`, destination: "/:lang/:path*", permanent: true },
     ]
   },
   async rewrites() {
@@ -84,6 +91,10 @@ const nextConfig: NextConfig = {
         // `/<slug>` and the page (its canonical is `/game/<slug>`) is the hub's, in the hub's root layout. Every slug of the registry, a game that is not playable here included: its page says "Coming soon", and its tables
         // and API still answer 404. In `beforeFiles`, so that nothing of the `[game]` segment answers for the slug
         { source: `/:game(${SLUGS})`, destination: "/game/:game" },
+        // The hub's pages in another language (docs/routing.md, "The languages of the hub"): `/fr/games` is served by `app/(hub)/intl/[lang]/games`, one page file for every language, since a `[lang]`
+        // segment at the root would clash with the games' `[game]`. The address stays `/fr/games`. A page with no version in a language answers the hub's 404
+        { source: `/:lang(${LANGS})`, destination: `/${INTL_FOLDER}/:lang` },
+        { source: `/:lang(${LANGS})/:path*`, destination: `/${INTL_FOLDER}/:lang/:path*` },
         // Before the files too, or `/ingest/...` would be read as the `[game]` route of a game called "ingest".
         ...INGEST_REWRITES,
       ],
