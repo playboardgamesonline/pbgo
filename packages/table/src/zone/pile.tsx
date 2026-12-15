@@ -1,12 +1,15 @@
 "use client"
 
 import { useOptionalSiteSettings } from "@pbgo/core/components/settings-provider"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import type { Texture } from "three"
 import { cardRise, effectiveState, NO_TOUCH, type Touch } from "../card/states"
 import type { CardSize } from "../card/geometry"
 import { ActionLabel } from "../floor/action-label"
-import { pile, type PileOptions, type Spot } from "../layout"
+import { inFrame, pile, type PileOptions, type Spot } from "../layout"
+import { dropPlanTo, towerTop } from "../transitions/pack"
+import { PackShuffle } from "../transitions/pack-shuffle"
+import { openingElapsed, useOpening, useOpeningPile } from "../transitions/opening-clock"
 import { useLettering } from "../lettering"
 import type { Pose } from "../pose"
 import { TableText } from "../seat/table-text"
@@ -92,6 +95,23 @@ export function Pile({ frame, count, size, back, top, limit = LIMIT, enter, stag
   const cards: ZoneCard[] = Array.from({ length: n }, (_, i) =>
     i === n - 1 ? { ...topCard, key: `pile-${i}`, front: topCard?.front ?? back, back } : { key: `pile-${i}`, front: back, back },
   )
+  // At the opening of the table, the pile falls card by card down a tower before it lies (`dropPlanTo`); while the start screen is up it is not there yet
+  useOpeningPile(n)
+  const opening = useOpening()
+  const [dropped, setDropped] = useState(false)
+  const falling = !!opening && !dropped && !enter
+  const started = opening?.start ?? null
+  const fall = useMemo(() => {
+    if (!falling || started === null || !opening?.times) return null
+    const places = layout.map((pose) => (frame ? inFrame(frame, pose) : pose))
+    const gone = openingElapsed(opening) ?? 0
+    const plan = dropPlanTo(places, undefined, 3, Math.max(0, opening.times.pile - gone))
+    return { plan, cards: places.map((place, i) => ({ key: `fall-${i}`, front: i === n - 1 ? (topCard?.front ?? back) : back, back, from: towerTop(place) })) }
+    // the fall is planned once, when the start screen goes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- planned once, at the start: a pile that changes meanwhile lies as it is when it has fallen
+  }, [falling, started])
+  if (falling)
+    return fall ? <PackShuffle cards={fall.cards} at={{ x: frame?.x ?? 0, z: frame?.z ?? 0 }} size={size} plan={fall.plan} onDone={() => setDropped(true)} /> : null
   return (
     <>
       <Zone frame={frame} layout={layout} size={size} enter={enter} stagger={stagger} cards={cards} />

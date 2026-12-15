@@ -4,8 +4,10 @@ import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/deb
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef } from "react"
-import type { CameraIntro, CameraSettings } from "./camera"
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
+import { openingIntro } from "../transitions/opening"
+import { OpeningProvider } from "../transitions/opening-clock"
 import { noteMissedPress } from "../card/missed-press"
 import { DragContext } from "../drag/context"
 import { PlateScaleContext } from "../seat/plate-scale"
@@ -121,6 +123,9 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   // Loads the panel's tools when they are asked for (and listens to Shift+D); the panel itself is the board's `DebugSlot`. Both do nothing on the production deployment
   useDebugTools()
   const debugging = useDebugRequested()
+  // A table drawn behind the start screen opens when it goes: the camera comes in the way of the opening of the kit (`TRANSITIONS.opening`), unless the board gives its own entrance
+  const [opens] = useState(() => held)
+  const entrance = intro ?? (opens ? openingIntro() : CAMERA_INTRO)
 
   const canvas = (
     <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
@@ -130,14 +135,16 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       <PoseMemoryContext.Provider value={memory}>
         <DragContext.Provider value={drag}>
           <Suspense fallback={null}>
-            <CameraRig settings={camera} intro={intro} playIntro={(playIntro ?? true) && !reduced} held={held} />
+            <CameraRig settings={camera} intro={entrance} playIntro={(playIntro ?? true) && !reduced} held={held} />
             {lights && <Lights {...(lights === true ? {} : lights)} />}
             {photo && <SharePhoto settings={photo} />}
-            <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+            <OpeningProvider held={held}>
+              <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+            </OpeningProvider>
             <Sweep to={sweepTo} />
             {debugging && (
               <Suspense fallback={null}>
-                <TableDebug camera={camera} intro={intro} photo={photo} lights={lights} surface={surface} />
+                <TableDebug camera={camera} intro={entrance} photo={photo} lights={lights} surface={surface} />
               </Suspense>
             )}
             <Loaded onLoaded={onLoaded} />

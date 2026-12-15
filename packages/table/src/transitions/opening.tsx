@@ -4,7 +4,8 @@ import { cubicBezier } from "@pbgo/core/components/game/easing"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useFrame } from "@react-three/fiber"
 import { type ReactNode, useEffect, useMemo, useRef } from "react"
-import { CanvasTexture, type Group, type Material, type Mesh, Plane, SRGBColorSpace, type Texture, Vector3 } from "three"
+import { CanvasTexture, type Mesh, SRGBColorSpace, type Texture } from "three"
+import { EmergeBody } from "./emerge"
 import { MOTION, motionDt } from "../motion/motion"
 import type { CameraIntro } from "../table/camera"
 import { dropPlan } from "./pack"
@@ -71,9 +72,6 @@ function useShare(play: number, delay: number, duration: number) {
   }
 }
 
-const below = new Plane(new Vector3(0, 1, 0), 0)
-type Faded = Material & { opacity: number; transparent: boolean; userData: { emergeOpacity?: number } }
-
 export type EmergeProps = {
   /** The middle of what comes out, on the table: it turns about it */
   at: { x: number; z: number }
@@ -90,36 +88,11 @@ export type EmergeProps = {
  * visitor who asks for less motion, it is there at once
  */
 export function Emerge({ at, play, delay, duration, children }: EmergeProps) {
-  const outer = useRef<Group>(null)
-  const inner = useRef<Group>(null)
   const share = useShare(play, delay, duration)
-  useFrame((state, dt) => {
-    state.gl.localClippingEnabled = true
-    const u = share(dt)
-    const g = outer.current
-    const content = inner.current
-    if (!g || !content) return
-    const rise = travel(clamp01(u / 0.65))
-    const lay = travel(u)
-    g.position.set(at.x, -0.7 * (1 - rise), at.z)
-    g.rotation.x = 1.25 * (1 - lay)
-    const moving = u < 1
-    content.traverse((child) => {
-      const material = (child as Mesh).material as Faded | Faded[] | undefined
-      if (!material) return
-      for (const one of Array.isArray(material) ? material : [material]) {
-        one.userData.emergeOpacity ??= one.opacity
-        one.opacity = one.userData.emergeOpacity * clamp01(u * 2.2)
-        one.clippingPlanes = moving ? [below] : null
-      }
-    })
-  })
   return (
-    <group ref={outer} position={[at.x, 0, at.z]}>
-      <group ref={inner} position={[-at.x, 0, -at.z]}>
-        {children}
-      </group>
-    </group>
+    <EmergeBody at={at} share={share}>
+      {children}
+    </EmergeBody>
   )
 }
 

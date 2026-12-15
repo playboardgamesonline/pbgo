@@ -124,13 +124,26 @@ export function packPlan(
 /** The draw pile coming in at the opening: its cards fall one by one, from the bottom, from the top of a tower `tower` high straight down onto their place, at uneven intervals; they show more as they come down (`towerOpacity`) */
 export function dropPlan(count: number, at: PileAt, s: Pick<typeof TRANSITIONS.opening, "deckStep" | "deckFall" | "tower"> = TRANSITIONS.opening, seed = 3): PackPlan {
   const random = seeded(seed + count * 17)
-  const steps: PackStep[][] = Array.from({ length: count }, () => [])
-  let t = 0
-  for (let slot = 0; slot < count; slot++) {
-    steps[slot]!.push({ start: t, duration: s.deckFall * (0.92 + random() * 0.16), to: pileSlot(at, slot, turnOf(random, 0.03)), arch: 0, fall: true })
+  return dropPlanTo(Array.from({ length: count }, (_, slot) => pileSlot(at, slot, turnOf(random, 0.03))), s, seed)
+}
+
+/** `dropPlan` onto given places, the bottom one first (a board's own pile: `pile` of the layout), from `after` seconds on */
+export function dropPlanTo(places: readonly Pose[], s: Pick<typeof TRANSITIONS.opening, "deckStep" | "deckFall" | "tower"> = TRANSITIONS.opening, seed = 3, after = 0): PackPlan {
+  const random = seeded(seed + places.length * 31)
+  const steps: PackStep[][] = places.map(() => [])
+  let t = after
+  places.forEach((to, slot) => {
+    steps[slot]!.push({ start: t, duration: s.deckFall * (0.92 + random() * 0.16), to, arch: 0, fall: true })
     t += gap(random, s.deckStep)
-  }
-  return { steps, length: Math.max(...steps.map((one) => one[0]!.start + one[0]!.duration)), fade: s.tower }
+  })
+  return { steps, length: places.length ? Math.max(...steps.map((one) => one[0]!.start + one[0]!.duration)) : after, fade: s.tower }
+}
+
+/** Where a card falls from: the top of the tower above its place */
+export function towerTop(place: Pose, tower: number = TRANSITIONS.opening.tower): Pose {
+  const pose = { ...place, position: place.position.clone(), quaternion: place.quaternion.clone() }
+  pose.position.y += tower
+  return pose
 }
 
 /** Where a card of `dropPlan` starts: at the top of the tower above its place in the pile */

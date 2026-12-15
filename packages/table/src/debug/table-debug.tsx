@@ -6,8 +6,7 @@ import { copyButton } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { captureGamePhoto } from "@pbgo/core/lib/photo"
 import { BAG_FIELDS, BAG_SETTINGS } from "../bag/settings"
-import { CARD_FIELDS, CARD_SETTINGS, CARD_TRANSITION_FIELDS } from "../card/settings"
-import { SWEEP, SWEEP_FIELDS } from "../table/sweep-path"
+import { CARD_FIELDS, CARD_SETTINGS } from "../card/settings"
 import { CARD_STATE_FIELDS, CARD_STATE_SETTINGS } from "../card/states"
 import { COUNTER_FIELDS, COUNTER_SETTINGS } from "../counter/settings"
 import { CUP_FIELDS, CUP_SETTINGS } from "../cup/settings"
@@ -179,9 +178,6 @@ function matcapKnobs(matcap: NonNullable<TableProps["surface"]["matcap"]>) {
 /** What the table owns and a frame reads: the cards, the dice, the pieces, the counters, the cups, the bags, the tracks, the steppers, the sliders, the sketches, the road maps, the sheets, the timers, the drag, the seats, and the glows the game defined (those with no part at all have nothing to tune) */
 function PieceFolders() {
   useSettings("Card", CARD_SETTINGS, CARD_FIELDS, { order: 2 })
-  // The transitions, together on their tab: the cards that move from one place to another and the cards that leave the table
-  useSettings("Cards", CARD_SETTINGS, CARD_TRANSITION_FIELDS, { tab: "TRANSITION", order: 1, closed: false })
-  useSettings("Sweep", SWEEP, SWEEP_FIELDS, { tab: "TRANSITION", order: 1.5, closed: false })
   useSettings("Card states", CARD_STATE_SETTINGS, CARD_STATE_FIELDS, { order: 2 })
   useDebugFolder({
     folder: "Die",

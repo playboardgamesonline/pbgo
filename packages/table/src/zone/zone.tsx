@@ -10,6 +10,7 @@ import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import type { Pose } from "../pose"
 import { place } from "./place"
+import { dealWait, useOpening } from "../transitions/opening-clock"
 
 /** A card of a zone: whatever a `Card` takes but its `target` (the zone gives it a slot) and its `size` (the zone's), and the `key` that tells it apart from the others */
 export type ZoneCard = Omit<CardProps, "target" | "size"> & {
@@ -45,10 +46,12 @@ export function Zone({ frame, layout, size, enter, stagger, cards }: ZoneProps) 
   // Re-renders when the panel switches the outline on or off
   useSettingsVersion()
   const hint = useZoneHint(cards)
+  // a card dealt at the opening waits for everything of the opening to be in place (`dealWait`)
+  const wait = dealWait(useOpening())
   const placed = place(
     cards.map((card) => card.from),
     { frame, layout, enter, stagger },
-  )
+  ).map((one) => (wait > 0 && one.from ? { ...one, from: { ...one.from, delay: (one.from.delay ?? 0) + wait } } : one))
   return (
     <>
       {placed.map(({ target, from }, i) => {

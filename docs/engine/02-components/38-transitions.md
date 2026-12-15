@@ -10,3 +10,7 @@ The big moments of a game are the same in every game, in its own colours: the op
 | A moment of the game | A few words in the line of "your turn", at the top, with the player's seat; never a stamp | the `turn` announcement |
 
 A visitor who asks for less motion gets each moment at its end at once: the draw pile there, the pack on it, what falls already down, no camera move.
+
+## In the games
+
+The opening plays in every game with no word from its board, from the pieces of the kit it already draws: a `Table` drawn behind the start screen (`held`) opens when the screen goes (`OpeningProvider`, `opening-clock.tsx`). The camera comes in with `openingIntro` (a board that gives its own `intro`, Courtisans, keeps it); each `Seat` comes out of the cloth in the order the plates are drawn; each `Pile` falls down its tower (one that comes in from `enter` keeps its own entrance); and a card of a `Zone` that comes in from somewhere waits for everything to be in place (`dealWait`). A table that is not drawn behind the start screen (a reload, a game under way, the sandbox) has no opening: everything is where it is.
