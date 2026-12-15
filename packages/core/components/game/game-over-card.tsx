@@ -655,6 +655,10 @@ function SharePicture({
   );
 }
 
+/** How the motif of the cloth fades down the card: an eased curve, with no step to read, from the motif whole at the top to the card's flat colour from two thirds of its height */
+const CLOTH_FADE =
+  "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/88%)_8%,rgb(0_0_0/70%)_18%,rgb(0_0_0/50%)_29%,rgb(0_0_0/32%)_40%,rgb(0_0_0/18%)_51%,rgb(0_0_0/8%)_61%,rgb(0_0_0/2%)_70%,transparent_76%)]";
+
 /** The round button that sits on the foot of the card, half on it and half off. */
 const ROUND =
   "grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
@@ -765,11 +769,6 @@ export function GameOverCard({
         renderDetail={renderDetail}
       />
     ) : null;
-  const backdrop = cloth
-    ? `url(${cloth.motif}), url(${cloth.texture})`
-    : pattern
-      ? `url(${pattern})`
-      : null;
   return (
     <animated.section
       aria-label="Game result"
@@ -787,22 +786,26 @@ export function GameOverCard({
         } as CSSProperties
       }
     >
-      {backdrop && (
+      {(cloth || pattern) && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
         >
-          {/* The cloth of the table over the whole card: clear at the top, gone into the card's surface at the foot */}
+          {/* The background of the card is the table's cloth: its motif, tone on tone, clear at the top and fading softly into the card's flat colour; the fabric over the whole card, as light and shade */}
           <div
             className={cn(
-              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/75%)_25%,rgb(0_0_0/30%)_55%,transparent_88%)]",
-              // The cloth: its motif made plain (`liftMotif`) over the plain fabric of its colour, strong at the top, gone into the card's flat colour at the foot
-              cloth
-                ? "bg-[length:200px_200px,384px_384px]"
-                : "bg-[length:128px_128px] opacity-[0.2]",
+              "absolute inset-0",
+              CLOTH_FADE,
+              cloth ? "bg-[length:200px_200px]" : "bg-[length:128px_128px] opacity-[0.2]",
             )}
-            style={{ backgroundImage: backdrop }}
+            style={{ backgroundImage: `url(${cloth?.motif ?? pattern})` }}
           />
+          {cloth && (
+            <div
+              className="absolute inset-0 bg-[length:320px_320px] opacity-50 mix-blend-overlay"
+              style={{ backgroundImage: `url(${cloth.texture})` }}
+            />
+          )}
         </div>
       )}
 

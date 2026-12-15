@@ -9,7 +9,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
-import { captureGamePhoto, liftMotif, type TableCloth, useTableCloth } from "../../lib/photo"
+import { captureGamePhoto, fabricRelief, liftMotif, type TableCloth, useTableCloth } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -31,7 +31,7 @@ import { useRematchToasts } from "./use-rematch-toasts"
 /** How long after the end the table is photographed: what lands on it at the end (a celebration) is in the picture */
 const SHOT_DELAY = 2400
 /** How much the fabric of the cloth is lifted on the card */
-const TEXTURE_GAIN = 4
+const TEXTURE_GAIN = 3
 
 /** The colours of the rank crests, which the platform's stylesheet names and a game's does not: the emblem of a rank is the same picture on every screen. */
 export const CREST_COLOURS = { "--crest-grandmaster-top": "#aa80ff", "--crest-grandmaster-bottom": "#6214ff", "--crest-star-light": "#ffffff", "--crest-star-shade": "#e0e0e0" } as CSSProperties
@@ -89,8 +89,8 @@ export function GameOver({
   useEffect(() => {
     if (!tableCloth) return
     let cancelled = false
-    // The motif read clearly whatever the table, the fabric under it a little stronger than on the table
-    void Promise.all([liftMotif(tableCloth.motif), liftMotif(tableCloth.texture, TEXTURE_GAIN, false)]).then(([motif, texture]) => !cancelled && setCloth({ motif, texture }))
+    // The motif read clearly whatever the table, and the fabric as light and shade, laid over the whole card
+    void Promise.all([liftMotif(tableCloth.motif), fabricRelief(tableCloth.texture, TEXTURE_GAIN)]).then(([motif, texture]) => !cancelled && setCloth({ motif, texture }))
     return () => {
       cancelled = true
     }

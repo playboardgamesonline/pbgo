@@ -17,7 +17,7 @@ import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } fro
 const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave"])
 const CLOTH_SIZE = 1024
 /** The fabric under the motif of the end screen's cloth, and its size in pixels */
-const CLOTH_TEXTURE: MatLayer = { kind: "weave", strength: 1, threads: 64 }
+const CLOTH_TEXTURE: MatLayer = { kind: "weave", strength: 1, threads: 96 }
 const CLOTH_TEXTURE_SIZE = 512
 
 /**

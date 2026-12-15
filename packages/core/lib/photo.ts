@@ -57,8 +57,8 @@ export const useTableCloth = () => useSyncExternalStore(subscribeCloth, () => cl
  * table's. Resolves to a PNG data URL, or to the cloth as it was when it cannot be read.
  */
 /** How far a lifted motif stands from its cloth's colour (the deviation of its pixels, out of 255), and the most a faint one is pushed */
-const MOTIF_CONTRAST = 20
-const MOTIF_MAX_GAIN = 10
+const MOTIF_CONTRAST = 14
+const MOTIF_MAX_GAIN = 8
 
 export function liftMotif(url: string, gain = 2, adapt = true): Promise<string> {
   return new Promise((resolve) => {
@@ -82,6 +82,39 @@ export function liftMotif(url: string, gain = 2, adapt = true): Promise<string> 
       const deviation = Math.sqrt(spread / (count * 3))
       const push = adapt && deviation > 0 ? Math.min(MOTIF_MAX_GAIN, Math.max(gain, MOTIF_CONTRAST / deviation)) : gain
       for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) data[i + c] = mean[c]! + (data[i + c]! - mean[c]!) * push
+      ctx.putImageData(pixels, 0, 0)
+      resolve(canvas.toDataURL("image/png"))
+    }
+    image.onerror = () => resolve(url)
+    image.src = url
+  })
+}
+
+/**
+ * A fabric as light and shade alone: the tile in greys around the middle grey, its relief pushed by `gain`, for a layer blended in `overlay` over a coloured surface (the middle grey changes nothing, a thread lighter than it lightens the colour under it,
+ * a hollow darkens it). Resolves to a PNG data URL, or to the picture as it was when it cannot be read.
+ */
+export function fabricRelief(url: string, gain = 4): Promise<string> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      const canvas = document.createElement("canvas")
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const ctx = canvas.getContext("2d")
+      if (!ctx || canvas.width === 0) return resolve(url)
+      ctx.drawImage(image, 0, 0)
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const data = pixels.data
+      const count = data.length / 4
+      let mean = 0
+      for (let i = 0; i < data.length; i += 4) mean += (data[i]! + data[i + 1]! + data[i + 2]!) / 3
+      mean /= count
+      for (let i = 0; i < data.length; i += 4) {
+        const grey = 128 + ((data[i]! + data[i + 1]! + data[i + 2]!) / 3 - mean) * gain
+        data[i] = data[i + 1] = data[i + 2] = grey
+        data[i + 3] = 255
+      }
       ctx.putImageData(pixels, 0, 0)
       resolve(canvas.toDataURL("image/png"))
     }
