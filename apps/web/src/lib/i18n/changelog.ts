@@ -2,7 +2,7 @@ import type { SiteLocale } from "./locales"
 
 // The changelog of the site (`/changelog`, `/fr/changelog`…): what changed for the players, one dated entry per day that something shipped, the newest first, written in every language of the hub's
 // pages. The owner's rules (2026-12-15): minimal. A date and two or three short sentences at most, friendly but plain: say what improved, without making a fuss, and nothing that brings nothing
-// (no "today was all about feel"). Each entry opens with a greeting and ends with a sign-off, as Arc's notes do (owner, 2026-12-15 23:04 Paris), short and kept apart from the text. Ask of each item whether a player cares: small fixes (the cookie banner) and details (a badge) stay out. No title, no list, no picture.
+// (no "today was all about feel"). Each entry opens with a greeting and ends with a sign-off, as Arc's notes do (owner, 2026-12-15 23:04 Paris), all in the same paragraph as the text (`entryText`); the cards show the text alone. Ask of each item whether a player cares: small fixes (the cookie banner) and details (a badge) stay out. No title, no list, no picture.
 // An entry is added at the top of `CHANGELOG`, in all twelve languages (`i18n.test.ts` refuses one that lacks a language).
 
 export type ChangelogEntry = {
@@ -28,6 +28,9 @@ export function summaryOf(text: string, max = 240): string {
   }
   return summary.trim()
 }
+
+/** The whole paragraph of an entry, as the changelog shows it: its greeting, what changed and its sign-off, run together in one paragraph (no line between them, the owner's word). */
+export const entryText = (entry: ChangelogEntry, locale: SiteLocale) => [entry.hello[locale], entry.texts[locale], entry.bye[locale]].join(locale === "zh" || locale === "ja" ? "" : " ")
 
 /** The day of an entry, in the page's language ("15 December 2026", "15 décembre 2026", "2026年12月15日"). */
 export const entryDay = (date: string, locale: SiteLocale) => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))

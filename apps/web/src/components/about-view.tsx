@@ -23,7 +23,7 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
-        <ListPageHeader title={t.title} />
+        <ListPageHeader title={t.title} className="pb-24" />
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-gutter text-center">
           {t.paragraphs.map((text) => (
             <p key={text} className="text-lg text-balance text-muted-foreground">
