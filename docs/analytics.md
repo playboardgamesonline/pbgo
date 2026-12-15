@@ -53,6 +53,14 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 
 A button of a game's page that is a link of a server component counts itself from its markup: `data-cta` and `data-cta-game`, read by the listener of `AnalyticsProvider` and checked before they are sent (`cta.ts`). A change of the account that a row of the settings keeps goes through `changing` (`apps/web/src/lib/settings-change.ts`), which counts it once it is kept and never for the demo account.
 
+## The rating of a game
+The one place where a player's own words reach PostHog, on purpose and only when they write them: the rating of the end of a game (`SessionRating` of core, `docs/design/04-in-game/07-game-over.md`). It is a PostHog survey of type "API" (PostHog draws nothing), "End of game: session rating", id `01a27b1e-0a56-0000-43d8-de5c7eb77891`, made and launched on 2026-12-15 with partial responses on: its two questions are a rating from 1 to 5 ("How much did you enjoy this game?") and an optional open text ("Anything to tell us?"). Its ids are `SESSION_RATING` of `survey.ts`: a survey made again in PostHog has new ones, which go there.
+
+- The browser sends it with `trackSurvey` (`driver.survey`), apart from `trackClient`, whose events may hold no text (`events.test.ts`): the same consent (anonymous before "Accept all", like the page views), the same pages left out.
+- `survey shown` when it comes up, `survey dismissed` when it is closed with no mark, and `survey sent` with `$survey_response_<question id>` (the mark as text, then the comment), `$survey_submission_id` and `$survey_completed`: the mark is sent as soon as it is pressed (`false`), and the answer once more when it is sent or closed (`true`), which PostHog counts as one response. Each event also carries `game`, `players`, `ranked`, `member` (an account or a guest) and `first_time` (the first question about that game on this device), so the results page can be cut by game.
+- The comment is trimmed, cut at 500 characters, and a table code or a profile's handle in it is replaced by a placeholder (`cleanComment`). No name is added to it; a player may still write one, which is why the Privacy Policy says so.
+- Where to read it: PostHog › Surveys › "End of game: session rating" (the spread of the marks, the comments, a filter on `game`). A dashboard or an alert on a low mark is made there, by hand.
+
 ## Check once the site's project is connected
 Do it on a preview, then on production. Filter on `env`.
 1. Open the home and `/games`, answer the banner. Expect `$pageview`, then `cookie_consent`. Before the answer nothing is stored on the device (local storage and cookies are empty); after "Accept all" the `ph_` key is.
