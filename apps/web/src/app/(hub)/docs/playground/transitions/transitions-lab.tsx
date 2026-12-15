@@ -1,0 +1,199 @@
+"use client"
+
+import Link from "next/link"
+import { useCallback, useReducer, useRef, useState } from "react"
+import { AnnouncementPresence } from "@pbgo/core/components/game/announcement-view"
+import { ANNOUNCEMENT_PRESETS, announcementSettings } from "@pbgo/core/lib/announcement-settings"
+import { seatTheme } from "@pbgo/core/lib/ui-theme"
+import { Button } from "@pbgo/ui/platform/button"
+import { Logo } from "@pbgo/ui/platform/logo"
+import { NavbarBrand } from "@pbgo/ui/platform/navbar"
+import { Slider } from "@pbgo/ui/platform/slider"
+import { Switch } from "@pbgo/ui/platform/switch"
+import { ToggleGroup, ToggleGroupItem } from "@pbgo/ui/platform/toggle-group"
+import { TRANSITION_FIELDS, TRANSITIONS } from "@pbgo/table/transitions"
+import { SceneFrame } from "../../_specimens/scene/frame"
+import { TransitionsLabScene } from "../../_specimens/scene/lazy"
+import type { TransitionControl, TransitionLook, TransitionMoment } from "../../_specimens/scene/three/transitions-lab"
+
+// The transitions lab: the table on the left, the controls on the right. Each transition of the kit (`TRANSITIONS` of @pbgo/table) has a button that plays it and every one of its settings, which the table reads as it plays. The look of a few
+// games (the felt, the cloth of the curtain, its trim, what rains) shows how the same transition takes each game's colours.
+
+const LOOKS: Record<string, TransitionLook & { label: string; fireworks?: boolean }> = {
+  flip7: { label: "Flip 7", felt: "#063a44", curtain: "#0f6b78", trim: "#f5c542", confetti: ["#f5c542", "#e8493f", "#3fb6c7", "#ffffff", "#8fd16a"] },
+  odin: { label: "Odin", felt: "#3c98ab", curtain: "#235f86", trim: "#f4e3b5", confetti: ["#ffffff", "#7cd2e3", "#c8312f", "#f2c14e"] },
+  skull: { label: "Skull King", felt: "#2a1307", curtain: "#7a1d12", trim: "#d8a640", confetti: ["#d8a640", "#f3e2b0", "#b3261e", "#1d1d1d"] },
+  love: { label: "Love Letter", felt: "#2c0a14", curtain: "#6b1430", trim: "#e0b75a", confetti: ["#e0b75a", "#f7d9e3", "#b8264f", "#ffffff"] },
+  hanabi: { label: "Hanabi", felt: "#0a1838", curtain: "#1b2f6b", trim: "#e9d38a", confetti: ["#ff5a5a", "#ffd24a", "#5ad1ff", "#7dff7a", "#ffffff"], fireworks: true },
+}
+
+const SPEEDS = [
+  { value: "1", label: "1×" },
+  { value: "0.5", label: "½×" },
+  { value: "0.25", label: "¼×" },
+] as const
+
+type Section = keyof typeof TRANSITIONS
+
+/** The knobs of one section, bound to `TRANSITIONS`: a switch, a slider or a choice for each field */
+function Knobs({ section, onChange }: { section: Section; onChange: () => void }) {
+  const values = TRANSITIONS[section] as Record<string, unknown>
+  const fields = TRANSITION_FIELDS[section] as Record<string, unknown>
+  const set = (key: string, value: unknown) => {
+    values[key] = value
+    onChange()
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {Object.entries(fields).map(([key, field]) => {
+        if (typeof field === "string")
+          return (
+            <label key={key} className="flex items-center justify-between gap-3 text-sm">
+              {field}
+              <Switch checked={Boolean(values[key])} onCheckedChange={(on: boolean) => set(key, on)} />
+            </label>
+          )
+        const [label, ...rest] = field as [string, ...unknown[]]
+        if (rest.length === 1) {
+          const options = rest[0] as readonly string[]
+          return (
+            <div key={key} className="flex items-center justify-between gap-3 text-sm">
+              {label}
+              <ToggleGroup type="single" value={String(values[key])} onValueChange={(value: string) => value && set(key, value)} variant="segmented">
+                {options.map((option) => (
+                  <ToggleGroupItem key={option} value={option} className="px-2 text-xs">
+                    {option}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+          )
+        }
+        const [min, max, step] = rest as [number, number, number]
+        const value = Number(values[key])
+        return (
+          <div key={key} className="flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between gap-3">
+              <span>{label}</span>
+              <span className="text-muted-foreground tabular-nums">{Number.isInteger(step) ? value : value.toFixed(2)}</span>
+            </div>
+            <Slider min={min} max={max} step={step} value={[value]} onValueChange={(next: number[]) => set(key, next[0])} aria-label={label} />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+const MOMENTS: readonly { section: Section; title: string; note: string; buttons: readonly { key: TransitionMoment | "event"; label: string }[] }[] = [
+  { section: "opening", title: "Opening", note: "The start screen goes: a curtain in the game's colours is drawn aside onto the table, the foot first, and the deal begins under it.", buttons: [{ key: "opening", label: "Play the opening" }] },
+  {
+    section: "roundEnd",
+    title: "End of a round",
+    note: "The table stays as it ended for a moment, the cards gather into one pack in the middle, it is cut and riffled, it goes to the draw pile, the table breathes, then the next deal.",
+    buttons: [{ key: "roundEnd", label: "End the round" }],
+  },
+  {
+    section: "end",
+    title: "End of the game",
+    note: "The camera goes to the winner's place and the table darkens around it while it rains. Two winners who sit apart: the camera stays, both places are lit.",
+    buttons: [
+      { key: "endOne", label: "One winner" },
+      { key: "endApart", label: "Two winners apart" },
+    ],
+  },
+  { section: "event", title: "A moment of the game", note: "Told in the line of “your turn”, at the top, with the player's seat: a few words, never over a card that is moving.", buttons: [{ key: "event", label: "Flip 7!" }] },
+]
+
+export function TransitionsLab() {
+  const [lookKey, setLookKey] = useState("flip7")
+  const [reduced, setReduced] = useState(false)
+  const [slow, setSlow] = useState("1")
+  const [phase, setPhase] = useState("")
+  const [event, setEvent] = useState(0)
+  const [, redraw] = useReducer((n: number) => n + 1, 0)
+  const control = useRef<TransitionControl | null>(null)
+  const onControl = useCallback((given: TransitionControl | null) => {
+    control.current = given
+  }, [])
+  const look = LOOKS[lookKey]!
+  const pickLook = (key: string) => {
+    setLookKey(key)
+    TRANSITIONS.end.celebration = LOOKS[key]!.fireworks ? "fireworks" : "confetti"
+    redraw()
+  }
+  const press = (key: TransitionMoment | "event") => {
+    if (key === "event") {
+      setEvent((n) => n + 1)
+      window.setTimeout(() => setEvent(0), TRANSITIONS.event.duration * 1000)
+      return
+    }
+    control.current?.(key)
+  }
+  const eventSettings = { ...announcementSettings(ANNOUNCEMENT_PRESETS.turn), shown: true, duration: TRANSITIONS.event.duration }
+  return (
+    <div className="flex h-svh flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+        <NavbarBrand href="/docs" aria-label="Docs">
+          <Logo className="h-6" />
+        </NavbarBrand>
+        <h1 className="font-heading text-xl">Transitions lab</h1>
+        <Link href="/docs/playground/motion" className="ml-auto text-sm text-muted-foreground transition-colors hover:text-foreground">
+          Motion lab
+        </Link>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <main className="relative min-h-0 flex-1 max-lg:min-h-[55svh]">
+          <SceneFrame fill label="A card table with four players, to play the opening, the end of a round and the end of a game">
+            <TransitionsLabScene look={look} reduced={reduced} slow={Number(slow)} onControl={onControl} onPhase={setPhase} />
+          </SceneFrame>
+          <AnnouncementPresence show={event > 0} text="Flip 7!" settings={eventSettings} motion="lively" seats={[{ nickname: "Marly", color: look.trim }]} seatTheme={seatTheme(undefined)} />
+          {phase && <div className="pointer-events-none absolute right-4 bottom-4 rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground">{phase}</div>}
+        </main>
+        <aside aria-label="Controls" className="flex w-full shrink-0 flex-col gap-6 overflow-y-auto border-t p-5 lg:w-[26rem] lg:border-t-0 lg:border-l">
+          <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-medium text-muted-foreground">The game&apos;s colours</h2>
+            <ToggleGroup type="single" value={lookKey} onValueChange={(value: string) => value && pickLook(value)} variant="segmented">
+              {Object.entries(LOOKS).map(([key, one]) => (
+                <ToggleGroupItem key={key} value={key} className="px-1 text-xs">
+                  {one.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              Less motion
+              <Switch checked={reduced} onCheckedChange={setReduced} />
+            </label>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              Speed
+              <ToggleGroup type="single" value={slow} onValueChange={(value: string) => value && setSlow(value)} variant="segmented" className="w-40">
+                {SPEEDS.map((one) => (
+                  <ToggleGroupItem key={one.value} value={one.value}>
+                    {one.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+            <Button variant="ghost" onClick={() => control.current?.("reset")}>
+              Reset the table
+            </Button>
+          </section>
+          {MOMENTS.map((moment) => (
+            <section key={moment.section} className="flex flex-col gap-3 border-t pt-5">
+              <h2 className="text-sm font-medium">{moment.title}</h2>
+              <p className="text-sm text-muted-foreground">{moment.note}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {moment.buttons.map((one) => (
+                  <Button key={one.key} variant="outline" onClick={() => press(one.key)}>
+                    {one.label}
+                  </Button>
+                ))}
+              </div>
+              <Knobs section={moment.section} onChange={redraw} />
+            </section>
+          ))}
+        </aside>
+      </div>
+    </div>
+  )
+}
