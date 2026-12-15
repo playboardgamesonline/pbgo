@@ -50,9 +50,9 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
 /**
- * The table, the owner's (2026-12-13, the mockup he kept): the sky blue of its box itself, not a darker one (#7cd2e3, the median of the sky of the box front in the platform's Sanity project; the owner, 2026-12-15: "la couleur de la boîte", not a violet nor a dark petrol), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
+ * The table, the owner's (2026-12-13, the mockup he kept): the sky blue of its box, a little deeper and calmer (#43a6b9: the sky of the box front, #7cd2e3, at 72 % of its lightness and saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
  */
-const ODIN_SURFACE = gameCloth("#7cd2e3", { kind: "rings", line: "#3f9fb8", across: 10, width: 5, opacity: 0.13 })
+const ODIN_SURFACE = gameCloth("#43a6b9", { kind: "rings", line: "#5fb8c9", across: 10, width: 5, opacity: 0.13 })
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
