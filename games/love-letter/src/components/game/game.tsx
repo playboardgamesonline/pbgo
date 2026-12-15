@@ -28,7 +28,6 @@ import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
 import { useHolds, useReveal } from "../board/sequence"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
-import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -117,6 +116,9 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   // The players shown with an announcement: the viewer for "your turn", the winners for the victory
   const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
 
+  // The opening band is for a table that starts now: a board that comes back to a game under way (a reload, a new mount) says nothing
+  const [opening] = useState(() => game.status === "starting")
+
   useEffect(() => {
     // The start screen holds the start of the game: its announcement comes when the screen goes
     if (held) return
@@ -138,8 +140,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
         seats: seatsFor(phase.winners),
       })
     }
-    if (!before || before.phase === "over") announce(words.start, "start", { subtitle: fill(words.tokensToWin, { count: view.target }) })
-    else if (before.round !== view.round) announce(fill(words.round, { number: view.round }), "round")
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.tokensToWin, { count: view.target }) })
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
@@ -246,7 +247,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
-          <Lens radius="3%" />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

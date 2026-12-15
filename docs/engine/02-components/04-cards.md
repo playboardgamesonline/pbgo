@@ -113,11 +113,10 @@ scene-card-states
 
 ### A game's own look
 
-The settings of the states are the table's, for every game. A game whose cards should stand otherwise wraps its board in `CardLook`, which gives the cards drawn inside it its own values over `CARD_STATE_SETTINGS` and its own shine under the pointer (`gloss`, 0 for none); what it does not give stays the table's, which the debug panel still tunes. Two knobs say how a state moves: `liftSettle`, the seconds the lift and the growth take to settle, and `liftBounce`, from 0 (a glide, the default) to under 1, how far a card springs past its lift before it settles, as a card snapped up between two fingers does.
+The settings of the states are the table's, for every game: the kit's one motion ([Motion](36-motion.md)). A game never sets its own lift, spring, growth or shine. `CardLook` gives the cards drawn inside it the body and the landing of the platform's cards (`CARD_BODY`, `CARD_MOTION`), and, rarely, a look of the light that is not a motion (Hanabi's light hugs its cards closer: `bloomSpread`).
 
 ```tsx
-// Odin: flat paper cards, barely lit, pushed up under the pointer and higher when picked, with a little spring and no growth
-<CardLook states={{ interactiveBloom: 0.12, bloomPulse: 0, hoverLift: 0.2, hoverScale: 1, selectedLift: 0.42, selectedScale: 1, liftSettle: 0.18, liftBounce: 0.35 }} gloss={0}>
+<CardLook body={CARD_BODY} motion={CARD_MOTION}>
   <World {...props} />
 </CardLook>
 ```

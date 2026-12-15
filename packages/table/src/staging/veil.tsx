@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { useRef } from "react"
 import { type Mesh, type MeshBasicMaterial, Vector3 } from "three"
+import { motionDt } from "../motion/motion"
 import { VEIL, veilTarget } from "./veil-look"
 
 export type VeilProps = {
@@ -30,7 +31,8 @@ const AT = new Vector3()
 export function Veil({ active, opacity, fade, away, color = "#000000" }: VeilProps) {
   const reduced = usePrefersReducedMotion()
   const mesh = useRef<Mesh>(null)
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera }, frame) => {
+    const dt = motionDt(frame)
     const m = mesh.current
     if (!m) return
     m.position.copy(camera.localToWorld(AT.set(0, 0, -VEIL.distance)))

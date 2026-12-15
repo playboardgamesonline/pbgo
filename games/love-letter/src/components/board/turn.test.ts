@@ -34,37 +34,37 @@ describe("what the board offers on the viewer's turn", () => {
     expect(stepOf(turn([face(1, "countess"), face(2, "king")], { playable: [1] }), NO_CHOICE)).toEqual({ kind: "pick", forced: true, selected: null })
   })
 
-  it("holds a card picked in the hand, raised, until the middle of the table is pressed", () => {
-    const hand = [face(1, "priest"), face(2, "spy")]
+  it("holds a card picked that picks nobody in the hand, raised, until the middle of the table is pressed", () => {
+    const hand = [face(1, "spy"), face(2, "priest")]
     expect(stepOf(turn(hand), { card: 1 })).toEqual({ kind: "pick", forced: false, selected: hand[0] })
   })
 
-  it("lights the players that can be picked for a Priest, a Baron or a King laid in the middle, never the viewer", () => {
+  it("lights the players that can be picked as soon as a Priest, a Baron or a King is picked, never the viewer", () => {
     for (const type of ["priest", "baron", "king"] as const) {
       const hand = [face(1, type), face(2, "spy")]
-      const laid = chosen(pressMiddle(turn(hand), stepOf(turn(hand), { card: 1 })))!
-      expect(laid, type).toEqual({ card: 1, laid: true })
-      expect(stepOf(turn(hand), laid), type).toEqual({ kind: "target", card: hand[0], targets: ["ben", "cleo"], self: false })
+      const picked = chosen(pressCard(turn(hand), NO_CHOICE, hand[0]!))!
+      expect(picked, type).toEqual({ card: 1 })
+      expect(stepOf(turn(hand), picked), type).toEqual({ kind: "target", card: hand[0], targets: ["ben", "cleo"], self: false })
     }
   })
 
   it("lights the viewer as well for a Prince, who can pick any player, and only the viewer when the others are out or protected", () => {
     const hand = [face(1, "prince"), face(2, "spy")]
-    expect(stepOf(turn(hand), { card: 1, laid: true })).toEqual({ kind: "target", card: hand[0], targets: ["ada", "ben", "cleo"], self: true })
-    expect(stepOf(turn(hand, { targets: [] }), { card: 1, laid: true })).toEqual({ kind: "target", card: hand[0], targets: ["ada"], self: true })
+    expect(stepOf(turn(hand), { card: 1 })).toEqual({ kind: "target", card: hand[0], targets: ["ada", "ben", "cleo"], self: true })
+    expect(stepOf(turn(hand, { targets: [] }), { card: 1 })).toEqual({ kind: "target", card: hand[0], targets: ["ada"], self: true })
   })
 
   it("asks a Guard's player on the table and the character it names in the row, the only player that can be picked chosen already", () => {
     const hand = [face(1, "guard"), face(2, "spy")]
-    const laid: Choice = { card: 1, laid: true }
-    expect(stepOf(turn(hand), laid)).toEqual({ kind: "name", card: hand[0], targets: ["ben", "cleo"], target: null })
-    expect(stepOf(turn(hand, { targets: ["cleo"] }), laid)).toEqual({ kind: "name", card: hand[0], targets: ["cleo"], target: "cleo" })
-    expect(stepOf(turn(hand), { ...laid, target: "ben" })).toEqual({ kind: "name", card: hand[0], targets: ["ben", "cleo"], target: "ben" })
+    const picked: Choice = { card: 1 }
+    expect(stepOf(turn(hand), picked)).toEqual({ kind: "name", card: hand[0], targets: ["ben", "cleo"], target: null })
+    expect(stepOf(turn(hand, { targets: ["cleo"] }), picked)).toEqual({ kind: "name", card: hand[0], targets: ["cleo"], target: "cleo" })
+    expect(stepOf(turn(hand), { ...picked, target: "ben" })).toEqual({ kind: "name", card: hand[0], targets: ["ben", "cleo"], target: "ben" })
   })
 
   it("forgets a Guard's player who can no longer be picked", () => {
     const hand = [face(1, "guard"), face(2, "spy")]
-    expect(stepOf(turn(hand), { card: 1, laid: true, target: "dan" })).toMatchObject({ kind: "name", target: null })
+    expect(stepOf(turn(hand), { card: 1, target: "dan" })).toMatchObject({ kind: "name", target: null })
   })
 
   it("never offers a card the Countess rule forbids, even when it is the one that was picked", () => {
@@ -85,7 +85,7 @@ describe("what the board offers on the viewer's turn", () => {
   })
 })
 
-describe("playing a card: a press on it in the hand, then on the middle of the table", () => {
+describe("playing a card: a press on it in the hand, then on the player it picks or on the middle of the table", () => {
   it("never plays a card by a press on it in the hand: the press picks it, whatever it does", () => {
     for (const type of ["spy", "handmaid", "countess", "princess", "chancellor", "guard", "priest", "baron", "king", "prince"] as const) {
       const hand = [face(1, type), face(2, "guard")]
@@ -96,7 +96,7 @@ describe("playing a card: a press on it in the hand, then on the middle of the t
   it("plays a card that picks nobody when the middle is pressed", () => {
     for (const type of ["spy", "handmaid", "countess", "princess", "chancellor"] as const) {
       const hand = [face(1, type), face(2, "guard")]
-      expect(sent(pressMiddle(turn(hand), stepOf(turn(hand), { card: 1 }))), type).toEqual({ type: "play", card: 1 })
+      expect(sent(pressMiddle(stepOf(turn(hand), { card: 1 }))), type).toEqual({ type: "play", card: 1 })
     }
   })
 
@@ -104,48 +104,45 @@ describe("playing a card: a press on it in the hand, then on the middle of the t
     for (const type of ["guard", "priest", "baron", "king"] as const) {
       const hand = [face(1, type), face(2, "spy")]
       const view = turn(hand, { targets: [] })
-      expect(sent(pressMiddle(view, stepOf(view, { card: 1 }))), type).toEqual({ type: "play", card: 1 })
+      expect(sent(pressMiddle(stepOf(view, { card: 1 }))), type).toEqual({ type: "play", card: 1 })
     }
   })
 
   it("does nothing at the middle while no card is picked", () => {
     const hand = [face(1, "spy"), face(2, "guard")]
-    expect(pressMiddle(turn(hand), stepOf(turn(hand), NO_CHOICE))).toBeNull()
+    expect(pressMiddle(stepOf(turn(hand), NO_CHOICE))).toBeNull()
   })
 
-  it("lays at the middle a card that picks a player until that player is chosen, and a Prince's own player is always there to be pressed", () => {
+  it("does nothing at the middle for a card that picks a player: that player is pressed instead", () => {
     for (const type of ["guard", "priest", "baron", "king", "prince"] as const) {
       const hand = [face(1, type), face(2, "spy")]
-      expect(chosen(pressMiddle(turn(hand), stepOf(turn(hand), { card: 1 }))), type).toEqual({ card: 1, laid: true })
+      expect(pressMiddle(stepOf(turn(hand), { card: 1 })), type).toBeNull()
     }
-    const prince = [face(1, "prince"), face(2, "spy")]
-    const alone = turn(prince, { targets: [] })
-    expect(chosen(pressMiddle(alone, stepOf(alone, { card: 1 })))).toEqual({ card: 1, laid: true })
   })
 
-  it("puts the card picked back when it is pressed again, picks another when another is pressed, and takes a card laid back to the hand", () => {
+  it("puts the card picked back when it is pressed again, picks another when another is pressed, even once a player was chosen", () => {
     const hand = [face(1, "guard"), face(2, "king")]
     expect(chosen(pressCard(turn(hand), { card: 1 }, hand[0]!))).toEqual(NO_CHOICE)
     expect(chosen(pressCard(turn(hand), { card: 1 }, hand[1]!))).toEqual({ card: 2 })
-    expect(chosen(pressCard(turn(hand), { card: 1, laid: true }, hand[0]!))).toEqual(NO_CHOICE)
-    expect(chosen(pressCard(turn(hand), { card: 1, laid: true, target: "ben" }, hand[1]!))).toEqual({ card: 2 })
+    expect(chosen(pressCard(turn(hand), { card: 1 }, hand[0]!))).toEqual(NO_CHOICE)
+    expect(chosen(pressCard(turn(hand), { card: 1, target: "ben" }, hand[1]!))).toEqual({ card: 2 })
   })
 
-  it("plays the card laid on the player pressed on the table", () => {
-    const priest = stepOf(turn([face(1, "priest"), face(2, "spy")]), { card: 1, laid: true }) as Extract<Step, { kind: "target" }>
+  it("plays the card picked on the player pressed on the table", () => {
+    const priest = stepOf(turn([face(1, "priest"), face(2, "spy")]), { card: 1 }) as Extract<Step, { kind: "target" }>
     expect(pressPlayer(priest, "ben")).toEqual({ kind: "send", action: { type: "play", card: 1, target: "ben" } })
   })
 
   it("plays the Guard by a value of the row once its player is chosen, the player picked and put back by a press", () => {
     const view = turn([face(1, "guard"), face(2, "spy")])
-    const at = (choice: Choice) => stepOf(view, { ...choice, laid: true }) as Extract<Step, { kind: "name" }>
+    const at = (choice: Choice) => stepOf(view, choice) as Extract<Step, { kind: "name" }>
     expect(pressGuess(at({ card: 1 }), "baron")).toBeNull()
-    expect(pickPlayer(at({ card: 1 }), "ben")).toEqual({ kind: "choose", choice: { card: 1, laid: true, target: "ben" } })
+    expect(pickPlayer(at({ card: 1 }), "ben")).toEqual({ kind: "choose", choice: { card: 1, target: "ben" } })
     expect(pressGuess(at({ card: 1, target: "ben" }), "baron")).toEqual({ kind: "send", action: { type: "play", card: 1, target: "ben", guess: "baron" } })
     // the Guard cannot name a Guard
     expect(pressGuess(at({ card: 1, target: "ben" }), "guard")).toBeNull()
     // pressed again, the player is put back
-    expect(pickPlayer(at({ card: 1, target: "ben" }), "ben")).toEqual({ kind: "choose", choice: { card: 1, laid: true, target: null } })
+    expect(pickPlayer(at({ card: 1, target: "ben" }), "ben")).toEqual({ kind: "choose", choice: { card: 1, target: null } })
   })
 })
 
@@ -208,13 +205,6 @@ describe("what was picked", () => {
     expect(validChoice(turn(hand, { targets: [] }), picked)).toBe(picked)
     expect(validChoice({ ...turn(hand), me: null }, picked)).toEqual(NO_CHOICE)
     expect(validChoice(turn(hand), NO_CHOICE)).toBe(NO_CHOICE)
-  })
-
-  it("takes a card laid that picks nobody now back to the hand, still picked", () => {
-    const hand = [face(1, "guard"), face(2, "spy")]
-    const laid: Choice = { card: 1, laid: true }
-    expect(validChoice(turn(hand), laid)).toBe(laid)
-    expect(validChoice(turn(hand, { targets: [] }), laid)).toEqual({ card: 1 })
   })
 
   it("holds the cards that go back after a Chancellor while the keep goes on, and ends with it", () => {

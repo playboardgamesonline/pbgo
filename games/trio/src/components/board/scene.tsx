@@ -1,15 +1,12 @@
 "use client"
 
 import type { End, Face, PlayerView, ShownCard } from "@trio/engine"
-import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   ActionLabel,
   CARD_STATE_SETTINGS,
   CARD_BODY,
   CARD_MOTION,
   CardLook,
-  type CardLookProps,
   effectiveState,
   frameBoxOfPoses,
   HandShadow,
@@ -25,7 +22,6 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
-  type SurfaceProps,
   Table,
   type TableBox,
   type Touch,
@@ -33,12 +29,11 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard,
-} from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
-import { Color as Tint, Quaternion, Vector3 } from "three"
+  CardFocus,
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
+import { useDeferredValue, useMemo, useState } from "react"
+import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { type Drawn, drawnOf, type Moment } from "./drawn"
@@ -68,41 +63,6 @@ import { dealSeconds, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { type ClientAction, handAction, placeAction, pressableHands, pressablePlaces } from "./turn"
 
-/** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
-const POOL_RADIUS = 15
-
-/** How far the pool of light is taken toward black from the surface colour of the settings: the owner's call for every table, dark, with no grain (Hanabi's `DARKER`) */
-const DARKER = 0.55
-
-/** A colour of the settings taken toward black by a share */
-const darker = (color: string, share: number) => `#${new Tint(color).multiplyScalar(1 - share).getHexString()}`
-
-/**
- * The table: the edge colour of the settings (the black of the box), under the felt of the platform's tables (`FELT_MAT` of the kit), and a pool of light round the middle, where the cards lie, of the
- * settings' surface colour (the grey of the papel picado of the back of the cards) taken toward black, so that the black border of every card still reads against the table
- */
-const surfaceOf = (theme: { surface: string; surfaceDark: string }): SurfaceProps => ({ ...FELT_MAT, color: theme.surfaceDark, light: { center: darker(theme.surface, DARKER), radius: POOL_RADIUS } })
-
-/**
- * How Trio's cards stand for the player, over the table's: a card that can be revealed is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper; under the pointer a card is pushed up, with a little spring, as a card
- * taken between two fingers is (Odin's and dnup's look, which the owner asked for). The debug panel still tunes the rest
- */
-const TRIO_CARDS: CardLookProps["states"] = {
-  interactiveBloom: 0.16,
-  hoverBloom: 0.26,
-  pressedBloom: 0.32,
-  selectedBloom: 0.3,
-  bloomPulse: 0,
-  bloomOpacity: 0.4,
-  hoverLift: 0.2,
-  hoverScale: 1,
-  selectedLift: 0.42,
-  selectedScale: 1,
-  pressedScale: 0.97,
-  liftSettle: 0.12,
-  liftBounce: 0.28,
-}
-
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
@@ -131,14 +91,12 @@ export type SceneProps = {
   onLoaded?: () => void
 }
 
-/** The ids of the cards a click zooms now: every card that lies face up and has nothing else to do; a card zoomed that is no longer one of them is laid back */
-function zoomableIds(drawn: Drawn, revealable: { own: boolean }): number[] {
+/** The ids of the cards of the table a click holds up now: every card that lies face up on the table; a card held up that is no longer one of them is laid back */
+function zoomableIds(drawn: Drawn): number[] {
   const middle = drawn.middle.flatMap((place) => (place.kind === "up" ? [place.face.id] : []))
   const shown = [...drawn.shown.values()].flat().map((card) => card.card.id)
   const trios = [...drawn.trios.values()].flat(2).map((face) => face.id)
-  // the ends of the viewer's hand are revealed by a press on their turn, the cards between them are read
-  const mine = drawn.mine.filter((_, i) => !revealable.own || (i > 0 && i < drawn.mine.length - 1)).map((face) => face.id)
-  return [...middle, ...shown, ...trios, ...mine]
+  return [...middle, ...shown, ...trios]
 }
 
 function World({ view, catalog, onAction, busy, timeline, playing, moment, nickname, held: onStartScreen }: SceneProps) {
@@ -173,12 +131,13 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
   const revealPlace = (place: number) => onAction(placeAction(place))
   const revealHand = (target: string, end: End) => onAction(handAction(target, end))
 
-  // a card zoomed to be read is laid back when the board goes, and when it is no longer face up with nothing else to do
-  useEffect(() => () => closeZoom(), [])
-  const alive = zoomableIds(drawn, { own: meId !== null && hands.has(meId) }).join(",")
-  useEffect(() => closeZoomUnless(new Set(alive ? alive.split(",").map(Number) : [])), [alive])
-  /** A card that lies face up and does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (face: Face) => () => toggleZoom({ id: face.id, face: faces.face(face.number).image as HTMLCanvasElement })
+  /** A card of the table that lies face up and does nothing when pressed is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit, as Courtisans holds its missions), and laid back by another */
+  const [focus, setFocus] = useState<Face | null>(null)
+  const zoom = (face: Face) => () => setFocus((now) => (now?.id === face.id ? null : face))
+  // laid back when it is no longer face up on the table
+  if (focus && !zoomableIds(drawn).includes(focus.id)) setFocus(null)
+  /** A card of the table while it is held up: it keeps its slot under another key, not drawn, so that the card with its id flies from there and back */
+  const held = (face: Face, card: ZoneCard): ZoneCard => (focus?.id === face.id ? { ...card, key: `held-${face.id}`, id: undefined, hidden: true } : card)
 
   /** The card the last move revealed, from the hand of an opponent, laid in front of them: it flies from the end of their fan it was revealed from, the hand still the size it was */
   const revealedFrom = (owner: string, card: ShownCard, row: readonly ShownCard[]): Pose | undefined => {
@@ -204,7 +163,7 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
       const revealedNow = playing && timeline.revealed !== null && "place" in timeline.revealed.from && timeline.revealed.from.place === i
       const ended = playing && view.results !== null
       middleLayout.push(up)
-      middleCards.push({ key: `card-${place.face.id}`, id: `card-${place.face.id}`, front: faces.face(place.face.number), back: faces.back, ...(revealedNow || ended ? { from: down } : {}), onPress: zoom(place.face) })
+      middleCards.push(held(place.face, { key: `card-${place.face.id}`, id: `card-${place.face.id}`, front: faces.face(place.face.number), back: faces.back, ...(revealedNow || ended ? { from: down } : {}), onPress: zoom(place.face) }))
       return
     }
     // a card of a turn that failed, going back face down: it turns over from face up where it lay
@@ -227,7 +186,8 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
     // the two ends of the hand, its lowest and its highest card, are revealed by a press on the viewer's turn (leaflet p. 4: never a card from the middle of a hand, the player's own included)
     const end: End | null = !ownPressable ? null : i === 0 ? "lowest" : i === mine.length - 1 ? "highest" : null
     if (end && meId) return { ...base, state: "interactive", onPress: () => revealHand(meId, end), ariaLabel: end === "lowest" ? words.revealOwnLowest : words.revealOwnHighest }
-    return { ...base, onPress: zoom(face) }
+    // a card of the viewer's own hand is never held up: it is theirs to read already (the owner, 2026-12-14)
+    return base
   }
 
   return (
@@ -250,11 +210,11 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
               size={CARD_SIZE}
               cards={shown.map((card) => {
                 const from = revealedFrom(player.id, card, shown)
-                return { key: `card-${card.card.id}`, id: `card-${card.card.id}`, front: faces.face(card.card.number), back: faces.back, ...(from ? { from } : {}), onPress: zoom(card.card) }
+                return held(card.card, { key: `card-${card.card.id}`, id: `card-${card.card.id}`, front: faces.face(card.card.number), back: faces.back, ...(from ? { from } : {}), onPress: zoom(card.card) })
               })}
             />
             {/* The trios the player won, face up for good, three cards each, in the order won */}
-            <Zone frame={line.seat} layout={trioPoses(trios.length, line, chairs)} size={CARD_SIZE} cards={trios.flat().map((face) => ({ key: `card-${face.id}`, id: `card-${face.id}`, front: faces.face(face.number), back: faces.back, onPress: zoom(face) }))} />
+            <Zone frame={line.seat} layout={trioPoses(trios.length, line, chairs)} size={CARD_SIZE} cards={trios.flat().map((face) => held(face, { key: `card-${face.id}`, id: `card-${face.id}`, front: faces.face(face.number), back: faces.back, onPress: zoom(face) }))} />
             {/* An opponent's hand: a small fan of backs that stands, its two ends pressed on the viewer's turn. The viewer's own is held on the screen */}
             {!viewer && !beforeDeal && (
               <OpponentHand
@@ -284,6 +244,9 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
 
       {/* The middle of the table, on the bare table: its places, face down, face up while revealed, empty once won */}
       <Zone layout={middleLayout} size={CARD_SIZE} cards={middleCards} />
+
+      {/* A card of the table held up to be read */}
+      <CardFocus card={focus ? { id: `card-${focus.id}`, front: faces.face(focus.number), back: faces.back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
     </>
   )
 }
@@ -394,17 +357,21 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
 const AREA_Y = 0.02
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  const surface = useMemo(() => surfaceOf(theme), [theme])
+  // The table: the grey of the papel picado of the back, dark, with the small lattice of its lace and, here and there on a crossing, one of its flowers, tone on tone
+  const back = useMatPicture(props.catalog.backUrl)
+  const surface = useMemo(
+    () => gameCloth("#24242a", [{ kind: "lattice", line: "#55555e", diamonds: 12, width: 1.5, opacity: 0.25 }, back && { kind: "motif", picture: back, line: "#55555e", ink: "light", levels: [60, 145], crop: [282 / 378, 215 / 591, 42 / 378, 42 / 591], across: 12, rows: 24, offset: [-0.5, -0.5], scale: 0.7, opacity: 0.45, scatter: { gaps: 0.8, seed: 4 } }]),
+    [back],
+  )
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook states={TRIO_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
+    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

@@ -46,3 +46,4 @@ export const PlaygroundScene = dynamic(() => import("./three/playground").then((
 export const PlaygroundTuning = dynamic(() => import("./three/tuning").then((m) => m.Tuning), { ssr: false })
 export const PlaygroundGuard = dynamic(() => import("./three/tuning").then((m) => m.TuningGuard), { ssr: false })
 export const PlaygroundMotion = dynamic(() => import("./three/motion").then((m) => m.MotionControls), { ssr: false })
+export const MotionLabScene = dynamic(() => import("./three/motion-lab").then((m) => m.MotionLabScene), { ssr: false })

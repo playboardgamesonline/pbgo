@@ -25,7 +25,8 @@ import { CARD_SETTINGS } from "./settings"
 import { restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
 import { sinceMissedPress } from "./missed-press"
-import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, type Lived, missFlare, stateLook } from "./states"
+import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, landFlare, type Lived, missFlare, stateLook } from "./states"
+import { motionDt } from "../motion/motion"
 import { glossTexture, haloTexture, shadowTexture } from "./textures"
 import { useCardBlooms } from "./theme"
 
@@ -59,6 +60,8 @@ export type CardProps = {
   state?: CardState
   /** The card was pressed: a click, a tap, or Enter or Space on its keyboard stand-in. A card in a state takes it only while it can be pressed; one with no state takes a click or a tap alone, with no light and no key */
   onPress?: () => void
+  /** The card keeps its slot but is not drawn and takes no pointer: a card lifted out of its zone (`CardFocus`) while the zone keeps its place, so that nothing beside it moves */
+  hidden?: boolean
   /** What a screen reader says of the card and what the keyboard focus lands on: the game's word and the card's name ("Take the discard", "Guard"). A card that can be pressed must give it, or no key reaches it: it has no stand-in */
   ariaLabel?: string
   /** Seconds the card takes to settle on a new `target`, about: the smaller, the snappier (default 0.11: a card goes where it is sent at once, as a card dealt by a hand does) */
@@ -135,7 +138,8 @@ export function Card({
   shadow = true,
   above = false,
   state,
-  onPress,
+  onPress: press,
+  hidden = false,
   ariaLabel,
   speed = 0.11,
   onHover,
@@ -153,6 +157,7 @@ export function Card({
   const reduced = usePrefersReducedMotion()
   const blooms = useCardBlooms()
   const stated = state !== undefined
+  const onPress = hidden ? undefined : press
   const out = state === "out"
   const cardLook = useCardLook()
   const thickness = width * (cardLook.body.thickness ?? CARD_SETTINGS.thickness)
@@ -191,6 +196,8 @@ export function Card({
   // The bounce of a landing (a spring about 0, added to the card's size) and the hop of a turn (a height), for a game whose cards move so (`CardMotion`)
   const pop = useRef({ value: 0, velocity: 0 })
   const hop = useRef(0)
+  // When a card put down at once for a visitor who asks for less motion landed, on the clock of the frame, for its light (`landFlare`)
+  const landedAt = useRef<number | null>(null)
   const moved = useRef(false)
   const lastOne = useRef(new Vector3())
   useCursor(hovered && (pressable || draggable), draggable ? "grab" : "pointer")
@@ -291,7 +298,9 @@ export function Card({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useFrame(({ pointer, clock, camera }, dt) => {
+  useFrame(({ pointer, clock, camera }, frame) => {
+    // the clock of the table's motion: the motion lab slows it down
+    const dt = motionDt(frame)
     const S = CARD_SETTINGS
     const t = clock.elapsedTime
     if (shadowRef.current) (shadowRef.current.material as MeshBasicMaterial).opacity = S.shadow
@@ -316,7 +325,18 @@ export function Card({
     lastOne.current.copy(aim.position)
 
     if (flight.current) {
-      if (stepFlight(flight.current, dt, g, target, S, fold.current)) {
+      // A visitor who asks for less motion, on a table that says so (`reducedJump`): the card is where it lands as soon as it sets out, and lights up there for a moment instead of flying
+      const jump = reduced && S.reducedJump > 0
+      if (jump && flight.current.t + dt >= 0) {
+        g.position.copy(target.position)
+        g.quaternion.copy(target.quaternion)
+        g.scale.setScalar(target.scale)
+        fold.current.value = 0
+        flight.current = null
+        landedAt.current = t
+        onArrive?.()
+      } else if (jump) flight.current.t += dt
+      else if (stepFlight(flight.current, dt, g, target, S, fold.current)) {
         flight.current = null
         if (!reduced) pop.current.velocity = -LAND_KICK * (cardLook.motion.land ?? 0)
         onArrive?.()
@@ -335,28 +355,33 @@ export function Card({
       easing.damp3(g.scale, scaleTmp.setScalar(aim.scale), smooth, dt)
     }
     // A card in a state takes on its look; a card that has lost its state while it stood raised, grown or dark settles back as a card at rest, and is then left alone
-    if (stated || !atRest(lived.current)) {
+    const landing = landedAt.current === null ? 0 : landFlare(t - landedAt.current)
+    if (landing === 0) landedAt.current = null
+    if (stated || !atRest(lived.current) || landing > 0) {
       const SS = cardLook.states
       const look = stateLook(stated ? drawnRef.current : "base", SS)
       const now = lived.current
       if (look.theme) now.key = look.theme
       const settle = (name: "bloom" | "lift" | "scale" | "dim", to: number) => {
         if (reduced) now[name] = to
-        else easing.damp(now, name, to, SS.bloomSettle, dt)
+        else easing.damp(now, name, to, to < now[name] && SS.bloomSettleOut > 0 ? SS.bloomSettleOut : SS.bloomSettle, dt)
       }
-      // The lift and the growth move as the game asks: a glide, or a spring that snaps the card up (`liftSettle`, `liftBounce`)
+      // The lift and the growth move as the game asks: a glide, or a spring that snaps the card up (`liftSettle`, `liftBounce`), and its own for a card that goes back down (`liftSettleOut`, `liftBounceOut`)
       const move = (name: "lift" | "scale", speed: "liftSpeed" | "scaleSpeed", to: number) => {
+        const down = SS.liftSettleOut > 0 && Math.abs(to - (name === "scale" ? 1 : 0)) < Math.abs(now[name] - (name === "scale" ? 1 : 0))
+        const period = down ? SS.liftSettleOut : SS.liftSettle
+        const bounce = down ? SS.liftBounceOut : SS.liftBounce
         if (reduced) {
           now[name] = to
           now[speed] = 0
-        } else if (SS.liftBounce > 0) {
-          const next = springStep(now[name], now[speed], to, SS.liftSettle, SS.liftBounce, dt)
+        } else if (bounce > 0 || (down && SS.liftBounce > 0)) {
+          const next = springStep(now[name], now[speed], to, period, bounce, dt)
           now[name] = next.value
           now[speed] = next.velocity
-        } else easing.damp(now, name, to, SS.liftSettle, dt)
+        } else easing.damp(now, name, to, period, dt)
       }
       settle("bloom", look.bloom)
-      move("lift", "liftSpeed", look.lift)
+      move("lift", "liftSpeed", reduced && drawnRef.current === "hover" ? look.lift * SS.reducedHoverLift : look.lift)
       move("scale", "scaleSpeed", look.scale)
       settle("dim", look.dim)
       if (!stated && atRest(now)) Object.assign(now, AT_REST)
@@ -366,8 +391,11 @@ export function Card({
         const pulse = drawnRef.current === "interactive" && !reduced ? Math.sin(t * SS.bloomSpeed) * SS.bloomPulse : 0
         // a press beside what can be chosen makes it swell once, even for a visitor who asks for less motion: it is light, not movement
         const flare = drawnRef.current === "interactive" ? missFlare(sinceMissedPress(), SS) : 0
-        bloomMat.current.opacity = Math.min(1, now.bloom * SS.bloomOpacity * light.strength * (1 + pulse + flare))
-        tint(bloomMat.current.color, light.color)
+        const lit = Math.min(1, now.bloom * SS.bloomOpacity * light.strength * (1 + pulse + flare))
+        // a card put down at once for a visitor who asks for less motion is lit where it lands, in the light of a card under the pointer
+        const landLight = landing * SS.bloomOpacity * bloomsRef.current.hover.strength
+        bloomMat.current.opacity = Math.max(lit, landLight)
+        tint(bloomMat.current.color, landLight > lit ? bloomsRef.current.hover.color : light.color)
         bloomSide.current.visible = bloomMat.current.opacity > 0.01
         g.getWorldQuaternion(quatTmp)
         normalTmp.set(0, 0, 1).applyQuaternion(quatTmp)
@@ -408,6 +436,7 @@ export function Card({
   return (
     <group
       ref={ref}
+      visible={!hidden}
       renderOrder={above ? 20 : 0}
       // A handler only on a card that can be pressed or dragged: one with none is no control, to the pointer or to a check of the board
       onPointerDown={

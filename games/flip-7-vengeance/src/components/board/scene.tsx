@@ -8,7 +8,7 @@ import {
   CARD_BODY,
   CARD_MOTION,
   CardLook,
-  type CardLookProps,
+  CARD_STATE_SETTINGS,
   type CardState,
   effectiveState,
   Glide,
@@ -70,26 +70,6 @@ import { CARD_SIZE, useFaces } from "./textures"
 
 /** How far the pool of light of the table reaches, in world units: a little past the far seats of a table of eight. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 22
-
-/**
- * How the cards stand for the player, over the table's: the owner's look for the boards (Odin's and dnup's, 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
- * under the pointer a card is pushed up, and a card picked (the first card of a Swap) stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
- */
-const VENGEANCE_CARDS: NonNullable<CardLookProps["states"]> = {
-  interactiveBloom: 0.12,
-  hoverBloom: 0.22,
-  pressedBloom: 0.3,
-  selectedBloom: 0.3,
-  bloomPulse: 0,
-  bloomOpacity: 0.35,
-  hoverLift: 0.2,
-  hoverScale: 1,
-  selectedLift: 0.42,
-  selectedScale: 1,
-  pressedScale: 0.97,
-  liftSettle: 0.12,
-  liftBounce: 0.28,
-}
 
 export type SceneProps = {
   view: PlayerView
@@ -157,7 +137,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const chairs = chairsOf(ids.length, meId !== null)
   const cardScale = cardScaleOf(chairs)
   // the plane that takes the press of an area lies above the cards under it, which rise under the pointer in this game's look
-  const areaY = areaHitY(cardScale, VENGEANCE_CARDS.hoverLift ?? 0)
+  const areaY = areaHitY(cardScale, CARD_STATE_SETTINGS.hoverLift)
   const areas = useMemo(() => zones(placed, chairs), [placed, chairs])
   const { deck, discard } = pilePlaces()
   const phase = view.phase
@@ -354,7 +334,7 @@ export function Scene(props: SceneProps) {
   const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook states={VENGEANCE_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

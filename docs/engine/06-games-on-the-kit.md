@@ -2,7 +2,7 @@
 
 Which blocks of the kit each game reads. A block that a game does not read yet is work to do on that game, not a choice of the game: the kit is the same for all. "n/a" is a block the game has no use for.
 
-| Game | Banner rows | Break between rounds | Pace | Lens | Whole games with `simulate` | Hand on the screen | Held hands | Seat angles of the kit |
+| Game | Banner rows | Break between rounds | Pace | Reading a card | Whole games with `simulate` | Hand on the screen | Held hands | Seat angles of the kit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Courtisans | n/a | n/a | its own | n/a | yes | yes | yes | no |
 | Flip 7 | yes | yes | yes | n/a | yes, and on the clock | n/a | n/a | no |
@@ -23,7 +23,7 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Banner rows | The info of a turn as rows of the banner, an icon, a label and a value | `TurnInfo` of core | [Turn banner](../design/04-in-game/09-turn-banner.md) |
 | Break between rounds | The rest of six seconds after a round, ended by the clock, which deals | `startBreak` in the engine, `rest` of the `Ticker` | [The break between two rounds](02-components/20-timers.md#the-break-between-two-rounds) |
 | Pace | The beats every board shares | `PACE` in the game's `pacing.ts` | [Pace](02-components/33-pace.md) |
-| Lens | A card clicked to be read | `toggleZoom` and `Lens` of core | [Lens](02-components/34-lens.md) |
+| Reading a card | A card of the table clicked to be read, in 3D | `CardFocus` of the kit | [Reading a card](02-components/34-card-focus.md) |
 | Whole games with `simulate` | The kit's driver of a game played at random, and once more on the server's clock | `simulate` in `simulation.test.ts` | [Whole games](04-build-a-game/07-testing.md#whole-games) |
 | Hand on the screen | The viewer's hand held at the bottom left of the screen | `ScreenHand` | [The hand on the screen](02-components/07-zones.md#the-hand-on-the-screen) |
 | Held hands | The other players' cards as a small standing fan of backs | `HeldHand` | [Held hands](02-components/07-zones.md#held-hands) |

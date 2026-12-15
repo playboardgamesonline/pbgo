@@ -23,7 +23,6 @@ import { actorsOf, sentenceOf } from "../../lib/history"
 import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, stepOf, validChoice } from "../board/turn"
-import { Lens } from "@pbgo/core/components/game/lens"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -52,9 +51,6 @@ export function Game(props: Props) {
     </GameProvider>
   )
 }
-
-/** The words of a round: its number, or the number of a round played off a tie for the highest total, after the ten of a game */
-const roundWord = (view: PlayerView, words: ClientCatalog["words"]) => (view.round > view.rounds ? fill(words.extraRound, { number: view.round }) : fill(words.roundNumber, { number: view.round }))
 
 /** Under the main line of the ticker: the round going on and the rounds of a game */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
@@ -111,7 +107,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }
     // the start of a game: the opening of a table opened while it was starting, or a rematch. A game under way that is opened or reloaded is not started again
     if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.roundOf, { number: view.round, count: view.rounds }) })
-    else if (before && before.round !== view.round) announce(roundWord(view, words), "round")
     // the last bid is in: every bid is shown together, as the booklet's chant says (p. 6)
     if (before?.phase === "bid" && phase.kind === "play" && before.round === view.round) announce(words.bidsShown, "round")
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
@@ -231,7 +226,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
           {announcement}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
-          <Lens />
           <DebugSlot />
         </>
       }

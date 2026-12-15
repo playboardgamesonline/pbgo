@@ -14,7 +14,7 @@ import { useSiteSettings } from "../settings-provider"
 /**
  * The screen between the platform and a game (PLT-107): a table has been started and its boards load, or a player comes back to a game under way. It is the platform's, not the game's: the one screen of a game's page that the platform draws (the
  * cookie banner is the other), black and white in Geist, built from `@pbgo/ui/platform` and its tokens, in English until the language pass (PLT-32), with the game's logo, which is art and is shown as it is. A game page is not `.platform`, so the
- * screen carries the class itself, as the banner does. It holds the viewport above the board, less the room of the cookie banner (`--consent-h`).
+ * screen carries the class itself, as the banner does. It holds the whole viewport above the board; the cookie banner floats over it and takes no room.
  */
 export function StartScreen({
   title,
@@ -42,7 +42,7 @@ export function StartScreen({
   children?: ReactNode
 }) {
   return (
-    <div className="platform flex h-[calc(100dvh-var(--consent-h,0px))] flex-col overflow-y-auto bg-background font-sans text-foreground">
+    <div className="platform flex h-dvh flex-col overflow-y-auto bg-background font-sans text-foreground">
       <header className="px-gutter pt-6">
         <PlatformLogo className="h-7" />
       </header>

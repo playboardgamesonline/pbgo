@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 
-const loads = vi.hoisted(() => ({ template: 0, skyjo: 0 }))
+const loads = vi.hoisted(() => ({ hanabi: 0, skyjo: 0 }))
 vi.mock("server-only", () => ({}))
-vi.mock("@pbgo-game/template/server", () => {
+vi.mock("@pbgo-game/hanabi/server", () => {
   // the first import fails, like a chunk that did not load
-  if (++loads.template === 1) throw new Error("Failed to load chunk")
-  return { SLUG: "template" }
+  if (++loads.hanabi === 1) throw new Error("Failed to load chunk")
+  return { SLUG: "hanabi" }
 })
 vi.mock("@pbgo-game/skyjo/server", () => {
   loads.skyjo++
@@ -16,10 +16,10 @@ import { getGame } from "./index"
 
 describe("getGame", () => {
   it("does not keep a failed import: the next call loads the game again", async () => {
-    await expect(getGame("template")).rejects.toThrow()
-    const game = await getGame("template")
-    expect(game).toMatchObject({ slug: "template", binding: { SLUG: "template" } })
-    expect(loads.template).toBe(2)
+    await expect(getGame("hanabi")).rejects.toThrow()
+    const game = await getGame("hanabi")
+    expect(game).toMatchObject({ slug: "hanabi", binding: { SLUG: "hanabi" } })
+    expect(loads.hanabi).toBe(2)
   })
 
   it("loads a game once and shares it between calls, including concurrent ones", async () => {

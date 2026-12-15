@@ -1,9 +1,10 @@
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
+import { Card, CardContent } from "@pbgo/ui/platform/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { cn } from "@pbgo/ui/utils"
 import { UsageBar } from "../../components/admin/figures"
+import { Gauge, Rise } from "../../components/admin/motion"
 import type { GameEntry } from "../../lib/binding"
 import { amount, CHECKED_ON, daysToLimit, fill, type Limit, type Service, SERVICES } from "../../lib/plan-limits"
 import { loadLoopsUsage, loadPostHogPlanUsage, loadSanityUsage, loadSupabaseUsage, loadVercelUsage, type Reading, type VercelUsage } from "../../server/usage"
@@ -43,33 +44,32 @@ function StateBadge({ state }: { state: State | null }) {
   )
 }
 
-/** The head of the page: one card a service, its fullest measure and what comes after the free plan. */
+/** The head of the page: one card a service, a ring for its fullest measure; the card leads to the service's section. */
 function Overview({ items }: { items: { service: Service; rows: Row[]; reason?: string }[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {items.map(({ service, rows, reason }) => {
         const top = worst(rows)
+        const measured = rows.filter((r) => r.used !== null).length
         return (
-          <Card key={service.key} className="gap-3">
-            <CardHeader>
-              <CardDescription>{service.plan}</CardDescription>
-              <CardTitle className="text-lg">{service.name}</CardTitle>
-              <CardAction>
+          <a key={service.key} href={`#${service.key}`} className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+            <Card className="h-full items-center gap-3 text-center transition-colors duration-fast ease-standard group-hover:bg-accent/40">
+              <CardContent className="flex flex-col items-center gap-3">
+                <Gauge share={top?.share ?? null} state={top?.state ?? "fine"} />
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-base">{service.name}</span>
+                  <span className="text-xs text-muted-foreground">{service.plan}</span>
+                </div>
                 <StateBadge state={top?.state ?? null} />
-              </CardAction>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-3xl tabular-nums">{top ? `${formatShare(top.share)}` : "—"}</span>
-                <span className="text-xs text-muted-foreground">highest</span>
-              </div>
-              <UsageBar share={top?.share ?? 0} state={top?.state ?? "fine"} />
-              <p className="text-xs text-muted-foreground">{reason ?? `Then: ${service.next}`}</p>
-            </CardContent>
-          </Card>
+                <span className="text-xs text-muted-foreground" title={reason}>
+                  {reason ? "Not read" : `${measured}/${rows.length} measures read`}
+                </span>
+              </CardContent>
+            </Card>
+          </a>
         )
       })}
-    </div>
+    </Rise>
   )
 }
 
@@ -140,8 +140,9 @@ function daysLeftInMonth(now = new Date()): number {
 function ServiceSection({ service, rows, reason, elapsed, children }: { service: Service; rows: Row[]; reason?: string; elapsed: number; children?: React.ReactNode }) {
   return (
     <Section
+      id={service.key}
       title={service.name}
-      description={`${service.plan}. ${service.atLimit}`}
+      description={service.atLimit}
       actions={
         <div className="flex gap-2">
           <Button asChild size="sm" variant="outline">
@@ -180,31 +181,9 @@ function supabaseRows(r: Awaited<ReturnType<typeof loadSupabaseUsage>>): Row[] {
   return limitsOf("supabase").map((limit) => ({ limit, used: known[limit.key] ?? null, note: "On Supabase's page" }))
 }
 
-/** Vercel's billing names its services in words: each Hobby limit is matched by the words of its name. */
-const VERCEL_MATCH: Record<string, RegExp> = {
-  cdnRequests: /edge requests|cdn requests/i,
-  fastDataTransfer: /fast data transfer/i,
-  fastOriginTransfer: /fast origin transfer/i,
-  functionInvocations: /function invocations/i,
-  activeCpu: /active cpu/i,
-  provisionedMemory: /provisioned memory/i,
-  imageTransformations: /image (optimization )?transformations/i,
-}
-
-function vercelQuantity(limit: Limit, services: VercelUsage["services"]): number | null {
-  const match = services.filter((s) => VERCEL_MATCH[limit.key]?.test(s.name))
-  if (match.length === 0) return null
-  return match.reduce((sum, s) => {
-    const unit = s.unit.toLowerCase()
-    if (limit.unit === "bytes") return sum + s.quantity * (unit.includes("gb") ? 1024 ** 3 : unit.includes("mb") ? 1024 ** 2 : 1)
-    if (limit.unit === "hours") return sum + s.quantity / (unit.includes("second") ? 3600 : unit.includes("minute") ? 60 : 1)
-    return sum + s.quantity
-  }, 0)
-}
-
 function vercelRows(r: Reading<VercelUsage>): Row[] {
   if (!r.ok) return unmeasured("vercel")
-  return limitsOf("vercel").map((limit) => ({ limit, used: vercelQuantity(limit, r.value.services) ?? 0 }))
+  return limitsOf("vercel").map((limit) => ({ limit, used: r.value.used[limit.key] ?? null, note: "On Vercel's page" }))
 }
 
 function postHogRows(r: Awaited<ReturnType<typeof loadPostHogPlanUsage>>): Row[] {
@@ -303,10 +282,10 @@ export async function UsagePage({ games }: { games: readonly GameEntry[] }) {
       <div className="flex flex-col gap-10">
         <Overview items={items} />
         <p className="-mt-6 text-xs text-muted-foreground">
-          Free allowances as the pricing pages said on {CHECKED_ON}. Monthly measures count from the 1st ({Math.floor(elapsed)} days so far); readings are kept 30 minutes.
+          Day {Math.floor(elapsed)} of the month · allowances of {CHECKED_ON}
         </p>
         <ServiceSection service={v.service} rows={v.rows} reason={v.reason} elapsed={elapsed}>
-          {vercel.ok && <p className="text-xs text-muted-foreground">From the team’s billing records of the last 30 days{vercel.value.plan ? ` (plan: ${vercel.value.plan})` : ""}.</p>}
+          {vercel.ok && <p className="text-xs text-muted-foreground">Vercel’s usage of the month so far{vercel.value.plan ? ` (plan: ${vercel.value.plan})` : ""}.</p>}
         </ServiceSection>
         <ServiceSection service={s.service} rows={s.rows} reason={s.reason} elapsed={elapsed}>
           <p className="text-xs text-muted-foreground">

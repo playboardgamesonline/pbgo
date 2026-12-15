@@ -8,11 +8,11 @@ import {
   ActionLabel,
   Aura,
   type AuraLook,
+  CLEAN_ZONE,
   type CardState,
   CARD_BODY,
   CARD_MOTION,
   CardLook,
-  type CardLookProps,
   cardRise,
   effectiveState,
   HandAction,
@@ -73,26 +73,6 @@ import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pic
 /** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 24
 
-/**
- * How dnup's cards stand for the player, over the table's (the same look as Odin's, asked for both by the owner on 2026-12-01): a card that can be chosen is barely lit and never breathes, and no shine follows the pointer, since the faces are flat paper;
- * under the pointer a card is pushed up, and a card picked stands higher, both snapped there with a little spring, as a card taken between two fingers is, without growing. The debug panel still tunes the rest
- */
-const DNUP_CARDS: CardLookProps["states"] = {
-  interactiveBloom: 0.12,
-  hoverBloom: 0.22,
-  pressedBloom: 0.3,
-  selectedBloom: 0.3,
-  bloomPulse: 0,
-  bloomOpacity: 0.35,
-  hoverLift: 0.2,
-  hoverScale: 1,
-  selectedLift: 0.42,
-  selectedScale: 1,
-  pressedScale: 0.97,
-  liftSettle: 0.18,
-  liftBounce: 0.35,
-}
-
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
@@ -100,7 +80,7 @@ const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filt
 const TURN_GLOW = { mine: 0.85, aimed: 1.15, theirs: 0.6 }
 
 /** How the light round a Play Area looks: a crisp line on its rim, a faint flat fill inside and a tight glow round the line, no halo, no stars, no wave, no chase of light, corners softly rounded (the owner: luminous but clean, no big blur, 2026-12-02) */
-const ZONE_LOOK: Partial<AuraLook> = { stars: 0, shimmer: 0, halo: 0, edge: 0.45, blur: 0.06, stroke: 0.035, fill: 0.1, radius: 0.18 }
+const ZONE_LOOK: Partial<AuraLook> = CLEAN_ZONE
 
 export type SceneProps = {
   view: PlayerView
@@ -401,7 +381,7 @@ export function Scene(props: SceneProps) {
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
     <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={DNUP_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>

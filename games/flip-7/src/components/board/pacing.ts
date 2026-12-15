@@ -15,7 +15,7 @@ export const PACE_SETTINGS = {
   /** Each of the three cards of a Flip Three: the next is turned over when this one is about to land */
   flip: PACE.card,
   /** An action card given to a player: what it makes them do starts when it has arrived */
-  play: 0.5,
+  play: 0.7,
   /** A bust, a Second Chance that saves, an action card nobody can get, the discard shuffled into a new deck, a stay, a Flip 7, the end of a round and of the game, and the start of a round */
   bust: PACE.quiet,
   saved: PACE.quiet,
@@ -25,7 +25,7 @@ export const PACE_SETTINGS = {
   flip7: PACE.quiet,
   end: PACE.roundEnd,
   over: PACE.over,
-  round: 0.15,
+  round: 0.6,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
   landing: PACE.landing,
 }

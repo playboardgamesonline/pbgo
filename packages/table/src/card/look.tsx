@@ -41,8 +41,8 @@ export type CardBody = {
 /** The body of the cards of the platform's tables: thick enough for their edge to be seen */
 export const CARD_BODY: CardBody = { thickness: 0.035 }
 
-/** How the cards of the platform's tables move: a soft bounce where they land and a hop as they are turned over */
-export const CARD_MOTION: CardMotion = { land: 0.4, hop: 0.4, turn: 0.2 }
+/** How the cards of the platform's tables move: a small give where they land and a hop as they are turned over (the "Supple" style of `MOTION`) */
+export const CARD_MOTION: CardMotion = { land: 0.15, hop: 0.22, turn: 0.3 }
 
 type Look = { states: StateSettings; gloss: () => number; body: CardBody; motion: CardMotion }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useFrame, useThree } from "@react-three/fiber"
-import { type ReactNode, useCallback, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { type Camera, type Group, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three"
 import { useSettingsVersion } from "../debug/settings"
 import type { Pose } from "../pose"
@@ -36,12 +36,18 @@ export type ScreenPointer = { x: number; y: number }
  * (where the edges of the picture are in the frame, and `local`, which puts a place of the table in it) and lays the cards there, with `screenHandLayout` for the slots. The cards are a `Zone` like any other, so they glide, fly and glow as cards of the table do, and a card that goes to
  * the table flies from where it was on the screen. It is not in the share photo.
  */
+/** Where the hint of a card stands above a hand held on the screen, from the bottom of the picture, as a share of its height (`--card-hint-bottom` of core's `CardHintHost`): just above the top of a hand whose cards are not picked */
+export const CARD_HINT_BOTTOM = 0.31
+
 export function ScreenHand({
   settings = SCREEN_HAND_SETTINGS,
+  picks = false,
   onFrame,
   children,
 }: {
   settings?: ScreenHandSettings
+  /** The cards of this hand are picked, and rise by `lift` (`picked` of `screenHandLayout`): the hint of the card picked stands that much higher, clear of it */
+  picks?: boolean
   /** Called on every frame, once the frame has gone to the camera, with its view and where the pointer is: for poses that depend on the camera and the pointer together, such as a card that leans toward the pointer or one that rests on the table while the camera moves. It changes the poses its cards are given in place, and the cards read them on their own frame */
   onFrame?: (view: ScreenHandView, pointer: ScreenPointer) => void
   children: (view: ScreenHandView) => ReactNode
@@ -51,6 +57,12 @@ export function ScreenHand({
   const group = useRef<Group>(null)
   const [view, setView] = useState<ScreenHandView | null>(null)
   const local = useCallback((pose: Pose) => inCameraFrame(camera, pose), [camera])
+  useEffect(() => {
+    if (!picks) return
+    const root = document.documentElement.style
+    root.setProperty("--card-hint-bottom", `${((CARD_HINT_BOTTOM + 0.02 + (settings.lift * settings.size) / 2) * 100).toFixed(1)}%`)
+    return () => void root.removeProperty("--card-hint-bottom")
+  }, [picks, settings.lift, settings.size])
   useFrame(({ pointer }) => {
     const g = group.current
     if (!g) return

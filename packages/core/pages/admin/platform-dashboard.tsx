@@ -2,11 +2,11 @@ import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { InformationCircleIcon } from "@hugeicons/core-free-icons"
 import { Badge } from "@pbgo/ui/platform/badge"
-import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { cn } from "@pbgo/ui/utils"
 import { ActivityChart, ColumnChart, Sparkline } from "../../components/admin/charts"
+import { CountUp, Fill, type FigureFormat, PeriodContent, PeriodPicker, PeriodScope, Rise } from "../../components/admin/motion"
 import { BarList, Delta, Funnel, RetentionTable, WeekHeatmap } from "../../components/admin/figures"
 import { LiveRefresh } from "../../components/admin/live-refresh"
 import { adminHref, GAMEMASTER_PATH } from "../../lib/admin-nav"
@@ -30,7 +30,8 @@ import {
 import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
 import { type Inbox, loadInbox, loadNow, type Now } from "../../server/dashboard"
 import { loadRows } from "../../server/dashboard-rows"
-import { type Insights, loadInsights, loadLiveVisitors, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { type Insights, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { countryHoursOf, type CountryHours, localHeatmapOf, type LocalRow, peakLabel } from "../../lib/local-hours"
 import { failed, GameName, InboxSection, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailable } from "./platform"
 
 /*
@@ -67,6 +68,8 @@ export type DashboardData = {
   insights: Insights | { error: string } | null
   pages: PostHogPeriod | { error: string } | null
   inbox: Inbox | { error: string }
+  /** The people at a board in each hour of 30 days, with their time zone (PostHog): the hours of play in each player's own time */
+  localPlay?: LocalRow[] | { error: string } | null
 }
 
 /** `/gamemaster`: reads every source, each on its own (a source that fails is said in its place), then draws the dashboard. */
@@ -75,7 +78,7 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
   const connected = posthogConfigured()
   const hourly = period.hours <= 24
   const buckets = bucketsOf(period, at.getTime()).length
-  const [rows, now, liveVisitors, insights, pages, inbox] = await Promise.all([
+  const [rows, now, liveVisitors, insights, pages, inbox, localPlay] = await Promise.all([
     settle(() => loadRows(at)),
     settle(() => loadNow(at)),
     connected ? settle(loadLiveVisitors) : null,
@@ -90,8 +93,9 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
         )
       : null,
     settle(() => loadInbox(at)),
+    connected ? settle(loadLocalPlay) : null,
   ])
-  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox }
+  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay }
   return (
     <PlatformFrame games={games} page="dashboard" actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
       <DashboardView data={data} posthog={connected} />
@@ -106,26 +110,31 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
   const ph = data.insights && !failed(data.insights) ? data.insights : null
   const phReason = data.insights === null ? "PostHog is not connected." : failed(data.insights) ? data.insights.error : ""
   return (
-    <div className="flex flex-col gap-8">
-      {!posthog && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
-      <NowStrip now={data.now} visitors={data.liveVisitors} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg">{period.long}</h2>
-          <p className="text-sm text-muted-foreground">A rolling window that ends now, each figure against the {period.label} before it. Your own accounts and the tables you played alone are left out.</p>
+    <PeriodScope>
+      <div className="flex flex-col gap-8">
+        {!posthog && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
+        <Rise>
+          <NowStrip now={data.now} visitors={data.liveVisitors} />
+        </Rise>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg" title={`A rolling window that ends now, each figure against the ${period.label} before it. Your own accounts are left out.`}>
+            {period.long}
+          </h2>
+          <PeriodPicker current={period.key} options={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === "24h" ? GAMEMASTER_PATH : `${GAMEMASTER_PATH}?period=${p.key}` }))} />
         </div>
-        <PeriodPicker period={period} />
+        <PeriodContent className="flex flex-col gap-8">
+          {failed(data.rows) ? (
+            <Unavailable title="The database could not be read" detail={data.rows.error} />
+          ) : (
+            <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} localPlay={data.localPlay && !failed(data.localPlay) ? data.localPlay : null} />
+          )}
+          <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} />
+          <Section title="Needs a look">
+            <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
+          </Section>
+        </PeriodContent>
       </div>
-      {failed(data.rows) ? (
-        <Unavailable title="The database could not be read" detail={data.rows.error} />
-      ) : (
-        <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} />
-      )}
-      <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} />
-      <Section title="Needs a look">
-        <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
-      </Section>
-    </div>
+    </PeriodScope>
   )
 }
 
@@ -154,7 +163,7 @@ function NowStrip({ now, visitors }: { now: Now | { error: string }; visitors: n
               )}
               {item.label}
             </span>
-            <span className="font-heading text-3xl leading-none tabular-nums">{item.value === null || item.value === undefined ? "—" : NUM.format(item.value)}</span>
+            <span className="font-heading text-3xl leading-none tabular-nums">{item.value === null || item.value === undefined ? "—" : <CountUp value={item.value} />}</span>
             <span className="truncate text-xs text-muted-foreground">{item.hint}</span>
           </div>
         ))}
@@ -163,23 +172,9 @@ function NowStrip({ now, visitors }: { now: Now | { error: string }; visitors: n
   )
 }
 
-function PeriodPicker({ period }: { period: Period }) {
-  return (
-    <div className="flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Period">
-      {PERIODS.map((p) => (
-        <Button key={p.key} asChild size="sm" variant={p.key === period.key ? "secondary" : "ghost"}>
-          <Link href={p.key === "24h" ? GAMEMASTER_PATH : `${GAMEMASTER_PATH}?period=${p.key}`} aria-current={p.key === period.key ? "page" : undefined} scroll={false}>
-            {p.label}
-          </Link>
-        </Button>
-      ))}
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------- The period
 
-function Kpi({ label, value, delta, previous, series, hint, invert, source }: { label: string; value: string; delta: number | null; previous?: number; series?: number[]; hint?: string; invert?: boolean; source?: string }) {
+function Kpi({ label, value, format = "number", delta, previous, series, hint, invert, source }: { label: string; value: number | null; format?: FigureFormat; delta: number | null; previous?: number; series?: number[]; hint?: string; invert?: boolean; source?: string }) {
   return (
     <Card className="gap-3 pb-0">
       <CardHeader>
@@ -188,7 +183,7 @@ function Kpi({ label, value, delta, previous, series, hint, invert, source }: { 
           {source && <span className="text-xs">{source}</span>}
         </CardDescription>
         <div className="flex items-baseline gap-2.5">
-          <CardTitle className="text-3xl leading-none tabular-nums">{value}</CardTitle>
+          <CardTitle className="text-3xl leading-none tabular-nums">{value === null ? "—" : <CountUp value={value} format={format} />}</CardTitle>
           <Delta value={delta} previous={previous} invert={invert} />
         </div>
       </CardHeader>
@@ -206,25 +201,26 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
       <Kpi
         label="Visitors"
         source="PostHog"
-        value={ph ? NUM.format(ph.visitors.value) : "—"}
+        value={ph ? ph.visitors.value : null}
         delta={ph ? change(ph.visitors.value, ph.visitors.previous) : 0}
         previous={ph?.visitors.previous}
         series={ph?.visitors.series}
         hint={ph ? `${NUM.format(ph.pageviews.value)} page views` : phReason}
       />
-      <Kpi label="New members" value={NUM.format(o.newMembers.value)} delta={change(o.newMembers.value, o.newMembers.previous)} previous={o.newMembers.previous} series={o.newMembers.series} hint="Accounts made in the period" />
+      <Kpi label="New members" value={o.newMembers.value} delta={change(o.newMembers.value, o.newMembers.previous)} previous={o.newMembers.previous} series={o.newMembers.series} hint="Accounts made in the period" />
       <Kpi
         label="Games played"
-        value={NUM.format(o.gamesFinished.value)}
+        value={o.gamesFinished.value}
         delta={change(o.gamesFinished.value, o.gamesFinished.previous)}
         previous={o.gamesFinished.previous}
         series={o.gamesFinished.series}
         hint={completion === null ? "Games played to the end" : `Played to the end: ${Math.min(100, completion)}% of the ${NUM.format(o.gamesStarted.value)} tables that began and are still kept`}
       />
-      <Kpi label="Players" value={NUM.format(o.players.value)} delta={change(o.players.value, o.players.previous)} previous={o.players.previous} series={o.players.series} hint="Each member once, plus every guest seat, in the games played" />
+      <Kpi label="Players" value={o.players.value} delta={change(o.players.value, o.players.previous)} previous={o.players.previous} series={o.players.series} hint="Each member once, plus every guest seat, in the games played" />
       <Kpi
         label="Hours played"
-        value={hoursText(o.playerHours.value)}
+        value={o.playerHours.value}
+        format="hours"
         delta={change(Math.round(o.playerHours.value * 10), Math.round(o.playerHours.previous * 10))}
         previous={o.playerHours.previous}
         series={o.playerHours.series}
@@ -232,7 +228,8 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
       />
       <Kpi
         label="Mean game length"
-        value={duration(meanNow)}
+        value={meanNow === null ? null : meanNow / 60}
+        format="minutes"
         delta={meanNow !== null && meanBefore !== null ? change(Math.round(meanNow), Math.round(meanBefore)) : meanNow === null ? 0 : null}
         previous={meanBefore === null ? 0 : undefined}
         hint="From the first move to the end"
@@ -241,7 +238,7 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
   )
 }
 
-function PeriodSections({ rows, at, period, names, ph, phReason, pages, now }: { rows: Rows; at: number; period: Period; names: Map<string, string>; ph: Insights | null; phReason: string; pages: PostHogPeriod | null; now: Now | null }) {
+function PeriodSections({ rows, at, period, names, ph, phReason, pages, now, localPlay }: { rows: Rows; at: number; period: Period; names: Map<string, string>; ph: Insights | null; phReason: string; pages: PostHogPeriod | null; now: Now | null; localPlay: LocalRow[] | null }) {
   const hourly = period.hours <= 24
   const span = period.hours * HOUR
   const o = overviewOf(rows, period, at)
@@ -256,7 +253,10 @@ function PeriodSections({ rows, at, period, names, ph, phReason, pages, now }: {
   ]
   // The patterns of play need more than a day to show: they read the last 30 days whatever the period
   const month = { from: at - 30 * DAY, to: at }
-  const heat = heatmapOf(rows.results, month.from, month.to)
+  // Each player's own local time where PostHog places them; else the games of the database in Paris time
+  const local = localPlay && localPlay.some((r) => r.tz) ? localPlay : null
+  const heat = local ? localHeatmapOf(local) : heatmapOf(rows.results, month.from, month.to)
+  const countries = local ? countryHoursOf(local, 6) : []
   const sizes = tableSizesOf(rows.results, at - span, at)
   const loyalty = loyaltyOf(rows.results, month.from, month.to)
   const cohorts = cohortsOf(rows, 8, at)
@@ -271,10 +271,16 @@ function PeriodSections({ rows, at, period, names, ph, phReason, pages, now }: {
         <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>When people play</CardTitle>
-            <CardDescription>Games begun at each hour of the week, Paris time, last 30 days</CardDescription>
+            <CardDescription>{local ? "Players at a table at each hour of the week, in their own local time (from where they connect), last 30 days" : "Games begun at each hour of the week, Paris time, last 30 days"}</CardDescription>
+            {local && (
+              <CardAction>
+                <span className="text-xs text-muted-foreground">PostHog</span>
+              </CardAction>
+            )}
           </CardHeader>
-          <CardContent>
-            <WeekHeatmap cells={heat} days={WEEKDAY_LABELS} />
+          <CardContent className="flex flex-col gap-6">
+            <WeekHeatmap cells={heat} days={WEEKDAY_LABELS} unit={local ? "player" : "game"} />
+            {countries.length > 0 && <CountryHoursList countries={countries} />}
           </CardContent>
         </Card>
         <Card>
@@ -395,7 +401,7 @@ function GamesCard({ games, names, now, pages, period, className }: { games: Gam
                       <div className="flex min-w-28 items-center gap-2">
                         <span className="w-6 text-right tabular-nums">{NUM.format(g.finished)}</span>
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <span className="block h-full rounded-full bg-primary" style={{ width: `${(g.finished / max) * 100}%` }} />
+                          <Fill className="h-full rounded-full bg-primary" percent={(g.finished / max) * 100} />
                         </span>
                         <Delta value={change(g.finished, g.previous)} previous={g.previous} />
                       </div>
@@ -488,7 +494,7 @@ function AudienceSection({ ph, wanted, names }: { ph: Insights | null; wanted: P
                   {outcomes
                     .filter((o) => o.value)
                     .map((o) => (
-                      <span key={o.key} className={cn("h-full", o.tone)} style={{ width: `${(o.value / ended) * 100}%` }} />
+                      <Fill key={o.key} className={cn("h-full", o.tone)} percent={(o.value / ended) * 100} />
                     ))}
                 </div>
                 <ul className="flex flex-col gap-2 text-sm">
@@ -574,3 +580,34 @@ function ListCard({ title, description, rows, empty }: { title: string; descript
   )
 }
 
+
+/** The countries the players are in, each with its hours of play in its own time (a bar for each hour) and its busiest three hours. */
+function CountryHoursList({ countries }: { countries: CountryHours[] }) {
+  return (
+    <ul className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+      {countries.map((c) => {
+        const max = Math.max(1, ...c.hours)
+        return (
+          <li key={c.country || "unknown"} className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate">{c.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={c.tz ?? undefined}>
+                {c.peak === null ? "—" : `Busiest ${peakLabel(c.peak)}`}
+              </span>
+            </div>
+            <div className="flex h-6 items-end gap-px" aria-label={`${c.name}: players at each local hour`}>
+              {c.hours.map((n, h) => (
+                <span
+                  key={h}
+                  title={`${String(h).padStart(2, "0")}:00 local · ${NUM.format(n)}`}
+                  className={n === 0 ? "h-px flex-1 bg-muted" : "flex-1 rounded-t-sm bg-primary"}
+                  style={n ? { height: `${Math.max(8, (n / max) * 100)}%` } : undefined}
+                />
+              ))}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

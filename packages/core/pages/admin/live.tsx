@@ -18,6 +18,10 @@ import { isAdmin } from "../../server/admin"
 import { newFeedbackCount } from "../../server/dashboard"
 import { type LiveOverview, type LiveSeat, type LiveTable, loadLiveOverview } from "../../server/live"
 import { switcherGames } from "./games"
+import { loadSeatPlaces, posthogConfigured } from "../../server/posthog"
+import { type PlayingNow, playingNowOf } from "../../lib/local-hours"
+import { Fill, Rise } from "../../components/admin/motion"
+import { StatTile } from "../../components/admin/stat-tile"
 
 const NUM = new Intl.NumberFormat("en-GB")
 const STATUS: Record<LiveTable["status"], { label: string; variant: "default" | "secondary" | "outline" }> = {
@@ -37,19 +41,7 @@ export function since(iso: string | null, now: number): string {
   return `${Math.floor(hours / 24)} d`
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${NUM.format(n)} ${n === 1 ? one : many}`
-
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <Card className="gap-1">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">{hint}</CardContent>
-    </Card>
-  )
-}
+export const plural = (n: number, one: string, many = `${one}s`) => `${NUM.format(n)} ${n === 1 ? one : many}`
 
 function Seat({ seat }: { seat: LiveSeat }) {
   const name = seat.tag === null ? seat.nickname : `${seat.nickname}#${String(seat.tag).padStart(4, "0")}`
@@ -84,7 +76,7 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
     <Card>
       <CardHeader>
         <CardTitle>Tables</CardTitle>
-        <CardDescription>Every table not over and touched in the last 6 hours. A green dot: the player was seen in the last 2 minutes. Faded rows have nobody at them now.</CardDescription>
+        <CardDescription>Open in the last 6 hours · a green dot is a player here now</CardDescription>
       </CardHeader>
       <CardContent>
         {live.tables.length === 0 ? (
@@ -111,7 +103,7 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
                   <TableRow key={`${t.game}/${t.code}`} className={cn("align-top", !t.active && "opacity-50")}>
                     <TableCell>
                       <a href={href} className="flex items-center gap-2.5 underline-offset-4 hover:underline">
-                        <GameMark game={{ name: names.get(t.game) ?? t.game }} />
+                        <GameMark game={{ name: names.get(t.game) ?? t.game, slug: t.game }} />
                         <span className="flex flex-col">
                           <span>{names.get(t.game) ?? t.game}</span>
                           <span className="font-mono text-xs text-muted-foreground">{t.code}</span>
@@ -171,23 +163,31 @@ function ByGameCard({ live, names }: { live: LiveOverview; names: Map<string, st
     }))
     .filter((r) => r.playing + r.lobbies > 0)
     .sort((a, b) => b.here - a.here || b.playing - a.playing)
+  const maxHere = Math.max(1, ...rows.map((r) => r.here))
   return (
     <Card>
       <CardHeader>
         <CardTitle>By game</CardTitle>
-        <CardDescription>Tables with someone at them now</CardDescription>
+        <CardDescription>Players at a table now</CardDescription>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody is at a table.</p>
         ) : (
-          <ul className="flex flex-col divide-y text-sm">
+          <ul className="flex flex-col gap-3 text-sm">
             {rows.map((r) => (
-              <li key={r.game} className="flex items-baseline justify-between gap-3 py-2.5">
-                <span className="truncate">{names.get(r.game) ?? r.game}</span>
-                <span className="shrink-0 text-right text-muted-foreground tabular-nums">
-                  {[r.playing && plural(r.playing, "game"), r.lobbies && plural(r.lobbies, "lobby", "lobbies"), plural(r.here, "player")].filter(Boolean).join(" · ")}
-                </span>
+              <li key={r.game} className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <GameMark game={{ name: names.get(r.game) ?? r.game, slug: r.game }} />
+                    <span className="truncate">{names.get(r.game) ?? r.game}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">{plural(r.here, "player")}</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <Fill className="h-full rounded-full bg-primary" percent={(r.here / maxHere) * 100} />
+                </div>
+                <span className="text-xs text-muted-foreground">{[r.playing && plural(r.playing, "game"), r.lobbies && plural(r.lobbies, "lobby", "lobbies")].filter(Boolean).join(" · ")}</span>
               </li>
             ))}
           </ul>
@@ -197,52 +197,91 @@ function ByGameCard({ live, names }: { live: LiveOverview; names: Map<string, st
   )
 }
 
+/** The seats at a table now, counted by the time zone and the country they connect from. */
+function localRowsOf(seats: readonly string[], places: Map<string, { tz: string | null; country: string | null }>) {
+  const counts = new Map<string, { tz: string | null; country: string | null; people: number }>()
+  for (const id of new Set(seats)) {
+    const place = places.get(id)
+    if (!place?.tz) continue
+    const key = `${place.tz}\u0000${place.country ?? ""}`
+    const row = counts.get(key) ?? { ...place, people: 0 }
+    row.people++
+    counts.set(key, row)
+  }
+  return [...counts.values()]
+}
+
+/** The players at a table now by where they are, with the time it is there. */
+function LocalTimeCard({ local }: { local: PlayingNow[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Their local time</CardTitle>
+        <CardDescription>Players at a table now, by where they connect from</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="flex flex-col gap-2 text-sm">
+          {local.map((p) => (
+            <li key={`${p.tz}-${p.country}`} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate" title={p.tz}>
+                {p.name}
+              </span>
+              <span className="flex shrink-0 items-center gap-3 tabular-nums">
+                <span className="text-muted-foreground">{plural(p.people, "player")}</span>
+                <span>{p.clock}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
 /** `/gamemaster/live`: what is happening on the whole site now, every game together, drawn again every 10 seconds. */
 export async function LivePage({ games }: { games: readonly GameEntry[] }) {
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(LIVE_PATH)}`)
   const [live, feedback] = await Promise.all([loadLiveOverview().catch((e: Error) => ({ error: e.message })), newFeedbackCount().catch(() => null)])
+  // Where the players at a table now connect from, for the time it is for them (PostHog; nothing when it is not connected or fails)
+  const seated = "error" in live ? [] : live.tables.filter((t) => t.active).flatMap((t) => t.players.filter((p) => p.present && !p.left).map((p) => p.id))
+  const places = posthogConfigured() && seated.length ? await loadSeatPlaces(seated).catch(() => null) : null
+  const local = places && !("error" in live) ? playingNowOf(localRowsOf(seated, places), Date.parse(live.at)) : null
   const names = new Map(games.map((g) => [g.slug, g.name]))
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title="Live" description="Players online and tables, every game together." actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
+      <PageHeader title="Live" actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
       {"error" in live ? (
         <Alert>
           <AlertTitle>Live figures unavailable</AlertTitle>
           <AlertDescription>{live.error}</AlertDescription>
         </Alert>
       ) : (
-        <LiveBody live={live} names={names} />
+        <LiveBody live={live} names={names} local={local} />
       )}
     </AdminShell>
   )
 }
 
-function LiveBody({ live, names }: { live: LiveOverview; names: Map<string, string> }) {
+function LiveBody({ live, names, local }: { live: LiveOverview; names: Map<string, string>; local: PlayingNow[] | null }) {
   const now = Date.parse(live.at)
   const active = live.tables.filter((t) => t.active)
   const playing = active.filter((t) => t.status !== "lobby").length
   const lobbies = active.filter((t) => t.status === "lobby").length
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat
-          label="Players online"
-          value={live.online === null ? "—" : NUM.format(live.online)}
-          hint={`${plural(live.membersOnSite, "member")} on the site · ${plural(live.seatedNow, "seat")} taken at a table`}
-        />
-        <Stat label="Games in progress" value={NUM.format(playing)} hint={`${plural(lobbies, "lobby", "lobbies")} waiting for players`} />
-        <Stat label="Games today" value={NUM.format(live.today.started)} hint={`${NUM.format(live.today.finished)} finished · ${plural(live.today.players, "player")} · ${NUM.format(live.today.created)} tables opened`} />
-        <Stat label="Members" value={live.members === null ? "—" : NUM.format(live.members)} hint="Accounts in total" />
-      </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+      <Rise className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile live label="Players online" value={live.online} hint={`${plural(live.membersOnSite, "member")} on the site · ${plural(live.seatedNow, "seat")} at a table`} />
+        <StatTile label="Games in progress" value={playing} hint={plural(lobbies, "lobby", "lobbies") + " waiting"} />
+        <StatTile label="Games today" value={live.today.started} hint={`${NUM.format(live.today.finished)} finished · ${plural(live.today.players, "player")}`} />
+        <StatTile label="Members" value={live.members} hint="Accounts in total" />
+      </Rise>
+      <Rise order={1} className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
         <TablesCard live={live} names={names} now={now} />
-        <div>
+        <div className="flex flex-col gap-4">
           <ByGameCard live={live} names={names} />
+          {local && local.length > 0 && <LocalTimeCard local={local} />}
         </div>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Players online counts each member once, on the site or at a table, and each guest seated at a table, as the home does. Today starts at midnight, Paris time.
-      </p>
+      </Rise>
     </div>
   )
 }

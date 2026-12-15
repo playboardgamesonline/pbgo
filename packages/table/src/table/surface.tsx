@@ -1,12 +1,13 @@
 "use client"
 
 import { useThree } from "@react-three/fiber"
-import { useEffect, useMemo } from "react"
-import { AdditiveBlending, CanvasTexture, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
+import { useCallback, useEffect, useMemo } from "react"
+import { AdditiveBlending, CanvasTexture, type Material, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
 import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
 import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
+import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
@@ -25,6 +26,8 @@ export type SurfaceLight = {
   center?: string
   /** How far the pool reaches, in world units (default `LIGHT_RADIUS`) */
   radius?: number
+  /** How much wider than deep the pool is (default 1, a circle): above 1 an ellipse across the table, as wide windows see it */
+  stretch?: number
   /** Where its middle lies on the table (default the middle of the table) */
   at?: { x: number; z: number }
   /** A faint wheel of colours turning through the pool */
@@ -48,6 +51,15 @@ export type SurfaceProps = {
 
 /** How far a pool of light reaches unless told otherwise: a little past the far seats of a table of eight */
 export const LIGHT_RADIUS = 20
+
+/**
+ * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a dark flat colour of the game's own hue, a fine felt, a motif of the game's own laid tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads),
+ * and the wear of a table that has been played on; no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
+ */
+export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false): SurfaceProps {
+  const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
+  return { color, layers: [{ kind: "felt", strength: 0.22, fibre: 18 }, ...motifs, { kind: "wear", strength: 0.6 }], resolution: 2048, tile: 10 }
+}
 
 /** World units one repeat of the picture covers unless told otherwise */
 export const SURFACE_TILE = 2
@@ -107,7 +119,7 @@ function poolTexture(color: string, glow?: PoolGlow): CanvasTexture {
 }
 
 function Pool({ light, table }: { light: SurfaceLight; table: string }) {
-  const { radius = LIGHT_RADIUS, at, glow } = light
+  const { radius = LIGHT_RADIUS, stretch = 1, at, glow } = light
   // The light added to the table: the one asked for, or what the middle of the pool has more than the table
   const color = light.center ? lightBetween(light.center, table) : (light.color ?? "#000000")
   const wheel = glow ? JSON.stringify(glow) : ""
@@ -116,7 +128,7 @@ function Pool({ light, table }: { light: SurfaceLight; table: string }) {
   useEffect(() => () => map.dispose(), [map])
   return (
     <mesh position={[at?.x ?? 0, LIGHT_Y, at?.z ?? 0]} rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
-      <planeGeometry args={[radius * 2, radius * 2]} />
+      <planeGeometry args={[radius * 2 * stretch, radius * 2]} />
       {/* Added to the table, not laid over it; and not fogged, which would add the table's colour to the far side of the pool */}
       <meshBasicMaterial map={map} blending={AdditiveBlending} transparent depthWrite={false} fog={false} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET - 2} polygonOffsetUnits={POLYGON_OFFSET - 2} />
     </mesh>
@@ -124,8 +136,12 @@ function Pool({ light, table }: { light: SurfaceLight; table: string }) {
 }
 
 /** The table the cards lie on, endless: its colour is the one the canvas is cleared to, so it reaches every way the camera can look, and a picture repeats over a plane far wider than the camera sees and fades into that colour. It takes no clicks. What the Floor folder of the debug panel changed lies over the props */
-export function Surface(props: SurfaceProps) {
+export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vignette }) {
   useSettingsVersion()
+  // The vignette is laid on the material of the table when it is made: a new one for a new vignette
+  const vignetteKey = vignette ? JSON.stringify(vignette) : ""
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `vignetteKey` is `vignette` as text: a board may make it again on every render
+  const withVignette = useCallback((material: Material | null) => void (material && vignette && vignetteTable(material, vignette)), [vignetteKey])
   const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, light, matcap } = { ...props, ...FLOOR_OVERRIDE }
   const far = useThree((s) => (s.camera as PerspectiveCamera).far)
   const width = far * REACH
@@ -154,12 +170,12 @@ export function Surface(props: SurfaceProps) {
       {light && <Pool light={light} table={color} />}
       {(picture || matcap) && <fog attach="fog" args={[color, far * FOG_START, far]} />}
       {matcap ? (
-        <MatcapPlane color={color} matcap={matcap} picture={picture} width={width} />
+        <MatcapPlane color={color} matcap={matcap} picture={picture} width={width} vignette={withVignette} vignetteKey={vignetteKey} />
       ) : (
         picture && (
           <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
             <planeGeometry args={[width, width]} />
-            <meshBasicMaterial map={picture} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET} polygonOffsetUnits={POLYGON_OFFSET} />
+            <meshBasicMaterial key={vignetteKey} ref={withVignette} map={picture} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET} polygonOffsetUnits={POLYGON_OFFSET} />
           </mesh>
         )
       )}
@@ -168,7 +184,7 @@ export function Surface(props: SurfaceProps) {
 }
 
 /** The plane of the table in a matcap: the lit sphere painted from the table's colour (or the game's own), the relief of the cloth repeating every `weave` world units, and the baked layers over it */
-function MatcapPlane({ color, matcap, picture, width }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number }) {
+function MatcapPlane({ color, matcap, picture, width, vignette, vignetteKey }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number; vignette: (material: Material | null) => void; vignetteKey: string }) {
   const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
   const lightKey = `${light.x},${light.y},${light.z}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `lightKey` is `light` as text: a game may make its matcap again on every render, and the sphere is painted again only when it changed
@@ -184,7 +200,8 @@ function MatcapPlane({ color, matcap, picture, width }: { color: string; matcap:
     <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
       <planeGeometry args={[width, width]} />
       <meshMatcapMaterial
-        key={`${cloth ? "relief" : "flat"}-${picture ? "picture" : "bare"}`}
+        key={`${cloth ? "relief" : "flat"}-${picture ? "picture" : "bare"}-${vignetteKey}`}
+        ref={vignette}
         matcap={sphere}
         map={picture}
         normalMap={cloth}

@@ -108,6 +108,8 @@ export type Timeline = Pace & {
   /** Who played the move, whose plate keeps the turn crown until `passAt` (the next player draws), so that it does not leave them while what they did is read: `null` for a move nobody played (a deal) */
   mover: string | null
   passAt: number
+  /** A card played that stays in its player's hand until `until` (a Baron, while its comparison is read): `null` for most moves */
+  heldPlay: { id: number; until: number } | null
   /** When each player that the move knocked out of the round lays their hand down, by player: until then the table draws them still in, their hand held and no word Out, so that the answer of a Guard or a Baron is read first */
   outAt: Map<string, number>
 }
@@ -123,6 +125,8 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
   const outAt = new Map<string, number>()
   let mover: string | null = null
   let passAt: number | null = null
+  let played: number | null = null
+  let heldPlay: Timeline["heldPlay"] = null
   const P = PACE_SETTINGS
   const pace = paceOf(lines, { beat: beatOf, landing: P.landing, instant }, (event, cursor) => {
     const arrive = (id: number, from: Arrival["from"], by: string) => void entrances.set(id, { from, by, delay: cursor.land() })
@@ -134,6 +138,7 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
         break
       case "play":
         mover ??= event.by
+        played = event.card.id
         arrive(event.card.id, "hand", event.by)
         break
       case "discard":
@@ -151,11 +156,16 @@ export function timelineOf(lines: readonly LogLine<LoveLetterEvent>[], instant =
         break
       case "compare":
       case "swap":
+        // a Baron's comparison is read first, then the Baron joins the middle with the card that lost, if one did (the owner's call, 2026-12-13)
+        if (event.kind === "compare" && played !== null && entrances.has(played)) {
+          entrances.set(played, { ...entrances.get(played)!, delay: cursor.at + P.compare })
+          heldPlay = { id: played, until: cursor.at + P.compare }
+        }
         reveals.push({ kind: event.kind, at: cursor.at, duration: event.kind === "compare" ? P.compare : P.swap, cards: [event.cards?.by ?? null, event.cards?.target ?? null], owners: [event.by, event.target], event })
         break
       default:
         break
     }
   })
-  return { ...pace, entrances, drawn, reveals, mover, passAt: passAt ?? pace.settle, outAt }
+  return { ...pace, entrances, drawn, reveals, mover, passAt: passAt ?? pace.settle, outAt, heldPlay: instant ? null : heldPlay }
 }

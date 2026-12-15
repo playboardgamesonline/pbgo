@@ -2,6 +2,7 @@ import * as React from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons"
 import { cn } from "@pbgo/ui/utils"
+import { Fill } from "./motion"
 
 // The plain pieces of the platform's dashboard in the gamemaster, drawn on the server: a change beside a figure, a list with its bars,
 // the steps of a funnel, the grid of the hours of a week and the table of the weeks of sign-ups. Tokens only; the charts that move under
@@ -30,7 +31,7 @@ export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB")
     <ul className="flex flex-col gap-1.5">
       {rows.map((r) => (
         <li key={r.key} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-1.5 text-sm">
-          <span className="absolute inset-y-0 left-0 rounded-lg bg-muted" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} aria-hidden="true" />
+          <Fill className="absolute inset-y-0 left-0 rounded-lg bg-muted" percent={Math.max(2, (r.value / max) * 100)} />
           <span className="relative flex min-w-0 items-center gap-2 truncate">{r.label}</span>
           <span className="relative flex shrink-0 items-baseline gap-2 tabular-nums">
             {format(r.value)}
@@ -60,7 +61,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; hint?
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${first ? Math.max(1, (s.value / first) * 100) : 0}%` }} />
+              <Fill className="h-full rounded-full bg-primary" percent={first ? Math.max(1, (s.value / first) * 100) : 0} />
             </div>
             {s.hint && <p className="text-xs text-muted-foreground">{s.hint}</p>}
           </li>
@@ -71,7 +72,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; hint?
 }
 
 /** The hours of a week as a grid, Monday first, each cell as dark as it has games (one hue, from faint to full). */
-export function WeekHeatmap({ cells, days }: { cells: number[][]; days: readonly string[] }) {
+export function WeekHeatmap({ cells, days, unit = "game" }: { cells: number[][]; days: readonly string[]; unit?: string }) {
   const max = Math.max(1, ...cells.flat())
   return (
     <div className="flex flex-col gap-1.5 overflow-x-auto">
@@ -82,8 +83,8 @@ export function WeekHeatmap({ cells, days }: { cells: number[][]; days: readonly
             {row.map((n, h) => (
               <span
                 key={h}
-                title={`${days[d]} ${String(h).padStart(2, "0")}:00 · ${n} ${n === 1 ? "game" : "games"}`}
-                className={cn("aspect-square rounded-[3px]", n === 0 ? "bg-muted/50" : "bg-primary")}
+                title={`${days[d]} ${String(h).padStart(2, "0")}:00 · ${n} ${n === 1 ? unit : `${unit}s`}`}
+                className={cn("aspect-square rounded-[3px] transition-[opacity,background-color] duration-slow ease-standard", n === 0 ? "bg-muted/50" : "bg-primary")}
                 style={n ? { opacity: 0.18 + 0.82 * (n / max) } : undefined}
               />
             ))}
@@ -130,7 +131,7 @@ export function RetentionTable({ cohorts }: { cohorts: { week: string; size: num
                     <span className="block h-7" />
                   ) : (
                     <span className="relative block h-7 overflow-hidden rounded-md bg-muted/50 text-center leading-7 tabular-nums" title={c.size ? `${Math.round(share * c.size)} of ${c.size}` : undefined}>
-                      {c.size > 0 && share > 0 && <span className="absolute inset-0 bg-primary" style={{ opacity: 0.12 + 0.6 * share }} aria-hidden="true" />}
+                      {c.size > 0 && share > 0 && <span className="absolute inset-0 bg-primary transition-opacity duration-slow ease-standard" style={{ opacity: 0.12 + 0.6 * share }} aria-hidden="true" />}
                       <span className={cn("relative", share > 0.55 && "text-primary-foreground")}>{c.size ? `${Math.round(share * 100)}%` : "—"}</span>
                     </span>
                   )}
@@ -148,10 +149,7 @@ export function RetentionTable({ cohorts }: { cohorts: { week: string; size: num
 export function UsageBar({ share, state }: { share: number; state: "fine" | "watch" | "near" | "over" }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
-      <div
-        className={cn("h-full rounded-full", state === "over" || state === "near" ? "bg-destructive" : state === "watch" ? "bg-piece-gold" : "bg-success")}
-        style={{ width: `${Math.min(100, Math.max(share > 0 ? 1.5 : 0, share * 100))}%` }}
-      />
+      <Fill className={cn("h-full rounded-full", state === "over" || state === "near" ? "bg-destructive" : state === "watch" ? "bg-piece-gold" : "bg-success")} percent={Math.max(share > 0 ? 1.5 : 0, share * 100)} />
     </div>
   )
 }

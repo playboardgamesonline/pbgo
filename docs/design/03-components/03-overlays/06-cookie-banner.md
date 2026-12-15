@@ -10,7 +10,9 @@ The words and the answers come from the caller: `@pbgo/analytics` keeps the stor
 
 ## Room for the card
 
-The card floats over the page, above everything, on every screen, and takes no room from it: no page is shortened or padded for it. `@pbgo/analytics` publishes its height as `--consent-h` on `<body>`, which only the things fixed to the bottom of the window read to keep their distance from it (the toasts, the social dock, a game's HUD).
+The card floats over the page, above everything (`z-[60]`), on every screen, and takes no room from it. The banner floats over everything and moves nothing (the owner's rule, said on 2026-12-05 and again on 2026-12-15): no page, window, modal, game screen or HUD is shortened, padded, re-centred or lifted for it. A screen as tall as the window is `h-dvh` (or `h-svh`), never that height less the banner's.
+
+`@pbgo/analytics` publishes the card's height as `--consent-h` on `<body>` for the toaster alone, so that a toast is not hidden under the card. `packages/analytics/src/consent-room.test.ts` scans the repo and fails on any other reader, so the rule holds in `pnpm test`.
 
 ## First visit
 

@@ -14,11 +14,20 @@ import { percent } from "../../lib/gamemaster-stats"
 import { sanityConfigured } from "../../sanity/client"
 import { sanityWritable, writeTokenName } from "../../sanity/write-client"
 import { adminConfigured, isAdmin } from "../../server/admin"
-import { type Inbox, loadFeedbackAndBugs, loadInbox, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
-import { loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { hiddenMembers, type Inbox, loadFeedbackAndBugs, loadInbox, loadPeople, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
+import { loadPlayerDirectory, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
 import { loadWebAnalytics } from "../../server/vercel"
-import { since } from "./live"
+import { cn } from "@pbgo/ui/utils"
+import { plural, since } from "./live"
+import { ActivityChart } from "../../components/admin/charts"
+import { BarList } from "../../components/admin/figures"
+import { Fill, Rise } from "../../components/admin/motion"
+import { StatTile } from "../../components/admin/stat-tile"
 import { switcherGames } from "./games"
+import { GROUP_MIN_TABLES, type Group, type Person } from "../../lib/player-groups"
+import { countryName } from "../../lib/local-hours"
+import { directoryFacets, directoryHref, directoryQueryOf, directoryTotals, filterDirectory, pageLinks, pageOf, type DirectoryPlayer, type DirectoryQuery } from "../../lib/player-directory"
+import { PlayerFilters } from "../../components/admin/player-filters"
 
 /*
  * The platform's own pages of the gamemaster: Feedback & bugs, Players and Health, every game together, and the parts the Dashboard
@@ -32,13 +41,13 @@ const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 
 
 /** Signs in first, then draws the page in the platform's sidebar. */
-export async function PlatformFrame({ games, page, actions, children }: { games: readonly GameEntry[]; page: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export async function PlatformFrame({ games, page, title, actions, children }: { games: readonly GameEntry[]; page: string; title?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const item = platformItem(page)!
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(item.href ?? GAMEMASTER_PATH)}`)
   const feedback = await newFeedbackCount().catch(() => null)
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title={item.label} description={item.description} actions={actions} />
+      <PageHeader title={title ?? item.label} actions={actions} />
       {children}
     </AdminShell>
   )
@@ -55,24 +64,10 @@ export async function settle<T>(load: () => Promise<T>): Promise<T | { error: st
 
 export const failed = <T,>(value: T | { error: string }): value is { error: string } => typeof value === "object" && value !== null && "error" in value
 
-function Stat({ label, value, hint, source }: { label: string; value: string; hint?: React.ReactNode; source?: "PostHog" }) {
-  return (
-    <Card className="gap-1">
-      <CardHeader>
-        <CardDescription className="flex items-center justify-between gap-2">
-          {label}
-          {source && <span className="text-xs">{source}</span>}
-        </CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      {hint && <CardContent className="text-sm text-muted-foreground">{hint}</CardContent>}
-    </Card>
-  )
-}
 
-export function Section({ title, description, actions, children }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export function Section({ id, title, description, actions, children }: { id?: string; title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4">
+    <section id={id} className="flex scroll-mt-6 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg">{title}</h2>
@@ -101,7 +96,7 @@ export function GameName({ slug, names }: { slug: string; names: Map<string, str
   const name = names.get(slug) ?? slug
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <GameMark game={{ name }} />
+      <GameMark game={{ name, slug }} />
       <span className="truncate">{name}</span>
     </span>
   )
@@ -245,6 +240,58 @@ export function InboxSection({ inbox, ph, names }: { inbox: Inbox | { error: str
 const FEEDBACK_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = { bug: "destructive", suggestion: "secondary", review: "outline", other: "outline" }
 const PRIORITY_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = { high: "destructive", medium: "secondary", low: "outline" }
 
+/** A week before now, in ms. */
+const weekAgo = () => Date.now() - 7 * 24 * 3600_000
+
+/** The head of Feedback & bugs: how much waits, and where it comes from. */
+function FeedbackOverview({ data, names }: { data: Awaited<ReturnType<typeof loadFeedbackAndBugs>>; names: Map<string, string> }) {
+  const fresh = data.feedback.filter((f) => f.status === "new").length
+  const high = data.bugs.filter((b) => b.priority === "high").length
+  const week = weekAgo()
+  const lastWeek = data.feedback.filter((f) => Date.parse(f.created_at) > week).length
+  const count = <T,>(rows: T[], key: (r: T) => string) => [...rows.reduce((m, r) => m.set(key(r), (m.get(key(r)) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])
+  const byGame = count([...data.feedback.map((f) => f.game), ...data.bugs.map((b) => b.game)], (g) => g)
+  return (
+    <>
+      <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="New feedback" value={fresh} hint="Not read yet" tone={fresh ? "gold" : undefined} />
+        <StatTile label="Feedback · 7 days" value={lastWeek} hint={`${NUM.format(data.feedback.length)} not archived`} />
+        <StatTile label="Open bugs" value={data.bugs.length} hint="Not done yet" />
+        <StatTile label="High priority" value={high} hint="Bugs to fix first" tone={high ? "destructive" : undefined} />
+      </Rise>
+      <Rise order={1} className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>By game</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BarList rows={byGame.map(([g, n]) => ({ key: g, label: <GameName slug={g} names={names} />, value: n }))} empty="Nothing waits." />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Feedback by type</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BarList rows={count(data.feedback, (f) => f.type).map(([t, n]) => ({ key: t, label: <span className="capitalize">{t}</span>, value: n }))} empty="No feedback." />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Bugs by priority</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BarList
+              rows={["high", "medium", "low"].map((p) => ({ key: p, label: <span className="capitalize">{p}</span>, value: data.bugs.filter((b) => b.priority === p).length })).filter((r) => r.value)}
+              empty="No open bug."
+            />
+          </CardContent>
+        </Card>
+      </Rise>
+    </>
+  )
+}
+
 /** `/gamemaster/feedback`: what players sent and the open bugs, every game together. Each row leads to its game's page, where it is answered, read or done. */
 export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] }) {
   const names = new Map(games.map((g) => [g.slug, g.name]))
@@ -255,7 +302,8 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
         <Unavailable title="The database could not be read" detail={data.error} />
       ) : (
         <div className="flex flex-col gap-10">
-          <Section title="Feedback" description="Not fixed or archived, the newest first. Read it, answer it, mark it fixed or archive it on its game's Feedback page.">
+          <FeedbackOverview data={data} names={names} />
+          <Section title="Feedback">
             <Card>
               <CardContent>
                 {data.feedback.length === 0 ? (
@@ -299,7 +347,7 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
               </CardContent>
             </Card>
           </Section>
-          <Section title="Open bugs" description="Not done, the newest first. Fix and tick them on their game's Bugs page.">
+          <Section title="Open bugs">
             <Card id="bugs">
               <CardContent>
                 {data.bugs.length === 0 ? (
@@ -346,30 +394,155 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
 
 /* ---------- Players ---------- */
 
-function PlayerTable({ rows, empty, now }: { rows: Awaited<ReturnType<typeof loadPlayers>>["latest"]; empty: string; now: number }) {
+function PlayerList({ rows, empty, now, show }: { rows: Awaited<ReturnType<typeof loadPlayers>>["latest"]; empty: string; now: number; show: "joined" | "games" }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>
+  const max = Math.max(1, ...rows.map((r) => r.games))
+  return (
+    <ul className="flex flex-col">
+      {rows.map((p) => (
+        <li key={`${p.nickname}#${p.tag}`} className="flex items-center gap-3 border-b py-2.5 text-sm last:border-b-0">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs uppercase" aria-hidden="true">
+            {p.nickname.slice(0, 2)}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <a href={profilePath({ nickname: p.nickname, tag: p.tag })} target="_blank" rel="noreferrer" className="truncate underline-offset-4 hover:underline">
+              {p.nickname}
+              <span className="text-muted-foreground">#{String(p.tag).padStart(4, "0")}</span>
+            </a>
+            <span className="text-xs text-muted-foreground">
+              {show === "joined" ? `Joined ${DATE.format(new Date(p.createdAt))}` : p.lastGameAt ? `Last game ${since(p.lastGameAt, now)} ago` : "No game yet"}
+            </span>
+          </div>
+          {show === "games" ? (
+            <div className="flex w-32 shrink-0 items-center gap-2">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <Fill className="h-full rounded-full bg-primary" percent={(p.games / max) * 100} />
+              </div>
+              <span className="w-6 text-right tabular-nums">{NUM.format(p.games)}</span>
+            </div>
+          ) : (
+            <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">{p.games ? `${NUM.format(p.games)} ${p.games === 1 ? "game" : "games"}` : "—"}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A person's name as the gamemaster reads it: a member's handle leads to their profile, a guest is said so. */
+function PersonName({ person }: { person: Person }) {
+  if (person.kind === "member" && person.tag !== null)
+    return (
+      <a href={profilePath({ nickname: person.nickname, tag: person.tag })} target="_blank" rel="noreferrer" className="truncate underline-offset-4 hover:underline">
+        {person.nickname}
+        <span className="text-muted-foreground">#{String(person.tag).padStart(4, "0")}</span>
+      </a>
+    )
+  return <span className="truncate">{person.nickname}</span>
+}
+
+function Initials({ person }: { person: Person }) {
+  return (
+    <span
+      className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-xs uppercase", person.kind === "member" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}
+      aria-hidden="true"
+    >
+      {person.nickname.slice(0, 2)}
+    </span>
+  )
+}
+
+/** What the Players page draws at most, so that a busy month stays light: groups, names in a group, rows of the list */
+const GROUP_CARDS = 6
+const GROUP_CHIPS = 8
+const PEOPLE_ROWS = 40
+
+/** A group of friends: who is in it, how often they played together, and what. */
+function GroupCard({ group, byKey, names, now }: { group: Group; byKey: Map<string, Person>; names: Map<string, string>; now: number }) {
+  const everyone = group.people.map((k) => byKey.get(k)!).filter(Boolean)
+  const members = everyone.slice(0, GROUP_CHIPS)
+  const max = Math.max(1, ...group.games.map((g) => g.tables))
+  return (
+    <Card className="gap-4">
+      <CardHeader>
+        <CardTitle className="truncate">{group.name}</CardTitle>
+        <CardDescription>
+          {plural(group.tables, "table")} together · last {since(group.lastPlayed, now)} ago
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-1.5">
+          {members.map((p) => (
+            <span key={p.key} className="flex items-center gap-1.5 rounded-full bg-muted py-0.5 pr-2.5 pl-0.5 text-xs">
+              <span className={cn("flex size-5 items-center justify-center rounded-full uppercase", p.kind === "member" ? "bg-primary/20 text-primary" : "bg-background text-muted-foreground")}>
+                {p.nickname.slice(0, 1)}
+              </span>
+              <span className="max-w-24 truncate">{p.nickname}</span>
+            </span>
+          ))}
+          {everyone.length > members.length && <span className="self-center px-1 text-xs text-muted-foreground">+{NUM.format(everyone.length - members.length)}</span>}
+        </div>
+        <ul className="flex flex-col gap-2">
+          {group.games.slice(0, 3).map((g) => (
+            <li key={g.game} className="flex items-center gap-2 text-sm">
+              <GameMark game={{ name: names.get(g.game) ?? g.game, slug: g.game }} />
+              <span className="w-28 truncate">{names.get(g.game) ?? g.game}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${(g.tables / max) * 100}%` }} />
+              </div>
+              <span className="w-6 text-right text-xs text-muted-foreground tabular-nums">{g.tables}</span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Every member and guest who sat at a table of the last 30 days, the latest seen first. */
+function PeopleTable({ people, groups, names, now }: { people: Person[]; groups: Group[]; names: Map<string, string>; now: number }) {
+  if (people.length === 0) return <p className="py-4 text-sm text-muted-foreground">Nobody played in 30 days.</p>
+  const max = Math.max(1, ...people.map((p) => p.tables))
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Member</TableHead>
-          <TableHead className="text-right">Joined</TableHead>
-          <TableHead className="text-right">Games · 30 d</TableHead>
-          <TableHead className="text-right">Last game</TableHead>
+          <TableHead>Player</TableHead>
+          <TableHead>Group</TableHead>
+          <TableHead>Games</TableHead>
+          <TableHead className="w-40">Tables</TableHead>
+          <TableHead className="text-right">Last seen</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((p) => (
-          <TableRow key={`${p.nickname}#${p.tag}`}>
+        {people.slice(0, PEOPLE_ROWS).map((p) => (
+          <TableRow key={p.key}>
             <TableCell>
-              <a href={profilePath({ nickname: p.nickname, tag: p.tag })} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
-                {p.nickname}
-                <span className="text-muted-foreground">#{String(p.tag).padStart(4, "0")}</span>
-              </a>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Initials person={p} />
+                <div className="flex min-w-0 flex-col">
+                  <PersonName person={p} />
+                  <span className="text-xs text-muted-foreground">{p.kind === "member" ? "Member" : "Guest"} · since {DATE.format(new Date(p.firstSeen))}</span>
+                </div>
+              </div>
             </TableCell>
-            <TableCell className="text-right whitespace-nowrap text-muted-foreground">{DATE.format(new Date(p.createdAt))}</TableCell>
-            <TableCell className="text-right tabular-nums">{NUM.format(p.games)}</TableCell>
-            <TableCell className="text-right tabular-nums text-muted-foreground">{p.lastGameAt ? `${since(p.lastGameAt, now)} ago` : "—"}</TableCell>
+            <TableCell className="text-sm text-muted-foreground">{p.group === null ? "—" : groups[p.group]?.name}</TableCell>
+            <TableCell>
+              <div className="flex -space-x-1.5">
+                {p.games.slice(0, 3).map((g) => (
+                  <GameMark key={g} game={{ name: names.get(g) ?? g, slug: g }} className="ring-2 ring-card" />
+                ))}
+              </div>
+            </TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${(p.tables / max) * 100}%` }} />
+                </div>
+                <span className="w-6 text-right text-xs tabular-nums">{p.tables}</span>
+              </div>
+            </TableCell>
+            <TableCell className="text-right text-sm text-muted-foreground tabular-nums">{since(p.lastSeen, now)} ago</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -377,44 +550,287 @@ function PlayerTable({ rows, empty, now }: { rows: Awaited<ReturnType<typeof loa
   )
 }
 
+/** One page of every player since the analytics began, with its search, its filters and its pages (`lib/player-directory.ts`). */
+function PlayerDirectory({
+  all,
+  query,
+  names,
+  now,
+}: {
+  all: DirectoryPlayer[];
+  query: DirectoryQuery;
+  names: Map<string, string>;
+  now: number;
+}) {
+  const facets = directoryFacets(all);
+  const kept = filterDirectory(all, query);
+  const { rows, page, pages } = pageOf(kept, query.page);
+  const base = `${GAMEMASTER_PATH}/players`;
+  const filtered =
+    query.q !== "" ||
+    query.kind !== "all" ||
+    query.game !== "" ||
+    query.country !== "";
+  return (
+    <Section
+      id="players"
+      title="Every player"
+      description={
+        filtered
+          ? `${plural(kept.length, "player")} of ${NUM.format(all.length)}`
+          : `${plural(all.length, "player")} since ${DATE.format(new Date(Math.min(...all.map((p) => p.firstSeen))))}`
+      }
+    >
+      <PlayerFilters
+        query={query}
+        games={facets.games.map((g) => ({
+          key: g.key,
+          label: names.get(g.key) ?? g.key,
+          n: g.n,
+        }))}
+        countries={facets.countries.map((c) => ({
+          key: c.key,
+          label: countryName(c.key),
+          n: c.n,
+        }))}
+      />
+      <Card className="py-2">
+        <CardContent>
+          {rows.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">
+              No player matches.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Player</TableHead>
+                  <TableHead>Country</TableHead>
+                  <TableHead>Games</TableHead>
+                  <TableHead className="text-right">Tables</TableHead>
+                  <TableHead className="text-right">First seen</TableHead>
+                  <TableHead className="text-right">Last seen</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={cn(
+                            "flex size-8 shrink-0 items-center justify-center rounded-full text-xs uppercase",
+                            p.kind === "member"
+                              ? "bg-primary/15 text-primary"
+                              : "bg-muted text-muted-foreground",
+                          )}
+                          aria-hidden="true"
+                        >
+                          {p.name.slice(0, 2)}
+                        </span>
+                        <div className="flex min-w-0 flex-col">
+                          {p.profileUrl ? (
+                            <a
+                              href={p.profileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="truncate underline-offset-4 hover:underline"
+                            >
+                              {p.name}
+                            </a>
+                          ) : (
+                            <span className="truncate">{p.name}</span>
+                          )}
+                          <span className="text-xs text-muted-foreground">
+                            {p.kind === "member" ? "Member" : "Guest"}
+                          </span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {p.country ? countryName(p.country) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex -space-x-1.5">
+                        {p.played.slice(0, 4).map((g) => (
+                          <GameMark
+                            key={g}
+                            game={{ name: names.get(g) ?? g, slug: g }}
+                            className="ring-2 ring-card"
+                          />
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      {NUM.format(p.tables)}
+                    </TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                      {DATE.format(new Date(p.firstSeen))}
+                    </TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                      {since(new Date(p.lastSeen).toISOString(), now)} ago
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+      {pages > 1 && (
+        <nav
+          aria-label="Pages of players"
+          className="flex flex-wrap items-center justify-center gap-1"
+        >
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            aria-disabled={page === 1}
+            className={cn(page === 1 && "pointer-events-none opacity-50")}
+          >
+            <Link
+              href={`${directoryHref(base, query, { page: page - 1 })}#players`}
+              scroll={false}
+            >
+              Previous
+            </Link>
+          </Button>
+          {pageLinks(page, pages).map((n, i) =>
+            n === null ? (
+              <span
+                key={`gap-${i}`}
+                className="px-1 text-sm text-muted-foreground"
+              >
+                …
+              </span>
+            ) : (
+              <Button
+                key={n}
+                asChild
+                variant={n === page ? "secondary" : "ghost"}
+                size="sm"
+              >
+                <Link
+                  href={`${directoryHref(base, query, { page: n })}#players`}
+                  scroll={false}
+                  aria-current={n === page ? "page" : undefined}
+                >
+                  {n}
+                </Link>
+              </Button>
+            ),
+          )}
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            aria-disabled={page === pages}
+            className={cn(page === pages && "pointer-events-none opacity-50")}
+          >
+            <Link
+              href={`${directoryHref(base, query, { page: page + 1 })}#players`}
+              scroll={false}
+            >
+              Next
+            </Link>
+          </Button>
+        </nav>
+      )}
+    </Section>
+  );
+}
+
 /** `/gamemaster/players`: the members, who plays and who comes back. */
-export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
-  const players = await settle(() => loadPlayers())
+export async function PlayersPage({ games, searchParams = {} }: { games: readonly GameEntry[]; searchParams?: Record<string, string | string[] | undefined> }) {
+  const names = new Map(games.map((g) => [g.slug, g.name]))
+  const query = directoryQueryOf(searchParams)
+  const [players, crowd, directory] = await Promise.all([
+    settle(() => loadPlayers()),
+    settle(() => loadPeople()),
+    posthogConfigured() ? settle(() => loadPlayerDirectory(hiddenMembers())) : null,
+  ])
+  const everyone = directory && !failed(directory) && directory.length > 0 ? directory : null
+  const totals = everyone ? directoryTotals(everyone) : null
+  const byKey = failed(crowd) ? new Map<string, Person>() : new Map(crowd.people.map((p) => [p.key, p]))
   return (
     <PlatformFrame games={games} page="players">
       {failed(players) ? (
         <Unavailable title="The database could not be read" detail={players.error} />
       ) : (
-        <div className="flex flex-col gap-8">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Members" value={NUM.format(players.members)} hint="Accounts, yours left out" />
-            <Stat label="Active · 7 d" value={NUM.format(players.active7d)} hint="Members who finished a game" />
-            <Stat label="Active · 30 d" value={NUM.format(players.active30d)} hint={`${percent(players.active30d, players.members) ?? 0}% of the members`} />
-            <Stat
+        <div className="flex flex-col gap-6">
+          <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {totals ? (
+              <StatTile label="Players · all time" value={totals.players} hint={`${totals.guestShare} % guests · ${plural(totals.members, "member")} · ${plural(totals.guests, "guest")}`} />
+            ) : (
+              <StatTile
+                label="Players · 30 days"
+                value={failed(crowd) ? null : crowd.people.length}
+                hint={failed(crowd) ? "Tables could not be read" : `${plural(crowd.people.filter((p) => p.kind === "member").length, "member")} · ${plural(crowd.people.filter((p) => p.kind === "guest").length, "guest")}`}
+              />
+            )}
+            <StatTile label="Members" value={players.members} hint={`${NUM.format(players.active30d)} played in 30 days`} series={players.days.map((d) => d.members)} />
+            <StatTile label="Groups of friends" value={failed(crowd) ? null : crowd.groups.length} hint={`Shared ${GROUP_MIN_TABLES} tables or more`} />
+            <StatTile
               label="Came back"
-              value={players.returning.cohort ? `${percent(players.returning.back, players.returning.cohort)}%` : "—"}
-              hint={`Of the ${NUM.format(players.returning.cohort)} members who joined 8 to 30 days ago, ${NUM.format(players.returning.back)} played in the last 7 days`}
+              value={players.returning.cohort ? (percent(players.returning.back, players.returning.cohort) ?? 0) : null}
+              format="percent"
+              hint={`${NUM.format(players.returning.back)} of ${NUM.format(players.returning.cohort)} who joined 8 to 30 days ago`}
             />
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          </Rise>
+          <Rise order={1}>
+            <Card className="gap-0 overflow-hidden py-0">
+              <ActivityChart
+                times={players.days.map((d) => d.at)}
+                hourly={false}
+                metrics={[
+                  { key: "active", label: "Active members", total: NUM.format(players.active30d), values: players.days.map((d) => d.active) },
+                  { key: "signups", label: "Sign-ups", total: NUM.format(players.days.reduce((n, d) => n + d.signups, 0)), values: players.days.map((d) => d.signups) },
+                ]}
+              />
+            </Card>
+          </Rise>
+          {!failed(crowd) && crowd.groups.length > 0 && (
+            <Section title="Groups of friends">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {crowd.groups.slice(0, GROUP_CARDS).map((g) => (
+                  <GroupCard key={g.name + g.lastPlayed} group={g} byKey={byKey} names={names} now={Date.parse(crowd.at)} />
+                ))}
+              </div>
+              {crowd.groups.length > GROUP_CARDS && <p className="text-xs text-muted-foreground">The {GROUP_CARDS} most recent of {NUM.format(crowd.groups.length)} groups</p>}
+            </Section>
+          )}
+          {everyone ? (
+            <PlayerDirectory all={everyone} query={query} names={names} now={Date.parse(players.at)} />
+          ) : (
+            !failed(crowd) && (
+            <Section title="Everybody · 30 days" description={crowd.people.length > PEOPLE_ROWS ? `The ${PEOPLE_ROWS} seen last of ${NUM.format(crowd.people.length)}` : undefined}>
+              <Card className="py-2">
+                <CardContent>
+                  <PeopleTable people={crowd.people} groups={crowd.groups} names={names} now={Date.parse(crowd.at)} />
+                </CardContent>
+              </Card>
+            </Section>
+            )
+          )}
+          <Rise order={3} className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Latest members</CardTitle>
               </CardHeader>
               <CardContent>
-                <PlayerTable rows={players.latest} empty="No member yet." now={Date.parse(players.at)} />
+                <PlayerList rows={players.latest} empty="No member yet." now={Date.parse(players.at)} show="joined" />
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Most active · 30 d</CardTitle>
-                <CardDescription>Members by finished games</CardDescription>
+                <CardTitle>Most active members · 30 days</CardTitle>
               </CardHeader>
               <CardContent>
-                <PlayerTable rows={players.mostActive} empty="No member finished a game in 30 days." now={Date.parse(players.at)} />
+                <PlayerList rows={players.mostActive} empty="No member finished a game in 30 days." now={Date.parse(players.at)} show="games" />
               </CardContent>
             </Card>
-          </div>
+          </Rise>
         </div>
       )}
     </PlatformFrame>
@@ -423,17 +839,6 @@ export async function PlayersPage({ games }: { games: readonly GameEntry[] }) {
 
 /* ---------- Health ---------- */
 
-function Check({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
-      <span>{label}</span>
-      <span className="flex min-w-0 items-center gap-2">
-        {detail && <span className="truncate text-muted-foreground">{detail}</span>}
-        <Badge variant={ok ? "secondary" : "outline"}>{ok ? "OK" : "To do"}</Badge>
-      </span>
-    </div>
-  )
-}
 
 /** `/gamemaster/health`: the errors of the browser, the stuck tables, the services and every game of the registry. */
 export async function PlatformHealthPage({ games }: { games: readonly GameEntry[] }) {
@@ -446,10 +851,34 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
   ])
   const env = process.env.VERCEL_ENV ?? process.env.NODE_ENV
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
+  const checks = [
+    { label: "Supabase", ok: !failed(inbox), detail: failed(inbox) ? inbox.error : undefined },
+    { label: "PostHog (reads)", ok: connected && !!ph && !failed(ph), detail: connected ? (ph && failed(ph) ? ph.error : undefined) : "POSTHOG_PERSONAL_API_KEY" },
+    { label: "Gamemaster account", ok: adminConfigured() },
+    { label: "Vercel Web Analytics", ok: !!analytics && !("error" in analytics), detail: "VERCEL_TOKEN" },
+    { label: "Your accounts hidden", ok: !!process.env.GAMEMASTER_HIDDEN_MEMBERS?.trim(), detail: "GAMEMASTER_HIDDEN_MEMBERS" },
+  ]
   return (
     <PlatformFrame games={games} page="health">
       <div className="flex flex-col gap-10">
-        <Section title="Errors in the browser" description="Last 24 hours, the most frequent first (PostHog's exception capture). Open PostHog's Error tracking for the stack traces.">
+        <Rise className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile label="Errors · 24 h" value={ph && !failed(ph) ? ph.errors.reduce((n, e) => n + e.count, 0) : null} hint={ph && !failed(ph) ? `${NUM.format(ph.errors.reduce((n, e) => n + e.people, 0))} people hit one` : "PostHog is not connected"} tone={ph && !failed(ph) && ph.errors.length ? "gold" : undefined} />
+          <StatTile label="Stuck tables" value={failed(inbox) ? null : inbox.stuck.length} hint={`No move for ${STUCK_MS / 3600_000} hours`} tone={!failed(inbox) && inbox.stuck.length ? "gold" : undefined} />
+          <StatTile label="Services up" value={checks.filter((c) => c.ok).length} hint={`of ${checks.length} · ${env}${commit ? ` · ${commit}` : ""}`} tone={checks.every((c) => c.ok) ? "success" : "gold"} />
+          <StatTile label="Live games" value={games.filter((g) => g.live).length} hint={`${games.length} in the registry`} />
+        </Rise>
+        <Rise order={1} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {checks.map((c) => (
+            <div key={c.label} className="flex items-center gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border">
+              <span className={cn("size-2.5 shrink-0 rounded-full", c.ok ? "bg-success" : "bg-piece-gold")} aria-hidden="true" />
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate text-sm">{c.label}</span>
+                <span className="truncate text-xs text-muted-foreground">{c.ok ? "OK" : (c.detail ?? "To do")}</span>
+              </div>
+            </div>
+          ))}
+        </Rise>
+        <Section title="Errors in the browser">
           <Card>
             <CardContent>
               {ph === null ? (
@@ -491,7 +920,7 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
             </CardContent>
           </Card>
         </Section>
-        <Section title="Stuck tables" description={`Playing or starting with no move for ${STUCK_MS / 3600_000} hours: nobody plays them, and only the nightly clean-up removes them, after their retention.`}>
+        <Section title="Stuck tables">
           <Card id="stuck">
             <CardContent>
               {failed(inbox) ? (
@@ -513,7 +942,7 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {inbox.stuck.slice(0, 50).map((t) => (
+                    {inbox.stuck.slice(0, 12).map((t) => (
                       <TableRow key={`${t.game}/${t.code}`}>
                         <TableCell>
                           <GameName slug={t.game} names={names} />
@@ -536,76 +965,38 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
                   </TableBody>
                 </Table>
               )}
-              {!failed(inbox) && inbox.stuck.length > 50 && <p className="pt-3 text-sm text-muted-foreground">And {NUM.format(inbox.stuck.length - 50)} more, the oldest shown first.</p>}
+              {!failed(inbox) && inbox.stuck.length > 12 && <p className="pt-3 text-sm text-muted-foreground">And {NUM.format(inbox.stuck.length - 12)} more.</p>}
             </CardContent>
           </Card>
         </Section>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                Services <Badge variant="outline">{env}</Badge>
-              </CardTitle>
-              {commit && (
-                <CardAction>
-                  <Badge variant="outline" className="font-mono">
-                    {commit}
-                  </Badge>
-                </CardAction>
-              )}
-            </CardHeader>
-            <CardContent className="divide-y">
-              <Check label="Supabase" ok={!failed(inbox)} />
-              <Check label="PostHog (reads)" ok={connected && !!ph && !failed(ph)} detail={connected ? undefined : "POSTHOG_PERSONAL_API_KEY"} />
-              <Check label="Gamemaster account" ok={adminConfigured()} />
-              <Check label="Vercel Web Analytics" ok={!!analytics && !("error" in analytics)} />
-              <Check label="Your accounts hidden" ok={!!process.env.GAMEMASTER_HIDDEN_MEMBERS?.trim()} detail={process.env.GAMEMASTER_HIDDEN_MEMBERS?.trim() ? undefined : "GAMEMASTER_HIDDEN_MEMBERS"} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Games</CardTitle>
-              <CardDescription>Every game of the registry (packages/games)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Game</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Sanity</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {games.map((g) => {
-                    const writable = sanityWritable(g)
-                    return (
-                      <TableRow key={g.slug}>
-                        <TableCell className="max-w-48">
-                          <Link href={adminHref(g.slug)} prefetch={false} className="underline-offset-4 hover:underline">
-                            <GameName slug={g.slug} names={names} />
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={g.live ? "secondary" : "outline"}>{g.live ? (g.indexable ? "Live · indexed" : "Live") : "Coming soon"}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          {sanityConfigured(g) ? (
-                            <Badge variant={writable ? "secondary" : "outline"} title={writable ? g.sanityProjectId : `${writeTokenName(g.slug)} is missing`}>
-                              {writable ? "Connected" : "Read-only"}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground">Not set</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </div>
+        <Section title="Games">
+          <Rise className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {[...games]
+              .sort((x, y) => Number(y.live) - Number(x.live))
+              .map((g) => {
+                const writable = sanityWritable(g)
+                const sanity = sanityConfigured(g) ? (writable ? "Sanity connected" : `${writeTokenName(g.slug)} missing`) : "No Sanity project"
+                return (
+                  <Link
+                    key={g.slug}
+                    href={adminHref(g.slug)}
+                    prefetch={false}
+                    className="flex items-center gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border transition-colors duration-fast ease-standard hover:bg-accent/40"
+                  >
+                    <GameMark game={{ name: names.get(g.slug) ?? g.slug, slug: g.slug }} size="default" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm">{names.get(g.slug) ?? g.slug}</span>
+                      <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                        <span className={cn("size-1.5 shrink-0 rounded-full", sanityConfigured(g) && writable ? "bg-success" : "bg-piece-gold")} aria-hidden="true" />
+                        {sanity}
+                      </span>
+                    </div>
+                    <Badge variant={g.live ? "secondary" : "outline"}>{g.live ? (g.indexable ? "Live" : "Live · hidden") : "Soon"}</Badge>
+                  </Link>
+                )
+              })}
+          </Rise>
+        </Section>
       </div>
     </PlatformFrame>
   )

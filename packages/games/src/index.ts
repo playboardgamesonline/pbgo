@@ -15,7 +15,6 @@ export { findGame, GAMES, type GameSlug, listedGames } from "./registry"
 /** Server side of each game (`@pbgo-game/<slug>/server`), loaded on the first request for it. */
 const LOADERS: Record<GameSlug, () => Promise<ServerBinding>> = {
   courtisans: () => import("@pbgo-game/courtisans/server"),
-  template: () => import("@pbgo-game/template/server"),
   "6-nimmt": () => import("@pbgo-game/6-nimmt/server"),
   "7-wonders": () => import("@pbgo-game/7-wonders/server"),
   "cry-baby": () => import("@pbgo-game/cry-baby/server"),

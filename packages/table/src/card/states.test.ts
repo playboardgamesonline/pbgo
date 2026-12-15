@@ -59,14 +59,14 @@ describe("what a state does to a card", () => {
   it("rests a card that can be chosen on the table, lifts it under the pointer and puts it back down when pressed", () => {
     expect(look("interactive").lift).toBe(0)
     expect(look("hover").lift).toBeGreaterThan(0)
-    expect(look("hover").scale).toBeGreaterThan(1)
+    expect(look("hover").scale).toBe(1)
     expect(look("pressed").lift).toBe(0)
     expect(look("pressed").scale).toBeLessThan(1)
   })
 
-  it("raises a picked card higher and makes it bigger than a card under the pointer", () => {
+  it("raises a picked card higher than a card under the pointer, and grows neither: a card that grows hides the ones beside it", () => {
     expect(look("selected").lift).toBeGreaterThan(look("hover").lift)
-    expect(look("selected").scale).toBeGreaterThan(look("hover").scale)
+    expect(look("selected").scale).toBe(1)
   })
 
   it("darkens a disabled card and nothing else", () => {
@@ -134,7 +134,7 @@ describe("a card at rest", () => {
   it("is not, while what a state put on it is still there: a card that loses its state while it stands raised under the pointer, picked or dark settles back first", () => {
     const hover = stateLook("hover")
     expect(atRest({ ...AT_REST, lift: hover.lift, scale: hover.scale })).toBe(false)
-    expect(atRest({ ...AT_REST, scale: stateLook("selected").scale })).toBe(false)
+    expect(atRest({ ...AT_REST, lift: stateLook("selected").lift })).toBe(false)
     expect(atRest({ ...AT_REST, dim: stateLook("disabled").dim })).toBe(false)
     expect(atRest({ ...AT_REST, bloom: stateLook("interactive").bloom })).toBe(false)
     // passing through its place at speed is not resting there

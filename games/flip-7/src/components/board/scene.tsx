@@ -3,19 +3,32 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { FELT_MAT, CardLook, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
-import { useDeferredValue, useMemo, useState } from "react"
+import { Burst, CardLook, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
-import { cardScaleOf, cardsBox, chairsOf, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
+import { CARD, cardScaleOf, cardsBox, chairsOf, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
-/** How far the pool of light of the mat reaches, in world units: a little past the far seats of a table of eight. Past it the table is the plain colour it fades into */
-const POOL_RADIUS = 22
+/**
+ * The table: the teal of the card back, darker, so the light cards stand out, flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, a fine felt and the scuffs of a table that has been played on; the window
+ * darkens evenly toward its edges (the owner's choices, 2026-12-13)
+ */
+const TABLE_SURFACE = {
+  color: "#063a44",
+  layers: [
+    { kind: "felt", strength: 0.22, fibre: 18 },
+    { kind: "fans", line: "#0d5462", across: 10, opacity: 0.24 },
+    { kind: "wear", strength: 0.6 },
+  ],
+  resolution: 2048,
+  tile: 10,
+} as const satisfies SurfaceProps
+const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
   view: PlayerView
@@ -45,6 +58,40 @@ export type SceneProps = {
 const statusOf = (status: PublicSeat["status"], words: ClientCatalog["words"]) =>
   status === "busted" ? words.busted : status === "frozen" ? words.frozen : status === "stayed" ? words.stayed : undefined
 
+/** What a line's moments play: a count for each, raised when the table sees the thing happen (the kit's `useMoment`), so that a table opened or reloaded plays none */
+type Plays = { banked: number; bust: number; flip7: number; points: number; big: boolean }
+
+/** A Flip 7 is announced over the whole screen first (the game's announcement, about 2.4 s): its points pop and its light bursts as the announcement leaves */
+const AFTER_ANNOUNCEMENT = 1.6
+
+/**
+ * The moments of a player's line, the kit's: when a player stays or is frozen the points of their line pop up over it, a Flip 7 bursts in the accent of the game, and a bust shakes the line and rings dark red under it. They follow what the
+ * seat says once the last move has played out (`said`), so a bust that comes with the third card of a Flip Three shakes when that card has landed.
+ */
+function LineMoments({ status, score, flip7, at, scale, cardsWide, accent, children }: { status: PublicSeat["status"]; score: number; flip7: boolean; at: { x: number; z: number }; scale: number; cardsWide: number; accent: string; children: ReactNode }) {
+  const [seen, setSeen] = useState(status)
+  const [plays, setPlays] = useState<Plays>({ banked: 0, bust: 0, flip7: 0, points: 0, big: false })
+  if (status !== seen) {
+    setSeen(status)
+    if (status === "busted") setPlays((p) => ({ ...p, bust: p.bust + 1 }))
+    else if (seen === "active" && (status === "stayed" || status === "frozen") && score > 0) setPlays((p) => ({ ...p, banked: p.banked + 1, points: score, big: flip7, flip7: flip7 ? p.flip7 + 1 : p.flip7 }))
+  }
+  return (
+    <>
+      <Shake play={plays.bust}>{children}</Shake>
+      <PointsPop play={plays.banked} text={`+${plays.points}`} at={at} height={(plays.big ? 1.5 : 0.95) * scale} y={0.35} delay={plays.big ? AFTER_ANNOUNCEMENT : 0} style={plays.big ? { color: accent, outline: "rgba(16, 18, 22, 0.75)", weight: 900 } : undefined} />
+      <Burst play={plays.bust} at={at} size={Math.max(1.4 * scale, cardsWide * 0.5)} color="#c8323c" rays={0} />
+      <Burst play={plays.flip7} at={at} size={Math.max(1.6 * scale, cardsWide * 0.55)} color={accent} delay={0.2} />
+    </>
+  )
+}
+
+/** A player's total, which counts up to its new value when a round is scored (the kit's `useCount`) */
+function CountedSeat({ total, pointsText, ...props }: { total: number; pointsText: (points: number) => string } & Omit<Parameters<typeof PlayerSeat>[0], "line">) {
+  const shown = useCount(total)
+  return <PlayerSeat {...props} line={pointsText(shown)} />
+}
+
 function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, entrances, busy, held }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -64,6 +111,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   const cardScale = cardScaleOf(chairs)
   const areas = useMemo(() => zones(placed, chairs), [placed, chairs])
   const { nickname } = useGame()
+  const { theme } = useSiteSettings()
+  const accent = theme.accent
   const { deck, discard } = pilePlaces()
   const phase = view.phase
   const myTurn = phase.kind === "turn" && phase.player === meId
@@ -122,21 +171,24 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         return (
           <group key={player.id}>
             {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there */}
-            <PlayerSeat
+            <CountedSeat
               id={player.id}
               frame={frame}
               above={cardsBox(line)}
-              line={pointsText(seat.total)}
+              total={seat.total}
+              pointsText={pointsText}
               status={statusOf(seat.status, words)}
               roundPoints={roundPoints}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight }}
               lineStyle={{ weight: lettering.weight }}
             />
-            {/* What lies in front of the player: every card is face up, in the frame of the seat */}
-            <Zone frame={frame} layout={linePoses(player.cards.length, line)} size={CARD_SIZE} cards={cardsOf(player.cards, state)} />
-            {/* The Freeze and Flip Three cards flipped during a Flip Three wait, face up, beyond the line on the side of the player, until its three cards are done */}
-            <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={cardsOf(player.held, state)} />
+            <LineMoments status={seat.status} score={player.score} flip7={madeFlip7(player.cards)} at={line.at} scale={line.scale} cardsWide={Math.max(1, player.cards.length) * CARD.width * line.scale} accent={accent}>
+              {/* What lies in front of the player: every card is face up, in the frame of the seat */}
+              <Zone frame={frame} layout={linePoses(player.cards.length, line)} size={CARD_SIZE} cards={cardsOf(player.cards, state)} />
+              {/* The Freeze and Flip Three cards flipped during a Flip Three wait, face up, beyond the line on the side of the player, until its three cards are done */}
+              <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={cardsOf(player.held, state)} />
+            </LineMoments>
             {/* The area of the table that is pressed to give this player the card the viewer holds: their cards with their plate, and a little room round them. It is invisible, the cards say that it can be pressed; a player with no card yet is lit by a pool of light where their cards will lie */}
             {pickable && (
               <>
@@ -200,7 +252,6 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
 const PLATES_AS_AT = 6
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the
   // debug panel edits this object: it is made again when the window or the number of players changes
@@ -209,10 +260,8 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // The mat is data: the table is its edge colour, flat and endless, with no grain and no picture, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

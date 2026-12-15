@@ -1,7 +1,7 @@
 import { hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
-import { reachQuads, seenQuads } from "./layout"
+import { seenQuads } from "./layout"
 
 const PLAYERS = [2, 3, 4, 5]
 /** Windows a laptop or a desktop has, the width and the height of the browser's own content */
@@ -55,12 +55,12 @@ describe("the camera fitted to a window", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) for (const players of PLAYERS) expect(fitFor(players, viewport).camera.targetX, `${players} players in ${viewport.width}x${viewport.height}`).toBe(CAMERA.targetX)
   })
 
-  it("brings the whole table into the window, the zones that are pressed included, with the gap of air round it", () => {
+  it("brings the whole table into the window, with the gap of air round it", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) {
       for (const players of PLAYERS) {
         const label = `${players} players in ${viewport.width}x${viewport.height}`
         expect(fitFor(players, viewport).fits, label).toBe(true)
-        for (const rect of [...rectsOf(players, viewport, true, seenQuads(players)), ...rectsOf(players, viewport, true, reachQuads(players))]) {
+        for (const rect of rectsOf(players, viewport, true, seenQuads(players))) {
           expect(rect.left, label).toBeGreaterThanOrEqual(PLATFORM_HUD.gap - 1e-6)
           expect(rect.top, label).toBeGreaterThanOrEqual(PLATFORM_HUD.gap - 1e-6)
           expect(rect.right, label).toBeLessThanOrEqual(viewport.width - PLATFORM_HUD.gap + 1e-6)

@@ -123,25 +123,25 @@ export function createMoveClock({ opened, onPlayed, now = Date.now, setTimer = s
  */
 export const PACE = {
   /** A card needs this long to land once it has set out: a move is not over before its last card has landed */
-  landing: 0.85,
+  landing: 1.1,
   /** A card played, drawn, taken or discarded, one at a time: the next thing begins as this card is about to land */
-  card: 0.8,
+  card: 1,
   /** A card of a deal goes out this soon after the one before it, with the first ones still in the air */
-  dealCard: 0.05,
+  dealCard: 0.12,
   /** A deal that goes round the table one card at a time, or the seconds between the hands of two seats: slow enough to see who is dealt */
-  dealSeat: 0.2,
+  dealSeat: 0.3,
   /** The longest a whole deal lasts, whatever its number of cards: a bigger deal sends its cards closer together */
-  dealTotal: 2.4,
+  dealTotal: 3.6,
   /** Something happened and nothing moves: a pass, a stay, a bust. The plate or the banner says it */
   quiet: 0.4,
   /** A step is over and the table is tidied: a trick gathered, a set sent to the discard */
-  tidy: 0.6,
+  tidy: 0.9,
   /** A card is shown to be read: a hand looked at, a card revealed */
   read: 2.2,
   /** Two things are shown to be compared, or a choice is shown with its answer */
   compare: 3.4,
   /** A round is over: the points come onto the plates before the break */
-  roundEnd: 0.8,
+  roundEnd: 1.2,
   /** The game is over: the last beat before the end screen */
   over: 0.5,
 }

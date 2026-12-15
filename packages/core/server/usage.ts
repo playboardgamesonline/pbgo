@@ -101,39 +101,45 @@ const VERCEL_TEAM = process.env.VERCEL_TEAM_ID?.trim() || "team_ea695M96zlB4WNtT
 
 export type VercelUsage = {
   plan: string | null
-  /** What the billing records of the last 30 days consumed, by service, as Vercel names it, with its unit */
-  services: { name: string; quantity: number; unit: string; cost: number }[]
+  /** What the month so far used, by the key of its Hobby limit (`lib/plan-limits.ts`); a measure the API does not give is left out. */
+  used: Partial<Record<string, number>>
 }
 
-/** The team's plan and what its billing records of the last 30 days say it consumed (`VERCEL_TOKEN`, the token of `server/vercel.ts`, which must be able to read the team's billing). */
+/** The numbers of one day of Vercel's usage of requests (`GET /v2/usage?type=requests`, what the dashboard's Usage page reads). */
+type VercelDay = Partial<Record<string, number>>
+
+/**
+ * The team's plan and what it used this month, from the 1st (UTC), as Vercel's usage API counts it (`VERCEL_TOKEN`, the token of
+ * `server/vercel.ts`, scoped to the team). The billing records (`/v1/billing/charges`) have nothing for a Hobby team ("Costs not found"),
+ * so the usage API is read: the edge requests, the data transfer (in and out), the invocations and the GB-hours of the functions.
+ * Active CPU, Fast Origin Transfer and the image transformations are not in it: the page says so, with Vercel's own usage page.
+ */
 export const loadVercelUsage = () => {
   const token = process.env.VERCEL_TOKEN?.trim()
   if (!token) return Promise.resolve<Reading<never>>({ ok: false, reason: "VERCEL_TOKEN is not set." })
   return reading("vercel", async (): Promise<VercelUsage> => {
     const headers = { Authorization: `Bearer ${token}` }
     const to = new Date()
-    const from = new Date(to.getTime() - 30 * 24 * 3600_000)
-    const [team, charges] = await Promise.all([
+    const from = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), 1))
+    const [team, usage] = await Promise.all([
       fetch(`https://api.vercel.com/v2/teams/${VERCEL_TEAM}`, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) }),
-      fetch(`https://api.vercel.com/v1/billing/charges?teamId=${VERCEL_TEAM}&from=${from.toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) }),
+      fetch(`https://api.vercel.com/v2/usage?teamId=${VERCEL_TEAM}&type=requests&from=${from.toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) }),
     ])
-    if (!charges.ok) throw new Error(`Vercel answered ${charges.status}`)
+    if (!usage.ok) throw new Error(`Vercel answered ${usage.status}`)
     const plan = team.ok ? (((await team.json()) as { billing?: { plan?: string } }).billing?.plan ?? null) : null
-    // FOCUS records, one JSON object a line (or a JSON array): add up what each service consumed
-    const text = await charges.text()
-    const records: Record<string, unknown>[] = text.trim().startsWith("[") ? JSON.parse(text) : text.split("\n").filter(Boolean).map((line) => JSON.parse(line))
-    const services = new Map<string, { name: string; quantity: number; unit: string; cost: number }>()
-    for (const r of records) {
-      const name = String(r.ServiceName ?? r.serviceName ?? r.ChargeDescription ?? "Other")
-      const unit = String(r.ConsumedUnit ?? r.consumedUnit ?? "")
-      const id = `${name}\u0000${unit}`
-      const s = services.get(id) ?? { name, quantity: 0, unit, cost: 0 }
-      s.quantity += Number(r.ConsumedQuantity ?? r.consumedQuantity ?? 0) || 0
-      s.cost += Number(r.BilledCost ?? r.billedCost ?? 0) || 0
-      services.set(id, s)
-    }
-    return { plan, services: [...services.values()].sort((a, b) => a.name.localeCompare(b.name)) }
+    return { plan, used: vercelMonth(((await usage.json()) as { data?: VercelDay[] }).data ?? []) }
   })
+}
+
+/** The days of Vercel's usage added up into the measures of its Hobby limits. */
+export function vercelMonth(days: VercelDay[]): VercelUsage["used"] {
+  const sum = (...keys: string[]) => days.reduce((n, d) => n + keys.reduce((m, k) => m + (Number(d[k]) || 0), 0), 0)
+  return {
+    cdnRequests: sum("request_hit_count", "request_miss_count"),
+    fastDataTransfer: sum("bandwidth_outgoing_bytes", "bandwidth_incoming_bytes"),
+    functionInvocations: sum("function_invocation_successful_count", "function_invocation_error_count", "function_invocation_timeout_count", "function_invocation_throttle_count"),
+    provisionedMemory: sum("function_execution_successful_gb_hours", "function_execution_error_gb_hours", "function_execution_timeout_gb_hours"),
+  }
 }
 
 // ---------------------------------------------------------------- Loops

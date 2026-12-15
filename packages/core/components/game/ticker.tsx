@@ -136,7 +136,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className="pointer-events-auto max-h-56 w-fit max-w-full overflow-y-auto pb-6 pl-[0.5625rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-28 short:pb-3 [&::-webkit-scrollbar]:hidden"
+          className="pointer-events-auto max-h-40 w-fit max-w-full overflow-y-auto pb-6 pl-[0.5625rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-24 short:pb-3 [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
@@ -248,8 +248,8 @@ export function Ticker({
           <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
         ) : (
           turn && (
-            // the picture of the player whose turn it is, ringed in their colour: it says whose turn it is before a word is read
-            <span className="shrink-0 rounded-full p-0.5 ring-2 short:hidden" style={{ "--tw-ring-color": color(turn) } as React.CSSProperties}>
+            // the picture of the player whose turn it is, ringed in their colour: it says whose turn it is before a word is read. A grid, so that the ring hugs the round picture (an inline box adds the line's height under it and the ring went oval)
+            <span className="grid shrink-0 place-items-center rounded-full p-0.5 leading-none ring-2 short:hidden" style={{ "--tw-ring-color": color(turn) } as React.CSSProperties}>
               <PlayerAvatar playerId={turn} size="md" />
             </span>
           )

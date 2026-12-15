@@ -26,6 +26,8 @@ export const SCREEN_HAND_SETTINGS = {
   step: 0.9,
   /** How far the middle of the hand lies from the left edge, as a share of the picture's half width (0: the first card is flush with the edge) */
   x: 0,
+  /** The gap kept between the left edge of the screen and the first card, as a share of the picture's half height, the same on every screen shape (the owner's, 2026-12-14: a hand is never flush with the edge; Courtisans' is, at 0) */
+  inset: 0.05,
   /** How high the middle of a card stands above the bottom edge of the picture, as a share of the card's height: under 0.5 the bottom of the cards is cut off by the edge. 0.25 shows the top three quarters of a card, the owner's rule for a hand held on the screen (2026-12-02) */
   y: 0.25,
   /** How the block of cards is turned, in radians: pitch, yaw and roll. A hand drawn square to the screen is flat; this leans it a little toward the middle of the table */
@@ -37,8 +39,8 @@ export const SCREEN_HAND_SETTINGS = {
   /** How far a card advances toward the camera while the pointer is on it, as a share of its height, so that it lies over the cards beside it */
   raise: 0.08,
   /** How far a card that is picked rises, as a share of its height, so that its whole face, the text at its foot included, is read above the bottom edge (`picked` of `screenHandLayout`), and how far it moves to the right, as a share of its width, so that the first card is clear of the left edge */
-  lift: 0.3,
-  liftRight: 0.14,
+  lift: 0.1,
+  liftRight: 0.04,
   /** The most of the picture's width the hand takes, as a share of it (a hand that is wider packs its cards closer, then shrinks them) */
   room: 0.5,
   /** The closest the cards pack, as a share of a card's width, before the hand shrinks to fit the room */
@@ -54,6 +56,7 @@ export const SCREEN_HAND_FIELDS = {
   size: ["card size", 0.2, 1.5, 0.01],
   step: ["spacing", 0.2, 1.5, 0.01],
   x: ["shift right", -0.5, 1, 0.005],
+  inset: ["gap at the left edge", 0, 0.3, 0.005],
   y: ["height of a card's middle", -0.5, 1, 0.005],
   fan: ["fan", 0, 0.6, 0.005],
   curve: ["curve", 0, 0.3, 0.005],
@@ -96,7 +99,7 @@ export function screenHandLayout(count: number, view: ScreenView, card: CardSize
   const width = card.width * scale
   block.setFromEuler(euler.set(S.rotation.x, S.rotation.y, S.rotation.z))
   // The middle of the hand: the first card's middle is half a card (less a hair that hangs past the edge) in from the left edge
-  pivot.set(-view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth, -view.halfHeight + height * S.y, -view.distance)
+  pivot.set(-view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth + (S.inset ?? 0) * view.halfHeight, -view.halfHeight + height * S.y, -view.distance)
   return Array.from({ length: count }, (_, i) => {
     const t = i - (count - 1) / 2
     const rise = picked.includes(i) ? height * S.lift : 0

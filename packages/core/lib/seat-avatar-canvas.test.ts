@@ -81,7 +81,7 @@ function recorder() {
     {},
     {
       get: (_, name: string) => {
-        if (name === "measureText") return () => ({ actualBoundingBoxAscent: 40, actualBoundingBoxDescent: 0 })
+        if (name === "measureText") return () => ({ actualBoundingBoxAscent: 40, actualBoundingBoxDescent: 0, actualBoundingBoxLeft: 10, actualBoundingBoxRight: 10 })
         return (...args: unknown[]) => void calls.push({ name, args })
       },
       set: (_, name: string, value) => {
@@ -120,6 +120,7 @@ describe("paintSeatAvatar", () => {
     paintSeatAvatar(ctx, KATE, DEFAULT_SEAT_THEME, 256, null, '"Alegreya Variable", serif')
     const text = calls.find((c) => c.name === "fillText")!
     expect(text.args[0]).toBe("K")
+    // centred by its ink: as wide either side of the middle
     expect(text.args[1]).toBe(128)
     expect(last("font")).toMatch(/^900 \d+px "Alegreya Variable", serif$/)
     expect(last("fillStyle")).toBe(KATE.ink)

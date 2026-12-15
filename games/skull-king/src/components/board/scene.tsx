@@ -4,12 +4,11 @@ import { CARDS, type CardKey, type Face, type PlayerView, type PublicPlay, type 
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   Card,
   CARD_BODY,
   CARD_MOTION,
+  CardFocus,
   CardLook,
-  type CardLookProps,
   type CardState,
   effectiveState,
   HandAction,
@@ -36,11 +35,10 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard,
-} from "@pbgo/table"
-import { useDeferredValue, useEffect, useMemo, useState } from "react"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
+import { useDeferredValue, useMemo, useState } from "react"
+import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
-import { closeZoom, closeZoomUnless, toggleZoom } from "@pbgo/core/lib/lens"
 import { signed } from "../../lib/history"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -76,28 +74,6 @@ import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } 
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
 
-/** How far the pool of light of the table reaches, in world units: past it the table is its edge colour */
-const POOL_RADIUS = 22
-
-/**
- * How Skull King's cards stand for the player, over the table's: a card that can be played is barely lit and never breathes, and no shine follows the pointer, since the faces are printed paper; under the pointer a card is pushed up, and the Tigress picked
- * stands higher, both with a little spring, without growing. The debug panel still tunes the rest
- */
-const SKULL_KING_CARDS: CardLookProps["states"] = {
-  interactiveBloom: 0.12,
-  hoverBloom: 0.22,
-  pressedBloom: 0.3,
-  selectedBloom: 0.34,
-  bloomPulse: 0,
-  bloomOpacity: 0.4,
-  hoverLift: 0.2,
-  hoverScale: 1,
-  selectedLift: 0.4,
-  selectedScale: 1,
-  pressedScale: 0.97,
-  liftSettle: 0.12,
-  liftBounce: 0.28,
-}
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -199,14 +175,18 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const entering = dealing && !onStartScreen ? dealtFrom(count) : undefined
   const lineOfChair = (playerId: string | null) => placed.get(playerId ?? GHOST)
 
-  // a card zoomed to be read is laid back when the board goes
-  useEffect(() => () => closeZoom(), [])
-  /** A card that does nothing when pressed is zoomed by a click, to be read (`Lens` of the screen), and laid back by another */
-  const zoom = (id: number | string, texture: ReturnType<Faces["face"]>) => toggleZoom({ id, face: texture.image as HTMLCanvasElement })
+  /**
+   * A card of the table that does nothing when pressed (a card of the trick, a bid shown, a bonus card) is held up by a click, in 3D in the middle of the screen over a darkened table, to be read (`CardFocus` of the kit, as Courtisans holds its missions),
+   * and laid back by another. A card of the viewer's own hand is never held up (the owner, 2026-12-14)
+   */
+  const [focus, setFocus] = useState<{ id: number | string; front: Texture; back: Texture } | null>(null)
+  const zoom = (id: number | string, front: Texture, back: Texture = faces.back) => setFocus((now) => (now?.id === id ? null : { id, front, back }))
+  /** A card of the table while it is held up: it keeps its slot under another key, not drawn, so that the card with its id flies from there and back */
+  const held = (card: ZoneCard): ZoneCard => (focus !== null && focus.id === card.id ? { ...card, key: `held-${String(focus.id)}`, id: undefined, hidden: true } : card)
   /** What the viewer pressed: a card picked or put back, or a move sent. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
     if (!press || busy) return
-    closeZoom()
+    setFocus(null)
     if (press.kind === "choose") onChoice(press.choice)
     else onAction(press.action)
   }
@@ -231,10 +211,10 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
     const front = faces.face(play.card.type)
     return {
       pose: trickPose(line.seat, count, order, play.card.id),
-      card: { key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), hint: hintOf(play.card), ...extra },
+      card: held({ key: play.card.id, id: play.card.id, front, back: faces.back, ...(origin ? { from: origin } : {}), onPress: () => zoom(play.card.id, front), ariaLabel: named(play.card), hint: hintOf(play.card), ...extra }),
     }
   }
-  // The trick going on, each card toward the seat that played it; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
+  // The trick going on, in a line in the order it was played; and the last trick won, which lies in the middle until the next card is played (reading 11), its winning card lifted and lit
   const winning = view.lastTrick && view.lastTrick.plays.some((play) => play.card.id === told.lastWinner) ? told.lastWinner : null
   const trick = [
     ...(view.lastTrick?.plays ?? []).map((play, i) => trickCard(play, i, play.card.id === winning ? { state: "selected" } : {})),
@@ -275,13 +255,13 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const [hovered, setHovered] = useState<number | null>(null)
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
-  /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn a click zooms it */
+  /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn it only lifts under the pointer */
   const handCard = (face: Face): ZoneCard => {
     const state = handState(step, choice, face, busy)
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }
-    if (state === "base") return { ...base, onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+    if (state === "base") return { ...base, ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return { ...base, state, onPress: () => apply(pressHand(step, choice, face)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
   }
@@ -297,13 +277,13 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const lead = view.phase.kind === "play" && view.phase.led ? faces.suit(view.phase.led) : null
   const spot = leadSpot(count)
 
-  // The cards that can be zoomed that are on the table now: the one zoomed is laid back when its card is no longer there
+  // The cards that can be held up that are on the table now: the one held up is laid back when its card is no longer there
   const alive = new Set<number | string>([
-    ...trick.map(({ card }) => card.id as number),
-    ...hand.map((face) => face.id),
-    ...view.players.flatMap((player) => [...(player.captured ?? []).map((face) => face.id), `bid-${player.id}`]),
+    // a card held up stays in its zone under another key, hidden
+    ...trick.map(({ card }) => (card.hidden ? focus?.id : card.id) as number | string),
+    ...view.players.flatMap((player) => [...(player.captured ?? []).map((face) => `bonus-${face.id}`), `bid-${player.id}`]),
   ])
-  useEffect(() => closeZoomUnless(alive))
+  if (focus && !alive.has(focus.id)) setFocus(null)
 
   return (
     <>
@@ -329,7 +309,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
                 front={bidFaceOf(faces, player.bid)}
                 back={faces.bidBack}
                 size={CARD_SIZE}
-                {...(shown && (player.bid ?? 0) < 10 ? { onPress: () => zoom(`bid-${player.id}`, bidFaceOf(faces, player.bid)), ariaLabel: fill(words.bidStatus, { count: player.bid ?? 0 }) } : {})}
+                {...(shown && (player.bid ?? 0) < 10 ? { onPress: () => zoom(`bid-${player.id}`, bidFaceOf(faces, player.bid), faces.bidBack), ariaLabel: fill(words.bidStatus, { count: player.bid ?? 0 }) } : {})}
+                hidden={focus?.id === `bid-${player.id}`}
               >
                 {shown && player.bid !== null && player.bid < 10 && <BandLight band={player.bid % 5} state="selected" />}
               </Card>
@@ -344,7 +325,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
                 cards={player.captured.map((face) => {
                   const front = faces.face(face.type)
                   const from = timeline?.scoredAt !== null && timeline?.scoredAt !== undefined ? { ...tricksPoses(line, count, 1)[0]!, delay: timeline.scoredAt } : undefined
-                  return { key: `bonus-${face.id}`, id: `bonus-${face.id}`, front, back: faces.back, ...(from ? { from } : {}), onPress: () => zoom(face.id, front), ariaLabel: named(face) }
+                  return held({ key: `bonus-${face.id}`, id: `bonus-${face.id}`, front, back: faces.back, ...(from ? { from } : {}), onPress: () => zoom(`bonus-${face.id}`, front), ariaLabel: named(face) })
                 })}
               />
             )}
@@ -373,7 +354,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         </ScreenHand>
       )}
 
-      {/* The trick in the middle, each card toward the seat that played it, and the last trick won while it lies there */}
+      {/* The trick in the middle, in a line in the order it was played, and the last trick won while it lies there */}
       <Zone layout={trick.map(({ pose }) => pose)} size={CARD_SIZE} cards={trick.map(({ card }) => card)} />
       {/* The tricks gathered with the last move, flying to their winner */}
       <Zone layout={gatheredCards.map(({ pose }) => pose)} size={CARD_SIZE} cards={gatheredCards.map(({ card }) => card)} />
@@ -387,6 +368,9 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
       {bidCards.map((card, k) => (
         <BidRowCard key={card.kind} card={card} k={k} kinds={bidCards.map((each) => each.kind)} chairs={count} max={step.kind === "bid" ? step.max : 0} mine={mine} faces={faces} words={words} busy={busy} touchOf={touchOf} touched={touched} onBid={(amount) => apply(pressBid(step, amount))} />
       ))}
+
+      {/* A card of the table held up to be read */}
+      <CardFocus card={focus ? { id: focus.id, front: focus.front, back: focus.back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
     </>
   )
 }
@@ -516,7 +500,6 @@ function Ghost({
 }
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
   // this object: it is made again when the window or the number of players changes
@@ -524,12 +507,17 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The table is the colours of the settings: `surface` in the middle of the pool of light, `surfaceDark` at its edge and beyond, with no grain: the leather of the rulebook as colours
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surface, theme.surfaceDark])
+  // The table: the dark leather of the game, the squares of a sea chart, and the compass rose of the Pirate Map cards on each crossing, tone on tone
+  const chart = useMatPicture(props.catalog.faces["map-1"])
+  const surface = useMemo(
+    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.13 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.3, opacity: 0.15 }]),
+    [chart],
+  )
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={SKULL_KING_CARDS} gloss={0} body={CARD_BODY} motion={CARD_MOTION}>
+    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
