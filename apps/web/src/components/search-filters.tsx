@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type ComponentProps, type ReactNode } from "react"
+import { Fragment, useId, type ComponentProps, type ReactNode } from "react"
 
 import { Brain02Icon, ChildIcon, GridViewIcon, HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import {
@@ -30,6 +30,7 @@ import {
 } from "@pbgo/ui/platform/dropdown-menu"
 import { Meter } from "@pbgo/ui/platform/meter"
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@pbgo/ui/platform/popover"
+import { SearchBarOverflowFilters } from "@pbgo/ui/platform/search-bar-overflow"
 import { SearchBarFilters, SearchBarGroup, SearchBarIcon, SearchBarSegment, SearchBarStepper, SearchBarValue } from "@pbgo/ui/platform/search-bar"
 import { Slider } from "@pbgo/ui/platform/slider"
 import { useGameSearch } from "@/components/game-search"
@@ -255,6 +256,7 @@ function AgeFilter({ current, onPick }: { current: number | null; onPick: (next:
  * own), each in a place of its own with no background: the number of players, as a stepper that starts on "Any" and whose first press picks 4; the duration, as a slider with one
  * thumb that starts on 1h+; the complexity, as bars that fill and start all filled; and the age of the youngest player, from a menu that starts on "All ages". None asks for
  * anything where it starts, so every game is listed; a pick filters the list at once and goes into the address. The rules are `@pbgo/catalog/filter`'s. See docs/catalog.md.
+ * `inline`, in the second line of a `box` bar, it is one line whatever its width: the filters that do not fit, the last first, go into the panel of a "Filters" button at the end of the row (`SearchBarOverflowFilters`).
  */
 export function MoreFilters({
   filter,
@@ -266,31 +268,55 @@ export function MoreFilters({
   filter: GameFilter
   onFilterChange: (next: GameFilter) => void
   className?: string
-  /** In the second line of a `box` search bar, at its left (`SearchBarFilters` `inline`), rather than in a row under the bar. */
+  /** In the second line of a `box` search bar, at its left, on one line (`SearchBarOverflowFilters`), rather than in a row under the bar. */
   inline?: boolean
-  /** What comes first in the row: the category (`CategoryFilter`). */
-  before?: ReactNode
+  /** What comes first in the row: the category (`CategoryFilter`), with what it is called and whether something is picked in it. */
+  before?: { label: string; node: ReactNode; active: boolean }
 }) {
+  const items = [
+    ...(before ? [{ key: "before", ...before }] : []),
+    {
+      key: "players",
+      label: "Players",
+      active: filter.players !== null,
+      node: (
+        <NumberStepper
+          icon={UserMultipleIcon}
+          label="Players"
+          options={PLAYER_COUNTS}
+          start={FIRST_PLAYERS}
+          current={filter.players}
+          onPick={(players) => onFilterChange({ ...filter, players })}
+          text={(count) => (count >= MANY_PLAYERS ? `${count}+` : String(count))}
+          says={playersText}
+          any="Any"
+          anySays="Any number of players"
+          decrease="Fewer players"
+          increase="More players"
+        />
+      ),
+    },
+    {
+      key: "duration",
+      label: "Duration",
+      active: filter.duration !== null,
+      node: <DurationFilter current={filter.duration} onPick={(duration) => onFilterChange({ ...filter, duration })} />,
+    },
+    {
+      key: "complexity",
+      label: "Complexity",
+      active: filter.complexity !== null,
+      node: <ComplexityFilter current={filter.complexity} onPick={(complexity) => onFilterChange({ ...filter, complexity })} />,
+    },
+    { key: "age", label: "Age", active: filter.age !== null, node: <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} /> },
+  ]
+  const label = before ? "Filters" : "More filters"
+  if (inline) return <SearchBarOverflowFilters aria-label={label} items={items} className={className} />
   return (
-    <SearchBarFilters aria-label={before ? "Filters" : "More filters"} inline={inline} className={className}>
-      {before}
-      <NumberStepper
-        icon={UserMultipleIcon}
-        label="Players"
-        options={PLAYER_COUNTS}
-        start={FIRST_PLAYERS}
-        current={filter.players}
-        onPick={(players) => onFilterChange({ ...filter, players })}
-        text={(count) => (count >= MANY_PLAYERS ? `${count}+` : String(count))}
-        says={playersText}
-        any="Any"
-        anySays="Any number of players"
-        decrease="Fewer players"
-        increase="More players"
-      />
-      <DurationFilter current={filter.duration} onPick={(duration) => onFilterChange({ ...filter, duration })} />
-      <ComplexityFilter current={filter.complexity} onPick={(complexity) => onFilterChange({ ...filter, complexity })} />
-      <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} />
+    <SearchBarFilters aria-label={label} className={className}>
+      {items.map((item) => (
+        <Fragment key={item.key}>{item.node}</Fragment>
+      ))}
     </SearchBarFilters>
   )
 }
@@ -305,7 +331,11 @@ export function InlineFilters({ categories, filter, onFilterChange }: { categori
       inline
       filter={filter}
       onFilterChange={onFilterChange}
-      before={<CategoryFilter categories={categories} picked={filter.categories} onPick={(next) => onFilterChange({ ...filter, categories: next })} />}
+      before={{
+        label: "Category",
+        active: filter.categories.length > 0,
+        node: <CategoryFilter categories={categories} picked={filter.categories} onPick={(next) => onFilterChange({ ...filter, categories: next })} />,
+      }}
     />
   )
 }

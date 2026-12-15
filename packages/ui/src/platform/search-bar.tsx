@@ -46,12 +46,12 @@ function SearchBar({ className, layout = "bar", after, ...props }: SearchBarProp
 
 /**
  * The second line of a `box` search bar: what the page puts at its left (the filters, the category first, in a `SearchBarFilters` that is `inline`), and at its right
- * the button that sends the search (`end`). The filters go on another line when the room runs out; the button stays at the bottom right.
+ * the button that sends the search (`end`). It is one line whatever its width: the filters that do not fit go into a panel at the end of the row (`SearchBarOverflowFilters`), never on a third line.
  */
 function SearchBarFooter({ className, children, end, ...props }: React.ComponentProps<"div"> & { end?: React.ReactNode }) {
   return (
     <div data-slot="search-bar-footer" className={cn("flex items-end justify-between gap-2", className)} {...props}>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{children}</div>
+      <div className="flex min-w-0 flex-1 items-center gap-1">{children}</div>
       {end}
     </div>
   )
