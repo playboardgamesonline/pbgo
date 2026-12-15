@@ -22,7 +22,7 @@ const WIDTH = "calc(var(--spacing) * 96)"
  */
 const CUSTOM_WIDTH: CSSProperties = { width: "min(var(--width), calc(100vw - var(--mobile-offset-left) - var(--mobile-offset-right)))" }
 
-/** Where the toasts stand above the foot of the window: the room the page keeps free for the consent banner (`--consent-h`, set on <body>, 0 without a banner) and the margin of the toaster, so that a toast never covers the buttons of the banner. */
+/** Where the toasts stand above the foot of the window: the height of the consent banner (`--consent-h`, set on <body>, 0 without a banner) and the margin of the toaster, so that a toast is not hidden under the banner, which floats over everything else. The toaster is the one reader of the variable (`consent-room.test.ts`). */
 const OFFSET = { bottom: "calc(var(--consent-h, 0px) + 1.5rem)" }
 const MOBILE_OFFSET = { bottom: "calc(var(--consent-h, 0px) + 1rem)" }
 

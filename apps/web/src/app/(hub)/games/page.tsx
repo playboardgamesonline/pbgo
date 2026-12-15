@@ -27,7 +27,7 @@ export default async function GamesPage() {
   const { entries } = await getCatalog()
   const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry) }))
 
-  // The page ends above the consent banner (`--consent-h`, 0px without one) and starts at the top of the window: the backdrop of its header runs under the navbar
+  // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the backdrop of its header runs under the navbar
   return (
     <GameSearch games={games}>
       <div className="flex min-h-svh flex-col">

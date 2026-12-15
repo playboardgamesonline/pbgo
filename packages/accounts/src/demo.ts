@@ -24,6 +24,7 @@ export const DEMO_ACCOUNT: Account = {
   createdAt: "2026-10-01T09:00:00.000Z",
   language: null,
   preferences: DEFAULT_PREFERENCES,
+  aidsOff: null,
   country: "FR",
   linked: [
     { provider: "email", detail: "ore@example.com" },

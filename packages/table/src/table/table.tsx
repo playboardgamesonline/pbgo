@@ -9,6 +9,7 @@ import type { CameraIntro, CameraSettings } from "./camera"
 import { noteMissedPress } from "../card/missed-press"
 import { DragContext } from "../drag/context"
 import { PlateScaleContext } from "../seat/plate-scale"
+import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
 import { Lights, type LightsProps } from "./lights"
@@ -78,7 +79,9 @@ function EmptyPress({ onPress }: { onPress?: () => void }) {
     <mesh
       rotation-x={-Math.PI / 2}
       position-y={-0.01}
-      onClick={() => {
+      onClick={(e) => {
+        // The release that ends a drag is no press of the empty table: the things picked stay picked
+        if (e.delta > DRAG_SETTINGS.threshold) return
         noteMissedPress()
         onPress?.()
       }}
