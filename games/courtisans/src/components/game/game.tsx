@@ -19,6 +19,7 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { MISSING_CATALOG, type ClientCatalog } from "../../lib/catalog"
+import { turnPrompt } from "../../lib/turn-prompt"
 import { CourtisansProvider, useCourtisans } from "./context"
 import { renderFamilyCards } from "./score-details"
 import { Message } from "./message"
@@ -338,7 +339,16 @@ function BoardContent({
     <InteractionContext.Provider value={interaction}>
       <GameHud
         onLeave={onLeave}
-        ticker={<Ticker activePlayerId={shownTurn} waitingFor={openingHolds ? undefined : game.waitingFor} history={history} sentences />}
+        ticker={
+          <Ticker
+            activePlayerId={shownTurn}
+            waitingFor={openingHolds ? undefined : game.waitingFor}
+            prompt={myTurn && !openingHolds && !assassination ? turnPrompt(catalog.words, view.availableZones) : null}
+            showPrompt
+            history={history}
+            sentences
+          />
+        }
         overlay={
           <>
             {(waitingOthers || (intro && showMissionsButton)) && (
