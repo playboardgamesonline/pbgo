@@ -172,7 +172,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const [hovered, setHovered] = useState<number | null>(null)
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
-  // A test of dragging (PR for the owner's view): the cards picked are dragged together. Any card that can be picked is taken by the pointer (it joins the cards picked), the others picked come with it in a tight row under the pointer, and the middle of the
+  // The cards picked are dragged together. Any card that can be picked is taken by the pointer (it joins the cards picked), the others picked come with it in a tight row under the pointer, and the middle of the
   // table is where they are let go to play them, as a press on it does. Picking stays the click's
   const hold = useTableHold()
   const carry = useRef<{ lead: number | null; at: { x: number; z: number } | null }>({ lead: null, at: null })

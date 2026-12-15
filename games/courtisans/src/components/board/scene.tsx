@@ -424,7 +424,7 @@ function World({
   const targetDomain = (playerId: string) => !!it.selection && !it.assassination && it.canPlay(playerId === meId ? "domain" : "opponentDomain")
   const playDomain = (playerId: string) => it.play({ zone: "domain", playerId })
 
-  // A card of the hand can also be dragged onto where it goes (a test, PR for the owner's view): the lanes of the Queen's table and the domains are zones it is let go on, the same places a click after a pick plays it on
+  // A card of the hand can also be dragged onto where it goes: the lanes of the Queen's table and the domains are zones it is let go on, the same places a click after a pick plays it on
   const dropTargets: DropTarget[] = []
   if (playable) {
     if (it.canPlay("table"))
