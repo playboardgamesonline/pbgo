@@ -10,7 +10,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps, suggestionProps } from "@/lib/game-card-props"
 import { getHubFigures } from "@/lib/hub-stats"
 import { COMING_SOON } from "@/lib/coming-soon"
-import { CHANGELOG } from "@/lib/i18n/changelog"
+import { CHANGELOG, entryDay, summaryOf } from "@/lib/i18n/changelog"
 import { SITE_NAME, SITE_URL } from "@/site"
 
 // Plain <a> to the games (GameCard): `@pbgo/ui` is framework-free, and the hub never prefetches a game's code.
@@ -77,7 +77,7 @@ export default async function Home() {
               {...COMING_SOON.tournaments}
             />
             {/* The latest entry of the changelog, its title and its line, and the way to the rest */}
-            <EmptySection id="whats-new" label="What's new" href="/changelog" action="See what's new" {...(CHANGELOG[0] ? { heading: CHANGELOG[0].texts.en.title, description: CHANGELOG[0].texts.en.intro } : COMING_SOON.whatsNew)} />
+            <EmptySection id="whats-new" label="What's new" href="/changelog" action="See what's new" {...(CHANGELOG[0] ? { heading: entryDay(CHANGELOG[0].date, "en"), description: summaryOf(CHANGELOG[0].texts.en) } : COMING_SOON.whatsNew)} />
         </main>
 
         <SiteFooter />

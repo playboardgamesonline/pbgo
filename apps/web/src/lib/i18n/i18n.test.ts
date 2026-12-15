@@ -43,13 +43,13 @@ describe("the words of the pages", () => {
   it("are written in every language", () => {
     for (const locale of SITE_LOCALES) {
       expect(CHROME_TEXTS[locale], locale).toBeDefined()
-      expect(ABOUT_TEXTS[locale].principles.items).toHaveLength(ABOUT_TEXTS.en.principles.items.length)
+      expect(ABOUT_TEXTS[locale].paragraphs, locale).toHaveLength(ABOUT_TEXTS.en.paragraphs.length)
       expect(CHANGELOG_PAGE[locale].title, locale).toBeTruthy()
     }
   })
 
   it("name the author once, where the link goes", () => {
-    for (const locale of SITE_LOCALES) expect(ABOUT_TEXTS[locale].who.paragraphs.join(" ").split("{author}"), locale).toHaveLength(2)
+    for (const locale of SITE_LOCALES) expect(ABOUT_TEXTS[locale].paragraphs.join(" ").split("{author}"), locale).toHaveLength(2)
   })
 
   it("never speak of the beta on the About page", () => {
@@ -61,9 +61,7 @@ describe("the changelog", () => {
   it("has its entries in every language, the same list in each", () => {
     for (const entry of CHANGELOG) {
       for (const locale of SITE_LOCALES) {
-        const texts = entry.texts[locale]
-        expect(texts.title && texts.intro, `${entry.id} ${locale}`).toBeTruthy()
-        expect(texts.items, `${entry.id} ${locale}`).toHaveLength(entry.texts.en.items.length)
+        expect(entry.texts[locale].trim(), `${entry.id} ${locale}`).toBeTruthy()
       }
     }
   })
