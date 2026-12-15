@@ -89,24 +89,33 @@ describe("announcementSettings", () => {
   })
 
   it("switches them off one at a time", () => {
-    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory, { confetti: null })).toMatchObject({ outline: 0.5, lines: true, confetti: false })
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory, { confetti: null })).toMatchObject({ outline: 0.5, confetti: false })
     expect(announcementSettings({}, { rule: null })).toMatchObject({ outline: 0.5, lines: false, confetti: false })
     expect(announcementSettings({}, { outline: null })).toMatchObject({ outline: 0, lines: true })
   })
 })
 
 describe("the shared presets", () => {
-  it("start is the defaults: the big one", () => {
-    expect(announcementSettings(ANNOUNCEMENT_PRESETS.start)).toEqual(ANNOUNCEMENT_DEFAULTS)
+  it("start is the defaults, the big one, and is not drawn: the start screen opens onto the table", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.start)).toEqual({ ...ANNOUNCEMENT_DEFAULTS, shown: false })
   })
 
-  it("round is the start made quieter and shorter", () => {
+  it("draws the round, the victory and the defeat, and not the turn", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.turn).shown).toBe(false)
+    for (const kind of ["round", "victory", "defeat"] as const) expect(announcementSettings(ANNOUNCEMENT_PRESETS[kind]).shown).toBe(true)
+  })
+
+  it("round is a short line over the table: smaller, shorter, no veil and no hairlines", () => {
     const start = announcementSettings(ANNOUNCEMENT_PRESETS.start)
     const round = announcementSettings(ANNOUNCEMENT_PRESETS.round)
     expect(round.duration).toBeLessThan(start.duration)
     expect(round.size).toBeLessThan(start.size)
-    expect(round.overlay).toBeLessThan(start.overlay)
-    expect(round.lines).toBe(true)
+    expect(round).toMatchObject({ overlay: 0, lines: false })
+  })
+
+  it("the end of a game is centred and reads from the top down: the small line, the medallion, the winner", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory)).toMatchObject({ kicker: true, offsetY: 0, lines: false, seat: "hero" })
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.defeat)).toMatchObject({ kicker: false, offsetY: 0 })
   })
 
   it("your turn is one light line at the top, without hairlines", () => {
@@ -283,11 +292,18 @@ describe("announcementTimeline", () => {
       expect(timeline.subtitle.delay).toBeCloseTo(timeline.title.delay + start.subtitleDelay, 6)
     })
 
-    it("makes the title of a victory wait for the winner's medallion, if there is one", () => {
+    it("shows a victory from the top down: its small line, then the winner's medallion, then the winner's name", () => {
       const withSeat = announcementTimeline(victory, "lively", 1)
-      const without = announcementTimeline(victory, "lively", 0)
+      expect(withSeat.title.delay).toBeLessThan(withSeat.seat.delay)
+      expect(withSeat.seat.delay).toBeLessThan(withSeat.subtitle.delay)
+      expect(withSeat.title.delay).toBe(announcementTimeline(start, "lively").title.delay)
+    })
+
+    it("makes the title of a hero seat wait for the medallion when the title is the big line", () => {
+      const hero = { ...victory, kicker: false }
+      const withSeat = announcementTimeline(hero, "lively", 1)
+      const without = announcementTimeline(hero, "lively", 0)
       expect(withSeat.title.delay).toBeGreaterThan(without.title.delay)
-      expect(without.title.delay).toBe(announcementTimeline(start, "lively").title.delay)
       expect(withSeat.seat.delay).toBeLessThan(withSeat.title.delay)
     })
 

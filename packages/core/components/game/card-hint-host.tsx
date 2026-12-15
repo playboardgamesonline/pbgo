@@ -2,14 +2,18 @@
 
 import { AnimatePresence, motion } from "motion/react"
 import { useEffect } from "react"
+import { useAid } from "../../lib/aids-store"
 import { clearCardHints, useCardHint } from "./card-hint"
 
 /**
  * Draws the hint of the card a player looks at or picked (`showCardHint`): above the viewer's hand at the bottom left of the screen, in the game's fonts and
- * colours, as plain text on the table like the ticker (no panel, no shadow). It never takes the pointer, so it hides nothing that can be pressed.
+ * colours, as plain text on the table like the ticker (no panel, no shadow). It never takes the pointer, so it hides nothing that can be pressed. It is the kit's aid `card-powers`: a player who switched it off
+ * (the menu of a game, or their settings: for every game) sees none (`useAid`).
  */
 export function CardHintHost() {
-  const hint = useCardHint()
+  const on = useAid("card-powers")
+  const shown = useCardHint()
+  const hint = on ? shown : null
   useEffect(() => clearCardHints, [])
   return (
     <div className="pointer-events-none absolute bottom-[var(--card-hint-bottom,31%)] left-[max(1.5rem,env(safe-area-inset-left))] z-10 short:left-[max(1rem,env(safe-area-inset-left))]">

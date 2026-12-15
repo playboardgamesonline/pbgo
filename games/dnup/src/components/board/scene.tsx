@@ -40,6 +40,7 @@ import {
   Zone,
   type ZoneCard,
   plateScale,
+  useUnplayable,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -173,11 +174,12 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
   const hand = onStartScreen ? [] : handOrder(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
   const myTurn = step.kind === "turn" && !busy
+  const shown = useUnplayable()
   /** How a card of the viewer's hand stands on their turn: picked, or one that can be picked (a set of its value can be played, or it can be added to a set), or dark when it can do neither; with no state between turns */
   const handState = (face: Face): CardState | undefined => {
     if (!myTurn) return undefined
     if (pick.includes(face.id)) return "selected"
-    return step.pickable.has(face.id) ? "interactive" : "disabled"
+    return shown(step.pickable.has(face.id) ? "interactive" : "disabled")
   }
   /** The cards of the viewer's hand, in the frame of the screen: a card that came from the table (a set taken, a set sent back) or with a deal comes in from where it was, taken into the frame of the screen (`toFrame`) */
   const handCards = (toFrame: (pose: Pose) => Pose): ZoneCard[] =>

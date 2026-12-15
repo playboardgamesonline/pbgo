@@ -38,14 +38,10 @@ describe("winnerAnnouncement", () => {
     expect(winnerAnnouncement(game, view, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Bob · 9 pts", winners: ["b"] })
   })
 
-  it("varies the phrase from one game of a table to the next: with the length of the view's own log, or the version of the last move in the log of the table", () => {
+  it("always reads the same line: the first of the phrases, never one drawn from a list", () => {
     const view = viewOf({ winners: ["b"], players: [result("a", 4, 2), result("b", 9, 1)] })
-    const many = ["A {pseudo}", "B {pseudo}", "C {pseudo}", "D {pseudo}", "E {pseudo}", "F {pseudo}", "G {pseudo}", "H {pseudo}"]
-    const seen = new Set<string>()
-    for (let v = 1; v <= 40; v++) seen.add(winnerAnnouncement({ ...game, log: [{ v, event: {} }] }, view, many, pts).phrase)
-    expect(seen.size).toBeGreaterThan(3)
-    const same = (v: number) => winnerAnnouncement({ ...game, log: [{ v: 5, event: {} }, { v, event: {} }] }, view, many, pts).phrase
-    expect(same(9)).toBe(same(9))
+    const many = ["Winner: {pseudo}", "B {pseudo}", "C {pseudo}"]
+    for (let v = 1; v <= 10; v++) expect(winnerAnnouncement({ ...game, log: [{ v, event: {} }] }, view, many, pts).phrase).toBe("Winner")
   })
 
   it("announces every winner of a tie, and a table that won together as a victory of the whole table", () => {

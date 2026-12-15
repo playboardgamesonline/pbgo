@@ -4,16 +4,21 @@ import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/deb
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef } from "react"
-import type { CameraIntro, CameraSettings } from "./camera"
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
+import { openingIntro } from "../transitions/opening"
+import { OpeningProvider } from "../transitions/opening-clock"
 import { noteMissedPress } from "../card/missed-press"
 import { DragContext } from "../drag/context"
 import { PlateScaleContext } from "../seat/plate-scale"
+import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
 import { Lights, type LightsProps } from "./lights"
 import { createPoseMemory } from "./memory"
 import { PoseMemoryContext } from "./memory-context"
+import { Sweep } from "./sweep"
+import type { Pose } from "../pose"
 import { SharePhoto } from "./share-photo"
 import { Surface, type SurfaceProps } from "./surface"
 import type { Vignette } from "./table-vignette"
@@ -55,6 +60,11 @@ export type TableProps = {
   plates?: number
   /** A vignette of the table: the table darkens evenly toward the edges of the window, in an ellipse of the window's shape, whatever the camera looks at; laid on the table itself, under the cards, which keep their light (`vignetteTable`) */
   vignette?: Vignette
+  /**
+   * Where the cards that leave the table for good go (the cards of a round, when the next one is dealt): the board's draw pile or discard, as a pose in the world, the way a card lies there. They fly there together and are gone (`Sweep`), where
+   * without it they vanish where they were. A card that changes place (it leaves and a card with its id comes) is not swept: it flies to its new place
+   */
+  sweepTo?: Pose | null
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
@@ -78,7 +88,9 @@ function EmptyPress({ onPress }: { onPress?: () => void }) {
     <mesh
       rotation-x={-Math.PI / 2}
       position-y={-0.01}
-      onClick={() => {
+      onClick={(e) => {
+        // The release that ends a drag is no press of the empty table: the things picked stay picked
+        if (e.delta > DRAG_SETTINGS.threshold) return
         noteMissedPress()
         onPress?.()
       }}
@@ -104,7 +116,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, children }: TableProps) {
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
   // The zones the things of this table are let go on, and the drag that is going on over them
@@ -114,6 +126,9 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   // Loads the panel's tools when they are asked for (and listens to Shift+D); the panel itself is the board's `DebugSlot`. Both do nothing on the production deployment
   useDebugTools()
   const debugging = useDebugRequested()
+  // A table drawn behind the start screen opens when it goes: the camera comes in the way of the opening of the kit (`TRANSITIONS.opening`), unless the board gives its own entrance
+  const [opens] = useState(() => held)
+  const entrance = intro ?? (opens ? openingIntro() : CAMERA_INTRO)
 
   const canvas = (
     <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
@@ -123,13 +138,16 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       <PoseMemoryContext.Provider value={memory}>
         <DragContext.Provider value={drag}>
           <Suspense fallback={null}>
-            <CameraRig settings={camera} intro={intro} playIntro={(playIntro ?? true) && !reduced} held={held} />
+            <CameraRig settings={camera} intro={entrance} playIntro={(playIntro ?? true) && !reduced} held={held} />
             {lights && <Lights {...(lights === true ? {} : lights)} />}
             {photo && <SharePhoto settings={photo} />}
-            <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+            <OpeningProvider held={held}>
+              <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+            </OpeningProvider>
+            <Sweep to={sweepTo} />
             {debugging && (
               <Suspense fallback={null}>
-                <TableDebug camera={camera} intro={intro} photo={photo} lights={lights} surface={surface} />
+                <TableDebug camera={camera} intro={entrance} photo={photo} lights={lights} surface={surface} />
               </Suspense>
             )}
             <Loaded onLoaded={onLoaded} />

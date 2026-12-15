@@ -60,6 +60,7 @@ describe("accountOf", () => {
       country: null,
       linked: [],
       secondStep: [],
+      aidsOff: null,
     })
   })
 
@@ -119,6 +120,7 @@ describe("accountOf", () => {
       country: null,
       linked: [],
       secondStep: [],
+      aidsOff: null,
     })
   })
 

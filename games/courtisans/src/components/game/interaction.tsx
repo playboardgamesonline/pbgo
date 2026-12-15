@@ -11,7 +11,8 @@ export type Interaction = {
   select: (card: Courtier | null) => void
   assassination: Assassination | null
   canPlay: (zone: PlayZone) => boolean
-  play: (target: Target) => void
+  /** Plays the picked card on a target, or `card` when it is given: a card that was dragged there, which needs no click first */
+  play: (target: Target, card?: Courtier) => void
   eliminate: (cardId: number | null) => void
   originOf: (cardId: number) => string | null
   sending: boolean

@@ -62,6 +62,8 @@ export type CardProps = {
   onPress?: () => void
   /** The card keeps its slot but is not drawn and takes no pointer: a card lifted out of its zone (`CardFocus`) while the zone keeps its place, so that nothing beside it moves */
   hidden?: boolean
+  /** The card is not drawn while it waits to set out from `from` (its `delay`): a card dealt at the opening of the table, which waits for everything to be in place, is not seen lying where it comes from */
+  unseenWhileWaiting?: boolean
   /** What a screen reader says of the card and what the keyboard focus lands on: the game's word and the card's name ("Take the discard", "Guard"). A card that can be pressed must give it, or no key reaches it: it has no stand-in */
   ariaLabel?: string
   /** Seconds the card takes to settle on a new `target`, about: the smaller, the snappier (default 0.11: a card goes where it is sent at once, as a card dealt by a hand does) */
@@ -73,6 +75,13 @@ export type CardProps = {
   draggable?: boolean
   /** The zones the card may be let go on, by the `id` of each `DropZone` (or the number of a cell of a `Board` that has `drops`). Those zones show themselves while the card is held. Default: any zone */
   dropOn?: readonly ZoneId[]
+  /**
+   * Where the card is drawn while it is held at the point (`x`, `z`) of the table, in the card's own frame, written into `out`: for a card whose frame is not the table's, a card of a hand held on the screen (`ScreenHand`), which lies down on the table under the pointer as it is
+   * dragged (`screen.local` turns a pose of the table into that frame). The pointer then holds the card by its middle. Default: the card's own `target`, lifted, under the pointer (`dragGoal`)
+   */
+  heldPose?: (x: number, z: number, out: Pose, home: Pose) => Pose
+  /** Where the card is carried while another card is dragged and takes it along (a group of picked cards that follows the one held): a point of the table, or null while it is not carried. Read on every frame; the card is drawn there with `heldPose` */
+  carried?: () => { x: number; z: number } | null
   /** The card is picked up */
   onDragStart?: () => void
   /** The card was let go, on a zone or on none: which, and where it lay. The card goes back to its `target`; the game changes the target in the same step when the drop does something */
@@ -140,12 +149,15 @@ export function Card({
   state,
   onPress: press,
   hidden = false,
+  unseenWhileWaiting = false,
   ariaLabel,
   speed = 0.11,
   onHover,
   onArrive,
   draggable = false,
   dropOn,
+  heldPose,
+  carried,
   onDragStart,
   onDrop,
   onDragCancel,
@@ -206,7 +218,9 @@ export function Card({
   const [goal] = useState<Pose>(() => ({ position: new Vector3(), quaternion: new Quaternion(), scale: 1 }))
   const drag = useDrag({
     enabled: draggable,
-    level: target.position.y,
+    // A card held in another frame lies down on the table, and is held by its middle
+    level: heldPose ? 0 : target.position.y,
+    grab: heldPose ? "centre" : "keep",
     position: () => ref.current?.position ?? null,
     dropOn,
     onClick: pressable
@@ -278,6 +292,13 @@ export function Card({
     for (const cue of flightCues(delay, flight.current.duration)) playSound(cue.name, { delay: cue.delay, optional: true })
   }
 
+  // What the card looks like now, read as it leaves the table
+  const unseen = useRef(false)
+  const looks = useRef({ front, back, size, hidden })
+  useLayoutEffect(() => {
+    looks.current = { front, back, size, hidden }
+  })
+
   useLayoutEffect(() => {
     const g = ref.current
     if (!g) return
@@ -288,12 +309,16 @@ export function Card({
     g.quaternion.copy(p.quaternion)
     g.scale.setScalar(p.scale)
     lastOne.current.copy(target.position)
-    if (from) start(g, from.delay ?? 0)
+    if (from) {
+      start(g, from.delay ?? 0)
+      unseen.current = unseenWhileWaiting && (from.delay ?? 0) > 0
+      if (unseen.current) g.visible = false
+    }
     // From a pose that is not given, the card flies when it is far from its target and glides when it is near, like a target that moves
-    else if (left && g.position.distanceTo(target.position) > JUMP) start(g)
-    // On its way out the card writes down where it was, for the card with the same id that appears next
+    else if (left && g.position.distanceTo(target.position) > CARD_SETTINGS.recallJump) start(g)
+    // On its way out the card writes down where it was, for the card with the same id that appears next, and what it looked like, for the sweep of a table that gathers the cards that leave it for good (`sweepTo` of `Table`)
     return () => {
-      if (memory && id !== undefined) memory.remember(id, g)
+      if (memory && id !== undefined) memory.remember(id, g, looks.current.hidden ? undefined : { front: looks.current.front, back: looks.current.back, size: looks.current.size })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -319,11 +344,17 @@ export function Card({
     const g = ref.current
     if (!g) return
     // While the card is held it goes where the pointer has it, lifted; the rest of the time it goes to the place the game gives it
-    const held = drag.held.current
-    const aim = held ? dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow) : target
+    const held = drag.held.current ?? carried?.() ?? null
+    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal, target) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
     if (!held && !flight.current && target.position.distanceTo(lastOne.current) > JUMP && g.position.distanceTo(target.position) > JUMP) start(g)
     lastOne.current.copy(aim.position)
 
+    // a card that waits unseen shows itself when it sets out
+    if (unseen.current) {
+      const out = !flight.current || flight.current.t >= 0
+      g.visible = out && !hidden
+      if (out) unseen.current = false
+    }
     if (flight.current) {
       // A visitor who asks for less motion, on a table that says so (`reducedJump`): the card is where it lands as soon as it sets out, and lights up there for a moment instead of flying
       const jump = reduced && S.reducedJump > 0

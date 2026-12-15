@@ -1,7 +1,7 @@
 "use client"
 
 import { type Family, type CourtisansResults } from "@courtisans/engine"
-import { Hotspot, LightBand, NO_TOUCH, type Touch, useSettings, useSettingsVersion } from "@pbgo/table"
+import { effectiveState, Hotspot, LightBand, NO_TOUCH, type Touch, useSettings, useSettingsVersion, ZoneGlow } from "@pbgo/table"
 import { useState } from "react"
 import { type Column, DH, laneArea, laneFrame, STEP, TABLE_FAMILIES } from "./layout"
 import type { EndingState } from "./ending"
@@ -74,14 +74,19 @@ export function MatLine({ column, light, lift = 1 }: { column: Column; light: bo
   )
 }
 
-/** A lane a card can be played along: its band, and the area that takes the press over the part of it where the cards lie */
+/**
+ * A lane a card can be played along: its band (the light or the disgrace), the clean light of a zone that can be chosen round the part of it where the cards lie (`ZoneGlow` of the kit, as round a domain: it says where a click plays the card, which the
+ * dark band of the disgrace cannot say alone), and the area that takes the press there
+ */
 export function Lane({ column, light, ariaLabel, onPress }: { column: Column; light: boolean; ariaLabel: string; onPress: () => void }) {
   const [touch, setTouch] = useState<Touch>(NO_TOUCH)
   useSettingsVersion()
+  const area = laneArea(column, light, STEP * LINE_SETTINGS.width)
   return (
     <>
       <MatLine column={column} light={light} lift={touch.hovered || touch.focused ? LANE_LIFT : 1} />
-      <Hotspot {...laneArea(column, light, STEP * LINE_SETTINGS.width)} ariaLabel={ariaLabel} onPress={onPress} onTouch={setTouch} />
+      <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={effectiveState("interactive", touch)} />
+      <Hotspot {...area} ariaLabel={ariaLabel} onPress={onPress} onTouch={setTouch} />
     </>
   )
 }

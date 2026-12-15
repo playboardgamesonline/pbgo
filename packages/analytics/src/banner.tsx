@@ -29,15 +29,15 @@ type ConsentBannerProps = {
  * rendered.
  *
  * The banner floats over the bottom of the screen, above everything, on every page: it takes no room from the page, which keeps its whole height (the owner's
- * call, 2026-12-05: a page that shrank for it moved under the visitor). Its height is still published (`reserveSpace`, `pad: false`) for the few `fixed` things
- * anchored to the bottom (the toasts, the social dock, a game's buttons), which keep their distance from the card. Done before the first paint.
+ * rule, 2026-12-05 and 2026-12-15: nothing moves or shrinks for it, not a page, a window, a game's screen or its HUD). Its height is published
+ * (`reserveSpace`) for the toaster alone, so a toast is not hidden under the card; `consent-room.test.ts` keeps it the only reader. Done before the first paint.
  *
  * `ph-no-capture`: the answer is reported by the `cookie_consent` event, once it holds. Autocapture of the click itself would add
  * a second event, and for a refusal after an acceptance it would go out under the identity that is being given up.
  */
 export function ConsentBanner({ reopened, current = REJECT_OPTIONAL, onChoose, onClose }: ConsentBannerProps) {
   const root = React.useRef<HTMLDivElement>(null)
-  React.useLayoutEffect(() => (root.current ? reserveSpace(root.current, document.body, { pad: false }) : undefined), [])
+  React.useLayoutEffect(() => (root.current ? reserveSpace(root.current, document.body) : undefined), [])
   return (
     <CookieBanner
       ref={root}

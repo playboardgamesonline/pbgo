@@ -3,12 +3,13 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Burst, CardLook, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { Burst, CardLook, DiscardPeek, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
+import { peekCards } from "./discard-peek"
 import { CARD, cardScaleOf, cardsBox, chairsOf, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
@@ -147,6 +148,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
     })
   // The engine's discard is top first and a pile layout is bottom first
   const discarded = [...view.discard].reverse()
+  // The pointer on the discard pile opens a small window over it with what it holds (the aid `discard-view`)
+  const peek = usePeek()
+  const discardCards = cardsOf(discarded).map((card, i, all) => (i === all.length - 1 ? { ...card, onHover: peek.onHover } : card))
 
   return (
     <>
@@ -242,8 +246,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         // the discard grows to most of the box: its cards are laid closer as it grows, so that it never stands taller than a thin stack
         layout={pile(discarded.length, { face: "up", lean: "discard", scale: cardScale, step: Math.min(0.02, 0.4 / Math.max(1, discarded.length)) })}
         size={CARD_SIZE}
-        cards={cardsOf(discarded)}
+        cards={discardCards}
       />
+      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, catalog.names, catalog.faces)} />
     </>
   )
 }

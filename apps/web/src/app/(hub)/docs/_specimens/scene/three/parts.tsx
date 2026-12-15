@@ -26,22 +26,28 @@ export function Stage({
   camera,
   intro,
   playIntro,
+  held,
   surface,
   vignette,
+  sweepTo,
   children,
 }: {
   id: string
   camera: CameraSettings
   intro?: CameraIntro
   playIntro?: boolean
+  /** The entrance waits at its first frame (`held` of `Table`) */
+  held?: boolean
   /** The felt of the table, when a scene has one of its own (default: the specimens' felt) */
   surface?: SurfaceProps
   /** The table darkens toward the edges of the window (`vignette` of `Table`) */
   vignette?: Vignette
+  /** Where the cards that leave the table for good go (`sweepTo` of `Table`) */
+  sweepTo?: Pose | null
   children: ReactNode
 }) {
   return (
-    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} surface={surface ?? feltSurface()} vignette={vignette}>
+    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} held={held} surface={surface ?? feltSurface()} vignette={vignette} sweepTo={sweepTo}>
       <Ready />
       {children}
     </Table>

@@ -27,6 +27,8 @@ export type DragOptions = {
   level: number
   /** Where the thing is now, the position of its group: read when it is picked up, so that the pointer keeps hold of it where it took it. Null while it has none */
   position: () => Vector3 | null
+  /** Where the pointer holds the thing: where it took it (`keep`, the default), or by its middle (`centre`), for a thing that changes frame as it is picked up, a card of a hand held on the screen */
+  grab?: "keep" | "centre"
   /** The zones it may be let go on, by their id (default: any). Those zones show themselves while it is held, and it is never over another */
   dropOn?: readonly ZoneId[]
   /** The click of the thing. A press that became a drag is not a click, so it is not called for the one that ends a drag */
@@ -97,11 +99,11 @@ export function useDrag(options: DragOptions): Dragger {
     const place = now.position()
     if (!place) return
     // Where on the thing's own plane the pointer took hold of it, so that the thing is kept where it was taken
-    const taken = pointOnTable(now.camera, now.element.getBoundingClientRect(), native.clientX, native.clientY, place.y)
+    const taken = pointOnTable(now.camera, now.element.getBoundingClientRect(), native.clientX, native.clientY, now.grab === "centre" ? now.level : place.y)
     if (!taken) return
     e.stopPropagation()
     suppress.current = false
-    const grab: Point = [place.x - taken[0], place.z - taken[1]]
+    const grab: Point = now.grab === "centre" ? [0, 0] : [place.x - taken[0], place.z - taken[1]]
     let press = startPress(native.pointerId, native.clientX, native.clientY)
 
     /** Where the pointer is: the thing goes under it, lifted, and the zone it is over is worked out from the point of the table the pointer is on */

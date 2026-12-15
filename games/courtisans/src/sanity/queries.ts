@@ -6,6 +6,7 @@ export const CATALOG_QUERY = defineQuery(`{
     missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,
     zoneTable, zoneYours, zoneTheirs, zoneOther,
     youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,
+    promptMany, promptOne, promptDomain, promptTable, promptOpponent, promptAnd,
     gameOverLog, missionsSucceeded, noAssassination, skip
   },
   "families": *[_type == "family"]{ _id, name, key, color, pictogram },
