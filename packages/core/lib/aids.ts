@@ -6,24 +6,41 @@ export { cleanAidsOff, isAidOn, withAid, type AidsOff }
 /**
  * The aids of the games (their helpers): what the screen of a game shows a player to help them, which each player may switch off for themselves, whatever the others do. A choice is global: an aid switched off is off in every game
  * that has it (docs/engine/02-components/37-aids.md).
- * Two kinds. The kit's own, which every game that draws it declares (`aids` of its entry in the registry) and which this file words, in the platform's settings (English) and in the game (the game's UI texts, four languages).
- * And a game's own, named by the key of an option of its engine that is an aid (Hanabi's `clue-notes`, Love Letter's `guess-hints`): the table may switch it off for everyone, and a player who has it on at their table may still
- * switch it off for themselves; its words are the option's (`option.<key>.label`, `.help`) in the game, and its helper's title in the platform's Sanity project on the settings page.
+ * Every aid is a concept of the kit, worded here once, never after a game: its name and what it does, in English (the platform's settings) and in the game (the game's UI texts, four languages). A game declares the concepts it draws
+ * (`aids` of its entry in the registry). Some are also an option of a game's engine (`option: true`, the option keyed by the aid's id), which the table may switch off for everyone: a player who has it on at their table may still switch it
+ * off for themselves, never on where the table switched it off.
  */
-export const KIT_AIDS = {
+export const AIDS = {
   /** What a card does, above the hand, while the player looks at it or picked it (`ZoneCard.hint`, `CardHintHost`: docs/engine/02-components/35-card-hints.md). */
   "card-powers": {
     label: "Card powers",
     description: "What a card does, above your hand, when you look at it or pick it.",
     labelKey: "aidCardPowers",
     helpKey: "aidCardPowersHelp",
+    option: false,
   },
-} as const satisfies Record<string, { label: string; description: string; labelKey: UiTextKey; helpKey: UiTextKey }>
+  /** What the other players told a player about their own cards, which those cards keep on them while they stay in the hand. */
+  "clue-notes": {
+    label: "Clue memory",
+    description: "Your cards keep what the other players told you about them.",
+    labelKey: "aidClueNotes",
+    helpKey: "aidClueNotesHelp",
+    option: true,
+  },
+  /** When a player names a card, the ones that can no longer be right (every copy is in sight) are greyed out. */
+  "guess-hints": {
+    label: "Ruled-out choices",
+    description: "When you name a card, the ones that can no longer be right are greyed out.",
+    labelKey: "aidGuessHints",
+    helpKey: "aidGuessHintsHelp",
+    option: true,
+  },
+} as const satisfies Record<string, { label: string; description: string; labelKey: UiTextKey; helpKey: UiTextKey; option: boolean }>
 
-export type KitAid = keyof typeof KIT_AIDS
+export type Aid = keyof typeof AIDS
 
-/** Whether an aid is one of the kit's (else it is a game's own, an option of its engine). */
-export const isKitAid = (aid: string): aid is KitAid => Object.hasOwn(KIT_AIDS, aid)
+/** Whether an id is an aid of the kit's list (every aid a game declares must be). */
+export const isAid = (aid: string): aid is Aid => Object.hasOwn(AIDS, aid)
 
 /** The key under which a device keeps the aids its player switched off, in `localStorage`: the same list as the account's (`pbgo_aids_off`), for a guest, and for a member a copy of their account's. */
 export const AIDS_STORAGE_KEY = "pbgo:aids-off"
@@ -38,32 +55,11 @@ export function aidsFromStorage(raw: string | null): AidsOff {
   }
 }
 
-/** An aid as the settings list it: its id, what it is called and what it does, in English (the platform's settings). */
+/** An aid as the settings list it: its id, what it is called and what it does, in English (the platform's settings), never naming a game. */
 export type AidRow = { id: string; label: string; description: string }
 
-/** A game as the settings read its aids: its name, its `aids` in the registry and its helpers in the platform's Sanity project (their titles). */
-export type AidSource = { name: string; aids: readonly string[] | undefined; helpers?: readonly { key: string; title: string }[] }
-
-/**
- * Every aid of the games, once each, as the platform's settings list them: the kit's first, in the order of `KIT_AIDS`, then the games' own, in the order of the games, each with its helper's title in the Studio (else its key written as
- * words) and the games that have it, since a game's own aid is useful in that game alone. No game is listed for the kit's: it is in every game that draws it.
- */
-export function aidRowsOf(games: readonly AidSource[]): AidRow[] {
-  const all = new Set(games.flatMap((game) => game.aids ?? []))
-  const kit = (Object.keys(KIT_AIDS) as KitAid[]).filter((id) => all.has(id)).map((id): AidRow => ({ id, label: KIT_AIDS[id].label, description: KIT_AIDS[id].description }))
-  const own: AidRow[] = []
-  for (const game of games) {
-    for (const id of game.aids ?? []) {
-      if (isKitAid(id) || own.some((row) => row.id === id)) continue
-      const title = games.map((g) => g.helpers?.find((helper) => helper.key === id)?.title).find(Boolean)
-      const names = games.filter((g) => g.aids?.includes(id)).map((g) => g.name)
-      own.push({ id, label: title ?? words(id), description: `In ${names.join(", ")}, at the tables that have it on.` })
-    }
-  }
-  return [...kit, ...own]
-}
-
-const words = (id: string) => {
-  const text = id.replace(/-/g, " ")
-  return text.charAt(0).toUpperCase() + text.slice(1)
+/** Every aid that one of the given games draws, once each, in the order of `AIDS`, as the platform's settings list them: concepts, with no game named (there will be many). */
+export function aidRowsOf(games: readonly (readonly string[] | undefined)[]): AidRow[] {
+  const all = new Set(games.flatMap((aids) => aids ?? []))
+  return (Object.keys(AIDS) as Aid[]).filter((id) => all.has(id)).map((id) => ({ id, label: AIDS[id].label, description: AIDS[id].description }))
 }

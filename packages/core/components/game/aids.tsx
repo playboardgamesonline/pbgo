@@ -4,13 +4,13 @@ import { createContext, useContext, useEffect, type ReactNode } from "react"
 import { sameAidsOff } from "@pbgo/accounts/aids"
 import { saveAidsOff, useAccount } from "@pbgo/accounts/client"
 import { isDemoAccount } from "@pbgo/accounts/demo"
-import { optionHelpKey, optionLabelKey, type OptionValues } from "@pbgo/engine-kit"
+import type { OptionValues } from "@pbgo/engine-kit"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { Switch } from "@pbgo/ui/platform/switch"
-import { isAidOn, isKitAid, KIT_AIDS } from "../../lib/aids"
+import { AIDS, isAid, isAidOn } from "../../lib/aids"
 import { aidsOffNow, keepAidsWith, setAid, useAidsOff, writeDeviceAids } from "../../lib/aids-store"
 import { useBinding } from "../../lib/binding-context"
-import { useEngineTexts, useText } from "../skin-provider"
+import { useText } from "../skin-provider"
 
 const GameAidsContext = createContext<readonly string[]>([])
 
@@ -45,18 +45,17 @@ export function useAidsSync(): void {
 
 /**
  * The window of the aids of a game, which the row "Game aids" of the menu of a game's screen opens: a row for each aid of this game only, its name, what it does and a switch, for this player alone. A choice is global: an aid switched
- * off here is off in every game that has it. A game's own aid that the table switched off for everyone (its option) is shown off and cannot be pressed. A member finds every aid of every game in their settings (Helpers).
+ * off here is off in every game that has it. An aid that is also an option of the engine and that the table switched off for everyone is shown off and cannot be pressed. A member finds every aid of every game in their settings (Helpers).
  */
 export function AidsWindow({ open, onOpenChange, options }: { open: boolean; onOpenChange: (open: boolean) => void; options: OptionValues }) {
   const t = useText()
-  const { text: words, optional } = useEngineTexts()
   const { GAME } = useBinding()
   const aids = useGameAids()
   const off = useAidsOff()
-  const rows = aids.map((id) => {
-    if (isKitAid(id)) return { id, label: t(KIT_AIDS[id].labelKey), help: t(KIT_AIDS[id].helpKey), table: true }
-    const def = GAME?.options?.[id]
-    return { id, label: words(optionLabelKey(id), def?.label), help: optional(optionHelpKey(id), def?.help), table: (options[id] ?? def?.defaultValue) !== false }
+  const rows = aids.filter(isAid).map((id) => {
+    const aid = AIDS[id]
+    const table = !aid.option || (options[id] ?? GAME?.options?.[id]?.defaultValue) !== false
+    return { id, label: t(aid.labelKey), help: t(aid.helpKey), table }
   })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

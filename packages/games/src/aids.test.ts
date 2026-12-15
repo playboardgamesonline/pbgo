@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { isKitAid } from "@pbgo/core/lib/aids"
+import { AIDS, isAid } from "@pbgo/core/lib/aids"
 import { GAMES } from "./registry"
 
 // The aids of a game (`aids` of its entry: docs/engine/02-components/37-aids.md) are what a player may switch off for themselves, in the menu of its screen and in their settings. Nothing at run time says that a board draws an aid it
@@ -29,12 +29,24 @@ describe("the aids of the games", () => {
       expect(aids.includes("card-powers")).toBe(tells)
     })
 
-    it(`${game.slug}: its own aids are options of its engine, and its board asks for each (\`useAid\`)`, () => {
+    it(`${game.slug}: its aids are concepts of the kit's list (\`AIDS\`), never a game's own words`, () => {
+      for (const aid of aids) expect(isAid(aid), `"${aid}" is not in AIDS of @pbgo/core/lib/aids`).toBe(true)
+    })
+
+    it(`${game.slug}: its aids that are options are options of its engine, and its board asks for each (\`useAid\`)`, () => {
       const options = sources(join(REPO, "games", game.slug, "packages/engine/src")).join("\n")
-      for (const aid of aids.filter((id) => !isKitAid(id))) {
+      for (const aid of aids.filter((id) => isAid(id) && AIDS[id].option)) {
         expect(options, `"${aid}" is no option of the engine`).toContain(`"${aid}"`)
         expect(board.some((file) => /\buseAid\(/.test(file)), `the board never asks for "${aid}"`).toBe(true)
       }
     })
   }
+})
+
+describe("the words of the aids", () => {
+  // An aid is a concept, shared by every game that draws it: its words never name a game (the owner, 2026-12-15).
+  it("never name a game", () => {
+    const words = Object.values(AIDS).flatMap((aid) => [aid.label, aid.description]).join("\n").toLowerCase()
+    for (const game of GAMES) expect(words, `an aid names ${game.name}`).not.toContain(game.name.toLowerCase())
+  })
 })
