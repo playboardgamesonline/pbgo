@@ -38,10 +38,10 @@ export function Screen({
   const t = useText()
   // height of the bottom decor = displayed width (114vw) / image ratio
   const decorHeight = decor.bottom?.ratio ? `calc(114vw / ${decor.bottom.ratio})` : "0px"
-  // The screen is what is left above the consent banner (`--consent-h`, set on <body>; 0px without a banner)
+  // The screen is the whole window: the consent banner floats over it and takes no room
   return (
     <main
-      className="relative flex h-[calc(100dvh-var(--consent-h,0px))] flex-col overflow-hidden bg-background"
+      className="relative flex h-dvh flex-col overflow-hidden bg-background"
       style={{ "--decor-h": decorHeight } as React.CSSProperties}
     >
       {decor.background && (

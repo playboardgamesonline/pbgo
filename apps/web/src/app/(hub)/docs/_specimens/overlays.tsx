@@ -201,7 +201,7 @@ function CookieBannerFirstVisit() {
   return (
     <Frame code={`const banner = useRef<HTMLDivElement>(null)
 
-// publishes the card's height (--consent-h) for what floats above it
+// publishes the card's height (--consent-h) for the toaster alone: nothing else moves
 useLayoutEffect(() => reserveSpace(banner.current, document.body), [])
 
 <CookieBanner
