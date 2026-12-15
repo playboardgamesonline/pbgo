@@ -300,17 +300,19 @@ function BoardContent({
       sending,
       canPlay: (zone: PlayZone) => myTurn && view.availableZones.includes(zone),
       originOf: () => null,
-      play: (target) => {
-        if (!selection) return
-        if (selection.role === "assassin") {
+      play: (target, card) => {
+        const chosen = card ?? selection
+        if (!chosen) return
+        if (chosen.role === "assassin") {
           const cards = target.zone === "table" ? view.table.map((p) => p.card) : (view.players.find((j) => j.id === target.playerId)?.domain ?? [])
           const candidates = cards.filter((c) => c.role !== "guard").map((c) => c.id)
           if (candidates.length > 0) {
-            setAssassination({ cardId: selection.id, target, candidates })
+            setSelection(chosen)
+            setAssassination({ cardId: chosen.id, target, candidates })
             return
           }
         }
-        send(selection.id, target)
+        send(chosen.id, target)
       },
       eliminate: (cardId) => {
         if (assassination) send(assassination.cardId, assassination.target, cardId ?? undefined)

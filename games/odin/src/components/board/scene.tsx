@@ -19,12 +19,18 @@ import {
   CARD_BODY,
   CARD_MOTION,
   CardLook,
+  DRAG_SETTINGS,
+  rectShape,
+  useDragState,
+  useDropZones,
+  useTableHold,
   TABLE_ICONS,
   Pile,
   PlayerSeat,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type ScreenHandView,
   Table,
   type Pose,
   type Touch,
@@ -34,7 +40,7 @@ import {
   Zone,
   type ZoneCard,
 } from "@pbgo/table"
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useRef, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -106,6 +112,11 @@ function handPointsOf(player: PublicSeat, view: PlayerView, words: ClientCatalog
   return points === undefined || points === 0 ? {} : { roundPoints: points, roundPointsText: fill(words.dealPoints, { points }) }
 }
 
+/** The zone the cards picked are dragged to: the middle of the table */
+const MIDDLE_DROP = "middle"
+/** The zone of a card of the set in the middle, the one taken back when the cards are let go on it */
+const takeDrop = (id: number) => `take:${id}`
+
 function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoice, entrances, departures, dealing, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the kit's Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -161,12 +172,53 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const [hovered, setHovered] = useState<number | null>(null)
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
+  // The cards picked are dragged together. Any card that can be picked is taken by the pointer (it joins the cards picked), the others picked come with it in a tight row under the pointer, and the middle of the
+  // table is where they are let go to play them, as a press on it does. Picking stays the click's
+  const hold = useTableHold()
+  const carry = useRef<{ lead: number | null; at: { x: number; z: number } | null }>({ lead: null, at: null })
+  /** The cards carried, in the order of the hand: the ones picked and the one the pointer holds. Read while a frame is drawn */
+  const groupOf = () => hand.filter((face) => choice.cards.includes(face.id) || face.id === carry.current.lead).map((face) => face.id)
+  const dragged = () => {
+    carry.current = { lead: null, at: null }
+  }
+  const carriedGap = CARD.width * cardScale * MIDDLE.row.closest
   /** A card of the viewer's hand: on their turn it can be picked, is picked, or is dark when no play holds it (`handState`); a press picks it or puts it back */
-  const handCard = (face: Face): ZoneCard => {
+  const handCard = (face: Face, screen: ScreenHandView): ZoneCard => {
     const state = handState(view, choice, face, busy)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     if (state === "base" || state === "disabled") return cardOf(face, { state, onHover })
-    return cardOf(face, { state, onHover, onPress: () => apply(pressHand(view, choice, face)), ariaLabel: fill(words.pickCard, { card: named(face) }) })
+    return cardOf(face, {
+      state,
+      onHover,
+      onPress: () => apply(pressHand(view, choice, face)),
+      ariaLabel: fill(words.pickCard, { card: named(face) }),
+      draggable: true,
+      dropOn: [MIDDLE_DROP, ...middle.map((card) => takeDrop(card.id))],
+      onDragStart: () => {
+        carry.current = { lead: face.id, at: null }
+        if (!choice.cards.includes(face.id)) apply(pressHand(view, choice, face))
+      },
+      heldPose: (x, z, out, home) => {
+        const lead = carry.current.lead
+        if (lead === face.id) carry.current.at = { x, z }
+        const order = groupOf()
+        const [i, l] = [order.indexOf(face.id), lead === null ? -1 : order.indexOf(lead)]
+        const offset = i < 0 || l < 0 ? {} : { x: (i - l) * carriedGap, y: 0.012 * i }
+        return hold(face.id, { local: screen.local, lift: DRAG_SETTINGS.lift, scale: cardScale * DRAG_SETTINGS.grow, offset })(x, z, out, home)
+      },
+      carried: () => {
+        const { lead, at } = carry.current
+        return lead !== null && lead !== face.id && groupOf().includes(face.id) ? at : null
+      },
+      onDrop: ({ target }) => {
+        dragged()
+        // On a set of several cards, the card of it they are let go on is the one taken back, as a press on it is; elsewhere on the middle they are played
+        const taken = middle.find((card) => target === takeDrop(card.id))
+        if (taken) apply(pressMiddle(step, taken))
+        else if (target === MIDDLE_DROP && !(step.kind === "follow" && step.take === "choose")) apply(pressMiddle(step))
+      },
+      onDragCancel: dragged,
+    })
   }
 
   // The middle is pressed once the cards picked make a play: on a lead the empty middle (a pool of light where the set will lie), on a set the card taken back when it has several, else the set itself; an invisible area over the mat (`Hotspot`) says how
@@ -175,10 +227,18 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const play = !busy && (step.kind === "lead" || step.kind === "follow") ? step.play : null
   const choosing = !!play && step.kind === "follow" && step.take === "choose"
   const pressingMiddle = !!play && !choosing
-  const lit: CardState = effectiveState("interactive", touch)
+  // The middle is where the cards picked are let go of too: lit under the pointer while they are dragged over it
+  // On a set of several cards each card of it is a zone too, the one taken back
+  const middleCards = view.middle?.cards ?? []
+  const middleSlots = middlePoses(middleCards.length, chairs)
+  const takeZones = step.kind === "follow" && step.take === "choose" ? middleCards.map((card, i) => ({ id: takeDrop(card.id), shape: rectShape(middleSlots[i]!.position.x, middleSlots[i]!.position.z, CARD.width * cardScale, CARD.height * cardScale) })) : []
+  useDropZones(meId ? [...(takeZones.length > 0 ? takeZones : [{ id: MIDDLE_DROP, shape: rectShape(0, MIDDLE.mat.z, matPlace().width, matPlace().depth) }])] : [])
+  const { over, dragging: carrying } = useDragState()
+  const lit: CardState = effectiveState("interactive", over === MIDDLE_DROP ? { ...touch, hovered: true } : touch)
   const middle = view.middle?.cards ?? []
   /** A card of the set in the middle: the card taken back when the play is ready and the set has several, lit with the area over the mat when the set is pressed whole */
   const middleCard = (face: Face): ZoneCard => {
+    if (choosing && carrying && over === takeDrop(face.id)) return cardOf(face, { state: "hover", onPress: () => apply(pressMiddle(step, face)), ariaLabel: fill(words.takeBack, { card: named(face) }) })
     if (choosing) return cardOf(face, { state: "interactive", onPress: () => apply(pressMiddle(step, face)), ariaLabel: fill(words.takeBack, { card: named(face) }) })
     return pressingMiddle ? cardOf(face, { state: lit }) : cardOf(face)
   }
@@ -218,7 +278,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
             <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />
+              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((face) => handCard(face, screen))} />
               {/* Pass, just right of the hand, on the viewer's turn on a set (they may pass whether or not they could play): the one action with no object, held with the hand and not on the table. Nobody deals: the next hand is dealt with the move that ends one */}
               {step.kind === "follow" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" icon={TABLE_ICONS.pass} label={words.pass} disabled={busy} onPress={() => onAction({ type: "pass" })} />}
             </>

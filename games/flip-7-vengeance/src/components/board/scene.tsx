@@ -32,6 +32,8 @@ import {
   useLettering,
   useSettings,
   useViewport,
+  DiscardPeek,
+  usePeek,
   Zone,
   type ZoneCard,
   ZoneGlow,
@@ -41,6 +43,7 @@ import { cardName, isModifier } from "../../lib/cards"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
+import { peekCards } from "./discard-peek"
 import {
   areaHitY,
   cardScaleOf,
@@ -194,6 +197,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
 
   // The engine's discard pile is top first and a pile layout is bottom first
   const discarded = [...view.discard].reverse()
+  // The pointer on the discard pile opens a small window over it with what it holds (the aid `discard-view`)
+  const peek = usePeek()
   // The card another player holds lies between the piles, face up for everybody; the viewer holds theirs at the bottom left of the screen
   const othersCard = holding && !viewerHolds ? [cardOf(holding.card, {}, dealtFrom(chairs))] : []
 
@@ -292,8 +297,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         // the discard pile grows to most of the box: its cards are laid closer as it grows, so that it never stands taller than a thin stack
         layout={pile(discarded.length, { face: "up", lean: "discard", scale: cardScale, step: Math.min(0.02, 0.4 / Math.max(1, discarded.length)) })}
         size={CARD_SIZE}
-        cards={held ? [] : discarded.map((card) => cardOf(card))}
+        cards={held ? [] : discarded.map((card, i) => (i === discarded.length - 1 ? { ...cardOf(card), onHover: peek.onHover } : cardOf(card)))}
       />
+      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, names, catalog.faces)} />
 
       {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a quiet round button
           with an open hand on it and no word, no rim, no glow, as Odin's Pass is (the owner, 2026-12-06: «le bouton stay est moche il doit pas y avoir de contour»), which lies dim while they may not stay (nothing in front of them, or The Zero); the

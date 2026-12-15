@@ -12,7 +12,7 @@ A game's screen is drawn in the game's look. The table (its cards, tokens, seat 
 
 ## Room for the cookie banner
 
-The table is as tall as the window and the banner floats over it, since a canvas that shrank with the banner would reflow the scene: `GameHud` keeps the HUD and the game's overlays in a layer above the banner's room. The chat of the table is the exception: it stays against the bottom edge like the table, and the banner passes over it until the visitor answers (a chat lifted by the banner would float in the middle of the screen). On the hub the banner floats over every page too and takes no room from it (the owner's rule: a page keeps its height); what floats itself, the toasts and the social dock, stands above it. `--consent-h` is the height of the banner's outer box, its margin included.
+The banner floats over everything and moves nothing (the owner's rule, said on 2026-12-05 and again on 2026-12-15): no page, window, modal, game screen or HUD is shortened, padded, re-centred or lifted for it. The table, the HUD, the game's overlays, the chat and the start screens are as tall as the window and the banner passes over them until the visitor answers. The same goes for every page and window of the hub. `--consent-h` (the height of the banner's outer box) has one reader, the toaster, so that a toast is not hidden under the card; `packages/analytics/src/consent-room.test.ts` fails on any other use in the repo (a `var(--consent-h)`, `RESERVED_HEIGHT_VAR` or a call of `reserveSpace`).
 
 ## Compact layout
 

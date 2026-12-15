@@ -145,7 +145,7 @@ export function BoardEntry({
           {!lifted && (
             <motion.div
               key="start-screen"
-              // Over the board and its HUD, below the wall of the narrow screens and the cookie banner. It covers the whole window, as the board does, so that none of the board shows under the banner; the screen inside keeps the banner's room (`--consent-h`).
+              // Over the board and its HUD, below the wall of the narrow screens and the cookie banner. It covers the whole window, as the board does, so that none of the board shows under the banner, which floats over the screen and takes no room from it.
               // It leaves as the opening of the game (`OPENING`): the words go, the black opens onto the table and the logo goes last; the board plays its entrance and its deal under it from the same moment
               className="fixed inset-x-0 top-0 z-[45] h-dvh"
               exit="gone"

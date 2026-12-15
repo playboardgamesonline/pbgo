@@ -95,6 +95,7 @@ What each component is, what the engine holds of it, what the board draws, and w
 - [Reading a card](34-card-focus.md): a card of the table clicked to be read, held up in 3D in the middle of the screen over a darkened table and laid back by a click; a card of the hand only rises.
 - [Card hints](35-card-hints.md): what a card does, told above the hand while the card is looked at or picked, in the game's words from its Sanity project.
 - [Motion](36-motion.md): the one motion of every card of every game (the Supple style): how far and how fast a card rises under the pointer and once picked, its light, its flights and landings, and what changes for a visitor who asks for less motion.
+- [Aids](37-aids.md): what the screen of a game shows a player to help them (the card powers, a game's own aids such as the notes of Hanabi), on until a player switches one off for themselves, for every game at once: where they switch it and where the choice is kept.
 - [Action labels](27-action-labels.md): the word over an object that says what pressing it does, with a small arrow that points down at it, pressed and lit like the object.
 
 What no tool draws or holds yet is on [Not built yet](../03-not-built-yet.md), with what holds instead. The players and the turn are in [The game](../01-the-game/index.md).

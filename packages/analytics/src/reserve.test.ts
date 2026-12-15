@@ -26,7 +26,7 @@ class FakeResizeObserver {
   }
 }
 
-function reserve(height: number, padding?: string, options?: { pad?: boolean }) {
+function reserve(height: number, padding?: string) {
   const banner = {
     height,
     getBoundingClientRect() {
@@ -34,7 +34,7 @@ function reserve(height: number, padding?: string, options?: { pad?: boolean }) 
     },
   }
   const style = fakeStyle(padding ? { "padding-bottom": padding } : {})
-  const release = reserveSpace(banner as unknown as HTMLElement, { style } as unknown as HTMLElement, options)
+  const release = reserveSpace(banner as unknown as HTMLElement, { style } as unknown as HTMLElement)
   return { banner, style, release, observer: FakeResizeObserver.all[0]! }
 }
 
@@ -48,12 +48,18 @@ afterEach(() => {
 })
 
 describe("reserveSpace", () => {
-  it("publishes the height of the banner, rounded up, and pads the page by as much", () => {
+  it("publishes the height of the banner, rounded up", () => {
     const { banner, style, observer } = reserve(55.4)
     expect(RESERVED_HEIGHT_VAR).toBe("--consent-h")
     expect(style.getPropertyValue("--consent-h")).toBe("56px")
-    expect(style.getPropertyValue("padding-bottom")).toBe("var(--consent-h)")
     expect(observer.observed).toEqual([banner])
+  })
+
+  it("never pads the page: the banner floats over it", () => {
+    const { style, release } = reserve(56, "2rem")
+    expect(style.getPropertyValue("padding-bottom")).toBe("2rem")
+    release()
+    expect(style.getPropertyValue("padding-bottom")).toBe("2rem")
   })
 
   it("follows the banner when its size changes", () => {
@@ -63,27 +69,10 @@ describe("reserveSpace", () => {
     expect(style.getPropertyValue("--consent-h")).toBe("78px")
   })
 
-  it("gives the room back when the banner goes away", () => {
+  it("removes the height when the banner goes away", () => {
     const { style, release, observer } = reserve(56)
     release()
     expect(style.getPropertyValue("--consent-h")).toBe("")
-    expect(style.getPropertyValue("padding-bottom")).toBe("")
     expect(observer.disconnected).toBe(true)
-  })
-
-  it("puts back the padding the page had", () => {
-    const { style, release } = reserve(56, "2rem")
-    expect(style.getPropertyValue("padding-bottom")).toBe("var(--consent-h)")
-    release()
-    expect(style.getPropertyValue("padding-bottom")).toBe("2rem")
-  })
-
-  it("floats over a page that must keep its whole height: the height is published, the page is not padded", () => {
-    const { style, release } = reserve(56, "2rem", { pad: false })
-    expect(style.getPropertyValue("--consent-h")).toBe("56px")
-    expect(style.getPropertyValue("padding-bottom")).toBe("2rem")
-    release()
-    expect(style.getPropertyValue("--consent-h")).toBe("")
-    expect(style.getPropertyValue("padding-bottom")).toBe("2rem")
   })
 })

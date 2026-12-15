@@ -123,6 +123,14 @@ useFrame(() => {
 return <group ref={group} {...drag.bind}>{/* the thing */}</group>
 ```
 
+### A card of a hand held on the screen, and cards carried together
+
+A card of a `ScreenHand` lives in the frame of the camera, not the table's. It takes `heldPose`, where it is drawn while it is held at a point of the table: `useTableHold` makes one (`hold(card.id, { local: screen.local, lift, scale })`). Near where it was taken the card keeps the way it stood in the hand, and as it goes away it lies down on the table at the size of the cards there, leaning into its motion, its leading edge down; it settles flat when the pointer stops (`HOLD_SETTINGS`). The pointer holds it by its middle.
+
+Several cards picked are carried together: each takes `carried`, a function read on every frame that gives the point of the card being dragged while it is carried, `null` otherwise, and its `heldPose` puts it in the row the group makes (`offset` of `useTableHold`). Odin does it: the cards are picked by click, any of them is dragged, the others follow in a tight row, and the group is let go on the middle (or on the card of the set taken back). Courtisans drags one card of its hand onto a lane or a domain. In both the click then click stays.
+
+The release that ends a drag is never a press of the empty table (`onEmptyPress` of `Table`): what is picked stays picked.
+
 ### Settings
 
 `DRAG_SETTINGS` is read on every frame by every drag and every zone: how far the pointer goes before a press is a drag, how high a held thing floats and how fast it follows, how much a card grows, the farthest a drag goes from the middle of the table, and the line, glow, pulse and inside of a zone. The debug panel has a Drag folder for it ([Tuning](../04-build-a-game/08-tuning.md)).
