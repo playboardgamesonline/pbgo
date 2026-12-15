@@ -9,8 +9,13 @@ import {
   CardLook,
   CARD_MOTION,
   CARD_BODY,
+  boxShape,
   type CardState,
   centreOf,
+  dropLit,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   effectiveState,
   FloorButton,
   HELD_FAN_FIELDS,
@@ -59,7 +64,7 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { nameable } from "./guess-hints"
 import { GuessRow } from "./guess-row"
 import { useMedallions } from "./medallions"
-import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressDeck, pressGuess, pressMiddle, pressPlayer, type Press, type Step } from "./turn"
+import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressDeck, pressGuess, pressMiddle, pressPlayer, type Press, type Step, stepOf } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 15
@@ -235,6 +240,25 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
     if (step.kind === "pick" || step.kind === "target" || step.kind === "name") return `${words.play} · ${names[face.type]}`
     return names[face.type]
   }
+  // A card that can be played can also be dragged: picked up, it is picked, and the places it may go light up as after a pick; let go on one, it is played as a press there plays it. A card that picks nobody goes to the middle (a Spy, a Handmaid that
+  // protects: the viewer's own place in front of them), a card that picks a player goes onto the player, whose cards are the zone (a Guard then asks for the name, as after a press on the player)
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const turnStep = !busy && (step.kind === "pick" || step.kind === "target" || step.kind === "name")
+  /** Where a card of the hand may be let go: the step it would open once picked says it */
+  const landingOf = (face: Face): string[] => {
+    if (!turnStep || !view.me?.playable.includes(face.id)) return []
+    const next = stepOf(view, { card: face.id })
+    if (next.kind === "pick" && next.selected) return [next.selected.type === "spy" || next.selected.type === "handmaid" ? FRONT_DROP : MIDDLE_DROP]
+    if (next.kind === "target" || next.kind === "name") return next.targets.map(playerDrop)
+    return []
+  }
+  const dropped = (target: string | number) => {
+    if (step.kind === "pick") return apply(pressMiddle(step))
+    const id = String(target).slice(playerDrop("").length)
+    if (step.kind === "target") apply(pressPlayer(step, id))
+    else if (step.kind === "name" && step.target !== id) apply(pickPlayer(step, id))
+  }
   // a card of the hand with nothing to do (not the viewer's turn) has no state and no press; one that can be played is picked by the click
   const handCards = (cards: readonly Face[], toFrame: (pose: Pose) => Pose): ZoneCard[] =>
     (onStartScreen ? [] : cards).map((face) => {
@@ -255,6 +279,17 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         },
         ariaLabel: handName(face),
         onHover,
+        ...drag({
+          key: face.id,
+          local: toFrame,
+          scale: cardScale,
+          dropOn: landingOf(face),
+          onDragStart: () => {
+            closeZoom()
+            if (choice.card !== face.id) apply(pressCard(view, choice, face))
+          },
+          onDrop: dropped,
+        }),
       }
     })
 
@@ -277,6 +312,18 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const staysInFront = step.kind === "pick" && step.selected !== null && (step.selected.type === "spy" || step.selected.type === "handmaid") && myLine !== undefined
   const playZone: { frame: Spot; box: TableBox } = staysInFront ? { frame: myLine.seat, box: frontSlot(myLine) } : { frame: WORLD, box: middleArea }
   const deckArea = { minX: deck.x - (CARD.width * cardScale) / 2 - 0.15, maxX: deck.x + (CARD.width * cardScale) / 2 + 0.15, minZ: deck.z - (CARD.height * cardScale) / 2 - 0.15, maxZ: deck.z + (CARD.height * cardScale) / 2 + 0.15 }
+  useDropZones(
+    turnStep && meId
+      ? [
+          { id: MIDDLE_DROP, shape: boxShape(middleArea) },
+          ...(myLine ? [{ id: FRONT_DROP, shape: boxShape(frontSlot(myLine), myLine.seat) }] : []),
+          ...view.players.flatMap((player) => {
+            const line = placed.get(player.id)
+            return line ? [{ id: playerDrop(player.id), shape: boxShape(line.cards, line.seat) }] : []
+          }),
+        ]
+      : [],
+  )
   const onMiddle = !busy && step.kind === "pick" && step.selected !== null
   const onDeck = !busy && step.kind === "order"
   const dealing = dealPlace()
@@ -289,7 +336,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       {view.players.map((player) => {
         const line = placed.get(player.id)!
         const viewer = player.id === meId
-        const lit = stateOf(player.id)
+        const lit = dropLit(dragState, playerDrop(player.id), stateOf(player.id))
         const areaZ = (line.play.minZ + line.play.maxZ) / 2
         // what stays in front of the player: a Spy, a Handmaid that protects; everything else they played is in the middle
         const inFront = front.get(player.id) ?? []
@@ -373,7 +420,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         />
       )}
 
-      {onMiddle && <PressZone id="middle" {...playZone} label={words.play} touch={touches.middle} onTouch={(touch) => setTouches((now) => ({ ...now, middle: touch }))} onPress={() => apply(pressMiddle(step))} />}
+      {onMiddle && <PressZone id="middle" {...playZone} label={words.play} touch={touches.middle} dropped={dragState.dragging && (dragState.over === MIDDLE_DROP || dragState.over === FRONT_DROP)} onTouch={(touch) => setTouches((now) => ({ ...now, middle: touch }))} onPress={() => apply(pressMiddle(step))} />}
       {onDeck && <PressZone id="deck" box={deckArea} label={step.kind === "order" ? `${words.keep} · ${names[step.kept.type]}` : words.putBack} touch={touches.deck} onTouch={(touch) => setTouches((now) => ({ ...now, deck: touch }))} onPress={() => apply(pressDeck(step))} />}
 
       {/* A round that ended with no clock is dealt by the player who takes the first turn */}
@@ -419,15 +466,20 @@ function glowOf(line: Line) {
   return { size: { width: area.width, depth: area.depth }, frame: area.at }
 }
 
+/** The zones a card of the hand is let go on: the middle, the viewer's own place in front of them, and each player that a card picks */
+const MIDDLE_DROP = "middle"
+const FRONT_DROP = "front"
+const playerDrop = (id: string) => `player:${id}`
+
 /** The world's own frame: the middle of the table lies in it */
 const WORLD = { x: 0, z: 0, yaw: 0 }
 
 /** A zone of the middle of the table that a press plays into (the middle, where a card picked is laid; the deck, where the cards a Chancellor puts back go): its clean light, as bright as the pointer on it says, and the invisible area that takes the press */
-function PressZone({ id, frame = WORLD, box, label, touch, onTouch, onPress }: { id: string; frame?: Spot; box: TableBox; label: string; touch: Touch | undefined; onTouch: (touch: Touch) => void; onPress: () => void }) {
+function PressZone({ id, frame = WORLD, box, label, touch, dropped = false, onTouch, onPress }: { id: string; frame?: Spot; box: TableBox; label: string; touch: Touch | undefined; dropped?: boolean; onTouch: (touch: Touch) => void; onPress: () => void }) {
   const area = hotspotOf({ frame, box })
   return (
     <group key={id}>
-      <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={effectiveState("interactive", touch ?? NO_TOUCH)} />
+      <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={dropped ? "hover" : effectiveState("interactive", touch ?? NO_TOUCH)} />
       <Hotspot {...area} ariaLabel={label} onPress={onPress} onTouch={onTouch} />
     </group>
   )
