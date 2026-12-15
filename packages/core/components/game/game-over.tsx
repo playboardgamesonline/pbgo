@@ -9,7 +9,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
-import { captureGamePhoto, useTableCloth } from "../../lib/photo"
+import { captureGamePhoto, liftMotif, useTableCloth } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -81,7 +81,17 @@ export function GameOver({
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
   // A guest has no rank to move and earns no experience: only a member asks for the points
   const rank = useRankChange(game.code, !!results && !!me?.tag)
-  const cloth = useTableCloth()
+  // The cloth of the table, its motif made plain for the head of the card
+  const tableCloth = useTableCloth()
+  const [cloth, setCloth] = useState<string | null>(null)
+  useEffect(() => {
+    if (!tableCloth) return
+    let cancelled = false
+    void liftMotif(tableCloth).then((url) => !cancelled && setCloth(url))
+    return () => {
+      cancelled = true
+    }
+  }, [tableCloth])
   // The rank points of every player of a ranked game, by the place they sat at
   const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
   // The share picture, small in the corner of the card

@@ -48,3 +48,41 @@ const subscribeCloth = (listener: () => void) => {
 
 /** The picture of the cloth of the table on the screen, or null when the board has none (a plain table, or no board). */
 export const useTableCloth = () => useSyncExternalStore(subscribeCloth, () => cloth, () => null)
+
+/**
+ * The cloth with its motif made plain: every pixel pushed away from the tile's mean colour by `gain`, so that the lines a table draws faintly (to stay calm under the cards) read clearly where the end screen lays the cloth, while its colour stays the
+ * table's. Resolves to a PNG data URL, or to the cloth as it was when it cannot be read.
+ */
+/** How far a lifted motif stands from its cloth's colour (the deviation of its pixels, out of 255), and the most a faint one is pushed */
+const MOTIF_CONTRAST = 20
+const MOTIF_MAX_GAIN = 10
+
+export function liftMotif(url: string, gain = 2): Promise<string> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      const canvas = document.createElement("canvas")
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const ctx = canvas.getContext("2d")
+      if (!ctx || canvas.width === 0) return resolve(url)
+      ctx.drawImage(image, 0, 0)
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const data = pixels.data
+      const mean = [0, 0, 0]
+      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) mean[c]! += data[i + c]!
+      const count = data.length / 4
+      for (let c = 0; c < 3; c++) mean[c]! /= count
+      // A faint motif is pushed harder than a marked one, so that every table's reads about as clearly
+      let spread = 0
+      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) spread += (data[i + c]! - mean[c]!) ** 2
+      const deviation = Math.sqrt(spread / (count * 3))
+      const push = deviation > 0 ? Math.min(MOTIF_MAX_GAIN, Math.max(gain, MOTIF_CONTRAST / deviation)) : gain
+      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) data[i + c] = mean[c]! + (data[i + c]! - mean[c]!) * push
+      ctx.putImageData(pixels, 0, 0)
+      resolve(canvas.toDataURL("image/png"))
+    }
+    image.onerror = () => resolve(url)
+    image.src = url
+  })
+}

@@ -791,10 +791,11 @@ export function GameOverCard({
           {/* The cloth of the table over the whole card: clear at the top, gone into the card's surface at the foot */}
           <div
             className={cn(
-              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/55%)_30%,transparent_80%)]",
+              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/70%)_18%,rgb(0_0_0/25%)_42%,transparent_68%)]",
+              // The cloth comes with its motif made plain (`liftMotif`): strong at the top, gone at the foot
               cloth
-                ? "bg-[length:256px_256px] opacity-55"
-                : "bg-[length:128px_128px] opacity-[0.12]",
+                ? "bg-[length:200px_200px]"
+                : "bg-[length:128px_128px] opacity-[0.2]",
             )}
             style={{ backgroundImage: `url(${backdrop})` }}
           />
