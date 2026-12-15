@@ -14,7 +14,7 @@ export function ChangelogView({ locale }: { locale: SiteLocale }) {
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
         <ListPageHeader title={page.title} description={page.lead} />
-        <div className="mx-auto grid w-full max-w-page justify-center gap-16 px-gutter pt-4 pb-section lg:grid-cols-[12rem_minmax(0,var(--container-reading))_12rem]">
+        <div className="mx-auto grid w-full max-w-page justify-center gap-16 px-gutter pt-4 pb-40 lg:grid-cols-[12rem_minmax(0,var(--container-reading))_12rem]">
           <nav aria-label={page.title} className="hidden lg:block">
             <ol className="sticky top-navbar flex flex-col gap-2 pt-1">
               {CHANGELOG.map((entry) => (
@@ -26,13 +26,13 @@ export function ChangelogView({ locale }: { locale: SiteLocale }) {
               ))}
             </ol>
           </nav>
-          <ol className="flex w-full max-w-reading flex-col gap-10">
+          <ol className="flex w-full max-w-reading flex-col gap-12 text-center">
             {CHANGELOG.map((entry) => (
-              <li key={entry.id} id={entry.id} className="flex scroll-mt-navbar flex-col gap-3">
+              <li key={entry.id} id={entry.id} className="flex scroll-mt-navbar flex-col items-center gap-3">
                 <h2 className="font-heading text-xl">
                   <time dateTime={entry.date}>{entryDay(entry.date, locale)}</time>
                 </h2>
-                <p className="text-pretty text-muted-foreground">{entryText(entry, locale)}</p>
+                <p className="text-balance text-muted-foreground">{entryText(entry, locale)}</p>
               </li>
             ))}
           </ol>

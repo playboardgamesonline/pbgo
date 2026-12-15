@@ -3,7 +3,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PublisherCall } from "@/components/publisher-call"
 import { SiteFooter } from "@/components/site-footer"
-import { ABOUT_TEXTS } from "@/lib/i18n/about"
+import { ABOUT_LINKS, ABOUT_TEXTS } from "@/lib/i18n/about"
 import { CHANGELOG, CHANGELOG_PAGE, entryDay, summaryOf } from "@/lib/i18n/changelog"
 import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 
@@ -11,11 +11,24 @@ import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 const LATEST = 3
 
 /**
- * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title (and no line under it: the lead is the description of the head alone), three short paragraphs in the first person, centred and with
+ * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title (and no line under it: the lead is the description of the head alone), four short paragraphs in the first person (Board Game Arena and Tabletop Simulator linked), centred and with
  * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the three latest entries of
  * the changelog as a small timeline (the last one fading out) (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
  * on `<main>`: the footer keeps its own layout (its letters are a picture).
  */
+/** A paragraph with its names in brackets as links (`[Board Game Arena]`, `ABOUT_LINKS`), underlined, opening in a new tab. */
+function withLinks(text: string) {
+  return text.split(/\[([^\]]+)\]/).map((part, index) => {
+    const href = index % 2 === 1 ? ABOUT_LINKS[part] : undefined
+    if (index % 2 === 0 || !href) return part
+    return (
+      <a key={part} href={href} target="_blank" rel="noopener noreferrer" className="text-foreground underline decoration-muted-foreground underline-offset-4 transition-colors hover:decoration-foreground">
+        {part}
+      </a>
+    )
+  })
+}
+
 export function AboutView({ locale }: { locale: SiteLocale }) {
   const t = ABOUT_TEXTS[locale]
   const changelog = localizedPath("/changelog", locale)
@@ -23,11 +36,11 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
-        <ListPageHeader title={t.title} className="pb-24" />
+        <ListPageHeader title={t.title} className="pb-16" />
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-gutter text-center">
           {t.paragraphs.map((text) => (
             <p key={text} className="text-lg text-balance text-muted-foreground">
-              {text}
+              {withLinks(text)}
             </p>
           ))}
         </div>

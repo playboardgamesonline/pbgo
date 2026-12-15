@@ -53,8 +53,8 @@ describe("the words of the pages", () => {
     }
   })
 
-  it("keep About to three paragraphs", () => {
-    expect(ABOUT_TEXTS.en.paragraphs).toHaveLength(3)
+  it("keep About to four paragraphs", () => {
+    expect(ABOUT_TEXTS.en.paragraphs).toHaveLength(4)
   })
 
   it("never speak of the beta on the About page", () => {
