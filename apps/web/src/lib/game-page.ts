@@ -8,7 +8,7 @@ import { getLocale } from "@pbgo/core/lib/locale-server"
 import { findGame } from "@pbgo/games/registry"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
 import type { HelperOption } from "@pbgo/ui/platform/lobby-settings"
-import { catalogCardProps, durationLabel, heroPicture, playersLabel } from "./game-card-props"
+import { catalogCardProps, clipOf, durationLabel, heroPicture, playersLabel } from "./game-card-props"
 
 /** One line of a game's credits: a label and its values, each one a link when it has an address, with an icon when the site it leads to has one (`creditLines`). */
 export type GameFact = CreditLine
@@ -50,6 +50,8 @@ export type GamePage = {
   shop: string | null
   /** The pictures of the head: the game's background, drawn across the whole width of the page behind it, and its logo, drawn in place of its name. A picture the game does not have is left out: the head writes the name, and has no art. */
   hero: { logo?: string; background?: string }
+  /** A short clip of the game being played, drawn at the bottom right of the head (`GameClip`): the first clip of the game's gallery in the platform's Sanity project, with its poster. Null when the gallery has none: the head has no clip. */
+  clip: { video: string; poster: string | null } | null
   /** The aids that a player may have while they play, in the order the Studio lists them: a row each in the settings of a lobby. Empty: the settings have no helpers. */
   helpers: HelperOption[]
   /** The games the catalog recommends with this one (docs/catalog.md), the most relevant first (its family, then the games that look like it), each as the props of its card. Empty: the page has no such section. */
@@ -107,6 +109,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     bgg: bggLink(game),
     shop: game.buyUrl,
     hero: heroPicture(game),
+    clip: clipOf(game),
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
     related: entry.related.flatMap((slug) => {
       const related = entries.find((candidate) => candidate.slug === slug)

@@ -44,6 +44,12 @@ export function heroPicture(game: CatalogGame): { logo?: string; background?: st
   return { logo: pictureUrl(game, "logo", HERO_LOGO_WIDTH) ?? undefined, background: pictureUrl(game, "background", HERO_BACKGROUND_WIDTH) ?? undefined }
 }
 
+/** The clip of a game's page head (`GameClip`): the first clip of its gallery, with its poster; null when the gallery has none. */
+export function clipOf(game: CatalogGame): { video: string; poster: string | null } | null {
+  const clip = game.gallery.find((item) => item.kind === "video")
+  return clip?.kind === "video" ? { video: clip.url, poster: clip.poster } : null
+}
+
 /**
  * Props of the hub's `GameCard` for an entry of the catalog, the same for every game: what its game in the Studio says (its name, its picture,
  * its players and its duration), then the card's variant, the one thing the registry decides: a live game is a "play" card, any other

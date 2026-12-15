@@ -119,10 +119,6 @@
   --container-reading: 40rem;
   /* How wide the search bar of the home's hero can be, from the `sm` breakpoint: a little narrower than the title, whose longest line is about 9 times its size wide (`--text-display`), so that on a tablet the bar is never wider than the title; 52rem at most, the width it has on a desktop */
   --container-hero-bar: min(52rem, calc(var(--text-display) * 8.6));
-  /* The clip of a game being played at the bottom right of the home's hero (`HeroClips`): as wide as the room that the search bar leaves at its right, a little apart from it, 20rem at most;
-     it is drawn only from `hero-clip`, the window wide enough for that room to hold a clip of about 15rem (`max-w-page` caps the width the hero is laid out in) */
-  --container-hero-clip: min(20rem, calc((min(100vw, 96rem) - var(--container-hero-bar)) / 2 - var(--spacing-gutter) - 1.5rem));
-  --breakpoint-hero-clip: 93rem;
 
   /* Height of the fixed navbar: its two 3.5rem containers in 1.5rem of padding all around (`p-6`), so 1.5rem from the top and from the sides of the window and 1.5rem of air under them: `h-navbar`, and `pt-navbar` / `scroll-mt-navbar` on what sits under it */
   --spacing-navbar: 6.5rem;

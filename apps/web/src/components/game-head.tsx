@@ -5,9 +5,11 @@ import type { AgeRefusal } from "@pbgo/accounts"
 import { playTitle, type PageLocale } from "@pbgo/catalog/seo"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
+import { cn } from "@pbgo/ui/utils"
 import { categoryIcon } from "@/lib/category-icons"
 import { LIVE_GAMES_IN_BETA } from "@/site"
 import type { GamePage } from "@/lib/game-page"
+import { GameClip } from "./game-clip"
 import { GameCredits } from "./game-credits"
 import { CREATE_ANCHOR } from "./game-play"
 import { PlayButton } from "./play-button"
@@ -19,7 +21,8 @@ import { RulesButton } from "./rules-button"
 // controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space under the head that opens a lobby (`CREATE_ANCHOR`, set by `GamePlay`); and, as a picto, the rules (`RulesButton`: a link
 // to the rulebook, or a menu of languages that a press opens). What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
 // Under the buttons come the credits of the game, quiet (`GameCredits`). A game that is not live has the first two buttons disabled and keeps the rules.
-// Nothing stands in for what is missing: a game with no background has a plain head.
+// At the bottom right, from `xl`, a short clip of the game being played, in a loop and with no sound (`GameClip`: the first clip of the game's gallery in the platform's Sanity project).
+// Nothing stands in for what is missing: a game with no background has a plain head, and one with no clip has none.
 
 /**
  * A fade from the page's colour (`--background`) to nothing along `direction`. It eases in and out: its stops follow a cosine, so it has no edge where it starts, where it
@@ -39,14 +42,14 @@ function easedFade(direction: "to right" | "to top", strength: number, reach: nu
 const FADE_FROM_LEFT = easedFade("to right", 0.35, 0.65)
 const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 
-export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
+export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "clip" | "facts" | "bgg" | "shop"> & {
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
   ageRefusal?: AgeRefusal | null
   /** The language of the page: its heading ("Jouer à <name> en ligne" on the French page) and the words of its head that are the page's own. The buttons are the hub's, in English until the language pass. */
   locale?: PageLocale
 }
 
-export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, shop, ageRefusal = null, locale = "en" }: GameHeadProps) {
+export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, clip, facts, bgg, shop, ageRefusal = null, locale = "en" }: GameHeadProps) {
   const figures = [
     { icon: UserMultipleIcon, text: players },
     { icon: HourglassIcon, text: duration },
@@ -66,13 +69,14 @@ export function GameHead({ slug, name, live, description, players, duration, com
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_LEFT }} />
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_FOOT }} />
 
-      <div className="mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
+      <div className="relative mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
         <Link href="/games" aria-label="Back to all games" className="mt-2 inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground underline-offset-4 hover:underline sm:hidden">
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
           Back
         </Link>
 
-        <div className="flex flex-col items-start gap-6">
+        {/* With a clip, the column keeps clear of it from `xl`, where the clip is drawn: its width and 2rem, so that a long line of credits wraps instead of running under it */}
+        <div className={cn("flex flex-col items-start gap-6", clip && "xl:pr-88 2xl:pr-104")}>
           <h1 className={hero.logo ? undefined : "font-heading text-4xl md:text-6xl"}>
             {hero.logo ? (
               // The logo is the name: its text is the picture's, said as the heading is, "Play <name> Online" (`playTitle`), and it is as wide as 18rem (24rem from `md`) and as tall as 5rem (7rem), whatever its shape
@@ -158,6 +162,9 @@ export function GameHead({ slug, name, live, description, players, duration, com
 
           <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} className="mt-6" />
         </div>
+
+        {/* A clip of the game being played, at the bottom right, its foot on the line of the credits' (from `xl`; none on a narrower window, nor for a game whose gallery has none) */}
+        {clip && <GameClip video={clip.video} poster={clip.poster} name={name} className="absolute right-gutter bottom-14 w-80 2xl:w-96" />}
       </div>
     </div>
   )

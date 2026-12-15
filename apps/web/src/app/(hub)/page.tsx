@@ -3,7 +3,6 @@ import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
 import { getCatalog } from "@pbgo/catalog/server"
 import { Perks } from "@pbgo/ui/platform/stats"
 import { TitleCards, TitlePiece } from "@pbgo/ui/platform/title-piece"
-import { HeroClips, type HeroClip } from "@/components/hero-clips"
 import { HomeSearch } from "@/components/home-search"
 import { EmptySection, GameShelves } from "@/components/home-sections"
 import { LiveStats } from "@/components/live-stats"
@@ -33,11 +32,6 @@ export default async function Home() {
   // What the field of the search suggests from (`HomeSearch`): the index of each game, its small picture, its figures and its badge ("New" counted from the moment the page is rendered), never its card
   const now = new Date()
   const suggestions = entries.map((entry) => ({ ...indexEntry(entry), ...suggestionProps(entry, now) }))
-  // The clips of the hero: the first clip of the gallery of each live game that has one, in the order of the catalog (`HeroClips`)
-  const clips = entries.flatMap((entry): HeroClip[] => {
-    const clip = entry.live ? entry.game.gallery.find((item) => item.kind === "video") : undefined
-    return clip?.kind === "video" ? [{ slug: entry.slug, name: entry.game.name, video: clip.url, poster: clip.poster }] : []
-  })
 
   // The consent banner floats over the page and takes no room from it. The page starts at the top of the window: the
   // fixed navbar is two containers with nothing between them, and the backdrop of the hero runs under both (`pt-navbar` keeps its text clear of them)
@@ -50,9 +44,9 @@ export default async function Home() {
               at a weight of 720 and a tracking of -0.048em (`display-title`), in which some letters are pieces of a game table that move now and then (`TitlePiece`: a coin that spins, the suits of a deck in turn and a die that turns, for three "o", and two
               dark blue cards after "games", `TitleCards`), then what the platform is: its figures in pills (`LiveStats`, which keeps `Stats` alive: the players online now, with a green dot, members who are connected or guests who sit at a table, and the members, both counted in Supabase and
               refreshed in the browser every half minute, and the games of the catalog) and what costs nothing (`Perks`), and the search under them (`HomeSearch`: one glass box, the field on its first line, which suggests games as the visitor types, and on its second the filters at the left, the categories first, and the Search button at the right, which takes the visitor to the results on `/games`), on the page's black,
-              flat, with, at its bottom right on a wide window, a small clip of a live game being played (`HeroClips`), and nothing else (no gradient, no table, no grid of thin lines, no game pieces) */}
+              flat, and nothing else (no gradient, no table, no grid of thin lines, no game pieces) */}
           <section className="pt-navbar">
-            <div className="relative mx-auto flex w-full max-w-page flex-col items-center px-gutter pt-20 pb-12 text-center sm:pt-28">
+            <div className="mx-auto flex w-full max-w-page flex-col items-center px-gutter pt-20 pb-12 text-center sm:pt-28">
               <h1 className="display-title">
                 <span className="block text-display">Play y<TitlePiece kind="coin">o</TitlePiece>ur fav<TitlePiece kind="suits">o</TitlePiece>rite</span>{" "}
                 <span className="block text-display">b<TitlePiece kind="die">o</TitlePiece>ard games <TitleCards />online</span>
@@ -63,8 +57,6 @@ export default async function Home() {
               <div className="mt-16 w-full max-w-3xl sm:max-w-hero-bar">
                 <HomeSearch games={suggestions} categories={categoriesOf(games)} />
               </div>
-              {/* A clip of a live game being played, at the bottom right, its foot on the line of the search box's, in the room the box leaves at its right (from `hero-clip`; none on a narrower window) */}
-              <HeroClips clips={clips} className="absolute right-gutter bottom-12" />
             </div>
           </section>
 
