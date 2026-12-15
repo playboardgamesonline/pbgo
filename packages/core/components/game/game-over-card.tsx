@@ -798,14 +798,8 @@ export function GameOverCard({
               CLOTH_FADE,
               cloth ? "bg-[length:200px_200px]" : "bg-[length:128px_128px] opacity-[0.2]",
             )}
-            style={{ backgroundImage: `url(${cloth?.motif ?? pattern})` }}
+            style={{ backgroundImage: cloth ? `url(${cloth.motif}), url(${cloth.texture})` : `url(${pattern})` }}
           />
-          {cloth && (
-            <div
-              className="absolute inset-0 bg-[length:320px_320px] opacity-50 mix-blend-overlay"
-              style={{ backgroundImage: `url(${cloth.texture})` }}
-            />
-          )}
         </div>
       )}
 

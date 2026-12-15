@@ -13,20 +13,17 @@ import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } fro
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
 
-/** The layers the cloth of the end screen leaves out, and its size in pixels */
+/** The layers of a table that are its texture (the rest is its motif), and the size of the end screen's cloth in pixels */
 const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave"])
 const CLOTH_SIZE = 1024
-/** The fabric under the motif of the end screen's cloth, and its size in pixels */
-const CLOTH_TEXTURE: MatLayer = { kind: "weave", strength: 1, threads: 96 }
-const CLOTH_TEXTURE_SIZE = 512
 
 /**
- * The cloth that the end screen lays on its card, from a table's colour and layers: its motif alone (no grain, no wear) and, under it, a plain fabric of its colour, the same for every game (a weave seen up close, never the marks of a table). Null when
+ * The cloth that the end screen lays on its card, from a table's colour and layers: its motif alone and, under it, the table's own texture (its felt, grain, wear, velvet or weave on its colour), as the game has them. Null when
  * a picture cannot be read.
  */
 export function clothPictures(color: string, layers: readonly MatLayer[]): { motif: string; texture: string } | null {
   const motif = pictureOf(bakeMat(color, layers.filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
-  const texture = pictureOf(bakeMat(color, [CLOTH_TEXTURE], CLOTH_TEXTURE_SIZE))
+  const texture = pictureOf(bakeMat(color, layers.filter((layer) => CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
   return motif && texture ? { motif, texture } : null
 }
 

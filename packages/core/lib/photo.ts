@@ -25,7 +25,7 @@ export function setPhotoCapture(fn: Capture) {
 export const captureGamePhoto = (width: number, height: number) => capture?.(width, height) ?? null
 
 /**
- * The cloth of the table, which the end screen lays on its card: the picture of its mat as the board baked it without its grain and its wear (its colour and its motif, one tile), and a tile of the plain fabric in its colour (the texture). The surface of the
+ * The cloth of the table, which the end screen lays on its card: the picture of its mat as the board baked it without its grain and its wear (its colour and its motif, one tile), and a tile of its own texture (its felt, grain, wear, velvet or weave) on its colour. The surface of the
  * table registers it while it is mounted; `useTableCloth` reads it.
  */
 export type TableCloth = { motif: string; texture: string }
@@ -90,35 +90,3 @@ export function liftMotif(url: string, gain = 2, adapt = true): Promise<string> 
   })
 }
 
-/**
- * A fabric as light and shade alone: the tile in greys around the middle grey, its relief pushed by `gain`, for a layer blended in `overlay` over a coloured surface (the middle grey changes nothing, a thread lighter than it lightens the colour under it,
- * a hollow darkens it). Resolves to a PNG data URL, or to the picture as it was when it cannot be read.
- */
-export function fabricRelief(url: string, gain = 4): Promise<string> {
-  return new Promise((resolve) => {
-    const image = new Image()
-    image.onload = () => {
-      const canvas = document.createElement("canvas")
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const ctx = canvas.getContext("2d")
-      if (!ctx || canvas.width === 0) return resolve(url)
-      ctx.drawImage(image, 0, 0)
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      const data = pixels.data
-      const count = data.length / 4
-      let mean = 0
-      for (let i = 0; i < data.length; i += 4) mean += (data[i]! + data[i + 1]! + data[i + 2]!) / 3
-      mean /= count
-      for (let i = 0; i < data.length; i += 4) {
-        const grey = 128 + ((data[i]! + data[i + 1]! + data[i + 2]!) / 3 - mean) * gain
-        data[i] = data[i + 1] = data[i + 2] = grey
-        data[i + 3] = 255
-      }
-      ctx.putImageData(pixels, 0, 0)
-      resolve(canvas.toDataURL("image/png"))
-    }
-    image.onerror = () => resolve(url)
-    image.src = url
-  })
-}
