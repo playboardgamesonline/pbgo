@@ -1,7 +1,8 @@
 "use client"
 
-import { type Face, type PlayerView, type PublicSeat } from "@love-letter/engine"
+import { type Face, GUESS_HINTS, type PlayerView, type PublicSeat } from "@love-letter/engine"
 import { useGame } from "@pbgo/core/components/game/context"
+import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { isMissing } from "@pbgo/core/lib/missing"
 import {
@@ -45,6 +46,7 @@ import {
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
+import { SLUG } from "../../lib/site"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
@@ -121,6 +123,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   // the value medallions of the faces, cut out of the pictures, for a Guard's guess and its question
   const medallions = useMedallions(catalog.faces)
   const { nickname } = useGame()
+  // The values a Guard cannot name are greyed: an aid (`guess-hints`) the table may switch off for everyone and a player for themselves
+  const guessHints = useAid(SLUG, GUESS_HINTS)
   const meId = view.me?.id ?? null
   const ids = view.players.map((player) => player.id)
   // The line of every player, along the axis of their seat: the plate, the play area and the hand, in the frame of the seat
@@ -377,7 +381,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
           card={centreOf(placed.get(step.target)!.cards)}
           cardScale={cardScale}
           medallions={medallions}
-          open={nameable(view)}
+          open={nameable(view, guessHints)}
           labelOf={(type) => `${isMissing(words.guess) ? words.play : words.guess} · ${names[type]}`}
           disabled={busy}
           onGuess={(type) => apply(pressGuess(step, type))}

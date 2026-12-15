@@ -1,7 +1,8 @@
 "use client"
 
-import { COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { CLUE_NOTES, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
+import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   CardFocus,
@@ -44,6 +45,7 @@ import { Fragment, useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
+import { SLUG } from "../../lib/site"
 import { cameraFor, PHOTO } from "./camera"
 import { usePointed } from "./film"
 import {
@@ -142,6 +144,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const art = useArt(catalog, { ink: theme.foreground, font: lettering.display })
   const { words } = catalog
   const meId = view.me
+  // The notes of the cards are an aid (`clue-notes`): the table may switch them off for everyone, and a player for themselves (the game's menu, their settings), whose cards then carry none
+  const notesOn = useAid(SLUG, CLUE_NOTES)
   const ids = view.hands.map((hand) => hand.playerId)
   // The line of every player, along the axis of their seat: the plate and the hand, in the frame of the seat
   const placed = lines(ids, meId)
@@ -187,7 +191,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
   /** A card of another player's hand as the table draws it: its face (a back for a spectator), its notes across its lower part, the light of a hand that can be told something, and the zoom of a click when it has nothing else to do */
   const otherCard = (card: HandCard, player: string, seat: number, index: number, hand: readonly HandCard[]): ZoneCard => {
-    const notes = art.notes(notesPlan(card.notes))
+    const notes = art.notes(notesPlan(notesOn ? card.notes : null))
     let state: CardState | undefined
     // what the viewer is about to tell, then what the last move told (for the time it takes to see it), then a hand that can be told something
     if (offer.clue?.player === player) state = offer.clue.told ? (pointedBy(hand, offer.clue.told).includes(card.id) ? "selected" : "disabled") : "selected"
@@ -208,7 +212,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
   /** A card of the viewer's hand: the back (the face once the game is over), the notes across its upper part, picked or pointed at, lit on the viewer's turn, and picked by a press at any moment of a game that runs, to be moved, shifted, played or discarded */
   const ownCard = (card: HandCard, seat: number, index: number, toFrame: (pose: Pose) => Pose): ZoneCard => {
-    const notes = art.notes(notesPlan(card.notes))
+    const notes = art.notes(notesPlan(notesOn ? card.notes : null))
     const from = entranceOf(card.id, seat, index)
     const base: ZoneCard = {
       key: card.id,

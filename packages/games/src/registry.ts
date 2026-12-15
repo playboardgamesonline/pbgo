@@ -18,6 +18,7 @@ export const GAMES = [
     sanityProjectId: "2lo2f5sv",
     live: true,
     indexable: true,
+    aids: ["card-powers"],
   },
   {
     slug: "6-nimmt",
@@ -71,6 +72,7 @@ export const GAMES = [
     sanityProjectId: "ky3exlhe",
     live: true,
     indexable: true,
+    aids: ["card-powers"],
   },
   {
     slug: "hanabi",
@@ -80,6 +82,7 @@ export const GAMES = [
     sanityProjectId: "ho5ap9a6",
     live: true,
     indexable: true,
+    aids: ["clue-notes"],
   },
   {
     slug: "love-letter",
@@ -89,6 +92,7 @@ export const GAMES = [
     sanityProjectId: "8h6tuu2t",
     live: true,
     indexable: true,
+    aids: ["card-powers", "guess-hints"],
   },
   {
     slug: "odin",
@@ -115,6 +119,7 @@ export const GAMES = [
     sanityProjectId: "k6kmi323",
     live: true,
     indexable: true,
+    aids: ["card-powers"],
   },
   {
     slug: "sky-team",
@@ -169,6 +174,7 @@ export const GAMES = [
     sanityProjectId: "ztuwgkfd",
     live: true,
     indexable: true,
+    aids: ["card-powers"],
   },
   {
     slug: "dnup",

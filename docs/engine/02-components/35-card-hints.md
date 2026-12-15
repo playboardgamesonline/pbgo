@@ -11,6 +11,7 @@ A card hint says what a card does: the power of the card a player looks at, in t
 | Text | What the card does, in the rulebook's words, in the game's body font, a little faded | the game's Sanity project: the `effect` of the card, a `localeText` |
 | Place | Above the viewer's hand, at the bottom left of the screen, on the table like the ticker: no panel, no shadow. It never takes the pointer, so it hides nothing that can be pressed | `CardHintHost`, mounted by `GameHud`; `--card-hint-bottom` moves it up or down (31% of the screen by default) |
 | Motion | It comes in from a little below and fades as it goes, in 0.15 s; another card replaces it at once | `CardHintHost` |
+| Off | A player may switch it off for themselves in one game: it is the kit's aid `card-powers` ([Aids](37-aids.md)), which a game whose cards have a `hint` declares in the registry | `useAid` in `CardHintHost` |
 
 ## On the table
 

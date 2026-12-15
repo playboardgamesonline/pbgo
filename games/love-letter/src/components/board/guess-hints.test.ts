@@ -20,4 +20,10 @@ describe("the values a Guard can name", () => {
     expect(set.has("baron")).toBe(true)
     expect(set.has("guard")).toBe(false)
   })
+
+  it("are every value but the Guard's own for a player who switched the aid off for themselves, though the table has it on", () => {
+    const set = nameable(viewOf([face("king", 1)]), false)
+    expect([...set]).toHaveLength(9)
+    expect(set.has("king")).toBe(true)
+  })
 })

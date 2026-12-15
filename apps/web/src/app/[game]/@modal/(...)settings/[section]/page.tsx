@@ -3,6 +3,7 @@ import AccessibilitySettingsPage from "@/app/(hub)/me/settings/accessibility/pag
 import AccountSettingsPage from "@/app/(hub)/me/settings/account/page"
 import AppearanceSettingsPage from "@/app/(hub)/me/settings/appearance/page"
 import BillingSettingsPage from "@/app/(hub)/me/settings/billing/page"
+import HelpersSettingsPage from "@/app/(hub)/me/settings/helpers/page"
 import LanguageSettingsPage from "@/app/(hub)/me/settings/language/page"
 import NotificationSettingsPage from "@/app/(hub)/me/settings/notifications/page"
 import PrivacySettingsPage from "@/app/(hub)/me/settings/privacy/page"
@@ -13,6 +14,7 @@ const SECTIONS = {
   account: AccountSettingsPage,
   appearance: AppearanceSettingsPage,
   billing: BillingSettingsPage,
+  helpers: HelpersSettingsPage,
   language: LanguageSettingsPage,
   notifications: NotificationSettingsPage,
   privacy: PrivacySettingsPage,

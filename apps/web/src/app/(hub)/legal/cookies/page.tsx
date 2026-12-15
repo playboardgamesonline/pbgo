@@ -113,6 +113,10 @@ export default function CookiePolicy() {
               text: "Local storage. Your nickname and your sound settings in that game. They stay until you clear your browser's data.",
             },
             {
+              name: "pbgo:aids-off",
+              text: "Local storage. The helpers of a game that you switched off for yourself (the power of a card above your hand, the notes on the cards…), game by game, so that the game's screen follows your choice. Written when you switch one off, in a game's menu or in your settings, and, if you have an account, when your account's choice is applied to this device. It stays until you clear your browser's data; your account keeps the choice too, so that it follows you from one device to the next.",
+            },
+            {
               name: "pbgo:folded-games",
               text: "Local storage. The games you folded in your friends' list, when you are signed in. It stays until you clear your browser's data.",
             },

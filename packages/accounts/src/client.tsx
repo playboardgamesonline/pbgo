@@ -10,6 +10,7 @@ import { DEMO_ACCOUNT, DEMO_COOKIE, demoAllowed, isDemoAccount } from "./demo"
 import { COUNTRY_KEY } from "./details"
 import { LANGUAGE_KEY, languageCookie, languageOf, type PlatformLanguage } from "./language"
 import { applyDisplay, syncDisplay } from "./display"
+import { AIDS_KEY, type AidsOff } from "./aids"
 import { NICKNAME_KEY, PREFERENCE_KEYS, type PreferenceName, type Preferences } from "./preferences"
 import { MFA_MESSAGES, TOTP_FACTOR_NAME, isTotpCode, mfaMessage, mfaProblem, qrImageOf, secondStepPendingOf } from "./mfa"
 import { safeNext } from "./redirect"
@@ -202,6 +203,11 @@ export function saveNickname(nickname: string | null): Promise<ChangeOutcome> {
 /** Keeps one preference of the member on their account, under its own key (`PREFERENCE_KEYS`): the others are left as they are, since `updateUser` merges `data` key by key. */
 export function savePreference<Name extends PreferenceName>(name: Name, value: Preferences[Name]): Promise<ChangeOutcome> {
   return change((supabase) => supabase.auth.updateUser({ data: { [PREFERENCE_KEYS[name]]: value } }))
+}
+
+/** Keeps the aids the member switched off, every game at once (`AIDS_KEY`): the whole object is replaced, the other keys of the account are left as they are. */
+export function saveAidsOff(off: AidsOff): Promise<ChangeOutcome> {
+  return change((supabase) => supabase.auth.updateUser({ data: { [AIDS_KEY]: off } }))
 }
 
 /** Keeps the country or region the member recorded, an ISO 3166-1 alpha-2 code, under the one key of ours (`COUNTRY_KEY`), or takes it away (`null`). It is the only writer of it, as `saveNickname` is of the nickname. */
