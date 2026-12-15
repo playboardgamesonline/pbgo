@@ -1,54 +1,65 @@
-import type { ReactNode } from "react"
 import Link from "next/link"
 import { Button } from "@pbgo/ui/platform/button"
-import { LanguageLinks } from "@/components/language-links"
+import { Card } from "@pbgo/ui/platform/card"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PublisherCall } from "@/components/publisher-call"
 import { SiteFooter } from "@/components/site-footer"
 import { ABOUT_TEXTS } from "@/lib/i18n/about"
+import { CHANGELOG, CHANGELOG_PAGE, entryDay, summaryOf } from "@/lib/i18n/changelog"
 import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
-import { AUTHOR } from "@/site"
 
-/** A paragraph of the page, with `{author}` as the link to the author's site, under the name the footer writes. */
-function Paragraph({ text }: { text: string }) {
-  const parts = text.split("{author}")
-  const content: ReactNode[] = parts.flatMap((part, index) =>
-    index === 0
-      ? [part]
-      : [
-          <a key={index} href={AUTHOR.url} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">
-            {AUTHOR.name}
-          </a>,
-          part,
-        ],
-  )
-  return <p className="text-lg text-pretty text-muted-foreground">{content}</p>
-}
+/** How many entries of the changelog the page shows as cards. */
+const LATEST = 3
 
 /**
- * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title, what the site is in one line; then a few short paragraphs in the first person, with no heading (a site
- * to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator, how a game starts, and the one person behind an unofficial side project), the way to the changelog, the invitation to the
- * publishers (`PublisherCall`) and the page in the other languages. The page's language is said on its root (`lang`) and its direction on `<main>`: the footer keeps its own layout (its letters are a picture).
+ * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title, what the site is in one line; then three short paragraphs in the first person, centred and with
+ * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the latest entries of the
+ * changelog as cards (each leading to its entry) with a link to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
+ * on `<main>`: the footer keeps its own layout (its letters are a picture).
  */
 export function AboutView({ locale }: { locale: SiteLocale }) {
   const t = ABOUT_TEXTS[locale]
+  const changelog = localizedPath("/changelog", locale)
+  const latest = CHANGELOG.slice(0, LATEST)
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
         <ListPageHeader title={t.title} description={t.lead} />
-        <div className="mx-auto flex w-full max-w-reading flex-col gap-6 px-gutter pt-4 pb-section">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-gutter pt-4 text-center">
           {t.paragraphs.map((text) => (
-            <Paragraph key={text} text={text} />
+            <p key={text} className="text-lg text-balance text-muted-foreground">
+              {text}
+            </p>
           ))}
-          <div className="pt-2">
-            <Button asChild variant="outline">
-              <Link href={localizedPath("/changelog", locale)}>{t.changelog}</Link>
-            </Button>
-          </div>
         </div>
-        <div className="mx-auto flex w-full max-w-page flex-col gap-section px-gutter pb-section">
+        {latest.length > 0 && (
+          <section aria-labelledby="whats-new-title" className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-gutter pt-section">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="whats-new-title" className="font-heading text-2xl">
+                {CHANGELOG_PAGE[locale].title}
+              </h2>
+              <Button asChild variant="outline" size="sm">
+                <Link href={changelog}>{t.changelog}</Link>
+              </Button>
+            </div>
+            <ul className="grid gap-3 md:grid-cols-3">
+              {latest.map((entry) => (
+                <li key={entry.id} className="flex">
+                  <Link href={`${changelog}#${entry.id}`} className="group flex w-full">
+                    <Card size="sm" className="w-full gap-2 px-(--card-spacing) transition-colors group-hover:bg-accent">
+                      <time dateTime={entry.date} className="text-sm text-foreground">
+                        {entryDay(entry.date, locale)}
+                      </time>
+                      <span className="line-clamp-4 text-pretty text-muted-foreground">{summaryOf(entry.texts[locale])}</span>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className="mx-auto w-full max-w-page px-gutter py-section">
           <PublisherCall texts={t.publisher} />
-          <LanguageLinks path="/about" locale={locale} />
         </div>
       </main>
       <SiteFooter locale={locale} />

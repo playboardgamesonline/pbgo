@@ -45,3 +45,17 @@ export function localeOfPath(pathname: string): { locale: SiteLocale; path: stri
   if (match && match[1] !== "en" && isSiteLocale(match[1]!)) return { locale: match[1] as SiteLocale, path: match[2] || "/" }
   return { locale: "en", path: pathname }
 }
+
+/** The hub's pages written in every language (`/about` → `/fr/about`…). */
+const EVERY_LANGUAGE = new Set(["/about", "/changelog"])
+
+/**
+ * The address of the English page `path` in a language, when that page is written in it: About and the changelog in every language, a game's page (`/game/<slug>`) in French too, any page in English.
+ * `null` when the page has no version in that language: the language picker of the footer then keeps the choice for the visitor and stays on the page.
+ */
+export function translatedPath(path: string, locale: SiteLocale): string | null {
+  if (locale === "en") return path
+  if (EVERY_LANGUAGE.has(path)) return localizedPath(path, locale)
+  if (locale === "fr" && /^\/game\/[^/]+$/.test(path)) return localizedPath(path, locale)
+  return null
+}

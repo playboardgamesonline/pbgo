@@ -1,4 +1,3 @@
-import { LanguageLinks } from "@/components/language-links"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
 import { CHANGELOG, CHANGELOG_PAGE, entryDay } from "@/lib/i18n/changelog"
@@ -37,9 +36,6 @@ export function ChangelogView({ locale }: { locale: SiteLocale }) {
               </li>
             ))}
           </ol>
-        </div>
-        <div className="mx-auto w-full max-w-page px-gutter pb-section">
-          <LanguageLinks path="/changelog" locale={locale} />
         </div>
       </main>
       <SiteFooter locale={locale} />

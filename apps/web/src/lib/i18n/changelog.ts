@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
 // The changelog of the site (`/changelog`, `/fr/changelog`…): what changed for the players, one dated entry per day that something shipped, the newest first, written in every language of the hub's
-// pages. The owner's voice (2026-12-15), after Arc's release notes: a date and one short paragraph, no title, no list, no picture; it says hello, tells what changed in plain words, in the first
+// pages. The owner's voice (2026-12-15), after Arc's release notes: a date and one short paragraph, no title, no list, no picture; it says hello in its first sentence (the cards skip it: `summaryOf`), tells what changed in plain words, in the first
 // person (one person makes the site), and says goodbye. An entry is added at the top of `CHANGELOG`, in all twelve languages (`i18n.test.ts` refuses one that lacks a language). Only what a player
 // sees: the gamemaster, the docs and the code's own changes stay out.
 
@@ -14,12 +14,12 @@ export type ChangelogEntry = {
   texts: Record<SiteLocale, string>
 }
 
-/** The opening of an entry, for a place that has room for a line or two (the home's "What's new"): its first sentences, up to about `max` characters. */
+/** A short line of an entry, for a card (the home's "What's new", the cards of About): its sentences after the greeting that opens every entry, up to about `max` characters (at least one full sentence past a very short one), cut at the end of a sentence. */
 export function summaryOf(text: string, max = 180): string {
   const sentences = text.match(/[^.!?。！？]+[.!?。！？]+\s*/g) ?? [text]
   let summary = ""
-  for (const sentence of sentences) {
-    if (summary && (summary + sentence).length > max) break
+  for (const sentence of sentences.length > 1 ? sentences.slice(1) : sentences) {
+    if (summary.length > 60 && (summary + sentence).length > max) break
     summary += sentence
   }
   return summary.trim()

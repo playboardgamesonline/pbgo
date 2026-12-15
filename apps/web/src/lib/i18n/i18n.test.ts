@@ -6,7 +6,7 @@ import { RESERVED_SLUGS } from "@pbgo/games/slug"
 import { ABOUT_TEXTS } from "./about"
 import { CHANGELOG, CHANGELOG_PAGE } from "./changelog"
 import { CHROME_TEXTS } from "./chrome"
-import { localeOfPath, localizedPath, PREFIXED_LOCALES, SITE_LOCALES } from "./locales"
+import { localeOfPath, localizedPath, PREFIXED_LOCALES, SITE_LOCALES, translatedPath } from "./locales"
 
 const HUB = join(__dirname, "../../app/(hub)")
 
@@ -36,6 +36,11 @@ describe("the languages of the hub's pages", () => {
     expect(localizedPath("/about", "en")).toBe("/about")
     expect(localizedPath("/about", "ko")).toBe("/ko/about")
     expect(localizedPath("/", "de")).toBe("/de")
+    expect(translatedPath("/about", "ja")).toBe("/ja/about")
+    expect(translatedPath("/game/skyjo", "fr")).toBe("/fr/game/skyjo")
+    expect(translatedPath("/game/skyjo", "de")).toBeNull()
+    expect(translatedPath("/games", "fr")).toBeNull()
+    expect(translatedPath("/games", "en")).toBe("/games")
   })
 })
 
@@ -48,8 +53,8 @@ describe("the words of the pages", () => {
     }
   })
 
-  it("name the author once, where the link goes", () => {
-    for (const locale of SITE_LOCALES) expect(ABOUT_TEXTS[locale].paragraphs.join(" ").split("{author}"), locale).toHaveLength(2)
+  it("keep About to three paragraphs", () => {
+    expect(ABOUT_TEXTS.en.paragraphs).toHaveLength(3)
   })
 
   it("never speak of the beta on the About page", () => {
