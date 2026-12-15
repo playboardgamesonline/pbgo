@@ -222,4 +222,20 @@ describe("orphans: the cards that left and that nobody came back for", () => {
     expect(memory.orphans(0)).toEqual([])
     expect(memory.has("b")).toBe(false)
   })
+
+  it("lists the cards of a round that ends, those that came back elsewhere included, and only the recent ones with a look", () => {
+    let time = 0
+    const memory = createPoseMemory({ now: () => time })
+    memory.remember("old", group(9, 0, 0), "look")
+    time = 500
+    memory.remember("gone", group(1, 0, 0), "look")
+    memory.remember("moved", group(2, 0, 0), "look")
+    memory.remember("plain", group(3, 0, 0))
+    memory.recall("moved", group(0, 0, 0), FAR)
+    time = 600
+    expect(memory.departures(300).map((one) => one.id)).toEqual(["gone", "moved"])
+    expect(memory.departures(300)[1]!.position.x).toBe(2)
+    time = 2000
+    expect(memory.departures(300)).toEqual([])
+  })
 })

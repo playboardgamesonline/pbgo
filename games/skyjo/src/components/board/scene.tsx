@@ -321,7 +321,7 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The mat is data, from the colours of the game's settings: the table bakes the mosaic once and lights its middle
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

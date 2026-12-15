@@ -1,5 +1,6 @@
 "use client"
 
+import { roundWait, useTableMoments } from "../transitions/moments"
 import { playSound } from "@pbgo/core/lib/sound"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useCursor } from "@react-three/drei"
@@ -294,6 +295,12 @@ export function Card({
 
   // What the card looks like now, read as it leaves the table
   const unseen = useRef(false)
+  // A card dealt in the frame a round ends waits, unseen, for the end of the round to play out (`Sweep`): checked on its first frame, once the table has seen the round end
+  const fresh = useRef(true)
+  const moments = useTableMoments()
+  // A card that came from another place of the table (the memory had it), and how long it still waits unseen at its new place while the cards of a round that ends gather (`Sweep`)
+  const recalled = useRef(false)
+  const waitsHere = useRef(0)
   const looks = useRef({ front, back, size, hidden })
   useLayoutEffect(() => {
     looks.current = { front, back, size, hidden }
@@ -305,6 +312,7 @@ export function Card({
     // The card that left the table under this id a moment ago. It is taken out of the memory even when `from` wins, so no old sighting is left to mislead a later card
     const left = memory && id !== undefined ? memory.recall(id, g, target) : null
     const p = from ?? left ?? target
+    recalled.current = !from && !!left
     g.position.copy(p.position)
     g.quaternion.copy(p.quaternion)
     g.scale.setScalar(p.scale)
@@ -349,6 +357,27 @@ export function Card({
     if (!held && !flight.current && target.position.distanceTo(lastOne.current) > JUMP && g.position.distanceTo(target.position) > JUMP) start(g)
     lastOne.current.copy(aim.position)
 
+    if (fresh.current) {
+      fresh.current = false
+      const wait = roundWait(moments)
+      // It went to another place as the round ended (the pack takes its old place's look), or it is put down with no flight: it is simply there once the pack is gone
+      if (wait > 0 && (recalled.current || !flight.current)) {
+        flight.current = null
+        g.position.copy(target.position)
+        g.quaternion.copy(target.quaternion)
+        g.scale.setScalar(target.scale)
+        waitsHere.current = wait
+        g.visible = false
+      } else if (wait > 0 && flight.current && flight.current.t <= 0) {
+        flight.current.t -= wait
+        unseen.current = true
+        g.visible = false
+      }
+    }
+    if (waitsHere.current > 0) {
+      waitsHere.current -= dt
+      g.visible = waitsHere.current <= 0 && !hidden
+    }
     // a card that waits unseen shows itself when it sets out
     if (unseen.current) {
       const out = !flight.current || flight.current.t >= 0

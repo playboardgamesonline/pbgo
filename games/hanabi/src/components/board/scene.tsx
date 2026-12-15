@@ -40,7 +40,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek } from "@pbgo/table"
+  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration } from "@pbgo/table"
 import { Fragment, useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -77,6 +77,9 @@ import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
 import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
+
+/** What falls on the winners at the end of the game: fireworks, in the five colours of its fireworks (the owner's pick) */
+const CELEBRATION: TableCelebration = { kind: "fireworks", colors: ["#e40137", "#1aabe3", "#28b886", "#f9f06b", "#ffffff"] }
 
 export type SceneProps = {
   view: PlayerView
@@ -439,7 +442,7 @@ export function Scene(props: SceneProps) {
   const burst = useMatPicture(props.catalog.suits.red.firework)
   const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook states={HANABI_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

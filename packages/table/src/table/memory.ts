@@ -31,6 +31,11 @@ export type PoseMemory = {
   orphans: (after: number) => Orphan[]
   /** Whether the memory still holds where the card named `id` was: false once a card with that id has asked for it, or it is too old */
   has: (id: CardId) => boolean
+  /**
+   * Every card that left its place in the last `within` milliseconds with a look, whether a card with its id came back for it or not: the cards of a round that ends, those that go away and those that go to another place of the table
+   * (`Sweep` gathers them all). The latest sighting of each id, oldest first
+   */
+  departures: (within: number) => Orphan[]
 }
 
 // How close a pose has to be to another to count as the same one
@@ -43,6 +48,8 @@ const scale = new Vector3()
 /** What the table remembers of the cards that left it: where they were, so a card that appears with the same id starts from there instead of popping into place */
 export function createPoseMemory({ maxAge = 1000, capacity = 512, now = () => performance.now() }: PoseMemoryOptions = {}): PoseMemory {
   const seen = new Map<CardId, Sighting>()
+  // The latest departures with a look, kept after a card came back for them, for the end of a round
+  const left = new Map<CardId, Sighting>()
 
   return {
     remember(id, object, look) {
@@ -56,6 +63,12 @@ export function createPoseMemory({ maxAge = 1000, capacity = 512, now = () => pe
       for (const oldest of seen.keys()) {
         if (seen.size <= capacity) break
         seen.delete(oldest)
+      }
+      left.delete(id)
+      if (look !== undefined) left.set(id, sighting)
+      for (const [old, was] of left) {
+        if (left.size <= capacity && sighting.at - was.at <= maxAge) break
+        left.delete(old)
       }
     },
 
@@ -78,10 +91,7 @@ export function createPoseMemory({ maxAge = 1000, capacity = 512, now = () => pe
       placed.decompose(pose.position, pose.quaternion, scale)
       pose.scale = scale.x
 
-      const there =
-        pose.position.distanceTo(target.position) < SAME.distance &&
-        pose.quaternion.angleTo(target.quaternion) < SAME.angle &&
-        Math.abs(pose.scale - target.scale) < SAME.scale
+      const there = pose.position.distanceTo(target.position) < SAME.distance && pose.quaternion.angleTo(target.quaternion) < SAME.angle && Math.abs(pose.scale - target.scale) < SAME.scale
       return there ? null : pose
     },
 
@@ -91,6 +101,16 @@ export function createPoseMemory({ maxAge = 1000, capacity = 512, now = () => pe
       for (const [id, sighting] of seen) {
         if (sighting.look === undefined || sighting.swept || time - sighting.at < after || time - sighting.at > maxAge) continue
         sighting.swept = true
+        found.push({ id, position: sighting.position, quaternion: sighting.quaternion, scale: sighting.scale, look: sighting.look })
+      }
+      return found
+    },
+
+    departures(within) {
+      const time = now()
+      const found: Orphan[] = []
+      for (const [id, sighting] of left) {
+        if (time - sighting.at > within) continue
         found.push({ id, position: sighting.position, quaternion: sighting.quaternion, scale: sighting.scale, look: sighting.look })
       }
       return found

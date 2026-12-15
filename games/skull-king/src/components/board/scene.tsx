@@ -35,7 +35,7 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable} from "@pbgo/table"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, type TableCelebration } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -83,6 +83,9 @@ const BID_DOWN_YAW = Math.PI / 2
 
 /** No card waits for its turn to come in: the cards of a table that was just opened are where they lie */
 const NO_ENTRANCES: ReadonlyMap<number, Arrival> = new Map()
+
+/** What falls on the winners at the end of the game: coins, in the golds of its art (the owner's pick) */
+const CELEBRATION: TableCelebration = { kind: "coins", colors: ["#e2a434", "#eec43d", "#f6dd62", "#ca9140", "#ad713b"] }
 
 export type SceneProps = {
   view: PlayerView
@@ -517,7 +520,7 @@ export function Scene(props: SceneProps) {
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

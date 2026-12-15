@@ -3,4 +3,5 @@ export { dropFrom, dropPlan, packPlan, type PackPlan, packPose, pileSlot, seeded
 export { PackShuffle, type PackCard, type PackShuffleProps } from "./pack-shuffle"
 export { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./celebration"
 export { TableSpot, WinnerCamera, winnersFocus } from "./end"
+export { type TableCelebration } from "./moments"
 export { Emerge, type EmergeProps, MatUnroll, type MatUnrollProps, openingIntro, openingTimes, type OpeningTimes } from "./opening"
