@@ -23,7 +23,7 @@ export function LanguageLinks() {
   }
   const style = "cursor-pointer underline-offset-4 hover:text-foreground hover:underline"
   return (
-    <nav aria-label="Languages" className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-4 gap-y-1 px-5 text-sm text-foreground/60">
+    <nav aria-label="Languages" className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-4 gap-y-1 px-5 pb-8 text-sm text-foreground/60">
       {SITE_LOCALES.map((other) => {
         if (other === locale)
           return (

@@ -8,12 +8,12 @@ import { CHANGELOG, CHANGELOG_PAGE, entryDay, summaryOf } from "@/lib/i18n/chang
 import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 
 /** How many entries of the changelog the page shows as cards. */
-const LATEST = 2
+const LATEST = 3
 
 /**
  * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title (and no line under it: the lead is the description of the head alone), three short paragraphs in the first person, centred and with
- * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the two latest entries of
- * the changelog as a small timeline (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
+ * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the three latest entries of
+ * the changelog as a small timeline (the last one fading out) (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
  * on `<main>`: the footer keeps its own layout (its letters are a picture).
  */
 export function AboutView({ locale }: { locale: SiteLocale }) {
@@ -38,7 +38,7 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
             </h2>
             <ol className="flex flex-col">
               {latest.map((entry, index) => (
-                <li key={entry.id} className="relative flex gap-4 pb-8 last:pb-0">
+                <li key={entry.id} className="relative flex gap-4 pb-8 last:pb-0 last:[mask-image:linear-gradient(to_bottom,black,transparent)]">
                   {/* The line that joins a dot to the next one, under the dot */}
                   {index < latest.length - 1 && <span aria-hidden="true" className="absolute start-1 top-4 bottom-0 w-px -translate-x-1/2 bg-border rtl:translate-x-1/2" />}
                   <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
