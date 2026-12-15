@@ -1,4 +1,5 @@
 "use client"
+import { OpeningPiece } from "../transitions/opening-clock"
 import { useGLTF } from "@react-three/drei"
 import { Suspense, useMemo } from "react"
 import { Box3, type Euler, type Mesh, MeshStandardMaterial, type Quaternion, Vector3 } from "three"
@@ -51,11 +52,14 @@ function Fitted({ url, size, shadow = false, color }: Pick<ModelProps, "url" | "
  * table does not wait for it.
  */
 export function Model({ url, size, position, quaternion, rotation, shadow, color }: ModelProps) {
+  // a model that stands on the table from the start comes out of the cloth at the opening, after the names (`OpeningPiece`)
   return (
-    <group position={position ? [...position] : undefined} quaternion={quaternion} rotation={rotation}>
-      <Suspense fallback={null}>
-        <Fitted url={url} size={size} shadow={shadow} color={color} />
-      </Suspense>
-    </group>
+    <OpeningPiece at={{ x: position?.[0] ?? 0, z: position?.[2] ?? 0 }}>
+      <group position={position ? [...position] : undefined} quaternion={quaternion} rotation={rotation}>
+        <Suspense fallback={null}>
+          <Fitted url={url} size={size} shadow={shadow} color={color} />
+        </Suspense>
+      </group>
+    </OpeningPiece>
   )
 }

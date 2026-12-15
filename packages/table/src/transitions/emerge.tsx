@@ -10,7 +10,7 @@ const travel = cubicBezier(...MOTION.travel.curve)
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 const below = new Plane(new Vector3(0, 1, 0), 0)
-type Faded = Material & { opacity: number; userData: { emergeOpacity?: number } }
+type Faded = Material & { opacity: number; userData: { emergeOpacity?: number; emergeTransparent?: boolean } }
 
 /**
  * What comes out of the cloth: it rises through the table standing up, facing the viewer, and lies down in its place, fading in. What is still under the table is not drawn. `share` says, on every frame, how far it has come (0 under the table, 1
@@ -38,6 +38,12 @@ export function EmergeBody({ at, share, children }: { at: { x: number; z: number
       if (!material) return
       for (const one of Array.isArray(material) ? material : [material]) {
         one.userData.emergeOpacity ??= one.opacity
+        one.userData.emergeTransparent ??= one.transparent
+        // a solid material is see-through while it fades in, then solid again
+        if (one.transparent !== (moving || one.userData.emergeTransparent)) {
+          one.transparent = moving || one.userData.emergeTransparent
+          one.needsUpdate = true
+        }
         one.opacity = one.userData.emergeOpacity * clamp01(u * 2.2)
         one.clippingPlanes = moving ? [below] : null
       }

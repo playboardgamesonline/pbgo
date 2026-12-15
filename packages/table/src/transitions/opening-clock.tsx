@@ -23,7 +23,7 @@ export type OpeningClock = {
   /** When each thing of the opening happens, from `start` */
   times: OpeningTimes | null
   /** The pieces that take part, counted as they are drawn behind the start screen: the plates in the order they come, the piles with their cards */
-  count: { seats: number; pile: number }
+  count: { seats: number; pile: number; tokens: number }
 }
 
 const OpeningContext = createContext<OpeningClock | null>(null)
@@ -32,12 +32,12 @@ const OpeningContext = createContext<OpeningClock | null>(null)
 export function OpeningProvider({ held, children }: { held: boolean; children: ReactNode }) {
   const reduced = usePrefersReducedMotion()
   // what takes part is counted while the start screen is up, before the opening is timed
-  const [count] = useState(() => ({ seats: 0, pile: 0 }))
+  const [count] = useState(() => ({ seats: 0, pile: 0, tokens: 0 }))
   const [clock, setClock] = useState<OpeningClock>(() => ({ opens: held && !reduced, start: null, times: null, count }))
   const [wasHeld, setWasHeld] = useState(held)
   if (wasHeld !== held) {
     setWasHeld(held)
-    if (!held && clock.opens && clock.start === null) setClock({ ...clock, start: now(), times: openingTimes({ names: count.seats, pile: count.pile }) })
+    if (!held && clock.opens && clock.start === null) setClock({ ...clock, start: now(), times: openingTimes({ names: count.seats, pile: count.pile, tokens: count.tokens }) })
   }
   return <OpeningContext.Provider value={clock}>{children}</OpeningContext.Provider>
 }
@@ -62,6 +62,9 @@ export function dealWait(clock: OpeningClock | null): number {
 /** Counts one more plate, or the cards of a pile, among what takes part in the opening (the count is the table's, kept while the start screen is up) */
 function enlistSeat(count: OpeningClock["count"]): number {
   return count.seats++
+}
+function enlistToken(count: OpeningClock["count"]): number {
+  return count.tokens++
 }
 function enlistPile(count: OpeningClock["count"], cards: number): void {
   count.pile = Math.max(count.pile, cards)
@@ -95,6 +98,32 @@ export function OpeningEmerge({ at, children }: { at: { x: number; z: number }; 
         const t = openingElapsed(clock)
         if (t === null || !clock.times) return 0
         return clamp01((t - (clock.times.names[index] ?? 0)) / Math.max(0.01, TRANSITIONS.opening.nameRise))
+      }}
+    >
+      {children}
+    </EmergeBody>
+  )
+}
+
+/** Takes a place among the pieces of the opening (tokens, markers, stands), in the order they are first drawn behind the start screen: they come out of the cloth after the names */
+export function useOpeningToken(): number {
+  const clock = useOpening()
+  const [index] = useState(() => (clock && clock.start === null ? enlistToken(clock.count) : -1))
+  return index
+}
+
+/** A piece that lies on the table from the start (a token, a marker, a stand): at the opening it comes out of the cloth after the names, in its turn (`useOpeningToken`); out of an opening it is simply there */
+export function OpeningPiece({ at, children }: { at: { x: number; z: number }; children: ReactNode }) {
+  const clock = useOpening()
+  const index = useOpeningToken()
+  if (!clock || index < 0) return <>{children}</>
+  return (
+    <EmergeBody
+      at={at}
+      share={() => {
+        const t = openingElapsed(clock)
+        if (t === null || !clock.times) return 0
+        return clamp01((t - (clock.times.tokens[index] ?? 0)) / Math.max(0.01, TRANSITIONS.opening.nameRise))
       }}
     >
       {children}

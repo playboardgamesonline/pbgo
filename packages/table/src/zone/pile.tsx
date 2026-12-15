@@ -114,7 +114,7 @@ export function Pile({ frame, count, size, back, top, limit = LIMIT, enter, stag
     return fall ? <PackShuffle cards={fall.cards} at={{ x: frame?.x ?? 0, z: frame?.z ?? 0 }} size={size} plan={fall.plan} onDone={() => setDropped(true)} /> : null
   return (
     <>
-      <Zone frame={frame} layout={layout} size={size} enter={enter} stagger={stagger} cards={cards} />
+      <Zone frame={frame} layout={layout} size={size} enter={enter} stagger={stagger} cards={cards} opening={false} />
       {acting && action && (
         <ActionLabel
           at={pileAboveAt(frame, layout[n - 1]?.position.y)}

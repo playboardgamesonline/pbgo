@@ -62,6 +62,8 @@ export type CardProps = {
   onPress?: () => void
   /** The card keeps its slot but is not drawn and takes no pointer: a card lifted out of its zone (`CardFocus`) while the zone keeps its place, so that nothing beside it moves */
   hidden?: boolean
+  /** The card is not drawn while it waits to set out from `from` (its `delay`): a card dealt at the opening of the table, which waits for everything to be in place, is not seen lying where it comes from */
+  unseenWhileWaiting?: boolean
   /** What a screen reader says of the card and what the keyboard focus lands on: the game's word and the card's name ("Take the discard", "Guard"). A card that can be pressed must give it, or no key reaches it: it has no stand-in */
   ariaLabel?: string
   /** Seconds the card takes to settle on a new `target`, about: the smaller, the snappier (default 0.11: a card goes where it is sent at once, as a card dealt by a hand does) */
@@ -140,6 +142,7 @@ export function Card({
   state,
   onPress: press,
   hidden = false,
+  unseenWhileWaiting = false,
   ariaLabel,
   speed = 0.11,
   onHover,
@@ -279,6 +282,7 @@ export function Card({
   }
 
   // What the card looks like now, read as it leaves the table
+  const unseen = useRef(false)
   const looks = useRef({ front, back, size, hidden })
   useLayoutEffect(() => {
     looks.current = { front, back, size, hidden }
@@ -294,7 +298,11 @@ export function Card({
     g.quaternion.copy(p.quaternion)
     g.scale.setScalar(p.scale)
     lastOne.current.copy(target.position)
-    if (from) start(g, from.delay ?? 0)
+    if (from) {
+      start(g, from.delay ?? 0)
+      unseen.current = unseenWhileWaiting && (from.delay ?? 0) > 0
+      if (unseen.current) g.visible = false
+    }
     // From a pose that is not given, the card flies when it is far from its target and glides when it is near, like a target that moves
     else if (left && g.position.distanceTo(target.position) > CARD_SETTINGS.recallJump) start(g)
     // On its way out the card writes down where it was, for the card with the same id that appears next, and what it looked like, for the sweep of a table that gathers the cards that leave it for good (`sweepTo` of `Table`)
@@ -330,6 +338,12 @@ export function Card({
     if (!held && !flight.current && target.position.distanceTo(lastOne.current) > JUMP && g.position.distanceTo(target.position) > JUMP) start(g)
     lastOne.current.copy(aim.position)
 
+    // a card that waits unseen shows itself when it sets out
+    if (unseen.current) {
+      const out = !flight.current || flight.current.t >= 0
+      g.visible = out && !hidden
+      if (out) unseen.current = false
+    }
     if (flight.current) {
       // A visitor who asks for less motion, on a table that says so (`reducedJump`): the card is where it lands as soon as it sets out, and lights up there for a moment instead of flying
       const jump = reduced && S.reducedJump > 0
