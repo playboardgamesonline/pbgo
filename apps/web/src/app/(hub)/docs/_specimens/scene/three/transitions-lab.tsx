@@ -15,6 +15,7 @@ import {
   cardStatesOf,
   onTable,
   PackShuffle,
+  seeded,
   type PackCard,
   type PackPlan,
   Petals,
@@ -100,9 +101,17 @@ function dealt(round: number, step: number): Deal {
     hands[seat.id] = []
     table[seat.id] = []
   })
+  // a hand deals at an even pace but not a machine's: each gap a little longer or shorter
+  const random = seeded(round * 101 + 7)
   let k = 0
-  for (let r = 0; r < HAND; r++) SEATS.forEach((seat) => hands[seat.id]!.push({ id: fresh(`${seat.id}-h`), n: numberOf(round + k), from: { ...DECK_TOP, delay: k++ * step } }))
-  SEATS.forEach((seat, s) => table[seat.id]!.push({ id: fresh(seat.id), n: numberOf(round * 3 + s), from: { ...DECK_TOP, delay: k++ * step } }))
+  let at = 0
+  const next = () => {
+    const delay = at
+    at += step * (0.7 + random() * 0.6)
+    return delay
+  }
+  for (let r = 0; r < HAND; r++) SEATS.forEach((seat) => hands[seat.id]!.push({ id: fresh(`${seat.id}-h`), n: numberOf(round + k++), from: { ...DECK_TOP, delay: next() } }))
+  SEATS.forEach((seat, s) => table[seat.id]!.push({ id: fresh(seat.id), n: numberOf(round * 3 + s), from: { ...DECK_TOP, delay: next() } }))
   return { table, hands }
 }
 

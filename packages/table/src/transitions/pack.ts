@@ -3,16 +3,17 @@ import { sweepPose } from "../table/sweep-path"
 import { TRANSITIONS } from "./settings"
 
 /**
- * The end of a round as a pack: the cards on the table gather face down into one pile in the middle, one after the other in no set order, then the pack is shuffled by hand: its top half is cut off beside it, and small bunches are taken off
- * the top of the two piles in turn and laid on a third, flat, the way hands shuffle on a table. A card is never bent, tilted or passed through another: it leaves from the top of a pile and lands on the top of one. Pure: what each card
- * does, when, as a list of steps, and where it is at a given second (`packPose`). Tested in `pack.test.ts`; drawn by `PackShuffle`.
+ * The end of a round as a pack: the cards on the table fly to the middle, in no set order and at uneven intervals, and land scattered there, each turned a little; then, the top one first, they square up one by one into a pile above the
+ * scatter, which rises and goes down onto the draw pile. A card never passes through another: it lands above every card that landed before it, and leaves the scatter only once the cards above it have gone. Pure: what each card does, when,
+ * as a list of steps, and where it is at a given second (`packPose`). Tested in `pack.test.ts`; drawn by `PackShuffle`.
  */
 
-export type PackSettings = Pick<typeof TRANSITIONS.roundEnd, "gather" | "gatherStep" | "gatherJitter" | "shuffles" | "bunch" | "split">
+export type PackSettings = Pick<typeof TRANSITIONS.roundEnd, "gather" | "gatherStep" | "spread" | "turn" | "rest" | "stack" | "stackStep" | "rise">
 
 /** One move of a card: from a pose to another, from second `start` for `duration` seconds, along an arch `arch` high */
 export type PackStep = { start: number; duration: number; to: Pose; arch: number }
-export type PackPlan = { steps: PackStep[][]; length: number }
+/** What each card does; `appear`, when given, the second each card starts to fade in, over `appearFor` seconds (before it, the card is not seen) */
+export type PackPlan = { steps: PackStep[][]; length: number; appear?: number[]; appearFor?: number }
 
 /** The height of one card in a pile */
 const LAYER = 0.009
@@ -37,84 +38,101 @@ export function seeded(seed: number): () => number {
   }
 }
 
-/** The steps of each of `count` cards, from where they lie to the pack at `at`, shuffled, and the second the pack is made */
+/** A gap of `mean` seconds on average, as the gaps between things that happen at random (exponential): some close together, some apart, never a beat */
+const gap = (random: () => number, mean: number) => -Math.log(1 - random() * 0.98) * mean
+
+/** A turn between -`most` and `most`, small more often than large */
+const turnOf = (random: () => number, most: number) => (random() + random() - 1) * most
+
+/** `count` places spread over an ellipse, `rx` by `rz`, none too near another (each the best of a few tries): scattered, with no clumps and no grid */
+function scatter(random: () => number, count: number, rx: number, rz: number): { x: number; z: number }[] {
+  const places: { x: number; z: number }[] = []
+  for (let i = 0; i < count; i++) {
+    let best = { x: 0, z: 0 }
+    let far = -1
+    for (let k = 0; k < 10; k++) {
+      const angle = random() * Math.PI * 2
+      const r = Math.sqrt(random())
+      const one = { x: Math.cos(angle) * r * rx, z: Math.sin(angle) * r * rz }
+      const nearest = places.reduce((d, p) => Math.min(d, Math.hypot((p.x - one.x) / rx, (p.z - one.z) / rz)), Infinity)
+      if (nearest > far) {
+        far = nearest
+        best = one
+      }
+    }
+    places.push(best)
+  }
+  return places
+}
+
+/** The steps of each of `count` cards, from where they lie to the pack at `at`, and the second the pack is made */
 export function packPlan(
   count: number,
   at: PileAt,
   s: PackSettings = TRANSITIONS.roundEnd,
-  /** Where the pack goes once shuffled, all at once: the draw pile of the game (none: it stays where the shuffle ends) */
+  /** Where the pack goes once made: the draw pile of the game (none: it comes down where it was made) */
   settle?: PileAt,
   seed = 7,
 ): PackPlan {
   const random = seeded(seed + count * 31)
-  const skew = () => (random() - 0.5) * 0.09
   const steps: PackStep[][] = Array.from({ length: count }, () => [])
   if (count === 0) return { steps, length: 0 }
-  // the gather: each card leaves in its own time, in no set order, and takes the top of the pile when it lands, so that a card that lands later lies above
-  const leaving = Array.from({ length: count }, (_, card) => ({ card, start: random() * (count - 1) * s.gatherStep + random() * s.gatherJitter, duration: s.gather * (0.8 + random() * 0.4) }))
-  leaving.sort((a, b) => a.start + a.duration - (b.start + b.duration))
-  let pile = leaving.map(({ card }) => card)
-  leaving.forEach(({ card, start, duration }, slot) => steps[card]!.push({ start, duration, to: pileSlot(at, slot, skew()), arch: 0.7 + random() * 0.4 }))
-  let t = Math.max(...leaving.map((one) => one.start + one.duration)) + 0.15
-  // the shuffles: the pile at `home` (the middle, or a card's width to its left) is cut, its top half laid at its right; bunches go from the top of the two piles in turn onto the other place, which is the next home
-  let home = 0
-  for (let r = 0; r < s.shuffles && count > 1; r++) {
-    const cutAt = { ...at, x: at.x + s.split }
-    const nextHome = home === 0 ? -s.split : 0
-    const nextAt = { ...at, x: at.x + nextHome }
-    const half = Math.round(pile.length * (0.4 + random() * 0.2))
-    const bottom = pile.slice(0, pile.length - half)
-    const top = pile.slice(pile.length - half)
-    const cut = s.bunch * 1.6
-    top.forEach((card, slot) => steps[card]!.push({ start: t, duration: cut, to: pileSlot(cutAt, slot, skew() * 0.4), arch: 0.35 }))
-    t += cut + 0.1
-    const piles = [bottom, top]
-    const made: number[] = []
-    let from = random() < 0.5 ? 0 : 1
-    while (piles[0]!.length + piles[1]!.length > 0) {
-      if (piles[from]!.length === 0) from = 1 - from
-      const source = piles[from]!
-      const take = Math.min(source.length, 1 + Math.floor(random() * 3))
-      const bunch = source.splice(source.length - take, take)
-      const duration = s.bunch * (0.85 + random() * 0.3)
-      const turn = skew()
-      bunch.forEach((card) => {
-        steps[card]!.push({ start: t, duration, to: pileSlot(nextAt, made.length, turn), arch: 0.32 + random() * 0.08 })
-        made.push(card)
-      })
-      t += duration * (0.75 + random() * 0.25)
-      from = 1 - from
-    }
-    t += s.bunch * 0.3
-    pile = made
-    home = nextHome
+  // the scatter: each card leaves at its own moment, in a random order; the one that lands later lies above
+  const order = Array.from({ length: count }, (_, i) => i)
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[order[i], order[j]] = [order[j]!, order[i]!]
   }
-  // the pack squared up and, when the game has one, laid on its draw pile
-  const to = settle ?? { ...at, x: at.x + home }
-  const slide = settle ? 0.8 : 0.35
-  pile.forEach((card, slot) => steps[card]!.push({ start: t, duration: slide, to: pileSlot(to, slot), arch: settle ? 0.3 : 0.02 }))
-  t += slide
+  const places = scatter(random, count, s.spread, s.spread * 0.6)
+  let t = 0
+  const flights = order.map((card) => {
+    const start = t
+    t += gap(random, s.gatherStep)
+    return { card, start, duration: s.gather * (0.85 + random() * 0.3) }
+  })
+  flights.sort((a, b) => a.start + a.duration - (b.start + b.duration))
+  flights.forEach(({ card, start, duration }, slot) => {
+    const place = places[slot]!
+    steps[card]!.push({ start, duration, to: pileSlot({ ...at, x: at.x + place.x, z: at.z + place.z }, slot, turnOf(random, s.turn)), arch: 0.5 + random() * 0.3 })
+  })
+  t = Math.max(...flights.map((one) => one.start + one.duration)) + s.rest
+  // the pile: above the scatter, the top card of the scatter first, each squared up
+  const base = { ...at, y: (at.y ?? 0.02) + (count + 1) * LAYER }
+  const stacked = flights.map(({ card }) => card).reverse()
+  stacked.forEach((card, slot) => {
+    steps[card]!.push({ start: t, duration: s.stack * (0.9 + random() * 0.2), to: pileSlot(base, slot), arch: 0.1 })
+    t += gap(random, s.stackStep)
+  })
+  t = Math.max(...stacked.map((card) => steps[card]!.at(-1)!.start + steps[card]!.at(-1)!.duration))
+  // the pile rises, then goes down onto the draw pile (or back onto the table)
+  const lift = 0.35
+  stacked.forEach((card, slot) => steps[card]!.push({ start: t, duration: lift, to: pileSlot({ ...base, y: base.y + s.rise }, slot), arch: 0 }))
+  t += lift
+  const down = settle ? 0.6 : 0.4
+  stacked.forEach((card, slot) => steps[card]!.push({ start: t, duration: down, to: pileSlot(settle ?? at, slot), arch: 0.05 }))
+  t += down
   return { steps, length: t }
 }
 
-/** The deck of a table coming in at the opening: its cards drop one by one from above onto the pile at `at`, each in its own time */
+/** The draw pile coming in at the opening: its cards fade in one by one, from the bottom, each settling a hair onto the one under it, at uneven intervals */
 export function dropPlan(count: number, at: PileAt, s: Pick<typeof TRANSITIONS.opening, "deckStep" | "deckFall"> = TRANSITIONS.opening, seed = 3): PackPlan {
   const random = seeded(seed + count * 17)
   const steps: PackStep[][] = Array.from({ length: count }, () => [])
-  let end = 0
+  const appear: number[] = []
+  let t = 0
   for (let slot = 0; slot < count; slot++) {
-    const start = slot * s.deckStep * (0.7 + random() * 0.6)
-    const duration = s.deckFall * (0.85 + random() * 0.3)
-    steps[slot]!.push({ start, duration, to: pileSlot(at, slot, (random() - 0.5) * 0.12), arch: 0 })
-    end = Math.max(end, start + duration)
+    appear.push(t)
+    steps[slot]!.push({ start: t, duration: s.deckFall, to: pileSlot(at, slot, turnOf(random, 0.03)), arch: 0 })
+    t += gap(random, s.deckStep)
   }
-  return { steps, length: end }
+  return { steps, length: Math.max(...steps.map((one) => one[0]!.start + one[0]!.duration)), appear, appearFor: s.deckFall * 0.8 }
 }
 
-/** Where a card of `dropPlan` starts: above its pile, turned a little, somewhere near it */
-export function dropFrom(at: PileAt, slot: number, seed = 3): Pose {
-  const random = seeded(seed * 97 + slot * 13 + 1)
-  return onTable(at.x + (random() - 0.5) * 0.8, at.z + (random() - 0.5) * 0.8, { face: "down", y: 2.4 + random() * 0.8, yaw: (random() - 0.5) * 0.9, scale: at.scale ?? 1 })
+/** Where a card of `dropPlan` starts: just above its place in the pile */
+export function dropFrom(at: PileAt, slot: number): Pose {
+  const pose = pileSlot(at, slot)
+  pose.position.y += 0.12
+  return pose
 }
 
 /** Where a card is at second `time` of its steps, starting from `from`; written into `out` */

@@ -4,8 +4,8 @@ The big moments of a game are the same in every game, in its own colours: the op
 
 | Moment | What the table does | Kit |
 | --- | --- | --- |
-| Opening | What lies on the table comes in, one thing after the other: the draw pile drops in card by card, each in its own time, then the deal | `dropPlan`, `PackShuffle` |
-| End of a round | The table stays as it ended for a moment, the cards gather one by one, at random, into a pack; it is cut and shuffled by hand, flat (bunches from the top of two piles onto a third: no card is bent or passes through another), it goes to the draw pile, the table breathes (`roundEnd.pause`), then the next deal | `PackShuffle`, `packPlan` |
+| Opening | What lies on the table comes in, one thing after the other: the draw pile fades in card by card from the bottom, at uneven intervals, then the deal | `dropPlan`, `PackShuffle` |
+| End of a round | The table stays as it ended for a moment, the cards fly to the middle at random moments and land scattered, each turned a little; the top one first, they square up into a pile, which rises and goes down onto the draw pile (no card ever passes through another), the table breathes (`roundEnd.pause`), then the next deal | `PackShuffle`, `packPlan` |
 | End of the game | The camera goes to the winner's place, a little closer, and the table darkens around it; two winners who sit apart keep the camera where it is, both places lit; something falls on the winners and stays on the table: confetti, coins, petals or streamers, or fireworks for Hanabi | `WinnerCamera`, `winnersFocus`, `TableSpot`, `Confetti`, `Coins`, `Petals`, `Streamers`, `Fireworks` |
 | A moment of the game | A few words in the line of "your turn", at the top, with the player's seat; never a stamp | the `turn` announcement |
 

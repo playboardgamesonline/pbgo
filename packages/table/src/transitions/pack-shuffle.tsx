@@ -3,7 +3,7 @@
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useFrame } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
-import type { Group, Texture } from "three"
+import type { Group, Mesh, MeshBasicMaterial, Texture } from "three"
 import { cardGeometry, type CardSize } from "../card/geometry"
 import { motionDt } from "../motion/motion"
 import type { Pose } from "../pose"
@@ -46,9 +46,20 @@ export function PackShuffle({ cards, at, settle, size, plan: given, onDone }: Pa
   }, [plan, reduced])
   useFrame((_, dt) => {
     clock.current += motionDt(dt)
+    const fade = plan.appear ? Math.max(0.01, plan.appearFor ?? 0.3) : 0
     cards.forEach((card, i) => {
       const g = groups.current[i]
       if (!g) return
+      if (plan.appear) {
+        const o = Math.min(1, Math.max(0, (clock.current - (plan.appear[i] ?? 0)) / fade))
+        g.visible = o > 0
+        for (const child of g.children) {
+          const material = (child as Mesh).material as MeshBasicMaterial
+          material.opacity = o
+          material.transparent = o < 1
+          material.depthWrite = o >= 1
+        }
+      }
       packPose(pose, card.from, plan.steps[i]!, clock.current)
       g.position.copy(pose.position)
       g.quaternion.copy(pose.quaternion)

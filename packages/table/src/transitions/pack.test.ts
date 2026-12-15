@@ -13,7 +13,7 @@ describe("packPlan", () => {
     expect(Math.max(...plan.steps.flat().map((step) => step.start + step.duration))).toBeCloseTo(plan.length)
   })
 
-  it("never bends or tilts a card: it lies flat, face down, at the end of every move", () => {
+  it("never tilts a card: it lies flat, face down, at the end of every move", () => {
     const up = new Vector3()
     for (const step of packPlan(20, at).steps.flat()) {
       up.set(0, 0, 1).applyQuaternion(step.to.quaternion)
@@ -21,17 +21,19 @@ describe("packPlan", () => {
     }
   })
 
-  it("lays a card that lands later above the ones that landed before it on the same pile", () => {
-    const moves = packPlan(30, at)
-      .steps.flatMap((steps) => steps)
-      .map((step) => ({ end: step.start + step.duration, x: step.to.position.x, y: step.to.position.y }))
-    const byPile = new Map<number, typeof moves>()
-    for (const move of moves) byPile.set(move.x, [...(byPile.get(move.x) ?? []), move])
-    for (const pile of byPile.values()) {
-      pile.sort((a, b) => a.end - b.end || a.y - b.y)
-      // within one gathering of a pile the heights only grow; a pile that is emptied starts again from the bottom
-      for (let i = 1; i < pile.length; i++) if (pile[i]!.y < pile[i - 1]!.y) expect(pile[i]!.y).toBeLessThan(0.03)
-    }
+  it("lays a card that lands later in the scatter above the ones before it, and builds the pile above the whole scatter", () => {
+    const plan = packPlan(30, at)
+    const scatter = plan.steps.map((steps) => steps[0]!).sort((a, b) => a.start + a.duration - (b.start + b.duration))
+    for (let i = 1; i < scatter.length; i++) expect(scatter[i]!.to.position.y).toBeGreaterThan(scatter[i - 1]!.to.position.y)
+    const top = Math.max(...scatter.map((step) => step.to.position.y))
+    for (const steps of plan.steps) expect(steps[1]!.to.position.y).toBeGreaterThan(top)
+  })
+
+  it("takes a card off the scatter only once every card that lay above it has gone", () => {
+    const plan = packPlan(24, at)
+    const cards = plan.steps.map((steps) => ({ y: steps[0]!.to.position.y, leaves: steps[1]!.start }))
+    cards.sort((a, b) => b.y - a.y)
+    for (let i = 1; i < cards.length; i++) expect(cards[i]!.leaves).toBeGreaterThanOrEqual(cards[i - 1]!.leaves)
   })
 
   it("is the same plan for the same cards", () => {
@@ -40,9 +42,10 @@ describe("packPlan", () => {
 })
 
 describe("dropPlan", () => {
-  it("lays each card of the draw pile at its own height", () => {
+  it("lays each card of the draw pile at its own height, from the bottom, each fading in as it comes", () => {
     const plan = dropPlan(10, at)
     expect(new Set(plan.steps.map((steps) => steps[0]!.to.position.y.toFixed(4))).size).toBe(10)
-    expect(plan.length).toBeGreaterThan(0)
+    expect(plan.appear).toHaveLength(10)
+    for (let i = 1; i < 10; i++) expect(plan.appear![i]!).toBeGreaterThanOrEqual(plan.appear![i - 1]!)
   })
 })

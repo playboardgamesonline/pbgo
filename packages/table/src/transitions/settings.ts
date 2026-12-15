@@ -8,30 +8,34 @@ export const CELEBRATIONS = ["confetti", "coins", "petals", "streamers", "firewo
 export type Celebration = (typeof CELEBRATIONS)[number]
 
 export const TRANSITIONS = {
-  /** The opening: what lies on the table comes in, one thing after the other: the draw pile drops in card by card (`dropPlan`), then the deal */
+  /** The opening: what lies on the table comes in, one thing after the other: the draw pile fades in card by card, each settling a hair onto the one under it (`dropPlan`), then the deal */
   opening: {
     /** Seconds the start screen takes to go before anything moves */
     hold: 0.3,
-    /** The draw pile: seconds between two of its cards, and the seconds one takes to fall */
+    /** The draw pile: seconds between two of its cards (on average), and the seconds one takes to fade in and settle */
     deckStep: 0.06,
-    deckFall: 0.6,
+    deckFall: 0.45,
     /** Seconds between the pile and the first card dealt */
     gap: 0.35,
     /** Seconds between two cards of the deal */
     dealStep: 0.16,
   },
-  /** The end of a round: the cards gather into one pack in the middle, it is shuffled by hand, then the table breathes before the next deal (`packPlan`) */
+  /** The end of a round: the cards land scattered in the middle, each turned a little, then square up into one pile, which rises and goes to the draw pile; the table breathes before the next deal (`packPlan`) */
   roundEnd: {
     /** Seconds the table stays as it is when the round ends, to see how it ended (the scores count up on the plates meanwhile) */
     look: 2,
-    /** Seconds a card takes to reach the pack, the seconds between two that leave, and how much later than that one may leave, at random */
-    gather: 1.1,
-    gatherStep: 0.08,
-    gatherJitter: 0.5,
-    /** How many times the pack is shuffled, the seconds a bunch of cards takes from one pile to another, and how far the piles lie apart */
-    shuffles: 2,
-    bunch: 0.42,
-    split: 2.2,
+    /** Seconds a card takes to reach the middle, the seconds between two that leave (on average: the gaps are random), and how widely they scatter there, in world units */
+    gather: 0.9,
+    gatherStep: 0.05,
+    spread: 2.4,
+    /** How far a scattered card is turned, at most, in radians */
+    turn: 0.3,
+    /** Seconds the scatter lies still before the cards square up, the seconds a card takes to join the pile, and between two that join */
+    rest: 0.25,
+    stack: 0.4,
+    stackStep: 0.03,
+    /** How high the pile rises before it goes to the draw pile, in world units */
+    rise: 0.6,
     /** Seconds the table breathes once the pack is made, before the next deal: time to talk about the round */
     pause: 2.5,
   },
@@ -69,18 +73,20 @@ export const TRANSITION_FIELDS = {
   opening: {
     hold: ["start screen goes (s)", 0, 2, 0.05],
     deckStep: ["between two cards of the pile (s)", 0, 0.3, 0.01],
-    deckFall: ["a card falls (s)", 0.2, 2, 0.05],
+    deckFall: ["a card fades in (s)", 0.1, 2, 0.05],
     gap: ["pile, then deal (s)", 0, 2, 0.05],
     dealStep: ["between two cards dealt (s)", 0.04, 0.5, 0.01],
   },
   roundEnd: {
     look: ["look at the end (s)", 0, 5, 0.1],
-    gather: ["a card to the pack (s)", 0.3, 3, 0.05],
-    gatherStep: ["between two cards (s)", 0, 0.3, 0.005],
-    gatherJitter: ["at random, up to (s)", 0, 2, 0.05],
-    shuffles: ["shuffles", 0, 4, 1],
-    bunch: ["a bunch moves (s)", 0.15, 1.2, 0.01],
-    split: ["piles apart", 1.2, 4, 0.05],
+    gather: ["a card to the middle (s)", 0.3, 2.5, 0.05],
+    gatherStep: ["between two cards (s)", 0, 0.2, 0.005],
+    spread: ["scattered over", 0.5, 5, 0.1],
+    turn: ["turned at most (rad)", 0, 1.2, 0.01],
+    rest: ["scatter lies still (s)", 0, 2, 0.05],
+    stack: ["a card to the pile (s)", 0.15, 1.2, 0.01],
+    stackStep: ["between two cards (s)", 0, 0.15, 0.005],
+    rise: ["pile rises", 0, 2, 0.05],
     pause: ["breathe (s)", 0, 6, 0.1],
   },
   end: {
