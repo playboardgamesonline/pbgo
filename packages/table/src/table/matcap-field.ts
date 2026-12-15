@@ -1,5 +1,6 @@
 // The numbers behind a table drawn in a matcap: the lit sphere it is painted from and the relief of its cloth, as pixels. Pure, so that they are tested without a canvas or a GPU.
 
+import { weaveField } from "./cloth-field"
 import { grainField, hexChannels } from "./grain-field"
 
 /** How a sphere is painted into a matcap from one colour: the colour where the light falls square, darker toward the edge, and a soft sheen where it glances back */
@@ -56,8 +57,8 @@ export function matcapPixels(size: number, paint: MatcapPaint): Uint8ClampedArra
 }
 
 /** The height of the cloth: the table's grain, softened over `soft` pixels each way so that a fibre is a few pixels wide and not one, wrapping at the edges so that it repeats with no seam. Between -1 and 1 */
-export function reliefHeights(size: number, seed: number, soft: number): Float32Array {
-  let field = grainField(size, seed)
+export function reliefHeights(size: number, seed: number, soft: number, cloth: "grain" | "weave" = "grain", threads = 32): Float32Array {
+  let field = cloth === "weave" ? weaveField(size, seed, threads) : grainField(size, seed)
   const radius = Math.max(0, Math.round(soft))
   if (radius === 0) return field
   // A box blur along the rows, then along the columns, each wrapping

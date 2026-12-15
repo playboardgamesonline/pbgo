@@ -58,7 +58,7 @@ export const LIGHT_RADIUS = 20
  */
 export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false, fabric: TableFabric = "weave"): SurfaceProps {
   const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
-  return { color, layers: [...TABLE_FABRICS[fabric], ...motifs], resolution: 2048, tile: 10 }
+  return { color, layers: motifs, matcap: TABLE_FABRICS[fabric], resolution: 2048, tile: 10 }
 }
 
 /**
@@ -68,14 +68,15 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
 export const TABLE_WEAVE: MatLayer = { kind: "weave", strength: 0.22, threads: 300 }
 
 /**
- * The fabrics a game's table can be made of, each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15, "une matière par jeu, selon son univers"). `weave` a fine linen (`TABLE_WEAVE`); `velvet` a pile that catches the light in broad,
- * soft patches, for a court; `felt` a new wool felt, short fibres matted tight with no nap, for a northern hall
+ * The fabrics a game's table can be made of, each a material lit as a cloth is (a `matcap` with the relief of the cloth as a normal map, in a neutral white, so that the colour and the motif stay the baked layers'), never a pattern painted on the colour, and
+ * each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15: "une matière par jeu, selon son univers", and its texture judged at the scale of the whole table). `weave` a fine linen, its threads finer than a letter of a card; `felt` a
+ * new wool felt, short fibres matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does
  */
 export const TABLE_FABRICS = {
-  weave: [TABLE_WEAVE],
-  velvet: [{ kind: "velvet", strength: 0.55, patches: 4 }, { kind: "weave", strength: 0.08, threads: 600 }],
-  felt: [{ kind: "felt", strength: 0.16, fibre: 5, density: 1.8, nap: 0, mottle: 0.12 }],
-} as const satisfies Record<string, readonly MatLayer[]>
+  weave: { neutral: true, cloth: "weave", threads: 24, weave: 1, relief: 0.8, soft: 0, shade: 0.35, sheen: 0.025, tightness: 3 },
+  felt: { neutral: true, cloth: "grain", weave: 1.5, relief: 1.2, soft: 1, shade: 0.35, sheen: 0.02, tightness: 3 },
+  velvet: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 },
+} as const satisfies Record<string, SurfaceMatcap>
 
 export type TableFabric = keyof typeof TABLE_FABRICS
 
@@ -201,17 +202,21 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   )
 }
 
+/** The sphere of a `neutral` matcap: white, so that it lights the colour of the baked layers without tinting it */
+const NEUTRAL = "#ffffff"
+
 /** The plane of the table in a matcap: the lit sphere painted from the table's colour (or the game's own), the relief of the cloth repeating every `weave` world units, and the baked layers over it */
 function MatcapPlane({ color, matcap, picture, width, vignette, vignetteKey }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number; vignette: (material: Material | null) => void; vignetteKey: string }) {
-  const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
+  const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed, cloth: kind, threads, neutral } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
+  const lit = neutral && picture ? NEUTRAL : color
   const lightKey = `${light.x},${light.y},${light.z}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `lightKey` is `light` as text: a game may make its matcap again on every render, and the sphere is painted again only when it changed
-  const sphere = useMemo(() => matcapTexture(own, { color, shade, sheen, tightness, light }), [own, color, shade, sheen, tightness, lightKey])
+  const sphere = useMemo(() => matcapTexture(own, { color: lit, shade, sheen, tightness, light }), [own, lit, shade, sheen, tightness, lightKey])
   useEffect(() => () => sphere.dispose(), [sphere])
   const repeats = width / weave
   // Baked again when the cloth changes, not when its depth does: the depth is the material's `normalScale`
   const raised = relief > 0
-  const cloth = useMemo(() => (raised ? reliefTexture(seed, soft, repeats) : null), [raised, seed, soft, repeats])
+  const cloth = useMemo(() => (raised ? reliefTexture(seed, soft, repeats, kind, threads) : null), [raised, seed, soft, repeats, kind, threads])
   useEffect(() => () => cloth?.dispose(), [cloth])
   const scale = useMemo(() => new Vector2(relief, relief), [relief])
   return (
