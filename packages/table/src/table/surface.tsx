@@ -9,6 +9,8 @@ import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
 import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
+import { litRelief, reliefHeights } from "./matcap-field"
+import { hexChannels } from "./grain-field"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
 export type PoolGlow = {
@@ -79,6 +81,37 @@ export const TABLE_FABRICS = {
 } as const satisfies Record<string, SurfaceMatcap>
 
 export type TableFabric = keyof typeof TABLE_FABRICS
+
+/** Where the light of a flat fabric comes from: the far left of the table, low */
+const FLAT_LIGHT = { x: -0.6, y: -0.8, z: 0.8 }
+
+/** How far a flat fabric moves the colour at most, a share of it */
+const FLAT_STRENGTH = 0.9
+
+/**
+ * A table's fabric as a flat picture of `size` pixels square, for a surface that cannot be lit (the end screen's card): the relief of `fabric` (a name of `TABLE_FABRICS`, or a surface's own `matcap`) lit from one side over `color`, as many repeats across as the table has across one tile of its
+ * mat (`tile` world units, 10 for `gameCloth`), so that it lies at the scale of the motif baked at the same size. A data URL, or null where there is no canvas
+ */
+export function fabricPicture(color: string, fabric: TableFabric | SurfaceMatcap = "weave", size = 1024, tile = 10): string | null {
+  if (typeof document === "undefined") return null
+  const { weave, soft, seed, cloth, threads, relief } = { ...MATCAP_DEFAULTS, ...(typeof fabric === "string" ? TABLE_FABRICS[fabric] : fabric) }
+  const repeats = Math.max(1, Math.round(tile / weave))
+  const per = Math.max(8, Math.round(size / repeats))
+  const gains = litRelief(reliefHeights(per, seed, soft, cloth, threads), per, 3 * relief, FLAT_LIGHT, FLAT_STRENGTH)
+  const [r, g, b] = hexChannels(color)
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = per * repeats
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  const image = ctx.createImageData(per, per)
+  for (let i = 0; i < per * per; i++) {
+    const gain = gains[i]!
+    image.data.set([r * gain, g * gain, b * gain, 255], i * 4)
+  }
+  ctx.putImageData(image, 0, 0)
+  for (let y = 0; y < repeats; y++) for (let x = 0; x < repeats; x++) if (x || y) ctx.drawImage(canvas, 0, 0, per, per, x * per, y * per, per, per)
+  return canvas.toDataURL("image/png")
+}
 
 /** World units one repeat of the picture covers unless told otherwise */
 export const SURFACE_TILE = 2
