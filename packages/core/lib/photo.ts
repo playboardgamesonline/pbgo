@@ -25,17 +25,20 @@ export function setPhotoCapture(fn: Capture) {
 export const captureGamePhoto = (width: number, height: number) => capture?.(width, height) ?? null
 
 /**
- * The cloth of the table: the picture of its mat as the board baked it (its colour and its motif, one tile), which the end screen lays on its card. The surface of the table registers it while it is mounted; `useTableCloth` reads it.
+ * The cloth of the table, which the end screen lays on its card: the picture of its mat as the board baked it without its grain and its wear (its colour and its motif, one tile), and a tile of the plain fabric in its colour (the texture). The surface of the
+ * table registers it while it is mounted; `useTableCloth` reads it.
  */
-let cloth: string | null = null
+export type TableCloth = { motif: string; texture: string }
+
+let cloth: TableCloth | null = null
 const clothListeners = new Set<() => void>()
 
-/** Registers the picture of the table's cloth (a data URL); returns the function that takes it back (effect cleanup). */
-export function setTableCloth(url: string) {
-  cloth = url
+/** Registers the pictures of the table's cloth (data URLs); returns the function that takes them back (effect cleanup). */
+export function setTableCloth(next: TableCloth) {
+  cloth = next
   clothListeners.forEach((listener) => listener())
   return () => {
-    if (cloth !== url) return
+    if (cloth !== next) return
     cloth = null
     clothListeners.forEach((listener) => listener())
   }
@@ -46,7 +49,7 @@ const subscribeCloth = (listener: () => void) => {
   return () => void clothListeners.delete(listener)
 }
 
-/** The picture of the cloth of the table on the screen, or null when the board has none (a plain table, or no board). */
+/** The cloth of the table on the screen, or null when the board has none (a plain table, or no board). */
 export const useTableCloth = () => useSyncExternalStore(subscribeCloth, () => cloth, () => null)
 
 /**
@@ -57,7 +60,7 @@ export const useTableCloth = () => useSyncExternalStore(subscribeCloth, () => cl
 const MOTIF_CONTRAST = 20
 const MOTIF_MAX_GAIN = 10
 
-export function liftMotif(url: string, gain = 2): Promise<string> {
+export function liftMotif(url: string, gain = 2, adapt = true): Promise<string> {
   return new Promise((resolve) => {
     const image = new Image()
     image.onload = () => {
@@ -77,7 +80,7 @@ export function liftMotif(url: string, gain = 2): Promise<string> {
       let spread = 0
       for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) spread += (data[i + c]! - mean[c]!) ** 2
       const deviation = Math.sqrt(spread / (count * 3))
-      const push = deviation > 0 ? Math.min(MOTIF_MAX_GAIN, Math.max(gain, MOTIF_CONTRAST / deviation)) : gain
+      const push = adapt && deviation > 0 ? Math.min(MOTIF_MAX_GAIN, Math.max(gain, MOTIF_CONTRAST / deviation)) : gain
       for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) data[i + c] = mean[c]! + (data[i + c]! - mean[c]!) * push
       ctx.putImageData(pixels, 0, 0)
       resolve(canvas.toDataURL("image/png"))

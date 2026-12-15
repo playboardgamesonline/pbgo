@@ -16,6 +16,27 @@ import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } fro
 /** The layers the cloth of the end screen leaves out, and its size in pixels */
 const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave"])
 const CLOTH_SIZE = 1024
+/** The fabric under the motif of the end screen's cloth, and its size in pixels */
+const CLOTH_TEXTURE: MatLayer = { kind: "weave", strength: 1, threads: 64 }
+const CLOTH_TEXTURE_SIZE = 512
+
+/**
+ * The cloth that the end screen lays on its card, from a table's colour and layers: its motif alone (no grain, no wear) and, under it, a plain fabric of its colour, the same for every game (a weave seen up close, never the marks of a table). Null when
+ * a picture cannot be read.
+ */
+export function clothPictures(color: string, layers: readonly MatLayer[]): { motif: string; texture: string } | null {
+  const motif = pictureOf(bakeMat(color, layers.filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
+  const texture = pictureOf(bakeMat(color, [CLOTH_TEXTURE], CLOTH_TEXTURE_SIZE))
+  return motif && texture ? { motif, texture } : null
+}
+
+/** A baked picture as a data URL, the texture let go */
+function pictureOf(baked: ReturnType<typeof bakeMat>): string | null {
+  const canvas = baked.image as HTMLCanvasElement | undefined
+  const url = canvas?.toDataURL ? canvas.toDataURL("image/png") : null
+  baked.dispose()
+  return url
+}
 
 export type PoolGlow = {
   /** The colours of the wheel, going round once: give the first again at the end, so that the circle closes with no seam */
@@ -161,11 +182,8 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   useEffect(() => {
     if (!key) return
     // The end screen lays the cloth's motif alone: no grain (felt, velvet, weave) and no wear (the scuffs and rings that make a table lived-in read as dirt once the motif is lifted)
-    const clean = bakeMat(color, (layers ?? []).filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE)
-    const canvas = clean.image as HTMLCanvasElement | undefined
-    const url = canvas?.toDataURL ? canvas.toDataURL("image/png") : null
-    clean.dispose()
-    if (url) return setTableCloth(url)
+    const pictures = clothPictures(color, layers ?? [])
+    if (pictures) return setTableCloth(pictures)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- baked again only when the mat changes, which its key says
   }, [key])
   const source = baked

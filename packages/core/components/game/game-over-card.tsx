@@ -421,7 +421,7 @@ export type GameOverCardProps = {
   /** The game's look for the pictures of its players (`UI_THEME.seat` over its defaults, `seatTheme`). */
   seat: SeatTheme;
   /** The cloth of the table (`useTableCloth`: its colour and its motif, one tile), laid over the whole card, clear at the top and fading at the foot. Absent: the skin's pattern, fainter, in its place. */
-  cloth?: string | null;
+  cloth?: { motif: string; texture: string } | null;
   /** The skin's pattern, faint on the card. */
   pattern?: string | null;
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
@@ -765,7 +765,11 @@ export function GameOverCard({
         renderDetail={renderDetail}
       />
     ) : null;
-  const backdrop = cloth ?? pattern;
+  const backdrop = cloth
+    ? `url(${cloth.motif}), url(${cloth.texture})`
+    : pattern
+      ? `url(${pattern})`
+      : null;
   return (
     <animated.section
       aria-label="Game result"
@@ -791,13 +795,13 @@ export function GameOverCard({
           {/* The cloth of the table over the whole card: clear at the top, gone into the card's surface at the foot */}
           <div
             className={cn(
-              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/60%)_35%,rgb(0_0_0/30%)_70%,rgb(0_0_0/12%))]",
-              // The cloth comes with its motif made plain (`liftMotif`): strong at the top, gone at the foot
+              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/75%)_25%,rgb(0_0_0/30%)_55%,transparent_88%)]",
+              // The cloth: its motif made plain (`liftMotif`) over the plain fabric of its colour, strong at the top, gone into the card's flat colour at the foot
               cloth
-                ? "bg-[length:200px_200px]"
+                ? "bg-[length:200px_200px,384px_384px]"
                 : "bg-[length:128px_128px] opacity-[0.2]",
             )}
-            style={{ backgroundImage: `url(${backdrop})` }}
+            style={{ backgroundImage: backdrop }}
           />
         </div>
       )}
@@ -932,9 +936,7 @@ export function GameOverCard({
               className="size-5"
             />
             {/* Trimmed to its capitals, so that the word sits in the middle of the button whatever the metrics of the game's font */}
-            <span className="[text-box:trim-both_cap_alphabetic]">
-              Rematch
-            </span>
+            <span className="[text-box:trim-both_cap_alphabetic]">Rematch</span>
             {asked && (
               <span className="tabular-nums opacity-60 [text-box:trim-both_cap_alphabetic]">
                 {rematch.agreed.length}/{here}

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import { bakeMat, gameCloth } from "@pbgo/table"
+import { clothPictures, gameCloth } from "@pbgo/table"
 import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
 import { RematchRequest } from "@pbgo/core/components/game/use-rematch-toasts"
 import type { HistoryTurn } from "@pbgo/core/components/game/ticker"
@@ -96,15 +96,14 @@ const CLOTH_RECIPES = {
 } as Record<string, ReturnType<typeof gameCloth>>
 
 /** The pictures of those cloths, baked once in the browser; none on the server. */
-let baked: Record<string, string> | null = null
-const NO_CLOTHS: Record<string, string> = {}
+type Cloth = NonNullable<ReturnType<typeof clothPictures>>
+let baked: Record<string, Cloth> | null = null
+const NO_CLOTHS: Record<string, Cloth> = {}
 function bakedCloths() {
   baked ??= Object.fromEntries(
-    Object.entries(CLOTH_RECIPES).map(([slug, surface]) => {
-      const texture = bakeMat(surface.color, surface.layers ?? [])
-      const url = (texture.image as HTMLCanvasElement).toDataURL("image/png")
-      texture.dispose()
-      return [slug, url]
+    Object.entries(CLOTH_RECIPES).flatMap(([slug, surface]) => {
+      const pictures = clothPictures(surface.color, surface.layers ?? [])
+      return pictures ? [[slug, pictures]] : []
     }),
   )
   return baked

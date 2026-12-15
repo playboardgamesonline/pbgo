@@ -179,7 +179,7 @@ describe("the head and the places", () => {
   })
 
   it("lays the cloth of the table over the whole card, fading at its foot, and the skin's pattern when there is none", () => {
-    expect(markup({ cloth: "data:image/png;base64,AAAA" })).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/png;base64,AAAA\)/)
+    expect(markup({ cloth: { motif: "data:image/png;base64,AAAA", texture: "data:image/png;base64,BBBB" } })).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/png;base64,AAAA\), url\(data:image\/png;base64,BBBB\)/)
     expect(markup({ pattern: "/p.png" })).toContain("url(/p.png)")
     expect(markup()).not.toContain("url(")
   })
