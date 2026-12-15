@@ -140,7 +140,7 @@ function MoreButton({ label, picks, className, ...props }: Omit<React.ComponentP
     >
       <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} aria-hidden="true" className="size-5 shrink-0 text-foreground/70" />
       <span>{label}</span>
-      {picks > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/15 px-1 text-xs tabular-nums">{picks}</span>}
+      {picks > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-foreground/15 px-1 text-xs tabular-nums">{picks}</span>}
     </button>
   )
 }
