@@ -1,3 +1,4 @@
+import { Quaternion, Vector3 } from "three"
 import { onTable, type Pose } from "../pose"
 import { sweepPose } from "../table/sweep-path"
 import { TRANSITIONS } from "./settings"
@@ -10,10 +11,13 @@ import { TRANSITIONS } from "./settings"
 
 export type PackSettings = Pick<typeof TRANSITIONS.roundEnd, "gather" | "gatherStep" | "spread" | "turn" | "rest" | "stack" | "stackStep" | "rise">
 
-/** One move of a card: from a pose to another, from second `start` for `duration` seconds, along an arch `arch` high */
-export type PackStep = { start: number; duration: number; to: Pose; arch: number }
-/** What each card does; `appear`, when given, the second each card starts to fade in, over `appearFor` seconds (before it, the card is not seen) */
-export type PackPlan = { steps: PackStep[][]; length: number; appear?: number[]; appearFor?: number }
+/**
+ * One move of a card: from a pose to another, from second `start` for `duration` seconds, along an arch `arch` high. `fall`: straight down, faster and faster, as a card let go. `turn`: the card turns over within the move, between the shares
+ * `from` and `to` of it (not all along it, the way a hand flicks a card), leaning `tilt` radians about a side `axis` (an angle on the table) on the way
+ */
+export type PackStep = { start: number; duration: number; to: Pose; arch: number; fall?: boolean; turn?: { from: number; to: number; tilt: number; axis: number } }
+/** What each card does; `fade`, when given, makes a falling card more and more visible as it comes down a tower `fade` high (see `towerOpacity`) */
+export type PackPlan = { steps: PackStep[][]; length: number; fade?: number }
 
 /** The height of one card in a pile */
 const LAYER = 0.009
@@ -93,7 +97,10 @@ export function packPlan(
   flights.sort((a, b) => a.start + a.duration - (b.start + b.duration))
   flights.forEach(({ card, start, duration }, slot) => {
     const place = places[slot]!
-    steps[card]!.push({ start, duration, to: pileSlot({ ...at, x: at.x + place.x, z: at.z + place.z }, slot, turnOf(random, s.turn)), arch: 0.5 + random() * 0.3 })
+    // each card turns over in its own part of the flight, quicker or slower, leaning a little to one side or the other
+    const from = 0.1 + random() * 0.25
+    const turn = { from, to: Math.min(0.95, from + 0.4 + random() * 0.3), tilt: (random() - 0.5) * 0.6, axis: random() * Math.PI * 2 }
+    steps[card]!.push({ start, duration, to: pileSlot({ ...at, x: at.x + place.x, z: at.z + place.z }, slot, turnOf(random, s.turn)), arch: 0.5 + random() * 0.4, turn })
   })
   t = Math.max(...flights.map((one) => one.start + one.duration)) + s.rest
   // the pile: above the scatter, the top card of the scatter first, each squared up
@@ -114,25 +121,58 @@ export function packPlan(
   return { steps, length: t }
 }
 
-/** The draw pile coming in at the opening: its cards fade in one by one, from the bottom, each settling a hair onto the one under it, at uneven intervals */
-export function dropPlan(count: number, at: PileAt, s: Pick<typeof TRANSITIONS.opening, "deckStep" | "deckFall"> = TRANSITIONS.opening, seed = 3): PackPlan {
+/** The draw pile coming in at the opening: its cards fall one by one, from the bottom, from the top of a tower `tower` high straight down onto their place, at uneven intervals; they show more as they come down (`towerOpacity`) */
+export function dropPlan(count: number, at: PileAt, s: Pick<typeof TRANSITIONS.opening, "deckStep" | "deckFall" | "tower"> = TRANSITIONS.opening, seed = 3): PackPlan {
   const random = seeded(seed + count * 17)
   const steps: PackStep[][] = Array.from({ length: count }, () => [])
-  const appear: number[] = []
   let t = 0
   for (let slot = 0; slot < count; slot++) {
-    appear.push(t)
-    steps[slot]!.push({ start: t, duration: s.deckFall, to: pileSlot(at, slot, turnOf(random, 0.03)), arch: 0 })
+    steps[slot]!.push({ start: t, duration: s.deckFall * (0.92 + random() * 0.16), to: pileSlot(at, slot, turnOf(random, 0.03)), arch: 0, fall: true })
     t += gap(random, s.deckStep)
   }
-  return { steps, length: Math.max(...steps.map((one) => one[0]!.start + one[0]!.duration)), appear, appearFor: s.deckFall * 0.8 }
+  return { steps, length: Math.max(...steps.map((one) => one[0]!.start + one[0]!.duration)), fade: s.tower }
 }
 
-/** Where a card of `dropPlan` starts: just above its place in the pile */
-export function dropFrom(at: PileAt, slot: number): Pose {
+/** Where a card of `dropPlan` starts: at the top of the tower above its place in the pile */
+export function dropFrom(at: PileAt, slot: number, tower: number = TRANSITIONS.opening.tower): Pose {
   const pose = pileSlot(at, slot)
-  pose.position.y += 0.12
+  pose.position.y += tower
   return pose
+}
+
+/** How much a card falling down the tower shows, by its height above its place: none at the top, a quarter halfway, three quarters at the foot, whole once it lies */
+export function towerOpacity(above: number, tower: number): number {
+  if (above <= 0.002) return 1
+  const n = Math.min(1, above / Math.max(0.01, tower))
+  const falling = n > 0.5 ? 0.25 * ((1 - n) / 0.5) : 0.75 - 0.5 * (n / 0.5)
+  // the last few centimetres: from three quarters to whole as it lands
+  const near = 0.06
+  return above < near ? falling + (1 - falling) * (1 - above / near) : falling
+}
+
+const tiltAxis = new Vector3()
+const tilt = new Quaternion()
+const smooth = (a: number, b: number, u: number) => {
+  const x = Math.min(1, Math.max(0, (u - a) / Math.max(1e-3, b - a)))
+  return x * x * (3 - 2 * x)
+}
+
+/** A card at share `u` of one move */
+function stepPose(out: Pose, from: Pose, step: PackStep, u: number): Pose {
+  if (step.fall) {
+    out.position.copy(from.position).lerp(step.to.position, u * u)
+    out.quaternion.copy(step.to.quaternion)
+    out.scale = step.to.scale
+    return out
+  }
+  sweepPose(out, from, step.to, u, { arch: step.arch })
+  const turn = step.turn
+  if (turn) {
+    out.quaternion.copy(from.quaternion).slerp(step.to.quaternion, smooth(turn.from, turn.to, u))
+    tiltAxis.set(Math.cos(turn.axis), 0, Math.sin(turn.axis))
+    out.quaternion.premultiply(tilt.setFromAxisAngle(tiltAxis, turn.tilt * Math.sin(Math.PI * u)))
+  }
+  return out
 }
 
 /** Where a card is at second `time` of its steps, starting from `from`; written into `out` */
@@ -140,7 +180,7 @@ export function packPose(out: Pose, from: Pose, steps: readonly PackStep[], time
   let start: Pose = from
   for (const step of steps) {
     if (time < step.start) break
-    if (time < step.start + step.duration) return sweepPose(out, start, step.to, (time - step.start) / step.duration, { arch: step.arch })
+    if (time < step.start + step.duration) return stepPose(out, start, step, (time - step.start) / step.duration)
     start = step.to
   }
   out.position.copy(start.position)

@@ -8,7 +8,7 @@ import { cardGeometry, type CardSize } from "../card/geometry"
 import { motionDt } from "../motion/motion"
 import type { Pose } from "../pose"
 import { scratchPose } from "../table/sweep-path"
-import { packPlan, type PackPlan, packPose, type PileAt } from "./pack"
+import { packPlan, type PackPlan, packPose, type PileAt, towerOpacity } from "./pack"
 
 export type PackCard = { key: string; front: Texture; back: Texture; from: Pose }
 
@@ -46,13 +46,14 @@ export function PackShuffle({ cards, at, settle, size, plan: given, onDone }: Pa
   }, [plan, reduced])
   useFrame((_, dt) => {
     clock.current += motionDt(dt)
-    const fade = plan.appear ? Math.max(0.01, plan.appearFor ?? 0.3) : 0
     cards.forEach((card, i) => {
       const g = groups.current[i]
       if (!g) return
-      if (plan.appear) {
-        const o = Math.min(1, Math.max(0, (clock.current - (plan.appear[i] ?? 0)) / fade))
-        g.visible = o > 0
+      packPose(pose, card.from, plan.steps[i]!, clock.current)
+      if (plan.fade) {
+        const rest = plan.steps[i]!.at(-1)!.to.position.y
+        const o = towerOpacity(pose.position.y - rest, plan.fade)
+        g.visible = o > 0.001
         for (const child of g.children) {
           const material = (child as Mesh).material as MeshBasicMaterial
           material.opacity = o
@@ -60,7 +61,6 @@ export function PackShuffle({ cards, at, settle, size, plan: given, onDone }: Pa
           material.depthWrite = o >= 1
         }
       }
-      packPose(pose, card.from, plan.steps[i]!, clock.current)
       g.position.copy(pose.position)
       g.quaternion.copy(pose.quaternion)
       g.scale.setScalar(pose.scale)

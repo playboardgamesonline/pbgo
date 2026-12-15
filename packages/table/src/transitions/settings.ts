@@ -8,13 +8,14 @@ export const CELEBRATIONS = ["confetti", "coins", "petals", "streamers", "firewo
 export type Celebration = (typeof CELEBRATIONS)[number]
 
 export const TRANSITIONS = {
-  /** The opening: what lies on the table comes in, one thing after the other: the draw pile fades in card by card, each settling a hair onto the one under it (`dropPlan`), then the deal */
+  /** The opening: what lies on the table comes in, one thing after the other: the draw pile falls card by card down a tower, showing more as it comes down (`dropPlan`), then the deal */
   opening: {
     /** Seconds the start screen takes to go before anything moves */
     hold: 0.3,
-    /** The draw pile: seconds between two of its cards (on average), and the seconds one takes to fade in and settle */
-    deckStep: 0.06,
-    deckFall: 0.45,
+    /** The draw pile: seconds between two of its cards (on average), the seconds one takes to fall, and how high the tower it falls down is, in world units */
+    deckStep: 0.09,
+    deckFall: 0.7,
+    tower: 4,
     /** Seconds between the pile and the first card dealt */
     gap: 0.35,
     /** Seconds between two cards of the deal */
@@ -73,7 +74,8 @@ export const TRANSITION_FIELDS = {
   opening: {
     hold: ["start screen goes (s)", 0, 2, 0.05],
     deckStep: ["between two cards of the pile (s)", 0, 0.3, 0.01],
-    deckFall: ["a card fades in (s)", 0.1, 2, 0.05],
+    deckFall: ["a card falls (s)", 0.1, 2, 0.05],
+    tower: ["tower height", 0.5, 10, 0.1],
     gap: ["pile, then deal (s)", 0, 2, 0.05],
     dealStep: ["between two cards dealt (s)", 0.04, 0.5, 0.01],
   },

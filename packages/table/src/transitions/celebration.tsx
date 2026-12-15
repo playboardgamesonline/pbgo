@@ -14,7 +14,7 @@ export type CelebrationProps = {
   at: { x: number; z: number }
   /** How wide the rain is, in world units */
   radius?: number
-  /** Its colours: the game's own */
+  /** Its colours: the game's own (coins too; none given: gold) */
   colors: readonly string[]
 }
 
@@ -69,18 +69,22 @@ function Rain({ kind, play, at, radius = 4, colors }: CelebrationProps & { kind:
   const s = TRANSITIONS.end
   const count = Math.max(1, Math.round(kind === "coins" ? s.count * 0.4 : kind === "streamers" ? s.count * 0.35 : s.count))
   const mesh = useRef<InstancedMesh>(null)
-  const clock = useRef({ last: 0, t: -1 })
+  const clock = useRef({ last: 0, t: -1, colors: colors })
   const fall = FALLS[kind]
   const streamer = useMemo(() => (kind === "streamers" ? streamerGeometry() : null), [kind])
   useFrame((_, dt) => {
     const m = mesh.current
     if (!m) return
     const c = clock.current
-    if (play > 0 && play !== c.last) {
+    const fresh = play > 0 && play !== c.last
+    if (fresh) {
       c.last = play
       // for a visitor who asks for less motion, the pieces are already down
       c.t = reduced ? 1e4 : 0
-      const palette = kind === "coins" ? GOLD : colors
+    }
+    if (fresh || c.colors !== colors) {
+      c.colors = colors
+      const palette = colors.length ? colors : GOLD
       for (let i = 0; i < count; i++) m.setColorAt(i, color.set(palette[i % palette.length] ?? "#ffffff"))
       if (m.instanceColor) m.instanceColor.needsUpdate = true
     }

@@ -27,6 +27,23 @@ const LOOKS: Record<string, TransitionLook & { label: string; fireworks?: boolea
   hanabi: { game: "hanabi", label: "Hanabi", edge: "#e9d38a", confetti: ["#ff5a5a", "#ffd24a", "#5ad1ff", "#7dff7a", "#ffffff"], fireworks: true },
 }
 
+/**
+ * The colours of what falls at the end, each read from the game's own material: Courtisans' six families and Hanabi's five fireworks (their Sanity documents), the crimson and the gold of Love Letter's card back and logo, the golds of Skull
+ * King's logo. "Auto" takes the game each fall goes best with; "One colour" is a single colour picked by hand
+ */
+const PALETTES: Record<string, { label: string; colors?: readonly string[] }> = {
+  auto: { label: "Auto" },
+  table: { label: "This table's game" },
+  courtisans: { label: "Courtisans", colors: ["#a3bcc2", "#4a73b5", "#f5b935", "#d2415e", "#0f8a69", "#8d9431"] },
+  love: { label: "Love Letter", colors: ["#a04d58", "#823c45", "#e5c38b", "#eece95", "#f08ab8"] },
+  hanabi: { label: "Hanabi", colors: ["#e40137", "#1aabe3", "#28b886", "#f9f06b", "#ffffff"] },
+  skull: { label: "Skull King", colors: ["#e2a434", "#eec43d", "#f6dd62", "#ca9140", "#ad713b"] },
+  one: { label: "One colour" },
+}
+
+/** The game each fall goes best with (the owner's picks): petals in Love Letter's colours, confetti and streamers in Courtisans', fireworks in Hanabi's, coins in Skull King's */
+const AUTO: Record<string, string> = { petals: "love", confetti: "courtisans", streamers: "courtisans", fireworks: "hanabi", coins: "skull" }
+
 const SPEEDS = [
   { value: "1", label: "1×" },
   { value: "0.5", label: "½×" },
@@ -116,7 +133,12 @@ export function TransitionsLab() {
   const onControl = useCallback((given: TransitionControl | null) => {
     control.current = given
   }, [])
-  const look = LOOKS[lookKey]!
+  const [paletteKey, setPaletteKey] = useState("auto")
+  const [single, setSingle] = useState("#f08ab8")
+  const base = LOOKS[lookKey]!
+  const picked = paletteKey === "auto" ? AUTO[TRANSITIONS.end.celebration] : paletteKey
+  const falling = paletteKey === "one" ? [single] : (PALETTES[picked ?? ""]?.colors ?? base.confetti)
+  const look = { ...base, confetti: falling }
   const pickLook = (key: string) => {
     setLookKey(key)
     if (LOOKS[key]!.fireworks) TRANSITIONS.end.celebration = "fireworks"
@@ -191,6 +213,24 @@ export function TransitionsLab() {
                 ))}
               </div>
               <Knobs section={moment.section} onChange={redraw} />
+              {moment.section === "end" && (
+                <div className="flex flex-col gap-1.5 text-sm">
+                  Colours of what falls
+                  <ToggleGroup type="single" value={paletteKey} onValueChange={(value: string) => value && setPaletteKey(value)} variant="segmented" className="flex-wrap">
+                    {Object.entries(PALETTES).map(([key, one]) => (
+                      <ToggleGroupItem key={key} value={key} className="px-2 text-xs">
+                        {one.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                  <div className="flex items-center gap-2">
+                    {falling.map((one, i) => (
+                      <span key={`${one}-${i}`} className="size-5 rounded-full border" style={{ background: one }} />
+                    ))}
+                    {paletteKey === "one" && <input type="color" value={single} onChange={(e) => setSingle(e.target.value)} aria-label="The colour" className="ml-auto h-8 w-12 cursor-pointer bg-transparent" />}
+                  </div>
+                </div>
+              )}
             </section>
           ))}
         </aside>
