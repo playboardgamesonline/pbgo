@@ -266,6 +266,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         theme={gameOverTheme(look.ui?.gameOver)}
                         seat={seatTheme(look.ui?.seat)}
                         pattern={null}
+                        art={`/api/catalog/${look.slug}/background`}
                         game={look.name}
                         crown={(size) => <Crown className={cn("fill-current text-current", size)} />}
                         summary={summaryOf(results, ME)}

@@ -34,12 +34,12 @@ export type { GameOverCardProps, ResultDetailRenderer } from "./game-over-card"
 export { winnerAnnouncement } from "../../lib/game-over"
 
 /**
- * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the players on a podium, says how the game ended for
+ * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the winner at its head on the game's art and the others in rows, says how the game ended for
  * the visitor, and has the two buttons that go on from it. "Continue" leaves the finished table and goes on to the platform (`useContinue`: `GameClient` owns where). "Rematch" votes for another game at the same table (`POST …/replay`) and says how many of the
  * players still there agreed; when somebody else asks first, a toast of the game has the button that agrees (`useRematchToasts`). A member sees the experience the game gave them (+N XP, one point for each action they played, whatever the mode) and, for a table that counted for the rank, the rank points it gave or took (`useRankChange`). The share thumbnail is the share button's, drawn in the background.
  * `renderDetail`: the game's own rendering of a player's score breakdown (default: `label +n` chips). The table that lost together has no winner: the card says "Defeat".
  * `history`: the history of the game as the board gives its ticker (`groupTurns`); with it the card has its History view. `labelOf`: what a game played in teams calls a place, its team's name, written
- * on its step of the podium and after the names of its players in the scores.
+ * on its row and after the names of its players in the scores.
  */
 export function GameOver({
   onUpdate,
@@ -136,6 +136,7 @@ export function GameOver({
               theme={theme}
               seat={seat}
               pattern={decor.pattern}
+              art={`/api/catalog/${SLUG}/background`}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
               summary={summaryOf(results, game.meId)}

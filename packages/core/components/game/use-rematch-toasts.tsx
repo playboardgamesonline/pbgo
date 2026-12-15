@@ -14,13 +14,13 @@ import { SeatAvatarMark } from "./seat-label"
 const REQUEST_MS = 12_000
 
 /**
- * The request of another player, in the shape of the table's other pills (the stalled turn's): a dark, rounded pill with their picture, their name and the round button that agrees, which closes it. `faceOf` gives the picture of a player. Set in the end screen's font. Pure presentation.
+ * The request of another player, in the shape of the table's other pills (the stalled turn's): a rounded pill in the card's own surface (the middle of the table made darker) with their picture, their name and the round button that agrees, which closes it. `faceOf` gives the picture of a player. Set in the end screen's font. Pure presentation.
  */
 export function RematchRequest({ avatar, nickname, onAgree }: { avatar: SeatAvatar; nickname: string; onAgree: () => void }) {
   return (
-    <div role="status" className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full bg-black/60 py-1.5 pr-1.5 pl-1.5 text-sm text-foreground shadow-lg backdrop-blur" style={GAME_OVER_FONTS}>
+    <div role="status" className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full border border-foreground/15 bg-[color-mix(in_oklab,var(--surface)_62%,black)] p-2 text-sm text-foreground shadow-[0_6px_18px_rgb(0_0_0/35%)]" style={GAME_OVER_FONTS}>
       <SeatAvatarMark avatar={avatar} size="sm" className="size-8 shrink-0 text-xs" />
-      <span className="min-w-0 truncate">
+      <span className="min-w-0 truncate pr-1">
         <span className="ph-mask font-semibold">{nickname}</span> wants a rematch
       </span>
       <button
