@@ -12,6 +12,8 @@ import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
+import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -19,24 +21,28 @@ import { PRICING_OPEN, SITE_NAME } from "@/site"
  * The tabs of the navbar, in order, each with the page it leads to and its `group`: the ones for playing, then the member's own (Profile and Career, for a visitor who is signed in: a visitor who is not has no page of the kind), then the ones about the site,
  * with a hairline between the groups (`NavbarSeparator`). The home is the logo's, not a tab's. The tabs about the site leave the bar under `lg` and the member's own under `xl` (they would not fit between the logo and the dock of the account, which is wide
  * when a member's friends are in games: `TAB_ROOM`): the ones for playing stay, and the account menu leads to the member's own pages. The Pricing tab is drawn only while the page is open (`PRICING_OPEN`, which it is not for now).
+ * Their words are the page's language (`CHROME_TEXTS`); a tab whose page is written in that language leads to it (About: `/fr/about`), the others to the English page (`LOCALIZED_TABS`).
  */
 const TABS = [
-  { id: "games", label: "Games", href: "/games", group: "play" },
-  { id: "tables", label: "Tables", href: "/tables", group: "play" },
-  { id: "tournaments", label: "Tournaments", href: "/tournaments", group: "play" },
-  { id: "profile", label: "Profile", href: "/me/profile", group: "member" },
-  { id: "career", label: "Career", href: "/me/career", group: "member" },
-  { id: "about", label: "About", href: "/about", group: "about" },
-  { id: "pricing", label: "Pricing", href: "/pricing", group: "about" },
+  { id: "games", href: "/games", group: "play" },
+  { id: "tables", href: "/tables", group: "play" },
+  { id: "tournaments", href: "/tournaments", group: "play" },
+  { id: "profile", href: "/me/profile", group: "member" },
+  { id: "career", href: "/me/career", group: "member" },
+  { id: "about", href: "/about", group: "about" },
+  { id: "pricing", href: "/pricing", group: "about" },
 ] as const
+
+/** The tabs whose page has an address in every language of the hub's pages (`SITE_LOCALES`). */
+const LOCALIZED_TABS: ReadonlySet<string> = new Set(["about"])
 
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
 const TAB_ROOM = { play: undefined, about: "max-lg:hidden", member: "max-xl:hidden" } as const
 
-/** What the bar marks as current: a tab, or the logo (`home`, the front page, which no tab leads to), or nothing (`account`, `player`, `docs`: pages that have the bar and no tab). */
-type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" | "docs"
+/** What the bar marks as current: a tab, or the logo (`home`, the front page, which no tab leads to), or nothing (`account`, `player`, `docs`, `changelog`: pages that have the bar and no tab). */
+type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" | "docs" | "changelog"
 
 /**
  * The address the bar reads. Once Vercel has regenerated the front page in the background, the server renders it at `/index` (the route in the page's flight data
@@ -50,14 +56,17 @@ const isGamePage = (pathname: string) => pathname.startsWith("/game/") || findGa
 
 /**
  * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/me/career`), Games on a
- * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`) and the way into the docs (`/docs`), which have the bar and no tab. `null` on a
+ * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`) and the changelog (`/changelog`, in every language), which have the bar and no tab. `null` on a
  * page that has no bar (the sign-in and the sign-up, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the legal pages, the 404).
  */
-function currentOf(pathname: string): SiteCurrent | null {
+function currentOf(pathname: string, locale: SiteLocale): SiteCurrent | null {
+  // The front page has no other language (`/fr` alone is the 404)
+  if (locale !== "en" && pathname === "/") return null
   if (pathname === "/" || pathname === "/home") return "home"
   if (pathname === "/me" || pathname.startsWith("/me/")) return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? "account"
   if (pathname.startsWith("/player/")) return "player"
   if (pathname === "/docs") return "docs"
+  if (pathname === "/changelog") return "changelog"
   if (isGamePage(pathname)) return "games"
   return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? null
 }
@@ -80,8 +89,10 @@ export function SiteHeader() {
   const [under, setUnder] = useState(address)
   const settings = address.startsWith("/me/settings")
   if (!settings && under !== address) setUnder(address)
-  const pathname = settings ? under : address
-  const current = currentOf(pathname)
+  // A page under a language's prefix (`/fr/about`, `/fr/game/skyjo`) has the bar in that language, and the bar reads the rest of its address as the English page's
+  const { locale, path: pathname } = localeOfPath(settings ? under : address)
+  const t = CHROME_TEXTS[locale]
+  const current = currentOf(pathname, locale)
   const account = useAccount()
   if (current === null) return null
   const hidden = account.status === "loading" ? "invisible" : undefined
@@ -97,7 +108,7 @@ export function SiteHeader() {
         <div className="flex min-w-0 items-center gap-2">
           {back && (
             <NavbarBack asChild className="max-sm:hidden">
-              <Link href="/games" aria-label="Back to all games" title="Back to all games">
+              <Link href="/games" aria-label={t.backToGames} title={t.backToGames}>
                 <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
               </Link>
             </NavbarBack>
@@ -108,7 +119,7 @@ export function SiteHeader() {
                 <Logo className="h-6" />
               </Link>
             </NavbarBrand>
-            <NavbarTabs aria-label="Main">
+            <NavbarTabs aria-label={t.mainNav}>
               {tabs.map((tab, index) => {
                 const previous = tabs[index - 1]
                 // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
@@ -116,7 +127,7 @@ export function SiteHeader() {
                   <Fragment key={tab.id}>
                     {previous && previous.group !== tab.group && <NavbarSeparator className={cn("max-lg:hidden", previous.group === "member" && "max-xl:hidden")} />}
                     <NavbarTab asChild current={tab.id === current} className={TAB_ROOM[tab.group]}>
-                      <Link href={tab.href}>{tab.label}</Link>
+                      <Link href={LOCALIZED_TABS.has(tab.id) ? localizedPath(tab.href, locale) : tab.href}>{t.tabs[tab.id]}</Link>
                     </NavbarTab>
                   </Fragment>
                 )
@@ -130,10 +141,10 @@ export function SiteHeader() {
           ) : (
             <NavbarEnd>
               <Button variant="ghost" size="lg" className={hidden} asChild>
-                <Link href={`/login?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
+                <Link href={`/login?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</Link>
               </Button>
               <Button size="lg" className={hidden} asChild>
-                <Link href="/signup?next=/games">{"Let's play"}</Link>
+                <Link href="/signup?next=/games">{t.letsPlay}</Link>
               </Button>
             </NavbarEnd>
           )}
