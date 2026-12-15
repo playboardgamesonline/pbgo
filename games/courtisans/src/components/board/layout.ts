@@ -236,13 +236,13 @@ export function seatHotspot(seat: Seat, width: number): ReturnType<typeof hotspo
 }
 
 /**
- * The light round a domain a picked card can go to: its cards alone, with a little room round (`GLOW_PADDING`), never the plate of the player's name, and clear of the missions that lie at its right (`MISSION_REST.gap`): the press takes the whole area of
+ * The light round a domain a picked card can go to: its cards alone, with a little room round (`GLOW_PADDING`: more above and below the cards than at their sides), never the plate of the player's name, and clear of the missions that lie at its right (`MISSION_REST.gap`): the press takes the whole area of
  * `seatHotspot`, the light says only where the card lands
  */
-export const GLOW_PADDING = 0.1
+export const GLOW_PADDING = { side: 0.1, ends: 0.3 }
 export function domainGlow(zone: DomainZone): { size: { width: number; depth: number }; frame: Required<Spot> } {
-  const pad = Math.min(GLOW_PADDING, MISSION_REST.gap / 3)
-  return { size: { width: zone.width + 2 * pad, depth: DH + 2 * pad }, frame: { x: zone.center.x, z: zone.center.z, yaw: zone.yaw } }
+  const side = Math.min(GLOW_PADDING.side, MISSION_REST.gap / 3)
+  return { size: { width: zone.width + 2 * side, depth: DH + 2 * GLOW_PADDING.ends }, frame: { x: zone.center.x, z: zone.center.z, yaw: zone.yaw } }
 }
 
 /**
