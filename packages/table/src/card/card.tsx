@@ -77,7 +77,9 @@ export type CardProps = {
    * Where the card is drawn while it is held at the point (`x`, `z`) of the table, in the card's own frame, written into `out`: for a card whose frame is not the table's, a card of a hand held on the screen (`ScreenHand`), which lies down on the table under the pointer as it is
    * dragged (`screen.local` turns a pose of the table into that frame). The pointer then holds the card by its middle. Default: the card's own `target`, lifted, under the pointer (`dragGoal`)
    */
-  heldPose?: (x: number, z: number, out: Pose) => Pose
+  heldPose?: (x: number, z: number, out: Pose, home: Pose) => Pose
+  /** Where the card is carried while another card is dragged and takes it along (a group of picked cards that follows the one held): a point of the table, or null while it is not carried. Read on every frame; the card is drawn there with `heldPose` */
+  carried?: () => { x: number; z: number } | null
   /** The card is picked up */
   onDragStart?: () => void
   /** The card was let go, on a zone or on none: which, and where it lay. The card goes back to its `target`; the game changes the target in the same step when the drop does something */
@@ -152,6 +154,7 @@ export function Card({
   draggable = false,
   dropOn,
   heldPose,
+  carried,
   onDragStart,
   onDrop,
   onDragCancel,
@@ -327,8 +330,8 @@ export function Card({
     const g = ref.current
     if (!g) return
     // While the card is held it goes where the pointer has it, lifted; the rest of the time it goes to the place the game gives it
-    const held = drag.held.current
-    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
+    const held = drag.held.current ?? carried?.() ?? null
+    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal, target) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
     if (!held && !flight.current && target.position.distanceTo(lastOne.current) > JUMP && g.position.distanceTo(target.position) > JUMP) start(g)
     lastOne.current.copy(aim.position)
 
