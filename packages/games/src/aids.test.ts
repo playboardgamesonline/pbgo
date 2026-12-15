@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
+import { AID_OF_INFO } from "@pbgo/core/lib/aid-info"
 import { AIDS, isAid } from "@pbgo/core/lib/aids"
 import { GAMES } from "./registry"
 
@@ -27,6 +28,16 @@ describe("the aids of the games", () => {
     it(`${game.slug}: declares the card powers when its cards tell them (the \`hint\` of a card), and only then`, () => {
       const tells = board.some((file) => /\bhint\b\s*[:,}]/.test(file))
       expect(aids.includes("card-powers")).toBe(tells)
+    })
+
+    it(`${game.slug}: declares the aids its board tells the ticker (\`useAidInfo\`, in \`board/aid-info.ts\`), and only those`, () => {
+      const path = join(REPO, "games", game.slug, "src/components/board/aid-info.ts")
+      // the code alone, with no comment: a comment may say "the cards left" of an aid it does not tell
+      const code = existsSync(path) ? readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "") : ""
+      for (const [field, aid] of Object.entries(AID_OF_INFO)) {
+        const tells = new RegExp(`\\b${field}\\b\\s*[:},]|\\.${field}\\s*=`).test(code)
+        expect(aids.includes(aid), `${aid}: the board ${tells ? "tells" : "does not tell"} \`${field}\``).toBe(tells)
+      }
     })
 
     it(`${game.slug}: its aids are concepts of the kit's list (\`AIDS\`), never a game's own words`, () => {

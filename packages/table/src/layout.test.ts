@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { byPlayers, fan, grid, inFrame, pile, row, SEAT_ARCS, seatAt, seats } from "./layout"
+import { byPlayers, fan, grid, inFrame, pile, row, SEAT_ARCS, seatAt, seats, sortHand } from "./layout"
 import { FACE_DOWN, FACE_UP, type Pose, RESTING_HEIGHT, onTable } from "./pose"
 
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
@@ -580,5 +580,18 @@ describe("SEAT_ARCS", () => {
 
   it("seats a table of eight a full turn's eighth apart, the viewer's seat included", () => {
     expect(circle(8)).toEqual([-45, 0, 45, 90, 135, 180, 225])
+  })
+})
+
+describe("sortHand", () => {
+  it("sorts by each key in turn, then by id, and leaves the hand it was given as it was", () => {
+    const hand = [
+      { id: 4, suit: 1, value: 3 },
+      { id: 2, suit: 0, value: 9 },
+      { id: 3, suit: 1, value: 3 },
+      { id: 1, suit: 1, value: 1 },
+    ]
+    expect(sortHand(hand, (c) => c.suit, (c) => c.value).map((c) => c.id)).toEqual([2, 1, 3, 4])
+    expect(hand.map((c) => c.id)).toEqual([4, 2, 3, 1])
   })
 })

@@ -3,6 +3,8 @@
 import { CLUE_NOTES, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useAid } from "@pbgo/core/lib/aids-store"
+import { useAidInfo } from "@pbgo/core/lib/aid-info"
+import { aidInfoOf } from "./aid-info"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   CardFocus,
@@ -145,6 +147,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const meId = view.me
   // The notes of the cards are an aid (`clue-notes`): the table may switch them off for everyone, and a player for themselves (the game's menu, their settings), whose cards then carry none
   const notesOn = useAid(CLUE_NOTES)
+  // What the aids of the ticker tell (the discard, the cards not seen yet), each one the player did not switch off
+  useAidInfo(aidInfoOf(view, catalog.suits))
   const ids = view.hands.map((hand) => hand.playerId)
   // The line of every player, along the axis of their seat: the plate and the hand, in the frame of the seat
   const placed = lines(ids, meId)

@@ -40,6 +40,8 @@ import { useDeferredValue, useMemo, useState } from "react"
 import { cardName, isModifier } from "../../lib/cards"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
+import { useAidInfo } from "@pbgo/core/lib/aid-info"
+import { aidInfoOf } from "./aid-info"
 import { cameraFor, PHOTO } from "./camera"
 import {
   areaHitY,
@@ -126,6 +128,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const lettering = useLettering()
   const faces = useFaces(catalog)
   const { words, names } = catalog
+  // What the aids of the ticker tell (the discard, the cards left, the risk of the next draw), each one the player did not switch off
+  useAidInfo(aidInfoOf(view, names))
   const { nickname } = useGame()
   const meId = view.me
   const ids = view.players.map((player) => player.id)

@@ -8,6 +8,8 @@ import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
 import { fill } from "../../lib/words"
+import { useAidInfo } from "@pbgo/core/lib/aid-info"
+import { aidInfoOf } from "./aid-info"
 import { cameraFor, PHOTO } from "./camera"
 import { CARD, cardScaleOf, cardsBox, chairsOf, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
@@ -100,6 +102,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   const lettering = useLettering()
   const faces = useFaces(catalog)
   const { words } = catalog
+  // What the aids of the ticker tell (the discard, the cards left, the risk of the next draw), each one the player did not switch off
+  useAidInfo(aidInfoOf(view, catalog.names))
   const meId = view.me
   const ids = view.players.map((player) => player.id)
   const key = ids.join("|")

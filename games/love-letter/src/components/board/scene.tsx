@@ -55,6 +55,8 @@ import { columnCounts, tableCards } from "./middle"
 import { type Holds, RevealView } from "./sequence"
 import { CARD_SIZE, useFaces } from "./textures"
 import { nameable } from "./guess-hints"
+import { useAidInfo } from "@pbgo/core/lib/aid-info"
+import { aidInfoOf } from "./aid-info"
 import { GuessRow } from "./guess-row"
 import { useMedallions } from "./medallions"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressDeck, pressGuess, pressMiddle, pressPlayer, type Press, type Step } from "./turn"
@@ -124,6 +126,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const { nickname } = useGame()
   // The values a Guard cannot name are greyed: an aid (`guess-hints`) the table may switch off for everyone and a player for themselves
   const guessHints = useAid(GUESS_HINTS)
+  // What the aids of the ticker tell (the cards played this round, the characters not seen yet), each one the player did not switch off
+  useAidInfo(aidInfoOf(view, catalog.names))
   const meId = view.me?.id ?? null
   const ids = view.players.map((player) => player.id)
   // The line of every player, along the axis of their seat: the plate, the play area and the hand, in the frame of the seat
