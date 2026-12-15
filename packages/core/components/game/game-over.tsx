@@ -9,6 +9,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
+import { endMomentLeft } from "../../lib/end-moment"
 import { captureGamePhoto, liftMotif, type TableCloth, useTableCloth } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
@@ -75,6 +76,13 @@ export function GameOver({
   const [preview, setPreview] = useState(false)
   // The card can be closed to look at the table as the game left it, and opened again
   const [open, setOpen] = useState(true)
+  // The table's moment of the end of the game (the camera to the winners, the rain) plays out before the card comes
+  const [waiting, setWaiting] = useState(() => endMomentLeft() > 0)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setWaiting(false), endMomentLeft())
+    return () => clearTimeout(timer)
+  }, [waiting])
   const results = game.status === "over" ? view.results : null
   const lost = !!results && endingOf(results) === "defeat"
   const me = game.players.find((player) => player.id === game.meId)
@@ -141,7 +149,7 @@ export function GameOver({
   }
   useRematchToasts(game, rematch.mine, vote, (id) => seatAvatar({ nickname: nickname(id), color: color(id), imageUrl: avatarUrl(id) }))
 
-  if (!results) return null
+  if (!results || waiting) return null
   const entry = (result: PlayerResult): GameOverEntry => ({ result, nickname: nickname(result.playerId), color: color(result.playerId), imageUrl: avatarUrl(result.playerId) })
   // Players who share a rank share a place on the podium (a tie, the members of a team, named by the game when it gives `labelOf`); a table that plays together has one place
   const places = labelledPlacesOf(results, labelOf).map((place) => ({ rank: place.rank, entries: place.results.map(entry), ...(place.label ? { label: place.label } : {}) }))

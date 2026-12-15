@@ -44,6 +44,7 @@ import {
   type Spot,
   CardFocus,
   useUnplayable,
+  type TableCelebration,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -65,6 +66,9 @@ const POOL_RADIUS = 15
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+
+/** What falls on the winners at the end of the game: petals, in the colours of its cards (the owner's pick) */
+const CELEBRATION: TableCelebration = { kind: "petals", colors: ["#a04d58", "#823c45", "#e5c38b", "#eece95", "#f08ab8"] }
 
 export type SceneProps = {
   view: PlayerView
@@ -447,7 +451,7 @@ export function Scene(props: SceneProps) {
   // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

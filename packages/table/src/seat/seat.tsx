@@ -1,5 +1,6 @@
 "use client"
 
+import { useSeatPlace } from "../transitions/moments"
 import { OpeningEmerge } from "../transitions/opening-clock"
 import type { ReactNode } from "react"
 import { useGame } from "@pbgo/core/components/game/context"
@@ -147,30 +148,30 @@ export function Seat({
   return (
     <group>
       <OpeningEmerge at={{ x: frame.x, z: frame.z }}>
-      <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
-        <group position={[row.avatarX, TEXT_Y, plate.z]}>
-          <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
-          <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
+        <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
+          <group position={[row.avatarX, TEXT_Y, plate.z]}>
+            <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
+            <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
+          </group>
+          <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
+          {points !== "" && (
+            <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
+          )}
+          {info !== "" && (
+            <TableText
+              text={info}
+              style={lineStyleOf}
+              height={S.lineHeight}
+              maxWidth={Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap)}
+              position={[row.textX + pointsWidth + pointsGap + infoWidth / 2, TEXT_Y, plate.lineZ]}
+              font={font}
+              opacity={opacity * (points !== "" ? 0.6 : 1)}
+              capsCentred
+            />
+          )}
+          {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
+          {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above} />}
         </group>
-        <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
-        {points !== "" && (
-          <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
-        )}
-        {info !== "" && (
-          <TableText
-            text={info}
-            style={lineStyleOf}
-            height={S.lineHeight}
-            maxWidth={Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap)}
-            position={[row.textX + pointsWidth + pointsGap + infoWidth / 2, TEXT_Y, plate.lineZ]}
-            font={font}
-            opacity={opacity * (points !== "" ? 0.6 : 1)}
-            capsCentred
-          />
-        )}
-        {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
-        {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above} />}
-      </group>
       </OpeningEmerge>
       {children}
     </group>
@@ -184,6 +185,8 @@ export function Seat({
 export function PlayerSeat({ id, ...props }: { id: string } & Omit<SeatProps, "nickname" | "color" | "imageUrl" | "theme">) {
   const { game, view, nickname, color, avatarUrl } = useGame()
   const theme = useSeatTheme()
+  // where the player sits, for the camera of the end of the game
+  useSeatPlace(id, props.frame)
   const { active, away } = seatStateOf({ status: game.status, waitingFor: game.waitingFor, present: game.present, winners: view.results?.winners ?? [] }, id)
   return <Seat nickname={nickname(id)} color={color(id)} imageUrl={avatarUrl(id)} theme={theme} active={active} away={away} {...props} />
 }

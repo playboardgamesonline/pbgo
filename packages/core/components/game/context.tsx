@@ -39,6 +39,11 @@ export function useGame<V extends CoreView = CoreView>() {
   return ctx as GameContextValue<V>
 }
 
+/** The game shown by the board, or null where there is none (a table of the docs, outside a game) */
+export function useOptionalGame<V extends CoreView = CoreView>(): GameContextValue<V> | null {
+  return useContext(GameContext) as GameContextValue<V> | null
+}
+
 /**
  * The log of the table as this player reads it, oldest first: what happened in the game (`PublicGame.log`), at most the last lines. `E` is the game's event type, `useGameLog<Flip7Event>()`. Each line has the version of the table that
  * its move produced (`v`): a board that plays what is new keeps the greatest `v` it has played, and plays the lines with a greater one. A game that says nothing of what its moves did has an empty log.

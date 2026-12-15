@@ -55,6 +55,8 @@ export const TRANSITIONS = {
     rise: 0.6,
     /** Seconds the table breathes once the pack is made, before the next deal: time to talk about the round */
     pause: 2.5,
+    /** The fewest cards that make a pack when a round ends (`round` of `Table`): fewer go their way with no pack */
+    least: 3,
   },
   /** The end of a game: the camera goes to the winner's place, the table darkens around it, and it rains */
   end: {
@@ -107,6 +109,7 @@ export const TRANSITION_FIELDS = {
   },
   roundEnd: {
     look: ["look at the end (s)", 0, 5, 0.1],
+    least: ["fewest cards for a pack at a round end", 2, 40, 1],
     gather: ["a card to the middle (s)", 0.3, 2.5, 0.05],
     gatherStep: ["between two cards (s)", 0, 0.2, 0.005],
     spread: ["scattered over", 0.5, 5, 0.1],

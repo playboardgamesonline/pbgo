@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
@@ -95,6 +95,9 @@ type Transient = {
   origin: Pose
   target: Pose
 }
+
+/** What falls on the winners at the end of the game: streamers, in the colours of its families (the owner's pick) */
+const CELEBRATION: TableCelebration = { kind: "streamers", colors: ["#a3bcc2", "#4a73b5", "#f5b935", "#d2415e", "#0f8a69", "#8d9431"] }
 
 const EMPTY: string[] = []
 
@@ -732,7 +735,7 @@ export default function Scene3D(props: {
     [back],
   )
   return (
-    <Table camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}

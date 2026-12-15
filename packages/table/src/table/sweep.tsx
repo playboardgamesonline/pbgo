@@ -5,11 +5,16 @@ import { createContext, useContext, useMemo, useRef, useState } from "react"
 import { type Group, type Texture } from "three"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { cardGeometry, type CardSize } from "../card/geometry"
-import { motionDt } from "../motion/motion"
+
 import type { Pose } from "../pose"
 import { type CardId, type Orphan } from "./memory"
 import { usePoseMemory } from "./memory-context"
 import { scratchPose, SWEEP, sweepDelay, sweepPose } from "./sweep-path"
+import { MOTION_CLOCK, motionDt } from "../motion/motion"
+import { holdDeal, useTableMoments } from "../transitions/moments"
+import { packPlan, type PackPlan } from "../transitions/pack"
+import { PackShuffle, type PackCard } from "../transitions/pack-shuffle"
+import { TRANSITIONS } from "../transitions/settings"
 
 /** What a card that is swept looks like: what `Card` gives the memory as it leaves */
 export type SweptLook = { front: Texture; back: Texture; size: CardSize }
@@ -19,6 +24,16 @@ export const SweepContext = createContext<Pose | null>(null)
 /** The place the cards of this table are swept to, null for none */
 export const useSweepTarget = () => useContext(SweepContext)
 
+type Pack = { key: number; size: CardSize; plan: PackPlan; cards: PackCard[] }
+
+// How long ago, in milliseconds, a card left its place to be one of the cards of a round that ends
+const ROUND_WINDOW = 400
+
+/** The plan, `by` seconds later: the table stays as it is meanwhile */
+function later(plan: PackPlan, by: number): PackPlan {
+  return { ...plan, steps: plan.steps.map((steps) => steps.map((step) => ({ ...step, start: step.start + by }))), length: plan.length + by }
+}
+
 type Ghost = { key: number; id: CardId; from: Pose; look: SweptLook; delay: number }
 let counter = 0
 
@@ -27,14 +42,43 @@ let counter = 0
  * fly to `to` together, one a hair after the other (`SWEEP`), where they are gone. A card that comes back with the same id while its copy flies (a board that draws it a moment later) takes over from it. Nothing for a visitor who asks for
  * less motion: the cards go at once, as before.
  */
-export function Sweep({ to }: { to: Pose | null }) {
+export function Sweep({ to, round }: { to: Pose | null; round?: string | number }) {
   const memory = usePoseMemory()
+  const moments = useTableMoments()
   const reduced = usePrefersReducedMotion()
   const [ghosts, setGhosts] = useState<Ghost[]>([])
+  const [pack, setPack] = useState<Pack | null>(null)
+  // The round the table was last seen in: when it changes, the cards that left their places together end it
+  const seenRound = useRef(round)
   useFrame(() => {
-    if (!memory || !to || reduced || !SWEEP.on) return
+    if (!memory || reduced) {
+      seenRound.current = round
+      return
+    }
+    // A new round: every card that left its place a moment ago, whether it goes away or to another place, gathers in the middle, squares up into a pack that goes to the draw pile, and the next deal waits for it and for a breath
+    // (`TRANSITIONS.roundEnd`). The cards that went to another place show there once the pack is gone
+    if (round !== undefined && seenRound.current !== undefined && round !== seenRound.current && !pack) {
+      seenRound.current = round
+      const r = TRANSITIONS.roundEnd
+      const gone = memory.departures(ROUND_WINDOW).filter((o): o is Orphan & { look: SweptLook } => isLook(o.look))
+      memory.orphans(0)
+      if (gone.length >= r.least) {
+        const deck = moments?.deck?.at ?? (to ? { x: to.position.x, z: to.position.z, scale: to.scale } : undefined)
+        const plan = later(packPlan(gone.length, { x: 0, z: 0, scale: gone[0]!.scale.x }, r, deck), r.look)
+        if (moments) holdDeal(moments, performance.now() / 1000 + (plan.length + r.pause) / Math.max(0.05, MOTION_CLOCK.scale))
+        setPack({
+          key: ++counter,
+          size: gone[0]!.look.size,
+          plan,
+          cards: gone.map((o) => ({ key: `swept-${String(o.id)}`, front: o.look.front, back: o.look.back, from: { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.x } })),
+        })
+      }
+      return
+    }
+    seenRound.current = round
     const found = memory.orphans(0).filter((o): o is Orphan & { look: SweptLook } => isLook(o.look))
     if (found.length === 0) return
+    if (!to || !SWEEP.on) return
     const added = found.map((o, i) => ({
       key: ++counter,
       id: o.id,
@@ -44,12 +88,10 @@ export function Sweep({ to }: { to: Pose | null }) {
     }))
     setGhosts((list) => [...list, ...added])
   })
-  if (!to) return null
   return (
     <>
-      {ghosts.map((ghost) => (
-        <SweptCard key={ghost.key} ghost={ghost} to={to} onGone={() => setGhosts((list) => list.filter((g) => g.key !== ghost.key))} />
-      ))}
+      {pack && <PackShuffle key={pack.key} cards={pack.cards} at={{ x: 0, z: 0 }} size={pack.size} plan={pack.plan} onDone={() => setPack(null)} />}
+      {to && ghosts.map((ghost) => <SweptCard key={ghost.key} ghost={ghost} to={to} onGone={() => setGhosts((list) => list.filter((g) => g.key !== ghost.key))} />)}
     </>
   )
 }
