@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Button } from "@pbgo/ui/platform/button"
+import { Card } from "@pbgo/ui/platform/card"
 import { Separator } from "@pbgo/ui/platform/separator"
 import { LanguageLinks } from "@/components/language-links"
 import { ListPageHeader } from "@/components/list-page-header"
@@ -71,9 +72,11 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {t.principles.items.map((item) => (
-                <li key={item.lead} className="flex flex-col gap-1 rounded-tile bg-card p-5 ring-1 ring-border">
-                  <span className="text-foreground">{item.lead}</span>
-                  <span className="text-sm text-muted-foreground">{item.text}</span>
+                <li key={item.lead} className="flex">
+                  <Card size="sm" className="w-full gap-1 px-(--card-spacing)">
+                    <span className="text-base text-foreground">{item.lead}</span>
+                    <span className="text-muted-foreground">{item.text}</span>
+                  </Card>
                 </li>
               ))}
             </ul>
@@ -85,10 +88,12 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
                 <h2 id="whats-new-title" className="font-heading text-2xl text-balance">
                   {t.whatsNew.heading}
                 </h2>
-                <Link href={`${changelog}#${latest.id}`} className="group flex flex-col gap-2 rounded-tile bg-card p-5 ring-1 ring-border">
-                  <span className="text-sm text-muted-foreground">{entryDay(latest.date, locale)}</span>
-                  <span className="text-lg text-foreground group-hover:underline group-hover:underline-offset-4">{latest.texts[locale].title}</span>
-                  <span className="line-clamp-2 text-sm text-muted-foreground">{latest.texts[locale].intro}</span>
+                <Link href={`${changelog}#${latest.id}`} className="group">
+                  <Card size="sm" className="gap-2 px-(--card-spacing)">
+                    <span className="text-muted-foreground">{entryDay(latest.date, locale)}</span>
+                    <span className="text-lg text-foreground group-hover:underline group-hover:underline-offset-4">{latest.texts[locale].title}</span>
+                    <span className="line-clamp-2 text-muted-foreground">{latest.texts[locale].intro}</span>
+                  </Card>
                 </Link>
                 <div>
                   <Button asChild variant="outline">
