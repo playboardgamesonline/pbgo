@@ -175,7 +175,7 @@ export const bannersOf = (entries: readonly ChangelogEntry[]): ChangelogEntry[] 
 export const newsOf = (entries: readonly ChangelogEntry[]): ChangelogEntry[] => entries.slice(0, NEWS_MAX)
 
 /** The page of "What's new". */
-export const WHATS_NEW_HREF = "/about#whats-new"
+export const WHATS_NEW_HREF = "/changelog"
 
 /** Where an entry leads: the page of the first game it is about that the hub lists (`known`: the slugs of the catalog), else the page of what's new. */
 export function entryHref(entry: Pick<ChangelogEntry, "games">, known: ReadonlySet<string>): string {

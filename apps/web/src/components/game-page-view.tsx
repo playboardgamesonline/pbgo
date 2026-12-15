@@ -147,7 +147,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
       </main>
 
       {/* 3rem more above the footer than the other pages give it, so that its text is not close to the page's last line */}
-      <SiteFooter className="mt-12" />
+      <SiteFooter className="mt-12" locale={locale} />
     </div>
   )
 }
