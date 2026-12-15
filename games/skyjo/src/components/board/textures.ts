@@ -73,7 +73,7 @@ export function useFaces(catalog: ClientCatalog): Faces {
 }
 
 /**
- * The table, the owner's recipe (2026-12-14: Skyjo's table is tiles): the turquoise of its box (the owner, 2026-12-14), made darker, flat, laid as a mosaic of uneven tiles with fine light joints, the tiles of the faces of its cards, under the felt and the wear of every game's table (`gameCloth`); the
+ * The table, the owner's recipe (2026-12-14: Skyjo's table is tiles): the turquoise of its box itself, not a darker one (#01e5e4, the median of the cyan band of the box front in the platform's Sanity project; the owner, 2026-12-15: "la couleur de la boîte"), flat, laid as a mosaic of uneven tiles with fine light joints, the tiles of the faces of its cards, under the felt and the wear of every game's table (`gameCloth`); the
  * screen vignette goes on the `Table`
  */
-export const SKYJO_SURFACE: SurfaceProps = gameCloth("#06726c", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 })
+export const SKYJO_SURFACE: SurfaceProps = gameCloth("#01e5e4", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 })
