@@ -20,16 +20,16 @@ export const TRANSITIONS = {
     cameraZoom: 1.9,
     cameraRotate: 40,
     cameraTilt: 14,
-    /** The draw pile: seconds after the camera starts, between two of its cards (on average), the seconds one takes to fall, and how high the tower it falls down is, in world units */
-    pileDelay: 0.3,
+    /** The draw pile: seconds after the camera starts (once the first name is out of the cloth: the names come first, the pile with them), between two of its cards (on average), the seconds one takes to fall, and how high the tower it falls down is, in world units */
+    pileDelay: 0.35,
     deckStep: 0.03,
     deckFall: 0.4,
     tower: 3.2,
     /** The mat, where the game has one: seconds after the camera starts, and the seconds it takes to unroll */
     matDelay: 0.1,
     unroll: 1.6,
-    /** The names of the players (and the tokens after them): seconds after the camera starts, between two, and the seconds one takes to come out of the cloth */
-    nameDelay: 0.8,
+    /** The names of the players (and the tokens after them), the first thing that comes: seconds after the camera starts, between two, and the seconds one takes to come out of the cloth */
+    nameDelay: 0.1,
     nameStep: 0.22,
     nameRise: 0.7,
     /** Seconds between everything in place (the camera still) and the first card dealt */
