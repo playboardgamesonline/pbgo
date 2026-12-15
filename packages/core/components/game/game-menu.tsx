@@ -14,11 +14,12 @@ import { LOCALE_NAMES, LOCALES } from "../../lib/i18n"
 import { useSiteSettings } from "../settings-provider"
 import { useSkin, useText } from "../skin-provider"
 import { useSoundEnabled, useSounds } from "../sound/sound"
+import { AidsWindow, useGameAids } from "./aids"
 import { useGame } from "./context"
 import { FeedbackWindow, LanguageWindow, SetupWindow, SoundWindow, TextWindow } from "./game-windows"
 import { HudBar, type HudMenu } from "./hud-dock"
 
-type Shown = "sound" | "language" | "setup" | "cookies" | "legal" | "feedback"
+type Shown = "sound" | "language" | "setup" | "aids" | "cookies" | "legal" | "feedback"
 
 /** What a row is set to, at its end. */
 function Value({ children }: { children: ReactNode }) {
@@ -27,7 +28,7 @@ function Value({ children }: { children: ReactNode }) {
 
 /**
  * What a player does about the game rather than in it, as the rows of the menu of their picture at the top right of the screen, in the platform's look, each one apart, in two groups by who is looking. `game` is for everyone: the
- * sound, the setup of the game, its rules, a word to the people who make it, and the way out (in red, last). `site` is what a member finds in their account, where it is kept for them (their language, the cookies, the legal notice) and
+ * sound, the setup of the game, its aids (each one switched off for the player alone: `AidsWindow`), its rules, a word to the people who make it, and the way out (in red, last). `site` is what a member finds in their account, where it is kept for them (their language, the cookies, the legal notice) and
  * a guest, who has no account, finds here: only the bar of a guest draws it (`GuestDock`). The sound, the setup, the feedback, the language, the cookies and the legal notice open a window (`game-windows.tsx`), the rules open their PDF
  * in a new tab, and the cookies reopen the choice of the banner where analytics are active. The rows go in a `DropdownMenuContent` that the app draws (`HudMenu`), and the windows beside it.
  */
@@ -40,6 +41,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
   const sounds = useSounds()
   const soundOn = useSoundEnabled()
   const [shown, setShown] = useState<Shown | null>(null)
+  const aids = useGameAids()
   const hasSounds = Object.keys(sounds.effects).length > 0 || !!sounds.music || !!sounds.ambience
   // rules: link to the PDF in the player's language, else the English one, then the first available
   const rulesUrl = [locale, "en" as const, ...LOCALES].map((l) => rulesPdf[l]).find((u): u is string => !!u) ?? null
@@ -57,6 +59,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
         </DropdownMenuItem>
       )}
       <DropdownMenuItem onSelect={() => setShown("setup")}>{t("gameSettingsMenu")}</DropdownMenuItem>
+      {aids.length > 0 && <DropdownMenuItem onSelect={() => setShown("aids")}>{t("aidsMenu")}</DropdownMenuItem>}
       {rulesUrl && (
         <DropdownMenuItem asChild>
           <a href={rulesUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClient("rules_opened", { game: SLUG })}>
@@ -86,6 +89,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
       {hasSounds && <SoundWindow {...windowOf("sound")} />}
       <LanguageWindow {...windowOf("language")} />
       <SetupWindow {...windowOf("setup")} options={options} />
+      {aids.length > 0 && <AidsWindow {...windowOf("aids")} options={options} />}
       <TextWindow {...windowOf("cookies")} title={t("cookiesMenu")} text={t("cookiesBody")} />
       <TextWindow {...windowOf("legal")} title={t("legalMenu")} text={legalText} />
       <FeedbackWindow {...windowOf("feedback")} gameCode={gameCode} />

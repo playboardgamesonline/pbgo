@@ -1,6 +1,6 @@
 "use client"
 
-import { type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
+import { FAMILIES, type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Euler, Quaternion, Vector3 } from "three"
 import { useCourtisans } from "../game/context"
@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
@@ -182,7 +182,8 @@ function World({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [view, places, unfolded, ending, it.assassination, settingsVersion],
   )
-  const hand = view.me?.hand ?? []
+  // The hand sorted by family, as a player sorts theirs (the kit's rule: `sortHand`)
+  const hand = sortHand(view.me?.hand ?? [], (card) => FAMILIES.indexOf(card.family))
   const meId = view.me?.id
   const myZone = meId ? zones.get(meId) : undefined
   // resting poses of the other players' missions (backs only): cached so the animation does not restart at each render

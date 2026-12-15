@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
-import { CreditCardIcon, Logout01Icon, LockIcon, Notification01Icon, PaletteIcon, TranslationIcon, UniversalAccessCircleIcon, UserIcon } from "@hugeicons/core-free-icons"
+import { CreditCardIcon, Idea01Icon, Logout01Icon, LockIcon, Notification01Icon, PaletteIcon, TranslationIcon, UniversalAccessCircleIcon, UserIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "@pbgo/ui/utils"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
@@ -14,7 +14,7 @@ type Section = { slug: string; label: string; icon: typeof UserIcon; open?: bool
 
 /**
  * The sections of the settings, in two groups, in the owner's order. The first is the member and their account: who they are and how they get in, and who sees what and what is kept; what they pay (`BILLING_OPEN`) and what reaches them
- * (`NOTIFICATIONS_OPEN`) have their place between the two and are hidden for now. The second, under a quiet label of its own, is how the site is for them, whoever they are: how it looks, what makes it easier to use, its language and its
+ * (`NOTIFICATIONS_OPEN`) have their place between the two and are hidden for now. The second, under a quiet label of its own, is how the site is for them, whoever they are: how it looks, what makes it easier to use, the helpers of the games, its language and its
  * clock. Sign out ends the list, the way the sidebar of the apps the owner pointed to ends.
  */
 const GROUPS: readonly { label: string | null; sections: readonly Section[] }[] = [
@@ -32,6 +32,7 @@ const GROUPS: readonly { label: string | null; sections: readonly Section[] }[] 
     sections: [
       { slug: "appearance", label: "Appearance", icon: PaletteIcon },
       { slug: "accessibility", label: "Accessibility", icon: UniversalAccessCircleIcon },
+      { slug: "helpers", label: "Helpers", icon: Idea01Icon },
       { slug: "language", label: "Language & Time", icon: TranslationIcon },
     ],
   },

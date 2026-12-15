@@ -210,3 +210,18 @@ export function seats(count: number, { radiusX, radiusZ, me = null, margin = 0.3
     return seatAt(others === 1 ? start : start + (k / (others - 1)) * (360 - 2 * start), rx, rz)
   })
 }
+
+/**
+ * The viewer's hand sorted, as every player sorts theirs: by `keys` in order (the colour or the suit first, then the value), the card's id breaking a tie so that the order never moves on its own. A board sorts its hand by default,
+ * with no switch ([The viewer's hand](docs/engine/02-components/32-card-game-board.md#the-viewers-hand)); it keeps the order of the engine only where the order is part of the game (a hand whose place says what was told of a card, a
+ * hand the rules forbid to reorder, the card just drawn kept last).
+ */
+export function sortHand<T extends { id: number }>(hand: readonly T[], ...keys: ((card: T) => number)[]): T[] {
+  return [...hand].sort((a, b) => {
+    for (const key of keys) {
+      const diff = key(a) - key(b)
+      if (diff !== 0) return diff
+    }
+    return a.id - b.id
+  })
+}

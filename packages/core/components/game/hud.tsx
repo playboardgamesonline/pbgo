@@ -14,6 +14,7 @@ import { useHudDock } from "./hud-dock"
 import { TableDebug } from "./table-debug"
 import { TablePlayers } from "./table-players"
 import { PromptHost } from "./prompt-host"
+import { useAidsSync } from "./aids"
 import { CardHintHost } from "./card-hint-host"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
@@ -61,6 +62,8 @@ export function GameHud({
   children: React.ReactNode
 }) {
   const { game } = useGame()
+  // The aids the player switched off, kept the same on this device and on their account
+  useAidsSync()
   // The table fills the whole screen, under the consent banner, which floats over it (`AnalyticsProvider floating`): a canvas that shrank with the banner would reflow the scene. The HUD and the game's overlays are in a layer as
   // tall as the window: the banner passes over them too and moves nothing (the owner's rule). The layer lets the pointer through to the table, and `contents` keeps the overlay's own pointer events
   return (

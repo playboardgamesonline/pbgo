@@ -40,6 +40,7 @@ The viewer's hand is held at the bottom left of the screen, in every card game (
 
 - The cards are big: a third of the height of the screen, the top three quarters of each in sight above the bottom edge (`SCREEN_HAND_SETTINGS`).
 - The fan is light and opens from the middle of the hand, and the value of every card can be read at any size of hand.
+- The hand is sorted, as every player sorts theirs: by colour or suit, then by value (`sortHand` of `@pbgo/table`). It is the default, with no switch and no aid. A board keeps the engine's order only where the order is part of the game: a hand whose places say what was told of each card, a hand the rules keep in one order, the card just drawn kept last.
 - A card that can be played is `interactive`, the picked ones are `selected`: the table lights and lifts them ([States](04-cards.md#states)).
 - The cards move as paper does: a quick, mechanical lift with a little spring, no shine and no growth under the pointer (`CardLook`, [A game's own look](04-cards.md#a-games-own-look)).
 
