@@ -384,9 +384,9 @@ function World({
         p.quaternion.setFromEuler(EULER_TMP.set(-pointer.y * rj.focusMouse, pointer.x * rj.focusMouse * 1.3, 0))
         p.scale = rj.focusScale * k
       } else if (myZone) {
-        // placed face down on the table, right of the board; converted into the camera's frame (the cards follow the camera)
+        // placed face up on the table (the viewer reads their own missions; the others lie face down), right of the board; converted into the camera's frame (the cards follow the camera)
         const hovered = hover === `mission:${m.id}`
-        const rest = missionRestPose(myZone, i, m.id)
+        const rest = missionRestPose(myZone, i, m.id, true)
         if (hovered) rest.position.y += 0.18
         const placed = screen.local(rest)
         p.position.copy(placed.position)
