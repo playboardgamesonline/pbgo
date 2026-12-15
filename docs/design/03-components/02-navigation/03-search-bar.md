@@ -17,7 +17,8 @@ The big search of a page, in one of two layouts. `bar` is one line of glass: the
 | `SearchBarInput` | The input |
 | `SearchBarClear` | The button that empties the field |
 | `SearchBarSegment` | An icon and what is picked, in a button that opens a panel or a menu: at the end of the bar, or `boxed` under it |
-| `SearchBarFilters` | The filters: a row under a bar, or `inline` at the left of the second line of a box |
+| `SearchBarFilters` | The filters: a row under a bar |
+| `SearchBarOverflowFilters` | The filters at the left of the second line of a box, on one line: those that do not fit go into the panel of a "Filters" button |
 | `SearchBarGroup` | The place of one filter in the row |
 | `SearchBarStepper` | A filter that is a number |
 | `SearchBarIcon`, `SearchBarValue` | The icon that says what a filter is, and the value written beside it |
@@ -32,7 +33,7 @@ search-bar-states
 
 ## The box, with its filters
 
-The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the filters go on another line when the room runs out and the button stays where it is. The filters on that line are a size smaller than under a bar (40px high, closer together) and the button is as tall as them (`lg`, 40px) and fits its word (`px-5`, `text-base`); the home's box is 52rem wide (`max-w-hero-bar`) so that the five filters and the button fit on one line. These filters filter nothing: they only step, slide, fill, open and search.
+The field is on the first line. On the second, the filters at the left, the category first, then the players, the duration, the complexity and the age, and the Search button at the right, at the bottom right of the box; the box stays two lines whatever its width: the filters that do not fit, the last first (the age, then the complexity, the duration, the players), go into the panel of a "Filters" button with a plus at the end of the row (`SearchBarOverflowFilters` of `@pbgo/ui/platform/search-bar-overflow`), which shows how many picks it holds, and the button stays where it is. Each filter is measured in a copy of the row that nobody sees or reaches, so the row knows its width wherever it stands. The filters on that line are a size smaller than under a bar (40px high, closer together) and the button is as tall as them (`lg`, 40px) and fits its word (`px-5`, `text-base`); the home's box is 52rem wide (`max-w-hero-bar`) so that the five filters and the button fit on one line. These filters filter nothing: they only step, slide, fill, open and search.
 
 ```specimen
 search-bar-filters
@@ -67,7 +68,7 @@ With nothing picked, the segment leaves out its value on a narrow bar, so that t
 
 ## The filters
 
-Under a bar, the filters stand in `SearchBarFilters`, centred on a line of their own that wraps when the room runs out; in a box, they are `inline`, from the start of its second line. Name the row with an `aria-label`. Each filter is in a `SearchBarGroup`, which is only a place: no background, no outline, no shadow. Only the age, a button that opens a menu, goes grey under the pointer.
+Under a bar, the filters stand in `SearchBarFilters`, centred on a line of their own that wraps when the room runs out; in a box, they are in `SearchBarOverflowFilters`, from the start of its second line, which never wraps. Name the row with an `aria-label`. Each filter is in a `SearchBarGroup`, which is only a place: no background, no outline, no shadow. Only the age, a button that opens a menu, goes grey under the pointer.
 
 | Filter | Control | Icon |
 | --- | --- | --- |
