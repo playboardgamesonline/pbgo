@@ -11,12 +11,10 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Aura, Card, type CardState, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
-  DH,
-  DL,
   MISSION_H,
   MISSION_SCALE,
   MISSION_SIZE,
@@ -638,7 +636,7 @@ function World({
       )}
       {ending && !ending.scoreboard && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
 
-      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the cards are lit by their states, or a pool of light where there are none */}
+      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, lit round and filled with the clean light of a zone that can be chosen (`ZoneGlow` of the kit), whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
       {view.players.map((j) => {
         const seat = places.get(j.id)
         const zone = zones.get(j.id)
@@ -646,9 +644,7 @@ function World({
         const area = seatHotspot(seat, zone.width)
         return (
           <group key={j.id}>
-            {j.domain.length === 0 && (
-              <LightPool size={{ width: DL, height: DH }} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} position={[zone.center.x, 0.012, zone.center.z]} yaw={zone.yaw} />
-            )}
+            <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} />
             <Hotspot
               {...area}
               ariaLabel={`${catalog.words.youPlay} ${j.id === meId ? catalog.words.zoneYours : nickname(j.id)}`}
