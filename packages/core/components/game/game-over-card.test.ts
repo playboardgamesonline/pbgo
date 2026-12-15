@@ -111,6 +111,19 @@ describe("the end screen", () => {
     expect(lost).not.toMatch(/<h2[^>]*style=/)
   })
 
+  it("puts Continue above Rematch, each as wide as the card", () => {
+    const html = markup()
+    expect(html.indexOf(">Continue")).toBeLessThan(html.indexOf(">Rematch"))
+    expect(button(html, "Continue")).toContain("w-full")
+    expect(button(html, "Rematch")).toContain("w-full")
+  })
+
+  it("invites a guest to sign up, and never a member", () => {
+    expect(markup({ signUpHref: "/signup?next=%2Fgame%2Fskyjo" })).toContain('href="/signup?next=%2Fgame%2Fskyjo"')
+    expect(markup({ signUpHref: "/signup" })).toContain("Sign up to track your progress")
+    expect(markup()).not.toContain("Sign up")
+  })
+
   it("has a Continue button and a Rematch button, and never a way back home worded as one", () => {
     const html = markup()
     expect(button(html, "Continue")).toBeTruthy()
@@ -161,9 +174,9 @@ describe("the podium", () => {
     const list = steps(html)
     expect(crowns(list[0]!)).toBe(1)
     expect(crowns(list[1]! + list[2]!)).toBe(0)
-    expect(list[0]).toContain("h-28")
-    expect(list[1]).toContain("h-20")
-    expect(list[2]).toContain("h-14")
+    expect(list[0]).toContain("h-20")
+    expect(list[1]).toContain("h-14")
+    expect(list[2]).toContain("h-10")
   })
 
   it("writes the score under the name of each place, and the number of the step on its face", () => {

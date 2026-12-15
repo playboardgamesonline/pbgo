@@ -8,16 +8,16 @@ game-over
 
 ## The layers
 
-- The veil (`GameOverVeil`) lies between the board and the card: black at 60%, with no blur, so the table as the game left it is still read behind it.
-- The card is at most 36rem wide and as tall as what it holds. Its shadow is short and soft; the veil is what lifts it off the table, not the shadow.
-- The card has 2rem of room on every side, and 2rem between its parts: the head, the body, the buttons.
+- The veil (`GameOverVeil`) lies between the board and the card: a light shade, 45% black round the card and 15% at the edges of the screen, with no blur, so the table as the game left it is still read behind it.
+- The card is at most 28rem wide and as tall as what it holds. Its shadow is short and soft; the veil is what lifts it off the table, not the shadow.
+- The card has 1.5rem of room on every side, and 1.5rem between its parts: the head, the body, the foot.
 - The card closes: the cross in its corner, or a press on the veil. The veil goes with it and the table is whole again, with everything turned face up.
 - While it is closed, the game's main button, "Results" (`ResultsButton`), in the middle of the foot of the screen, opens it again. Closing the card leaves nothing: the rematch and the way on are on the card only.
 
 ## The head
 
 - The card is set in Geist, in every game: the colours are the game's, the letters are the platform's. Nothing is in capitals, and the tracking is a little tight (-0.01em).
-- A small line with the name of the game, then how the game ended for the visitor, in bold at 3.75rem with a tight tracking (-0.035em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
+- A small line with the name of the game, then how the game ended for the visitor, in bold at 2.25rem with a tight tracking (-0.035em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
 - A win lights the head of the card in the accent. A loss, a place and a draw have the faint light of the ink.
 - A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
 - Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together has no such line.
@@ -31,7 +31,7 @@ game-over
 - **History** exists for a game that gives its history.
 - The card never changes size when a view is picked: the result gives it its height, and the scores and the history fill that room and scroll inside it.
 - There are no statistics. A game that counts no points and gives no history has no switch at all.
-- The switch is a tab list: the arrow keys, Home and End move between the views, and only the open one is in the tab order.
+- The switch is 2rem tall, its words at 0.875rem. It is a tab list: the arrow keys, Home and End move between the views, and only the open one is in the tab order.
 
 ## The podium
 
@@ -68,13 +68,14 @@ game-over
 
 ## What it asks
 
-- At the foot of the card, on one line: Rematch, then Continue, 4rem tall with a corner of 1rem. Continue is the wider of the two (1.6 times Rematch).
+- At the foot of the card, one under the other and each as wide as the card: Continue, then Rematch. They are the platform's large control, 3rem tall with a corner of 0.75rem, in 1rem type.
+- A guest (a visitor with no account) is invited to make one above the buttons (`SignUpInvite`): "Sign up to track your progress", what an account keeps (ranks, history, achievements) and a "Sign up" link to `/signup`, which brings them back to the page of the game. A member never sees it.
 - The share is a round button with an icon alone in the left corner of the head, the mirror of the cross that closes the card in the right one.
-- Continue is the game's main button, solid. Rematch is its translucent form, and a vote that was sent shows the sheen of a button that waits for the others.
+- Continue is the game's main button, solid. Rematch is its quiet form, a tint of the card's ink with a thin line, and a vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.
 - The line under the buttons says who asked, whom the table waits for and who left.
-- A player who asks for a rematch while the visitor looks at the board is also a toast of the game, with the button that agrees.
+- A player who asks for a rematch while the visitor looks at the board is also told at the top of the screen (`RematchRequest`), in the shape of the table's other pills: a dark, fully rounded pill with their picture, "Ben wants a rematch" and a round Rematch button that agrees.
 - A player who goes on is no longer asked: the rematch of the others is played by those who stayed.
 - The share is off while its picture is being drawn.
 

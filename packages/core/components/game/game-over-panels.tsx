@@ -54,7 +54,7 @@ export function ViewSwitch({ views, value, onChange, base, labels, motion, class
             onClick={() => onChange(view)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative inline-flex h-9 tracking-[-0.01em]! normal-case! cursor-pointer items-center rounded-full px-4 text-base leading-none font-semibold transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-current/40 motion-reduce:transition-none",
+              "relative inline-flex h-8 tracking-[-0.01em]! normal-case! cursor-pointer items-center rounded-full px-3.5 text-sm leading-none font-semibold transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-current/40 motion-reduce:transition-none",
               open ? "opacity-100" : "opacity-55 hover:opacity-90",
             )}
           >

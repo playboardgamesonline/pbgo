@@ -2,12 +2,14 @@
 
 import { useState } from "react"
 import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
+import { RematchRequest } from "@pbgo/core/components/game/use-rematch-toasts"
 import type { HistoryTurn } from "@pbgo/core/components/game/ticker"
 import { placesOf, summaryOf, type GameOverEntry } from "@pbgo/core/lib/game-over"
 import type { PublicPlayer } from "@pbgo/core/lib/game-types"
 import { resolveMotion } from "@pbgo/core/lib/motion-preference"
 import type { RankChange } from "@pbgo/core/lib/rank-change"
 import { rematchOf } from "@pbgo/core/lib/rematch"
+import { seatAvatar } from "@pbgo/core/lib/seat-avatar"
 import { gameOverTheme, seatTheme } from "@pbgo/core/lib/ui-theme"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
@@ -88,6 +90,7 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
 
 const RANKS: Record<string, RankChange | null> = {
   none: null,
+  guest: null,
   normal: { recorded: true, ranked: false, points: null, xp: 24 },
   gain: { recorded: true, ranked: true, points: 18, xp: 31, rank: { tier: "Grandmaster", division: 1 } },
   loss: { recorded: true, ranked: true, points: -11, xp: 19, rank: { tier: "Gold", division: 2 } },
@@ -218,6 +221,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
           onChange={setRank}
           options={[
             ["none", "None"],
+            ["guest", "Guest"],
             ["normal", "XP only"],
             ["gain", "+18"],
             ["loss", "−11"],
@@ -244,7 +248,15 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             <GameScope look={{ ...look, fonts: { body: GEIST, title: GEIST, accent: null } }} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
               <div className={cn("relative flex min-h-[56rem] items-center justify-center p-8", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
                 {card === "closed" ? (
-                  <ResultsButton onOpen={() => setCard("open")} className="absolute bottom-6 left-1/2 -translate-x-1/2" />
+                  <>
+                    {/* A request for a rematch while the card is closed: the toast of the game */}
+                    {vote === "asked" && (
+                      <div className="absolute top-6 left-1/2 -translate-x-1/2">
+                        <RematchRequest avatar={seatAvatar({ nickname: NAMES[1]!, color: "#7a5bb5", imageUrl: null })} nickname={NAMES[1]!} onAgree={() => {}} />
+                      </div>
+                    )}
+                    <ResultsButton onOpen={() => setCard("open")} className="absolute bottom-6 left-1/2 -translate-x-1/2" />
+                  </>
                 ) : (
                   <>
                     <GameOverVeil motion={resolveMotion(prefersReduced, look.ui?.motion)} onClose={() => setCard("closed")} />
@@ -262,6 +274,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         together={results.coop}
                         meId={ME}
                         rank={RANKS[rank]}
+                        signUpHref={rank === "guest" ? "/signup" : undefined}
                         history={withHistory === "yes" ? historyFor(Number(count)) : undefined}
                         defaultView={view}
                         rematch={rematchFor(vote, Number(count))}

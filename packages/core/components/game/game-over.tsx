@@ -10,6 +10,7 @@ import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { rematchOf } from "../../lib/rematch"
+import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
 import { useMotion } from "../../lib/use-motion"
 import { useSiteSettings } from "../settings-provider"
@@ -113,7 +114,7 @@ export function GameOver({
       setVoting(false)
     }
   }
-  useRematchToasts(game, rematch.mine, vote)
+  useRematchToasts(game, rematch.mine, vote, (id) => seatAvatar({ nickname: nickname(id), color: color(id), imageUrl: avatarUrl(id) }))
 
   if (!results) return null
   const entry = (result: PlayerResult): GameOverEntry => ({ result, nickname: nickname(result.playerId), color: color(result.playerId), imageUrl: avatarUrl(result.playerId) })
@@ -149,6 +150,7 @@ export function GameOver({
               voting={voting}
               onRematch={() => void vote()}
               onContinue={goOn ?? undefined}
+              signUpHref={me && !me.tag ? `/signup?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
               onShare={image ? () => setPreview(true) : undefined}
               renderDetail={renderDetail}
               onClose={() => setOpen(false)}
