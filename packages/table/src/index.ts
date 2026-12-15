@@ -26,6 +26,7 @@ export { type Field, notifySettings, useSettings, useSettingsVersion } from "./d
 export { useDragState } from "./drag/context"
 export type { CardHint } from "@pbgo/core/components/game/card-hint"
 export { DropZone, type DropTarget, type DropZoneProps, useDropZones, ZONE_COLOR } from "./drag/drop-zone"
+export { HOLD_SETTINGS, type HeldPose, type TableHold, useTableHold } from "./drag/held"
 export { dragGoal } from "./drag/reach"
 export { DRAG_FIELDS, DRAG_SETTINGS } from "./drag/settings"
 export { cellShape, circleShape, type DropShape, polygonShape, rectShape } from "./drag/shapes"

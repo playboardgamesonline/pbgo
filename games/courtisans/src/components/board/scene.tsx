@@ -8,10 +8,10 @@ import { useInteraction } from "../game/interaction"
 import type { EndingState } from "./ending"
 import { LETTERING_FONT } from "./font"
 import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, FamilyResolution, useWinnerCenters, WINNER_AURA } from "./ending3d"
-import { Lane, LaneSettings, MatLines } from "./lanes"
+import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
@@ -37,8 +37,11 @@ import {
   heldFrom,
   heldLayout,
   HELD_SHADOW,
+  laneArea,
   seatHotspot,
+  STEP,
   tablePose,
+  TABLE_FAMILIES,
   type Seat,
   seatBox,
   seats,
@@ -421,6 +424,36 @@ function World({
   const targetDomain = (playerId: string) => !!it.selection && !it.assassination && it.canPlay(playerId === meId ? "domain" : "opponentDomain")
   const playDomain = (playerId: string) => it.play({ zone: "domain", playerId })
 
+  // A card of the hand can also be dragged onto where it goes: the lanes of the Queen's table and the domains are zones it is let go on, the same places a click after a pick plays it on
+  const dropTargets: DropTarget[] = []
+  if (playable) {
+    if (it.canPlay("table"))
+      for (const column of [...TABLE_FAMILIES, "queen"] as const)
+        for (const level of ["up", "down"] as const) {
+          const { at, width, depth } = laneArea(column, level === "up", STEP * LINE_SETTINGS.width)
+          dropTargets.push({ id: `table:${column}:${level}`, shape: rectShape(at.x, at.z, width, depth, { yaw: at.yaw }) })
+        }
+    for (const j of view.players) {
+      const seat = places.get(j.id)
+      const zone = zones.get(j.id)
+      if (!seat || !zone || !it.canPlay(j.id === meId ? "domain" : "opponentDomain")) continue
+      const { at, width, depth } = seatHotspot(seat, zone.width)
+      dropTargets.push({ id: `domain:${j.id}`, shape: rectShape(at.x, at.z, width, depth, { yaw: at.yaw }) })
+    }
+  }
+  useDropZones(dropTargets)
+  const hold = useTableHold()
+  const dropsOf = (card: { role: Role | null; family: Family | null }) => {
+    const column = card.role === "spy" ? "queen" : card.family
+    return dropTargets.map((t) => String(t.id)).filter((id) => !id.startsWith("table:") || id.startsWith(`table:${column}:`))
+  }
+  const dropped = (card: (typeof hand)[number], zoneId: string | number | null) => {
+    if (typeof zoneId !== "string") return
+    const [kind, a, b] = zoneId.split(":")
+    if (kind === "table") it.play({ zone: "table", level: b === "up" ? "up" : "down" }, card)
+    else if (kind === "domain" && a) it.play({ zone: "domain", playerId: zoneId.slice("domain:".length) }, card)
+  }
+
   return (
     <>
       <EndingSettings />
@@ -480,6 +513,12 @@ function World({
                   hint: card.role ? { title: catalog.roles[card.role].name, text: catalog.roles[card.role].effect, icon: catalog.roles[card.role].pictogramUrl } : null,
                   onHover: (over) => setHovered((v) => (over ? card.id : v === card.id ? null : v)),
                   onPress: playable ? () => it.select(card.id === selectionId ? null : card) : undefined,
+                  // Dragged, it lies down on the table under the pointer, at the size of the cards there, and the places it may go light up as when it is picked
+                  draggable: playable,
+                  dropOn: dropsOf(card),
+                  heldPose: hold(card.id, { local: screen.local, lift: DRAG_SETTINGS.lift, scale: CARD_SCALE * DRAG_SETTINGS.grow }),
+                  onDragStart: () => it.select(card),
+                  onDrop: ({ target }) => dropped(card, target),
                 }
               })}
             />
