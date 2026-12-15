@@ -53,12 +53,12 @@ export type SurfaceProps = {
 export const LIGHT_RADIUS = 20
 
 /**
- * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a flat colour of the game's own hue, a fine weave (`TABLE_WEAVE`) and a motif of the game's own laid tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads);
- * no wear and no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
+ * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a flat colour of the game's own hue, the fabric of the game's world (`fabric`, one of `TABLE_FABRICS`: a fine weave by default) and a motif of the game's own laid
+ * tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads); no wear and no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
  */
-export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false): SurfaceProps {
+export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false, fabric: TableFabric = "weave"): SurfaceProps {
   const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
-  return { color, layers: [TABLE_WEAVE, ...motifs], resolution: 2048, tile: 10 }
+  return { color, layers: [...TABLE_FABRICS[fabric], ...motifs], resolution: 2048, tile: 10 }
 }
 
 /**
@@ -66,6 +66,18 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
  * under the motif; a board that builds its own cloth lays it too
  */
 export const TABLE_WEAVE: MatLayer = { kind: "weave", strength: 0.22, threads: 300 }
+
+/**
+ * The fabrics a game's table can be made of, each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15, "une matière par jeu, selon son univers"). `weave` a fine linen (`TABLE_WEAVE`); `velvet` a pile that catches the light in broad,
+ * soft patches, for a court; `felt` a new wool felt, short fibres matted tight with no nap, for a northern hall
+ */
+export const TABLE_FABRICS = {
+  weave: [TABLE_WEAVE],
+  velvet: [{ kind: "velvet", strength: 0.55, patches: 4 }, { kind: "weave", strength: 0.08, threads: 600 }],
+  felt: [{ kind: "felt", strength: 0.16, fibre: 5, density: 1.8, nap: 0, mottle: 0.12 }],
+} as const satisfies Record<string, readonly MatLayer[]>
+
+export type TableFabric = keyof typeof TABLE_FABRICS
 
 /** World units one repeat of the picture covers unless told otherwise */
 export const SURFACE_TILE = 2
