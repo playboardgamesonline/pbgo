@@ -60,7 +60,8 @@ export const LIGHT_RADIUS = 20
  */
 export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false, fabric: TableFabric = "weave"): SurfaceProps {
   const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
-  return { color, layers: motifs, matcap: TABLE_FABRICS[fabric], resolution: 2048, tile: 10 }
+  const { layers = [], matcap }: Fabric = TABLE_FABRICS[fabric]
+  return { color, layers: [...layers, ...motifs], ...(matcap && { matcap }), resolution: 2048, tile: 10 }
 }
 
 /**
@@ -69,16 +70,19 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
  */
 export const TABLE_WEAVE: MatLayer = { kind: "weave", strength: 0.22, threads: 300 }
 
+/** A fabric of a table: layers baked under the motif (a pattern of the cloth, seen up close), or a material lit as the cloth is (a `neutral` matcap with its relief as a normal map, which lights the baked colour and motif without tinting them) */
+export type Fabric = { layers?: readonly MatLayer[]; matcap?: SurfaceMatcap }
+
 /**
- * The fabrics a game's table can be made of, each a material lit as a cloth is (a `matcap` with the relief of the cloth as a normal map, in a neutral white, so that the colour and the motif stay the baked layers'), never a pattern painted on the colour, and
- * each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15: "une matière par jeu, selon son univers", and its texture judged at the scale of the whole table). `weave` a fine linen, its threads finer than a letter of a card; `felt` a
- * new wool felt, short fibres matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does
+ * The fabrics a game's table can be made of, picked for the game's world and each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15). `weave` a fine linen baked under the motif (`TABLE_WEAVE`, the owner's pick for Flip 7);
+ * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice
  */
 export const TABLE_FABRICS = {
-  weave: { neutral: true, cloth: "weave", threads: 24, weave: 1, relief: 0.8, soft: 0, shade: 0.35, sheen: 0.025, tightness: 3 },
-  felt: { neutral: true, cloth: "grain", weave: 1.5, relief: 1.2, soft: 1, shade: 0.35, sheen: 0.02, tightness: 3 },
-  velvet: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 },
-} as const satisfies Record<string, SurfaceMatcap>
+  weave: { layers: [TABLE_WEAVE] },
+  felt: { matcap: { neutral: true, cloth: "grain", weave: 0.6, relief: 0.45, soft: 0, shade: 0.3, sheen: 0.02, tightness: 3 } },
+  velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
+  glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
+} as const satisfies Record<string, Fabric>
 
 export type TableFabric = keyof typeof TABLE_FABRICS
 
@@ -94,15 +98,28 @@ const FLAT_STRENGTH = 0.35
  */
 export function fabricPicture(color: string, fabric: TableFabric | SurfaceMatcap = "weave", size = 1024, tile = 10): string | null {
   if (typeof document === "undefined") return null
-  const { weave, soft, seed, cloth, threads, relief } = { ...MATCAP_DEFAULTS, ...(typeof fabric === "string" ? TABLE_FABRICS[fabric] : fabric) }
+  const own: Fabric = typeof fabric === "string" ? TABLE_FABRICS[fabric] : { matcap: fabric }
+  if (!own.matcap) {
+    const baked = bakeMat(color, own.layers ?? [], size)
+    const url = (baked.image as HTMLCanvasElement | undefined)?.toDataURL?.("image/png") ?? null
+    baked.dispose()
+    return url
+  }
+  const { weave, soft, seed, cloth, threads, relief } = { ...MATCAP_DEFAULTS, ...own.matcap }
+  const canvas = document.createElement("canvas")
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  const [r, g, b] = hexChannels(color)
+  if (relief <= 0) {
+    canvas.width = canvas.height = size
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, size, size)
+    return canvas.toDataURL("image/png")
+  }
   const repeats = Math.max(1, Math.round(tile / weave))
   const per = Math.max(8, Math.round(size / repeats))
   const gains = litRelief(reliefHeights(per, seed, soft, cloth, threads), per, 3 * relief, FLAT_LIGHT, FLAT_STRENGTH)
-  const [r, g, b] = hexChannels(color)
-  const canvas = document.createElement("canvas")
   canvas.width = canvas.height = per * repeats
-  const ctx = canvas.getContext("2d")
-  if (!ctx) return null
   const image = ctx.createImageData(per, per)
   for (let i = 0; i < per * per; i++) {
     const gain = gains[i]!
