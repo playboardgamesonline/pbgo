@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo } from "react"
 import { AdditiveBlending, CanvasTexture, type Material, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
 import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
+import { setTableCloth } from "@pbgo/core/lib/photo"
 import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
 import { type Vignette, vignetteTable } from "./table-vignette"
@@ -13,6 +14,30 @@ import { litRelief, reliefHeights } from "./matcap-field"
 import { hexChannels } from "./grain-field"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
+
+/** The layers of a table that are its texture (the rest is its motif), and the size of the end screen's cloth in pixels */
+const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave"])
+const CLOTH_SIZE = 1024
+
+/**
+ * The cloth that the end screen lays on its card, from a table's colour and layers: its motif alone and, under it, the table's own texture (its felt, grain, wear, velvet or weave on its colour), as the game has them, or the relief of its lit material (`matcap`) lit flat (`fabricPicture`). Null when
+ * a picture cannot be read.
+ */
+export function clothPictures(color: string, layers: readonly MatLayer[], matcap?: SurfaceMatcap): { motif: string; texture: string } | null {
+  const motif = pictureOf(bakeMat(color, layers.filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
+  // A table whose fabric is a lit material (`TABLE_FABRICS`: felt, velvet, glass) has no texture among its layers: its relief, lit flat, is the texture
+  const texture = matcap ? fabricPicture(color, matcap, CLOTH_SIZE) : pictureOf(bakeMat(color, layers.filter((layer) => CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
+  return motif && texture ? { motif, texture } : null
+}
+
+/** A baked picture as a data URL, the texture let go */
+function pictureOf(baked: ReturnType<typeof bakeMat>): string | null {
+  const canvas = baked.image as HTMLCanvasElement | undefined
+  const url = canvas?.toDataURL ? canvas.toDataURL("image/png") : null
+  baked.dispose()
+  return url
+}
+
 export type PoolGlow = {
   /** The colours of the wheel, going round once: give the first again at the end, so that the circle closes with no seam */
   colors: readonly string[]
@@ -212,6 +237,7 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `vignetteKey` is `vignette` as text: a board may make it again on every render
   const withVignette = useCallback((material: Material | null) => void (material && vignette && vignetteTable(material, vignette)), [vignetteKey])
   const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, light, matcap } = { ...props, ...FLOOR_OVERRIDE }
+  const matcapKey = matcap ? JSON.stringify({ ...matcap, picture: undefined }) : ""
   const far = useThree((s) => (s.camera as PerspectiveCamera).far)
   const width = far * REACH
   const repeat = width / tile
@@ -220,6 +246,14 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says whether the colour, the layers or the resolution changed, and the layers are read from here only to bake them
   const baked = useMemo(() => (key ? bakeMat(color, layers ?? [], resolution) : null), [key])
   useEffect(() => () => baked?.dispose(), [baked])
+  // The picture of the cloth, for the end screen to lay on its card
+  useEffect(() => {
+    if (!key) return
+    // The end screen lays the cloth's motif alone: no grain (felt, velvet, weave) and no wear (the scuffs and rings that make a table lived-in read as dirt once the motif is lifted)
+    const pictures = clothPictures(color, layers ?? [], matcap)
+    if (pictures) return setTableCloth(pictures)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- baked again only when the mat or its material changes, which its key and the material's text say
+  }, [key, matcapKey])
   const source = baked
   // The table's own copy of the baked picture, which wraps and repeats over the plane
   const picture = useMemo(() => {

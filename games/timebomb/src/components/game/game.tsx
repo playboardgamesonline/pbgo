@@ -13,7 +13,6 @@ import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/c
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
-import { ANNOUNCEMENT_PRESETS } from "@pbgo/core/lib/announcement-settings"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -35,11 +34,6 @@ const NO_DELAYS: ReadonlyMap<string, number> = new Map()
  * The announcements stay up a little longer than the platform's defaults at the start: the round and the defusing wires to find are read before the table moves on. The presets are the platform's, only their time is the game's, and the TRANSITION tab
  * of the debug panel edits them.
  */
-const ANNOUNCEMENTS = {
-  start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.2 },
-  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 2.4 },
-}
-
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
@@ -100,7 +94,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   // mounted are not played again, so that the last cut does not fly and the last deal is not dealt a second time. Only a board that mounted while the table was in its ready check plays the opening deal
   const [mountedAt] = useState(() => (game.status === "starting" ? 0 : timeline.v))
   const watching = playing && timeline.v > mountedAt
-  const settings = useAnnouncementSettings(ANNOUNCEMENTS)
+  const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const [sending, setSending] = useState(false)
   const previous = useRef<{ round: number; holder: string; phase: string } | null>(null)

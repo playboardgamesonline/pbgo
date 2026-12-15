@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { byPlayers, fan, grid, inFrame, pile, row, SEAT_ARCS, seatAt, seats } from "./layout"
+import { byPlayers, fan, grid, inFrame, pile, row, SEAT_ARCS, seatAt, seatOnRect, seats, sortHand } from "./layout"
 import { FACE_DOWN, FACE_UP, type Pose, RESTING_HEIGHT, onTable } from "./pose"
 
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
@@ -580,5 +580,67 @@ describe("SEAT_ARCS", () => {
 
   it("seats a table of eight a full turn's eighth apart, the viewer's seat included", () => {
     expect(circle(8)).toEqual([-45, 0, 45, 90, 135, 180, 225])
+  })
+})
+
+describe("sortHand", () => {
+  it("sorts by each key in turn, then by id, and leaves the hand it was given as it was", () => {
+    const hand = [
+      { id: 4, suit: 1, value: 3 },
+      { id: 2, suit: 0, value: 9 },
+      { id: 3, suit: 1, value: 3 },
+      { id: 1, suit: 1, value: 1 },
+    ]
+    expect(sortHand(hand, (c) => c.suit, (c) => c.value).map((c) => c.id)).toEqual([2, 1, 3, 4])
+    expect(hand.map((c) => c.id)).toEqual([4, 2, 3, 1])
+  })
+})
+
+describe("seatOnRect", () => {
+  it("puts the seats on the sides of the rectangle, each square to its side", () => {
+    expect(seatOnRect(0, 7, 5)).toEqual({ x: 0, z: 5, yaw: 0 })
+    const across = seatOnRect(180, 7, 5)
+    expect(across.x).toBeCloseTo(0, 12)
+    expect(across.z).toBeCloseTo(-5, 12)
+    expect(across.yaw).toBeCloseTo(Math.PI, 12)
+    const left = seatOnRect(90, 7, 5)
+    expect(left.x).toBeCloseTo(-7, 12)
+    expect(left.yaw).toBeCloseTo(-Math.PI / 2, 12)
+    expect(seatOnRect(270, 7, 5).yaw).toBeCloseTo(Math.PI / 2, 12)
+  })
+
+  it("keeps a seat on the long side square to it, not turned toward the centre", () => {
+    // 150° clockwise from the viewer: on the far side of a wide rectangle, off its middle
+    const seat = seatOnRect(150, 7, 5)
+    expect(seat.z).toBeCloseTo(-5, 12)
+    expect(seat.x).toBeLessThan(0)
+    expect(seat.yaw).toBeCloseTo(Math.PI, 12)
+  })
+
+  it("lies on the rectangle at every angle", () => {
+    for (let angle = 0; angle < 360; angle += 7) {
+      const { x, z } = seatOnRect(angle, 7, 5)
+      const onSide = Math.abs(Math.abs(x) - 7) < 1e-9 && Math.abs(z) <= 5 + 1e-9
+      const onEnd = Math.abs(Math.abs(z) - 5) < 1e-9 && Math.abs(x) <= 7 + 1e-9
+      expect(onSide || onEnd).toBe(true)
+    }
+  })
+})
+
+describe("seats around a rectangle", () => {
+  it("uses the same angles as the ring, on the sides of the rectangle", () => {
+    const ring = seats(4, { radiusX: 7, radiusZ: 5, me: 0, first: SEAT_ARCS })
+    const rect = seats(4, { radiusX: 7, radiusZ: 5, me: 0, first: SEAT_ARCS, shape: "rect" })
+    expect(rect[0]).toEqual(ring[0])
+    // At four the seats are the cardinal ones: the same on a ring and on a rectangle
+    for (let i = 1; i < 4; i++) {
+      expect(rect[i].x).toBeCloseTo(ring[i].x, 9)
+      expect(rect[i].z).toBeCloseTo(ring[i].z, 9)
+    }
+  })
+
+  it("seats the players of a larger table square to the sides", () => {
+    const rect = seats(6, { radiusX: 7, radiusZ: 5, me: 0, first: SEAT_ARCS, shape: "rect" })
+    for (const seat of rect.slice(1)) expect([0, Math.PI / 2, -Math.PI / 2, Math.PI].some((yaw) => Math.abs(seat.yaw - yaw) < 1e-9)).toBe(true)
   })
 })

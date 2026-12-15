@@ -1,6 +1,6 @@
 "use client"
 
-import { type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
+import { FAMILIES, type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Euler, Quaternion, Vector3 } from "three"
 import { useCourtisans } from "../game/context"
@@ -11,12 +11,10 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Aura, Card, type CardState, DRAG_SETTINGS, type DropTarget, rectShape, useDropZones, useTableHold, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
-  DH,
-  DL,
   MISSION_H,
   MISSION_SCALE,
   MISSION_SIZE,
@@ -39,6 +37,7 @@ import {
   HELD_SHADOW,
   laneArea,
   seatHotspot,
+  domainGlow,
   STEP,
   tablePose,
   TABLE_FAMILIES,
@@ -58,13 +57,17 @@ function arrange(view: PlayerView, places: Map<string, Seat>, unfolded: string |
   const map = new Map<number, Placed>()
   const ranks = new Map<string, number>()
   const zones = new Map<string, DomainZone>()
+  const laneOf = (card: VisibleCard) => (!!ending && card.role === "spy" && ending.tableSpies !== "sort" ? "queen" : columnOf(card))
+  // How many cards each lane holds: a long lane closes up (`laneStep`)
+  const counts = new Map<string, number>()
+  for (const { card, level } of view.table) counts.set(`${laneOf(card)}:${level}`, (counts.get(`${laneOf(card)}:${level}`) ?? 0) + 1)
   for (const { card, level } of view.table) {
     const spy = !!ending && card.role === "spy"
-    const col = spy && ending.tableSpies !== "sort" ? "queen" : columnOf(card)
+    const col = laneOf(card)
     const key = `${col}:${level}`
     const rank = ranks.get(key) ?? 0
     ranks.set(key, rank + 1)
-    const pose = tablePose(col, level, rank, card.id)
+    const pose = tablePose(col, level, rank, card.id, counts.get(key))
     if (spy && ending.tableSpies === "cache") pose.quaternion.copy(lean(String(card.id))).multiply(FACE_DOWN)
     map.set(card.id, { card, pose })
   }
@@ -182,7 +185,8 @@ function World({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [view, places, unfolded, ending, it.assassination, settingsVersion],
   )
-  const hand = view.me?.hand ?? []
+  // The hand sorted by family, as a player sorts theirs (the kit's rule: `sortHand`)
+  const hand = sortHand(view.me?.hand ?? [], (card) => FAMILIES.indexOf(card.family))
   const meId = view.me?.id
   const myZone = meId ? zones.get(meId) : undefined
   // resting poses of the other players' missions (backs only): cached so the animation does not restart at each render
@@ -253,6 +257,9 @@ function World({
   // piles are then put on it as the opening moves on, never left off
   const [rolledOut, setRolledOut] = useState(!flow)
   const piled = rolledOut || openingStep !== "unroll"
+  // The pile of the missions holds the missions of the table, two a player, and nothing more: they are all dealt, so it is gone once the missions are on the table
+  const missionCount = 2 * view.players.length
+  const missionsToDeal = openingStep === "unroll" || openingStep === "deal"
   const [deal, setDeal] = useState<Map<number, Pose>>(new Map())
   const [missionOrigins, setMissionOrigins] = useState<Map<string, Pose>>(new Map())
   if (prevStep !== openingStep) {
@@ -271,7 +278,7 @@ function World({
     }
     if (openingStep === "missions") {
       // Where each mission starts, on the table, and how long it waits: the screen frame puts it in the frame of the camera when the card is drawn
-      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(MISSION_PILE.size + i), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
+      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(Math.max(0, missionCount - 1 - i)), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
     }
   }
   const intro = openingStep === "missions"
@@ -388,9 +395,9 @@ function World({
         p.quaternion.setFromEuler(EULER_TMP.set(-pointer.y * rj.focusMouse, pointer.x * rj.focusMouse * 1.3, 0))
         p.scale = rj.focusScale * k
       } else if (myZone) {
-        // placed face down on the table, right of the board; converted into the camera's frame (the cards follow the camera)
+        // placed face up on the table (the viewer reads their own missions; the others lie face down), right of the board; converted into the camera's frame (the cards follow the camera)
         const hovered = hover === `mission:${m.id}`
-        const rest = missionRestPose(myZone, i, m.id)
+        const rest = missionRestPose(myZone, i, m.id, true)
         if (hovered) rest.position.y += 0.18
         const placed = screen.local(rest)
         p.position.copy(placed.position)
@@ -570,7 +577,7 @@ function World({
           const order = view.players.findIndex((x) => x.id === j.id)
           return [0, 1].map((k) => {
             const back = tex.missionBack(missions[k % missions.length]!)
-            const origin = openingStep === "missions" ? { ...missionPilePose(MISSION_PILE.size + 2 + k), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
+            const origin = openingStep === "missions" ? { ...missionPilePose(Math.max(0, missionCount - 3 - (order * 2 + k))), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
             return <Card key={`mission-dos-${j.id}-${k}`} id={`mission-dos-${j.id}-${k}`} target={restPose(zone, j.id, k)} from={origin} front={back} back={back} size={MISSION_SIZE} shadow={false} />
           })
         })}
@@ -607,11 +614,11 @@ function World({
         <Ephemeral key={t.id} item={t} tex={tex} onEnd={() => setTransients((l) => l.filter((x) => x.id !== t.id))} />
       ))}
 
-      {/* The two piles: the missions that are dealt, left of the mat, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
-      {piled && missions.length > 0 && (
+      {/* The two piles: the missions that are dealt, left of the mat, until they are all dealt, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
+      {piled && missionsToDeal && missions.length > 0 && (
         <Pile
           frame={{ x: MISSION_PILE.x, z: MISSION_PILE.z }}
-          count={MISSION_PILE.size}
+          count={missionCount}
           size={MISSION_SIZE}
           back={tex.missionBack(missions[0]!)}
           scale={MISSION_SCALE}
@@ -677,7 +684,7 @@ function World({
       )}
       {ending && !ending.scoreboard && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
 
-      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the cards are lit by their states, or a pool of light where there are none */}
+      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the clean light of a zone that can be chosen (`ZoneGlow` of the kit) round the domain's cards alone, whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
       {view.players.map((j) => {
         const seat = places.get(j.id)
         const zone = zones.get(j.id)
@@ -685,9 +692,7 @@ function World({
         const area = seatHotspot(seat, zone.width)
         return (
           <group key={j.id}>
-            {j.domain.length === 0 && (
-              <LightPool size={{ width: DL, height: DH }} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} position={[zone.center.x, 0.012, zone.center.z]} yaw={zone.yaw} />
-            )}
+            <ZoneGlow {...domainGlow(zone)} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} />
             <Hotspot
               {...area}
               ariaLabel={`${catalog.words.youPlay} ${j.id === meId ? catalog.words.zoneYours : nickname(j.id)}`}

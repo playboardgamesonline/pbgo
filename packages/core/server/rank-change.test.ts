@@ -58,7 +58,18 @@ describe("the experience of a game that was written down", () => {
 
   it("comes with the rank points of a game that counted for the rank", async () => {
     tables({ game_participants: [seat(true), { data: [{ actions: 31 }], error: null }], rating_changes: [{ data: { points_before: 100, points_after: 118 }, error: null }] })
-    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: 18, rank: rankOfPoints(118), xp: 31 })
+    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: 18, rank: rankOfPoints(118), xp: 31, seats: [] })
+  })
+
+  it("comes with the rank points of every seat whose game counted, by its place at the table", async () => {
+    tables({
+      game_participants: [seat(true), { data: [{ actions: 31 }], error: null }, { data: [{ seat: 0, user_id: USER }, { seat: 1, user_id: "other" }, { seat: 2, user_id: null }], error: null }],
+      rating_changes: [{ data: { points_before: 100, points_after: 118 }, error: null }, { data: [{ user_id: USER, points_before: 100, points_after: 118 }, { user_id: "other", points_before: 90, points_after: 79 }], error: null }],
+    })
+    expect((await readRankChange(TABLE)).seats).toEqual([
+      { seat: 0, points: 18 },
+      { seat: 1, points: -11 },
+    ])
   })
 
   it("adds the actions of every seat the account held, and reads a figure the database sends as text", async () => {
@@ -76,7 +87,7 @@ describe("the experience of a game that was written down", () => {
       game_participants: [seat(true), { data: null, error: { code: "42703", message: "column game_participants.actions does not exist" } }],
       rating_changes: [{ data: { points_before: 100, points_after: 89 }, error: null }],
     })
-    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: -11, rank: rankOfPoints(89), xp: null })
+    expect(await readRankChange(TABLE)).toEqual({ recorded: true, ranked: true, points: -11, rank: rankOfPoints(89), xp: null, seats: [] })
   })
 
   it("is not known while the game is not written down, and without asking for the actions of an account that is no user of the database", async () => {

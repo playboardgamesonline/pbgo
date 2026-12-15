@@ -8,7 +8,7 @@ import { shortName } from "../../lib/short-name"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
-import { PromptLine } from "./prompt-line"
+import { hasPrompt, PromptLine } from "./prompt-line"
 import { BreakRing, ROUND_BREAK_SECONDS } from "./round-break"
 
 /** One turn of the history: its author and the actions shown (each action is rendered by the game). */
@@ -91,7 +91,7 @@ export type TickerTurn = { key: string | number; avatar: React.ReactNode; name: 
  * The turn banner as plain markup, with no game behind it: the docs draw this very component (`docs/design/04-in-game`), and `Ticker` fills it from the table.
  *
  * Its head is one block: the picture of the player whose turn it is (`avatar`, ringed in their colour by who gives it), with the main line and, under it, the information of the turn (`info`, rows of `TurnInfo`) beside it. What the viewer has to do (`prompt`) is
- * never drawn: it is read out for visitors who do not see the screen. The history follows close under, quieter: a turn of one move is one line, a turn of several names its player once and hangs the moves on a thread that runs down from their picture, in the order they were
+ * not drawn (unless `showPrompt`): it is read out for visitors who do not see the screen. The history follows close under, quieter: a turn of one move is one line, a turn of several names its player once and hangs the moves on a thread that runs down from their picture, in the order they were
  * played. With `sentences`, the lines say who did it themselves and no name is put before them.
  */
 export function TickerView({
@@ -99,6 +99,7 @@ export function TickerView({
   avatar,
   line,
   prompt,
+  showPrompt = false,
   info,
   turns,
   sentences = false,
@@ -110,6 +111,8 @@ export function TickerView({
   avatar?: React.ReactNode
   line: React.ReactNode
   prompt?: React.ReactNode
+  /** Draw `prompt` under the main line too (`showPrompt` of `Ticker`) */
+  showPrompt?: boolean
   info?: React.ReactNode
   turns: TickerTurn[]
   sentences?: boolean
@@ -125,6 +128,11 @@ export function TickerView({
         {avatar}
         <div className="flex min-w-0 flex-col gap-1.5">
           <p className="font-display text-xl leading-none font-semibold tracking-[-0.01em] short:text-base">{line}</p>
+          {showPrompt && hasPrompt(prompt) && (
+            <motion.p key={typeof prompt === "string" ? prompt : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={enter} aria-hidden className="text-sm leading-snug text-foreground/85 short:text-xs">
+              {prompt}
+            </motion.p>
+          )}
           {info && <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm leading-none short:text-xs">{info}</div>}
         </div>
       </motion.div>
@@ -191,8 +199,8 @@ function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: b
  * Top-left of the screen, in the game's look: the state of the game, laid straight on the table with no card behind it. Whose turn it is, with that player's picture; what the game says besides (`status`: the round, what ends the game, as rows of
  * `TurnInfo`); then the history (newest first, fading out as it goes down).
  *
- * The banner writes no instruction: what can be played lights up on the table. `prompt`, one sentence in the game's words, in the visitor's language, is what the viewer has to do, for visitors who do not see the screen: it is read out and never drawn
- * (`PromptLine`).
+ * The banner writes no instruction: what can be played lights up on the table. `prompt`, one sentence in the game's words, in the visitor's language, is what the viewer has to do, for visitors who do not see the screen: it is read out and is not drawn
+ * (`PromptLine`), unless the game asks for it with `showPrompt` (Courtisans only, the owner's exception).
  *
  * `status` says only what the table does not show: a count that lies on the table is not said again, and what is about one player goes on that player's plate.
  *
@@ -213,6 +221,7 @@ export function Ticker({
   waitingFor,
   idle,
   prompt,
+  showPrompt = false,
   status,
   history,
   sentences = false,
@@ -222,8 +231,13 @@ export function Ticker({
   waitingFor?: readonly string[]
   /** Text when nobody has to play (default: the "waiting" / "game over" labels) */
   idle?: string
-  /** What the viewer has to do now, in one sentence of the game's words, in the visitor's language: read out for visitors who do not see the screen, never drawn; nothing (`null`) when they have nothing to do. A player named in it is a `PlayerName` */
+  /** What the viewer has to do now, in one sentence of the game's words, in the visitor's language: read out for visitors who do not see the screen, drawn only with `showPrompt`; nothing (`null`) when they have nothing to do. A player named in it is a `PlayerName` */
   prompt?: React.ReactNode
+  /**
+   * Draw `prompt` under the main line as well, for a game whose players did not find what to do from the table's light alone (Courtisans: three cards a turn, one in each kind of zone, which replays showed players missing). The exception, not the rule: the
+   * banner writes no instruction in any other game. One short, fixed sentence of the game's words
+   */
+  showPrompt?: boolean
   /** The information of the turn beside the main line: rows of `TurnInfo` (the round, what ends the game) and, when a row cannot say it, a component of the game's own */
   status?: React.ReactNode
   history: HistoryTurn[]
@@ -257,6 +271,7 @@ export function Ticker({
       }
       line={rest ? (rest.unit ? t("unitOver", { unit: rest.unit }) : t("roundOver", { number: rest.round })) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={prompt}
+      showPrompt={showPrompt}
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, avatar: <PlayerAvatar playerId={entry.playerId} size="xs" className="size-[1.125rem]" />, name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
       sentences={sentences}

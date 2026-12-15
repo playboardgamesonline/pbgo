@@ -13,7 +13,6 @@ import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/c
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
-import { ANNOUNCEMENT_PRESETS } from "@pbgo/core/lib/announcement-settings"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -37,11 +36,6 @@ const STILL: Omit<Timeline, "v" | "settle"> = { entrances: new Map(), discards: 
  * The announcements stay up a little longer than the platform's defaults at the start: the round and the goal of the game are read before the table moves on. The presets are the platform's, only their time is the game's, and the TRANSITION tab of the
  * debug panel edits them.
  */
-const ANNOUNCEMENTS = {
-  start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.2 },
-  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 2.4 },
-}
-
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
@@ -82,7 +76,7 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
 function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
-  const { victoryPhrases, playerColors } = useSkin()
+  const { playerColors } = useSkin()
   const { game, view, nickname } = useGame<PlayerView>()
   // What the server sends is the catalog of Sanity; a board shown with none (the admin's preview) reads every word as missing
   const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
@@ -98,7 +92,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   // not played again, so that the last set does not fly in a second time. Only a board that mounted while the table was in its ready check plays the opening deal
   const [mountedAt] = useState(() => (game.status === "starting" ? 0 : timeline.v))
   const watching = playing && timeline.v > mountedAt
-  const settings = useAnnouncementSettings(ANNOUNCEMENTS)
+  const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ round: number; turn: string | null; area: number; phase: string } | null>(null)
   const [sending, setSending] = useState(false)
@@ -128,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, area, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, scoreText, t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], scoreText, t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return

@@ -10,6 +10,7 @@ import {
   columnX,
   deckTopPose,
   DH,
+  DOMAIN_EXTRA,
   DL,
   DRAW_PILE,
   domainBox,
@@ -166,6 +167,12 @@ describe("the line of a seat", () => {
               const card = rectangle(pose.position.x, pose.position.z, DL, DH)
               expect(polygonsOverlap(plate, card), `${label}: the plate of ${id} and ${column} ${level} ${rank}`).toBe(false)
             }
+            // A long lane closes up and stays in the same room
+            for (let rank = 0; rank < 13; rank++) {
+              const pose = tablePose(column, level, rank, undefined, 13)
+              const card = rectangle(pose.position.x, pose.position.z, DL, DH)
+              expect(polygonsOverlap(plate, card), `${label}: the plate of ${id} and ${column} ${level} ${rank} of 13`).toBe(false)
+            }
           }
         }
         expect(columnX("queen"), label).toBeCloseTo(0, 6)
@@ -179,7 +186,7 @@ describe("the line of a seat", () => {
     for (const n of [1, 2, 3]) {
       const now = frameBoxOfPoses(heldLayout(n, seat), CARD_SIZE, seat.frame, { tilt: CAMERA.tilt })!
       // The box of the hand is in the frame of the seat: the hand stands beyond the domain
-      const shifted: TableBox = { ...now, minZ: now.minZ + DH / 2 + 0.4, maxZ: now.maxZ + DH / 2 + 0.4 }
+      const shifted: TableBox = { ...now, minZ: now.minZ + DH / 2 + 0.4 + DOMAIN_EXTRA, maxZ: now.maxZ + DH / 2 + 0.4 + DOMAIN_EXTRA }
       expect(room.minX, `${n} cards`).toBeLessThanOrEqual(shifted.minX + 1e-6)
       expect(room.maxX, `${n} cards`).toBeGreaterThanOrEqual(shifted.maxX - 1e-6)
       expect(room.minZ, `${n} cards`).toBeLessThanOrEqual(shifted.minZ + 1e-6)
@@ -200,10 +207,11 @@ describe("the domain", () => {
         expect(poses.size, `${label}: ${id}`).toBe(FULL.length)
         const frame = seat.frame
         for (const pose of poses.values()) {
-          // In the frame the cards lie along its x axis, centred on it, and no card strays beyond the width the seat allows
+          // In the frame the piles lie along its x axis, centred on it, each running from its top away from the middle within the room of a domain, and no card strays beyond the width the seat allows
           const at = new Vector3().copy(pose.position)
           const local = { x: (at.x - frame.x) * Math.cos(frame.yaw) - (at.z - frame.z) * Math.sin(frame.yaw), z: (at.x - frame.x) * Math.sin(frame.yaw) + (at.z - frame.z) * Math.cos(frame.yaw) }
-          expect(Math.abs(local.z), `${label}: ${id}`).toBeLessThan(1e-6)
+          expect(local.z, `${label}: ${id}`).toBeGreaterThan(-1e-6)
+          expect(local.z, `${label}: ${id}`).toBeLessThanOrEqual(DOMAIN_EXTRA + 1e-6)
           expect(Math.abs(local.x) + DL / 2, `${label}: ${id}`).toBeLessThanOrEqual(seat.maxWidth / 2 + 1e-6)
           // A card lies face up, and its top points to the middle of the table, as the top of the frame does
           expect(new Vector3(0, 0, 1).applyQuaternion(pose.quaternion).y, `${label}: ${id}`).toBeGreaterThan(0.99)
@@ -343,7 +351,7 @@ describe("the cards that lie on the table", () => {
   it("keep the missions that lie on the table as wide as a courtier, in the pile they are dealt from and at rest, face down and face up", () => {
     const seat = seats(viewOf(3, "p0")).get("p1")!
     const { zone } = arrangeDomain(seat, DOMAIN)
-    const poses = [missionPilePose(0), missionPilePose(MISSION_PILE.size + 3), missionRestPose(zone, 0, "m"), missionRestPose(zone, 1, "m", true)]
+    const poses = [missionPilePose(0), missionPilePose(7), missionRestPose(zone, 0, "m"), missionRestPose(zone, 1, "m", true)]
     for (const pose of poses) expect(MISSION_W * pose.scale).toBeCloseTo(DL, 9)
     expect(MISSION_W * MISSION_SCALE).toBeCloseTo(DL, 9)
   })

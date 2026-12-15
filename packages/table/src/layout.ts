@@ -160,6 +160,24 @@ export function seatAt(angle: number, radiusX: number, radiusZ: number): Require
 }
 
 /**
+ * The seat at `angle` on the sides of a rectangle of half-width `halfX` and half-depth `halfZ`, for a table whose middle is a rectangle (a board, a row of cards): the seat lies where the line from the middle at that angle meets the rectangle (the angle as `seatAt`'s), and it
+ * sits square to the side it is on, its top toward the middle of that side and not toward the centre: a player sits facing the edge of the board, as at a real table. A seat that meets a corner exactly takes the side across or in front (the long ones).
+ */
+export function seatOnRect(angle: number, halfX: number, halfZ: number): Required<Spot> {
+  const a = (angle * Math.PI) / 180
+  const sin = -Math.sin(a)
+  const cos = Math.cos(a)
+  // How far along the line the sides of the rectangle are: the nearer one is where the seat lies
+  const toSide = Math.abs(sin) < 1e-9 ? Infinity : halfX / Math.abs(sin)
+  const toEnd = Math.abs(cos) < 1e-9 ? Infinity : halfZ / Math.abs(cos)
+  const t = Math.min(toSide, toEnd)
+  const x = sin * t + 0
+  const z = cos * t + 0
+  if (toEnd <= toSide + 1e-9) return { x, z, yaw: z > 0 ? 0 : Math.PI }
+  return { x, z, yaw: x > 0 ? Math.PI / 2 : -Math.PI / 2 }
+}
+
+/**
  * Where the seats of a table stand, by its number of players: the angle of the first opponent, in the degrees of `first` (clockwise from the viewer's seat, 180 straight across), the others spread evenly to the mirror angle. The owner's rule (2026-12-01), as angles of the
  * circle with the viewer at the bottom: at 2 the opponent is straight across (90°); at 3, 30° and 150°; at 4, 0°, 90° and 180° (a half turn); at 5, from -15° to 195°; at 6, from -30° to 210°; at 7, from -45° to 225°; at 8 every seat a full turn's eighth apart.
  * Give it as `first` to `seats`; a table that leaves it out keeps the default (`margin`)
@@ -186,6 +204,11 @@ export type SeatsOptions = {
   viewerZ?: number
   /** How much wider than the ring of the most players the ring is for a table that has none in front and is already full: the chairs of one more are closer together than a plate allows (default 1.25) */
   widen?: number
+  /**
+   * The shape of what lies in the middle of the table, which the players sit around (default `"round"`): `"round"` puts the seats on an ellipse, each turned toward the centre, for a middle that is a pile, a few cards or round; `"rect"` puts them on the sides of a
+   * rectangle of the same half-width and half-depth, each square to its side (`seatOnRect`), for a middle that is a board or a long row of cards. The angles (`first`) are the same for both
+   */
+  shape?: "round" | "rect"
 }
 
 /**
@@ -194,7 +217,7 @@ export type SeatsOptions = {
  * any seat has its far side, its top, toward the middle, and what stands on that side (a name, the cards played) faces the centre of the table.
  * Without a viewer the players take the chairs of a table of one more, the viewer's chair in front staying empty: nobody sits where the viewer would, and the front keeps the room for the piles and the buttons.
  */
-export function seats(count: number, { radiusX, radiusZ, me = null, margin = 0.35, first, players = PLAYERS, viewerZ, widen = 1.25 }: SeatsOptions): Required<Spot>[] {
+export function seats(count: number, { radiusX, radiusZ, me = null, margin = 0.35, first, players = PLAYERS, viewerZ, widen = 1.25, shape = "round" }: SeatsOptions): Required<Spot>[] {
   const viewer = me !== null && me >= 0 && me < count ? me : null
   // The table the seats are those of: this one, or one chair more when nobody sits in front
   const chairs = viewer === null ? count + 1 : count
@@ -207,6 +230,22 @@ export function seats(count: number, { radiusX, radiusZ, me = null, margin = 0.3
     if (i === viewer) return { x: 0, z: viewerZ ?? rz, yaw: 0 }
     // Where this seat comes among the others, counting from the player after the viewer
     const k = viewer === null ? i : (i - viewer - 1 + count) % count
-    return seatAt(others === 1 ? start : start + (k / (others - 1)) * (360 - 2 * start), rx, rz)
+    const angle = others === 1 ? start : start + (k / (others - 1)) * (360 - 2 * start)
+    return shape === "rect" ? seatOnRect(angle, rx, rz) : seatAt(angle, rx, rz)
+  })
+}
+
+/**
+ * The viewer's hand sorted, as every player sorts theirs: by `keys` in order (the colour or the suit first, then the value), the card's id breaking a tie so that the order never moves on its own. A board sorts its hand by default,
+ * with no switch ([The viewer's hand](docs/engine/02-components/32-card-game-board.md#the-viewers-hand)); it keeps the order of the engine only where the order is part of the game (a hand whose place says what was told of a card, a
+ * hand the rules forbid to reorder, the card just drawn kept last).
+ */
+export function sortHand<T extends { id: number }>(hand: readonly T[], ...keys: ((card: T) => number)[]): T[] {
+  return [...hand].sort((a, b) => {
+    for (const key of keys) {
+      const diff = key(a) - key(b)
+      if (diff !== 0) return diff
+    }
+    return a.id - b.id
   })
 }

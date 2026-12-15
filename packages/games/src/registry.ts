@@ -18,6 +18,7 @@ export const GAMES = [
     sanityProjectId: "2lo2f5sv",
     live: true,
     indexable: true,
+    aids: ["card-powers"],
   },
   {
     slug: "6-nimmt",
@@ -71,6 +72,7 @@ export const GAMES = [
     sanityProjectId: "ky3exlhe",
     live: true,
     indexable: true,
+    aids: ["card-powers", "discard-view"],
   },
   {
     slug: "hanabi",
@@ -80,6 +82,7 @@ export const GAMES = [
     sanityProjectId: "ho5ap9a6",
     live: true,
     indexable: true,
+    aids: ["clue-notes", "discard-view"],
   },
   {
     slug: "love-letter",
@@ -89,6 +92,7 @@ export const GAMES = [
     sanityProjectId: "8h6tuu2t",
     live: true,
     indexable: true,
+    aids: ["card-powers", "guess-hints", "unplayable-cards"],
   },
   {
     slug: "odin",
@@ -97,6 +101,7 @@ export const GAMES = [
     players: { min: 2, max: 6 },
     sanityProjectId: "xkfqz8gl",
     live: true,
+    aids: ["unplayable-cards"],
     indexable: true,
   },
   {
@@ -115,6 +120,7 @@ export const GAMES = [
     sanityProjectId: "k6kmi323",
     live: true,
     indexable: true,
+    aids: ["card-powers", "unplayable-cards"],
   },
   {
     slug: "sky-team",
@@ -169,6 +175,7 @@ export const GAMES = [
     sanityProjectId: "ztuwgkfd",
     live: true,
     indexable: true,
+    aids: ["card-powers", "discard-view"],
   },
   {
     slug: "dnup",
@@ -178,6 +185,7 @@ export const GAMES = [
     duration: { min: 15, max: 15 },
     sanityProjectId: "mw8i8v45",
     live: true,
+    aids: ["unplayable-cards"],
     indexable: true,
   },
 ] as const satisfies readonly GameEntry[]

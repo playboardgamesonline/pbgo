@@ -113,17 +113,12 @@ export function summaryOf(results: Results, playerId: string | null): Summary {
   }
 }
 
-function hash(text: string) {
-  let h = 0
-  for (const c of text) h = (h * 31 + c.charCodeAt(0)) | 0
-  return Math.abs(h)
-}
 
 const defaultPointsText = (points: number) => fill(DEFAULT_SKIN.texts.pointsShort, { points })
 
 /**
  * What a board announces when the game is over, and with which kind of announcement (`kind`: `"victory"`, or `"defeat"` for a table that lost together, `endingOf`).
- * A victory: a sentence picked from the skin's phrases with a deterministic hash (everyone sees the same one). Template `{pseudo}` / `{points}`: the announcement keeps what comes
+ * A victory: the first of `phrases`, one short line that leads into the winner (the boards pass the game's `winnerTitle`, "Winner"). Template `{pseudo}` / `{points}`: the announcement keeps what comes
  * before `{pseudo}`, the names and points go in the subtitle. A defeat: `defeatText` (the skin's `defeatTitle`) and the table's points, with nobody to show. A game that counts no points (`scoredOf`) writes none: the names alone, and nothing under a defeat.
  * `pointsText` writes the points in that subtitle: pass `(points) => t("pointsShort", { points })` for the visitor's language (default: English).
  * `winners`: their player ids, in ranking order (for the medallions of the victory announcement, `seatsOf`).
@@ -140,8 +135,8 @@ export function winnerAnnouncement(
   const scored = scoredOf(results)
   if (endingOf(results) === "defeat") return { phrase: defeatText, detail: scored ? pointsText(results.players[0]?.total ?? 0) : "", winners: [], kind: "defeat" }
   const winners = results.players.filter((j) => results.winners.includes(j.playerId))
-  // Varies from one game of a table to the next: the length of the view's own log, or, for a game that keeps its history in the log of the table, the version of its last move
-  const template = phrases[hash(game.code + (view.log?.length ?? game.log?.at(-1)?.v ?? 0)) % phrases.length] ?? ""
+  // One line, always the same (the owner, 2026-12-14: no sentence drawn at random): the boards pass the game's short `winnerTitle`
+  const template = phrases[0] ?? ""
   const phrase = template.split("{pseudo}")[0]!.replace("{points}", String(winners[0]?.total ?? 0)).replace(/[\s:,–-]+$/, "").trim()
   const names = winners.map((v) => game.players.find((j) => j.id === v.playerId)?.nickname).join(" & ")
   return { phrase, detail: scored ? `${names} · ${pointsText(winners[0]?.total ?? 0)}` : names, winners: winners.map((v) => v.playerId), kind: "victory" }

@@ -54,12 +54,64 @@ export function ViewSwitch({ views, value, onChange, base, labels, motion, class
             onClick={() => onChange(view)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative inline-flex h-9 tracking-[-0.01em]! normal-case! cursor-pointer items-center rounded-full px-4 text-base leading-none font-semibold transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-current/40 motion-reduce:transition-none",
+              "relative inline-flex h-8 tracking-[-0.01em]! normal-case! cursor-pointer items-center rounded-full px-3.5 text-sm leading-none font-semibold transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-current/40 motion-reduce:transition-none",
               open ? "opacity-100" : "opacity-55 hover:opacity-90",
             )}
           >
             {open && <animated.span layoutId={`${base}-pill`} aria-hidden className="absolute inset-0 rounded-full bg-current/15" transition={motion === "reduced" ? { duration: 0 } : { duration: 0.25, ease: EASE_STANDARD }} />}
             <span className="relative">{labels[view]}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * The switch between the views as dots under them, one for each view, the open one longer and lit: the words of the views are their names, read by a screen reader and shown when a dot is hovered. It is the same tab list as `ViewSwitch`: the arrow keys, Home and End
+ * move between the views, and only the open one is in the tab order.
+ */
+export function ViewDots({ views, value, onChange, base, labels, motion, className }: { views: readonly GameOverView[]; value: GameOverView; onChange: (view: GameOverView) => void; base: string; labels: Record<GameOverView, string>; motion: Motion; className?: string }) {
+  const buttons = useRef<Partial<Record<GameOverView, HTMLButtonElement | null>>>({})
+  function onKeyDown(event: KeyboardEvent, index: number) {
+    const last = views.length - 1
+    const target = event.key === "ArrowRight" ? (index === last ? 0 : index + 1) : event.key === "ArrowLeft" ? (index === 0 ? last : index - 1) : event.key === "Home" ? 0 : event.key === "End" ? last : null
+    if (target === null) return
+    event.preventDefault()
+    const view = views[target]!
+    onChange(view)
+    buttons.current[view]?.focus()
+  }
+  return (
+    <div role="tablist" aria-label="Views of the result" className={cn("flex shrink-0 items-center justify-center gap-1", className)}>
+      {views.map((view, index) => {
+        const open = view === value
+        return (
+          <button
+            key={view}
+            ref={(element) => {
+              buttons.current[view] = element
+            }}
+            type="button"
+            role="tab"
+            id={tabId(base, view)}
+            aria-selected={open}
+            aria-controls={panelId(base)}
+            aria-label={labels[view]}
+            title={labels[view]}
+            tabIndex={open ? 0 : -1}
+            onClick={() => onChange(view)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            className="group grid h-6 cursor-pointer place-items-center px-1 outline-none"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "block h-2 rounded-full bg-current transition-[width,opacity] group-focus-visible:ring-2 group-focus-visible:ring-current/40 motion-reduce:transition-none",
+                open ? "w-6 opacity-90" : "w-2 opacity-30 group-hover:opacity-60",
+              )}
+              style={{ transitionDuration: motion === "reduced" ? "0ms" : "250ms" }}
+            />
           </button>
         )
       })}

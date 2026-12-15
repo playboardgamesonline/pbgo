@@ -4,8 +4,11 @@ import type { Pose } from "../pose"
 /** What names a card across mounts: the game's own id for it */
 export type CardId = string | number
 
-/** Where a card was last seen, in the world */
-type Sighting = { position: Vector3; quaternion: Quaternion; scale: Vector3; at: number }
+/** Where a card was last seen, in the world, and what it looked like (`look`: what a card that leaves the table for good needs to be swept away, `Sweep`) */
+type Sighting = { position: Vector3; quaternion: Quaternion; scale: Vector3; at: number; look?: unknown; swept?: boolean }
+
+/** A card that left the table and that no card with its id came back for: where it was in the world and what it looked like */
+export type Orphan = { id: CardId; position: Vector3; quaternion: Quaternion; scale: Vector3; look: unknown }
 
 export type PoseMemoryOptions = {
   /** Milliseconds a sighting stays good for (default 1000): a card that comes back later than that is a new card */
@@ -17,10 +20,17 @@ export type PoseMemoryOptions = {
 }
 
 export type PoseMemory = {
-  /** Writes down where a card is in the world, for a card with the same id that appears a moment later */
-  remember: (id: CardId, object: Object3D) => void
+  /** Writes down where a card is in the world, for a card with the same id that appears a moment later. `look` is what it looked like, for the sweep of a card that does not come back */
+  remember: (id: CardId, object: Object3D, look?: unknown) => void
   /** Where the card named `id` was last seen, in the frame of `object`'s parent, for `object` to fly from. Null when it was not seen, was seen too long ago, or is already at `target`. A sighting is handed back once */
   recall: (id: CardId, object: Object3D, target: Pose) => Pose | null
+  /**
+   * The cards that left the table at least `after` milliseconds ago with a look and that nobody has asked for yet: a card that may have left for good (the cards of a round, gone when the next one is dealt). Each is handed back once, and
+   * stays in the memory, so that a card with its id that comes a moment later still finds it (and the sweep lets go of it: `has`). The oldest first
+   */
+  orphans: (after: number) => Orphan[]
+  /** Whether the memory still holds where the card named `id` was: false once a card with that id has asked for it, or it is too old */
+  has: (id: CardId) => boolean
 }
 
 // How close a pose has to be to another to count as the same one
@@ -35,10 +45,10 @@ export function createPoseMemory({ maxAge = 1000, capacity = 512, now = () => pe
   const seen = new Map<CardId, Sighting>()
 
   return {
-    remember(id, object) {
+    remember(id, object, look) {
       // The matrix cached on the object can be older than its position (a card that was never drawn has none): work it out from the chain of parents
       object.updateWorldMatrix(true, false)
-      const sighting: Sighting = { position: new Vector3(), quaternion: new Quaternion(), scale: new Vector3(), at: now() }
+      const sighting: Sighting = { position: new Vector3(), quaternion: new Quaternion(), scale: new Vector3(), at: now(), look }
       object.matrixWorld.decompose(sighting.position, sighting.quaternion, sighting.scale)
       // Delete first so the card goes to the back of the line: the oldest sighting is the first in the map
       seen.delete(id)
@@ -73,6 +83,22 @@ export function createPoseMemory({ maxAge = 1000, capacity = 512, now = () => pe
         pose.quaternion.angleTo(target.quaternion) < SAME.angle &&
         Math.abs(pose.scale - target.scale) < SAME.scale
       return there ? null : pose
+    },
+
+    orphans(after) {
+      const found: Orphan[] = []
+      const time = now()
+      for (const [id, sighting] of seen) {
+        if (sighting.look === undefined || sighting.swept || time - sighting.at < after || time - sighting.at > maxAge) continue
+        sighting.swept = true
+        found.push({ id, position: sighting.position, quaternion: sighting.quaternion, scale: sighting.scale, look: sighting.look })
+      }
+      return found
+    },
+
+    has(id) {
+      const sighting = seen.get(id)
+      return !!sighting && now() - sighting.at <= maxAge
     },
   }
 }

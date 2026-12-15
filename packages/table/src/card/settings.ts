@@ -33,6 +33,8 @@ export const CARD_SETTINGS = {
   thickness: 0.005,
   /** How much the card arches in flight, as a fraction of its half height */
   foldable: 0.02,
+  /** A card that comes back from the memory (it changed zone) flies from farther than this, in world units, and glides nearer: a card that goes from the middle to a pile beside it is carried there, not snapped (a glide takes about a tenth of a second) */
+  recallJump: 1,
 }
 
 /** The knobs a debug panel offers for `CARD_SETTINGS`: the ones a frame reads (`thickness` is read when a card is drawn, so it has none) */
@@ -46,4 +48,14 @@ export const CARD_FIELDS = {
   flightSwell: ["flight swell", 0, 0.4, 0.01],
   easing: ["flight easing", EASING_NAMES],
   foldable: ["bendability", 0, 1, 0.01],
+} satisfies Partial<Record<keyof typeof CARD_SETTINGS, Field>>
+
+/** The knobs of the cards that move from one place to another, with the transitions (TRANSITION tab, "Cards") */
+export const CARD_TRANSITION_FIELDS = {
+  flightDuration: ["flight duration (×)", 0.2, 3, 0.01],
+  flightHeight: ["flight height (×)", 0, 3, 0.01],
+  flightTurn: ["flight turn (rad)", 0, 1, 0.01],
+  flightSwell: ["flight swell", 0, 0.4, 0.01],
+  easing: ["flight easing", EASING_NAMES],
+  recallJump: ["changes zone: flies past (units, else glides)", 0, 6, 0.1],
 } satisfies Partial<Record<keyof typeof CARD_SETTINGS, Field>>

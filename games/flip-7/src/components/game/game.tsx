@@ -67,7 +67,7 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
 function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
   const t = useText()
   const api = useApi()
-  const { victoryPhrases, playerColors } = useSkin()
+  const { playerColors } = useSkin()
   const { game, view, nickname } = useGame<PlayerView>()
   // What the server sends is the catalog of Sanity; a board shown with none (the admin's preview) reads every word as missing
   const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
@@ -107,7 +107,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
