@@ -40,8 +40,6 @@ import {
 } from "./layout"
 import { type CutFlight, PACE_FIELDS, PACE_SETTINGS, placeKey } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
-import { useAidInfo } from "@pbgo/core/lib/aid-info"
-import { aidInfoOf } from "./aid-info"
 
 
 export type SceneProps = {
@@ -88,8 +86,6 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
   const lettering = useLettering()
   const faces = useFaces(catalog)
   const { words, teams } = catalog
-  // What the aids of the ticker tell (the wires not seen yet), when the player did not switch it off
-  useAidInfo(aidInfoOf(view, catalog.wireNames))
   const { nickname } = useGame()
   const me = view.me
   const meId = me?.id ?? null

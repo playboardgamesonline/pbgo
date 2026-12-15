@@ -11,32 +11,24 @@ Every aid is a concept of the kit, worded once and never after a game: its words
 | `card-powers` | Card powers | What a card does, above your hand, when you look at it or pick it ([card hint](35-card-hints.md)) | no |
 | `clue-notes` | Clue memory | Your cards keep what the other players told you about them | yes |
 | `guess-hints` | Ruled-out choices | When you name a card, the ones that can no longer be right are greyed out | yes |
-| `discard-view` | Discard pile | Every card already played or thrown away, open at any time | no |
-| `cards-left` | Cards left | How many of each card nobody has seen yet | no |
-| `draw-risk` | Draw risk | The chance that the next card you draw makes you lose your round | no |
-| `live-score` | Live score | What you would score if the round ended now | no |
-| `round-goal` | Round goal | Where you stand against what you must reach this round | no |
+| `discard-view` | Discard pile | The cards of the discard pile, in a small window over it when you point at it | no |
 | `reveal-memory` | Reveal memory | What was shown during the game stays marked on the cards | no |
 
-An aid never plays for the player: it says what the rules let them see or work out by watching the table, never which move to make. A move that can be made is not lit for the player as a help (the owner, 2026-12-15: that is cheating); a sorted hand is no aid either, it is the default of every board.
+An aid never plays nor counts for the player: it shows what the rules let them look at, never which move to make, a chance or a score worked out for them. A move that can be made is not lit as a help, and no odds, cards left by kind, live score or goal is shown (the owner, 2026-12-15: that is cheating). The number of cards in the draw pile is the pile's own count, written under it. A sorted hand is no aid either: it is the default of every board.
 
-## The figures of the ticker
+## The window over the discard pile
 
-The discard, the cards left, the risk, the live score and the round goal are figures the board works out from its view and gives the kit with `useAidInfo` (`@pbgo/core/lib/aid-info`), in a file of its own, `board/aid-info.ts`, with a test beside it. The kit draws each one the player has on as a row of the ticker, beside the information of the turn, in the game's look (`AidInfoRows`): the score, the goal and the risk as a figure, the discard and the cards left as a row that opens the list in a window (each card's name, the dot of its colour, how many, and of how many). `packages/games/src/aids.test.ts` keeps the game's `aids` the same as what its `aid-info.ts` tells.
+A discard pile that the rules let any player look through, and that the table shows stacked so that only its top card can be read, says what it holds in a small window over it while the pointer is on it: a chip for each card, the dot of its colour and how many, the top of the pile first (`DiscardPeek` of `@pbgo/table`). The window never takes the pointer, and shows nothing when the player switched `discard-view` off.
 
-```ts
-export function aidInfoOf(view: PlayerView): AidInfo {
-  return { goal: { done: mine.tricks, goal: bid }, score: bidPoints(bid, mine.tricks, view.cards) }
-}
-// in the board
-useAidInfo(aidInfoOf(view))
+```tsx
+const peek = usePeek()
+// the top card of the pile tells when the pointer is on it
+const cards = discarded.map((card, i) => (i === discarded.length - 1 ? { ...cardOf(card), onHover: peek.onHover } : cardOf(card)))
+<Zone frame={discardPlace} layout={pile(cards.length, { face: "up" })} size={CARD_SIZE} cards={cards} />
+<DiscardPeek at={discardPlace} open={peek.open} cards={peekCards(view.discard, names)} />
 ```
 
-A board gives only what the rules let its viewer know: the discard a rulebook lets a player look through, the cards left counted from what is face up and from the viewer's own hand, never from a hidden one.
-
-An aid that is also a table option is the key of an option of the game's engine: the table may switch it off for everyone (the host's Helpers in the lobby), and a player who has it on at their table may still switch it off for themselves, never on where the table switched it off.
-
-A game says which it draws in the registry, in the order of `AIDS`: `aids: ["card-powers", "guess-hints"]` (`packages/games/src/registry.ts`). A game with none has no `aids` and no row in its menu. The test keeps the list true: every aid is in `AIDS`; a board whose cards have a `hint` declares `card-powers`, and only such a board; an aid that is a table option is an option of the engine, and the board asks for it.
+A game whose discards lie spread in front of their players (each one read already) has no window. `packages/games/src/aids.test.ts` keeps `discard-view` in the `aids` of a game whose board draws a `DiscardPeek`, and only there.
 
 ## Where a player switches one
 
@@ -72,11 +64,10 @@ An entry of `AIDS` (a concept: words that fit any game, `option: true` when it i
 | Game | Aids |
 | --- | --- |
 | Courtisans | `card-powers` |
-| Skull King | `card-powers`, `live-score`, `round-goal` |
-| Love Letter | `card-powers`, `guess-hints`, `discard-view`, `cards-left` |
-| Flip 7 | `card-powers`, `discard-view`, `cards-left`, `draw-risk` |
-| Flip 7: With a Vengeance | `card-powers`, `discard-view`, `cards-left`, `draw-risk` |
-| Hanabi | `clue-notes`, `discard-view`, `cards-left` |
-| TimeBomb | `cards-left` |
+| Skull King | `card-powers` |
+| Love Letter | `card-powers`, `guess-hints` |
+| Flip 7 | `card-powers`, `discard-view` |
+| Flip 7: With a Vengeance | `card-powers`, `discard-view` |
+| Hanabi | `clue-notes`, `discard-view` |
 
 `reveal-memory` is in the list and drawn by no board yet: it needs the engine to keep what was shown, so that a reload remembers it too.

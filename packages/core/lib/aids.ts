@@ -35,44 +35,12 @@ export const AIDS = {
     helpKey: "aidGuessHintsHelp",
     option: true,
   },
-  /** Every card played or thrown that the rules let a player look through (`AidInfo.discard`: a row of the ticker that opens the list). */
+  /** Every card played or thrown that the rules let a player look through, in a small window over the discard pile while the pointer is on it (`DiscardPeek` of `@pbgo/table`). */
   "discard-view": {
     label: "Discard pile",
-    description: "Every card already played or thrown away, open at any time.",
+    description: "The cards of the discard pile, in a small window over it when you point at it.",
     labelKey: "aidDiscard",
     helpKey: "aidDiscardHelp",
-    option: false,
-  },
-  /** How many of each card the viewer has not seen yet (`AidInfo.left`: a row of the ticker that opens the list). */
-  "cards-left": {
-    label: "Cards left",
-    description: "How many of each card nobody has seen yet.",
-    labelKey: "aidCardsLeft",
-    helpKey: "aidCardsLeftHelp",
-    option: false,
-  },
-  /** The chance that the viewer's next draw ends their round (`AidInfo.risk`). */
-  "draw-risk": {
-    label: "Draw risk",
-    description: "The chance that the next card you draw makes you lose your round.",
-    labelKey: "aidDrawRisk",
-    helpKey: "aidDrawRiskHelp",
-    option: false,
-  },
-  /** What the viewer would score if the round ended now (`AidInfo.score`). */
-  "live-score": {
-    label: "Live score",
-    description: "What you would score if the round ended now.",
-    labelKey: "aidLiveScore",
-    helpKey: "aidLiveScoreHelp",
-    option: false,
-  },
-  /** Where the viewer stands against what they must reach this round (`AidInfo.goal`). */
-  "round-goal": {
-    label: "Round goal",
-    description: "Where you stand against what you must reach this round.",
-    labelKey: "aidRoundGoal",
-    helpKey: "aidRoundGoalHelp",
     option: false,
   },
   /** What was shown during the game stays marked on the cards it was shown of, drawn by the board (`useAid`). */

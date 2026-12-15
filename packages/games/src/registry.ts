@@ -72,7 +72,7 @@ export const GAMES = [
     sanityProjectId: "ky3exlhe",
     live: true,
     indexable: true,
-    aids: ["card-powers", "discard-view", "cards-left", "draw-risk"],
+    aids: ["card-powers", "discard-view"],
   },
   {
     slug: "hanabi",
@@ -82,7 +82,7 @@ export const GAMES = [
     sanityProjectId: "ho5ap9a6",
     live: true,
     indexable: true,
-    aids: ["clue-notes", "discard-view", "cards-left"],
+    aids: ["clue-notes", "discard-view"],
   },
   {
     slug: "love-letter",
@@ -92,7 +92,7 @@ export const GAMES = [
     sanityProjectId: "8h6tuu2t",
     live: true,
     indexable: true,
-    aids: ["card-powers", "guess-hints", "discard-view", "cards-left"],
+    aids: ["card-powers", "guess-hints"],
   },
   {
     slug: "odin",
@@ -119,7 +119,7 @@ export const GAMES = [
     sanityProjectId: "k6kmi323",
     live: true,
     indexable: true,
-    aids: ["card-powers", "live-score", "round-goal"],
+    aids: ["card-powers"],
   },
   {
     slug: "sky-team",
@@ -147,7 +147,6 @@ export const GAMES = [
     sanityProjectId: "4rks8k3m",
     live: true,
     indexable: true,
-    aids: ["cards-left"],
   },
   {
     slug: "trio",
@@ -175,7 +174,7 @@ export const GAMES = [
     sanityProjectId: "ztuwgkfd",
     live: true,
     indexable: true,
-    aids: ["card-powers", "discard-view", "cards-left", "draw-risk"],
+    aids: ["card-powers", "discard-view"],
   },
   {
     slug: "dnup",

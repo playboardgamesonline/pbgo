@@ -6,8 +6,6 @@ import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-prefe
 import { useMotion } from "../../lib/use-motion"
 import { shortName } from "../../lib/short-name"
 import { useText } from "../skin-provider"
-import { useAidInfoShown } from "../../lib/aid-info"
-import { AidInfoRows } from "./aid-info"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
 import { PromptLine } from "./prompt-line"
@@ -242,8 +240,6 @@ export function Ticker({
   const mine = me && waitingFor?.includes(me) ? me : null
   const several = waitingFor && !mine && waitingFor.length > 1 ? waitingFor : null
   const turn = waitingFor ? (mine ?? (waitingFor.length === 1 ? waitingFor[0]! : null)) : activePlayerId
-  // The aids that are figures (the live score, the discard…) are rows beside the information of the turn, when the board tells any
-  const aided = Object.keys(useAidInfoShown()).length > 0
   return (
     <TickerView
       headKey={rest ? `rest-${rest.round}` : several ? several.join(",") : (turn ?? waiting)}
@@ -261,14 +257,7 @@ export function Ticker({
       }
       line={rest ? (rest.unit ? t("unitOver", { unit: rest.unit }) : t("roundOver", { number: rest.round })) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={prompt}
-      info={
-        status || aided ? (
-          <>
-            {status}
-            {aided && <AidInfoRows />}
-          </>
-        ) : undefined
-      }
+      info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, avatar: <PlayerAvatar playerId={entry.playerId} size="xs" className="size-[1.125rem]" />, name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
       sentences={sentences}
       historyLabel={t("history")}

@@ -3,8 +3,6 @@
 import { CLUE_NOTES, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useAid } from "@pbgo/core/lib/aids-store"
-import { useAidInfo } from "@pbgo/core/lib/aid-info"
-import { aidInfoOf } from "./aid-info"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   CardFocus,
@@ -42,7 +40,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek } from "@pbgo/table"
 import { Fragment, useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -147,8 +145,6 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const meId = view.me
   // The notes of the cards are an aid (`clue-notes`): the table may switch them off for everyone, and a player for themselves (the game's menu, their settings), whose cards then carry none
   const notesOn = useAid(CLUE_NOTES)
-  // What the aids of the ticker tell (the discard, the cards not seen yet), each one the player did not switch off
-  useAidInfo(aidInfoOf(view, catalog.suits))
   const ids = view.hands.map((hand) => hand.playerId)
   // The line of every player, along the axis of their seat: the plate and the hand, in the frame of the seat
   const placed = lines(ids, meId)
@@ -261,9 +257,16 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const discardLit = offer.discard ? effectiveState("interactive", touched("discard")) : undefined
   const discarded = view.discard
   const lastDiscarded = discarded.at(-1)?.id
+  // The pointer on the discard pile opens a small window over it with what it holds, the top first (the aid `discard-view`)
+  const peek = usePeek()
   const discardCards: ZoneCard[] = discarded.map((face) => {
     const front = art.face(face.type)
-    return held({ key: face.id, id: face.id, front, back: art.back, ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, front) } : {}) })
+    const top = face.id === lastDiscarded ? { onHover: peek.onHover } : {}
+    return held({ key: face.id, id: face.id, front, back: art.back, ...top, ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, front) } : {}) })
+  })
+  const peekCards = [...discarded].reverse().map((face) => {
+    const [color, value] = face.type.split("-") as [keyof typeof catalog.suits, string]
+    return { label: `${catalog.suits[color].name} ${value}`, color: catalog.suits[color].color }
   })
 
   // a card held up that can now be pressed for something else, or that left its place, is laid back
@@ -356,6 +359,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
       {/* The discard pile */}
       <Zone layout={discardPoses(discarded.length)} size={CARD_SIZE} cards={discardCards} />
+      <DiscardPeek at={centreOf(discardArea)} open={peek.open} cards={peekCards} />
       {discardLit && discarded.length === 0 && <LightPool size={{ width: middle.width, height: middle.height }} state={discardLit} position={[centreOf(discardArea).x, 0.04, centreOf(discardArea).z]} />}
       {offer.discard && (
         <>

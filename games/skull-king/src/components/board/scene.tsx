@@ -41,8 +41,6 @@ import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { signed } from "../../lib/history"
 import { fill } from "../../lib/words"
-import { useAidInfo } from "@pbgo/core/lib/aid-info"
-import { aidInfoOf } from "./aid-info"
 import { cameraFor, PHOTO } from "./camera"
 import {
   bandOf,
@@ -162,8 +160,6 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const faces = useFaces(catalog)
   const { words } = catalog
   const meId = view.me?.id ?? null
-  // What the aids of the ticker tell (the tricks against the bid, the points of the bid now), each one the player did not switch off
-  useAidInfo(aidInfoOf(view))
   const ids = view.players.map((player) => player.id)
   // The line of every chair, along the axis of its seat: the plate, the play area and the hand, in the frame of the seat; at two players Graybeard's ghost has a chair of his own
   const chairs = chairIds(ids)
