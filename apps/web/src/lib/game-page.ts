@@ -9,12 +9,16 @@ import { findGame } from "@pbgo/games/registry"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
 import type { HelperOption } from "@pbgo/ui/platform/lobby-settings"
 import { catalogCardProps, durationLabel, heroPicture, playersLabel } from "./game-card-props"
+import { creditLabel } from "./i18n/credit-roles"
+import { categoryName } from "./i18n/hub"
+import { hrefIn } from "./i18n/locales"
+import { uiWordsOf } from "./i18n/ui-words"
 
 /** One line of a game's credits: a label and its values, each one a link when it has an address, with an icon when the site it leads to has one (`creditLines`). */
 export type GameFact = CreditLine
 
 /** A category of a game, and the games' list showing the games that have it. */
-export type GameCategory = { name: string; href: string }
+export type GameCategory = { name: string; label: string; href: string }
 
 /** The rulebook of one language: its link, titled in that language with the game's name ("Règles du jeu - Flip 7"). */
 export type GameRulebook = { language: Locale; label: string; href: string }
@@ -87,9 +91,10 @@ function bggLink(game: CatalogEntry["game"]): GamePage["bgg"] {
 function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, page: PageLocale): GamePage {
   const { game } = entry
   // The text is in the language of the page (its address), else English: the English page reads English whatever the visitor's cookie says, so that a crawler and a visitor see the same page
-  const description = pickLocalized(game.descriptions, page)
+  // A language the Studio writes no description in (it writes four) reads the English one, and says so (`description.language`)
+  const description = pickLocalized(game.descriptions, (LOCALES as readonly string[]).includes(page) ? (page as Locale) : "en")
   const year = releaseYear(game)
-  const fr = page === "fr"
+  const words = uiWordsOf(page)
   return {
     slug: entry.slug,
     name: game.name,
@@ -98,11 +103,11 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     players: playersLabel(game.players, page) ?? null,
     minPlayers: game.players?.min ?? null,
     maxPlayers: game.players?.max ?? null,
-    duration: durationLabel(game.duration) ?? null,
-    complexity: game.complexity === null ? null : `${fr ? "Complexité" : "Complexity"} ${game.complexity.toFixed(1)}/5`,
-    age: game.age === null ? null : fr ? `Dès ${game.age} ans` : `Ages ${game.age}+`,
-    categories: game.categories.map((name) => ({ name, href: `/games?${new URLSearchParams({ category: name })}` })),
-    facts: [...creditLines(game), ...(year === null ? [] : [{ label: fr ? "Sortie" : "Released", values: [{ text: year }] }])],
+    duration: durationLabel(game.duration, page) ?? null,
+    complexity: game.complexity === null ? null : words.table.complexity(game.complexity.toFixed(1)),
+    age: game.age === null ? null : words.table.ages(game.age),
+    categories: game.categories.map((name) => ({ name, label: categoryName(name, page), href: hrefIn(`/games?${new URLSearchParams({ category: name })}`, page) })),
+    facts: [...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])].map((line) => ({ ...line, label: creditLabel(line.label, page) })),
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
     shop: game.buyUrl,
@@ -110,7 +115,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
     related: entry.related.flatMap((slug) => {
       const related = entries.find((candidate) => candidate.slug === slug)
-      return related ? [{ slug, card: catalogCardProps(related) }] : []
+      return related ? [{ slug, card: catalogCardProps(related, page) }] : []
     }),
     seo: gameSeo(entry, description, page),
   }

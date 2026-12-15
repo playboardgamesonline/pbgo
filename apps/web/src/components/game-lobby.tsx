@@ -2,7 +2,8 @@ import type { TableSettingsInput } from "@pbgo/core/lib/table-settings"
 import type { HelperOption } from "@pbgo/ui/platform/lobby-settings"
 import { playerRange } from "@pbgo/ui/tables"
 import type { Expansion, ViewerTable } from "@/lib/game-activity"
-import { expansionOption, LANGUAGE_OPTIONS, tableDetailProps } from "@/lib/game-activity-props"
+import { expansionOption, languageOptions, tableDetailProps } from "@/lib/game-activity-props"
+import type { SiteLocale } from "@/lib/i18n/locales"
 import { LeaveLobbyButton } from "./leave-lobby-button"
 import { OwnLobby } from "./own-lobby"
 import { StartGameButton } from "./start-game-button"
@@ -19,12 +20,20 @@ import { TableCreator } from "./table-creator"
  * What the panel says of the table the visitor sits at: its details as that visitor has them and, for a lobby that waits, the button that starts it (the one who opened it has it, and presses it once the game has its `minPlayers`; the others
  * have a button that cannot be pressed) and the one that leaves it. The page uses it for the space on the right and for the row of the list that is the same table.
  */
-export function ownTableDetail(table: ViewerTable, slug: string, expansions: readonly Expansion[], minPlayers: number | null = null, maxPlayers: number | null = null, helpers: readonly HelperOption[] = []) {
+export function ownTableDetail(
+  table: ViewerTable,
+  slug: string,
+  expansions: readonly Expansion[],
+  minPlayers: number | null = null,
+  maxPlayers: number | null = null,
+  helpers: readonly HelperOption[] = [],
+  locale: SiteLocale = "en",
+) {
   const waiting = table.status === "lobby"
   // The one who opened a lobby sets it and starts it, unless it is a ranked one: nothing in it is changed, and it begins when it is full
   const host = waiting && table.viewerIsHost && !table.ranked
   return {
-    ...tableDetailProps(table, slug, true, expansions, host, { min: minPlayers, max: maxPlayers }, helpers),
+    ...tableDetailProps(table, slug, true, expansions, host, { min: minPlayers, max: maxPlayers }, helpers, null, locale),
     start: host ? <StartGameButton slug={slug} code={table.code} joined={table.players.length} needed={minPlayers} /> : undefined,
     leave: waiting ? <LeaveLobbyButton slug={slug} code={table.code} /> : undefined,
   }
@@ -42,6 +51,7 @@ export function GameLobby({
   signedIn = false,
   flat = false,
   className,
+  locale = "en",
 }: {
   slug: string
   live: boolean
@@ -55,10 +65,11 @@ export function GameLobby({
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean
   className?: string
+  locale?: SiteLocale
 }) {
   // A game that is live has tables, and the visitor may sit at one: it is their lobby. A game that is not has none
   if (live && viewerTable) {
-    const detail = ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers)
+    const detail = ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers, locale)
     const offered = { expansions: expansions.map(({ id }) => id), helpers: helpers.map(({ id }) => id) }
     // What the table is set to, as the panel starts from it: the speed is one the lobby offers, and the seats are the table's
     const table: TableSettingsInput = {
@@ -75,9 +86,9 @@ export function GameLobby({
       slug={slug}
       live={live}
       range={playerRange(minPlayers, maxPlayers)}
-      expansions={expansions.map(expansionOption)}
+      expansions={expansions.map((expansion) => expansionOption(expansion, locale))}
       helpers={helpers}
-      languages={LANGUAGE_OPTIONS}
+      languages={languageOptions(locale)}
       signedIn={signedIn}
       flat={flat}
       className={className}

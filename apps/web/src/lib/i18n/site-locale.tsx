@@ -1,8 +1,11 @@
 "use client"
 
 import { createContext, useContext } from "react"
+import { UiWordsProvider } from "@pbgo/ui/platform/ui-words"
+import { GAME_PAGE_TEXTS, type GamePageTexts } from "./game-page"
 import { HUB_TEXTS, type HubTexts } from "./hub"
 import { hrefIn, type SiteLocale } from "./locales"
+import { uiWordsOf } from "./ui-words"
 
 // The language of the page, for the components that run in the browser: the pages in another language (`app/(hub)/intl/[lang]`) give it to everything under them, any other page is English. A server
 // component is given the language by its page instead. The navbar, mounted above every page, reads it from the address (`localeOfPath`).
@@ -10,7 +13,11 @@ import { hrefIn, type SiteLocale } from "./locales"
 const SiteLocaleContext = createContext<SiteLocale>("en")
 
 export function SiteLocaleProvider({ locale, children }: { locale: SiteLocale; children: React.ReactNode }) {
-  return <SiteLocaleContext.Provider value={locale}>{children}</SiteLocaleContext.Provider>
+  return (
+    <SiteLocaleContext.Provider value={locale}>
+      <UiWordsProvider words={uiWordsOf(locale)}>{children}</UiWordsProvider>
+    </SiteLocaleContext.Provider>
+  )
 }
 
 /** The language of the page. */
@@ -24,3 +31,6 @@ export function useHrefIn(): (href: string) => string {
   const locale = useSiteLocale()
   return (href) => hrefIn(href, locale)
 }
+
+/** The words of a game's page in the page's language (`GAME_PAGE_TEXTS`). */
+export const useGamePageTexts = (): GamePageTexts => GAME_PAGE_TEXTS[useSiteLocale()]

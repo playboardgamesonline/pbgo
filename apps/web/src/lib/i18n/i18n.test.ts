@@ -6,7 +6,10 @@ import { RESERVED_SLUGS } from "@pbgo/games/slug"
 import { ABOUT_TEXTS } from "./about"
 import { CHANGELOG, CHANGELOG_PAGE } from "./changelog"
 import { CHROME_TEXTS } from "./chrome"
+import { playLine, playTitle } from "@pbgo/catalog/seo"
+import { GAME_PAGE_TEXTS } from "./game-page"
 import { categoryName, HUB_TEXTS } from "./hub"
+import { uiWordsOf } from "./ui-words"
 import { hrefIn, INTL_FOLDER, localeOfPath, localizedPath, PREFIXED_LOCALES, SITE_LOCALES, translatedPath } from "./locales"
 
 const HUB = join(__dirname, "../../app/(hub)")
@@ -42,7 +45,8 @@ describe("the languages of the hub's pages", () => {
     expect(localizedPath("/", "de")).toBe("/de")
     expect(translatedPath("/about", "ja")).toBe("/ja/about")
     expect(translatedPath("/game/skyjo", "fr")).toBe("/fr/game/skyjo")
-    expect(translatedPath("/game/skyjo", "de")).toBeNull()
+    expect(translatedPath("/game/skyjo", "de")).toBe("/de/game/skyjo")
+    expect(translatedPath("/game/skyjo/ABCD", "de")).toBeNull()
     expect(translatedPath("/games", "fr")).toBe("/fr/games")
     expect(translatedPath("/", "ar")).toBe("/ar")
     expect(translatedPath("/games/cooperative", "ko")).toBe("/ko/games/cooperative")
@@ -51,7 +55,8 @@ describe("the languages of the hub's pages", () => {
     expect(hrefIn("/games?players=4", "fr")).toBe("/fr/games?players=4")
     expect(hrefIn("/tables", "fr")).toBe("/tables")
     expect(hrefIn("/game/skyjo", "fr")).toBe("/fr/game/skyjo")
-    expect(hrefIn("/game/skyjo", "ja")).toBe("/game/skyjo")
+    expect(hrefIn("/game/skyjo", "ja")).toBe("/ja/game/skyjo")
+    expect(hrefIn("/tables", "ja")).toBe("/tables")
     expect(hrefIn("https://example.com", "fr")).toBe("https://example.com")
   })
 })
@@ -112,5 +117,24 @@ describe("the changelog", () => {
     for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(dates).toEqual([...dates].sort().reverse())
     expect(new Set(CHANGELOG.map((entry) => entry.id)).size).toBe(CHANGELOG.length)
+  })
+})
+
+describe("a game's page in every language", () => {
+  it("has its words, and the words of the components, in every language", () => {
+    for (const locale of SITE_LOCALES) {
+      expect(GAME_PAGE_TEXTS[locale].play).not.toBe("")
+      expect(uiWordsOf(locale).lobby.createdBy).toContain("{name}")
+      expect(uiWordsOf(locale).record(3, 5)).toMatch(/3/)
+    }
+  })
+
+  it("is found by a phrase that names the game in every language", () => {
+    for (const locale of SITE_LOCALES) {
+      expect(playTitle("Skyjo", locale)).toContain("Skyjo")
+      expect(playLine({ name: "Skyjo", players: { min: 2, max: 8 }, locale })).toContain("Skyjo")
+      expect(playLine({ name: "Skyjo", players: null, locale })).toContain("Skyjo")
+    }
+    expect(playTitle("Skyjo", "de")).toBe("Skyjo online spielen")
   })
 })

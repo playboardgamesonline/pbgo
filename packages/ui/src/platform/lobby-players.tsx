@@ -7,6 +7,7 @@ import { Label } from "./label"
 import { LobbySeats } from "./lobby-seats"
 import type { OpenSeatProps } from "./open-seat"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./select"
+import { useUiWords } from "./ui-words"
 
 // The top of a table's panel and its seats. On the left of the top row, for the visitor who sets the lobby, "Number of players" and a select, from the game's least players to its most (`range`, `playerRange` of `@pbgo/ui/tables`) and never under the people who already
 // sit, who are never dropped; for anybody else, a line of the same size that says who opened the table and how many sit at it of how many it has ("Table created by Marly (3/5)", `createdBy`). On its right, what the page puts there (`actions`: the button that says who may join, or
@@ -35,6 +36,7 @@ type LobbyPlayersProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 function LobbyPlayers({ seats, range, pending = false, defaultCount, createdBy, actions, join, invite, onCountChange, className, ...props }: LobbyPlayersProps) {
   const selectId = React.useId()
+  const words = useUiWords()
   const { taken, total } = seatCount(seats ?? [])
   const [count, setCount] = React.useState(defaultCount ?? seats?.length ?? (range ? defaultSeats(range.min, range.max) : 0))
   // The people who sit are never dropped, so the number is never under them
@@ -44,7 +46,7 @@ function LobbyPlayers({ seats, range, pending = false, defaultCount, createdBy, 
   const left = range || pending ? (
     <div className="flex items-center gap-3">
       <Label htmlFor={selectId} className="text-base text-muted-foreground">
-        Number of players
+        {words.settings.numberOfPlayers}
       </Label>
       <Select
         // Without a range the number is not known yet: the select is there, empty, and cannot be opened
@@ -72,7 +74,9 @@ function LobbyPlayers({ seats, range, pending = false, defaultCount, createdBy, 
     </div>
   ) : createdBy && seats ? (
     <p className="min-w-0 truncate text-base text-muted-foreground">
-      Table created by <span className="ph-mask text-foreground">{createdBy}</span> ({taken}/{total})
+      {words.lobby.createdBy.split("{name}")[0]}
+      <span className="ph-mask text-foreground">{createdBy}</span>
+      {words.lobby.createdBy.split("{name}")[1]} ({taken}/{total})
     </p>
   ) : null
   return (

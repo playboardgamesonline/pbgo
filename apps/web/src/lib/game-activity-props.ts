@@ -7,12 +7,15 @@ import type { LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
 import type { ExpansionFact, ExpansionOption, HelperOption } from "@pbgo/ui/platform/lobby-settings"
 import type { TableCardProps } from "@pbgo/ui/platform/table-card"
 import type { TableEntryProps } from "@pbgo/ui/platform/table-entry"
-import { QUEUE_MODE_LABELS } from "@pbgo/ui/queue"
-import { ageOf, hostOf, nicknameOf, PACES, playerRange, seatCount, seatsOf, tableAction, tagOf, type TableSeat, type TableState } from "@pbgo/ui/tables"
+import { ageOf, hostOf, nicknameOf, paceLabel, playerRange, seatCount, seatsOf, tableAction, tagOf, type TableSeat, type TableState } from "@pbgo/ui/tables"
 import { categoryIcon } from "./category-icons"
 import { perTimeFormat } from "./time-format"
 import type { Expansion, GameTable, HistoryEntry, Standing, TurnTimer } from "./game-activity"
 import { durationLabel, playersLabel } from "./game-card-props"
+import { categoryName } from "./i18n/hub"
+import type { SiteLocale } from "./i18n/locales"
+import { uiWordsOf } from "./i18n/ui-words"
+import type { UiWords } from "@pbgo/ui/words"
 
 // What the blocks of a game's page draw, made of the rows of `game-activity.ts`: the one place that words a table (its name, its age, what to know before sitting down, what a visitor may do at it), a visitor's figures and games, and
 // that picks what a leaderboard row shows of a standing. The components of `@pbgo/ui` draw what they are given; the docs' specimens run their demo rows through these functions too, so that they show what the page will.
@@ -21,10 +24,25 @@ import { durationLabel, playersLabel } from "./game-card-props"
 export const LANGUAGE_OPTIONS = SPOKEN_LANGUAGES.map(({ id, name }) => ({ value: id, label: name }))
 
 /** The name of a language the lobby offers, as the button that says who may join writes it (its code when it is not one of them). */
-const languageName = (code: string): string => LANGUAGE_OPTIONS.find(({ value }) => value === code)?.label ?? code
+const languageName = (code: string, locale: SiteLocale = "en"): string => languageOptions(locale).find(({ value }) => value === code)?.label ?? code
+
+/** The languages a table may ask for, named in `locale` (`Intl.DisplayNames`), English the platform's own list. */
+export function languageOptions(locale: SiteLocale = "en"): { value: string; label: string }[] {
+  if (locale === "en") return LANGUAGE_OPTIONS
+  const names = new Intl.DisplayNames([locale], { type: "language" })
+  return LANGUAGE_OPTIONS.map(({ value, label }) => {
+    const name = names.of(value)
+    return { value, label: name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : label }
+  })
+}
 
 /** The pace of a table, when it is worth saying: a table with no clock, one that leaves days to play, or a clock that is not the usual one. The usual pace (`normal`) is not said. */
-const PACE: Partial<Record<TurnTimer, string>> = { none: "No timer", slow: "Slow turns", fast: "Fast turns", async: "Async" }
+function paceFact(timer: TurnTimer, words: UiWords): string | undefined {
+  if (timer === "slow") return words.table.slowTurns
+  if (timer === "fast") return words.table.fastTurns
+  if (timer === "none" || timer === "async") return words.paces[timer]
+  return undefined
+}
 
 /** The seats of a table, in order: each person with their name, tag, picture, record and whether they opened it, `null` for a seat nobody took. */
 export function seatsOfTable(table: GameTable): TableSeat[] {
@@ -56,20 +74,21 @@ function actionOf(table: GameTable, seats: readonly TableSeat[]) {
  * An expansion as the settings of a lobby draw it (`LobbySettings`): its name, its pictures and its description as they are; what it changes about the game as the figures of the head of the page say them, with the same icons and in the same order (the
  * players, the duration, the complexity, the age), nothing for a figure that does not differ from its game's (`getExpansions` leaves it out); and the categories that it brings, as tags with the icon of each category.
  */
-export function expansionOption(expansion: Expansion): ExpansionOption {
+export function expansionOption(expansion: Expansion, locale: SiteLocale = "en"): ExpansionOption {
+  const words = uiWordsOf(locale)
   const { id, name, description, coverUrl, coverRatio, boxUrl, boxRatio, locked } = expansion
   const facts: (ExpansionFact | null)[] = [
-    expansion.players ? { icon: UserMultipleIcon, text: playersLabel(expansion.players) ?? "" } : null,
-    expansion.duration === null ? null : { icon: HourglassIcon, text: durationLabel(expansion.duration) ?? "" },
-    expansion.complexity === null ? null : { icon: Brain02Icon, text: `Complexity ${expansion.complexity.toFixed(1)}/5` },
-    expansion.age === null ? null : { icon: ChildIcon, text: `Ages ${expansion.age}+` },
+    expansion.players ? { icon: UserMultipleIcon, text: playersLabel(expansion.players, locale) ?? "" } : null,
+    expansion.duration === null ? null : { icon: HourglassIcon, text: durationLabel(expansion.duration, locale) ?? "" },
+    expansion.complexity === null ? null : { icon: Brain02Icon, text: words.table.complexity(expansion.complexity.toFixed(1)) },
+    expansion.age === null ? null : { icon: ChildIcon, text: words.table.ages(expansion.age) },
   ]
   return {
     id,
     name,
     description,
     facts: facts.filter((fact) => fact !== null),
-    tags: expansion.categories.map((label) => ({ label, icon: categoryIcon(label) })),
+    tags: expansion.categories.map((label) => ({ label: categoryName(label, locale), icon: categoryIcon(label) })),
     coverUrl,
     coverRatio,
     boxUrl,
@@ -79,9 +98,9 @@ export function expansionOption(expansion: Expansion): ExpansionOption {
 }
 
 /** What a public table asks of the people who sit at it, in words ("Silver and above", "French"): nothing for a table that is not public, which is reached by its link and asks for nothing. */
-export function criteriaOf(table: Pick<GameTable, "visibility" | "minRank" | "language">): string[] {
+export function criteriaOf(table: Pick<GameTable, "visibility" | "minRank" | "language">, locale: SiteLocale = "en"): string[] {
   if (table.visibility !== "public") return []
-  return [table.minRank ? `${table.minRank} and above` : undefined, table.language ? languageName(table.language) : undefined].filter((criterion) => criterion !== undefined)
+  return [table.minRank ? uiWordsOf(locale).access.tierAndAbove(table.minRank) : undefined, table.language ? languageName(table.language, locale) : undefined].filter((criterion) => criterion !== undefined)
 }
 
 /** What a visitor does not meet at a table (its minimum rank, its language), or null: they meet it, or it asks for nothing, or there is no visitor to ask (`viewer` null). */
@@ -91,30 +110,33 @@ export function unmetOfTable(table: Pick<GameTable, "visibility" | "minRank" | "
 }
 
 /** What the button of a table says when the visitor does not meet what it asks: the rank or the language, in the words of its tags. */
-function unmetLabel(table: Pick<GameTable, "minRank" | "language">, unmet: Unmet): string {
-  if (unmet === "rank") return `Requires ${table.minRank} and above`
-  if (unmet === "gap") return "Too far from this table's rank"
-  return `Requires ${languageName(table.language ?? "")}`
+function unmetLabel(table: Pick<GameTable, "minRank" | "language">, unmet: Unmet, locale: SiteLocale = "en"): string {
+  const words = uiWordsOf(locale)
+  if (unmet === "rank") return words.table.requires(words.access.tierAndAbove(table.minRank ?? ""))
+  if (unmet === "gap") return words.table.tooFar
+  return words.table.requires(languageName(table.language ?? "", locale))
 }
 
 /** How a table counts, in the word the screens use for it: "Ranked" for a table played for the rank, "Normal" for any other. */
-export const modeOfTable = (table: Pick<GameTable, "ranked">): string => QUEUE_MODE_LABELS[table.ranked ? "ranked" : "normal"]
+export const modeOfTable = (table: Pick<GameTable, "ranked">, locale: SiteLocale = "en"): string => uiWordsOf(locale).modes[table.ranked ? "ranked" : "normal"]
 
 /** The facts of a table worth saying before sitting down: how it counts, "Normal" or "Ranked" (a row has a badge for that, and leaves it out here), then the pace when it is not the usual one, then the expansions it is played with, then what it asks of its players. */
-function factsOf(table: GameTable, expansions: readonly Expansion[], withMode = true): string[] {
+function factsOf(table: GameTable, expansions: readonly Expansion[], withMode = true, locale: SiteLocale = "en"): string[] {
   const names = table.expansions.flatMap((id) => expansions.find((expansion) => expansion.id === id)?.name ?? [])
-  return [withMode ? modeOfTable(table) : undefined, PACE[table.turnTimer], ...names, ...criteriaOf(table)].filter((fact) => fact !== undefined)
+  return [withMode ? modeOfTable(table, locale) : undefined, paceFact(table.turnTimer, uiWordsOf(locale)), ...names, ...criteriaOf(table, locale)].filter((fact) => fact !== undefined)
 }
 
 /** The name of a table: its host's, or its code when the host has deleted their account. */
-function nameOfTable(table: GameTable): string {
+function nameOfTable(table: GameTable, locale: SiteLocale = "en"): string {
   const host = table.players.find((player) => player.playerId === table.hostId)
-  return host?.name ? `${nicknameOf(host.name)}'s table` : `Table ${table.code}`
+  const words = uiWordsOf(locale).table
+  return host?.name ? words.tableOf(nicknameOf(host.name)) : words.tableCode(table.code)
 }
 
 /** The age of a table in the words of its state: when a table that waits was opened, how long one that is played has been. */
-function ageOfTable(table: GameTable, now: number): string {
-  return table.status === "lobby" ? ageOf("waiting", table.createdAt, now) : ageOf("playing", table.startedAt ?? table.createdAt, now)
+function ageOfTable(table: GameTable, now: number, locale: SiteLocale = "en"): string {
+  const words = uiWordsOf(locale)
+  return table.status === "lobby" ? ageOf("waiting", table.createdAt, now, words) : ageOf("playing", table.startedAt ?? table.createdAt, now, words)
 }
 
 /** The card of a table of the game `slug`: `now` is when its age is counted from (the page's, so that every card of a page counts from the same moment), `expansions` the ones the game has, which name the ones the table is played with. */
@@ -132,16 +154,24 @@ export function tableCardProps(table: GameTable, slug: string, now: number = Dat
 }
 
 /** The row of a table in the list of the open tables of the game `slug`: who hosts it, a circle for each of its seats, what to know about it and how old it is (`TableEntry`). `mine` is for the table that the visitor sits at, whose free seats invite instead of join. */
-export function tableEntryProps(table: GameTable, slug: string, now: number = Date.now(), expansions: readonly Expansion[] = [], mine = false, unmet: Unmet | null = null): Omit<TableEntryProps, "selected" | "onSelect" | "controls"> {
+export function tableEntryProps(
+  table: GameTable,
+  slug: string,
+  now: number = Date.now(),
+  expansions: readonly Expansion[] = [],
+  mine = false,
+  unmet: Unmet | null = null,
+  locale: SiteLocale = "en",
+): Omit<TableEntryProps, "selected" | "onSelect" | "controls"> {
   const seats = seatsOfTable(table)
   // A visitor who does not meet what the table asks has no free seat to sit at: the row says what it asks (its facts), and the seats are not a way in
   const action = actionOf(table, seats)
   return {
     state: table.status === "lobby" ? "waiting" : "playing",
     seats,
-    age: ageOfTable(table, now),
+    age: ageOfTable(table, now, locale),
     mode: table.ranked ? "ranked" : "normal",
-    facts: factsOf(table, expansions, false),
+    facts: factsOf(table, expansions, false, locale),
     action: unmet && action === "join" ? null : action,
     href: `/${slug}/game/${table.code}`,
     mine,
@@ -180,7 +210,9 @@ export function tableDetailProps(
   players: { min: number | null; max: number | null } = { min: null, max: null },
   helpers: readonly HelperOption[] = [],
   unmet: Unmet | null = null,
+  locale: SiteLocale = "en",
 ): Omit<LobbyDetailProps, "onClose"> {
+  const words = uiWordsOf(locale)
   const state: TableState = table.status === "lobby" ? "waiting" : "playing"
   const seats = seatsOfTable(table)
   const href = `/${slug}/game/${table.code}`
@@ -189,12 +221,12 @@ export function tableDetailProps(
   return {
     state,
     // "you" is for the one who opened the table: a visitor who sat down at somebody else's reads the host's name
-    createdBy: mine && "viewerIsHost" in table && table.viewerIsHost ? "you" : (hostOf(seats) ?? "a player who left"),
-    title: mine ? (state === "waiting" ? "Your lobby" : "Your game") : nameOfTable(table),
-    description: mine && state === "waiting" ? `Table ${table.code}. Share its link to fill the seats.` : `Table ${table.code}`,
+    createdBy: mine && "viewerIsHost" in table && table.viewerIsHost ? words.entry.you : (hostOf(seats) ?? words.entry.leftPlayer),
+    title: mine ? (state === "waiting" ? words.table.yourLobby : words.table.yourGame) : nameOfTable(table, locale),
+    description: mine && state === "waiting" ? words.table.shareLink(table.code) : words.table.tableCode(table.code),
     seats,
     settings: {
-      expansions: expansions.map(expansionOption),
+      expansions: expansions.map((expansion) => expansionOption(expansion, locale)),
       chosen: table.expansions,
       pace: table.turnTimer,
       // The helpers are for the lobby the visitor sets: a table of the list says none
@@ -202,21 +234,21 @@ export function tableDetailProps(
     },
     // Who may join a lobby and how many players it has are for its host to set, at the top of the panel and above the seats: every other table is read, and says what a public one asks as tags under its seats
     ...(editable
-      ? { access: { defaultVisibility: table.visibility, defaultMinRank: table.minRank ?? null, defaultLanguage: table.language ?? null, languages: LANGUAGE_OPTIONS }, playerRange: playerRange(players.min, players.max) }
-      : { criteria: [modeOfTable(table), ...criteriaOf(table)] }),
+      ? { access: { defaultVisibility: table.visibility, defaultMinRank: table.minRank ?? null, defaultLanguage: table.language ?? null, languages: languageOptions(locale) }, playerRange: playerRange(players.min, players.max) }
+      : { criteria: [modeOfTable(table, locale), ...criteriaOf(table, locale)] }),
     action: mine
       ? state === "playing"
-        ? { label: "Rejoin your game", href }
+        ? { label: words.table.rejoin, href }
         : // the one who opened the lobby starts it with the page's own button (`start`); anybody else waits for them
           editable
           ? null
-          : { label: `Waiting to start · ${taken}/${total}`, disabled: true }
+          : { label: words.table.waitingToStart(taken, total), disabled: true }
       : way === "join" && unmet
-        ? { label: unmetLabel(table, unmet), disabled: true }
+        ? { label: unmetLabel(table, unmet, locale), disabled: true }
         : way === "join"
-          ? { label: "Join", href }
+          ? { label: words.entry.join, href }
           : way === "full"
-            ? { label: "Full", disabled: true }
+            ? { label: words.entry.full, disabled: true }
             : null,
     // The plus of a free seat: for the visitor who sits at the table, the menu that invites a friend or copies the link; for another, the way in, unless the table asks what they do not have
     ...(mine && state === "waiting" ? { invite: { link: href } } : way === "join" && !unmet ? { join: { href } } : {}),
@@ -226,12 +258,13 @@ export function tableDetailProps(
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 
 /** "28 Oct": the day of an ISO date, written in UTC so that the server and the browser write the same one. */
-export const dayOf = (iso: string): string => DAY.format(new Date(iso))
+export const dayOf = (iso: string, locale: SiteLocale = "en"): string => (locale === "en" ? DAY : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" })).format(new Date(iso))
 
 const FULL_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
 
 /** "28 Oct 2026": the day of an ISO date with its year, in UTC like `dayOf`. */
-export const fullDayOf = (iso: string): string => FULL_DAY.format(new Date(iso))
+export const fullDayOf = (iso: string, locale: SiteLocale = "en"): string =>
+  (locale === "en" ? FULL_DAY : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })).format(new Date(iso))
 
 // Automatic is the clock of 24 hours here, as it always was: the member's own choice replaces it
 const TIME = perTimeFormat(({ hourCycle, hour }) => new Intl.DateTimeFormat("en-GB", { hour, minute: "2-digit", hourCycle: hourCycle ?? "h23", timeZone: "UTC" }))
@@ -252,11 +285,12 @@ export type LastGame = {
 }
 
 /** What a row of the recent games under the head says of a game a visitor finished (`HistoryEntry`): the day, the time (written as the member chose), the place and the speed; the rank points, the players, how long it lasted and the expansions are the entry's own. */
-export function lastGameOf(entry: HistoryEntry, format: TimeFormat = "auto"): LastGame {
+export function lastGameOf(entry: HistoryEntry, format: TimeFormat = "auto", locale: SiteLocale = "en"): LastGame {
+  const words = uiWordsOf(locale)
   return {
-    day: fullDayOf(entry.finishedAt),
+    day: fullDayOf(entry.finishedAt, locale),
     time: timeOf(entry.finishedAt, format),
-    place: entry.place === null ? null : ordinal(entry.place),
-    pace: { value: entry.turnTimer, label: PACES.find((pace) => pace.value === entry.turnTimer)?.label ?? entry.turnTimer },
+    place: entry.place === null ? null : locale === "en" ? ordinal(entry.place) : words.ordinal(entry.place),
+    pace: { value: entry.turnTimer, label: paceLabel(entry.turnTimer, words) },
   }
 }

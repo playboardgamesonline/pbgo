@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { queueTime } from "../queue"
 import { cn } from "../utils"
 import { Button } from "./button"
+import { useUiWords } from "./ui-words"
 
 // What a visitor sees while they look for a table, the same wait in three places: the button that starts the search (the main one of a game's page and of the signed-in home), which becomes a counter with a cross that stops the search (`QueueButton`), the card at the top of the social panel
 // (`QueueCard`, which also says how full the nearest table is) and, while the panel is closed, a small pill in the bar of the dock (`QueuePill`). The wait of a group's leader for the people of the group, once the table is opened for them, is drawn the same way as the button's counter (`PartyWait`). Each is drawn from what it is given, the time waited in whole seconds, and decides nothing: where the queue is kept and what
@@ -74,6 +75,7 @@ const ASIDE_ICONS = { "2xl": "size-6", xl: "size-5", lg: "size-4" } as const
  * the one of a game that cannot be played yet, or of a search with no game picked, and has no counter. A button that has to ask what to look for first is the trigger of a menu (`around`): its items start the search.
  */
 function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCancel, stop: where = "inside", className, children, disabled, ...props }: QueueButtonProps) {
+  const words = useUiWords().queue
   const find = React.useRef<HTMLButtonElement>(null)
   const stop = React.useRef<HTMLButtonElement>(null)
   // Which way the focus goes when the button changes: only when it is this button that was pressed, not when the search was stopped from elsewhere (the social panel)
@@ -91,8 +93,8 @@ function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCanc
       onCancel()
     }
     return (
-      <div data-slot="queue-button" role="group" aria-label="Searching for a table" className="inline-flex items-center gap-3">
-        <AsideStop ref={stop} size={size} label="Stop searching" onClick={stopSearch} />
+      <div data-slot="queue-button" role="group" aria-label={words.searching} className="inline-flex items-center gap-3">
+        <AsideStop ref={stop} size={size} label={words.stop} onClick={stopSearch} />
         <span className={cn("inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary text-primary-foreground", SEARCH_SIZES[size].box, className)}>
           <Searching />
           <QueueTimer seconds={seconds} />
@@ -103,7 +105,7 @@ function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCanc
 
   if (searching) {
     return (
-      <div data-slot="queue-button" role="group" aria-label="Searching for a table" className={cn("inline-flex items-center rounded-xl bg-primary text-primary-foreground", SEARCH_SIZES[size].box, className)}>
+      <div data-slot="queue-button" role="group" aria-label={words.searching} className={cn("inline-flex items-center rounded-xl bg-primary text-primary-foreground", SEARCH_SIZES[size].box, className)}>
         <span className="flex flex-1 items-center justify-center gap-2.5 pl-3">
           <Searching />
           <QueueTimer seconds={seconds} />
@@ -111,8 +113,8 @@ function QueueButton({ size = "xl", around, searching, seconds, onSearch, onCanc
         <button
           ref={stop}
           type="button"
-          aria-label="Stop searching"
-          title="Stop searching"
+          aria-label={words.stop}
+          title={words.stop}
           onClick={() => {
             pressed.current = true
             onCancel()

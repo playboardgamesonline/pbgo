@@ -12,6 +12,7 @@ import { ArrowRight01Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useInviteFriend } from "./invitation-actions"
 import { useJoinTable } from "./join-table"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
 
 // The open tables of a game and the panel that goes with them, in one container: a card with two sides, on the left the tables as rows, on the right the panel, which shows the details of the row that is selected. The visitor's own table is the first row, whatever it
 // is (a lobby they opened or joined, or a game they play), and it is the selected one when nothing else is picked, so that the panel shows it; a visitor who sits at no table has no row of their own and the panel is the space to open one (`lobby`). A press on another row picks it
@@ -70,6 +71,7 @@ export function OpenTables({
   // "Invite a friend" in the menu of a free seat of the visitor's own table opens the picker (PLT-109)
   const picker = useInviteFriend()
   const [pickedId, setPickedId] = useState<string | null>(defaultPickedId ?? null)
+  const t = useGamePageTexts()
   const ownId = rows.find((row) => row.own)?.id ?? null
   // The visitor's own table is what the panel shows when nothing is picked, so it is never "picked" itself
   const picked = pickedId === null || pickedId === ownId ? null : (rows.find((row) => row.id === pickedId) ?? null)
@@ -97,7 +99,7 @@ export function OpenTables({
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className="mb-6 flex items-center gap-3 font-heading text-2xl">
-        Tables
+        {t.tables}
         <Badge variant="secondary" className="h-6 px-2.5 text-sm">
           {rows.length}
         </Badge>
@@ -106,7 +108,7 @@ export function OpenTables({
         <div className="flex min-h-0 flex-col lg:relative lg:z-20 lg:col-span-7 lg:h-0 lg:min-h-full xl:col-span-8">
           <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)] lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
             {rows.length > 0 ? (
-              <TableEntries aria-label="Tables">
+              <TableEntries aria-label={t.tables}>
                 {rows.map(({ id, code, joinable, entry }) => (
                   <TableEntry
                     key={id}
@@ -133,7 +135,7 @@ export function OpenTables({
                 {createHref && (
                   <EmptyContent>
                     <Button variant="outline" asChild>
-                      <a href={createHref}>Open a table</a>
+                      <a href={createHref}>{t.openTable}</a>
                     </Button>
                   </EmptyContent>
                 )}

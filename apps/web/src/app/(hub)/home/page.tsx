@@ -56,7 +56,7 @@ export default async function MemberHome() {
       rank: rankOf.get(entry.slug) ?? null,
       refusal: ages.get(entry.slug)?.game?.refusal ?? null,
       range: playerRange(entry.game.players?.min ?? null, entry.game.players?.max ?? null),
-      expansions: lockUnplayed(lockedExpansions(await getExpansions(entry.slug), ages.get(entry.slug) ?? NO_AGE_STATES), await engineOptionKeys(entry.slug)).map(expansionOption),
+      expansions: lockUnplayed(lockedExpansions(await getExpansions(entry.slug), ages.get(entry.slug) ?? NO_AGE_STATES), await engineOptionKeys(entry.slug)).map((expansion) => expansionOption(expansion)),
     })),
   )
 

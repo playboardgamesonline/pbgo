@@ -52,15 +52,12 @@ export function localeOfPath(pathname: string): { locale: SiteLocale; path: stri
   return { locale: "en", path: pathname }
 }
 
-/** The hub's pages written in every language: the front page, the games, the pages of the shelves, About and the changelog. */
-const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0-9-]+$/, /^\/about$/, /^\/changelog$/]
-
-/** The hub's pages written in French too, for now: a game's page (`/game/<slug>`). */
-const FRENCH_TOO: readonly RegExp[] = [/^\/game\/[^/]+$/]
+/** The hub's pages written in every language: the front page, the games, the pages of the shelves, a game's page, About and the changelog. */
+const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0-9-]+$/, /^\/game\/[^/]+$/, /^\/about$/, /^\/changelog$/]
 
 /** Whether the English page `path` has a version in `locale`. */
 export const isTranslated = (path: string, locale: SiteLocale): boolean =>
-  locale === "en" || EVERY_LANGUAGE.some((page) => page.test(path)) || (locale === "fr" && FRENCH_TOO.some((page) => page.test(path)))
+  locale === "en" || EVERY_LANGUAGE.some((page) => page.test(path))
 
 /**
  * The address of the English page `path` in a language, when that page is written in it (`isTranslated`): `null` when it has no version in that language, and the language picker of the footer then

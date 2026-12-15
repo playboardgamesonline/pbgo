@@ -11,6 +11,7 @@ import { PresenceDot } from "./friends-panel"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group"
 import { Separator } from "./separator"
 import { Spinner } from "./spinner"
+import { useUiWords } from "./ui-words"
 
 // The window that picks the friend a visitor invites, to their table (PLT-109: opened by "Invite a friend" in the menu of a free seat). A search field, then the friends, the connected ones first as suggestions (the ones who are free, then the ones who
 // are playing, with what each is doing: the game they are in), then the others, who are away: they are listed too, and the invitation waits for them. A press on a row sends the invitation and nothing else: the row says "Sending…", then "Invited" with a tick,
@@ -32,12 +33,13 @@ type RowState = "sending" | "sent"
 
 function InviteRow({ friend, state, onPress }: { friend: Friend; state?: RowState; onPress: () => void }) {
   const line = statusLine(friend)
+  const words = useUiWords().invite
   return (
     <li data-slot="invite-friend" data-status={friend.status} data-state={state}>
       <button
         type="button"
         disabled={state !== undefined}
-        aria-label={state === "sent" ? `${friend.nickname} is invited` : `Invite ${friend.nickname}`}
+        aria-label={state === "sent" ? words.isInvited(friend.nickname) : words.inviteName(friend.nickname)}
         onClick={onPress}
         className="group/invite flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-default disabled:hover:bg-transparent"
       >
@@ -62,7 +64,7 @@ function InviteRow({ friend, state, onPress }: { friend: Friend; state?: RowStat
         >
           {state === "sending" && <Spinner className="size-3" />}
           {state === "sent" && <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />}
-          {state === "sending" ? "Sending…" : state === "sent" ? "Invited" : "Invite"}
+          {state === "sending" ? words.sending : state === "sent" ? words.invited : words.invite}
         </span>
       </button>
     </li>
@@ -71,6 +73,7 @@ function InviteRow({ friend, state, onPress }: { friend: Friend; state?: RowStat
 
 /** What the picker lists, with its search: it is the content of the window, and is drawn on its own by the design docs. */
 function InviteFriendList({ friends, onInvite, invited, limit, className }: InviteFriendListProps) {
+  const words = useUiWords().invite
   const [query, setQuery] = React.useState("")
   const [rows, setRows] = React.useState<Record<string, RowState>>({})
   const found = suggestionsOf(friends, query)
@@ -110,19 +113,19 @@ function InviteFriendList({ friends, onInvite, invited, limit, className }: Invi
         <InputGroupAddon>
           <HugeiconsIcon icon={Search01Icon} strokeWidth={2} aria-hidden="true" />
         </InputGroupAddon>
-        <InputGroupInput type="search" aria-label="Search your friends" placeholder="Search your friends" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <InputGroupInput type="search" aria-label={words.search} placeholder={words.search} autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
       </InputGroup>
       <div className="flex max-h-80 min-h-0 flex-col gap-4 overflow-y-auto">
-        {section("Online", online)}
-        {section("Offline", offline)}
+        {section(words.online, online)}
+        {section(words.offline, offline)}
         {hidden > 0 && (
           <p data-slot="invite-friend-more" className="px-2 text-center text-xs text-muted-foreground">
-            Search to see {hidden} more.
+            {words.searchMore(hidden)}
           </p>
         )}
         {online.length + offline.length === 0 && (
           <p data-slot="invite-friend-empty" className="px-2 py-6 text-center text-sm text-muted-foreground">
-            {friends.length === 0 ? "You have no friends yet. Add one from the friends tab of the panel." : "No friend matches this search."}
+            {friends.length === 0 ? words.noFriends : words.noMatch}
           </p>
         )}
       </div>
@@ -138,11 +141,12 @@ type InviteFriendHeaderProps = {
 }
 
 /** The head of the window: its title and what it says under it. It needs the context of a dialog, which gives the title its name for a screen reader. */
-function InviteFriendHeader({ title = "Invite a friend", description = "Friends who are online come first. One press sends the invitation." }: InviteFriendHeaderProps) {
+function InviteFriendHeader({ title, description }: InviteFriendHeaderProps) {
+  const words = useUiWords().invite
   return (
     <DialogHeader>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogDescription>{description}</DialogDescription>
+      <DialogTitle>{title ?? words.title}</DialogTitle>
+      <DialogDescription>{description ?? words.description}</DialogDescription>
     </DialogHeader>
   )
 }
@@ -175,6 +179,7 @@ type FriendPickerProps = InviteFriendListProps & {
  * brings the friend list to the press on a place instead of a menu that leads to a window.
  */
 function FriendPicker({ link, className, ...list }: FriendPickerProps) {
+  const words = useUiWords().invite
   return (
     <div data-slot="friend-picker" className={cn("flex min-h-0 flex-col gap-3", className)}>
       <InviteFriendList {...list} />
@@ -187,7 +192,7 @@ function FriendPicker({ link, className, ...list }: FriendPickerProps) {
             className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-left text-sm outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30"
           >
             <HugeiconsIcon icon={link.copied ? Tick02Icon : Link01Icon} strokeWidth={2} aria-hidden="true" className="size-4 text-muted-foreground" />
-            {link.copied ? "Link copied" : "Copy link"}
+            {link.copied ? words.linkCopied : words.copyLink}
           </button>
         </>
       )}
