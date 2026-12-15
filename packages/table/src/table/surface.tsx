@@ -16,7 +16,7 @@ import { hexChannels } from "./grain-field"
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
 
 /** The layers of a table that are its texture (the rest is its motif), and the size of the end screen's cloth in pixels */
-const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave"])
+const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave", "wood"])
 const CLOTH_SIZE = 1024
 
 /**
@@ -25,8 +25,9 @@ const CLOTH_SIZE = 1024
  */
 export function clothPictures(color: string, layers: readonly MatLayer[], matcap?: SurfaceMatcap): { motif: string; texture: string } | null {
   const motif = pictureOf(bakeMat(color, layers.filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
-  // A table whose fabric is a lit material (`TABLE_FABRICS`: felt, velvet, glass) has no texture among its layers: its relief, lit flat, is the texture
-  const texture = matcap ? fabricPicture(color, matcap, CLOTH_SIZE) : pictureOf(bakeMat(color, layers.filter((layer) => CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
+  // A table whose fabric is a lit material with no texture among its layers (`TABLE_FABRICS`: felt, velvet, glass) has its relief, lit flat, as the texture; a varnished wood keeps its baked boards
+  const own = layers.filter((layer) => CLOTH_LEAVES_OUT.has(layer.kind))
+  const texture = matcap && own.length === 0 ? fabricPicture(color, matcap, CLOTH_SIZE) : pictureOf(bakeMat(color, own, CLOTH_SIZE))
   return motif && texture ? { motif, texture } : null
 }
 
@@ -95,18 +96,23 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
  */
 export const TABLE_WEAVE: MatLayer = { kind: "weave", strength: 0.22, threads: 300 }
 
+/** A table of clean wooden boards in the cloth's own colour (the owner, 2026-12-15: wood for Skull King): seven planks across a repeat, two boards to a plank, their joints staggered, no knot, stain or scratch */
+export const TABLE_WOOD: MatLayer = { kind: "wood", strength: 0.7, planks: 7, boards: 2, rings: 7 }
+
 /** A fabric of a table: layers baked under the motif (a pattern of the cloth, seen up close), or a material lit as the cloth is (a `neutral` matcap with its relief as a normal map, which lights the baked colour and motif without tinting them) */
 export type Fabric = { layers?: readonly MatLayer[]; matcap?: SurfaceMatcap }
 
 /**
  * The fabrics a game's table can be made of, picked for the game's world and each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15). `weave` a fine linen baked under the motif (`TABLE_WEAVE`, the owner's pick for Flip 7);
- * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice
+ * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `wood` clean boards baked
+ * under the motif (`TABLE_WOOD`) under a soft varnish
  */
 export const TABLE_FABRICS = {
   weave: { layers: [TABLE_WEAVE] },
   felt: { matcap: { neutral: true, cloth: "grain", weave: 0.6, relief: 0.45, soft: 0, shade: 0.3, sheen: 0.02, tightness: 3 } },
   velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
   glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
+  wood: { layers: [TABLE_WOOD], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.06, tightness: 6 } },
 } as const satisfies Record<string, Fabric>
 
 export type TableFabric = keyof typeof TABLE_FABRICS
@@ -124,7 +130,7 @@ const FLAT_STRENGTH = 0.35
 export function fabricPicture(color: string, fabric: TableFabric | SurfaceMatcap = "weave", size = 1024, tile = 10): string | null {
   if (typeof document === "undefined") return null
   const own: Fabric = typeof fabric === "string" ? TABLE_FABRICS[fabric] : { matcap: fabric }
-  if (!own.matcap) {
+  if (own.layers?.length || !own.matcap) {
     const baked = bakeMat(color, own.layers ?? [], size)
     const url = (baked.image as HTMLCanvasElement | undefined)?.toDataURL?.("image/png") ?? null
     baked.dispose()
