@@ -101,8 +101,8 @@ export const missionPilePose = (n: number): Pose =>
 
 const FAMILY_ORDER: Family[] = [...FAMILIES]
 const GAP = 0.35
-/** The least share of a pile's cards left in view when a domain too wide for its seat lays its piles over one another */
-const PILE_SHOWN = 0.5
+/** The least room between two piles of a domain */
+const MIN_GAP = 0.12
 
 /**
  * A seat at the table: where its frame stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it. The viewer's seat is at yaw 0, a seat at the side has a quarter turn and a seat across the table half a turn
@@ -120,11 +120,10 @@ export type Seat = { frame: SeatSpot; maxWidth: number; viewer: boolean }
 const REACH = DH / 2 + 0.4
 
 /**
- * How far the cards of a family of a domain reach beyond its first one: they lie one under the other, each showing the top of the one before (its pictogram and its colour), as the lanes of the Queen's table do, and a long pile closes up to stay in this room. The hand of an
- * opponent stands that much farther out, beyond it
+ * The cards of a family of a domain lie one under the other, each showing the top of the one before (its pictogram and its colour) by the step of the Queen's table (`OFFSET`), whatever the length of the pile. `DOMAIN_EXTRA` is the room kept for them beyond the first
+ * card, three cards deep: the hand of an opponent stands that much farther out
  */
-export const DOMAIN_EXTRA = 1
-export const domainStep = (count: number) => (count > 1 ? Math.min(OFFSET, DOMAIN_EXTRA / (count - 1)) : OFFSET)
+export const DOMAIN_EXTRA = 2 * OFFSET + 0.16
 
 /**
  * Where the line of the hand of each seat stands: across the table, at the sides, and in front for the viewer, whose domain lies beyond it. The hands stand as tall as a card of the table, and the camera sees the tops of the ones across farther up the picture than their feet: the line across
@@ -147,8 +146,8 @@ const OPPOSITE = (x = 0): SeatSpot => ({ x, z: ACROSS + REACH, yaw: Math.PI })
 const OPPONENTS: Record<number, Omit<Seat, "viewer">[]> = {
   1: [{ frame: OPPOSITE(), maxWidth: 12 }],
   2: [
-    { frame: LEFT(), maxWidth: 7.4 },
-    { frame: RIGHT(), maxWidth: 7.4 },
+    { frame: LEFT(), maxWidth: 9 },
+    { frame: RIGHT(), maxWidth: 9 },
   ],
   3: [
     { frame: LEFT(), maxWidth: 7.4 },
@@ -300,35 +299,31 @@ export function arrangeDomain(
   const groups = [...FAMILY_ORDER.map((f) => domain.filter((c) => family(c) === f)), domain.filter((c) => !family(c))].filter(
     (g) => g.length > 0,
   )
-  // The piles stand side by side, a card wide each; a domain too wide for its seat closes the gaps, then lays its piles over one another, each keeping at least `PILE_SHOWN` of its cards in view (their family's colour and portrait)
+  // The piles stand side by side, a card wide each and always apart: a domain too wide for its seat closes its gaps down to `MIN_GAP`, never laying a pile over another
   const fixed = DL * groups.length
   const gaps = Math.max(0, groups.length - 1)
-  const gap = gaps && fixed + GAP * gaps > maxWidth ? Math.max(0, (maxWidth - fixed) / gaps) : GAP
-  const cover = gaps && fixed > maxWidth ? Math.min(DL * (1 - PILE_SHOWN), (fixed - maxWidth) / gaps) : 0
-  const width = groups.length ? fixed + gaps * (gap - cover) : DL * 2
+  const gap = gaps ? Math.max(MIN_GAP, Math.min(GAP, (maxWidth - fixed) / gaps)) : GAP
+  const width = groups.length ? fixed + gaps * gap : DL * 2
   // How far the longest pile reaches beyond its first card: the room the domain takes under the first row
-  const reach = Math.max(0, ...groups.map((g) => (g.length - 1) * domainStep(g.length)))
+  const reach = Math.max(0, ...groups.map((g) => (g.length - 1) * OFFSET))
 
   const place = (u: number, v: number, y: number, q: Quaternion): Pose => inFrame(frame, { position: new Vector3(u, y, v), quaternion: q, scale: CARD_SCALE })
 
   const poses = new Map<number, Pose>()
   const piles: DomainPile[] = []
   let u = -width / 2 + DL / 2
-  // Piles laid over one another stand each on the one before, so that a card never cuts through its neighbour
-  let base = 0
   groups.forEach((group, groupIndex) => {
     const open = unfolded !== null && groupKey(group[0]) === unfolded && group.length > 1
     const lifted = liftedPile === groupIndex ? 0.45 : 0
-    // A pile runs from the top of the domain away from the middle of the table, each card over the one before and lower down, so that the top of every card shows; an unfolded pile (an assassin choosing its victim) opens to the full step
-    const step = open ? OFFSET : domainStep(group.length)
+    // A pile runs from the top of the domain away from the middle of the table, each card over the one before and lower down by the step of the Queen's table, so that the top of every card shows
+    const step = OFFSET
     const length = (group.length - 1) * step
     // The count of a pile stands beyond its last card, away from the middle of the table
     piles.push({ family: family(group[0]), position: onSeat(frame, u, 0.05, DH / 2 + length + 0.55) })
     group.forEach((card, k) => {
-      poses.set(card.id, place(u, k * step, (open ? 0.35 : 0.03) + base + lifted + k * LAYOUT_SETTINGS.pileSpacing, lean(String(card.id)).multiply(family(card) ? FACE_UP : FACE_DOWN)))
+      poses.set(card.id, place(u, k * step, (open ? 0.35 : 0.03) + lifted + k * LAYOUT_SETTINGS.pileSpacing, lean(String(card.id)).multiply(family(card) ? FACE_UP : FACE_DOWN)))
     })
-    u += DL + gap - cover
-    if (cover) base += group.length * LAYOUT_SETTINGS.pileSpacing
+    u += DL + gap
   })
 
   return {
