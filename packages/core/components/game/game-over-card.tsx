@@ -656,6 +656,9 @@ function SharePicture({
 }
 
 /** How the motif of the cloth fades down the card: an eased curve, with no step to read, from the motif whole at the top to the card's flat colour from two thirds of its height */
+/** The light of the card, a second gradient over the cloth's fade: lit at the top, in shade at the foot */
+const CARD_LIGHT = "bg-[linear-gradient(to_bottom,rgb(255_255_255/0.14),rgb(255_255_255/0.04)_30%,rgb(0_0_0/0.12)_65%,rgb(0_0_0/0.32))]"
+
 const CLOTH_FADE =
   "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/88%)_8%,rgb(0_0_0/70%)_18%,rgb(0_0_0/50%)_29%,rgb(0_0_0/32%)_40%,rgb(0_0_0/18%)_51%,rgb(0_0_0/8%)_61%,rgb(0_0_0/2%)_70%,transparent_76%)]";
 
@@ -791,7 +794,7 @@ export function GameOverCard({
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
         >
-          {/* The background of the card is the table's cloth: its motif, tone on tone, clear at the top and fading softly into the card's flat colour; the fabric over the whole card, as light and shade */}
+          {/* The background of the card is the table's cloth: its motif and texture as one picture, clear at the top and fading softly into the card's flat colour */}
           <div
             className={cn(
               "absolute inset-0",
@@ -800,6 +803,8 @@ export function GameOverCard({
             )}
             style={{ backgroundImage: cloth ? `url(${cloth.motif}), url(${cloth.texture})` : `url(${pattern})` }}
           />
+          {/* And a light over it: the top of the card lit, its foot in shade */}
+          <div className={cn("absolute inset-0", CARD_LIGHT)} />
         </div>
       )}
 
@@ -923,7 +928,8 @@ export function GameOverCard({
           disabled={!onRematch || !rematch.enough}
           className={cn(
             BUTTON,
-            "h-14 w-auto min-w-56 justify-center rounded-full border border-current/25 bg-[var(--go-surface)] px-8 text-lg text-inherit shadow-[0_6px_18px_rgb(0_0_0/35%)] hover:bg-[color-mix(in_oklab,var(--go-surface),currentColor_10%)] disabled:bg-[var(--go-surface)]",
+            // The button wraps its content in a span, whose line would set the trimmed word on the font's baseline, not in the middle: a flex span has no line
+            "h-14 w-auto min-w-56 justify-center rounded-full [&>span]:flex border border-current/25 bg-[var(--go-surface)] px-8 text-lg text-inherit shadow-[0_6px_18px_rgb(0_0_0/35%)] hover:bg-[color-mix(in_oklab,var(--go-surface),currentColor_10%)] disabled:bg-[var(--go-surface)]",
           )}
         >
           <span className="inline-flex items-center justify-center gap-2">
