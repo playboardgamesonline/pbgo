@@ -36,6 +36,7 @@ import {
   heldLayout,
   HELD_SHADOW,
   seatHotspot,
+  domainGlow,
   tablePose,
   type Seat,
   seatBox,
@@ -636,7 +637,7 @@ function World({
       )}
       {ending && !ending.scoreboard && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
 
-      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, lit round and filled with the clean light of a zone that can be chosen (`ZoneGlow` of the kit), whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
+      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the clean light of a zone that can be chosen (`ZoneGlow` of the kit) round the domain's cards alone, whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
       {view.players.map((j) => {
         const seat = places.get(j.id)
         const zone = zones.get(j.id)
@@ -644,7 +645,7 @@ function World({
         const area = seatHotspot(seat, zone.width)
         return (
           <group key={j.id}>
-            <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} />
+            <ZoneGlow {...domainGlow(zone)} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} />
             <Hotspot
               {...area}
               ariaLabel={`${catalog.words.youPlay} ${j.id === meId ? catalog.words.zoneYours : nickname(j.id)}`}
