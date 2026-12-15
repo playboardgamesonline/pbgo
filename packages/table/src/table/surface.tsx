@@ -12,6 +12,11 @@ import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
+
+/** The layers the cloth of the end screen leaves out, and its size in pixels */
+const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave"])
+const CLOTH_SIZE = 1024
+
 export type PoolGlow = {
   /** The colours of the wheel, going round once: give the first again at the end, so that the circle closes with no seam */
   colors: readonly string[]
@@ -154,10 +159,15 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   useEffect(() => () => baked?.dispose(), [baked])
   // The picture of the cloth, for the end screen to lay on its card
   useEffect(() => {
-    const canvas = baked?.image as HTMLCanvasElement | undefined
-    if (!canvas?.toDataURL) return
-    return setTableCloth(canvas.toDataURL("image/png"))
-  }, [baked])
+    if (!key) return
+    // The end screen lays the cloth's motif alone: no grain (felt, velvet, weave) and no wear (the scuffs and rings that make a table lived-in read as dirt once the motif is lifted)
+    const clean = bakeMat(color, (layers ?? []).filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE)
+    const canvas = clean.image as HTMLCanvasElement | undefined
+    const url = canvas?.toDataURL ? canvas.toDataURL("image/png") : null
+    clean.dispose()
+    if (url) return setTableCloth(url)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- baked again only when the mat changes, which its key says
+  }, [key])
   const source = baked
   // The table's own copy of the baked picture, which wraps and repeats over the plane
   const picture = useMemo(() => {

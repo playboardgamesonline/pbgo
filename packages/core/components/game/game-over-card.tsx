@@ -791,7 +791,7 @@ export function GameOverCard({
           {/* The cloth of the table over the whole card: clear at the top, gone into the card's surface at the foot */}
           <div
             className={cn(
-              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/70%)_18%,rgb(0_0_0/25%)_42%,transparent_68%)]",
+              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/60%)_35%,rgb(0_0_0/30%)_70%,rgb(0_0_0/12%))]",
               // The cloth comes with its motif made plain (`liftMotif`): strong at the top, gone at the foot
               cloth
                 ? "bg-[length:200px_200px]"
@@ -931,9 +931,12 @@ export function GameOverCard({
               strokeWidth={2}
               className="size-5"
             />
-            Rematch
+            {/* Trimmed to its capitals, so that the word sits in the middle of the button whatever the metrics of the game's font */}
+            <span className="[text-box:trim-both_cap_alphabetic]">
+              Rematch
+            </span>
             {asked && (
-              <span className="tabular-nums opacity-60">
+              <span className="tabular-nums opacity-60 [text-box:trim-both_cap_alphabetic]">
                 {rematch.agreed.length}/{here}
               </span>
             )}
