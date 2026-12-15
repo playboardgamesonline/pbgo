@@ -43,6 +43,7 @@ import {
   plateScale,
   type Spot,
   CardFocus,
+  useUnplayable,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -207,6 +208,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   const raised = hand.findIndex((face) => face.id === hovered)
   const chosenIds =
     step.kind === "pick" ? (step.selected ? [step.selected.id] : []) : step.kind === "target" || step.kind === "name" ? [step.card.id] : step.kind === "keep" || step.kind === "order" ? step.bottom.map((face) => face.id) : []
+  const shown = useUnplayable()
   const lifted = hand.flatMap((face, i) => (chosenIds.includes(face.id) ? [i] : []))
   /** How a card of the viewer's hand stands: it can be pressed while there is something to do with it, picked when it is held, and dark when the Countess rule forbids it; the table draws the rest */
   const handState = (face: Face): CardState => {
@@ -232,7 +234,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   // a card of the hand with nothing to do (not the viewer's turn) has no state and no press; one that can be played is picked by the click
   const handCards = (cards: readonly Face[], toFrame: (pose: Pose) => Pose): ZoneCard[] =>
     (onStartScreen ? [] : cards).map((face) => {
-      const state = handState(face)
+      const state = shown(handState(face))
       const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
       // a card of the hand is never held up (the owner, 2026-12-14): out of the viewer's turn a click does nothing
       if (state === "base") return { ...cardOf(face, {}, toFrame), onPress: undefined, onHover, hint: { title: names[face.type], text: catalog.texts[face.type] } }

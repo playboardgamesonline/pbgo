@@ -35,7 +35,7 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable} from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -255,9 +255,10 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const [hovered, setHovered] = useState<number | null>(null)
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
+  const shown = useUnplayable()
   /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn it only lifts under the pointer */
   const handCard = (face: Face): ZoneCard => {
-    const state = handState(step, choice, face, busy)
+    const state = shown(handState(step, choice, face, busy))
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }

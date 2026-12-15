@@ -39,6 +39,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
+  useUnplayable,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useRef, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -175,6 +176,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   // The cards picked are dragged together. Any card that can be picked is taken by the pointer (it joins the cards picked), the others picked come with it in a tight row under the pointer, and the middle of the
   // table is where they are let go to play them, as a press on it does. Picking stays the click's
   const hold = useTableHold()
+  const shown = useUnplayable()
   const carry = useRef<{ lead: number | null; at: { x: number; z: number } | null }>({ lead: null, at: null })
   /** The cards carried, in the order of the hand: the ones picked and the one the pointer holds. Read while a frame is drawn */
   const groupOf = () => hand.filter((face) => choice.cards.includes(face.id) || face.id === carry.current.lead).map((face) => face.id)
@@ -184,7 +186,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const carriedGap = CARD.width * cardScale * MIDDLE.row.closest
   /** A card of the viewer's hand: on their turn it can be picked, is picked, or is dark when no play holds it (`handState`); a press picks it or puts it back */
   const handCard = (face: Face, screen: ScreenHandView): ZoneCard => {
-    const state = handState(view, choice, face, busy)
+    const state = shown(handState(view, choice, face, busy))
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     if (state === "base" || state === "disabled") return cardOf(face, { state, onHover })
     return cardOf(face, {

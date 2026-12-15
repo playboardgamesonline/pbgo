@@ -33,6 +33,10 @@ describe("the aids of the games", () => {
       expect(aids.includes("discard-view")).toBe(board.some((file) => /<DiscardPeek\b/.test(file)))
     })
 
+    it(`${game.slug}: declares the unplayable cards when its board greys the cards of the hand the rules forbid (\`useUnplayable\`), and only then`, () => {
+      expect(aids.includes("unplayable-cards")).toBe(board.some((file) => /\buseUnplayable\(/.test(file)))
+    })
+
     it(`${game.slug}: its aids are concepts of the kit's list (\`AIDS\`), never a game's own words`, () => {
       for (const aid of aids) expect(isAid(aid), `"${aid}" is not in AIDS of @pbgo/core/lib/aids`).toBe(true)
     })
