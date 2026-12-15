@@ -1,6 +1,6 @@
 "use client"
 
-import { CLUE_NOTES, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { CLUE_NOTES, type Color, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
@@ -264,9 +264,10 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
     const top = face.id === lastDiscarded ? { onHover: peek.onHover } : {}
     return held({ key: face.id, id: face.id, front, back: art.back, ...top, ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, front) } : {}) })
   })
-  const peekCards = [...discarded].reverse().map((face) => {
-    const [color, value] = face.type.split("-") as [keyof typeof catalog.suits, string]
-    return { label: `${catalog.suits[color].name} ${value}`, color: catalog.suits[color].color }
+  // each face with its picture, sorted as a player sorts them: by colour, in the order of the fireworks, then from 1 to 5
+  const peekCards = discarded.map((face) => {
+    const [color, value] = face.type.split("-") as [Color, string]
+    return { label: `${catalog.suits[color].name} ${value}`, image: catalog.faces[face.type], color: catalog.suits[color].color, order: COLORS.indexOf(color) * 10 + Number(value) }
   })
 
   // a card held up that can now be pressed for something else, or that left its place, is laid back

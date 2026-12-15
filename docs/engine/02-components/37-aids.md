@@ -18,7 +18,7 @@ An aid never plays nor counts for the player: it shows what the rules let them l
 
 ## The window over the discard pile
 
-A discard pile that the rules let any player look through, and that the table shows stacked so that only its top card can be read, says what it holds in a small window over it while the pointer is on it: a chip for each card, the dot of its colour and how many, the top of the pile first (`DiscardPeek` of `@pbgo/table`). The window never takes the pointer, and shows nothing when the player switched `discard-view` off.
+A discard pile that the rules let any player look through, and that the table shows stacked so that only its top card can be read, says what it holds in a small window over it while the pointer is on it: each face once, as its picture from the game's Sanity project, sorted as a player sorts them (the colour or the family, then the lowest value first: `order`), with how many (`DiscardPeek` of `@pbgo/table`). The window never takes the pointer, and shows nothing when the player switched `discard-view` off.
 
 ```tsx
 const peek = usePeek()

@@ -299,7 +299,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         size={CARD_SIZE}
         cards={held ? [] : discarded.map((card, i) => (i === discarded.length - 1 ? { ...cardOf(card), onHover: peek.onHover } : cardOf(card)))}
       />
-      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, names)} />
+      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, names, catalog.faces)} />
 
       {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a quiet round button
           with an open hand on it and no word, no rim, no glow, as Odin's Pass is (the owner, 2026-12-06: «le bouton stay est moche il doit pas y avoir de contour»), which lies dim while they may not stay (nothing in front of them, or The Zero); the

@@ -248,7 +248,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         size={CARD_SIZE}
         cards={discardCards}
       />
-      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, catalog.names)} />
+      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, catalog.names, catalog.faces)} />
     </>
   )
 }
