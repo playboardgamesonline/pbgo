@@ -51,9 +51,9 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
 /**
- * The table, the owner's (2026-12-13, the mockup he kept): the blue of the box made dark (the owner, 2026-12-14: "le bleu de la boîte", not a violet), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
+ * The table, the owner's (2026-12-13, the mockup he kept): the blue of the box, its mountains (#3c98ab) with its sky for the rings (the owner, 2026-12-14: "il est plus clair normalement, regarde sur la boîte"), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
  */
-const ODIN_SURFACE = gameCloth("#0d3a46", { kind: "rings", line: "#2f6472", across: 10, width: 5, opacity: 0.13 })
+const ODIN_SURFACE = gameCloth("#3c98ab", { kind: "rings", line: "#7cd2e3", across: 10, width: 5, opacity: 0.13 })
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -317,8 +317,14 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A press on the empty table puts back the cards picked
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
+  // A card that leaves the table for good (the middle when a new hand is dealt) goes to the discard, face down, as the cards beaten do
+  const chairs = chairsOf(players, seated)
+  const sweepTo = useMemo(() => {
+    const { discard } = pilePlaces(chairs)
+    return onTable(discard.x, discard.z, { face: "down", y: 0.2, scale: cardScaleOf(chairs) })
+  }, [chairs])
   return (
-    <Table camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

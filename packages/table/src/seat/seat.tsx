@@ -1,5 +1,6 @@
 "use client"
 
+import { OpeningEmerge } from "../transitions/opening-clock"
 import type { ReactNode } from "react"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
@@ -145,6 +146,7 @@ export function Seat({
   const crown = (S.crownSize * avatar) / S.avatarSize
   return (
     <group>
+      <OpeningEmerge at={{ x: frame.x, z: frame.z }}>
       <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
         <group position={[row.avatarX, TEXT_Y, plate.z]}>
           <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
@@ -169,6 +171,7 @@ export function Seat({
         {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
         {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above} />}
       </group>
+      </OpeningEmerge>
       {children}
     </group>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import {
   ANNOUNCEMENT_LABELS,
   ANNOUNCEMENT_PRESETS,
@@ -14,13 +14,23 @@ import { playSound } from "../../lib/sound"
 import { useMotion } from "../../lib/use-motion"
 import { HostIcon } from "./host-icon"
 import { AnnouncementView } from "./announcement-view"
-import { copyButton, debugTab, useControls } from "./debug-controls"
+import type * as Leva from "leva"
+import { copyButton } from "./debug-controls"
+import { useDebugFolder } from "./debug-folders"
 import { useSeatTheme } from "./seat-label"
 
 export type { AnnouncementSettings, BaseAnnouncementType }
 
+/** The event the "Play" button of an announcement's folder sends (its kind in `detail`): the queue of the board plays the last one of that kind again, drawn whatever its `shown` */
+export const ANNOUNCEMENT_PREVIEW = "pbgo:announcement-preview"
+
 function schema(defaults: AnnouncementSettings, folder: string) {
   return {
+    shown: { value: defaults.shown, label: "drawn (off: sound only)" },
+    dim: { value: defaults.dim, label: "veil" },
+    showTitle: { value: defaults.showTitle, label: "title" },
+    showSubtitle: { value: defaults.showSubtitle, label: "subtitle" },
+    crown: { value: defaults.crown, label: "crown on the medallion" },
     duration: { value: defaults.duration, min: 0.5, max: 8, step: 0.1, label: "duration (s)" },
     sound: { value: defaults.sound, label: "sound" },
     overlay: { value: defaults.overlay, min: 0, max: 1, step: 0.01, label: "veil opacity" },
@@ -53,6 +63,7 @@ function schema(defaults: AnnouncementSettings, folder: string) {
     fadeGradient: { value: defaults.fadeGradient, label: "gradient veil" },
     gradientHeight: { value: defaults.gradientHeight, min: 5, max: 100, step: 1, label: "gradient height (%)" },
     seat: { value: defaults.seat, options: ["none", "inline", "hero"], label: "player seat" },
+    kicker: { value: defaults.kicker, label: "end of game layout" },
     confetti: { value: defaults.confetti, label: "confetti (lively games)" },
     confettiCount: { value: defaults.confettiCount, min: 0, max: 400, step: 1, label: "confetti count" },
     confettiColor: { value: defaults.confettiColor, label: "confetti color" },
@@ -64,21 +75,56 @@ function schema(defaults: AnnouncementSettings, folder: string) {
   }
 }
 
+// What the debug panel moved, kind by kind, over the presets: the boards read it at their next render
+const TUNED: Record<string, Partial<AnnouncementSettings>> = {}
+let version = 0
+const listeners = new Set<() => void>()
+const subscribe = (f: () => void) => {
+  listeners.add(f)
+  return () => {
+    listeners.delete(f)
+  }
+}
+
+/** The inputs of a folder, each writing what it is moved to into `TUNED[kind]` */
+function tunedSchema(kind: string, defaults: AnnouncementSettings, folder: string, leva: typeof Leva) {
+  const inputs = Object.fromEntries(
+    Object.entries(schema(defaults, folder)).map(([key, input]) => {
+      if (!input || typeof input !== "object" || !("value" in input)) return [key, input]
+      const onChange = (value: unknown, _path: string, context: { initial: boolean }) => {
+        if (context.initial) return
+        TUNED[kind] = { ...TUNED[kind], [key]: value }
+        version++
+        listeners.forEach((f) => f())
+      }
+      return [key, { ...input, onChange }]
+    }),
+  )
+  return { Play: leva.button(() => window.dispatchEvent(new CustomEvent(ANNOUNCEMENT_PREVIEW, { detail: kind }))), ...inputs }
+}
+
 /**
- * Leva settings of the announcements (TRANSITION tab). Four shared presets (`start`, `round`, `turn`, `victory`, see
- * `lib/announcement-settings.ts`), seeded by the game's `UI_THEME.announcement` (font, colours, veil, hairlines, confetti);
- * `extra` adds or overrides the game's own presets (a constant object: do not create it again on each render).
+ * The settings of the announcements, with a folder for each kind in the debug panel (TRANSITION tab). Four shared presets (`start`, `round`, `turn`, `victory`, `defeat`, see `lib/announcement-settings.ts`), seeded by the game's
+ * `UI_THEME.announcement` (font, colours, veil, hairlines, confetti); `extra` adds or overrides the game's own presets (a constant object: do not create it again on each render). Each folder starts with a Play button, which plays the kind again
+ * over the table, and the switches of its parts (drawn, veil, title, subtitle, crown), then every number of it.
  */
 export function useAnnouncementSettings<X extends string = never>(
   extra?: Record<X, Partial<AnnouncementSettings>>,
 ): Record<BaseAnnouncementType | X, AnnouncementSettings> {
   const theme = useOptionalBinding()?.UI_THEME?.announcement
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => 0,
+  )
   const presets = { ...ANNOUNCEMENT_PRESETS, ...extra } as Record<string, Partial<AnnouncementSettings>>
   const out: Record<string, AnnouncementSettings> = {}
   Object.entries(presets).forEach(([key, preset], i) => {
     const folder = `Announcement · ${ANNOUNCEMENT_LABELS[key] ?? key}`
+    const base = announcementSettings(preset, theme)
     // eslint-disable-next-line react-hooks/rules-of-hooks -- the number of presets is constant
-    out[key] = useControls(folder, schema(announcementSettings(preset, theme), folder), { collapsed: true, order: 2 + i }, debugTab("TRANSITION")) as AnnouncementSettings
+    useDebugFolder({ folder, tab: "TRANSITION", order: 2 + i, schema: (leva) => tunedSchema(key, base, folder, leva) }, [theme])
+    out[key] = { ...base, ...TUNED[key] }
   })
   return out as Record<BaseAnnouncementType | X, AnnouncementSettings>
 }
@@ -128,7 +174,7 @@ export function Announcement({
         motion={motion}
         seats={seats}
         seatTheme={seatTheme}
-        crown={settings.seat === "hero" ? <HostIcon size="size-[1em]" /> : undefined}
+        crown={settings.seat === "hero" && settings.crown ? <HostIcon size="size-[1em]" /> : undefined}
       />
       {live && (
         <div role="status" aria-live="polite" className="ph-mask sr-only">

@@ -14,7 +14,6 @@ import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
-import { ANNOUNCEMENT_PRESETS } from "@pbgo/core/lib/announcement-settings"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
@@ -31,12 +30,6 @@ const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr
  * The announcements stay up longer than the platform's defaults: a game of reading the table, where the start of the game, the last round and the turn that comes to the viewer must be read before the table moves on (the owner's word for every board). The presets
  * are the platform's, only their time is the game's, and the TRANSITION tab of the debug panel edits them.
  */
-const ANNOUNCEMENTS = {
-  start: { ...ANNOUNCEMENT_PRESETS.start, duration: 3.6 },
-  round: { ...ANNOUNCEMENT_PRESETS.round, duration: 2.8 },
-  turn: { ...ANNOUNCEMENT_PRESETS.turn, duration: 2.4 },
-}
-
 /** The engine's commands that bring the table to a situation of the board at once (`GAME.debug` of the engine, the scenarios of the sandbox), with the name each has in the debug panel */
 const RIGS: [command: string, label: string][] = [
   ["clued", "Information given to every hand"],
@@ -94,7 +87,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const players = view.hands.length
   const timeline = useMemo(() => timelineOf(log, players * handSize(players), motion === "reduced"), [log, players, motion])
   const { busy, playing } = useMoveClock(timeline, held)
-  const settings = useAnnouncementSettings(ANNOUNCEMENTS)
+  const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const [sending, setSending] = useState(false)
   // What the viewer has picked (`turn.ts`): the table draws the cards for it, and the ticker and the row at the foot of the screen say what to do with it, so it is held here, above both. A pick that no longer fits the view (the card left the hand, the turn
