@@ -86,7 +86,7 @@ export type TableFabric = keyof typeof TABLE_FABRICS
 const FLAT_LIGHT = { x: -0.6, y: -0.8, z: 0.8 }
 
 /** How far a flat fabric moves the colour at most, a share of it */
-const FLAT_STRENGTH = 0.9
+const FLAT_STRENGTH = 0.35
 
 /**
  * A table's fabric as a flat picture of `size` pixels square, for a surface that cannot be lit (the end screen's card): the relief of `fabric` (a name of `TABLE_FABRICS`, or a surface's own `matcap`) lit from one side over `color`, as many repeats across as the table has across one tile of its
