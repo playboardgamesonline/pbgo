@@ -79,7 +79,8 @@ describe("the end screen", () => {
   it("wears the game's look: the surface, line, corners and ink of the theme, and its accent for the winner", () => {
     const html = markup({ theme: gameOverTheme({ surface: "#f4ecd8", border: "#14110d", radius: "0.25rem", ink: "#14110d", accent: "#c8321e" }) })
     expect(html).toContain("background:#f4ecd8")
-    expect(html).toContain("border-color:#14110d")
+    // The edge is a touch of white, not the theme's line
+    expect(html).toContain("border-color:rgb(255 255 255 / 0.1)")
     expect(html).toContain("border-radius:0.25rem")
     expect(html).toContain("color:#14110d")
     expect(html).toContain("--go-accent:#c8321e")
@@ -169,10 +170,10 @@ describe("the head and the places", () => {
     expect(rows[1]).toContain("#cd8b5a")
   })
 
-  it("names the game over the title, in Geist, and never says Game over", () => {
+  it("names the game over the title, in the game's own fonts, and never says Game over", () => {
     const html = markup({ game: "Love Letter" })
     expect(html).toContain("Love Letter")
-    expect(html).toContain("Geist")
+    expect(html).not.toContain("Geist")
     expect(html).not.toContain("Game over")
     expect(html).not.toContain("drop-shadow(")
   })

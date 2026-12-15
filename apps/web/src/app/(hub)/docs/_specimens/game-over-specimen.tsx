@@ -112,7 +112,9 @@ function bakedCloths() {
 const useCloths = () => useSyncExternalStore(() => () => {}, bakedCloths, () => NO_CLOTHS)
 
 /** The rank points of the four players of a sample ranked game, by player id. */
-const POINTS: Record<string, number> = { p0: 18, p1: 6, p2: -4, p3: -11, p4: -14 }
+/** The rank points of a ranked table, by place: the first gains the most, the last loses the most. */
+const POINTS = [18, 6, -4, -11, -14]
+const pointsByPlace = (results: Results) => Object.fromEntries([...results.players].sort((a, b) => a.rank - b.rank).map((player, index) => [player.playerId, POINTS[index] ?? -14]))
 
 const RANKS: Record<string, RankChange | null> = {
   none: null,
@@ -295,7 +297,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         pattern={null}
                         cloth={cloths[look.slug]}
                         shareImage={`/api/catalog/${look.slug}/background`}
-                        pointsOf={rank === "gain" || rank === "loss" ? POINTS : undefined}
+                        pointsOf={rank === "gain" || rank === "loss" ? pointsByPlace(results) : undefined}
                         game={look.name}
                         crown={(size) => <Crown className={cn("fill-current text-current", size)} />}
                         summary={summaryOf(results, ME)}

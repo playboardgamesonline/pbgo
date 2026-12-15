@@ -16,8 +16,9 @@ game-over
 
 ## The head
 
-- The card is set in Geist, in every game: the colours are the game's, the letters are the platform's. Nothing is in capitals, and the tracking is a little tight (-0.01em).
-- Behind the whole card, the cloth of the game's own table (`useTableCloth`, the picture the table bakes for its surface and registers with `setTableCloth`): its motif is plain at the top and fades into the card's dark surface toward the foot. A board with no baked cloth gets the faint pattern of the theme instead. The name of the game sits at the top in a small dark pill, and the cross that closes the card in its corner.
+- The card is set in the game's own fonts (its body and display fonts, as the HUD): the card is the table's. Nothing is in capitals, and the tracking is a little tight (-0.01em).
+- The edge of the card is a thin line of white at 10%, a touch lighter than the card, never the theme's bright line.
+- Behind the whole card, the cloth of the game's own table (`useTableCloth`, the picture the table bakes for its surface and registers with `setTableCloth`): its motif, at about half its strength, is seen at the top and fades into the card's dark surface toward the foot. A board with no baked cloth gets the faint pattern of the theme instead. The name of the game sits at the top in a small dark pill, and the cross that closes the card in its corner.
 - Under it, high on the card, the winner: the crown, flat in the accent, over their picture, big (5rem; 4rem for two, 3rem for more). Players who share the first place stand side by side: a tie, the members of a team, whose names are written under them. Nobody is crowned at a table where nobody won.
 - Then how the game ended for the visitor, in bold at 2.25rem with a tight tracking (-0.035em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
 - A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
@@ -46,7 +47,7 @@ game-over
 
 ## The rewards
 
-- What the game gave the visitor is apart, under the views, after a thin line and a quiet "Rewards" label, each in a box of its own: a round mark and the value in the title font, which counts up from zero (+1, +2, … +18) in about a second, at once under reduced motion.
+- What the game gave the visitor is apart, under the views, after a thin line with no label, each in a box of its own: a round mark and the value in the title font, which counts up from zero (+1, +2, … +18) in about a second, at once under reduced motion.
 - The experience comes first, "+31 XP", in the accent, with nothing under it: the value says what it is. A member earns it in any mode.
 - The rank points follow for a game that counted for the rank: "+18" in the accent, "−11" in a quieter ink, with the emblem of the rank the member has now in place of the round mark and the name of that rank under the points ("Gold II"). The emblem is the platform's picture of the tier (`RankEmblem`), the same on every screen. "Ranked" alone when the game counted and gave this player nothing.
 - A guest earns neither and has no such row. A member has it once the game is written down, a moment after the card is on the screen: the row opens, so that the card grows without a jump.
@@ -69,7 +70,7 @@ game-over
 - Two buttons sit on the foot of the card, half on it and half off, centred on its edge, in one row: Rematch and Continue. The card keeps 4rem of room under what it holds for them.
 - Continue is the main button: round, 3.5rem, solid in the accent, with a big arrow and no word.
 - Rematch is the second: wide (at least 14rem, 3.5rem tall, round ends), its word centred, in the card's own surface with a thin line of its ink.
-- The share is a small photo of the table, tilted, in the top left corner of the card, with the share arrow over it: a press shares the picture.
+- The share is a small photo of the table, tilted, in the top left corner of the card, with the share arrow over it: a press shares the picture. The photo is the whole table as the game left it, seen from the visitor's side by the board's photo camera (`photo` of `Table`, never the live camera with its zoom), taken a little after the end (`SHOT_DELAY`) so that what lands at the end is in it; the screen hand, the HUD and the card are not in it.
 - A guest (a visitor with no account) is invited to make one over the foot (`SignUpInvite`): "Sign up to track your progress", what an account keeps (ranks, history, achievements) and a "Sign up" link to `/signup`, which brings them back to the page of the game. A member never sees it.
 - A vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.

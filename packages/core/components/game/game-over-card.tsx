@@ -51,7 +51,6 @@ import {
 import {
   ACCENT,
   Crowned,
-  GAME_OVER_FONTS,
   PODIUM_COLOURS,
   Faces,
   namesOf,
@@ -150,13 +149,13 @@ function Row({
   return (
     <li
       className={cn(
-        "flex h-11 items-center gap-3 rounded-xl px-3.5",
+        "flex h-11 items-center gap-2 rounded-xl px-3.5",
         mine ? "bg-current/[0.13]" : "bg-current/[0.06]",
       )}
     >
       <span
         className={cn(
-          "w-5 shrink-0 font-display text-sm font-semibold tabular-nums",
+          "min-w-3 shrink-0 text-center font-display text-sm font-semibold tabular-nums",
           !medal && "opacity-50",
         )}
         style={medal ? { color: medal } : undefined}
@@ -289,11 +288,8 @@ function Rewards({
           {...rewardsMotion(motion)}
           className="shrink-0 overflow-hidden"
         >
-          {/* Apart from the places, under a line and a label of its own */}
-          <div className="flex flex-col gap-3 border-t border-current/10 pt-4">
-            <p className="text-sm leading-none font-semibold opacity-60">
-              Rewards
-            </p>
+          {/* Apart from the places, under a thin line */}
+          <div className="flex flex-col border-t border-current/10 pt-4">
             <div aria-label="Rewards" role="group" className="flex gap-3">
               {xp !== null && (
                 <Reward
@@ -389,7 +385,7 @@ export function ResultsButton({
   className?: string;
 }) {
   return (
-    <span className="contents" style={GAME_OVER_FONTS}>
+    <span className="contents">
       <PrimaryButton
         onClick={onOpen}
         className={cn(
@@ -611,7 +607,7 @@ function SharePicture({
       title="Share the result"
       disabled={!onShare}
       onClick={onShare}
-      className="group absolute top-4 left-4 z-10 h-14 w-[4.75rem] -rotate-3 cursor-pointer overflow-hidden rounded-lg border-2 border-white/80 bg-black/30 shadow-[0_4px_12px_rgb(0_0_0/40%)] transition-transform hover:rotate-0 disabled:cursor-wait motion-reduce:transition-none"
+      className="group absolute top-4 left-4 z-10 h-[4.5rem] w-24 -rotate-3 cursor-pointer overflow-hidden rounded-lg border-2 border-white/80 bg-black/30 shadow-[0_4px_12px_rgb(0_0_0/40%)] transition-transform hover:rotate-0 disabled:cursor-wait motion-reduce:transition-none"
     >
       {src && (
         <span
@@ -735,13 +731,14 @@ export function GameOverCard({
       aria-label="Game result"
       {...sectionMotion(motion)}
       className={cn(
-        "pointer-events-auto relative mb-8 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col border-[0.5px] font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        "pointer-events-auto relative mb-8 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
         className,
       )}
       style={
         {
           ...gameOverStyle(theme),
-          ...GAME_OVER_FONTS,
+          // A light edge, a touch of white over the card's own colour, never the theme's bright line
+          borderColor: "rgb(255 255 255 / 0.1)",
           "--go-surface": theme.surface,
         } as CSSProperties
       }
@@ -756,7 +753,7 @@ export function GameOverCard({
             className={cn(
               "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/55%)_30%,transparent_80%)]",
               cloth
-                ? "bg-[length:256px_256px] opacity-90"
+                ? "bg-[length:256px_256px] opacity-55"
                 : "bg-[length:128px_128px] opacity-[0.12]",
             )}
             style={{ backgroundImage: `url(${backdrop})` }}
@@ -817,7 +814,7 @@ export function GameOverCard({
         {(result || other) && (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
             {/* The places give the views their height: the scores and the history fill that room and scroll inside it, so the card never changes size when a view is picked */}
-            <div className="relative flex min-h-24 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+            <div className="relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
               {other ? (
                 <div aria-hidden inert className="invisible">
                   {result}

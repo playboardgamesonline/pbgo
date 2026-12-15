@@ -9,7 +9,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
-import { useTableCloth } from "../../lib/photo"
+import { captureGamePhoto, useTableCloth } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -27,6 +27,9 @@ import { generateShareImage, type ShareRow } from "./sharing"
 import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
+
+/** How long after the end the table is photographed: what lands on it at the end (a celebration) is in the picture */
+const SHOT_DELAY = 2400
 
 /** The colours of the rank crests, which the platform's stylesheet names and a game's does not: the emblem of a rank is the same picture on every screen. */
 export const CREST_COLOURS = { "--crest-grandmaster-top": "#aa80ff", "--crest-grandmaster-bottom": "#6214ff", "--crest-star-light": "#ffffff", "--crest-star-shade": "#e0e0e0" } as CSSProperties
@@ -67,6 +70,8 @@ export function GameOver({
   const goOn = useContinue()
   const [voting, setVoting] = useState(false)
   const [image, setImage] = useState<File | null>(null)
+  // The photo of the whole table from the visitor's side, as the game left it: the thumbnail of the share in the corner of the card
+  const [shot, setShot] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   // The card can be closed to look at the table as the game left it, and opened again
   const [open, setOpen] = useState(true)
@@ -97,10 +102,12 @@ export function GameOver({
         winner: results.winners.includes(j.playerId),
       }))
     const timer = setTimeout(() => {
+      const photo = captureGamePhoto(960, 720)
+      if (photo) setShot(photo.toDataURL("image/jpeg", 0.86))
       generateShareImage(lines, SLUG, game.code, title, locale, t, lost)
         .then((f) => !cancelled && setImage(f))
         .catch(() => !cancelled && toast.error(t("imageError")))
-    }, 1200)
+    }, SHOT_DELAY)
     return () => {
       cancelled = true
       clearTimeout(timer)
@@ -144,7 +151,7 @@ export function GameOver({
               seat={seat}
               pattern={decor.pattern}
               cloth={cloth}
-              shareImage={imageUrl}
+              shareImage={shot ?? imageUrl}
               pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
