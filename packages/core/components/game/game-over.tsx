@@ -88,7 +88,7 @@ export function GameOver({
     if (!tableCloth) return
     let cancelled = false
     // The motif read clearly whatever the table, and the fabric as light and shade, laid over the whole card
-    void liftMotif(tableCloth.motif).then((motif) => !cancelled && setCloth({ motif, texture: tableCloth.texture }))
+    void Promise.all([liftMotif(tableCloth.motif), liftMotif(tableCloth.texture)]).then(([motif, texture]) => !cancelled && setCloth({ motif, texture }))
     return () => {
       cancelled = true
     }

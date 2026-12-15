@@ -794,12 +794,12 @@ export function GameOverCard({
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
         >
-          {/* The background of the card is the table's cloth: its motif and texture as one picture, clear at the top and fading softly into the card's flat colour */}
+          {/* The background of the card is the table's cloth: its motif and texture as one picture, clear at the top and fading softly into the card's flat colour. The texture is drawn near the scale it has on the table, where a card is about a tenth of its tile: smaller, its fibres would blur into the colour */}
           <div
             className={cn(
               "absolute inset-0",
               CLOTH_FADE,
-              cloth ? "bg-[length:200px_200px]" : "bg-[length:128px_128px] opacity-[0.2]",
+              cloth ? "bg-[length:200px_200px,800px_800px]" : "bg-[length:128px_128px] opacity-[0.2]",
             )}
             style={{ backgroundImage: cloth ? `url(${cloth.motif}), url(${cloth.texture})` : `url(${pattern})` }}
           />
@@ -929,7 +929,7 @@ export function GameOverCard({
           className={cn(
             BUTTON,
             // The button wraps its content in a span, whose line would set the trimmed word on the font's baseline, not in the middle: a flex span has no line
-            "h-14 w-auto min-w-56 justify-center rounded-full [&>span]:flex border border-current/25 bg-[var(--go-surface)] px-8 text-lg text-inherit shadow-[0_6px_18px_rgb(0_0_0/35%)] hover:bg-[color-mix(in_oklab,var(--go-surface),currentColor_10%)] disabled:bg-[var(--go-surface)]",
+            "h-14 w-auto min-w-56 justify-center rounded-full [&>span]:flex border-2 border-current/30 bg-[var(--go-surface)] px-8 text-lg text-inherit shadow-[0_6px_18px_rgb(0_0_0/35%)] hover:bg-[color-mix(in_oklab,var(--go-surface),currentColor_10%)] disabled:bg-[var(--go-surface)]",
           )}
         >
           <span className="inline-flex items-center justify-center gap-2">
