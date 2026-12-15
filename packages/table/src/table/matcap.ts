@@ -25,6 +25,12 @@ export type SurfaceMatcap = {
   soft?: number
   /** The seed of the relief: another seed is another cloth of the same kind */
   seed?: number
+  /** What the relief is: `grain`, matted fibres (a felt, or a velvet when soft), or `weave`, the threads of a plain weave going over and under one another */
+  cloth?: "grain" | "weave"
+  /** Threads across one repeat of the relief, for a `weave` */
+  threads?: number
+  /** The sphere painted in a neutral white instead of the table's colour, so that the colour, and the motif, come from the baked layers alone and the material only lights them: the colour on screen stays the settings' */
+  neutral?: boolean
 }
 
 /** What a matcap table is unless told otherwise: a dark felt lit from the far side of the table, a broad, faint sheen and a fine relief */
@@ -37,6 +43,9 @@ export const MATCAP_DEFAULTS = {
   weave: 1.5,
   soft: 1,
   seed: 11,
+  cloth: "grain",
+  threads: 32,
+  neutral: false,
 } satisfies Required<Omit<SurfaceMatcap, "picture">>
 
 /** Pixels across a painted matcap: a smooth sphere, so a few hundred are plenty */
@@ -82,8 +91,8 @@ export function matcapTexture(own: MatSource | undefined, paint: MatcapPaint): T
 }
 
 /** The relief of a cloth as a normal map that repeats with no seam, `repeats` times across the plane it is laid on. The caller disposes of it */
-export function reliefTexture(seed: number, soft: number, repeats: number): DataTexture {
-  const pixels = fromBottom(normalPixels(reliefHeights(RELIEF_SIZE, seed, soft), RELIEF_SIZE, RELIEF_DEPTH), RELIEF_SIZE)
+export function reliefTexture(seed: number, soft: number, repeats: number, cloth: "grain" | "weave" = "grain", threads = 32): DataTexture {
+  const pixels = fromBottom(normalPixels(reliefHeights(RELIEF_SIZE, seed, soft, cloth, threads), RELIEF_SIZE, RELIEF_DEPTH), RELIEF_SIZE)
   const texture = new DataTexture(pixels, RELIEF_SIZE, RELIEF_SIZE, RGBAFormat)
   texture.colorSpace = NoColorSpace
   texture.wrapS = texture.wrapT = RepeatWrapping

@@ -4,6 +4,7 @@ import { velvetField, weaveField } from "./cloth-field"
 import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
 import { type WearOptions, wearField } from "./wear-field"
+import { type WoodOptions, woodField } from "./wood-field"
 import { type MotifInk, motifInk } from "./motif-ink"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
 
@@ -49,6 +50,8 @@ export type MatLayer =
   | { kind: "velvet"; strength?: number; patches?: number; seed?: number; opacity?: number }
   /** A woven cloth: a plain weave of round threads that go over and under one another, `threads` across one repeat (default 96), as a linen. `strength` 0 to 1 is how deep it reads (default 0.5). Bake it at 1024 pixels or more, so that a thread is several pixels wide */
   | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
+  /** Wooden boards (`WoodOptions`): rows of planks across the repeat, their joints staggered, each board a hair lighter or darker than the next, with its growth lines, fine fibres along it and a thin dark seam. Clean: no knot, no stain, no scratch. `strength` 0 to 1 is how deep it reads (default 0.5). The colour of the mat is the wood's: bake it at 1024 pixels or more */
+  | ({ kind: "wood"; strength?: number; seed?: number; opacity?: number } & WoodOptions)
   /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table */
   | ({ kind: "fans"; line: string; across?: number; width?: number } & Laid)
   /** Targets in a quincunx, each a ring, a finer ring inside it and a dot at its centre, as the rings of a game's art: `across` targets in one repeat (default 8), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low */
@@ -73,10 +76,10 @@ export type MotifScatter = { jitter?: number; sizes?: readonly [number, number];
 export const MAT_SIZE = 512
 
 /**
- * The felt of the platform's tables, as the part of a `Surface` that draws it: one layer of fibres over the table's colour, baked large enough for a fibre to be about a twentieth of a card's width long, one repeat every four world units.
- * A game spreads it into its surface and keeps its own colour and pool of light
+ * The fabric of the platform's tables for a board that lays its own pool of light, as the part of a `Surface` that draws it: the fine, even weave of every game's table (`TABLE_WEAVE`, the owner, 2026-12-15: no felt fibres, no hairs), one repeat every
+ * four world units. A game spreads it into its surface and keeps its own colour and pool of light
  */
-export const FELT_MAT: { layers: readonly MatLayer[]; resolution: number; tile: number } = { layers: [{ kind: "felt", strength: 0.75, fibre: 18 }], resolution: 1024, tile: 4 }
+export const FELT_MAT: { layers: readonly MatLayer[]; resolution: number; tile: number } = { layers: [{ kind: "weave", strength: 0.22, threads: 120 }], resolution: 1024, tile: 4 }
 
 /** How much of its colour a fibre moves the cloth by at a strength of 1, and the light, of 255, it adds to what is lit */
 const FELT_DEPTH = 0.7
@@ -284,6 +287,25 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
         image.data[o] = image.data[o]! * gain + lift
         image.data[o + 1] = image.data[o + 1]! * gain + lift
         image.data[o + 2] = image.data[o + 2]! * gain + lift
+      }
+      ctx.putImageData(image, 0, 0)
+      return
+    }
+    case "wood": {
+      const { kind: _kind, strength = 0.5, seed = 13, opacity = 1, ...options } = layer
+      const field = woodField(size, seed, options)
+      const depth = strength * clamp(opacity) * CLOTH_DEPTH
+      const image = ctx.getImageData(0, 0, size, size)
+      for (let i = 0; i < size * size; i++) {
+        const value = field[i]!
+        // A share of the wood's own colour, and a hair of light in its hue on the light boards, so a dark wood keeps its warmth
+        const gain = 1 + value * depth
+        const o = i * 4
+        const [r, g, b] = [image.data[o]!, image.data[o + 1]!, image.data[o + 2]!]
+        const [lr, lg, lb] = hueLift(r, g, b, Math.max(0, value) * depth * FELT_LIFT)
+        image.data[o] = r * gain + lr
+        image.data[o + 1] = g * gain + lg
+        image.data[o + 2] = b * gain + lb
       }
       ctx.putImageData(image, 0, 0)
       return

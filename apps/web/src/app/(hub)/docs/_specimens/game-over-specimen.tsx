@@ -91,8 +91,8 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
 
 /** The cloths of the tables of the two games drawn here, as their boards bake them (Courtisans' lattice without its card back, Skyjo's tiles): a board gives the card its own (`useTableCloth`). */
 const CLOTH_RECIPES = {
-  courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]),
-  skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }),
+  courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }], "velvet"),
+  skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }, "glass"),
 } as Record<string, ReturnType<typeof gameCloth>>
 
 /** The pictures of those cloths, baked once in the browser; none on the server. */
@@ -102,7 +102,7 @@ const NO_CLOTHS: Record<string, Cloth> = {}
 function bakedCloths() {
   baked ??= Object.fromEntries(
     Object.entries(CLOTH_RECIPES).flatMap(([slug, surface]) => {
-      const pictures = clothPictures(surface.color, surface.layers ?? [])
+      const pictures = clothPictures(surface.color, surface.layers ?? [], surface.matcap)
       return pictures ? [[slug, pictures]] : []
     }),
   )

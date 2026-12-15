@@ -3,7 +3,7 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Burst, CardLook, DiscardPeek, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { Burst, CardLook, DiscardPeek, gameCloth, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
@@ -16,19 +16,10 @@ import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
 /**
- * The table: the teal of the card back, darker, so the light cards stand out, flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, a fine felt and the scuffs of a table that has been played on; the window
+ * The table: the teal of its box, a little deeper and calmer (#197c7d: the teal frame of its cover, #0aa5a7, at 85 % of its lightness and 75 % of its saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, on the fine weave of every game's table (`gameCloth`); the window
  * darkens evenly toward its edges (the owner's choices, 2026-12-13)
  */
-const TABLE_SURFACE = {
-  color: "#063a44",
-  layers: [
-    { kind: "felt", strength: 0.22, fibre: 18 },
-    { kind: "fans", line: "#0d5462", across: 10, opacity: 0.24 },
-    { kind: "wear", strength: 0.6 },
-  ],
-  resolution: 2048,
-  tile: 10,
-} as const satisfies SurfaceProps
+const TABLE_SURFACE: SurfaceProps = gameCloth("#197c7d", { kind: "fans", line: "#2a9294", across: 10, opacity: 0.24 })
 const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
