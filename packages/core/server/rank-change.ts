@@ -35,8 +35,27 @@ export async function readRankChange({ game, userId, tableCreatedAt, startedAt }
   if (joined(mine.game_results).ranked !== true) return { recorded: true, ranked: false, points: null, xp }
   const { data: change, error: changeError } = await db.from("rating_changes").select("points_before, points_after").eq("game_result_id", String(mine.game_result_id)).eq("user_id", userId).maybeSingle()
   if (changeError) throw changeError
-  if (!change) return { recorded: true, ranked: true, points: null, xp }
-  return { recorded: true, ranked: true, points: Number(change.points_after) - Number(change.points_before), rank: rankOfPoints(Number(change.points_after)), xp }
+  const seats = await readSeatPoints(String(mine.game_result_id))
+  if (!change) return { recorded: true, ranked: true, points: null, xp, seats }
+  return { recorded: true, ranked: true, points: Number(change.points_after) - Number(change.points_before), rank: rankOfPoints(Number(change.points_after)), xp, seats }
+}
+
+/**
+ * The rank points that a ranked game gave or took at each seat of the table, for the end screen to write beside every player: the seats of members whose game counted, by the place they sat at. Only the change goes out, never a rating. Empty where it
+ * cannot be read: the end screen then writes the visitor's own points alone.
+ */
+async function readSeatPoints(gameResultId: string): Promise<{ seat: number; points: number }[]> {
+  const db = supabaseAdmin()
+  const [{ data: seats, error }, { data: changes, error: changesError }] = await Promise.all([
+    db.from("game_participants").select("seat, user_id").eq("game_result_id", gameResultId),
+    db.from("rating_changes").select("user_id, points_before, points_after").eq("game_result_id", gameResultId),
+  ])
+  if (error || changesError) return []
+  const byUser = new Map(((changes as Row[] | null) ?? []).map((change) => [String(change.user_id), Number(change.points_after) - Number(change.points_before)]))
+  return ((seats as Row[] | null) ?? []).flatMap((row) => {
+    const points = row.user_id ? byUser.get(String(row.user_id)) : undefined
+    return points === undefined || !Number.isFinite(points) ? [] : [{ seat: Number(row.seat), points }]
+  })
 }
 
 /**

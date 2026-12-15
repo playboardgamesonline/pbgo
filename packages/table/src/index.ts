@@ -99,7 +99,7 @@ export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMER
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
 export type { CardId } from "./table/memory"
-export { gameCloth, LIGHT_RADIUS, type PoolGlow, type SurfaceLight, type SurfaceProps } from "./table/surface"
+export { clothPictures, gameCloth, LIGHT_RADIUS, type PoolGlow, type SurfaceLight, type SurfaceProps } from "./table/surface"
 export { velvetField, weaveField } from "./table/cloth-field"
 export { FELT_DEFAULTS, type FeltOptions, feltField, feltRelief } from "./table/felt-field"
 export { type WearOptions, wearField } from "./table/wear-field"
