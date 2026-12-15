@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo } from "react"
 import { AdditiveBlending, CanvasTexture, type Material, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
 import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
+import { setTableCloth } from "@pbgo/core/lib/photo"
 import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
 import { type Vignette, vignetteTable } from "./table-vignette"
@@ -151,6 +152,12 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says whether the colour, the layers or the resolution changed, and the layers are read from here only to bake them
   const baked = useMemo(() => (key ? bakeMat(color, layers ?? [], resolution) : null), [key])
   useEffect(() => () => baked?.dispose(), [baked])
+  // The picture of the cloth, for the end screen to lay on its card
+  useEffect(() => {
+    const canvas = baked?.image as HTMLCanvasElement | undefined
+    if (!canvas?.toDataURL) return
+    return setTableCloth(canvas.toDataURL("image/png"))
+  }, [baked])
   const source = baked
   // The table's own copy of the baked picture, which wraps and repeats over the plane
   const picture = useMemo(() => {

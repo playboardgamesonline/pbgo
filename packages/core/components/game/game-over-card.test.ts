@@ -177,9 +177,18 @@ describe("the head and the places", () => {
     expect(html).not.toContain("drop-shadow(")
   })
 
-  it("lays the game's art at the head of the card, when it has one", () => {
-    expect(markup({ art: "/api/catalog/skyjo/background" })).toContain("url(/api/catalog/skyjo/background)")
+  it("lays the cloth of the table over the whole card, fading at its foot, and the skin's pattern when there is none", () => {
+    expect(markup({ cloth: "data:image/png;base64,AAAA" })).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/png;base64,AAAA\)/)
+    expect(markup({ pattern: "/p.png" })).toContain("url(/p.png)")
     expect(markup()).not.toContain("url(")
+  })
+
+  it("writes the rank points of a ranked game beside every player", () => {
+    const html = markup({ pointsOf: { a: 18, c: 6, b: -11 } })
+    expect(champion(html)).toContain(">+18<")
+    expect(standings(html)[0]).toContain(">+6<")
+    expect(standings(html)[1]).toContain(">−11<")
+    expect(markup()).not.toContain("rank points\"")
   })
 
   it("puts the winner over the title, and the places under it", () => {

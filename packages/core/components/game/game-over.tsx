@@ -9,6 +9,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
+import { useTableCloth } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -75,6 +76,12 @@ export function GameOver({
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
   // A guest has no rank to move and earns no experience: only a member asks for the points
   const rank = useRankChange(game.code, !!results && !!me?.tag)
+  const cloth = useTableCloth()
+  // The rank points of every player of a ranked game, by the place they sat at
+  const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
+  // The share picture, small in the corner of the card
+  const imageUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
+  useEffect(() => () => void (imageUrl && URL.revokeObjectURL(imageUrl)), [imageUrl])
 
   const resultsKey = results ? `${game.code}|${results.coop ?? ""}|${results.winners.join()}|${results.players.map((j) => `${j.playerId}:${j.total}`).join()}` : null
   useEffect(() => {
@@ -136,7 +143,9 @@ export function GameOver({
               theme={theme}
               seat={seat}
               pattern={decor.pattern}
-              art={`/api/catalog/${SLUG}/background`}
+              cloth={cloth}
+              shareImage={imageUrl}
+              pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
               summary={summaryOf(results, game.meId)}

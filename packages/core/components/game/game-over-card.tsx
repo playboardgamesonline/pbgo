@@ -1,24 +1,68 @@
-"use client"
+"use client";
 
-import { ArrowDown01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, Award01Icon, RepeatIcon, Share03Icon, SparklesIcon, Tick02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { AnimatePresence, animate, motion as animated } from "motion/react"
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
-import { rankLabel, type Rank } from "@pbgo/ui/ranks"
-import { pointsLabel, pointsTone } from "@pbgo/ui/results"
-import { cn } from "@pbgo/ui/utils"
-import { resultLine, rewardsMotion, scoreText, sectionMotion, type Summary } from "../../lib/game-over"
-import { EASE_STANDARD, fade, type Motion } from "../../lib/motion-preference"
-import type { RankChange } from "../../lib/rank-change"
-import { rematchLine, type Rematch } from "../../lib/rematch"
-import { gameOverStyle, type GameOverTheme, type SeatTheme } from "../../lib/ui-theme"
-import { PrimaryButton } from "../home/screen"
-import { HistoryPanel, ScoresPanel, ViewPanel, ViewSwitch, type GameOverView } from "./game-over-panels"
-import { ACCENT, Crowned, GAME_OVER_FONTS, PODIUM_COLOURS, Faces, namesOf, type CrownMark, type PodiumPlace, type ResultDetailRenderer } from "./game-over-parts"
-import type { HistoryTurn } from "./ticker"
+import {
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  Award01Icon,
+  RepeatIcon,
+  Share01Icon,
+  SparklesIcon,
+  Tick02Icon,
+  UserAdd01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { AnimatePresence, animate, motion as animated } from "motion/react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { rankLabel, type Rank } from "@pbgo/ui/ranks";
+import { pointsLabel, pointsTone } from "@pbgo/ui/results";
+import { cn } from "@pbgo/ui/utils";
+import {
+  resultLine,
+  rewardsMotion,
+  scoreText,
+  sectionMotion,
+  type Summary,
+} from "../../lib/game-over";
+import { EASE_STANDARD, fade, type Motion } from "../../lib/motion-preference";
+import type { RankChange } from "../../lib/rank-change";
+import { rematchLine, type Rematch } from "../../lib/rematch";
+import {
+  gameOverStyle,
+  type GameOverTheme,
+  type SeatTheme,
+} from "../../lib/ui-theme";
+import { PrimaryButton } from "../home/screen";
+import {
+  HistoryPanel,
+  ScoresPanel,
+  ViewDots,
+  ViewPanel,
+  type GameOverView,
+} from "./game-over-panels";
+import {
+  ACCENT,
+  Crowned,
+  GAME_OVER_FONTS,
+  PODIUM_COLOURS,
+  Faces,
+  namesOf,
+  type CrownMark,
+  type PodiumPlace,
+  type ResultDetailRenderer,
+} from "./game-over-parts";
+import type { HistoryTurn } from "./ticker";
 
-export type { GameOverView } from "./game-over-panels"
-export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts"
+export type { GameOverView } from "./game-over-panels";
+export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts";
 
 // The end screen, in the game's look: a card centered on the screen, over a light veil (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface, line, corners and ink
 // of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's art at its head, its crown and the platform's Geist. From the top: the winner on the game's art, how the game ended for the visitor and who
@@ -27,18 +71,96 @@ export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts"
 
 /** The small mark after the visitor's name. */
 function You() {
-  return <span className="ml-1.5 inline-block rounded-full bg-current/15 px-1.5 py-0.5 align-middle font-sans text-[0.6875rem] leading-none font-semibold">You</span>
+  return (
+    <span className="ml-1.5 inline-block rounded-full bg-current/15 px-1.5 py-0.5 align-middle font-sans text-[0.6875rem] leading-none font-semibold">
+      You
+    </span>
+  );
 }
 
 /** A place after the winner's, as a row under the head: its rank, its players and, for a game that counts points, its score. */
-function Row({ place, meId, scored, seat }: { place: PodiumPlace; meId: string | null; scored: boolean; seat: SeatTheme }) {
-  const { entries } = place
-  // The second and the third places keep their medal: silver and bronze, the same in every game
-  const medal = place.rank === 2 || place.rank === 3 ? PODIUM_COLOURS[place.rank - 1] : undefined
-  const mine = entries.some((entry) => entry.result.playerId === meId)
+/** The colours of a change of rank points, the same in every game: green for a gain, red for a loss, the ink for none. */
+const POINTS_TINTS = { success: "#6fd39a", destructive: "#f2837b" } as const;
+
+/** The rank points a ranked game gave or took a player, in a small badge: "+18" in green, "−11" in red. */
+export function PointsBadge({
+  points,
+  className,
+}: {
+  points: number;
+  className?: string;
+}) {
+  const tone = pointsTone(points);
+  const tint =
+    tone === "success" || tone === "destructive"
+      ? POINTS_TINTS[tone]
+      : undefined;
   return (
-    <li className={cn("flex h-11 items-center gap-3 rounded-xl px-3.5", mine ? "bg-current/[0.13]" : "bg-current/[0.06]")}>
-      <span className={cn("w-5 shrink-0 font-display text-sm font-semibold tabular-nums", !medal && "opacity-50")} style={medal ? { color: medal } : undefined}>
+    <span
+      aria-label={`${pointsLabel(points)} rank points`}
+      className={cn(
+        "inline-flex h-6 shrink-0 items-center rounded-md px-1.5 font-display text-xs font-semibold tabular-nums",
+        !tint && "bg-current/10 opacity-70",
+        className,
+      )}
+      style={
+        tint
+          ? {
+              color: tint,
+              background: `color-mix(in oklab, ${tint} 16%, transparent)`,
+            }
+          : undefined
+      }
+    >
+      {pointsLabel(points)}
+    </span>
+  );
+}
+
+/** The rank points of the only player of a place, when the game counted for the rank and the server said them. */
+const placePoints = (
+  place: PodiumPlace,
+  pointsOf?: Readonly<Record<string, number>>,
+) =>
+  pointsOf && place.entries.length === 1
+    ? pointsOf[place.entries[0]!.result.playerId]
+    : undefined;
+
+function Row({
+  place,
+  meId,
+  scored,
+  seat,
+  pointsOf,
+}: {
+  place: PodiumPlace;
+  meId: string | null;
+  scored: boolean;
+  seat: SeatTheme;
+  pointsOf?: Readonly<Record<string, number>>;
+}) {
+  const points = placePoints(place, pointsOf);
+  const { entries } = place;
+  // The second and the third places keep their medal: silver and bronze, the same in every game
+  const medal =
+    place.rank === 2 || place.rank === 3
+      ? PODIUM_COLOURS[place.rank - 1]
+      : undefined;
+  const mine = entries.some((entry) => entry.result.playerId === meId);
+  return (
+    <li
+      className={cn(
+        "flex h-11 items-center gap-3 rounded-xl px-3.5",
+        mine ? "bg-current/[0.13]" : "bg-current/[0.06]",
+      )}
+    >
+      <span
+        className={cn(
+          "w-5 shrink-0 font-display text-sm font-semibold tabular-nums",
+          !medal && "opacity-50",
+        )}
+        style={medal ? { color: medal } : undefined}
+      >
         {place.rank}
       </span>
       <Faces entries={entries} seat={seat} className="size-7 text-xs" />
@@ -46,87 +168,202 @@ function Row({ place, meId, scored, seat }: { place: PodiumPlace; meId: string |
         {place.label ?? namesOf(entries, null)}
         {mine && <You />}
       </span>
-      {scored && entries[0] && <span className="shrink-0 font-display text-base font-semibold tabular-nums">{scoreText(entries[0].result.total)}</span>}
+      {points !== undefined && <PointsBadge points={points} />}
+      {scored && entries[0] && (
+        <span className="shrink-0 font-display text-base font-semibold tabular-nums">
+          {scoreText(entries[0].result.total)}
+        </span>
+      )}
     </li>
-  )
+  );
 }
 
 /**
  * A number that counts up from zero to its value when it is shown (+1, +2, … +18), in about a second, faster for a small one; under reduced motion it is written at once. The markup of the server and the first paint carry the value itself.
  */
-export function CountUp({ to, format, motion }: { to: number; format: (value: number) => string; motion: Motion }) {
-  const ref = useRef<HTMLSpanElement>(null)
+export function CountUp({
+  to,
+  format,
+  motion,
+}: {
+  to: number;
+  format: (value: number) => string;
+  motion: Motion;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const element = ref.current
-    if (!element || motion === "reduced" || to === 0) return
-    element.textContent = format(0)
-    const controls = animate(0, to, { duration: Math.min(1.4, 0.5 + Math.abs(to) * 0.03), ease: [0.22, 1, 0.36, 1], delay: 0.35, onUpdate: (value) => (element.textContent = format(Math.round(value))) })
+    const element = ref.current;
+    if (!element || motion === "reduced" || to === 0) return;
+    element.textContent = format(0);
+    const controls = animate(0, to, {
+      duration: Math.min(1.4, 0.5 + Math.abs(to) * 0.03),
+      ease: [0.22, 1, 0.36, 1],
+      delay: 0.35,
+      onUpdate: (value) => (element.textContent = format(Math.round(value))),
+    });
     return () => {
-      controls.stop()
-      element.textContent = format(to)
-    }
+      controls.stop();
+      element.textContent = format(to);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restarting on each render would never let it end
-  }, [to, motion])
+  }, [to, motion]);
   return (
     <span ref={ref} className="tabular-nums">
       {format(to)}
     </span>
-  )
+  );
 }
 
 /** One thing the game gave the visitor: its mark, its value, big, and, when the value does not say it, what it is. */
-function Reward({ icon, mark, value, label, accent, muted }: { icon: IconSvgElement; mark?: ReactNode; value: ReactNode; label?: string; accent?: boolean; muted?: boolean }) {
+function Reward({
+  icon,
+  mark,
+  value,
+  label,
+  accent,
+  muted,
+}: {
+  icon: IconSvgElement;
+  mark?: ReactNode;
+  value: ReactNode;
+  label?: string;
+  accent?: boolean;
+  muted?: boolean;
+}) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-current/[0.07] px-3.5 py-2.5">
       {mark ?? (
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-current/10" style={accent ? ACCENT : undefined}>
-          <HugeiconsIcon icon={icon} strokeWidth={2} className={cn("size-5", muted && "opacity-70")} />
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-current/10"
+          style={accent ? ACCENT : undefined}
+        >
+          <HugeiconsIcon
+            icon={icon}
+            strokeWidth={2}
+            className={cn("size-5", muted && "opacity-70")}
+          />
         </span>
       )}
       <span className="flex min-w-0 flex-col gap-1">
-        <span className={cn("font-display text-lg leading-none font-semibold tabular-nums", muted && "opacity-80")} style={accent ? ACCENT : undefined}>
+        <span
+          className={cn(
+            "font-display text-lg leading-none font-semibold tabular-nums",
+            muted && "opacity-80",
+          )}
+          style={accent ? ACCENT : undefined}
+        >
           {value}
         </span>
-        {label && <span className="truncate text-xs leading-none opacity-60">{label}</span>}
+        {label && (
+          <span className="truncate text-xs leading-none opacity-60">
+            {label}
+          </span>
+        )}
       </span>
     </div>
-  )
+  );
 }
 
 /**
  * What the game gave the visitor, under the places: the experience (whatever the mode) and the rank points of a game that counted for the rank, with the emblem and the name of the rank the member has now, each in its own box once it is known. Nothing for a guest, who has neither, and nothing while the game is
  * not written down. The row opens when there is something to say, so that the card grows without a jump.
  */
-function Rewards({ rank, emblem, motion }: { rank?: RankChange | null; emblem?: (rank: Rank) => ReactNode; motion: Motion }) {
-  const ranked = !!rank?.ranked
-  const points = ranked && rank.points !== null ? rank.points : null
-  const xp = rank?.recorded && rank.xp && rank.xp > 0 ? rank.xp : null
-  const tone = pointsTone(points)
+function Rewards({
+  rank,
+  emblem,
+  motion,
+}: {
+  rank?: RankChange | null;
+  emblem?: (rank: Rank) => ReactNode;
+  motion: Motion;
+}) {
+  const ranked = !!rank?.ranked;
+  const points = ranked && rank.points !== null ? rank.points : null;
+  const xp = rank?.recorded && rank.xp && rank.xp > 0 ? rank.xp : null;
+  const tone = pointsTone(points);
   return (
     <AnimatePresence initial={false}>
       {(ranked || xp !== null) && (
-        <animated.div key="rewards" {...rewardsMotion(motion)} className="shrink-0 overflow-hidden">
-          <div aria-label="Rewards" role="group" className="flex gap-3">
-            {xp !== null && <Reward icon={SparklesIcon} value={<CountUp to={xp} format={(value) => `+${value} XP`} motion={motion} />} accent />}
-            {ranked && (
-              <Reward
-                icon={points === null ? Award01Icon : points < 0 ? ArrowDown01Icon : ArrowUp01Icon}
-                mark={rank.rank && emblem ? emblem(rank.rank) : undefined}
-                value={points === null ? "Ranked" : <CountUp to={points} format={(value) => (value === 0 && points !== 0 ? (points < 0 ? "−0" : "+0") : pointsLabel(value))} motion={motion} />}
-                label={points === null ? "Ranked game" : rank.rank ? rankLabel(rank.rank) : "Rank points"}
-                accent={tone === "success"}
-                muted={tone === "destructive"}
-              />
-            )}
+        <animated.div
+          key="rewards"
+          {...rewardsMotion(motion)}
+          className="shrink-0 overflow-hidden"
+        >
+          {/* Apart from the places, under a line and a label of its own */}
+          <div className="flex flex-col gap-3 border-t border-current/10 pt-4">
+            <p className="text-sm leading-none font-semibold opacity-60">
+              Rewards
+            </p>
+            <div aria-label="Rewards" role="group" className="flex gap-3">
+              {xp !== null && (
+                <Reward
+                  icon={SparklesIcon}
+                  value={
+                    <CountUp
+                      to={xp}
+                      format={(value) => `+${value} XP`}
+                      motion={motion}
+                    />
+                  }
+                  accent
+                />
+              )}
+              {ranked && (
+                <Reward
+                  icon={
+                    points === null
+                      ? Award01Icon
+                      : points < 0
+                        ? ArrowDown01Icon
+                        : ArrowUp01Icon
+                  }
+                  mark={rank.rank && emblem ? emblem(rank.rank) : undefined}
+                  value={
+                    points === null ? (
+                      "Ranked"
+                    ) : (
+                      <CountUp
+                        to={points}
+                        format={(value) =>
+                          value === 0 && points !== 0
+                            ? points < 0
+                              ? "−0"
+                              : "+0"
+                            : pointsLabel(value)
+                        }
+                        motion={motion}
+                      />
+                    )
+                  }
+                  label={
+                    points === null
+                      ? "Ranked game"
+                      : rank.rank
+                        ? rankLabel(rank.rank)
+                        : "Rank points"
+                  }
+                  accent={tone === "success"}
+                  muted={tone === "destructive"}
+                />
+              )}
+            </div>
           </div>
         </animated.div>
       )}
     </AnimatePresence>
-  )
+  );
 }
 
 /** The veil between the board and the card: a light, flat shade, so the table as the game left it is still read; a press on it closes the card. No blur. */
-export function GameOverVeil({ onClose, motion, className }: { onClose?: () => void; motion: Motion; className?: string }) {
+export function GameOverVeil({
+  onClose,
+  motion,
+  className,
+}: {
+  onClose?: () => void;
+  motion: Motion;
+  className?: string;
+}) {
   return (
     <animated.div
       aria-hidden
@@ -135,80 +372,104 @@ export function GameOverVeil({ onClose, motion, className }: { onClose?: () => v
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: fade(motion, 0.3), ease: EASE_STANDARD }}
-      className={cn("pointer-events-auto absolute inset-0 bg-black/35", className)}
+      className={cn(
+        "pointer-events-auto absolute inset-0 bg-black/35",
+        className,
+      )}
     />
-  )
+  );
 }
 
 /** The button that opens the card again once it is closed, in the middle of the foot of the screen: the game's main button. */
-export function ResultsButton({ onOpen, className }: { onOpen?: () => void; className?: string }) {
+export function ResultsButton({
+  onOpen,
+  className,
+}: {
+  onOpen?: () => void;
+  className?: string;
+}) {
   return (
     <span className="contents" style={GAME_OVER_FONTS}>
-      <PrimaryButton onClick={onOpen} className={cn("pointer-events-auto h-12 w-auto max-w-none rounded-xl px-6 text-base font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)] hover:scale-100", className)}>
+      <PrimaryButton
+        onClick={onOpen}
+        className={cn(
+          "pointer-events-auto h-12 w-auto max-w-none rounded-xl px-6 text-base font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)] hover:scale-100",
+          className,
+        )}
+      >
         <span className="inline-flex items-center gap-2.5">
-          <HugeiconsIcon icon={Award01Icon} strokeWidth={2} className="size-5" />
+          <HugeiconsIcon
+            icon={Award01Icon}
+            strokeWidth={2}
+            className="size-5"
+          />
           Results
         </span>
       </PrimaryButton>
     </span>
-  )
+  );
 }
 
 export type GameOverCardProps = {
   /** The game's look for the card (`UI_THEME.gameOver` over its defaults, `gameOverTheme`). */
-  theme: GameOverTheme
+  theme: GameOverTheme;
   /** The game's look for the pictures of its players (`UI_THEME.seat` over its defaults, `seatTheme`). */
-  seat: SeatTheme
-  /** The game's art (the background of its page), at the head of the card, fading into it. Absent: none. */
-  art?: string | null
+  seat: SeatTheme;
+  /** The cloth of the table (`useTableCloth`: its colour and its motif, one tile), laid over the whole card, clear at the top and fading at the foot. Absent: the skin's pattern, fainter, in its place. */
+  cloth?: string | null;
   /** The skin's pattern, faint on the card. */
-  pattern?: string | null
+  pattern?: string | null;
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
-  crown: CrownMark
+  crown: CrownMark;
   /** The name of the game, the small line over the title. Absent: no line. */
-  game?: string
+  game?: string;
   /** How the game ended for the visitor. */
-  summary: Summary
+  summary: Summary;
   /** The places from the first to the last: the players who share a rank share a place, and a table that plays together has a single one. */
-  places: PodiumPlace[]
+  places: PodiumPlace[];
   /** The ids of the winners: nobody for a table that lost together. */
-  winners: readonly string[]
+  winners: readonly string[];
   /** The table plays together and won or lost as one: everybody stands at the head, and there are no rows. */
-  together?: "won" | "lost"
+  together?: "won" | "lost";
   /** The visitor's player id. */
-  meId: string | null
+  meId: string | null;
   /** What the game gave the visitor: its rank points when it counted for the rank, and the experience ("+N XP", whatever the mode). Absent for a guest, and while it is not known. */
-  rank?: RankChange | null
+  rank?: RankChange | null;
+  /** The rank points a ranked game gave or took each player, by player id: written beside each of them. Absent for a normal game and while it is not known. */
+  pointsOf?: Readonly<Record<string, number>>;
   /** The history of the game as the board gives its ticker (`groupTurns`: the newest turn first, each move rendered by the game). With it the card has its History view. */
-  history?: readonly HistoryTurn[]
+  history?: readonly HistoryTurn[];
   /** The lines of the history say who did what themselves (the ticker's `sentences`: `Ben plays Duke`), so the history shows the player's picture before a line and no name. */
-  sentences?: boolean
+  sentences?: boolean;
   /** The view that is open to begin with: the result. */
-  defaultView?: GameOverView
+  defaultView?: GameOverView;
   /** Where the vote for another game stands. */
-  rematch: Rematch
+  rematch: Rematch;
   /** The vote of the visitor is being sent. */
-  voting?: boolean
+  voting?: boolean;
   /** Asks the table for another game. Absent: the button is off. */
-  onRematch?: () => void
+  onRematch?: () => void;
   /** Leaves the finished game for the platform. Absent: the button is off. */
-  onContinue?: () => void
+  onContinue?: () => void;
   /** Where a guest signs up (`/signup?next=…`): with it, the card invites the visitor to make an account, between the result and the buttons. Absent for a member. */
-  signUpHref?: string
+  signUpHref?: string;
+  /** The share picture of the result (the table and the places), shown small in the corner of the head. Absent while it is being drawn. */
+  shareImage?: string | null;
   /** Opens the share window of the result. Absent while its picture is being drawn. */
-  onShare?: () => void
+  onShare?: () => void;
   /** The emblem of a rank, the platform's picture of its tier, 2.5rem wide: drawn beside the rank points. Absent: an arrow up or down. */
-  emblem?: (rank: Rank) => ReactNode
+  emblem?: (rank: Rank) => ReactNode;
   /** Closes the card, to look at the table. Absent: the card has no close button. */
-  onClose?: () => void
-  renderDetail?: ResultDetailRenderer
+  onClose?: () => void;
+  renderDetail?: ResultDetailRenderer;
   /** How much it moves: `useMotion()` in a game, picked by hand in a specimen. */
-  motion: Motion
-  className?: string
-}
+  motion: Motion;
+  className?: string;
+};
 
 /** The type of the main button of the foot. */
-const BUTTON = "h-12 max-w-none rounded-xl px-4 text-base font-semibold tracking-[-0.01em]! normal-case! hover:scale-100 active:scale-[0.99]"
+const BUTTON =
+  "h-12 max-w-none rounded-xl px-4 text-base font-semibold tracking-[-0.01em]! normal-case! hover:scale-100 active:scale-[0.99]";
 
 /**
  * The invitation of a guest to make an account, at the end of the game they just played: a box of the card's ink with its icon, one line that says what an account gives, a short one under it, and the link to the sign-up. A plain link: the sign-up is the hub's,
@@ -217,147 +478,395 @@ const BUTTON = "h-12 max-w-none rounded-xl px-4 text-base font-semibold tracking
 export function SignUpInvite({ href }: { href: string }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-current/[0.07] py-2.5 pr-2.5 pl-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-current/10" style={ACCENT}>
-        <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} className="size-4" />
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-current/10"
+        style={ACCENT}
+      >
+        <HugeiconsIcon
+          icon={UserAdd01Icon}
+          strokeWidth={2}
+          className="size-4"
+        />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-sm leading-tight font-semibold">Sign up to track your progress</span>
-        <span className="text-xs leading-tight opacity-60">Your ranks, history and achievements.</span>
+        <span className="text-sm leading-tight font-semibold">
+          Sign up to track your progress
+        </span>
+        <span className="text-xs leading-tight opacity-60">
+          Your ranks, history and achievements.
+        </span>
       </span>
-      <a href={href} className="inline-flex h-9 shrink-0 items-center rounded-lg bg-current/15 px-3.5 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none">
+      <a
+        href={href}
+        className="inline-flex h-9 shrink-0 items-center rounded-lg bg-current/15 px-3.5 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
+      >
         Sign up
       </a>
     </div>
-  )
+  );
 }
 
 /** A round button of the card's corner or foot, with an icon alone. */
-const ICON_BUTTON = "grid shrink-0 cursor-pointer place-items-center bg-current/10 transition-colors hover:bg-current/20 disabled:cursor-wait disabled:opacity-40 motion-reduce:transition-none"
+const ICON_BUTTON =
+  "grid shrink-0 cursor-pointer place-items-center bg-current/10 transition-colors hover:bg-current/20 disabled:cursor-wait disabled:opacity-40 motion-reduce:transition-none";
 
 /**
- * The winner, at the head of the card: the crown and their picture, big, at the foot of the game's art; the line under the title names them and says their score. Several pictures side by side for a tie or a team, with the names of a team's players under them. A table that plays together stands here as a whole, crowned
- * when it won. Nobody is crowned at a table where nobody won.
+ * The winner, at the head of the card: the crown and their picture, big; the line under the title names them and says their score. Several pictures side by side for a tie or a team, with the names of a team's players under them, and the rank points
+ * of a lone winner of a ranked game under the picture.
  */
-function Champion({ place, crowned, meId, seat, crown }: { place: PodiumPlace; crowned: boolean; meId: string | null; seat: SeatTheme; crown: CrownMark }) {
-  const { entries } = place
+function Champion({
+  place,
+  crowned,
+  meId,
+  seat,
+  crown,
+  pointsOf,
+}: {
+  place: PodiumPlace;
+  crowned: boolean;
+  meId: string | null;
+  seat: SeatTheme;
+  crown: CrownMark;
+  pointsOf?: Readonly<Record<string, number>>;
+}) {
+  const { entries } = place;
+  const points = placePoints(place, pointsOf);
   return (
-    <div role="group" aria-label="First place" className="flex flex-col items-center gap-1.5">
+    <div
+      role="group"
+      aria-label="First place"
+      className="flex flex-col items-center gap-1.5"
+    >
       <div className="flex flex-col items-center gap-1" style={ACCENT}>
-        {crowned ? <Crowned crown={crown} size="size-7" /> : <span aria-hidden className="h-7" />}
-        <Faces entries={entries} seat={seat} className={entries.length > 3 ? "size-12 text-lg" : entries.length > 1 ? "size-16 text-xl" : "size-20 text-3xl"} />
+        {crowned ? (
+          <Crowned crown={crown} size="size-7" />
+        ) : (
+          <span aria-hidden className="h-7" />
+        )}
+        <Faces
+          entries={entries}
+          seat={seat}
+          className={
+            entries.length > 3
+              ? "size-12 text-lg"
+              : entries.length > 1
+                ? "size-16 text-xl"
+                : "size-20 text-3xl"
+          }
+        />
       </div>
-      {place.label && <p className="ph-mask line-clamp-2 text-center text-sm leading-snug font-semibold text-balance opacity-80">{namesOf(entries, meId)}</p>}
+      {place.label && (
+        <p className="ph-mask line-clamp-2 text-center text-sm leading-snug font-semibold text-balance opacity-80">
+          {namesOf(entries, meId)}
+        </p>
+      )}
+      {points !== undefined && <PointsBadge points={points} />}
     </div>
-  )
+  );
 }
 
-/** The places after the winner's, one row each: the rank, the pictures, the name and, for a game that counts points, the score. */
-function Standings({ places, meId, scored, seat }: { places: PodiumPlace[]; meId: string | null; scored: boolean; seat: SeatTheme }) {
-  if (places.length === 0) return null
+/** The places after the winner's, one row each: the rank, the pictures, the name, the rank points of a ranked game and, for a game that counts points, the score. */
+function Standings({
+  places,
+  meId,
+  scored,
+  seat,
+  pointsOf,
+}: {
+  places: PodiumPlace[];
+  meId: string | null;
+  scored: boolean;
+  seat: SeatTheme;
+  pointsOf?: Readonly<Record<string, number>>;
+}) {
+  if (places.length === 0) return null;
   return (
     <ol aria-label="Other places" className="flex flex-col gap-1.5">
       {places.map((place) => (
-        <Row key={place.rank} place={place} meId={meId} scored={scored} seat={seat} />
+        <Row
+          key={place.rank}
+          place={place}
+          meId={meId}
+          scored={scored}
+          seat={seat}
+          pointsOf={pointsOf}
+        />
       ))}
     </ol>
-  )
+  );
 }
 
-/** The round buttons that sit on the foot of the card, half on it and half off: opaque, in the card's own surface, with a line of its ink. */
-const ROUND = "grid shrink-0 cursor-pointer place-items-center rounded-full border border-current/20 bg-[var(--go-surface)] transition-colors hover:bg-[color-mix(in_oklab,var(--go-surface),currentColor_12%)] disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none"
+/** The table seen from above as the share picture holds it, in the corner of the head, with the share mark over it: a press opens the share window. A dashed frame while the picture is being drawn. */
+function SharePicture({
+  src,
+  onShare,
+}: {
+  src?: string | null;
+  onShare?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label="Share the result"
+      title="Share the result"
+      disabled={!onShare}
+      onClick={onShare}
+      className="group absolute top-4 left-4 z-10 h-14 w-[4.75rem] -rotate-3 cursor-pointer overflow-hidden rounded-lg border-2 border-white/80 bg-black/30 shadow-[0_4px_12px_rgb(0_0_0/40%)] transition-transform hover:rotate-0 disabled:cursor-wait motion-reduce:transition-none"
+    >
+      {src && (
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${src})` }}
+        />
+      )}
+      <span
+        aria-hidden
+        className="absolute inset-0 grid place-items-center bg-black/35 text-white transition-colors group-hover:bg-black/20"
+      >
+        <HugeiconsIcon
+          icon={Share01Icon}
+          strokeWidth={2.2}
+          className="size-5"
+        />
+      </span>
+    </button>
+  );
+}
+
+/** The round button that sits on the foot of the card, half on it and half off. */
+const ROUND =
+  "grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
 /**
- * The end screen. At its head the game's art, fading into the card, with the winner's picture at its foot; how the game ended for the visitor under it, then who won; a switch to the scores and the history. The result lists the other places in rows, then what the game gave the
- * visitor, counting up. A guest is invited to sign up. On the foot of the card, half on it and half off, the share (a small round button), Rematch (wide, the game's main button) and Continue (a round button with an arrow). The score of a game that counts no points is not written.
- * `Rematch` says how many of the players still at the table agreed, and a line over the foot says who asked, whom the table waits for and who left (`rematchLine`).
+ * The end screen. Over the whole card, the cloth of the table (its colour and its motif), clear at the top and fading into the card's own surface at the foot. At the head the winner's crown and picture, how the game ended for the visitor and who won. Under it the
+ * other places, with dots that open the scores and the history in their room; then, apart under a label, what the game gave the visitor, counting up. A guest is invited to sign up. On the foot of the card, half on it and half off, Rematch (wide, the
+ * quiet button) and Continue (round, the game's main button, with a big arrow). The table's picture in the corner of the head shares the result. The score of a game that counts no points is not written. `Rematch` says how many of the players still
+ * at the table agreed, and a line over the foot says who asked, whom the table waits for and who left (`rematchLine`).
  */
-export function GameOverCard({ theme, seat, game, art, pattern, crown, summary, places, winners, together, meId, rank, history, sentences, defaultView = "result", rematch, voting = false, onRematch, onContinue, signUpHref, onShare, onClose, emblem, renderDetail, motion, className }: GameOverCardProps) {
-  const base = useId()
-  const [chosen, setChosen] = useState<GameOverView>(defaultView)
-  const scored = summary.points !== null
-  const line = rematchLine(rematch)
-  const here = rematch.agreed.length + rematch.waiting.length
+export function GameOverCard({
+  theme,
+  seat,
+  game,
+  cloth,
+  pattern,
+  crown,
+  summary,
+  places,
+  winners,
+  together,
+  meId,
+  rank,
+  pointsOf,
+  history,
+  sentences,
+  defaultView = "result",
+  rematch,
+  voting = false,
+  onRematch,
+  onContinue,
+  signUpHref,
+  shareImage,
+  onShare,
+  onClose,
+  emblem,
+  renderDetail,
+  motion,
+  className,
+}: GameOverCardProps) {
+  const base = useId();
+  const [chosen, setChosen] = useState<GameOverView>(defaultView);
+  const scored = summary.points !== null;
+  const line = rematchLine(rematch);
+  const here = rematch.agreed.length + rematch.waiting.length;
   // The count of the players who agreed means something while another game can still be played
-  const asked = rematch.agreed.length > 0 && rematch.enough
-  const entries = places.flatMap((place) => place.entries)
-  // The scores line by line are for a game that counts points, the history for a game that gives it: a game with neither has the result alone, and no switch
-  const views: GameOverView[] = ["result", ...(scored && !together ? (["scores"] as const) : []), ...(history && history.length > 0 ? (["history"] as const) : [])]
-  const view = views.includes(chosen) ? chosen : "result"
+  const asked = rematch.agreed.length > 0 && rematch.enough;
+  const entries = places.flatMap((place) => place.entries);
+  // The scores line by line are for a game that counts points, the history for a game that gives it: a game with neither has the result alone, and no dots
+  const views: GameOverView[] = [
+    "result",
+    ...(scored && !together ? (["scores"] as const) : []),
+    ...(history && history.length > 0 ? (["history"] as const) : []),
+  ];
+  const view = views.includes(chosen) ? chosen : "result";
   // A picture of a player is always round, whatever shape the game gives the seats on its table; the ring and the colour of the names stay the theme's
-  const faces: SeatTheme = { ...seat, shape: "disc" }
-  const won = summary.outcome === "win"
-  const sub = resultLine(summary, places, winners, meId)
-  const head = places[0]
-  const crowned = together ? together === "won" : !!head?.entries.some((entry) => winners.includes(entry.result.playerId))
-  const result = (
-    <div className="flex flex-col gap-4">
-      {!together && <Standings places={places.slice(1)} meId={meId} scored={scored} seat={faces} />}
-      <Rewards rank={rank} emblem={emblem} motion={motion} />
-    </div>
-  )
+  const faces: SeatTheme = { ...seat, shape: "disc" };
+  const won = summary.outcome === "win";
+  const sub = resultLine(summary, places, winners, meId);
+  const head = places[0];
+  const crowned = together
+    ? together === "won"
+    : !!head?.entries.some((entry) => winners.includes(entry.result.playerId));
+  const others = together ? [] : places.slice(1);
+  const result =
+    others.length > 0 ? (
+      <Standings
+        places={others}
+        meId={meId}
+        scored={scored}
+        seat={faces}
+        pointsOf={pointsOf}
+      />
+    ) : null;
   const other =
     view === "history" && history ? (
-      <HistoryPanel history={history} entries={entries} meId={meId} seat={faces} sentences={sentences} />
+      <HistoryPanel
+        history={history}
+        entries={entries}
+        meId={meId}
+        seat={faces}
+        sentences={sentences}
+      />
     ) : view === "scores" ? (
-      <ScoresPanel places={places} winners={winners} meId={meId} scored={scored} together={together} seat={faces} crown={crown} renderDetail={renderDetail} />
-    ) : null
+      <ScoresPanel
+        places={places}
+        winners={winners}
+        meId={meId}
+        scored={scored}
+        together={together}
+        seat={faces}
+        crown={crown}
+        renderDetail={renderDetail}
+      />
+    ) : null;
+  const backdrop = cloth ?? pattern;
   return (
     <animated.section
       aria-label="Game result"
       {...sectionMotion(motion)}
-      className={cn("pointer-events-auto relative mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-xl flex-col border-[0.5px] font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
-      style={{ ...gameOverStyle(theme), ...GAME_OVER_FONTS, "--go-surface": theme.surface } as CSSProperties}
+      className={cn(
+        "pointer-events-auto relative mb-8 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col border-[0.5px] font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        className,
+      )}
+      style={
+        {
+          ...gameOverStyle(theme),
+          ...GAME_OVER_FONTS,
+          "--go-surface": theme.surface,
+        } as CSSProperties
+      }
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-        {pattern && <div className="absolute inset-0 bg-[length:128px_128px] opacity-[0.06]" style={{ backgroundImage: `url(${pattern})` }} />}
-        {/* The game's own art at the head of the card, fading into it */}
-        {art && <div className="absolute inset-x-0 top-0 h-40 bg-cover bg-center opacity-80 [mask-image:linear-gradient(to_bottom,black_35%,transparent)]" style={{ backgroundImage: `url(${art})` }} />}
-      </div>
+      {backdrop && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          {/* The cloth of the table over the whole card: clear at the top, gone into the card's surface at the foot */}
+          <div
+            className={cn(
+              "absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/55%)_30%,transparent_80%)]",
+              cloth
+                ? "bg-[length:256px_256px] opacity-90"
+                : "bg-[length:128px_128px] opacity-[0.12]",
+            )}
+            style={{ backgroundImage: `url(${backdrop})` }}
+          />
+        </div>
+      )}
 
+      <SharePicture src={shareImage} onShare={onShare} />
       {onClose && (
-        <button type="button" aria-label="Close the result" title="Close" onClick={onClose} className={cn(ICON_BUTTON, "absolute top-4 right-4 z-10 size-9 rounded-full bg-black/35 text-white hover:bg-black/50")}>
-          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+        <button
+          type="button"
+          aria-label="Close the result"
+          title="Close"
+          onClick={onClose}
+          className={cn(
+            ICON_BUTTON,
+            "absolute top-4 right-4 z-10 size-9 rounded-full bg-black/35 text-white hover:bg-black/50",
+          )}
+        >
+          <HugeiconsIcon
+            icon={Cancel01Icon}
+            strokeWidth={2}
+            className="size-4"
+          />
         </button>
       )}
 
-      <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-4 pb-12 short:gap-3 short:pb-10">
-        <header className="flex shrink-0 flex-col items-center gap-3 text-center">
-          {game && <p className="ph-mask rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white">{game}</p>}
-          <div className={cn(art ? "mt-10 short:mt-4" : "mt-2")}>
-            {head && <Champion place={head} crowned={crowned} meId={meId} seat={faces} crown={crown} />}
-          </div>
-          <h2 className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl" style={won ? ACCENT : undefined}>
+      <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-3 short:pb-12">
+        <header className="flex shrink-0 flex-col items-center gap-2.5 text-center">
+          {game && (
+            <p className="ph-mask rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white">
+              {game}
+            </p>
+          )}
+          {head && (
+            <Champion
+              place={head}
+              crowned={crowned}
+              meId={meId}
+              seat={faces}
+              crown={crown}
+              pointsOf={pointsOf}
+            />
+          )}
+          <h2
+            className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
+            style={won ? ACCENT : undefined}
+          >
             {summary.title}
           </h2>
-          {sub && <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75">{sub}</p>}
-          {views.length > 1 && <ViewSwitch views={views} value={view} onChange={setChosen} base={base} labels={{ result: "Result", scores: "Scores", history: "History" }} motion={motion} className="mt-1" />}
+          {sub && (
+            <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75">
+              {sub}
+            </p>
+          )}
         </header>
 
-        {/* The result gives the card its height, whichever view is open: it stays in place, unseen, under the scores or the history, which fill its room and scroll inside it. The card never changes size when a view is picked */}
-        <div className="relative flex min-h-40 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
-          {other ? (
-            <div aria-hidden inert className="invisible">
-              {result}
+        {(result || other) && (
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            {/* The places give the views their height: the scores and the history fill that room and scroll inside it, so the card never changes size when a view is picked */}
+            <div className="relative flex min-h-24 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+              {other ? (
+                <div aria-hidden inert className="invisible">
+                  {result}
+                </div>
+              ) : views.length > 1 ? (
+                <ViewPanel base={base} view="result" motion={motion}>
+                  {result}
+                </ViewPanel>
+              ) : (
+                result
+              )}
+              {other && (
+                <ViewPanel
+                  base={base}
+                  view={view}
+                  motion={motion}
+                  className="absolute inset-0"
+                >
+                  {other}
+                </ViewPanel>
+              )}
             </div>
-          ) : views.length > 1 ? (
-            <ViewPanel base={base} view="result" motion={motion}>
-              {result}
-            </ViewPanel>
-          ) : (
-            result
-          )}
-          {other && (
-            <ViewPanel base={base} view={view} motion={motion} className="absolute inset-0">
-              {other}
-            </ViewPanel>
-          )}
-        </div>
+            {views.length > 1 && (
+              <ViewDots
+                views={views}
+                value={view}
+                onChange={setChosen}
+                base={base}
+                labels={{
+                  result: "Result",
+                  scores: "Scores",
+                  history: "History",
+                }}
+                motion={motion}
+              />
+            )}
+          </div>
+        )}
+
+        <Rewards rank={rank} emblem={emblem} motion={motion} />
 
         {(signUpHref || line) && (
           <div className="flex shrink-0 flex-col gap-3">
             {signUpHref && <SignUpInvite href={signUpHref} />}
             {line && (
-              <p role="status" className="ph-mask text-center text-sm opacity-70">
+              <p
+                role="status"
+                className="ph-mask text-center text-sm opacity-70"
+              >
                 {line}
               </p>
             )}
@@ -365,20 +874,24 @@ export function GameOverCard({ theme, seat, game, art, pattern, crown, summary, 
         )}
       </div>
 
-      {/* The foot: on the edge of the card, half on it and half off. Rematch is the main button; Continue is the round one with the arrow */}
+      {/* The foot: on the edge of the card, half on it and half off. Rematch is the quiet button; Continue is the round main one with the arrow */}
       <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 items-center justify-center gap-3 px-6">
-        <button type="button" aria-label="Share the result" title="Share the result" disabled={!onShare} onClick={onShare} className={cn(ROUND, "size-11")}>
-          <HugeiconsIcon icon={Share03Icon} strokeWidth={2} className="size-5" />
-        </button>
         <PrimaryButton
           onClick={onRematch}
           busy={voting}
           waiting={rematch.mine}
           disabled={!onRematch || !rematch.enough}
-          className={cn(BUTTON, "h-14 w-auto min-w-56 rounded-full px-8 text-lg shadow-[0_6px_18px_rgb(0_0_0/35%)]", rematch.mine && "bg-[var(--go-surface)]")}
+          className={cn(
+            BUTTON,
+            "h-14 w-auto min-w-56 justify-center rounded-full border border-current/25 bg-[var(--go-surface)] px-8 text-lg text-inherit shadow-[0_6px_18px_rgb(0_0_0/35%)] hover:bg-[color-mix(in_oklab,var(--go-surface),currentColor_10%)] disabled:bg-[var(--go-surface)]",
+          )}
         >
-          <span className="inline-flex items-center gap-2">
-            <HugeiconsIcon icon={rematch.mine ? Tick02Icon : RepeatIcon} strokeWidth={2} className="size-5" />
+          <span className="inline-flex items-center justify-center gap-2">
+            <HugeiconsIcon
+              icon={rematch.mine ? Tick02Icon : RepeatIcon}
+              strokeWidth={2}
+              className="size-5"
+            />
             Rematch
             {asked && (
               <span className="tabular-nums opacity-60">
@@ -387,10 +900,27 @@ export function GameOverCard({ theme, seat, game, art, pattern, crown, summary, 
             )}
           </span>
         </PrimaryButton>
-        <button type="button" aria-label="Continue" title="Continue" disabled={!onContinue} onClick={onContinue} className={cn(ROUND, "size-14 shadow-[0_6px_18px_rgb(0_0_0/35%)]")}>
-          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2.2} className="size-7" />
-        </button>
+        <PrimaryButton
+          onClick={onContinue}
+          disabled={!onContinue}
+          className={cn(
+            ROUND,
+            "size-14 max-w-none p-0 shadow-[0_6px_18px_rgb(0_0_0/35%)] hover:scale-100",
+          )}
+        >
+          <span
+            aria-label="Continue"
+            title="Continue"
+            className="grid place-items-center"
+          >
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={2.4}
+              className="size-8"
+            />
+          </span>
+        </PrimaryButton>
       </div>
     </animated.section>
-  )
+  );
 }

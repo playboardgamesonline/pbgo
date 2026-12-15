@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
+import { bakeMat, gameCloth } from "@pbgo/table"
 import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
 import { RematchRequest } from "@pbgo/core/components/game/use-rematch-toasts"
 import type { HistoryTurn } from "@pbgo/core/components/game/ticker"
@@ -88,6 +89,31 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
   ["history", "History"],
 ]
 
+/** The cloths of the tables of the two games drawn here, as their boards bake them (Courtisans' lattice without its card back, Skyjo's tiles): a board gives the card its own (`useTableCloth`). */
+const CLOTH_RECIPES = {
+  courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]),
+  skyjo: gameCloth("#06726c", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }),
+} as Record<string, ReturnType<typeof gameCloth>>
+
+/** The pictures of those cloths, baked once in the browser; none on the server. */
+let baked: Record<string, string> | null = null
+const NO_CLOTHS: Record<string, string> = {}
+function bakedCloths() {
+  baked ??= Object.fromEntries(
+    Object.entries(CLOTH_RECIPES).map(([slug, surface]) => {
+      const texture = bakeMat(surface.color, surface.layers ?? [])
+      const url = (texture.image as HTMLCanvasElement).toDataURL("image/png")
+      texture.dispose()
+      return [slug, url]
+    }),
+  )
+  return baked
+}
+const useCloths = () => useSyncExternalStore(() => () => {}, bakedCloths, () => NO_CLOTHS)
+
+/** The rank points of the four players of a sample ranked game, by player id. */
+const POINTS: Record<string, number> = { p0: 18, p1: 6, p2: -4, p3: -11, p4: -14 }
+
 const RANKS: Record<string, RankChange | null> = {
   none: null,
   guest: null,
@@ -137,6 +163,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
   const [withHistory, setWithHistory] = useState("yes")
   const [screen, setScreen] = useState("wide")
   const [rank, setRank] = useState("none")
+  const cloths = useCloths()
   const [vote, setVote] = useState<Vote>("none")
   const prefersReduced = usePrefersReducedMotion()
   const together = ending === "won-together" || ending === "lost-together"
@@ -266,7 +293,9 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         theme={gameOverTheme(look.ui?.gameOver)}
                         seat={seatTheme(look.ui?.seat)}
                         pattern={null}
-                        art={`/api/catalog/${look.slug}/background`}
+                        cloth={cloths[look.slug]}
+                        shareImage={`/api/catalog/${look.slug}/background`}
+                        pointsOf={rank === "gain" || rank === "loss" ? POINTS : undefined}
                         game={look.name}
                         crown={(size) => <Crown className={cn("fill-current text-current", size)} />}
                         summary={summaryOf(results, ME)}
