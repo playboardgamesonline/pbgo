@@ -1,5 +1,4 @@
 export { type Celebration, CELEBRATIONS, TRANSITIONS, TRANSITION_FIELDS } from "./settings"
-export { MatUnroll, type MatUnrollProps } from "./mat-unroll"
 export { dropFrom, dropPlan, packPlan, type PackPlan, packPose, pileSlot, seeded, type PackSettings, type PackStep, type PileAt } from "./pack"
 export { PackShuffle, type PackCard, type PackShuffleProps } from "./pack-shuffle"
 export { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./celebration"

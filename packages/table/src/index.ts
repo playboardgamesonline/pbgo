@@ -110,7 +110,6 @@ export { type MatcapPaint, matcapPixels, normalPixels, reliefHeights } from "./t
 export { Table, TABLE_VIGNETTE, type TableProps, type Vignette, vignetteGradient } from "./table/table"
 export { SWEEP, sweepDelay, sweepPose } from "./table/sweep-path"
 export { type Celebration, CELEBRATIONS, TRANSITIONS, TRANSITION_FIELDS } from "./transitions/settings"
-export { MatUnroll, type MatUnrollProps } from "./transitions/mat-unroll"
 export { dropFrom, dropPlan, packPlan, type PackPlan, packPose, pileSlot, seeded, type PackSettings, type PackStep, type PileAt } from "./transitions/pack"
 export { PackShuffle, type PackCard, type PackShuffleProps } from "./transitions/pack-shuffle"
 export { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./transitions/celebration"

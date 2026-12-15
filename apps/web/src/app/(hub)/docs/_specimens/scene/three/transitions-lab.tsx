@@ -9,7 +9,6 @@ import {
   dropFrom,
   dropPlan,
   Fireworks,
-  MatUnroll,
   MOTION_CLOCK,
   MOTION_STYLES,
   cardMotionOf,
@@ -34,16 +33,17 @@ import {
 } from "@pbgo/table"
 import { forceReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { back, CARD_SIZE, face } from "./art"
+import { back, face as labFace } from "./art"
+import { type LabGame, useGameArt } from "./game-tables"
 import { Stage, TableLabel } from "./parts"
 
-// The transitions lab: one table where the transitions of the kit are played (`TRANSITIONS` of @pbgo/table), each from a button of the page: the opening (the mat unrolls, the draw pile drops in card by card, then the deal), the end of a
+// The transitions lab: one table where the transitions of the kit are played (`TRANSITIONS` of @pbgo/table), each from a button of the page: the opening (the draw pile drops in card by card, then the deal), the end of a
 // round (the cards gather into one pack, it is shuffled by hand, it goes to the draw pile, the table breathes, then the deal), the end of a game (the camera goes to the winner's place, the table darkens around it, something falls and stays), and a
 // moment of the game told at the top of the screen (drawn by the page, over the canvas).
 
 export type TransitionMoment = "opening" | "roundEnd" | "endOne" | "endApart" | "reset"
 export type TransitionControl = (moment: TransitionMoment) => void
-export type TransitionLook = { felt: string; mat: string; edge: string; confetti: readonly string[] }
+export type TransitionLook = { game: LabGame; edge: string; confetti: readonly string[] }
 export type TransitionLabProps = { look: TransitionLook; reduced: boolean; slow: number; onControl: (control: TransitionControl | null) => void; onPhase: (phase: string) => void }
 
 const BASE: CameraSettings = { tilt: 50, yaw: 0, distance: 21, fov: 34, targetX: 0, targetZ: -2.6 }
@@ -70,8 +70,8 @@ let ids = 0
 const fresh = (prefix: string) => `${prefix}-${++ids}`
 const numberOf = (i: number) => ((i * 7 + 3) % 36) + 1
 
-const rowPoses = (at: Spot, count: number, down = false): Pose[] =>
-  Array.from({ length: count }, (_, i) => onTable(at.x + (i - (count - 1) / 2) * 1.4, at.z, { y: 0.02 + i * 0.004, lean: `${at.x}-${at.z}-${i}`, leanAmplitude: 0.07, face: down ? "down" : "up" }))
+const rowPoses = (at: Spot, count: number, across: number, down = false): Pose[] =>
+  Array.from({ length: count }, (_, i) => onTable(at.x + (i - (count - 1) / 2) * across, at.z, { y: 0.02 + i * 0.004, lean: `${at.x}-${at.z}-${i}`, leanAmplitude: 0.07, face: down ? "down" : "up" }))
 const handPoses = (seat: Seat, count: number): Pose[] =>
   Array.from({ length: count }, (_, i) => {
     const t = (i - (count - 1) / 2) * 0.42
@@ -107,14 +107,15 @@ function dealt(round: number, step: number): Deal {
 }
 
 export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }: TransitionLabProps) {
-  const cardBack = back()
+  const art = useGameArt(look.game)
+  const cardBack = art.back ?? back()
+  const face = (n: number) => (art.faces.length > 0 ? art.faces[n % art.faces.length]! : labFace(n))
+  const CARD_SIZE = art.size
+  const across = Math.max(1, art.size.width + 0.25)
   const kit = MOTION_STYLES.supple
   const camera = useMemo(() => ({ ...BASE }), [])
   const cameraRef = useMemo(() => ({ current: camera }), [camera])
-  const surface: SurfaceProps = useMemo(
-    () => ({ color: look.felt, layers: [{ kind: "felt", strength: 0.22, fibre: 18 }, { kind: "wear", strength: 0.6 }], resolution: 2048, tile: 10 }),
-    [look.felt],
-  )
+  const surface: SurfaceProps = art.surface
   useEffect(() => {
     MOTION_CLOCK.scale = slow
   }, [slow])
@@ -131,7 +132,6 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
 
   const [round, setRound] = useState(1)
   const [deal, setDeal] = useState<Deal>(() => midRound(1))
-  const [mat, setMat] = useState(0)
   const [deckIn, setDeckIn] = useState(true)
   const [pack, setPack] = useState<{ cards: PackCard[]; key: number; plan?: PackPlan; done: () => void } | null>(null)
   const [winners, setWinners] = useState<Spot[] | null>(null)
@@ -155,9 +155,9 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
   const lying = (): PackCard[] => {
     const cards: PackCard[] = []
     const add = (list: Card[], poses: Pose[]) => list.forEach((card, i) => cards.push({ key: card.id, front: face(card.n), back: cardBack, from: poses[i]! }))
-    add(deal.table.middle ?? [], rowPoses(MIDDLE, (deal.table.middle ?? []).length))
+    add(deal.table.middle ?? [], rowPoses(MIDDLE, (deal.table.middle ?? []).length, across))
     SEATS.forEach((seat) => {
-      add(deal.table[seat.id] ?? [], rowPoses(seat.area, (deal.table[seat.id] ?? []).length))
+      add(deal.table[seat.id] ?? [], rowPoses(seat.area, (deal.table[seat.id] ?? []).length, across))
       add(deal.hands[seat.id] ?? [], handPoses(seat, (deal.hands[seat.id] ?? []).length))
     })
     return cards
@@ -183,28 +183,24 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
       onPhase("")
     }
     if (which === "opening") {
-      // the table is empty when the start screen goes; the mat unrolls, the draw pile drops in card by card, then the deal
+      // the table is empty when the start screen goes; the draw pile drops in card by card, then the deal
       const o = TRANSITIONS.opening
       setPack(null)
       setDeal({ table: {}, hands: {} })
       setDeckIn(false)
-      setMat((n) => n + 1)
       onPhase("Start screen goes")
       later(o.hold, () => {
-        if (o.mat) onPhase("The mat unrolls")
-        later(o.mat ? o.unroll : 0, () => {
-          onPhase("The draw pile")
-          const cards = DECK_POSES.map((_, i) => ({ key: `drop-${i}`, front: face(1), back: cardBack, from: dropFrom(DECK, i) }))
-          setPack({
-            cards,
-            key: Date.now(),
-            plan: dropPlan(cards.length, DECK),
-            done: () => {
-              setDeckIn(true)
-              setPack(null)
-              later(o.gap, () => dealNow(round))
-            },
-          })
+        onPhase("The draw pile")
+        const cards = DECK_POSES.map((_, i) => ({ key: `drop-${i}`, front: face(1), back: cardBack, from: dropFrom(DECK, i) }))
+        setPack({
+          cards,
+          key: Date.now(),
+          plan: dropPlan(cards.length, DECK),
+          done: () => {
+            setDeckIn(true)
+            setPack(null)
+            later(o.gap, () => dealNow(round))
+          },
         })
       })
     }
@@ -249,9 +245,8 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
     <CardLook states={cardStatesOf(kit)} gloss={0} motion={cardMotionOf(kit)}>
       <Stage id="scene-transitions-lab" camera={camera} playIntro={false} surface={surface} vignette={VIGNETTE}>
         <WinnerCamera camera={cameraRef} base={BASE} to={focus} />
-        <MatUnroll at={MIDDLE} width={13.6} depth={9.2} color={look.mat} edge={look.edge} play={mat} />
         <Zone layout={pack || !deckIn ? [] : DECK_POSES} size={CARD_SIZE} cards={pack || !deckIn ? [] : DECK_POSES.map((_, i) => ({ key: `deck-${i}`, front: face(1), back: cardBack }))} />
-        <Zone layout={rowPoses(MIDDLE, (deal.table.middle ?? []).length)} size={CARD_SIZE} cards={(deal.table.middle ?? []).map(asZone)} />
+        <Zone layout={rowPoses(MIDDLE, (deal.table.middle ?? []).length, across)} size={CARD_SIZE} cards={(deal.table.middle ?? []).map(asZone)} />
         {SEATS.map((seat) => {
           const mine = deal.table[seat.id] ?? []
           const hand = deal.hands[seat.id] ?? []
@@ -260,7 +255,7 @@ export function TransitionsLabScene({ look, reduced, slow, onControl, onPhase }:
             <group key={seat.id}>
               <TableLabel text={seat.name} x={seat.area.x} z={seat.area.z + 1.55} height={0.5} />
               <ZoneGlow size={{ width: 4.6, depth: 2.6 }} frame={{ x: seat.area.x, z: seat.area.z, yaw: 0 }} state={won ? "selected" : "base"} />
-              <Zone layout={rowPoses(seat.area, mine.length)} size={CARD_SIZE} cards={mine.map(asZone)} />
+              <Zone layout={rowPoses(seat.area, mine.length, across)} size={CARD_SIZE} cards={mine.map(asZone)} />
               <Zone layout={handPoses(seat, hand.length)} size={CARD_SIZE} cards={hand.map(asZone)} />
             </group>
           )

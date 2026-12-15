@@ -8,14 +8,10 @@ export const CELEBRATIONS = ["confetti", "coins", "petals", "streamers", "firewo
 export type Celebration = (typeof CELEBRATIONS)[number]
 
 export const TRANSITIONS = {
-  /** The opening: what lies on the table comes in, one thing after the other: the mat unrolls when the game has one (`MatUnroll`), the draw pile drops in card by card (`dropPlan`), then the deal */
+  /** The opening: what lies on the table comes in, one thing after the other: the draw pile drops in card by card (`dropPlan`), then the deal */
   opening: {
     /** Seconds the start screen takes to go before anything moves */
     hold: 0.3,
-    /** The mat unrolls (a game with a mat); off, it is there */
-    mat: true,
-    /** Seconds it takes to unroll */
-    unroll: 1.4,
     /** The draw pile: seconds between two of its cards, and the seconds one takes to fall */
     deckStep: 0.06,
     deckFall: 0.6,
@@ -72,8 +68,6 @@ export const TRANSITIONS = {
 export const TRANSITION_FIELDS = {
   opening: {
     hold: ["start screen goes (s)", 0, 2, 0.05],
-    mat: "the mat unrolls",
-    unroll: ["unroll (s)", 0.4, 4, 0.05],
     deckStep: ["between two cards of the pile (s)", 0, 0.3, 0.01],
     deckFall: ["a card falls (s)", 0.2, 2, 0.05],
     gap: ["pile, then deal (s)", 0, 2, 0.05],

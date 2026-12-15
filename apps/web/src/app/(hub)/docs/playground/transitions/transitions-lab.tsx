@@ -20,11 +20,11 @@ import type { TransitionControl, TransitionLook, TransitionMoment } from "../../
 // games (the felt, the cloth of the curtain, its trim, what rains) shows how the same transition takes each game's colours.
 
 const LOOKS: Record<string, TransitionLook & { label: string; fireworks?: boolean }> = {
-  flip7: { label: "Flip 7", felt: "#063a44", mat: "#0b5260", edge: "#f5c542", confetti: ["#f5c542", "#e8493f", "#3fb6c7", "#ffffff", "#8fd16a"] },
-  odin: { label: "Odin", felt: "#3c98ab", mat: "#2f8496", edge: "#f4e3b5", confetti: ["#ffffff", "#7cd2e3", "#c8312f", "#f2c14e"] },
-  skull: { label: "Skull King", felt: "#2a1307", mat: "#3a1d0c", edge: "#d8a640", confetti: ["#d8a640", "#f3e2b0", "#b3261e", "#1d1d1d"] },
-  love: { label: "Love Letter", felt: "#2c0a14", mat: "#3f0f1e", edge: "#e0b75a", confetti: ["#e0b75a", "#f7d9e3", "#b8264f", "#ffffff"] },
-  hanabi: { label: "Hanabi", felt: "#0a1838", mat: "#13245a", edge: "#e9d38a", confetti: ["#ff5a5a", "#ffd24a", "#5ad1ff", "#7dff7a", "#ffffff"], fireworks: true },
+  flip7: { game: "flip7", label: "Flip 7", edge: "#f5c542", confetti: ["#f5c542", "#e8493f", "#3fb6c7", "#ffffff", "#8fd16a"] },
+  odin: { game: "odin", label: "Odin", edge: "#f4e3b5", confetti: ["#ffffff", "#7cd2e3", "#c8312f", "#f2c14e"] },
+  skull: { game: "skull", label: "Skull King", edge: "#d8a640", confetti: ["#d8a640", "#f3e2b0", "#b3261e", "#1d1d1d"] },
+  love: { game: "love", label: "Love Letter", edge: "#e0b75a", confetti: ["#e0b75a", "#f7d9e3", "#b8264f", "#ffffff"] },
+  hanabi: { game: "hanabi", label: "Hanabi", edge: "#e9d38a", confetti: ["#ff5a5a", "#ffd24a", "#5ad1ff", "#7dff7a", "#ffffff"], fireworks: true },
 }
 
 const SPEEDS = [
@@ -86,7 +86,7 @@ function Knobs({ section, onChange }: { section: Section; onChange: () => void }
 }
 
 const MOMENTS: readonly { section: Section; title: string; note: string; buttons: readonly { key: TransitionMoment | "event"; label: string }[] }[] = [
-  { section: "opening", title: "Opening", note: "The start screen goes and what lies on the table comes in, one thing after the other: the mat unrolls (a game that has one), the draw pile drops in card by card, then the deal.", buttons: [{ key: "opening", label: "Play the opening" }] },
+  { section: "opening", title: "Opening", note: "The start screen goes and what lies on the table comes in, one thing after the other: the draw pile drops in card by card, then the deal.", buttons: [{ key: "opening", label: "Play the opening" }] },
   {
     section: "roundEnd",
     title: "End of a round",
@@ -153,7 +153,7 @@ export function TransitionsLab() {
         </main>
         <aside aria-label="Controls" className="flex w-full shrink-0 flex-col gap-6 overflow-y-auto border-t p-5 lg:w-[26rem] lg:border-t-0 lg:border-l">
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium text-muted-foreground">The game&apos;s colours</h2>
+            <h2 className="text-sm font-medium text-muted-foreground">The game</h2>
             <ToggleGroup type="single" value={lookKey} onValueChange={(value: string) => value && pickLook(value)} variant="segmented">
               {Object.entries(LOOKS).map(([key, one]) => (
                 <ToggleGroupItem key={key} value={key} className="px-1 text-xs">
