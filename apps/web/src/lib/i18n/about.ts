@@ -34,7 +34,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
     title: "À propos",
     lead: "Des jeux de société en 3D, dans ton navigateur, pour jouer avec tes amis.",
     paragraphs: [
-      "J'ai fait ce site pour jouer avec mes amis quand on ne peut pas s'asseoir autour de la même table. Je voulais retrouver la sensation d'une vraie soirée jeux : les cartes en main, la table, et le « allez, une dernière » de fin de soirée.",
+      "J'ai fait ce site pour jouer avec mes amis quand on ne peut pas s'asseoir autour de la même table. Je voulais retrouver la sensation d'une vraie soirée jeux : les cartes en main, la table, et le « allez, une dernière » de fin de soirée.",
       "De Board Game Arena, je voulais retrouver les règles gérées pour toi et la liberté de jouer gratuitement, avec tes amis ou avec des joueurs du monde entier. De Tabletop Simulator, la 3D et l'ambiance d'une vraie table. Alors j'ai créé une plateforme pour jouer à mes jeux préférés, avec la simplicité que je cherchais : tout se passe dans le navigateur, tu partages un lien et tes amis te rejoignent, sans créer de compte ni rien installer.",
       "C'est un side project, et il n'est pas officiel : les jeux appartiennent à leurs auteurs et à leurs éditeurs, et j'aimerais beaucoup le rendre officiel avec eux.",
     ],

@@ -5,7 +5,7 @@ import { directionOf, type SiteLocale } from "@/lib/i18n/locales"
 
 /**
  * The changelog, in one of the hub's languages (`/changelog`, `/fr/changelog`…): a chronology, the way the owner liked Arc's release notes. From `lg`, every day in a quiet list at the side, stuck under the
- * navbar, each a link to its entry; next to it, the entries, the newest first, each its day as a heading and one short paragraph in the first person (no title, no list, no picture), with an anchor of its own
+ * navbar, each a link to its entry, and the entries in the middle of the page under the title (an empty column of the list's width on the other side keeps them centred), the newest first, each its day as a heading and one short paragraph in the first person (no title, no list, no picture), with an anchor of its own
  * (`#<id>`). Then the page in the other languages.
  */
 export function ChangelogView({ locale }: { locale: SiteLocale }) {
@@ -14,8 +14,8 @@ export function ChangelogView({ locale }: { locale: SiteLocale }) {
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
         <ListPageHeader title={page.title} description={page.lead} />
-        <div className="mx-auto flex w-full max-w-page gap-16 px-gutter pt-4 pb-section">
-          <nav aria-label={page.title} className="hidden w-48 shrink-0 lg:block">
+        <div className="mx-auto grid w-full max-w-page justify-center gap-16 px-gutter pt-4 pb-section lg:grid-cols-[12rem_minmax(0,var(--container-reading))_12rem]">
+          <nav aria-label={page.title} className="hidden lg:block">
             <ol className="sticky top-navbar flex flex-col gap-2 pt-1">
               {CHANGELOG.map((entry) => (
                 <li key={entry.id}>
@@ -26,13 +26,13 @@ export function ChangelogView({ locale }: { locale: SiteLocale }) {
               ))}
             </ol>
           </nav>
-          <ol className="flex w-full max-w-reading flex-col gap-12">
+          <ol className="flex w-full max-w-reading flex-col gap-10">
             {CHANGELOG.map((entry) => (
               <li key={entry.id} id={entry.id} className="flex scroll-mt-navbar flex-col gap-3">
-                <h2 className="font-heading text-2xl">
+                <h2 className="font-heading text-xl">
                   <time dateTime={entry.date}>{entryDay(entry.date, locale)}</time>
                 </h2>
-                <p className="text-lg text-pretty text-muted-foreground">{entry.texts[locale]}</p>
+                <p className="text-pretty text-muted-foreground">{entry.texts[locale]}</p>
               </li>
             ))}
           </ol>
