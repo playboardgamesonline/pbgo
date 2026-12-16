@@ -4,6 +4,7 @@ import { PROVIDER_NAMES, type AnyProvider } from "@pbgo/accounts"
 import { ProviderButton } from "@pbgo/ui/platform/provider-button"
 import { Separator } from "@pbgo/ui/platform/separator"
 import { cn } from "@pbgo/ui/utils"
+import { useAuthTexts } from "@/lib/i18n/site-locale"
 
 /** The columns of the row, one cell each: a lone provider is a wide tile and four are the row the design draws. Written out in full so that Tailwind finds the classes. */
 const COLUMNS = ["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4"] as const
@@ -24,17 +25,18 @@ export function ProviderRow({
   disabled: boolean
   onSelect: (provider: AnyProvider) => void
 }) {
+  const t = useAuthTexts().providers
   if (providers.length === 0) return null
 
   return (
     <>
       <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
         <Separator className="flex-1" />
-        or continue with
+        {t.or}
         <Separator className="flex-1" />
       </div>
 
-      <div role="group" aria-label="Continue with" className={cn("grid gap-3", COLUMNS[Math.min(providers.length, COLUMNS.length) - 1])}>
+      <div role="group" aria-label={t.group} className={cn("grid gap-3", COLUMNS[Math.min(providers.length, COLUMNS.length) - 1])}>
         {providers.map((provider) => (
           <ProviderButton key={provider} brand={provider} name={PROVIDER_NAMES[provider]} pending={pending === provider} disabled={disabled} onClick={() => onSelect(provider)} className="h-12" />
         ))}

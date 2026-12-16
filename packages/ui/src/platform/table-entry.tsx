@@ -1,14 +1,17 @@
+"use client"
+
 import * as React from "react"
 import { ArrowRight01Icon, CrownIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
-import { QUEUE_MODE_LABELS, type QueueMode } from "../queue"
+import type { QueueMode } from "../queue"
 import { hostOf, seatCount, type TableAction, type TableSeat, type TableState } from "../tables"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { OpenSeat } from "./open-seat"
 import { OverLink } from "./over-link"
 import { SeatAvatar } from "./table-card"
+import { useUiWords } from "./ui-words"
 
 // A table in the list of the open tables of a game, as a block of three lines. On the first, how many sit at it of how many it has (a small picture of people, then "3/5"), who opened it ("Hosted by Marly"), how it counts in a badge beside the host's name ("Normal", and "Ranked" in shiny gold) and how old it is. On the second, what to know before sitting down
 // ("Fast turns · First expansion"): the speed when it is not the usual one, then the expansions, and no line at all when there is nothing to say. On the third, a circle for each seat of the table, all of them, none over another, so that the room that is left is seen at once: a picture and
@@ -57,12 +60,14 @@ const JOIN_BUTTON = "relative z-10 mr-4 mb-4 shrink-0 opacity-0 transition-opaci
 
 function TableEntry({ className, state, seats, age, mode, facts = [], action, href, onJoin, onCopyInvite, onInvite, mine = false, hostedByYou = false, selected = false, onSelect, controls, to, ...props }: TableEntryProps) {
   const { taken, total } = seatCount(seats)
-  const host = hostedByYou ? "you" : (hostOf(seats) ?? "a player who left")
+  const all = useUiWords()
+  const words = all.entry
+  const host = hostedByYou ? words.you : (hostOf(seats) ?? words.leftPlayer)
   const full = action === "full"
   const firstFree = seats.indexOf(null)
   const join = !mine && (href || onJoin) && action === "join" ? { href, onJoin } : undefined
   const invite = mine && href ? { link: href, onCopy: onCopyInvite, onInvite } : undefined
-  const word = mine ? "Invite" : join ? "Join" : "Open"
+  const word = mine ? all.lobby.invite : join ? all.lobby.join : all.lobby.open
   // The first line is what a press picks (a button, which has its own focus ring), or, in a list with nothing to pick it for, where the row leads (a link). The link is stretched over the whole row by its `::after`, which is also what shows the focus ring, so that
   // the keyboard has one stop and the ring is round the row; the row is `relative` for that and `isolate`, so that what is raised over the link (`z-10`) stays inside the row's own layer
   const firstLine = "flex w-full min-w-0 flex-col gap-1 px-4 pt-4 text-left outline-none"
@@ -72,7 +77,7 @@ function TableEntry({ className, state, seats, age, mode, facts = [], action, hr
     <>
       {/* What the row says, once, for screen readers: the seats under it name everybody and are read as they are */}
       <span className="ph-mask sr-only">
-        {`Table hosted by ${host}, ${taken} of ${total} seats taken${mode ? `, ${QUEUE_MODE_LABELS[mode]}` : ""}${facts.length > 0 ? `, ${facts.join(", ")}` : ""}. ${age}.`}
+        {`${words.summary(host, taken, total)}${mode ? `, ${all.modes[mode]}` : ""}${facts.length > 0 ? `, ${facts.join(", ")}` : ""}. ${age}.`}
       </span>
       <span aria-hidden="true" className="flex w-full min-w-0 items-center gap-3">
         <span data-slot="table-entry-count" className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground tabular-nums">
@@ -80,16 +85,16 @@ function TableEntry({ className, state, seats, age, mode, facts = [], action, hr
           {taken}/{total}
         </span>
         <span className="min-w-0 truncate">
-          <span className="text-muted-foreground">Hosted by </span>
+          <span className="text-muted-foreground">{words.hostedBy}</span>
           <span className="ph-mask">{host}</span>
         </span>
         {mode && (
           <Badge data-slot="table-entry-mode" variant={mode === "ranked" ? "ranked" : "secondary"}>
-            {QUEUE_MODE_LABELS[mode]}
+            {all.modes[mode]}
           </Badge>
         )}
         <span data-slot="table-entry-age" className="ml-auto shrink-0 text-sm text-muted-foreground">
-          {full && "Full · "}
+          {full && `${words.full} · `}
           {age}
         </span>
       </span>
@@ -152,16 +157,16 @@ function TableEntry({ className, state, seats, age, mode, facts = [], action, hr
             size="sm"
             className={JOIN_BUTTON}
             asChild={!onJoin}
-            {...(onJoin ? { type: "button" as const, onClick: onJoin, "aria-label": `Join the table hosted by ${host}` } : {})}
+            {...(onJoin ? { type: "button" as const, onClick: onJoin, "aria-label": words.joinHostedBy(host) } : {})}
           >
             {onJoin ? (
               <>
-                Join
+                {words.join}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </>
             ) : (
-              <a href={href} aria-label={`Join the table hosted by ${host}`}>
-                Join
+              <a href={href} aria-label={words.joinHostedBy(host)}>
+                {words.join}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </a>
             )}

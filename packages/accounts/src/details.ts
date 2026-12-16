@@ -25,23 +25,26 @@ const CODES: ReadonlySet<string> = new Set(COUNTRY_CODES)
 /** Whether a value is the code of a country or region of the list (upper case, as it is kept). */
 export const isCountryCode = (value: unknown): value is string => typeof value === "string" && CODES.has(value)
 
-let names: Intl.DisplayNames | undefined
+const names = new Map<string, Intl.DisplayNames>()
 
-/** The English name of a country or region (`FR` is "France"), or its code when this runtime does not know it. */
-export function countryName(code: string): string {
-  names ??= new Intl.DisplayNames(["en"], { type: "region" })
-  return names.of(code) ?? code
+/** The name of a country or region in a language, English by default (`FR` is "France", "Frankreich" in German), or its code when this runtime does not know it. */
+export function countryName(code: string, locale = "en"): string {
+  let display = names.get(locale)
+  if (!display) names.set(locale, (display = new Intl.DisplayNames([locale], { type: "region" })))
+  return display.of(code) ?? code
 }
 
-let options: { code: string; name: string }[] | undefined
+const options = new Map<string, { code: string; name: string }[]>()
 
-/** Every country and region with its English name, by name: what the form's select lists, made once. The names are the runtime's, so a page draws them on the server and hands them to the browser, which would otherwise draw its own. */
-export function countryOptions(): readonly { code: string; name: string }[] {
-  if (options === undefined) {
-    const collator = new Intl.Collator("en")
-    options = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) => collator.compare(a.name, b.name))
+/** Every country and region with its name in a language (English by default), by name: what the form's select lists, made once per language. The names are the runtime's, so a page draws them on the server and hands them to the browser, which would otherwise draw its own. */
+export function countryOptions(locale = "en"): readonly { code: string; name: string }[] {
+  let list = options.get(locale)
+  if (list === undefined) {
+    const collator = new Intl.Collator(locale)
+    list = COUNTRY_CODES.map((code) => ({ code, name: countryName(code, locale) })).sort((a, b) => collator.compare(a.name, b.name))
+    options.set(locale, list)
   }
-  return options
+  return list
 }
 
 /** The part of an account that holds the free object `user_metadata`: a user of Supabase Auth, or what the tests make of one. */

@@ -10,6 +10,7 @@ import { Button } from "./button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./dialog"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card"
 import { StatBarItem, StatBarValue } from "./stat-bar"
+import { useUiWords } from "./ui-words"
 
 // The achievements a visitor has earned, as a card of the stat bar (`StatBarItem`) for a page that shows what a visitor did: the badges, the latest first, and at the right of its label a "See all" button. The count of what is earned, over how many there are when that is known, is in the label, in brackets after its name
 // ("Achievements (9/12)"). What the badges do depends on the room that the card gives them, which it asks of its own width (a container, `@min-[...]`), not of the window: they are in two rows at the most, 4.75rem each, in as many columns as the card has the room for, the latest first, so that the card is never taller than two rows
@@ -64,29 +65,31 @@ const PRESS = "block cursor-pointer rounded-2xl outline-none focus-visible:ring-
 
 /** The number of the achievements that are not drawn ("+5"): the bare number with a round background under the pointer, which opens the window with all of them. */
 function MoreButton({ hidden, total }: { hidden: number; total: number }) {
+  const words = useUiWords().achievements
   return (
     <DialogTrigger asChild>
       <button type="button" className={cn(PRESS, "flex aspect-square w-full items-center justify-center rounded-full transition-colors duration-fast hover:bg-accent")}>
         <span aria-hidden="true" className="font-heading text-xl tabular-nums">
           +{hidden}
         </span>
-        <span className="sr-only">Show all {total} achievements</span>
+        <span className="sr-only">{words.more(total)}</span>
       </button>
     </DialogTrigger>
   )
 }
 
 function AchievementsCard({ achievements, total = 0, ...props }: AchievementsCardProps) {
+  const words = useUiWords().achievements
   if (achievements.length === 0) {
     return (
-      <StatBarItem label="Achievements" {...props}>
-        <StatBarValue>None yet</StatBarValue>
+      <StatBarItem label={words.label} {...props}>
+        <StatBarValue>{words.noneYet}</StatBarValue>
       </StatBarItem>
     )
   }
   const byTier = TIERS.map((tier) => shownIn(achievements.length, tier.places))
   const drawn = byTier[byTier.length - 1]!.shown
-  const label = total >= achievements.length && total > 0 ? `Achievements (${achievements.length}/${total})` : `Achievements (${achievements.length})`
+  const label = words.count(achievements.length, total)
   return (
     <Dialog>
       <StatBarItem
@@ -94,8 +97,7 @@ function AchievementsCard({ achievements, total = 0, ...props }: AchievementsCar
         action={
           <DialogTrigger asChild>
             <Button variant="outline" size="sm">
-              See all
-              <span className="sr-only"> achievements</span>
+              {words.seeAll}
               <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
             </Button>
           </DialogTrigger>
@@ -103,7 +105,7 @@ function AchievementsCard({ achievements, total = 0, ...props }: AchievementsCar
         {...props}
       >
         <div className="@container">
-          <ul data-slot="achievement-badges" aria-label="Your achievements" className={cn("grid justify-start gap-1", columnsOf(achievements.length))}>
+          <ul data-slot="achievement-badges" aria-label={words.yours} className={cn("grid justify-start gap-1", columnsOf(achievements.length))}>
             {achievements.slice(0, drawn).map(({ id, name, description, date }, index) => (
               <li key={id} className={TIERS[byTier.findIndex((tier) => index < tier.shown)]?.show || undefined}>
                 <HoverCard>
@@ -138,8 +140,8 @@ function AchievementsCard({ achievements, total = 0, ...props }: AchievementsCar
       </StatBarItem>
       <DialogContent className="gap-0 overflow-hidden p-0">
         <DialogHeader className="p-6 pr-16">
-          <DialogTitle>Achievements</DialogTitle>
-          <DialogDescription>{total >= achievements.length ? `${achievements.length} of ${total} earned` : `${achievements.length} earned`}, the latest first.</DialogDescription>
+          <DialogTitle>{words.label}</DialogTitle>
+          <DialogDescription>{words.earned(achievements.length, total)}</DialogDescription>
         </DialogHeader>
         <ul className="flex max-h-[min(28rem,60svh)] flex-col overflow-y-auto overscroll-contain border-t">
           {achievements.map(({ id, name, description, date }) => (

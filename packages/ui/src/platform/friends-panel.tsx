@@ -5,6 +5,7 @@ import { ArrowUp01Icon, Edit02Icon, Link01Icon, MoreHorizontalIcon, Search01Icon
 import { HugeiconsIcon } from "@hugeicons/react"
 import { AnimatePresence, motion } from "motion/react"
 import { useReducedMotion } from "../reduced-motion"
+import type { SocialWords } from "../words"
 import { groupActionOf, groupWord, initials, presenceWord, rosterOf, type Friend, type FriendStatus, type GroupAction } from "../friends"
 import { DURATION, EASE_STANDARD } from "../motion"
 import { fold } from "../match-options"
@@ -15,6 +16,7 @@ import { Button } from "./button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group"
 import { MovingCard, useMovingCard, type MovingCardControl } from "./moving-card"
+import { useUiWords } from "./ui-words"
 
 // The friends of a signed-in visitor, as a list for a page or a panel: game by game (the picture of the game, its name and how many friends are in it, those who wait in its
 // lobby and those who play it in one list), then those who are in no game by status, a search among them, and the way to add a friend or to invite one. Each row has the one thing that can be done about groups with that friend (`groupActionOf`):
@@ -136,7 +138,8 @@ const CARD_OFFSET = 1
  * (`onNote`: the button is not drawn without it). It will say more one day, how far the game they are in has got: the card grows to what it holds.
  */
 function FriendCard({ friend, gameIcon, onNote }: { friend: Friend; gameIcon?: (slug: string) => string | undefined; onNote?: (friend: Friend) => void }) {
-  const line = friend.status === "offline" && friend.activity ? `Offline · ${friend.activity}` : (friend.activity ?? presenceWord(friend))
+  const s = useUiWords().social
+  const line = friend.status === "offline" && friend.activity ? `${s.offline} · ${friend.activity}` : (friend.activity ?? presenceWord(friend, s))
   return (
     <>
       <Avatar size="xl">
@@ -160,7 +163,7 @@ function FriendCard({ friend, gameIcon, onNote }: { friend: Friend; gameIcon?: (
       {onNote && (
         <Button type="button" variant="secondary" size="lg" className="w-full justify-start" onClick={() => onNote(friend)}>
           <HugeiconsIcon icon={Edit02Icon} strokeWidth={2} data-icon="inline-start" />
-          Add a note
+          {s.addNote}
         </Button>
       )}
     </>
@@ -182,6 +185,7 @@ type FriendMenuHandlers = {
  * A request that waits is the entry "Invited" or "Requested", off.
  */
 function FriendMenu({ friend, action, onAct, onViewProfile, onRemove, onBlock }: { friend: Friend; action: GroupAction | null; onAct?: (friend: Friend) => void } & FriendMenuHandlers) {
+  const { social: s, card } = useUiWords()
   const group = action && onAct ? { action, onAct } : null
   if (!group && !onViewProfile && !onRemove && !onBlock) return null
   return (
@@ -191,8 +195,8 @@ function FriendMenu({ friend, action, onAct, onViewProfile, onRemove, onBlock }:
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={`More about ${friend.nickname}`}
-          title="More"
+          aria-label={s.moreAbout(friend.nickname)}
+          title={s.more}
           className="shrink-0 opacity-0 group-hover/friend:opacity-100 focus-visible:opacity-100 group-focus-within/friend:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
@@ -205,12 +209,12 @@ function FriendMenu({ friend, action, onAct, onViewProfile, onRemove, onBlock }:
           </DropdownMenuItem>
         )}
         {group && (onViewProfile || onRemove || onBlock) && <DropdownMenuSeparator />}
-        {onViewProfile && <DropdownMenuItem onSelect={() => onViewProfile(friend)}>View profile</DropdownMenuItem>}
+        {onViewProfile && <DropdownMenuItem onSelect={() => onViewProfile(friend)}>{card.viewProfile}</DropdownMenuItem>}
         {onViewProfile && (onRemove || onBlock) && <DropdownMenuSeparator />}
-        {onRemove && <DropdownMenuItem onSelect={() => onRemove(friend)}>Remove friend</DropdownMenuItem>}
+        {onRemove && <DropdownMenuItem onSelect={() => onRemove(friend)}>{s.removeFriend}</DropdownMenuItem>}
         {onBlock && (
           <DropdownMenuItem variant="destructive" onSelect={() => onBlock(friend)}>
-            Block
+            {s.block}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -219,9 +223,9 @@ function FriendMenu({ friend, action, onAct, onViewProfile, onRemove, onBlock }:
 }
 
 /** What a screen reader says of the button of a row: the group action with the friend it is about, since the row's text is only "Invite" or "Join". */
-function actionLabel(action: GroupAction, friend: Friend): string {
-  if (action.pending) return `Waiting for the answer of ${friend.nickname}`
-  return action.kind === "invite" ? `Invite ${friend.nickname} to your group` : `Ask to join the group of ${friend.nickname}`
+function actionLabel(action: GroupAction, friend: Friend, s: SocialWords): string {
+  if (action.pending) return s.waitingAnswerOf(friend.nickname)
+  return action.kind === "invite" ? s.inviteNameToGroup(friend.nickname) : s.askToJoinGroupOf(friend.nickname)
 }
 
 function FriendRow({
@@ -242,10 +246,11 @@ function FriendRow({
   onOpen?: (friend: Friend) => void
 } & FriendMenuHandlers) {
   // The one thing to do about groups with this friend: invite them to the visitor's group, or ask to join theirs. The button is drawn where the page can do it
-  const action = groupActionOf(friend)
+  const s = useUiWords().social
+  const action = groupActionOf(friend, s)
   const act = action ? (action.kind === "invite" ? onInvite : onJoin) : undefined
   // The game is said by the list the friend is in, so the line says what they are doing, and whether they are in a group
-  const line = [friend.activity, groupWord(friend)].filter(Boolean).join(" · ") || undefined
+  const line = [friend.activity, groupWord(friend, s)].filter(Boolean).join(" · ") || undefined
   const who = (
     <>
       <Avatar>
@@ -284,7 +289,7 @@ function FriendRow({
       {onOpen ? (
         <button
           type="button"
-          title={`Message ${friend.nickname}`}
+          title={s.messageName(friend.nickname)}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
           onClick={() => onOpen(friend)}
         >
@@ -299,7 +304,7 @@ function FriendRow({
           size="xs"
           variant="outline"
           title={action.title}
-          aria-label={actionLabel(action, friend)}
+          aria-label={actionLabel(action, friend, s)}
           disabled={action.pending}
           // What was sent stays in view, quiet: only the button of what can be sent is for the pointer and the focus (always there on a touch screen)
           className={cn("shrink-0", !action.pending && "opacity-0 group-hover/friend:opacity-100 focus-visible:opacity-100 group-focus-within/friend:opacity-100 [@media(hover:none)]:opacity-100")}
@@ -353,6 +358,7 @@ function FriendsRoster({
   /** What a press on a friend does: open the conversation with them. */
   onOpen?: (friend: Friend) => void
 }) {
+  const s = useUiWords().social
   const [query, setQuery] = React.useState("")
   const needle = fold(query).trim()
   // One card for the whole list: it moves from a friend to the next, and says what is about the one under the pointer
@@ -381,20 +387,20 @@ function FriendsRoster({
           <InputGroupAddon>
             <HugeiconsIcon icon={Search01Icon} strokeWidth={2} />
           </InputGroupAddon>
-          <InputGroupInput type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search friends" />
+          <InputGroupInput type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={s.search} aria-label={s.searchFriends} />
         </InputGroup>
       )}
 
       <div ref={list} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {friends.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 py-10 text-center">
-            <p className="text-sm text-foreground">No friends yet</p>
-            <p className="text-sm text-muted-foreground">Add friends to see when they are online and to invite them to your table.</p>
+            <p className="text-sm text-foreground">{s.noFriendsTitle}</p>
+            <p className="text-sm text-muted-foreground">{s.noFriendsText}</p>
           </div>
         ) : shown.length === 0 ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">No friend matches.</p>
+          <p className="px-2 py-6 text-center text-sm text-muted-foreground">{s.noFriendMatches}</p>
         ) : (
-          rosterOf(shown).map((group) => {
+          rosterOf(shown, s).map((group) => {
             const name = group.kind === "game" ? group.game.name : group.label
             // A search shows what it finds, in a game that is folded too
             const open = needle !== "" || !folds.has(group.key)
@@ -491,7 +497,7 @@ function FriendsPanel({
   onRemove,
   onBlock,
   onShareLink,
-  shareLabel = "Invite a friend",
+  shareLabel,
   className,
   ...props
 }: Omit<React.ComponentProps<"aside">, "children"> & FriendMenuHandlers & {
@@ -509,20 +515,21 @@ function FriendsPanel({
   /** What the footer's button says: "Invite a friend", then, for a moment after it was pressed, what it did. */
   shareLabel?: string
 }) {
+  const s = useUiWords().social
   const online = friends.filter((friend) => friend.status !== "offline").length
 
   return (
     <aside
       data-slot="friends-panel"
-      aria-label="Friends"
+      aria-label={s.friends}
       className={cn("flex h-full min-h-0 flex-col gap-4 rounded-4xl border glass p-4 shadow-surface", className)}
       {...props}
     >
       <header className="flex items-center gap-2 px-1">
-        <h2 className="font-heading text-lg">Friends</h2>
-        {friends.length > 0 && <Badge variant="secondary">{online} online</Badge>}
+        <h2 className="font-heading text-lg">{s.friends}</h2>
+        {friends.length > 0 && <Badge variant="secondary">{online} {s.online.toLocaleLowerCase()}</Badge>}
         {onAddFriend && (
-          <Button type="button" size="icon-sm" variant="ghost" className="ml-auto" aria-label="Add a friend" title="Add a friend" onClick={onAddFriend}>
+          <Button type="button" size="icon-sm" variant="ghost" className="ml-auto" aria-label={s.addFriend} title={s.addFriend} onClick={onAddFriend}>
             <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} />
           </Button>
         )}
@@ -533,7 +540,7 @@ function FriendsPanel({
       {onShareLink && (
         <Button type="button" variant="outline" size="lg" className="w-full" onClick={onShareLink}>
           <HugeiconsIcon icon={Link01Icon} strokeWidth={2} data-icon="inline-start" />
-          {shareLabel}
+          {shareLabel ?? s.inviteFriend}
         </Button>
       )}
     </aside>

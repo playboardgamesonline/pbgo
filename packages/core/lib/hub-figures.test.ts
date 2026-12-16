@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest"
 import { figure, parseFigures, statsItems } from "./hub-figures"
 
 describe("figure", () => {
-  it("writes thousands with a comma", () => {
+  it("writes thousands the way the language writes them, with a comma in English", () => {
     expect(figure(0)).toBe("0")
     expect(figure(12_480)).toBe("12,480")
+    expect(figure(12_480, "fr")).toBe("12\u202f480")
+    expect(figure(12_480, "de")).toBe("12.480")
   })
 })
 

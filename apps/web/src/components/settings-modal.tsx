@@ -8,6 +8,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Dialog, DialogContent, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { SettingsNav } from "@/components/settings-nav"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The settings of a signed-in member as a window, the way the apps the owner pointed to have them: the sidebar at the left (the member's name, which leads to their profile, the sections and Sign out), the section at its right, a close button at its
@@ -17,6 +19,7 @@ import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
  */
 export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { nickname: string; /** The member's tag, which the head of the window says after their name; null where it is not known. */ tag?: number | null; avatarUrl: string | null; over: boolean; children: ReactNode }) {
   const router = useRouter()
+  const t = SETTINGS_TEXTS[useSiteLocale()]
   const pathname = usePathname()
   const content = useRef<HTMLDivElement>(null)
 
@@ -41,7 +44,7 @@ export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { ni
         showCloseButton
         className="flex flex-col gap-0 overflow-hidden bg-background p-0 md:flex-row max-sm:top-0 max-sm:left-0 max-sm:h-svh max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:h-[min(52rem,calc(100svh-4rem))] sm:w-[min(68rem,calc(100vw-4rem))] sm:max-w-none sm:rounded-4xl"
       >
-        <DialogTitle className="sr-only">Settings</DialogTitle>
+        <DialogTitle className="sr-only">{t.settings}</DialogTitle>
         <aside className="flex min-h-0 shrink-0 flex-col gap-3 border-b bg-card/50 p-3 md:w-72 md:gap-4 md:border-r md:border-b-0 md:p-5">
           <Link href="/me/profile" className="flex min-w-0 items-center gap-3 rounded-xl p-2 outline-none max-md:mr-12 transition-colors duration-fast hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30">
             <Avatar size="lg">
@@ -53,7 +56,7 @@ export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { ni
                 <span className="truncate">{nickname}</span>
                 {tag != null && <span className="shrink-0 text-muted-foreground">#{tagText(tag)}</span>}
               </span>
-              <span className="text-xs text-muted-foreground">View profile</span>
+              <span className="text-xs text-muted-foreground">{t.viewProfile}</span>
             </span>
           </Link>
           <SettingsNav className="md:flex-1" />

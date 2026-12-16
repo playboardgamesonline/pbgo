@@ -9,6 +9,10 @@ import { personKey } from "@pbgo/core/lib/friends-view"
 import { FriendRequestSentToast, showFriendRequestReceived } from "@pbgo/ui/platform/person-toast"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { TOAST_DURATION } from "@pbgo/ui/toasts"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { SOCIAL_TEXTS } from "@/lib/i18n/social"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
+import { uiWordsOf } from "@/lib/i18n/ui-words"
 import { useSocialRead, useSocialState } from "@/lib/social-store"
 
 // The toasts of the friends (PLT-23): one when a request is sent, which takes it back, and one for each request that comes in, which accepts or declines it in a press. They are the platform's toasts about a person (`@pbgo/ui/platform/person-toast`); what a press does is
@@ -21,12 +25,13 @@ type Answer = (action: "accept" | "decline", who: Handle) => Promise<boolean>
  * The toast of a request that was sent. The member typed a username and a tag, so the picture is not known when it is raised: it is found in the requests that the store reads next (the one that went out is among them), and the initials stand in until then.
  * `cancel` takes the request back and says so; once it went through, the page is read again (`router.refresh()`), so that the button of a profile that sent the request does not go on saying "Request sent".
  */
-function SentRequest({ who, cancel, onDone }: { who: Handle; cancel: () => Promise<boolean>; onDone: () => void }) {
+function SentRequest({ who, cancel, onDone, locale }: { who: Handle; cancel: () => Promise<boolean>; onDone: () => void; locale: SiteLocale }) {
   const router = useRouter()
   const read = useSocialRead()
   const sent = read?.outgoing.find((entry) => personKey(entry) === personKey(who))
   return (
     <FriendRequestSentToast
+      words={uiWordsOf(locale).social}
       person={{ nickname: sent?.nickname ?? who.nickname, tag: tagText(sent?.tag ?? who.tag), avatarUrl: sent?.avatarUrl ?? null }}
       onCancel={async () => {
         const done = await cancel()
@@ -39,15 +44,16 @@ function SentRequest({ who, cancel, onDone }: { who: Handle; cancel: () => Promi
 }
 
 /** Raises the toast of a request that was sent to this member. Raised again for the same member it is the same toast. */
-export function showSentRequest(who: Handle, cancel: () => Promise<boolean>): string | number {
-  return toast.custom((id) => <SentRequest who={who} cancel={cancel} onDone={() => toast.dismiss(id)} />, { id: `friend-request-sent:${personKey(who)}`, duration: TOAST_DURATION.request })
+export function showSentRequest(who: Handle, cancel: () => Promise<boolean>, locale: SiteLocale = "en"): string | number {
+  return toast.custom((id) => <SentRequest who={who} cancel={cancel} locale={locale} onDone={() => toast.dismiss(id)} />, { id: `friend-request-sent:${personKey(who)}`, duration: TOAST_DURATION.request })
 }
 
 /** Raises the toast of a request that came in, with its picture and the two answers. One toast for each request (`requestToastId`). */
-function showReceivedRequest(entry: RequestEntry, answer: Answer): void {
+function showReceivedRequest(entry: RequestEntry, answer: Answer, locale: SiteLocale): void {
   const who: Handle = { nickname: entry.nickname, tag: entry.tag }
   showFriendRequestReceived({
     id: requestToastId(requestKey(entry)),
+    words: uiWordsOf(locale).social,
     person: { nickname: entry.nickname, tag: tagText(entry.tag), avatarUrl: entry.avatarUrl },
     onAccept: () => answer("accept", who),
     onDecline: () => answer("decline", who),
@@ -60,6 +66,7 @@ function showReceivedRequest(entry: RequestEntry, answer: Answer): void {
  * no account: a guest, or the demo account of development, whose requests are made up and never come in) and keeps what it has seen in memory only, for as long as the page is open.
  */
 export function useReceivedRequestToasts(accountId: string | null, answer: Answer): void {
+  const locale = useSiteLocale()
   const state = useSocialState(accountId)
   const watching = useRef<{ account: string | null; watch: RequestWatch }>({ account: null, watch: NO_WATCH })
 
@@ -70,7 +77,8 @@ export function useReceivedRequestToasts(accountId: string | null, answer: Answe
     const news = watchRequests(watching.current.watch, state.incoming)
     watching.current.watch = news.watch
     for (const key of news.gone) toast.dismiss(requestToastId(key))
-    for (const entry of news.tell) showReceivedRequest(entry, answer)
-    if (news.more > 0) toast.info(`${news.more} more friend requests`, { id: "friend-requests-more", description: "Answer them in the social panel." })
-  }, [accountId, state, answer])
+    for (const entry of news.tell) showReceivedRequest(entry, answer, locale)
+    const t = SOCIAL_TEXTS[locale]
+    if (news.more > 0) toast.info(t.moreRequests(news.more), { id: "friend-requests-more", description: t.answerInPanel })
+  }, [accountId, state, answer, locale])
 }

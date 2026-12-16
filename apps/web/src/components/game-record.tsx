@@ -8,12 +8,14 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@pbgo/ui/platform
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { Separator } from "@pbgo/ui/platform/separator"
 import { UserCard } from "@pbgo/ui/platform/user-card"
-import { QUEUE_MODE_LABELS } from "@pbgo/ui/queue"
 import { pointsLabel, pointsTone } from "@pbgo/ui/results"
 import type { PlayerRecord, SeatedPlayer } from "@pbgo/ui/tables"
 import { cn } from "@pbgo/ui/utils"
 import { gameDate } from "@/lib/account-data"
-import { Duration, PaceFact, PlayerCount } from "./played-game-bits"
+import { Duration, PaceFact, PlayerCount, paceLabel } from "./played-game-bits"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
+import { uiWordsOf } from "@/lib/i18n/ui-words"
 
 /** How many of the others at a table are drawn as pictures: a table has ten seats at the most, and a row is not the place to list them. */
 const PICTURES_MAX = 6
@@ -32,15 +34,16 @@ export function GameThumb({ slug, name, className }: { slug: string; name: strin
 }
 
 /** How a finished game ended, as a badge: solid for a win, quiet for a loss, outlined for a draw. */
-function ResultBadge({ result }: { result: NonNullable<PlayedGame["result"]> }) {
-  return result === "won" ? <Badge>Won</Badge> : result === "lost" ? <Badge variant="secondary">Lost</Badge> : <Badge variant="outline">Draw</Badge>
+function ResultBadge({ result, locale }: { result: NonNullable<PlayedGame["result"]>; locale: SiteLocale }) {
+  const words = PROFILE_TEXTS[locale].result
+  return result === "won" ? <Badge>{words.won}</Badge> : result === "lost" ? <Badge variant="secondary">{words.lost}</Badge> : <Badge variant="outline">{words.draw}</Badge>
 }
 
 /** The others at a table, as pictures in a row that overlap: under the pointer each opens the card of the player (`UserCard`, the one of a table's seats, here with no tag), and a picture of an account leads to their profile (PLT-39), which is what a touch reaches. Their names are for screen readers. At most `PICTURES_MAX` are drawn and the rest are counted. */
-function Opponents({ opponents }: { opponents: PlayedGame["opponents"] }) {
+function Opponents({ opponents, label }: { opponents: PlayedGame["opponents"]; label: string }) {
   const shown = opponents.slice(0, PICTURES_MAX)
   return (
-    <ul aria-label="Players" className="flex items-center -space-x-2">
+    <ul aria-label={label} className="flex items-center -space-x-2">
       {shown.map((opponent, index) => {
         const href = opponent.handle ? profilePath(opponent.handle, "history") : null
         const picture = (
@@ -88,10 +91,13 @@ function Opponents({ opponents }: { opponents: PlayedGame["opponents"] }) {
  * as the member chose, `timeFormat`), how long it lasted, the speed and the expansions it was played with, on one baseline; at the right how many sat at the table with their pictures (the others: no names here, their card is under the pointer), a line, then where
  * the visitor came with the score after it in brackets where the game counts points ("1st (32pts)"), and the rank points it gave or took. A game in progress (its table, and a button to go back to it) has none of that yet; a game with no place (played together) says how it ended instead.
  */
-export function GameRecord({ game, timeFormat = "auto" }: { game: PlayedGame; timeFormat?: TimeFormat }) {
+export function GameRecord({ game, timeFormat = "auto", locale = "en" }: { game: PlayedGame; timeFormat?: TimeFormat; locale?: SiteLocale }) {
+  const t = PROFILE_TEXTS[locale]
+  const words = uiWordsOf(locale)
+  const placeOf = (rank: number) => (locale === "en" ? ordinal(rank) : words.ordinal(rank))
   const players = game.playerCount ?? game.opponents.length + 1
   // The score of a game that counts points, in brackets after where the visitor came: "1st (32pts)"
-  const score = game.score !== undefined ? `(${game.score}pts)` : null
+  const score = game.score !== undefined ? t.score(game.score) : null
   const hasResult = game.rank !== undefined || game.result !== undefined || score !== null || game.points !== undefined
   return (
     <Item size="sm">
@@ -104,13 +110,13 @@ export function GameRecord({ game, timeFormat = "auto" }: { game: PlayedGame; ti
           <Link href={`/game/${game.slug}`} className="hover:underline">
             {game.name}
           </Link>
-          {game.ranked !== undefined && <Badge variant={game.ranked ? "ranked" : "secondary"}>{QUEUE_MODE_LABELS[game.ranked ? "ranked" : "normal"]}</Badge>}
-          {game.table && <span className="text-muted-foreground">· table {game.table}</span>}
+          {game.ranked !== undefined && <Badge variant={game.ranked ? "ranked" : "secondary"}>{words.modes[game.ranked ? "ranked" : "normal"]}</Badge>}
+          {game.table && <span className="text-muted-foreground">· {t.table(game.table)}</span>}
         </ItemTitle>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
-          <time dateTime={game.playedAt}>{gameDate(game.playedAt, timeFormat)}</time>
-          {game.durationSeconds !== undefined && <Duration seconds={game.durationSeconds} />}
-          {game.pace !== undefined && <PaceFact value={game.pace} className="text-xs" />}
+          <time dateTime={game.playedAt}>{gameDate(game.playedAt, timeFormat, locale)}</time>
+          {game.durationSeconds !== undefined && <Duration seconds={game.durationSeconds} locale={locale} />}
+          {game.pace !== undefined && <PaceFact value={game.pace} label={paceLabel(game.pace, locale)} className="text-xs" />}
           {game.expansions && game.expansions.length > 0 && (
             <span className="max-w-full truncate text-xs" title={game.expansions.join(", ")}>
               + {game.expansions.join(", ")}
@@ -120,15 +126,15 @@ export function GameRecord({ game, timeFormat = "auto" }: { game: PlayedGame; ti
       </ItemContent>
       <ItemActions className="gap-3">
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          <PlayerCount count={players} />
-          {game.opponents.length > 0 && <Opponents opponents={game.opponents} />}
+          <PlayerCount count={players} locale={locale} />
+          {game.opponents.length > 0 && <Opponents opponents={game.opponents} label={t.players} />}
         </span>
         {game.state === "in-progress" ? (
           <>
-            <Badge variant="secondary">In progress</Badge>
+            <Badge variant="secondary">{t.inProgress}</Badge>
             {game.table && (
               <Button size="sm" asChild>
-                <Link href={`/${game.slug}/game/${game.table}`}>Rejoin</Link>
+                <Link href={`/${game.slug}/game/${game.table}`}>{t.rejoin}</Link>
               </Button>
             )}
           </>
@@ -137,15 +143,15 @@ export function GameRecord({ game, timeFormat = "auto" }: { game: PlayedGame; ti
             <>
               <Separator orientation="vertical" className="h-6 self-center" />
               {game.rank !== undefined ? (
-                <span className={PLACE}>{score === null ? ordinal(game.rank) : `${ordinal(game.rank)} ${score}`}</span>
+                <span className={PLACE}>{score === null ? placeOf(game.rank) : `${placeOf(game.rank)} ${score}`}</span>
               ) : (
                 <>
-                  {game.result && <ResultBadge result={game.result} />}
+                  {game.result && <ResultBadge result={game.result} locale={locale} />}
                   {score !== null && <span className={PLACE}>{score}</span>}
                 </>
               )}
               {game.points !== undefined && (
-                <Badge variant={pointsTone(game.points)} className="tabular-nums">
+                <Badge variant={pointsTone(game.points)} dir="ltr" className="tabular-nums">
                   {pointsLabel(game.points)}
                 </Badge>
               )}

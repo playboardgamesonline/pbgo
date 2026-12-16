@@ -18,6 +18,7 @@ import { ageRefusalOf } from "@/lib/expansion-locks"
 import { useAgeGate } from "./age-gate"
 import { ComingSoonAsk } from "./coming-soon-ask"
 import { useSitDown } from "./sit-down"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
 
 // The space to open a table, in the panel beside the open tables, for a visitor who sits at none (PLT-106). The number of players, who may join and the settings of the game are drawn as the lobby that follows has them (`LobbyPlayers`, `LobbyAccess`, `LobbySettings`), and
 // the one button opens the table: the game's own route creates it (`POST /api/<slug>/games`, which sits the visitor down as their account, or under the nickname a guest is asked for first) with what the host chose of who may join, the speed and the number of
@@ -53,6 +54,7 @@ export function TableCreator({
   const { sitDown, dialog } = useSitDown(slug, signedIn)
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
   const [settings, setSettings] = useState<LobbySettingsValue | null>(null)
+  const t = useGamePageTexts()
   // Who may join and how many players, as the panel shows them: they go with the table when it is opened
   const [access, setAccess] = useState<AccessChoice>(OPEN_TO_ANYONE)
   const [seats, setSeats] = useState<number | null>(null)
@@ -78,15 +80,15 @@ export function TableCreator({
 
   const label = (
     <>
-      Open a table
+      {t.openTable}
       <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
     </>
   )
   return (
     <LobbyPanel flat={flat} className={className}>
       <CardHeader>
-        <CardTitle className={TITLE}>Create a table</CardTitle>
-        <CardDescription className="text-base">Open a table, share its link and play with your friends.</CardDescription>
+        <CardTitle className={TITLE}>{t.createTitle}</CardTitle>
+        <CardDescription className="text-base">{t.createDescription}</CardDescription>
         <CardAction>
           <LobbyAccess languages={languages} onChange={setAccess} />
         </CardAction>

@@ -1,10 +1,5 @@
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
-import { safeNext } from "@pbgo/accounts"
-import { supabaseAuthConfig } from "@pbgo/accounts/config"
-import { getAccount, signInProviders } from "@pbgo/accounts/server"
-import { AuthShell } from "@/components/auth-shell"
-import { SignupCard } from "@/components/signup-card"
+import { SignupView } from "@/components/signup-view"
 
 export const metadata: Metadata = {
   title: "Create an account",
@@ -12,20 +7,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/signup" },
 }
 
-/**
- * The sign-up page, in the same frame as the sign-in's (`AuthShell`: no navbar, the logo alone, the brand's lettering behind the card, a quiet foot): an e-mail address and a password, or the providers it offers (`signInProviders`: Google and Discord when the project has switched them on, Steam when the server is set up for it; Twitch is only linked), which make an account too. `?next=` is the page the visitor asked for (they come back
- * to it, `safeNext`), `?error=confirm` is a link of the confirmation e-mail that did not work (`/auth/confirm` sends the visitor here). A visitor who is signed in already has nothing to do here and goes to where they were
- * going. The page reads the session, so it is rendered per request; the proxy renews that session first (`proxy.ts`). It is `noindex` and out of the sitemap, like the sign-in.
- */
+/** The sign-up in English (`SignupView`; `/fr/signup`… is `intl/[lang]/signup`). `?next=` is the page to go back to, `?error=confirm` a link of the e-mail that did not work. */
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams
-  const target = safeNext(next)
-  const [account, providers] = await Promise.all([getAccount(), signInProviders()])
-  if (account) redirect(target)
-
-  return (
-    <AuthShell>
-      <SignupCard next={target} enabled={supabaseAuthConfig() !== null} providers={providers} linkFailed={error === "confirm"} />
-    </AuthShell>
-  )
+  return <SignupView next={next} error={error} locale="en" />
 }

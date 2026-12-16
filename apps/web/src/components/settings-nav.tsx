@@ -8,32 +8,34 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "@pbgo/ui/utils"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
 import { BILLING_OPEN, NOTIFICATIONS_OPEN } from "@/site"
+import { SETTINGS_TEXTS, type SettingsTexts } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** A section of the settings: its name in the address, what it is called, its icon, and whether it exists for now (`open`, which a section that is hidden says is false: no entry here, and its address shows the 404 page). */
-type Section = { slug: string; label: string; icon: typeof UserIcon; open?: boolean }
+type Section = { slug: Exclude<keyof SettingsTexts["nav"], "experience">; icon: typeof UserIcon; open?: boolean }
 
 /**
  * The sections of the settings, in two groups, in the owner's order. The first is the member and their account: who they are and how they get in, and who sees what and what is kept; what they pay (`BILLING_OPEN`) and what reaches them
  * (`NOTIFICATIONS_OPEN`) have their place between the two and are hidden for now. The second, under a quiet label of its own, is how the site is for them, whoever they are: how it looks, what makes it easier to use, the helpers of the games, its language and its
  * clock. Sign out ends the list, the way the sidebar of the apps the owner pointed to ends.
  */
-const GROUPS: readonly { label: string | null; sections: readonly Section[] }[] = [
+const GROUPS: readonly { label: "experience" | null; sections: readonly Section[] }[] = [
   {
     label: null,
     sections: [
-      { slug: "account", label: "Account", icon: UserIcon },
-      { slug: "billing", label: "Billing", icon: CreditCardIcon, open: BILLING_OPEN },
-      { slug: "notifications", label: "Notifications", icon: Notification01Icon, open: NOTIFICATIONS_OPEN },
-      { slug: "privacy", label: "Data & Privacy", icon: LockIcon },
+      { slug: "account", icon: UserIcon },
+      { slug: "billing", icon: CreditCardIcon, open: BILLING_OPEN },
+      { slug: "notifications", icon: Notification01Icon, open: NOTIFICATIONS_OPEN },
+      { slug: "privacy", icon: LockIcon },
     ],
   },
   {
-    label: "Experience",
+    label: "experience",
     sections: [
-      { slug: "appearance", label: "Appearance", icon: PaletteIcon },
-      { slug: "accessibility", label: "Accessibility", icon: UniversalAccessCircleIcon },
-      { slug: "helpers", label: "Helpers", icon: Idea01Icon },
-      { slug: "language", label: "Language & Time", icon: TranslationIcon },
+      { slug: "appearance", icon: PaletteIcon },
+      { slug: "accessibility", icon: UniversalAccessCircleIcon },
+      { slug: "helpers", icon: Idea01Icon },
+      { slug: "language", icon: TranslationIcon },
     ],
   },
 ]
@@ -49,6 +51,7 @@ export function SettingsNav({ className }: { className?: string }) {
   // Over a game's screen the window is at the alias, and its sections too: a link to the settings' own address would be answered by the hub's window, which leaves the game's page
   const base = pathname.startsWith(`${GAME_SETTINGS_PATH}/`) ? GAME_SETTINGS_PATH : SETTINGS_PATH
   const row = useRef<HTMLElement>(null)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
   useEffect(() => {
     const nav = row.current
     const current = nav?.querySelector<HTMLElement>('[aria-current="page"]')
@@ -57,11 +60,11 @@ export function SettingsNav({ className }: { className?: string }) {
   }, [pathname])
   const item = "flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm whitespace-nowrap transition-colors duration-fast outline-none focus-visible:ring-3 focus-visible:ring-ring/30 max-md:focus-visible:ring-inset"
   return (
-    <nav ref={row} aria-label="Settings" className={cn("flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:flex-col md:overflow-visible [&::-webkit-scrollbar]:hidden", className)}>
+    <nav ref={row} aria-label={t.settings} className={cn("flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:flex-col md:overflow-visible [&::-webkit-scrollbar]:hidden", className)}>
       {GROUPS.map((group, index) => (
         <div key={group.label ?? index} className="contents">
           {index > 0 && <span aria-hidden="true" className="mx-2 my-2 w-px shrink-0 bg-border md:hidden" />}
-          {group.label && <p className="hidden px-3 pt-6 pb-1 text-sm text-muted-foreground md:block">{group.label}</p>}
+          {group.label && <p className="hidden px-3 pt-6 pb-1 text-sm text-muted-foreground md:block">{t.nav[group.label]}</p>}
           {group.sections.filter((section) => section.open !== false).map((section) => {
             const href = `${base}/${section.slug}`
             const current = pathname.startsWith(href)
@@ -74,7 +77,7 @@ export function SettingsNav({ className }: { className?: string }) {
                 className={cn(item, "text-muted-foreground hover:bg-muted/50 hover:text-foreground", current && "bg-muted text-foreground")}
               >
                 <HugeiconsIcon icon={section.icon} strokeWidth={2} className="size-4 shrink-0" aria-hidden="true" />
-                {section.label}
+                {t.nav[section.slug]}
               </Link>
             )
           })}
@@ -84,7 +87,7 @@ export function SettingsNav({ className }: { className?: string }) {
       <form action="/logout" method="post" className="contents">
         <button type="submit" className={cn(item, "cursor-pointer text-destructive hover:bg-destructive/10 md:mt-auto")}>
           <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} className="size-4 shrink-0" aria-hidden="true" />
-          Sign out
+          {t.signOut}
         </button>
       </form>
     </nav>

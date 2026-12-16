@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 import { claimNewsletterAtSignup } from "@/lib/newsletter"
 
 /**
@@ -17,6 +18,8 @@ import { claimNewsletterAtSignup } from "@/lib/newsletter"
  * visitor can ask for another code once the minute is over (`waiting` counts it, and the card starts it each time an e-mail goes out), or go back and correct the address. The address is on the screen, so it is masked in recordings.
  */
 export function SignupCode({ email, next, newsletter = false, waiting, onSent, onBack }: { email: string; next: string; newsletter?: boolean; waiting: number; onSent: () => void; onBack: () => void }) {
+  const t = useAuthTexts().code
+  const hrefIn = useHrefIn()
   const [code, setCode] = useState("")
   const [wrong, setWrong] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +61,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
     setPending(null)
     if (outcome.status === "sent") {
       trackClient("signup_code_sent", { resent: true })
-      setNotice("A new code is on its way.")
+      setNotice(t.resent)
       onSent()
       return
     }
@@ -71,10 +74,12 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
     <>
       <div className="flex flex-col gap-2 text-center">
         <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
-          Check your e-mail
+          {t.title}
         </h1>
         <p id="signup-code-help" className="text-balance text-muted-foreground">
-          We sent a {CODE_LENGTH}-digit code to <span className="ph-mask text-foreground">{email}</span>. Enter it below, or follow the link in the e-mail.
+          {t.sent(CODE_LENGTH)[0]}
+          <span className="ph-mask text-foreground">{email}</span>
+          {t.sent(CODE_LENGTH)[1]}
         </p>
       </div>
 
@@ -108,7 +113,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
           }}
           onComplete={verify}
           disabled={pending === "code"}
-          aria-label="Confirmation code"
+          aria-label={t.label}
           aria-describedby="signup-code-help"
           aria-invalid={wrong ? true : undefined}
           containerClassName="w-full"
@@ -121,26 +126,26 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
         </InputOTP>
         <Button type="submit" size="xl" className="w-full" disabled={code.length < CODE_LENGTH || pending !== null}>
           {pending === "code" && <Spinner data-icon="inline-start" />}
-          Confirm
+          {t.confirm}
         </Button>
       </form>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={pending !== null || waiting > 0} onClick={resend}>
           {pending === "resend" && <Spinner data-icon="inline-start" />}
-          {waiting > 0 ? `Send a new code in ${waiting} s` : "Send a new code"}
+          {waiting > 0 ? t.resendIn(waiting) : t.resend}
         </Button>
         <Button type="button" variant="ghost" size="sm" disabled={pending !== null} onClick={onBack}>
-          Use another e-mail address
+          {t.other}
         </Button>
       </div>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        Nothing yet? Look in your spam folder. If you already have an account,{" "}
-        <Link href={next === AFTER_SIGN_IN ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
-          sign in
-        </Link>{" "}
-        instead.
+        {t.spam[0]}
+        <Link href={next === AFTER_SIGN_IN ? hrefIn("/login") : `${hrefIn("/login")}?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
+          {t.spam[1]}
+        </Link>
+        {t.spam[2]}
       </p>
     </>
   )

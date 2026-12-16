@@ -6,6 +6,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Pager } from "@pbgo/ui/platform/pager"
 import { cn } from "@pbgo/ui/utils"
 import { pagesOf, type HomeTournament } from "@/lib/home-aside"
+import { useHomeTexts, useHrefIn } from "@/lib/i18n/site-locale"
 import { EmptyBlock } from "./empty-block"
 import { TournamentRow } from "./tournament-row"
 
@@ -14,26 +15,28 @@ import { TournamentRow } from "./tournament-row"
 // of the list and not of the card, which the block need not reach. With no tournament open it says so, in a frame.
 
 export function HomeTournaments({ tournaments, perPage, timeFormat = "auto", className }: { tournaments: readonly HomeTournament[]; perPage: number; timeFormat?: TimeFormat; className?: string }) {
+  const t = useHomeTexts().aside
+  const hrefIn = useHrefIn()
   return (
     <section aria-labelledby="open-tournaments" className={cn("flex min-h-0 flex-col gap-3", className)}>
       <div className="flex items-center justify-between gap-4">
         <h2 id="open-tournaments" className="font-heading text-lg">
-          Open tournaments
+          {t.openTournaments}
         </h2>
         <Button asChild variant="ghost" size="sm">
-          <Link href="/tournaments">
-            See all
+          <Link href={hrefIn("/tournaments")}>
+            {t.seeAll}
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
           </Link>
         </Button>
       </div>
       <div data-slot="tournaments-area" className="flex min-h-0 flex-col xl:grow xl:basis-0">
         {tournaments.length === 0 ? (
-          <EmptyBlock title="No tournament is open" icon={Calendar03Icon} />
+          <EmptyBlock title={t.noTournament} icon={Calendar03Icon} />
         ) : (
           <Pager
             className="gap-2"
-            label="Open tournaments"
+            label={t.openTournaments}
             pages={pagesOf(tournaments, perPage).map((rows, page) => (
               <ul key={page} className="flex flex-col gap-3">
                 {rows.map((tournament) => (

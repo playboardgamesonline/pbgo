@@ -11,6 +11,8 @@ import { toast } from "@pbgo/ui/platform/sonner"
 import { AddEmailDialog } from "@/components/add-email-dialog"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { changing, failureOf } from "@/lib/settings-change"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The E-mail row of the settings: the address of the account and a button that opens the window to change it. The new address does not replace the old one until the link that Supabase Auth sends there is opened (and, when the project asks both
@@ -19,6 +21,7 @@ import { changing, failureOf } from "@/lib/settings-change"
  * (`AddEmailDialog`, docs/accounts.md, "Adding an address").
  */
 export function EmailRow({ email, demo }: { email: string | null; demo: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState("")
   const [problem, setProblem] = useState<string | null>(null)
@@ -52,24 +55,24 @@ export function EmailRow({ email, demo }: { email: string | null; demo: boolean 
       return
     }
     setOpen(false)
-    toast.success("Check your e-mail", { description: `We sent a link to ${checked.email}. Open it to confirm your new address.` })
+    toast.success(a.email.checkTitle, { description: a.email.sent(checked.email) })
   }
 
   return (
     <>
       <Item>
         <ItemContent>
-          <ItemTitle>E-mail address</ItemTitle>
-          <ItemDescription className="ph-mask">{email ?? "No e-mail address. Add one, with a password, to sign in with them and to delete your account yourself."}</ItemDescription>
+          <ItemTitle>{a.email.title}</ItemTitle>
+          <ItemDescription className="ph-mask">{email ?? a.email.none}</ItemDescription>
         </ItemContent>
         <ItemActions>
           {email === null ? (
             <Button variant="outline" onClick={() => setAdding(true)}>
-              Add
+              {a.email.add}
             </Button>
           ) : (
             <Button variant="outline" onClick={() => toggle(true)}>
-              Change
+              {a.email.change}
             </Button>
           )}
         </ItemActions>
@@ -78,15 +81,15 @@ export function EmailRow({ email, demo }: { email: string | null; demo: boolean 
       <SettingsDialog
         open={open}
         onOpenChange={toggle}
-        title="Change your e-mail address"
-        description="We send a link to the new address. Your address changes once you open it."
-        submitLabel="Send the link"
+        title={a.email.changeTitle}
+        description={a.email.changeHelp}
+        submitLabel={a.email.sendLink}
         pending={pending}
         error={error}
         onSubmit={submit}
       >
         <Field data-invalid={problem ? true : undefined}>
-          <FieldLabel htmlFor="email-field">New e-mail address</FieldLabel>
+          <FieldLabel htmlFor="email-field">{a.email.newLabel}</FieldLabel>
           <Input
             id="email-field"
             className="ph-mask"
@@ -106,7 +109,7 @@ export function EmailRow({ email, demo }: { email: string | null; demo: boolean 
             aria-describedby={problem ? "email-field-error" : undefined}
           />
           <FieldError id="email-field-error">{problem}</FieldError>
-          {email && <FieldDescription>Your current address is {email}.</FieldDescription>}
+          {email && <FieldDescription>{a.email.current(email)}</FieldDescription>}
         </Field>
       </SettingsDialog>
     </>

@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 import { ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -10,6 +12,7 @@ import { LobbyAccess, type LobbyAccessProps } from "./lobby-access"
 import { LobbyPlayers } from "./lobby-players"
 import { LobbySettings, type LobbySettingsProps } from "./lobby-settings"
 import type { OpenSeatProps } from "./open-seat"
+import { useUiWords } from "./ui-words"
 
 // The tall space beside the open tables of a game, where a visitor plays: the lobby they are in, a table they picked in the list, or, when they are in none and have picked none, the space to open one. At its top right, when the lobby is the visitor's, one button
 // says who may join it and sets it (`LobbyAccess`); under it the number of players and the seats (`LobbyPlayers`); and right under the seats, with a hairline between, the settings of the game (`LobbySettings`: the speed, the expansions, the helpers). It is a `Card` taller than the cards of a list (a roomier
@@ -82,13 +85,14 @@ type LobbyDetailProps = Omit<React.ComponentProps<typeof LobbyPanel>, "title"> &
  * and gives the panel back to what it showed before.
  */
 function LobbyDetail({ state, createdBy, title, description, seats, settings, access, playerRange, onPlayersChange, criteria, action, start, onClose, leave, join, invite, ...props }: LobbyDetailProps) {
+  const words = useUiWords().lobby
   // At the right of the top row: who may join, for the visitor's own lobby, and the way to put a table that was picked down
   const actions =
     access || onClose ? (
       <>
         {access && <LobbyAccess {...access} />}
         {onClose && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Close the details" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={words.closeDetails} onClick={onClose}>
             <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
           </Button>
         )}
@@ -102,7 +106,7 @@ function LobbyDetail({ state, createdBy, title, description, seats, settings, ac
       <CardContent className="flex flex-col gap-6">
         <LobbyPlayers seats={seats} range={playerRange} onCountChange={onPlayersChange} createdBy={createdBy} actions={actions} join={join} invite={invite} />
         {criteria && criteria.length > 0 && (
-          <ul aria-label="What the table asks" className="-mt-2 flex flex-wrap gap-2">
+          <ul aria-label={words.asks} className="-mt-2 flex flex-wrap gap-2">
             {criteria.map((criterion) => (
               <li key={criterion}>
                 <Badge variant="outline">{criterion}</Badge>

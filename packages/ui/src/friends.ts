@@ -1,5 +1,7 @@
 // What the friends of a signed-in visitor are made of, for `@pbgo/ui/platform/friends-panel` (their list) and `friends-bar` (the pills of the navbar): the friend,
-// the sections they are listed in, the games and the tables they are at, and what is drawn from a name. No React in this file, so that it is tested as it is.
+// the sections they are listed in, the games and the tables they are at, and what is drawn from a name. No React in this file, so that it is tested as it is. The words are the page's (`words`, English by default).
+
+import { UI_WORDS, type SocialWords } from "./words"
 
 /** What a friend is doing: in a game (they can be joined), online (they can be invited), inactive (online, but not there), do not disturb (online, and does not want to be asked) or away. */
 export type FriendStatus = "playing" | "online" | "inactive" | "dnd" | "offline"
@@ -43,29 +45,29 @@ export type GroupAction = { kind: "invite" | "join"; label: string; title: strin
  * The one thing a visitor can do about groups with a friend, or none: a friend who is in the visitor's group has nothing; one who is in another group can be asked to let the visitor in ("Join"); one who is connected and in none can be invited ("Invite"). A friend who is away
  * is invited from the panel of friends of the play zone (the invitation waits for them), not from the row. A request that waits is "Invited" or "Requested", off, so that it is not sent twice.
  */
-export function groupActionOf(friend: Friend): GroupAction | null {
+export function groupActionOf(friend: Friend, words: SocialWords = UI_WORDS.social): GroupAction | null {
   if (friend.group === "yours") return null
   if (friend.group === "other") {
     const pending = friend.pending === "requested"
-    return { kind: "join", label: pending ? "Requested" : "Join", title: pending ? "Waiting for their answer" : "Ask to join their group", pending }
+    return { kind: "join", label: pending ? words.requested : words.join, title: pending ? words.waitingAnswer : words.askToJoin, pending }
   }
   if (friend.status === "offline") return null
   const pending = friend.pending === "invited"
-  return { kind: "invite", label: pending ? "Invited" : "Invite", title: pending ? "Waiting for their answer" : "Invite to your group", pending }
+  return { kind: "invite", label: pending ? words.invited : words.invite, title: pending ? words.waitingAnswer : words.inviteToGroup, pending }
 }
 
 /** The sections of a list of friends, in the order they are drawn, with the word each is headed by. */
-const SECTIONS: readonly { status: FriendStatus; label: string }[] = [
-  { status: "playing", label: "In a game" },
-  { status: "online", label: "Online" },
-  { status: "inactive", label: "Inactive" },
-  { status: "dnd", label: "Do not disturb" },
-  { status: "offline", label: "Offline" },
+const SECTIONS: readonly { status: FriendStatus; word: "inGame" | "online" | "inactive" | "dnd" | "offline" }[] = [
+  { status: "playing", word: "inGame" },
+  { status: "online", word: "online" },
+  { status: "inactive", word: "inactive" },
+  { status: "dnd", word: "dnd" },
+  { status: "offline", word: "offline" },
 ]
 
 /** The friends in their sections, in order, each with the word it is headed by; a section nobody is in is left out, and the friends of one keep their order. */
-export function sectionsOf(friends: readonly Friend[]): { status: FriendStatus; label: string; friends: Friend[] }[] {
-  return SECTIONS.map(({ status, label }) => ({ status, label, friends: friends.filter((friend) => friend.status === status) })).filter(
+export function sectionsOf(friends: readonly Friend[], words: SocialWords = UI_WORDS.social): { status: FriendStatus; label: string; friends: Friend[] }[] {
+  return SECTIONS.map(({ status, word }) => ({ status, label: words[word], friends: friends.filter((friend) => friend.status === status) })).filter(
     (section) => section.friends.length > 0,
   )
 }
@@ -99,14 +101,14 @@ export type RosterGroup =
  * those who wait in its lobby (online, inactive, do not disturb) mixed with those who play it, who come first; then, by status, the friends who are in no game,
  * and those who are away last. A friend is in one group only, and an empty group is not made.
  */
-export function rosterOf(friends: readonly Friend[]): RosterGroup[] {
+export function rosterOf(friends: readonly Friend[], words: SocialWords = UI_WORDS.social): RosterGroup[] {
   const placed = new Set<string>()
   const groups: RosterGroup[] = gamesOf(friends).map(({ game, playing, online }) => {
     const members = [...playing, ...online]
     for (const friend of members) placed.add(friend.id)
     return { kind: "game", key: `game:${game.slug}`, game, friends: members }
   })
-  for (const section of sectionsOf(friends.filter((friend) => !placed.has(friend.id)))) {
+  for (const section of sectionsOf(friends.filter((friend) => !placed.has(friend.id)), words)) {
     groups.push({ kind: "status", key: `status:${section.status}`, status: section.status, label: section.label, friends: section.friends })
   }
   return groups
@@ -137,18 +139,18 @@ export function activityLine(friend: Friend): string | undefined {
 }
 
 /** What a friend's row says of their group, in the quiet line under their name: "In your group" for a friend in the visitor's own, "In a group" for one in another. Nothing for a friend who is in none. */
-export function groupWord(friend: Pick<Friend, "group">): string | undefined {
-  return friend.group === "yours" ? "In your group" : friend.group === "other" ? "In a group" : undefined
+export function groupWord(friend: Pick<Friend, "group">, words: SocialWords = UI_WORDS.social): string | undefined {
+  return friend.group === "yours" ? words.inYourGroup : friend.group === "other" ? words.inAGroup : undefined
 }
 
 /** The word of a friend's presence, when nothing says more: "Online", "In a game", "Inactive", "Do not disturb", "Offline". */
-export function presenceWord(friend: Friend): string {
-  return friend.status === "offline" ? "Offline" : friend.status === "playing" ? "In a game" : friend.status === "inactive" ? "Inactive" : friend.status === "dnd" ? "Do not disturb" : "Online"
+export function presenceWord(friend: Friend, words: SocialWords = UI_WORDS.social): string {
+  return friend.status === "offline" ? words.offline : friend.status === "playing" ? words.inGame : friend.status === "inactive" ? words.inactive : friend.status === "dnd" ? words.dnd : words.online
 }
 
 /** What a friend is doing, in one line, for a chat or a card: the game and what they do there, or the word of their presence. */
-export function statusLine(friend: Friend): string {
-  return activityLine(friend) ?? presenceWord(friend)
+export function statusLine(friend: Friend, words: SocialWords = UI_WORDS.social): string {
+  return activityLine(friend) ?? presenceWord(friend, words)
 }
 
 /** The letters of an avatar with no picture: up to two initials of the name, in capitals; "?" for a name with nothing in it. */

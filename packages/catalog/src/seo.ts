@@ -94,22 +94,66 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
 // live) are written in `play-phrase.ts`, so that the checks of production (`pnpm check:production`) read the same words. They are exported from here, as ever.
 export { localePath, PAGE_LOCALES, playLead, playTitle, type PageLocale }
 
-/** The languages a game has a page worth indexing in: English, and every other language of `PAGE_LOCALES` its game in the Studio has a description in. */
+/** The Open Graph locale of a page's language. */
+const OG_PAGE_LOCALES: Record<PageLocale, string> = {
+  ...OG_LOCALES,
+  zh: "zh_CN",
+  ja: "ja_JP",
+  ru: "ru_RU",
+  ar: "ar_AR",
+  bn: "bn_BD",
+  hi: "hi_IN",
+  pt: "pt_BR",
+  ko: "ko_KR",
+}
+
+/** The languages a game has a page worth indexing in: English, and every other language of `PAGE_LOCALES` its game in the Studio has a description in (the Studio writes four: French, Spanish, German and English). */
 export function gameLocales(entry: CatalogEntry): PageLocale[] {
-  return PAGE_LOCALES.filter((locale) => locale === "en" || Boolean(entry.game.descriptions[locale]))
+  const descriptions: Partial<Record<string, string>> = entry.game.descriptions
+  return PAGE_LOCALES.filter((locale) => locale === "en" || Boolean(descriptions[locale]))
+}
+
+/** How many play, in each language: from a least with no most, one count, or a range. */
+type PlayersWords = { from: (min: number) => string; exactly: (count: number) => string; range: (min: number, max: number) => string }
+
+const PLAYERS: Record<PageLocale, PlayersWords> = {
+  en: { from: (min) => `for ${min} or more players`, exactly: (n) => `for ${n} ${n === 1 ? "player" : "players"}`, range: (min, max) => `for ${min} to ${max} players` },
+  fr: { from: (min) => `à partir de ${min} ${min === 1 ? "joueur" : "joueurs"}`, exactly: (n) => `à ${n} ${n === 1 ? "joueur" : "joueurs"}`, range: (min, max) => `de ${min} à ${max} joueurs` },
+  es: { from: (min) => `desde ${min} ${min === 1 ? "jugador" : "jugadores"}`, exactly: (n) => `para ${n} ${n === 1 ? "jugador" : "jugadores"}`, range: (min, max) => `de ${min} a ${max} jugadores` },
+  de: { from: (min) => `ab ${min} Spielern`, exactly: (n) => `für ${n} Spieler`, range: (min, max) => `für ${min} bis ${max} Spieler` },
+  zh: { from: (min) => `${min} 人以上`, exactly: (n) => `${n} 人`, range: (min, max) => `${min}–${max} 人` },
+  ja: { from: (min) => `${min}人以上`, exactly: (n) => `${n}人`, range: (min, max) => `${min}〜${max}人` },
+  ru: { from: (min) => `от ${min} ${min === 1 ? "игрока" : "игроков"}`, exactly: (n) => `для ${n} ${n === 1 ? "игрока" : "игроков"}`, range: (min, max) => `для ${min}–${max} игроков` },
+  ar: { from: (min) => `من ${min} لاعبين فأكثر`, exactly: (n) => `لـ${n} لاعبين`, range: (min, max) => `من ${min} إلى ${max} لاعبين` },
+  bn: { from: (min) => `${min} বা তার বেশি খেলোয়াড়ের জন্য`, exactly: (n) => `${n} জন খেলোয়াড়ের জন্য`, range: (min, max) => `${min} থেকে ${max} জন খেলোয়াড়ের জন্য` },
+  hi: { from: (min) => `${min} या ज़्यादा खिलाड़ियों के लिए`, exactly: (n) => `${n} खिलाड़ियों के लिए`, range: (min, max) => `${min} से ${max} खिलाड़ियों के लिए` },
+  pt: { from: (min) => `a partir de ${min} ${min === 1 ? "jogador" : "jogadores"}`, exactly: (n) => `para ${n} ${n === 1 ? "jogador" : "jogadores"}`, range: (min, max) => `de ${min} a ${max} jogadores` },
+  ko: { from: (min) => `${min}명 이상`, exactly: (n) => `${n}명`, range: (min, max) => `${min}~${max}명` },
 }
 
 /** How many play, as a sentence says it: "for 2 to 5 players", "for 3 or more players", "for 2 players". Null when the game's players are not known. */
 function playersPhrase(players: GameSeo["players"], locale: PageLocale): string | null {
   if (!players) return null
-  if (locale === "fr") {
-    if (players.max === null) return `à partir de ${players.min} ${players.min === 1 ? "joueur" : "joueurs"}`
-    if (players.min === players.max) return `à ${players.min} ${players.min === 1 ? "joueur" : "joueurs"}`
-    return `de ${players.min} à ${players.max} joueurs`
-  }
-  if (players.max === null) return `for ${players.min} or more players`
-  if (players.min === players.max) return `for ${players.min} ${players.min === 1 ? "player" : "players"}`
-  return `for ${players.min} to ${players.max} players`
+  const words = PLAYERS[locale]
+  if (players.max === null) return words.from(players.min)
+  if (players.min === players.max) return words.exactly(players.min)
+  return words.range(players.min, players.max)
+}
+
+/** The line itself in each language, with the players' phrase (`many`, followed by its comma) or nothing where it is not known. */
+const LINES: Record<PageLocale, (name: string, many: string) => string> = {
+  en: (name, many) => `Play ${name} online with friends and players from around the world, ${many}for free in your browser.`,
+  fr: (name, many) => `Jouez à ${name} en ligne avec vos amis et des joueurs du monde entier, ${many}gratuitement dans votre navigateur.`,
+  es: (name, many) => `Juega a ${name} online con amigos y jugadores de todo el mundo, ${many}gratis en tu navegador.`,
+  de: (name, many) => `Spiel ${name} online mit Freunden und Spielern aus aller Welt, ${many}kostenlos im Browser.`,
+  zh: (name, many) => `和朋友以及世界各地的玩家在线玩 ${name}，${many.replace(", ", "，")}在浏览器中免费畅玩。`,
+  ja: (name, many) => `${name}を友達や世界中のプレイヤーとオンラインで。${many.replace(", ", "、")}ブラウザから無料で遊べます。`,
+  ru: (name, many) => `Играй в ${name} онлайн с друзьями и игроками со всего мира, ${many}бесплатно в браузере.`,
+  ar: (name, many) => `العب ${name} عبر الإنترنت مع أصدقائك ولاعبين من حول العالم، ${many.replace(", ", "، ")}مجانًا في متصفحك.`,
+  bn: (name, many) => `বন্ধু আর সারা বিশ্বের খেলোয়াড়দের সাথে অনলাইনে ${name} খেলো, ${many}তোমার ব্রাউজারে বিনামূল্যে।`,
+  hi: (name, many) => `दोस्तों और दुनिया भर के खिलाड़ियों के साथ ${name} ऑनलाइन खेलो, ${many}अपने ब्राउज़र में मुफ़्त।`,
+  pt: (name, many) => `Jogue ${name} online com amigos e jogadores do mundo todo, ${many}de graça no navegador.`,
+  ko: (name, many) => `친구들, 전 세계 플레이어와 함께 ${name}을(를) 온라인으로 즐기세요. ${many.replace(", ", " · ")}브라우저에서 무료로.`,
 }
 
 /**
@@ -119,8 +163,7 @@ function playersPhrase(players: GameSeo["players"], locale: PageLocale): string 
  */
 export function playLine({ name, players, locale = "en" }: Pick<GameSeo, "name" | "players"> & { locale?: PageLocale }): string {
   const howMany = playersPhrase(players, locale)
-  if (locale === "fr") return `Jouez à ${name} en ligne avec vos amis et des joueurs du monde entier, ${howMany ? `${howMany}, ` : ""}gratuitement dans votre navigateur.`
-  return `Play ${name} online with friends and players from around the world, ${howMany ? `${howMany}, ` : ""}for free in your browser.`
+  return LINES[locale](name, howMany ? `${howMany}, ` : "")
 }
 
 /** The URL of a game's page on the hub, in a language. */
@@ -178,7 +221,7 @@ export function gameMetadata(game: GameSeo, site: { url: string; name: string; i
       url,
       title,
       description,
-      ...(game.locale !== "en" ? { locale: OG_LOCALES[game.locale] } : game.description ? { locale: OG_LOCALES[game.description.language] } : {}),
+      ...(game.locale !== "en" ? { locale: OG_PAGE_LOCALES[game.locale] } : game.description ? { locale: OG_LOCALES[game.description.language] } : {}),
       ...(images ? { images: images.og } : {}),
     },
     twitter: {
@@ -260,13 +303,13 @@ export function siteJsonLd(site: string, name: string, alternateNames: readonly 
   }
 }
 
-export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[]) {
+export function shelfJsonLd(site: string, page: ShelfPage, entries: readonly CatalogEntry[], path = `/games/${page.slug}`) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: page.title,
     description: page.description,
-    url: `${site}/games/${page.slug}`,
+    url: `${site}${path}`,
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: entries.length,
