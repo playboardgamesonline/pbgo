@@ -1,9 +1,9 @@
 import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@pbgo/catalog"
 import { isNewGame } from "@pbgo/catalog/filter"
+import { isBetaGame } from "@pbgo/games/registry"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
-import { LIVE_GAMES_IN_BETA } from "@/site"
 
 /** "2–5 players", "2 players", "2+ players" (a game whose maximum is not known), in the page's language (`HUB_TEXTS`). */
 export function playersLabel(players: { min: number; max: number | null } | undefined | null, locale: SiteLocale = "en"): string | undefined {
@@ -43,7 +43,7 @@ export function heroPicture(game: CatalogGame): { logo?: string; background?: st
 /**
  * Props of the hub's `GameCard` for an entry of the catalog, the same for every game: what its game in the Studio says (its name, its picture,
  * its players and its duration), then the card's variant, the one thing the registry decides: a live game is a "play" card, any other
- * a "Coming soon" one, and a live game wears the "Beta" badge while `LIVE_GAMES_IN_BETA` says so. The `order` of the Studio and the rest only sort the list, the card shows none of them. It goes to `/game/<slug>` like
+ * a "Coming soon" one, and a live game wears the "Beta" badge when its registry entry says `beta` (`isBetaGame`). The `order` of the Studio and the rest only sort the list, the card shows none of them. It goes to `/game/<slug>` like
  * every card: every game of the catalog has a page there, whose button enters the game when it is live.
  */
 export function catalogCardProps(entry: CatalogEntry, locale: SiteLocale = "en"): GameCardProps {
@@ -51,7 +51,7 @@ export function catalogCardProps(entry: CatalogEntry, locale: SiteLocale = "en")
   const { card } = HUB_TEXTS[locale]
   return {
     variant: entry.live ? "play" : "soon",
-    beta: entry.live && LIVE_GAMES_IN_BETA,
+    beta: entry.live && isBetaGame(entry.slug),
     href: hrefIn(`/game/${entry.slug}`, locale),
     name: game.name,
     ...gamePicture(game),
@@ -67,7 +67,7 @@ const SUGGESTION_PICTURE_WIDTH = 192
 /**
  * What a suggestion of the search field of the home draws of a game (`GameSearchBox`): its cover, else its background, filling a small 4:3 frame, else its logo or its icon contained on it (none: a
  * plain frame), its players, its duration and its age in one line ("2–8 players · 45 min · Ages 8+"), and a badge beside its name: "Coming soon" for a game to come, "New" for a live game added in the last
- * `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered), "Beta" for any other live game while `LIVE_GAMES_IN_BETA` says so.
+ * `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered), "Beta" for any other live game when its registry entry says `beta` (`isBetaGame`).
  */
 export function suggestionProps(entry: CatalogEntry, now: Date, locale: SiteLocale = "en"): { picture?: string; pictureFills?: boolean; detail?: string; badge?: string } {
   const { game } = entry
@@ -75,6 +75,6 @@ export function suggestionProps(entry: CatalogEntry, now: Date, locale: SiteLoca
   const picture = filling ?? pictureUrl(game, "logo", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "icon", SUGGESTION_PICTURE_WIDTH) ?? undefined
   const { card } = HUB_TEXTS[locale]
   const detail = [playersLabel(game.players, locale), durationLabel(game.duration, locale), game.age === null ? undefined : card.ages(game.age)].filter(Boolean).join(" · ") || undefined
-  const badge = !entry.live ? card.soon : isNewGame(game, now) ? card.new : LIVE_GAMES_IN_BETA ? card.beta : undefined
+  const badge = !entry.live ? card.soon : isNewGame(game, now) ? card.new : isBetaGame(entry.slug) ? card.beta : undefined
   return { picture, pictureFills: filling !== null, detail, badge }
 }

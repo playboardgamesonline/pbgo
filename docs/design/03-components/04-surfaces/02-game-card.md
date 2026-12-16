@@ -11,7 +11,7 @@ The hub's tile for a game: `GameCard`, built on `GameCardVisual`, its picture. T
 
 ## The live games, and without art
 
-`players` and `duration` arrive already formatted, since the card does not know the visitor's language: `catalogCardProps()` (`apps/web/src/lib/game-card-props.ts`) does it. It also sets `beta` on every live game while `LIVE_GAMES_IN_BETA` (`apps/web/src/site.ts`) is true: a Beta badge at the top right, where a game to come has its Coming soon, drawn the same way.
+`players` and `duration` arrive already formatted, since the card does not know the visitor's language: `catalogCardProps()` (`apps/web/src/lib/game-card-props.ts`) does it. It also sets `beta` on a live game whose registry entry says `beta: true` (`isBetaGame` of `@pbgo/games/registry`): a Beta badge at the top right, where a game to come has its Coming soon, drawn the same way.
 
 ```specimen
 game-card-the-live-games-and-without-art
