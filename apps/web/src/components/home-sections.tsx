@@ -7,6 +7,8 @@ import { gameShelves } from "@pbgo/catalog/shelves"
 import { ScrollRow } from "@pbgo/ui/platform/scroll-row"
 import { Section, SectionAction } from "@pbgo/ui/platform/section"
 import type { SearchedGame } from "@/components/game-search"
+import { HUB_TEXTS } from "@/lib/i18n/hub"
+import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 
 // The sections of the home under its search bar, in the order of the page. They are server components: the HTML of the home carries them. None
 // has a visible title, what it shows says what it is; each has an `sr-only` heading, so a screen reader still gets the outline of the page.
@@ -16,20 +18,22 @@ import type { SearchedGame } from "@/components/game-search"
  * cooperative games, bluff and hidden roles, expert games), picked from what the catalog says of each game (`gameShelves`), so that a game the Studio fills in finds its shelves by itself. A shelf with too few games is left out.
  * "This week" is counted from the moment the page is rendered.
  */
-export function GameShelves({ games }: { games: readonly SearchedGame[] }) {
-  const shelves = gameShelves(games)
+export function GameShelves({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+  const t = HUB_TEXTS[locale]
+  const shelves = gameShelves(games).map((shelf) => ({ ...shelf, title: t.shelves[shelf.id].heading }))
   if (shelves.length === 0) return null
   return (
-    <Section aria-label="Games by kind" className="gap-12 pt-10">
+    <Section aria-label={t.home.gamesByKind} className="gap-12 pt-10">
       {shelves.map((shelf) => (
         <ScrollRow
           key={shelf.id}
           title={shelf.title}
+          scrollLabels={{ back: t.scroll.back(shelf.title), forward: t.scroll.forward(shelf.title) }}
           data-shelf={shelf.id}
           action={
             <Button asChild variant="ghost" size="sm">
-              <Link href={shelf.href} aria-label={`See all ${shelf.title.toLowerCase()}`}>
-                See all
+              <Link href={hrefIn(shelf.href, locale)} aria-label={t.home.seeAllOf(shelf.title)}>
+                {t.home.seeAll}
               </Link>
             </Button>
           }

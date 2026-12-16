@@ -9,6 +9,8 @@ import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { Switch } from "@pbgo/ui/platform/switch"
 import { readNewsletter, setNewsletter } from "@/lib/newsletter"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The newsletter's row of the Notifications settings, in the group "By e-mail": the words the member agrees to (`NEWSLETTER_CONSENT`) and a switch, off unless they turned it on (here, or with the box of the sign-up). Read and written in the
@@ -19,6 +21,7 @@ export function NewsletterRow({ demo }: { demo: boolean }) {
   const [on, setOn] = useState<boolean | null>(demo ? false : null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
 
   useEffect(() => {
     if (demo) return
@@ -42,7 +45,7 @@ export function NewsletterRow({ demo }: { demo: boolean }) {
       trackClient("newsletter_set", { on: next })
     } catch (failure) {
       setOn(previous)
-      setError(failure instanceof Error ? failure.message : "This could not be changed. Try again.")
+      setError(failure instanceof Error ? failure.message : t.changeFailed)
     } finally {
       setPending(false)
     }
@@ -53,7 +56,7 @@ export function NewsletterRow({ demo }: { demo: boolean }) {
       <Item>
         <ItemContent>
           <ItemTitle>
-            <Label htmlFor={id}>Newsletter</Label>
+            <Label htmlFor={id}>{t.newsletter}</Label>
           </ItemTitle>
           <ItemDescription>{NEWSLETTER_CONSENT}</ItemDescription>
         </ItemContent>

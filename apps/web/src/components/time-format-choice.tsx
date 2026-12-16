@@ -8,11 +8,13 @@ import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Label } from "@pbgo/ui/platform/label"
 import { RadioGroup, RadioGroupItem } from "@pbgo/ui/platform/radio-group"
 import { changing, failureOf } from "@/lib/settings-change"
+import { SETTINGS_TEXTS, type SettingsTexts } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
-const CHOICES: readonly { value: TimeFormat; label: string }[] = [
-  { value: "auto", label: "Automatic" },
-  { value: "12h", label: "12-hour" },
-  { value: "24h", label: "24-hour" },
+const CHOICES: readonly { value: TimeFormat; key: keyof SettingsTexts["time"] }[] = [
+  { value: "auto", key: "auto" },
+  { value: "12h", key: "h12" },
+  { value: "24h", key: "h24" },
 ]
 
 /**
@@ -26,6 +28,7 @@ export function TimeFormatChoice({ format, demo }: { format: TimeFormat; demo: b
   const [current, setCurrent] = useState(format)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
 
   async function choose(value: string) {
     if (pending || !isTimeFormat(value) || value === current) return
@@ -46,12 +49,12 @@ export function TimeFormatChoice({ format, demo }: { format: TimeFormat; demo: b
 
   return (
     <div className="flex flex-col gap-3">
-      <RadioGroup value={current} onValueChange={choose} aria-busy={pending} aria-label="Time format" className="gap-1">
+      <RadioGroup value={current} onValueChange={choose} aria-busy={pending} aria-label={t.timeFormat} className="gap-1">
         {CHOICES.map((choice) => (
           <div key={choice.value} className="flex items-center gap-3 py-1.5">
             <RadioGroupItem id={`${id}-${choice.value}`} value={choice.value} />
             <Label htmlFor={`${id}-${choice.value}`} className="cursor-pointer text-base">
-              {choice.label}
+              {t.time[choice.key]}
             </Label>
           </div>
         ))}

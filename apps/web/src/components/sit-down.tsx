@@ -6,6 +6,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { Field, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
 
 // What it takes to sit down at a table of a game from the hub's page (PLT-106). A visitor who is signed in sits down as their account: the server takes its name and its picture, and the page tells it nothing. A guest sits down under a
 // nickname, which they are asked once and the device remembers for the game (`<slug>:profile`, the key the game's own screens used, so a player keeps the nickname they had). `sitDown` answers who sits down, or null when the guest gave up.
@@ -15,6 +16,7 @@ export type SitDownProfile = { nickname?: string }
 
 function NicknameDialog({ open, onSubmit, onCancel }: { open: boolean; onSubmit: (nickname: string) => void; onCancel: () => void }) {
   const [nickname, setNickname] = useState("")
+  const t = useGamePageTexts()
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (nickname.trim()) onSubmit(nickname.trim())
@@ -24,16 +26,16 @@ function NicknameDialog({ open, onSubmit, onCancel }: { open: boolean; onSubmit:
       <DialogContent>
         <form onSubmit={submit} className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>Choose a username</DialogTitle>
-            <DialogDescription>The other players see it at the table.</DialogDescription>
+            <DialogTitle>{t.sitTitle}</DialogTitle>
+            <DialogDescription>{t.sitDescription}</DialogDescription>
           </DialogHeader>
           <Field>
-            <FieldLabel htmlFor="sit-down-nickname">Username</FieldLabel>
+            <FieldLabel htmlFor="sit-down-nickname">{t.username}</FieldLabel>
             <Input id="sit-down-nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={20} autoComplete="nickname" autoFocus />
           </Field>
           <DialogFooter>
             <Button type="submit" size="lg" disabled={!nickname.trim()}>
-              Continue
+              {t.continue}
             </Button>
           </DialogFooter>
         </form>

@@ -12,6 +12,8 @@ import { Spinner } from "@pbgo/ui/platform/spinner"
 import { AddEmailDialog } from "@/components/add-email-dialog"
 import { leaveTo, postDeletion } from "@/lib/account-deletion"
 import { CONTACT } from "@/site"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The Delete account row of the settings (PLT-36). A red button opens a window that says what deleting means, and its button deletes the account (`POST /api/hub/account/deletion`, intent `close`): the account is closed at once, the member is signed
@@ -22,6 +24,7 @@ import { CONTACT } from "@/site"
  * leave (`available` is false: production with no key for the mail provider). The demo account of development is in no database: nothing is closed and no e-mail leaves, and its button goes to the page its link would open.
  */
 export function DeleteAccountRow({ email, demo, available }: { email: string | null; demo: boolean; available: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,7 +57,7 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
 
   const writeToUs = (
     <Button asChild variant="default">
-      <a href={`mailto:${CONTACT}?subject=${encodeURIComponent("Delete my account")}`}>Write to us</a>
+      <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(a.deletion.mailSubject)}`}>{a.deletion.writeToUs}</a>
     </Button>
   )
 
@@ -62,12 +65,12 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
     <>
       <Item className="border-destructive/30">
         <ItemContent>
-          <ItemTitle>Delete your account</ItemTitle>
-          <ItemDescription className="line-clamp-none">Erases your profile and your personal data. You have {ACCOUNT_DELETION_GRACE_DAYS} days to change your mind.</ItemDescription>
+          <ItemTitle>{a.deletion.title}</ItemTitle>
+          <ItemDescription className="line-clamp-none">{a.deletion.help(ACCOUNT_DELETION_GRACE_DAYS)}</ItemDescription>
         </ItemContent>
         <ItemActions>
           <Button variant="destructive" onClick={() => toggle(true)}>
-            Delete account
+            {a.deletion.button}
           </Button>
         </ItemActions>
       </Item>
@@ -76,18 +79,18 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
           {!reachable || !available ? (
             <>
               <DialogHeader>
-                <DialogTitle>Delete your account</DialogTitle>
+                <DialogTitle>{a.deletion.title}</DialogTitle>
                 <DialogDescription>
                   {email === null
-                    ? "When you delete your account we e-mail you a link to reopen it, and yours has no e-mail address yet. Add an address and a password first, then delete your account here."
+                    ? a.deletion.noEmail
                     : !reachable
-                      ? "When you delete your account we e-mail you a link to reopen it, and we cannot send mail to yours. Write to us and we delete it, with what it holds: your profile and your personal data. This cannot be undone."
-                      : "Deleting an account is not available right now. Try again later, or write to us and we delete it, with what it holds: your profile and your personal data."}
+                      ? a.deletion.noMail
+                      : a.deletion.unavailable}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => toggle(false)}>
-                  Cancel
+                  {a.cancel}
                 </Button>
                 {email === null && available ? (
                   <Button
@@ -97,7 +100,7 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
                       setAdding(true)
                     }}
                   >
-                    Add an e-mail address
+                    {a.deletion.addEmail}
                   </Button>
                 ) : (
                   writeToUs
@@ -107,9 +110,11 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle>Delete your account</DialogTitle>
+                <DialogTitle>{a.deletion.title}</DialogTitle>
                 <DialogDescription>
-                  Your account is closed right away and you are signed out everywhere. We e-mail a link to <span className="text-foreground">{maskEmail(email)}</span>: use it within {ACCOUNT_DELETION_GRACE_DAYS} days to reopen your account.
+                  {a.deletion.closed(ACCOUNT_DELETION_GRACE_DAYS)[0]}
+                  <span className="text-foreground">{maskEmail(email)}</span>
+                  {a.deletion.closed(ACCOUNT_DELETION_GRACE_DAYS)[1]}
                 </DialogDescription>
               </DialogHeader>
               {error && (
@@ -118,24 +123,24 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
                 </Alert>
               )}
               <ul className="grid list-disc gap-1.5 pl-5 text-sm text-muted-foreground">
-                <li>After {ACCOUNT_DELETION_GRACE_DAYS} days the link stops working and your account is deleted for good: your profile, your totals and your ranks.</li>
-                <li>The games you played stay, without your name or your picture.</li>
-                <li>You can always create a new account.</li>
+                <li>{a.deletion.after(ACCOUNT_DELETION_GRACE_DAYS)}</li>
+                <li>{a.deletion.gamesStay}</li>
+                <li>{a.deletion.newAccount}</li>
               </ul>
               <p className="text-sm text-muted-foreground">
-                What we keep, and for how long, is in the{" "}
+                {a.deletion.policy[0]}
                 <Link href="/legal/privacy" className="text-foreground underline underline-offset-4">
-                  Privacy Policy
+                  {a.deletion.policy[1]}
                 </Link>
-                .
+                {a.deletion.policy[2]}
               </p>
               <DialogFooter>
                 <Button type="button" variant="ghost" disabled={pending} onClick={() => toggle(false)}>
-                  Cancel
+                  {a.cancel}
                 </Button>
                 <Button type="button" variant="destructive" disabled={pending} onClick={close}>
                   {pending && <Spinner data-icon="inline-start" />}
-                  Delete my account
+                  {a.deletion.confirm}
                 </Button>
               </DialogFooter>
             </>

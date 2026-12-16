@@ -37,6 +37,8 @@ import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
 import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { rememberOwnHandle } from "@/lib/use-own-handle"
 
 /** What a select cannot say with an empty value: no pronouns. */
@@ -79,6 +81,7 @@ export function EditProfileDialog({
   address: "me" | "player"
 }) {
   const router = useRouter()
+  const editLabel = PROFILE_TEXTS[useSiteLocale()].editProfile
   const session = useAccount()
   const [saved, setSaved] = useState<Saved>({ nickname, tag, ...details })
   const [open, setOpen] = useState(false)
@@ -180,13 +183,13 @@ export function EditProfileDialog({
   return (
     <>
       <Button variant="outline" onClick={() => toggle(true)}>
-        Edit profile
+        {editLabel}
       </Button>
       <Dialog open={open} onOpenChange={(next) => !pending && toggle(next)}>
         <DialogContent aria-describedby={undefined} className="max-h-svh overflow-y-auto sm:max-w-lg">
           <form onSubmit={submit} noValidate aria-busy={pending} className="grid gap-6">
             <DialogHeader>
-              <DialogTitle>Edit profile</DialogTitle>
+              <DialogTitle>{editLabel}</DialogTitle>
             </DialogHeader>
             {error && (
               <Alert variant="destructive">

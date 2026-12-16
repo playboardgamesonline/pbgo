@@ -22,13 +22,13 @@ export async function copyInvite(table: Pick<QueueTable, "game" | "code">): Prom
 }
 
 /** What a search says of its wait: the estimate in a few words (none until the server has said it), and the offer to invite a friend when it is long (`isLongWait`), for the table that should fill first. */
-export function searchHelp(queue: Queue | null, seconds: number): { estimate: string | null; invite: QueueInvite | null } {
+export function searchHelp(queue: Queue | null, seconds: number, words?: Parameters<typeof waitLabel>[1]): { estimate: string | null; invite: QueueInvite | null } {
   if (!queue) return { estimate: null, invite: null }
   const estimate = queueEstimate(queue)
   if (!estimate) return { estimate: null, invite: null }
   const name = queue.games.find((game) => game.slug === estimate.table.game)?.name ?? estimate.table.game
   return {
-    estimate: waitLabel(estimate.seconds),
+    estimate: waitLabel(estimate.seconds, words),
     invite: isLongWait(estimate, seconds) ? { game: name, onCopy: () => copyInvite(estimate.table) } : null,
   }
 }

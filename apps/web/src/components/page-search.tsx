@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react"
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
 import { SearchBar, SearchBarClear, SearchBarField, SearchBarInput, SearchBarSubmit } from "@pbgo/ui/platform/search-bar"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
+import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
  * The search bar of a page of the navbar that lists something: one glass bar with the magnifier, the field and, once there is a text, the button that clears it, then what the page puts at its end
@@ -32,6 +33,7 @@ export function PageSearch({
   below?: ReactNode
 }) {
   const field = useRef<HTMLInputElement>(null)
+  const words = useHubTexts().search
 
   return (
     <>
@@ -44,7 +46,7 @@ export function PageSearch({
         }}
       >
         <SearchBarField>
-          <SearchBarSubmit aria-label="Search" />
+          <SearchBarSubmit aria-label={words.submit} />
           <SearchBarInput
             ref={field}
             value={query}
@@ -58,7 +60,7 @@ export function PageSearch({
           />
           {query !== "" && (
             <SearchBarClear
-              aria-label="Clear the search"
+              aria-label={words.clear}
               onClick={() => {
                 onQueryChange("")
                 field.current?.focus()

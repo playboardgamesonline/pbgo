@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card"
 import { RankBadge } from "./rank-badge"
 import { RankEmblem } from "./rank-emblem"
+import { useUiWords } from "./ui-words"
 
 // The games of a search or of a table that is about to be opened (the play zone of the signed-in home), as a visitor sets them: the games that are in it, each a tile with a cross that takes it out. A search may hold one game or ten, so the tiles are plain and the page sizes them: they are the
 // cells of a grid of five columns, which the number of games does not change. The tile is the picture of the game on a 4:3 frame, as the hub's game card has it, with the name centred under it and, in a search that is for the rank, the visitor's rank in that game centred under the name, the small emblem of its tier at the left of its name ("Gold II", or "Unranked" in a game they have not rated).
@@ -40,7 +41,8 @@ function GameImage({ picture, logo, loading }: GamePicture & { loading: "lazy" |
 
 /** The visitor's rank in a game, under a name: the small emblem of its tier at the left of its name ("Gold II"), or "Unranked" for a game they have not rated. */
 function GameRank({ rank }: { rank?: Rank | null }) {
-  if (!rank) return <span className="text-xs text-muted-foreground">Unranked</span>
+  const words = useUiWords().play
+  if (!rank) return <span className="text-xs text-muted-foreground">{words.unranked}</span>
   return (
     <span className="flex items-center gap-1.5">
       <RankEmblem rank={rank} className="size-5 rounded-md text-xs @max-[7.5rem]/tile:size-4" />
@@ -77,6 +79,7 @@ type PickedGameProps = Omit<React.ComponentProps<"div">, "children"> &
  * with the game's name in its title and the same width as the settings of a lobby, which scrolls when the settings are taller than the screen.
  */
 function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loading = "lazy", config, configured = false, unavailable, className, ...props }: PickedGameProps) {
+  const words = useUiWords().play
   const frame = (
     <span className={cn("relative block aspect-4/3 w-full overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[opacity,filter] duration-fast", CORNERS, unavailable !== undefined && "opacity-50 grayscale")}>
       <GameImage picture={picture} logo={logo} loading={loading} />
@@ -127,7 +130,7 @@ function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loa
       {onRemove && (
         <button
           type="button"
-          aria-label={`Take ${name} out`}
+          aria-label={words.takeOut(name)}
           onClick={onRemove}
           className="absolute -top-2 -right-2 z-10 flex size-6 items-center justify-center rounded-full bg-background ring-1 ring-foreground/30 transition-shadow duration-fast outline-none hover:ring-foreground/60 focus-visible:ring-2 focus-visible:ring-ring @max-[7.5rem]/tile:-top-1.5 @max-[7.5rem]/tile:-right-1.5 @max-[7.5rem]/tile:size-5"
         >

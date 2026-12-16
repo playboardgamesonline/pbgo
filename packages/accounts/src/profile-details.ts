@@ -95,7 +95,7 @@ export function cityOfRequest(value: unknown): ProfileCity | null {
 }
 
 /** The words a page writes for a city, with its country: "Lyon, France". */
-export const cityText = (city: ProfileCity): string => `${city.name}, ${countryName(city.country)}`
+export const cityText = (city: ProfileCity, locale = "en"): string => `${city.name}, ${countryName(city.country, locale)}`
 
 const SPOKEN: ReadonlySet<string> = new Set(SPOKEN_LANGUAGES.map((language) => language.id))
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { useHomeTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight01Icon, News01Icon } from "@hugeicons/core-free-icons"
@@ -17,7 +18,6 @@ import { HomeTournaments } from "./home-tournaments"
 // come first, up to four rows to a page while the article keeps three lines of its summary, and the article takes all the height that is left, its summary showing as many lines as fit. Under `xl` the two blocks are side by side from `md`, where the column is under the zone and has the
 // room, and each has its own height. The day of an article is written in UTC, like the tournaments' dates, since the page does not know where the visitor is.
 
-const DAY = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" })
 
 /** From this width the column is beside the card, as tall as it (`xl`: 80rem). */
 const BESIDE = "(min-width: 80rem)"
@@ -45,6 +45,9 @@ function measureAside(aside: HTMLElement, count: number): AsideMeasure | null {
  * summary and the button). A cover, when it has one, is the top of the card.
  */
 function ArticleCard({ article, lines }: { article: HomeArticle; lines: number }) {
+  const locale = useSiteLocale()
+  const t = useHomeTexts().aside
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" })
   return (
     <Card className="gap-4 py-8">
       {article.picture && (
@@ -53,7 +56,7 @@ function ArticleCard({ article, lines }: { article: HomeArticle; lines: number }
       )}
       <CardHeader>
         <CardDescription>
-          <time dateTime={article.date}>{DAY.format(new Date(`${article.date}T00:00:00Z`))}</time>
+          <time dateTime={article.date}>{day.format(new Date(`${article.date}T00:00:00Z`))}</time>
         </CardDescription>
         <CardTitle className="text-lg leading-snug">{article.title}</CardTitle>
       </CardHeader>
@@ -65,7 +68,7 @@ function ArticleCard({ article, lines }: { article: HomeArticle; lines: number }
       <CardFooter className="mt-4">
         <Button asChild variant="secondary" size="lg">
           <Link href={article.href}>
-            Read more
+            {t.readMore}
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
           </Link>
         </Button>
@@ -79,6 +82,7 @@ function ArticleCard({ article, lines }: { article: HomeArticle; lines: number }
  * and where it sits are the page's.
  */
 export function HomeAside({ article, tournaments, timeFormat = "auto", className }: { article: HomeArticle | null; tournaments: readonly HomeTournament[]; timeFormat?: TimeFormat; className?: string }) {
+  const t = useHomeTexts().aside
   const aside = useRef<HTMLElement>(null)
   const [fit, setFit] = useState<AsideFit>(ASIDE_FIT)
 
@@ -107,12 +111,12 @@ export function HomeAside({ article, tournaments, timeFormat = "auto", className
   }, [article, tournaments.length])
 
   return (
-    <aside ref={aside} aria-label="What's new and open tournaments" className={cn("grid min-w-0 grid-cols-1 content-start gap-8 md:grid-cols-2 xl:flex xl:flex-col", className)}>
+    <aside ref={aside} aria-label={`${t.whatsNew} · ${t.openTournaments}`} className={cn("grid min-w-0 grid-cols-1 content-start gap-8 md:grid-cols-2 xl:flex xl:flex-col", className)}>
       <section aria-labelledby="whats-new" className="flex flex-col gap-3">
         <h2 id="whats-new" className="mb-3 font-heading text-lg">
-          {"What's new"}
+          {t.whatsNew}
         </h2>
-        {article ? <ArticleCard article={article} lines={fit.lines} /> : <EmptyBlock title="Nothing new yet" icon={News01Icon} />}
+        {article ? <ArticleCard article={article} lines={fit.lines} /> : <EmptyBlock title={t.nothingNew} icon={News01Icon} />}
       </section>
       <HomeTournaments tournaments={tournaments} perPage={fit.perPage} timeFormat={timeFormat} className="xl:grow xl:basis-0" />
     </aside>

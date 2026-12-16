@@ -8,6 +8,8 @@ import { Button } from "@pbgo/ui/platform/button"
 import { categoryIcon } from "@/lib/category-icons"
 import { LIVE_GAMES_IN_BETA } from "@/site"
 import type { GamePage } from "@/lib/game-page"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
+import { hrefIn } from "@/lib/i18n/locales"
 import { GameCredits } from "./game-credits"
 import { CREATE_ANCHOR } from "./game-play"
 import { PlayButton } from "./play-button"
@@ -42,7 +44,7 @@ const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
   ageRefusal?: AgeRefusal | null
-  /** The language of the page: its heading ("Jouer à <name> en ligne" on the French page) and the words of its head that are the page's own. The buttons are the hub's, in English until the language pass. */
+  /** The language of the page: its heading ("Jouer à <name> en ligne" on the French page) and the words of its head that are the page's own.  */
   locale?: PageLocale
 }
 
@@ -54,6 +56,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
     { icon: ChildIcon, text: age },
   ].filter((figure): figure is { icon: IconSvgElement; text: string } => figure.text !== null)
   const beta = live && LIVE_GAMES_IN_BETA
+  const t = GAME_PAGE_TEXTS[locale]
 
   return (
     <div data-slot="game-head" className="relative isolate overflow-hidden">
@@ -67,9 +70,9 @@ export function GameHead({ slug, name, live, description, players, duration, com
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_FOOT }} />
 
       <div className="mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
-        <Link href="/games" aria-label="Back to all games" className="mt-2 inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground underline-offset-4 hover:underline sm:hidden">
+        <Link href={hrefIn("/games", locale)} aria-label={t.backLabel} className="mt-2 inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground underline-offset-4 hover:underline sm:hidden">
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
-          Back
+          {t.back}
         </Link>
 
         <div className="flex flex-col items-start gap-6">
@@ -87,9 +90,9 @@ export function GameHead({ slug, name, live, description, players, duration, com
             ) : (
               // The written name keeps its look; the two words around it, which make the same heading, are for a screen reader and a search engine
               <>
-                <span className="sr-only">{locale === "fr" ? "Jouer à " : "Play "}</span>
+                <span className="sr-only">{playTitle(name, locale).split(name)[0]}</span>
                 {name}
-                <span className="sr-only">{locale === "fr" ? " en ligne" : " Online"}</span>
+                <span className="sr-only">{playTitle(name, locale).split(name).slice(1).join(name)}</span>
               </>
             )}
           </h1>
@@ -99,12 +102,12 @@ export function GameHead({ slug, name, live, description, players, duration, com
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-foreground/90">
               {!live && (
                 <li>
-                  {locale === "fr" ? <Badge variant="outline">Bientôt disponible</Badge> : <Badge variant="outline">Coming soon</Badge>}
+                  <Badge variant="outline">{t.comingSoon}</Badge>
                 </li>
               )}
               {beta && (
                 <li>
-                  <Badge variant="outline">Beta</Badge>
+                  <Badge variant="outline">{t.beta}</Badge>
                 </li>
               )}
               {figures.map(({ icon, text }) => (
@@ -124,13 +127,13 @@ export function GameHead({ slug, name, live, description, players, duration, com
           )}
 
           {categories.length > 0 && (
-            <ul aria-label="Categories" className="flex flex-wrap gap-2">
-              {categories.map(({ name: category, href }) => (
+            <ul aria-label={t.categories} className="flex flex-wrap gap-2">
+              {categories.map(({ name: category, label, href }) => (
                 <li key={category}>
                   <Badge variant="secondary" asChild className="h-7 gap-1.5 px-2.5 text-sm [&>svg]:size-4!">
                     <Link href={href}>
                       <HugeiconsIcon icon={categoryIcon(category)} strokeWidth={2} aria-hidden="true" />
-                      {category}
+                      {label}
                     </Link>
                   </Badge>
                 </li>
@@ -139,24 +142,26 @@ export function GameHead({ slug, name, live, description, players, duration, com
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <PlayButton slug={slug} name={name} disabled={!live} refusal={ageRefusal} />
+            <PlayButton slug={slug} name={name} disabled={!live} refusal={ageRefusal} label={t.play} />
             {live ? (
               <Button variant="outline" size="xl" asChild>
                 <a href={`#${CREATE_ANCHOR}`} data-cta="create_table" data-cta-game={slug}>
                   <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-                  Create<span className="sr-only"> a table</span>
+                  {t.create}
+                  <span className="sr-only">{t.createRest}</span>
                 </a>
               </Button>
             ) : (
               <Button variant="outline" size="xl" disabled>
                 <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-                Create<span className="sr-only"> a table</span>
+                {t.create}
+                <span className="sr-only">{t.createRest}</span>
               </Button>
             )}
-            <RulesButton slug={slug} rulebooks={rulebooks} />
+            <RulesButton slug={slug} rulebooks={rulebooks} label={t.rules} />
           </div>
 
-          <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} className="mt-6" />
+          <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} label={t.credits} buy={t.buy} className="mt-6" />
         </div>
       </div>
     </div>

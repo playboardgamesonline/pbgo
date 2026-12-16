@@ -6,8 +6,12 @@ import { requireAccount } from "@pbgo/accounts/server"
 import { LanguagePicker, type LanguageOption } from "@/components/language-picker"
 import { SettingsField, SettingsPage } from "@/components/settings-page"
 import { TimeFormatChoice } from "@/components/time-format-choice"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { memberLocale } from "@/lib/i18n/member-locale"
 
-export const metadata: Metadata = { title: "Language & Time settings" }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: SETTINGS_TEXTS[await memberLocale()].nav.language }
+}
 
 /** The tag to ask for when the language alone names more than one written form: the platform's Chinese is the simplified one. */
 const ENGLISH_NAME_TAGS: Partial<Record<PlatformLanguage, string>> = { zh: "zh-Hans" }
@@ -32,15 +36,16 @@ function languageOptions(): LanguageOption[] {
 export default async function LanguageSettingsPage() {
   const account = await requireAccount("/me/settings/language")
   const demo = isDemoAccount(account)
+  const t = SETTINGS_TEXTS[await memberLocale()]
   const [store, requestHeaders] = await Promise.all([cookies(), headers()])
   const language = resolveLanguage({ account: account.language, cookie: store.get(LANGUAGE_COOKIE)?.value, browser: requestHeaders.get("accept-language") })
 
   return (
-    <SettingsPage title="Language & Time">
-      <SettingsField title="Select a language" description="Choose the language you want the site to use.">
+    <SettingsPage title={t.nav.language}>
+      <SettingsField title={t.selectLanguage} description={t.selectLanguageHelp}>
         <LanguagePicker language={language} options={languageOptions()} />
       </SettingsField>
-      <SettingsField title="Time format" description="How the times on your pages are written.">
+      <SettingsField title={t.timeFormat} description={t.timeFormatHelp}>
         <TimeFormatChoice format={account.preferences.timeFormat} demo={demo} />
       </SettingsField>
     </SettingsPage>

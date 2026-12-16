@@ -2,6 +2,7 @@
 // this file, so that it is tested as it is. The hub's page works these out from its rows (`apps/web/src/lib/game-activity-props.ts`) and the card draws what it is given.
 
 import type { Rank } from "./ranks"
+import { listOf, UI_WORDS, type UiWords } from "./words"
 
 /**
  * What a player has done in a game, as the card that opens on their picture says it: their rank and how many of their games they won. The rating that the rank comes from is not here, nor in any type the browser gets: it stays on
@@ -28,13 +29,10 @@ export type TableAction = "join" | "full"
 export type Pace = "none" | "slow" | "normal" | "fast" | "async"
 
 /** Every pace, with the words that name it, in the order of a setting: from no clock to the shortest. */
-export const PACES: readonly { value: Pace; label: string }[] = [
-  { value: "none", label: "No timer" },
-  { value: "slow", label: "Slow" },
-  { value: "normal", label: "Normal" },
-  { value: "fast", label: "Fast" },
-  { value: "async", label: "Async" },
-]
+export const PACES: readonly { value: Pace; label: string }[] = (["none", "slow", "normal", "fast", "async"] as const).map((value) => ({ value, label: UI_WORDS.paces[value] }))
+
+/** The words of a pace in a language (`UiWords.paces`): the value itself for one the list does not know. */
+export const paceLabel = (value: string, words: UiWords = UI_WORDS): string => (words.paces as Record<string, string>)[value] ?? value
 
 /** The paces a lobby offers to the visitor who sets it, in that order: a table that is played a day a turn (`async`) is not one of them, and is still read as what it is. */
 export const SPEEDS: readonly Pace[] = ["none", "slow", "normal", "fast"]
@@ -120,7 +118,7 @@ export const tagOf = (displayName: string): string | null => /#(\d{1,4})$/.exec(
 export function namesOf(seats: readonly TableSeat[]): string {
   const names = seats.flatMap((seat) => (seat ? [seat.name] : []))
   if (names.length > 3) return `${names.slice(0, 2).join(", ")} and ${names.length - 2} others`
-  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "")
+  return listOf(names)
 }
 
 /** What a visitor may do at a table: sit down at one that waits and has a seat free, and nothing at one that waits and is full (it is about to start) or at one that is played, since nobody looks on at a game for now. */
@@ -134,18 +132,18 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 /** A stretch of time in the one unit that fits: "4 min", "2 h 05", "3 d". */
-export function lasted(ms: number): string {
-  if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min`
-  if (ms < DAY) return `${Math.floor(ms / HOUR)} h ${String(Math.floor((ms % HOUR) / MINUTE)).padStart(2, "0")}`
-  return `${Math.floor(ms / DAY)} d`
+export function lasted(ms: number, words: UiWords = UI_WORDS): string {
+  if (ms < HOUR) return words.minutes(Math.floor(ms / MINUTE))
+  if (ms < DAY) return words.hoursMinutes(Math.floor(ms / HOUR), String(Math.floor((ms % HOUR) / MINUTE)).padStart(2, "0"))
+  return words.days(Math.floor(ms / DAY))
 }
 
 /**
  * How old a table is, in the words of its state: when a table that waits was opened ("Opened just now", "Opened 4 min ago"), how long one that is played has been ("Just started", "Playing for 18 min"). `since` is an ISO
  * date, `now` is a parameter so that it is tested; a date that does not read, or one in the future, counts as now.
  */
-export function ageOf(state: TableState, since: string, now: number = Date.now()): string {
+export function ageOf(state: TableState, since: string, now: number = Date.now(), words: UiWords = UI_WORDS): string {
   const ms = Math.max(0, now - Date.parse(since)) || 0
-  if (state === "waiting") return ms < MINUTE ? "Opened just now" : `Opened ${lasted(ms)} ago`
-  return ms < MINUTE ? "Just started" : `Playing for ${lasted(ms)}`
+  if (state === "waiting") return ms < MINUTE ? words.openedNow : words.openedAgo(lasted(ms, words))
+  return ms < MINUTE ? words.justStarted : words.playingFor(lasted(ms, words))
 }

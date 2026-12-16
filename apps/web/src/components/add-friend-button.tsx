@@ -8,6 +8,8 @@ import type { Handle } from "@pbgo/accounts"
 import type { FriendAction, FriendRelation } from "@pbgo/core/lib/friends"
 import { Button } from "@pbgo/ui/platform/button"
 import { changeFriends } from "@/components/friend-actions"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** What the button does for each relation, and the relation that follows when it went through. Friends and a request that waits have nothing to press. */
 const NEXT: Partial<Record<FriendRelation, { action: FriendAction; becomes: FriendRelation }>> = {
@@ -29,11 +31,13 @@ export function AddFriendButton({ handle, relation: initial }: { handle: Handle;
   const relation = shown.relation
 
   const next = NEXT[relation]
+  const locale = useSiteLocale()
+  const t = PROFILE_TEXTS[locale]
 
   async function press() {
     if (!next || busy) return
     setBusy(true)
-    const done = await changeFriends(next.action, handle, next.action === "request" ? "profile" : undefined)
+    const done = await changeFriends(next.action, handle, next.action === "request" ? "profile" : undefined, locale)
     setBusy(false)
     if (!done) return
     setShown((current) => ({ ...current, relation: next.becomes }))
@@ -44,7 +48,7 @@ export function AddFriendButton({ handle, relation: initial }: { handle: Handle;
     return (
       <Button type="button" variant="secondary" disabled>
         <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
-        Request sent
+        {t.requestSent}
       </Button>
     )
   }
@@ -52,14 +56,14 @@ export function AddFriendButton({ handle, relation: initial }: { handle: Handle;
     return (
       <Button type="button" variant="secondary" disabled>
         <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
-        Friends
+        {t.friendsAlready}
       </Button>
     )
   }
   return (
     <Button type="button" variant={relation === "blocked" ? "outline" : "default"} onClick={press} disabled={busy}>
       <HugeiconsIcon icon={relation === "blocked" ? UserBlock01Icon : UserAdd01Icon} strokeWidth={2} data-icon="inline-start" />
-      {relation === "incoming" ? "Accept request" : relation === "blocked" ? "Unblock" : "Add friend"}
+      {relation === "incoming" ? t.acceptRequest : relation === "blocked" ? t.unblock : t.addFriend}
     </Button>
   )
 }

@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { StatBarItem, StatBarValue } from "@pbgo/ui/platform/stat-bar"
 import { cn } from "@pbgo/ui/utils"
 import type { ProfileFriend } from "@/lib/profile-friends"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { PROFILE_TEXTS, type ProfileTexts } from "@/lib/i18n/profile"
 
 // The Friends zone of the member's own profile, the third of the row of figures: the friends as pictures with their names under them, centred, in one row (five of them, the ones who played the most first, then the number of the others, "+4", with no circle round it, which opens the window), and a "See all" at the top of the zone that opens a window with every friend: their picture and name,
 // the games they finished at the right of the name and under it the place they came at on average and the share they won, the way a list of players with their figures is drawn. A friend leads to their profile. A friend who keeps their games private has dashes. A member with no friend has "None yet",
@@ -17,7 +19,7 @@ import type { ProfileFriend } from "@/lib/profile-friends"
 const SHOWN = 5
 
 /** How many games a friend finished, as the list says it ("12 games"); a dash for a friend who keeps them private. */
-const gamesText = (played: number | null): string => (played === null ? "—" : `${played} ${played === 1 ? "game" : "games"}`)
+const gamesText = (played: number | null, t: ProfileTexts): string => (played === null ? "—" : t.games(played))
 
 /** The colour a share of wins is written in: red under 40%, green from 60%, the text's own between, and for none. */
 const rateTone = (rate: number | null): string | undefined => (rate === null ? undefined : rate < 40 ? "text-destructive" : rate >= 60 ? "text-success" : undefined)
@@ -43,29 +45,31 @@ function Figure({ label, value, tone, end = false }: { label: string; value: str
   )
 }
 
-export function FriendsZone({ friends, className }: { friends: readonly ProfileFriend[]; className?: string }) {
+export function FriendsZone({ friends, className, locale = "en" }: { friends: readonly ProfileFriend[]; className?: string; locale?: SiteLocale }) {
+  const t = PROFILE_TEXTS[locale]
   if (friends.length === 0) {
     return (
-      <StatBarItem label="Friends" className={className}>
-        <StatBarValue>None yet</StatBarValue>
+      <StatBarItem label={t.friends} className={className}>
+        <StatBarValue>{t.noneYet}</StatBarValue>
       </StatBarItem>
     )
   }
   return (
     <Dialog>
       <StatBarItem
-        label={`Friends (${friends.length})`}
+        label={t.friendsCount(friends.length)}
         className={className}
         action={
           <DialogTrigger asChild>
             <Button variant="outline" size="sm">
-              See all<span className="sr-only"> friends</span>
+              <span aria-hidden="true">{t.seeAll}</span>
+              <span className="sr-only">{t.seeAllFriends}</span>
               <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
             </Button>
           </DialogTrigger>
         }
       >
-        <ul aria-label="Friends who played the most" className="flex">
+        <ul aria-label={t.mostPlayedFriends} className="flex">
           {friends.slice(0, SHOWN).map((friend) => (
             <li key={`${friend.nickname}#${friend.tag}`} className="w-12 shrink-0">
               <Link href={profilePath(handleOf(friend))} className="group/friend flex flex-col items-center gap-1.5 outline-none">
@@ -79,7 +83,7 @@ export function FriendsZone({ friends, className }: { friends: readonly ProfileF
           {friends.length > SHOWN && (
             <li className="w-10 shrink-0">
               <DialogTrigger asChild>
-                <button type="button" aria-label={`${friends.length - SHOWN} more friends`} className="group/more flex w-full flex-col items-center outline-none">
+                <button type="button" aria-label={t.moreFriends(friends.length - SHOWN)} className="group/more flex w-full flex-col items-center outline-none">
                   <span className="flex size-10 items-center justify-center rounded-full text-sm text-muted-foreground tabular-nums transition-colors duration-fast group-hover/more:text-foreground group-focus-visible/more:ring-3 group-focus-visible/more:ring-ring/30">
                     +{friends.length - SHOWN}
                   </span>
@@ -91,7 +95,7 @@ export function FriendsZone({ friends, className }: { friends: readonly ProfileF
       </StatBarItem>
       <DialogContent aria-describedby={undefined} className="gap-0 overflow-hidden p-0">
         <DialogHeader className="p-6 pr-16">
-          <DialogTitle>Friends</DialogTitle>
+          <DialogTitle>{t.friends}</DialogTitle>
         </DialogHeader>
         <ul className="flex max-h-[min(32rem,65svh)] flex-col overflow-y-auto overscroll-contain border-t">
           {friends.map((friend) => (
@@ -101,11 +105,11 @@ export function FriendsZone({ friends, className }: { friends: readonly ProfileF
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="ph-mask min-w-0 truncate font-heading text-lg">{friend.nickname}</span>
-                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{gamesText(friend.gamesPlayed)}</span>
+                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{gamesText(friend.gamesPlayed, t)}</span>
                   </div>
                   <dl className="flex items-end justify-between gap-4">
-                    <Figure label="Avg. place" value={friend.averagePlace === null ? "—" : friend.averagePlace.toFixed(1)} />
-                    <Figure label="Win rate" value={friend.winRate === null ? "—" : `${friend.winRate}%`} tone={rateTone(friend.winRate)} end />
+                    <Figure label={t.avgPlace} value={friend.averagePlace === null ? "—" : friend.averagePlace.toFixed(1)} />
+                    <Figure label={t.winRate} value={friend.winRate === null ? "—" : `${friend.winRate}%`} tone={rateTone(friend.winRate)} end />
                   </dl>
                 </div>
               </Link>

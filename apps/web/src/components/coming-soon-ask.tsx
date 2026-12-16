@@ -10,6 +10,7 @@ import { GAME_ALERT_CONSENT, GUEST_GAME_ALERT_CONSENT } from "@pbgo/core/lib/gam
 import { Button } from "@pbgo/ui/platform/button"
 import { Input } from "@pbgo/ui/platform/input"
 import { readGameAlerts, setGameAlert, setGuestGameAlert } from "@/lib/game-alerts"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
 
 /**
  * The button of a game that is not live, at the foot of the space that opens a table: it asks for the game. Every press counts the game as wanted (`game_wanted`: which games to add first). A signed-in member asks to be e-mailed the day it is
@@ -26,6 +27,7 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
   // A guest's address, and whether Loops took it
   const [email, setEmail] = useState("")
   const [sent, setSent] = useState(false)
+  const t = useGamePageTexts()
 
   useEffect(() => {
     if (!signedIn) return
@@ -72,7 +74,7 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
     }
   }
 
-  const label = signedIn ? (on ? "We'll e-mail you" : "Notify me when it's live") : on ? "Thanks, noted" : "I want to play this"
+  const label = signedIn ? (on ? t.willEmail : t.notifyLive) : on ? t.thanks : t.wantToPlay
   return (
     <div className="flex w-full flex-col gap-3">
       <Button
@@ -87,30 +89,30 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
           {signedIn && <HugeiconsIcon icon={on ? Tick02Icon : Notification01Icon} strokeWidth={2} aria-hidden="true" />}
           {label}
         </span>
-        <span className="text-xs leading-4 opacity-70">{signedIn && on ? "Coming soon · press again to stop" : "Coming soon"}</span>
+        <span className="text-xs leading-4 opacity-70">{signedIn && on ? t.soonStop : t.comingSoon}</span>
       </Button>
       {signedIn && !on && on !== null && <p className="text-center text-xs text-muted-foreground">{GAME_ALERT_CONSENT}</p>}
       {!signedIn && on && !sent && (
         <form onSubmit={(event) => void sendGuest(event)} className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Input type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Your e-mail" aria-label="Your e-mail" />
+            <Input type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t.yourEmail} aria-label={t.yourEmail} />
             <Button type="submit" disabled={pending || !email.trim()}>
               <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} data-icon="inline-start" />
-              Notify me
+              {t.notifyMe}
             </Button>
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            {GUEST_GAME_ALERT_CONSENT} Or{" "}
+            {GUEST_GAME_ALERT_CONSENT} {t.orSignIn[0]}
             <Link className="underline underline-offset-3 hover:text-foreground" href={`/login?next=${encodeURIComponent(pathname)}`}>
-              sign in
+              {t.orSignIn[1]}
             </Link>
-            .
+            {t.orSignIn[2]}
           </p>
         </form>
       )}
       {!signedIn && sent && (
         <p aria-live="polite" className="text-center text-xs text-muted-foreground">
-          Check your inbox: press the link of our e-mail to confirm your address.
+          {t.checkInbox}
         </p>
       )}
       {error && <p role="alert" className="text-center text-xs text-destructive">{error}</p>}

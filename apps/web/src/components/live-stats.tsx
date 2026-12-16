@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { FIGURES_PATH, FIGURES_REFRESH_MS, figure, type HubFigures, parseFigures, statsItems } from "@pbgo/core/lib/hub-figures"
 import { LiveCount, Stats } from "@pbgo/ui/platform/stats"
+import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The figures of the hub, kept alive: a page brings the figures it was built with, and the browser asks for fresh ones when the page opens and every half minute while it is in view
@@ -43,7 +44,9 @@ function useLiveFigures(initial: HubFigures): HubFigures {
  */
 export function LiveStats({ initial, games, className }: { initial: HubFigures; games: number; className?: string }) {
   const figures = useLiveFigures(initial)
-  return <Stats className={className} items={statsItems(figures, games)} />
+  const t = useHubTexts()
+  const locale = useSiteLocale()
+  return <Stats className={className} items={statsItems(figures, games, t.figures, locale)} />
 }
 
 /**
@@ -52,13 +55,15 @@ export function LiveStats({ initial, games, className }: { initial: HubFigures; 
  */
 export function OnlineCount({ initial, className }: { initial: HubFigures; className?: string }) {
   const { online, members } = useLiveFigures(initial)
+  const words = useHubTexts().figures
+  const locale = useSiteLocale()
   if (online === null) return null
   return (
     <LiveCount
       className={className}
-      value={figure(online)}
-      label={online === 1 ? "player online" : "players online"}
-      more={members === null ? undefined : { value: figure(members), label: members === 1 ? "member" : "members" }}
+      value={figure(online, locale)}
+      label={words.online(online)}
+      more={members === null ? undefined : { value: figure(members, locale), label: words.members(members) }}
     />
   )
 }

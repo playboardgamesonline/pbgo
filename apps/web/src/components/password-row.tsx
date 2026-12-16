@@ -10,12 +10,15 @@ import { PasswordInput } from "@pbgo/ui/platform/password-input"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { changing, failureOf } from "@/lib/settings-change"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The Password row of the settings: a button that opens the window to change the password, or to set a first one for an account that came in with a provider (`hasPassword` is whether the account has the e-mail address and password
  * among its ways in). The window asks the new password twice, with the sign-up's rules (`checkPasswordChange`). The project may ask for a recent sign-in before it changes a password: the member is then told to sign in again.
  */
 export function PasswordRow({ hasPassword, demo }: { hasPassword: boolean; demo: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
@@ -50,33 +53,33 @@ export function PasswordRow({ hasPassword, demo }: { hasPassword: boolean; demo:
       return
     }
     setOpen(false)
-    toast.success(hasPassword ? "Password changed" : "Password set")
+    toast.success(hasPassword ? a.password.changed : a.password.setDone)
   }
 
   return (
     <>
       <Item>
         <ItemContent>
-          <ItemTitle>Password</ItemTitle>
-          <ItemDescription>{hasPassword ? "The password you sign in with, with your e-mail address." : "You sign in with a service. Set a password to sign in with your e-mail address too."}</ItemDescription>
+          <ItemTitle>{a.password.title}</ItemTitle>
+          <ItemDescription>{hasPassword ? a.password.has : a.password.none}</ItemDescription>
         </ItemContent>
         <ItemActions>
           <Button variant="outline" onClick={() => toggle(true)}>
-            {hasPassword ? "Change" : "Set a password"}
+            {hasPassword ? a.password.change : a.password.set}
           </Button>
         </ItemActions>
       </Item>
       <SettingsDialog
         open={open}
         onOpenChange={toggle}
-        title={hasPassword ? "Change your password" : "Set a password"}
-        submitLabel={hasPassword ? "Change password" : "Set password"}
+        title={hasPassword ? a.password.changeTitle : a.password.set}
+        submitLabel={hasPassword ? a.password.changeSubmit : a.password.setSubmit}
         pending={pending}
         error={error}
         onSubmit={submit}
       >
         <Field data-invalid={problems.password ? true : undefined}>
-          <FieldLabel htmlFor="password-field">New password</FieldLabel>
+          <FieldLabel htmlFor="password-field">{a.password.newLabel}</FieldLabel>
           <PasswordInput
             id="password-field"
             autoComplete="new-password"
@@ -91,10 +94,10 @@ export function PasswordRow({ hasPassword, demo }: { hasPassword: boolean; demo:
             aria-describedby={problems.password ? "password-field-error" : "password-field-hint"}
           />
           <FieldError id="password-field-error">{problems.password}</FieldError>
-          {!problems.password && <FieldDescription id="password-field-hint">At least {PASSWORD_MIN} characters.</FieldDescription>}
+          {!problems.password && <FieldDescription id="password-field-hint">{a.password.min(PASSWORD_MIN)}</FieldDescription>}
         </Field>
         <Field data-invalid={problems.confirm ? true : undefined}>
-          <FieldLabel htmlFor="password-confirm-field">Repeat the new password</FieldLabel>
+          <FieldLabel htmlFor="password-confirm-field">{a.password.repeatLabel}</FieldLabel>
           <PasswordInput
             id="password-confirm-field"
             autoComplete="new-password"

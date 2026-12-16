@@ -16,6 +16,7 @@ import { FriendsRoster, PresenceDot, type FriendMenuHandlers } from "./friends-p
 import { InvitationsCard } from "./invitations-card"
 import { QueueCard, type QueueCardProps } from "./queue"
 import { Tabs, TabsList, TabsTrigger } from "./tabs"
+import { useUiWords } from "./ui-words"
 
 // The social panel of a signed-in visitor, the way the Riot Client has it: three tabs, each an icon (the friends, game by game, and what they are doing, `FriendsRoster`; the conversations
 // with them; and the way to add a friend, `AddFriendForm` (the username and the tag side by side and one button under them), with the requests that wait for an answer under it, the ones that came in
@@ -126,6 +127,7 @@ function FriendAvatar({ friend }: { friend: Friend }) {
 }
 
 function ConversationRow({ conversation, onOpen }: { conversation: Conversation; onOpen?: (friend: Friend) => void }) {
+  const s = useUiWords().social
   const last = lastMessage(conversation)
   // What is new is white, what was read is grey: the last message and how long ago it was written
   const tone = conversation.unread > 0 ? "text-foreground" : "text-muted-foreground"
@@ -142,11 +144,11 @@ function ConversationRow({ conversation, onOpen }: { conversation: Conversation;
           {last && <span className={cn("ph-mask block truncate text-xs", tone)}>{last.text}</span>}
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
-          {last && <span className={cn("text-xs", tone)}>{timeAgo(last.at)}</span>}
+          {last && <span className={cn("text-xs", tone)}>{timeAgo(last.at, undefined, s)}</span>}
           {conversation.unread > 0 && (
             <Badge variant="notification" className="h-4 min-w-4 justify-center px-1">
               {conversation.unread}
-              <span className="sr-only"> unread</span>
+              <span className="sr-only"> {s.unread}</span>
             </Badge>
           )}
         </span>
@@ -160,6 +162,7 @@ function ConversationRow({ conversation, onOpen }: { conversation: Conversation;
  * button) or declined, one that went out is cancelled; the group it is in (`RequestGroup`) says which it is, so there is no word on the row.
  */
 function RequestRow({ request, onAnswer }: { request: FriendRequest; onAnswer?: (request: FriendRequest, answer: "accept" | "decline" | "cancel") => void }) {
+  const s = useUiWords().social
   return (
     <li className="flex items-center gap-3 rounded-2xl px-2.5 py-2">
       <Avatar>
@@ -173,7 +176,7 @@ function RequestRow({ request, onAnswer }: { request: FriendRequest; onAnswer?: 
       {onAnswer &&
         (request.direction === "incoming" ? (
           <>
-            <Button type="button" size="icon-sm" aria-label={`Accept ${request.nickname}`} title="Accept" onClick={() => onAnswer(request, "accept")}>
+            <Button type="button" size="icon-sm" aria-label={s.acceptName(request.nickname)} title={s.accept} onClick={() => onAnswer(request, "accept")}>
               <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
             </Button>
             <Button
@@ -181,8 +184,8 @@ function RequestRow({ request, onAnswer }: { request: FriendRequest; onAnswer?: 
               size="icon-sm"
               variant="secondary"
               className="text-muted-foreground hover:text-foreground"
-              aria-label={`Decline ${request.nickname}`}
-              title="Decline"
+              aria-label={s.declineName(request.nickname)}
+              title={s.decline}
               onClick={() => onAnswer(request, "decline")}
             >
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
@@ -194,8 +197,8 @@ function RequestRow({ request, onAnswer }: { request: FriendRequest; onAnswer?: 
             size="icon-sm"
             variant="secondary"
             className="text-muted-foreground hover:text-foreground"
-            aria-label={`Cancel the request to ${request.nickname}`}
-            title="Cancel the request"
+            aria-label={s.cancelRequestTo(request.nickname)}
+            title={s.cancelRequest}
             onClick={() => onAnswer(request, "cancel")}
           >
             <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
@@ -252,10 +255,11 @@ function SocialPanel({
   onSendRequest,
   onAnswerRequest,
   onShareLink,
-  shareLabel = "Invite a friend",
+  shareLabel,
   className,
   ...props
 }: SocialPanelProps) {
+  const s = useUiWords().social
   const [own, setOwn] = React.useState<SocialTab>(defaultTab)
   const tab = controlled ?? own
   // Which way the last change of tab went, so that the pane comes in from that side
@@ -294,8 +298,8 @@ function SocialPanel({
       <div className={COLUMN}>
         {sorted.length === 0 ? (
           <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
-            <p className="text-sm text-foreground">No messages yet</p>
-            <p className="text-sm text-muted-foreground">Your conversations with your friends are here.</p>
+            <p className="text-sm text-foreground">{s.noMessagesTitle}</p>
+            <p className="text-sm text-muted-foreground">{s.noMessagesText}</p>
           </div>
         ) : (
           <ul className="flex flex-col">
@@ -312,20 +316,20 @@ function SocialPanel({
 
         {requests.length === 0 ? (
           <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
-            <p className="text-sm text-foreground">No requests</p>
-            <p className="text-sm text-muted-foreground">The friend requests you send and receive wait here for an answer.</p>
+            <p className="text-sm text-foreground">{s.noRequestsTitle}</p>
+            <p className="text-sm text-muted-foreground">{s.noRequestsText}</p>
           </div>
         ) : (
           <>
-            <RequestGroup label="Incoming" requests={incoming} onAnswer={onAnswerRequest} />
-            <RequestGroup label="Outgoing" requests={outgoing} onAnswer={onAnswerRequest} />
+            <RequestGroup label={s.incoming} requests={incoming} onAnswer={onAnswerRequest} />
+            <RequestGroup label={s.outgoing} requests={outgoing} onAnswer={onAnswerRequest} />
           </>
         )}
 
         {onShareLink && (
           <Button type="button" variant="outline" size="lg" className="w-full" onClick={onShareLink}>
             <HugeiconsIcon icon={Link01Icon} strokeWidth={2} data-icon="inline-start" />
-            {shareLabel}
+            {shareLabel ?? s.inviteFriend}
           </Button>
         )}
       </div>
@@ -335,7 +339,7 @@ function SocialPanel({
   return (
     <aside
       data-slot="social-panel"
-      aria-label="Social"
+      aria-label={s.social}
       className={cn("flex flex-col gap-4", bare ? "min-h-0 flex-1 px-4 pb-4" : "h-full rounded-4xl border glass p-4 shadow-overlay", className)}
       {...props}
     >
@@ -348,7 +352,7 @@ function SocialPanel({
       <Tabs value={tab} onValueChange={(value) => pick(value as SocialTab)} className="min-h-0 flex-1 gap-4">
         <LayoutGroup id={scope}>
           <TabsList className="w-full gap-1 rounded-2xl group-data-horizontal/tabs:h-12">
-            <TabsTrigger value="friends" id={`${scope}-friends`} aria-controls={`${scope}-pane`} aria-label="Friends" title="Friends" className={TAB}>
+            <TabsTrigger value="friends" id={`${scope}-friends`} aria-controls={`${scope}-pane`} aria-label={s.friends} title={s.friends} className={TAB}>
               <HugeiconsIcon icon={UserListIcon} strokeWidth={2} className={TAB_ICON} />
               {tab === "friends" && <TabFill />}
             </TabsTrigger>
@@ -356,8 +360,8 @@ function SocialPanel({
               value="messages"
               id={`${scope}-messages`}
               aria-controls={`${scope}-pane`}
-              aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
-              title="Messages"
+              aria-label={unread > 0 ? s.messagesUnread(unread) : s.messages}
+              title={s.messages}
               className={TAB}
             >
               <HugeiconsIcon icon={Chatting01Icon} strokeWidth={2} className={TAB_ICON} />
@@ -368,8 +372,8 @@ function SocialPanel({
               value="add"
               id={`${scope}-add-tab`}
               aria-controls={`${scope}-pane`}
-              aria-label={incoming.length > 0 ? `Add a friend, ${incoming.length} requests` : "Add a friend"}
-              title="Add a friend"
+              aria-label={incoming.length > 0 ? s.addFriendRequests(incoming.length) : s.addFriend}
+              title={s.addFriend}
               className={TAB}
             >
               <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} className={TAB_ICON} />
@@ -413,14 +417,15 @@ function SocialPanelToggle({
   /** Whether the panel is open. */
   open: boolean
 }) {
+  const s = useUiWords().social
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-lg"
-      aria-label="Social"
+      aria-label={s.social}
       aria-expanded={open}
-      title={open ? "Close the social panel" : "Open the social panel"}
+      title={open ? s.closePanel : s.openPanel}
       // A ghost button is filled while its `aria-expanded` is true; this one is not: the icon says whether the panel is open, and the fill is for the pointer alone
       className={cn("relative rounded-lg aria-expanded:bg-transparent aria-expanded:hover:bg-muted/50", className)}
       {...props}

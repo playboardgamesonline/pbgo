@@ -7,6 +7,8 @@ import { seatsOfTable, tableDetailProps, tableEntryProps, unmetOfTable } from "@
 import { GameLobby, ownTableDetail } from "./game-lobby"
 import { OpenTables } from "./open-tables"
 import { TableSync } from "./table-sync"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
+import type { SiteLocale } from "@/lib/i18n/locales"
 
 // What a game's page offers right under its head, before anything else, in one container (`OpenTables`): on the left the tables that are open, the ones that wait for players, as the rows of a list (seven twelfths of the width from `lg`, eight from `xl`), and on the right a tall panel (`GameLobby`,
 // five twelfths, four from `xl`): the lobby the visitor is in, or the space to open one, which gives way to the details of the row that the visitor picks. The visitor's own table is the first row of the list, whatever it is (a lobby they opened or joined, or a game they play), and the row that is selected is the one the
@@ -34,6 +36,7 @@ export function GamePlay({
   viewer = null,
   now,
   anchored = false,
+  locale = "en",
 }: {
   slug: string
   name: string
@@ -54,9 +57,12 @@ export function GamePlay({
   now?: number
   /** Give the space the name that the head's button leads to. Only the page does: a name is one per page, and the specimens show several. */
   anchored?: boolean
+  /** The language of the page: the words of its rows and of its panel. */
+  locale?: SiteLocale
 }) {
+  const t = GAME_PAGE_TEXTS[locale]
   // The panel stands inside the container of the open tables, and draws no surface of its own
-  const lobby = <GameLobby slug={slug} live={live} minPlayers={minPlayers} maxPlayers={maxPlayers} viewerTable={viewerTable} expansions={expansions} helpers={helpers} signedIn={signedIn} flat />
+  const lobby = <GameLobby slug={slug} live={live} minPlayers={minPlayers} maxPlayers={maxPlayers} viewerTable={viewerTable} expansions={expansions} helpers={helpers} signedIn={signedIn} flat locale={locale} />
 
   // The visitor's own table, which is theirs whatever its state, then what they can still sit at: the tables that wait for players. A free seat of their own invites, and its details are their lobby's. A game that is not live has no table, whoever asks
   const own = live && viewerTable
@@ -65,8 +71,8 @@ export function GamePlay({
           id: viewerTable.id,
           code: viewerTable.code,
           own: true,
-          entry: { ...tableEntryProps(viewerTable, slug, now, expansions, true), hostedByYou: viewerTable.viewerIsHost },
-          detail: ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers),
+          entry: { ...tableEntryProps(viewerTable, slug, now, expansions, true, null, locale), hostedByYou: viewerTable.viewerIsHost },
+          detail: ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers, locale),
         },
       ]
     : []
@@ -81,8 +87,8 @@ export function GamePlay({
       id: table.id,
       code: table.code,
       joinable: !unmet && joinable(table),
-      entry: tableEntryProps(table, slug, now, expansions, false, unmet),
-      detail: tableDetailProps(table, slug, false, expansions, false, undefined, undefined, unmet),
+      entry: tableEntryProps(table, slug, now, expansions, false, unmet, locale),
+      detail: tableDetailProps(table, slug, false, expansions, false, undefined, undefined, unmet, locale),
     }
   }
   // The invited table is one of the open ones when it is public: it is listed once, and it is the one that is picked
@@ -90,15 +96,15 @@ export function GamePlay({
   // The tables that wait, the visitor's and the invited one, are watched
   const watched = live ? [viewerTable, invited].flatMap((table) => (table && table.status === "lobby" && table.version !== undefined ? [{ table, member: table === viewerTable }] : [])) : []
   return (
-    <section aria-label={`Play ${name}`}>
+    <section aria-label={t.playSection(name)}>
       <OpenTables
         slug={slug}
         signedIn={signedIn}
         rows={rows}
         lobby={lobby}
         createHref={live && anchored ? `#${CREATE_ANCHOR}` : undefined}
-        emptyTitle={live ? COMING_SOON.tables.heading : "Coming soon"}
-        emptyDescription={live ? COMING_SOON.tables.description : `You will be able to open a table of ${name} here.`}
+        emptyTitle={live ? (locale === "en" ? COMING_SOON.tables.heading : t.noTablesHeading) : t.comingSoon}
+        emptyDescription={live ? (locale === "en" ? COMING_SOON.tables.description : t.noTablesDescription) : t.soonTables(name)}
         lobbyId={anchored ? CREATE_ANCHOR : undefined}
         defaultPickedId={invited?.id}
       />

@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
+import type { SiteLocale } from "@/lib/i18n/locales"
 
 /**
  * A page of the navbar that has nothing to list yet (Tables, Tournaments): the head of the pages of the tabs (`ListPageHeader`: the title, big and centred, with the search bar of what the page is
@@ -16,6 +17,7 @@ export function ComingSoonPage({
   description,
   action,
   search,
+  locale = "en",
 }: {
   /** The title of the page. */
   title: string
@@ -25,6 +27,8 @@ export function ComingSoonPage({
   action?: ReactNode
   /** The search bar of what the page is to list (`ListSearch`), when it is to list something. */
   search?: ReactNode
+  /** The page's language, for its footer. */
+  locale?: SiteLocale
 }) {
   return (
     <div className="flex min-h-svh flex-col">
@@ -40,7 +44,7 @@ export function ComingSoonPage({
           </Empty>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter locale={locale} />
     </div>
   )
 }
