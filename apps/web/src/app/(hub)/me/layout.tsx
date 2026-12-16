@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { requireAccount } from "@pbgo/accounts/server"
-import { MemberLocale } from "@/lib/i18n/member-locale"
+import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
-export const metadata: Metadata = {
-  title: "Your account",
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: PROFILE_TEXTS[await memberLocale()].account, robots: { index: false, follow: false } }
 }
 
 /**

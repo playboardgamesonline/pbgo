@@ -25,12 +25,13 @@ const CODES: ReadonlySet<string> = new Set(COUNTRY_CODES)
 /** Whether a value is the code of a country or region of the list (upper case, as it is kept). */
 export const isCountryCode = (value: unknown): value is string => typeof value === "string" && CODES.has(value)
 
-let names: Intl.DisplayNames | undefined
+const names = new Map<string, Intl.DisplayNames>()
 
-/** The English name of a country or region (`FR` is "France"), or its code when this runtime does not know it. */
-export function countryName(code: string): string {
-  names ??= new Intl.DisplayNames(["en"], { type: "region" })
-  return names.of(code) ?? code
+/** The name of a country or region in a language, English by default (`FR` is "France", "Frankreich" in German), or its code when this runtime does not know it. */
+export function countryName(code: string, locale = "en"): string {
+  let display = names.get(locale)
+  if (!display) names.set(locale, (display = new Intl.DisplayNames([locale], { type: "region" })))
+  return display.of(code) ?? code
 }
 
 let options: { code: string; name: string }[] | undefined
