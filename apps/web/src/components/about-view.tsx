@@ -1,10 +1,12 @@
 import Link from "next/link"
+import type { ChangelogEntry } from "@pbgo/catalog/changelog"
+import { getChangelog } from "@pbgo/catalog/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PublisherCall } from "@/components/publisher-call"
 import { SiteFooter } from "@/components/site-footer"
 import { ABOUT_LINKS, ABOUT_TEXTS } from "@/lib/i18n/about"
-import { CHANGELOG, CHANGELOG_PAGE, entryDay, summaryOf } from "@/lib/i18n/changelog"
+import { CHANGELOG_PAGE, latestChangelog } from "@/lib/i18n/changelog"
 import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 
 /** How many entries of the changelog the page shows as cards. */
@@ -13,7 +15,7 @@ const LATEST = 3
 /**
  * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title (and no line under it: the lead is the description of the head alone), four short paragraphs in the first person (Board Game Arena and Tabletop Simulator linked), centred and with
  * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the three latest entries of
- * the changelog as a small timeline (the last one fading out) (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
+ * the changelog as a small timeline, word for word the paragraphs of `/changelog` (`latestChangelog`: one source, so a new entry reaches both) (the last one fading out) (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
  * on `<main>`: the footer keeps its own layout (its letters are a picture).
  */
 /** A paragraph with its names in brackets as links (`[Board Game Arena]`, `ABOUT_LINKS`), underlined, opening in a new tab. */
@@ -29,10 +31,16 @@ function withLinks(text: string) {
   })
 }
 
-export function AboutView({ locale }: { locale: SiteLocale }) {
+/** The About page with the changelog of the platform's Sanity project (`getChangelog`, the one `/changelog` reads). */
+export async function AboutView({ locale }: { locale: SiteLocale }) {
+  return <AboutContent locale={locale} entries={await getChangelog()} />
+}
+
+/** The About page drawn from the entries of the changelog it is given (`AboutView` gives it the Studio's; a test, its own). */
+export function AboutContent({ locale, entries }: { locale: SiteLocale; entries: readonly ChangelogEntry[] }) {
   const t = ABOUT_TEXTS[locale]
   const changelog = localizedPath("/changelog", locale)
-  const latest = CHANGELOG.slice(0, LATEST)
+  const latest = latestChangelog(entries, locale, LATEST)
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
@@ -57,9 +65,9 @@ export function AboutView({ locale }: { locale: SiteLocale }) {
                   <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
                   <Link href={`${changelog}#${entry.id}`} className="group flex flex-col gap-1">
                     <time dateTime={entry.date} className="text-sm text-foreground group-hover:underline group-hover:underline-offset-4">
-                      {entryDay(entry.date, locale)}
+                      {entry.day}
                     </time>
-                    <span className="text-pretty text-muted-foreground">{summaryOf(entry.texts[locale])}</span>
+                    <span className="text-pretty text-muted-foreground">{entry.text}</span>
                   </Link>
                 </li>
               ))}

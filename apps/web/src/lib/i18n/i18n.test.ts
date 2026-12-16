@@ -5,7 +5,7 @@ import { SURVEY_TEXTS } from "./survey"
 import { PLATFORM_LANGUAGES } from "@pbgo/accounts"
 import { RESERVED_SLUGS } from "@pbgo/games/slug"
 import { ABOUT_TEXTS } from "./about"
-import { CHANGELOG, CHANGELOG_PAGE } from "./changelog"
+import { CHANGELOG_PAGE } from "./changelog"
 import { CHROME_TEXTS } from "./chrome"
 import { playLine, playTitle } from "@pbgo/catalog/seo"
 import { AUTH_TEXTS, LIST_TEXTS } from "./auth"
@@ -116,23 +116,6 @@ describe("the platform's survey", () => {
       expect(texts.question, locale).toContain("Play Board Games Online")
       for (const words of [texts.comment, texts.send, texts.close, texts.thanks]) expect(words.trim(), locale).not.toBe("")
     }
-  })
-})
-
-describe("the changelog", () => {
-  it("has its entries in every language, the same list in each", () => {
-    for (const entry of CHANGELOG) {
-      for (const locale of SITE_LOCALES) {
-        for (const part of [entry.hello, entry.texts, entry.bye]) expect(part[locale].trim(), `${entry.id} ${locale}`).toBeTruthy()
-      }
-    }
-  })
-
-  it("is dated, the newest first, each entry with an anchor of its own", () => {
-    const dates = CHANGELOG.map((entry) => entry.date)
-    for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(dates).toEqual([...dates].sort().reverse())
-    expect(new Set(CHANGELOG.map((entry) => entry.id)).size).toBe(CHANGELOG.length)
   })
 })
 

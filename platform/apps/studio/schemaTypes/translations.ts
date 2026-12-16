@@ -15,7 +15,8 @@ const languageOf = (row: unknown): unknown => (typeof row === "object" && row !=
  * - `description` is a long text (8 rows), and `checkDescriptions` keeps each language to `DESCRIPTION_MAX` characters (a rule of the field, not
  *   of the type: the plugin hands the rules of a type to the row, an object, which a length would measure as a whole);
  * - `localizedName` is the name of a game in a language. English is the `name` of the game, so the row of English is read-only and `rules.ts`
- *   refuses a value in it: a second English name would be one more way to disagree.
+ *   refuses a value in it: a second English name would be one more way to disagree;
+ * - `paragraph` is a text of a few lines (4 rows) with no limit of length: what a changelog entry says.
  */
 export const TRANSLATED_FIELD_TYPES = [
   "string",
@@ -23,6 +24,7 @@ export const TRANSLATED_FIELD_TYPES = [
   "image",
   defineField({ name: "description", type: "text", rows: 8 }),
   defineField({ name: "localizedName", type: "string", readOnly: ({ parent }) => languageOf(parent) === DEFAULT_PLATFORM_LANGUAGE }),
+  defineField({ name: "paragraph", type: "text", rows: 4 }),
 ] satisfies (string | ReturnType<typeof defineField>)[]
 
 /** The type of a translated field of this kind: what a field is given as its `type`. */

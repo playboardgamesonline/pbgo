@@ -18,10 +18,10 @@ export type { CreatorRole } from "@pbgo/studio-kit/constants"
 
 /**
  * The kinds of value a translated field holds: a core type of Sanity, or a custom one that `translations.ts` defines (a description is a
- * long text, a name in a language is a name that English leaves empty). The type of a field of a kind is `translatedType(kind)` of the
+ * long text, a name in a language is a name that English leaves empty, a paragraph is a text of a few lines with no limit: a changelog entry's). The type of a field of a kind is `translatedType(kind)` of the
  * studio kit, and the type of one of its rows `translatedRowType(kind)`.
  */
-export const TRANSLATED_KINDS = ["string", "url", "image", "description", "localizedName"] as const
+export const TRANSLATED_KINDS = ["string", "url", "image", "description", "localizedName", "paragraph"] as const
 
 export type TranslatedKind = (typeof TRANSLATED_KINDS)[number]
 
@@ -35,16 +35,10 @@ export const TRANSLATED_FIELDS = {
   game: { names: "localizedName", tagline: "string", description: "description", rules: "url", logo: "image", cover: "image", boxFront: "image" },
   expansion: { names: "localizedName", description: "description", rules: "url", cover: "image", boxFront: "image" },
   category: { names: "localizedName" },
+  changelogEntry: { hello: "string", text: "paragraph", bye: "string" },
 } as const satisfies Record<string, Record<string, TranslatedKind>>
 
 export type TranslatedDocumentType = keyof typeof TRANSLATED_FIELDS
-
-export const CHANGELOG_KINDS = [
-  { title: "New game", value: "newGame" },
-  { title: "Feature", value: "feature" },
-  { title: "Improvement", value: "improvement" },
-  { title: "Fix", value: "fix" },
-] as const
 
 export const ANNOUNCEMENT_TONES = [
   { title: "Info", value: "info" },
