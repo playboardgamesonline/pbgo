@@ -16,7 +16,7 @@ const GAME_PAGES = /^(?:\/[^/]+\/(?:game|preview\/game)|\/gamemaster\/[^/]+\/pre
 const PLAY_PAGES = /^(?:\/[^/]+\/(?:game|preview\/game|preview\/play)|\/gamemaster\/[^/]+\/preview\/(?:game|play))(\/|$)/
 
 /**
- * Below 900 px, covers the game pages when the skin asks for it (`interface.desktopOnly`, true by default).
+ * Below 900 px, covers the game pages when the skin asks for it (`interface.desktopOnly`, off by default: every game lets phones in).
  * The hub, with the page of the game where a table is opened, the rules and the rest of the site are not covered: they stay readable on mobile (search engines).
  *
  * A game that lets phones in (`desktopOnly` off) is played sideways: a phone held upright sees the game's screen already turned (`lib/phone-turn`), the start screen's button puts it full screen where the browser can, and a phone held

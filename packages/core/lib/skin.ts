@@ -66,7 +66,7 @@ export const DEFAULT_SKIN: Skin = {
   decor: { background: null, pattern: null, top: null, bottom: null, hero: null },
   hostIcon: null,
   playerColors: DEFAULT_PLAYER_COLORS,
-  desktopOnly: true,
+  desktopOnly: false,
   victoryPhrases: [missing("victoryPhrases")],
   texts: DEFAULT_TEXTS,
   errors: {},

@@ -28,7 +28,7 @@ export const interfaceDoc = defineType({
       of: [{ type: "string", validation: (r) => r.regex(HEX, { name: "hex color" }) }],
       group: "players",
     }),
-    defineField({ name: "desktopOnly", title: "Desktop only", type: "boolean", initialValue: true, group: "options" }),
+    defineField({ name: "desktopOnly", title: "Desktop only", type: "boolean", initialValue: false, group: "options" }),
   ],
   preview: { prepare: () => ({ title: "Visual" }) },
 })
