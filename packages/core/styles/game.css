@@ -79,3 +79,31 @@
     radial-gradient(120% 80% at 50% 40%, color-mix(in oklab, var(--background), white 14%) 0%, var(--background) 70%),
     var(--background);
 }
+
+/*
+ * A game's screen held on a phone upright is drawn turned (`lib/phone-turn`); what is portaled out of it is laid out the way the glass stands, so it turns too. A window is in the middle of the glass: it turns round its own middle
+ * and stays as tall as the glass is wide. The toasts' layer is laid like the turned screen itself, so that they come down from its top. Menus and hover cards are placed and turned by `@pbgo/ui/turned`.
+ */
+html[data-phone-turned] [data-slot="dialog-content"] {
+  rotate: 90deg;
+  max-height: calc(100dvw - 1.5rem);
+  overflow-y: auto;
+}
+html[data-phone-turned] section:has(> ol[data-sonner-toaster]) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100dvh;
+  height: 100dvw;
+  transform-origin: top left;
+  transform: translateX(100dvw) rotate(90deg);
+  pointer-events: none;
+  z-index: 999999999;
+}
+html[data-phone-turned] section:has(> ol[data-sonner-toaster]) > ol {
+  pointer-events: auto;
+}
+/* A menu turned with the screen is as tall, on the turned screen, as the glass is wide: it scrolls under the corner it opens from */
+html[data-phone-turned] [data-slot="dropdown-menu-scroll"] {
+  max-height: calc(100dvw - 6.5rem);
+}

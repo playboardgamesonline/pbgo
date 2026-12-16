@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "../utils"
+import { turnedPopper, useScreenTurned } from "../turned"
 import { HoverCard as HoverCardPrimitive } from "radix-ui"
 
 // A card that opens under the pointer when it rests on its trigger and closes soon after it leaves, for what a sighted visitor may want to glance at without pressing anything: the card of a player, on their picture. It is for the pointer
@@ -21,12 +22,18 @@ function HoverCardTrigger({ ...props }: React.ComponentProps<typeof HoverCardPri
  * The card. It is portaled outside the page's `.platform` wrapper, so it carries the `platform` class itself, and it sits above the fixed navbar (`z-50`). Like the popovers it is translucent, a surface of the platform
  * (`rounded-4xl`, `glass`, `shadow-float`), and it stays 16px inside the window.
  */
-function HoverCardContent({ className, align = "center", sideOffset = 8, collisionPadding = 16, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Content>) {
+function HoverCardContent({ className, align = "center", side = "bottom", sideOffset = 8, collisionPadding = 16, style, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Content>) {
+  // On a game's screen turned for a phone held upright, the card is placed on the glass and turned with the screen (`turned.ts`)
+  const turned = useScreenTurned()
+  const place = turned ? turnedPopper(side, align) : null
   return (
     <HoverCardPrimitive.Portal>
       <HoverCardPrimitive.Content
         data-slot="hover-card-content"
-        align={align}
+        side={place?.side ?? side}
+        align={place?.align ?? align}
+        avoidCollisions={place ? false : props.avoidCollisions}
+        style={place ? { ...style, ...place.style } : style}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
