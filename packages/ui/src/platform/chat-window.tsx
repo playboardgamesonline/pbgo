@@ -11,6 +11,7 @@ import { Button } from "./button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
 import { PresenceDot } from "./friends-panel"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group"
+import { useUiWords } from "./ui-words"
 
 // The conversation with a friend, as the Riot Client opens it from its social panel: a card that floats at the bottom of the page, next to the panel, with the friend
 // at the top (their picture, the dot of their presence, their name, and what they are doing), a menu of what can be done with them (`···`: ask to join their group or invite them to the visitor's, remove them,
@@ -50,10 +51,11 @@ function ChatWindow({
   /** Whether the field takes the focus when the chat opens, which a chat that a visitor has just opened wants. A page that draws the window among other things (the docs) does not: focusing a field scrolls the page to it. */
   autoFocus?: boolean
 }) {
+  const s = useUiWords().social
   const [text, setText] = React.useState("")
   const [sending, setSending] = React.useState(false)
   // The same rule as the row of the friend in the list: a friend who is in a group can be asked to let the visitor in, one who is connected and in none can be invited to the visitor's
-  const action = groupActionOf(friend)
+  const action = groupActionOf(friend, s)
   const play = action ? (action.kind === "invite" ? onInvite : onJoin) : undefined
   const log = React.useRef<HTMLDivElement>(null)
 
@@ -66,7 +68,7 @@ function ChatWindow({
   return (
     <section
       data-slot="chat-window"
-      aria-label={`Chat with ${friend.nickname}`}
+      aria-label={s.chatWith(friend.nickname)}
       className={cn("flex flex-col overflow-hidden rounded-4xl border glass shadow-overlay", className)}
       {...props}
     >
@@ -81,12 +83,12 @@ function ChatWindow({
             {friend.nickname}
             {friend.tag && <span className="text-muted-foreground">#{friend.tag}</span>}
           </p>
-          <p className="truncate text-xs text-muted-foreground">{statusLine(friend)}</p>
+          <p className="truncate text-xs text-muted-foreground">{statusLine(friend, s)}</p>
         </div>
         {(play || onRemove || onBlock) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`More about ${friend.nickname}`} title="More">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={s.moreAbout(friend.nickname)} title={s.more}>
                 <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
               </Button>
             </DropdownMenuTrigger>
@@ -97,22 +99,22 @@ function ChatWindow({
                 </DropdownMenuItem>
               )}
               {action && play && (onRemove || onBlock) && <DropdownMenuSeparator />}
-              {onRemove && <DropdownMenuItem onSelect={() => onRemove(friend)}>Remove friend</DropdownMenuItem>}
+              {onRemove && <DropdownMenuItem onSelect={() => onRemove(friend)}>{s.removeFriend}</DropdownMenuItem>}
               {onBlock && (
                 <DropdownMenuItem variant="destructive" onSelect={() => onBlock(friend)}>
-                  Block
+                  {s.block}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close the chat" title="Close the chat" onClick={onClose}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={s.closeChat} title={s.closeChat} onClick={onClose}>
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
       </header>
 
       <div ref={log} role="log" aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {messages.length === 0 && <p className="m-auto text-center text-sm text-muted-foreground">Say hello to {friend.nickname}.</p>}
+        {messages.length === 0 && <p className="m-auto text-center text-sm text-muted-foreground">{s.sayHello(friend.nickname)}</p>}
         {messages.map((message) => (
           <p
             key={message.id}
@@ -139,9 +141,9 @@ function ChatWindow({
         }}
       >
         <InputGroup>
-          <InputGroupInput className="ph-mask" value={text} maxLength={maxLength} onChange={(event) => setText(event.target.value)} placeholder="Message" aria-label={`Message ${friend.nickname}`} autoComplete="off" autoFocus={autoFocus} />
+          <InputGroupInput className="ph-mask" value={text} maxLength={maxLength} onChange={(event) => setText(event.target.value)} placeholder={s.message} aria-label={s.messageName(friend.nickname)} autoComplete="off" autoFocus={autoFocus} />
           <InputGroupAddon align="inline-end">
-            <Button type="submit" size="icon-xs" variant="ghost" aria-label="Send" title="Send" disabled={text.trim() === "" || sending}>
+            <Button type="submit" size="icon-xs" variant="ghost" aria-label={s.send} title={s.send} disabled={text.trim() === "" || sending}>
               <HugeiconsIcon icon={SentIcon} strokeWidth={2} />
             </Button>
           </InputGroupAddon>

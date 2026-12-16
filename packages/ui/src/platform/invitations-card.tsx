@@ -9,6 +9,8 @@ import { cn } from "../utils"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 import { Button } from "./button"
 import { GameIcon } from "./friends-panel"
+import { useUiWords } from "./ui-words"
+import type { SocialWords } from "../words"
 
 // What waits for the visitor's answer (PLT-109, PLT-23), at the top of the social panel over the tabs, whatever tab is open, as the search for a game is (`QueueCard`): the friend's picture, who invites them and to what, and how long it has left, a white button to accept
 // and a grey one to decline. An invitation to a table says its game (its picture and its name) and takes the visitor to the table; an invitation to a group says "To join their group"; a request to join the visitor's own group says "Your group" and lets the one who asks in
@@ -26,34 +28,20 @@ type InvitationsCardProps = Omit<React.ComponentProps<"section">, "children"> & 
 }
 
 /** What a row says and how its buttons are named, for each kind: a table, a group, or a request to join the visitor's group. */
-function wordsOf(invitation: Invitation) {
+function wordsOf(invitation: Invitation, s: SocialWords) {
   const name = invitation.nickname
   if (invitation.kind === "table") {
-    return {
-      lead: "invites you",
-      acceptTitle: "Accept and join the table",
-      accept: `Accept the invitation of ${name} to ${invitation.game.name}`,
-      decline: `Decline the invitation of ${name}`,
-    }
+    return { lead: s.invitesYou, acceptTitle: s.acceptJoinTable, accept: s.acceptTableOf(name, invitation.game.name), decline: s.declineInvitationOf(name) }
   }
   if (invitation.kind === "group") {
-    return {
-      lead: "invites you",
-      acceptTitle: "Accept and join the group",
-      accept: `Accept the invitation of ${name} to join their group`,
-      decline: `Decline the invitation of ${name} to join their group`,
-    }
+    return { lead: s.invitesYou, acceptTitle: s.acceptJoinGroup, accept: s.acceptGroupOf(name), decline: s.declineGroupOf(name) }
   }
-  return {
-    lead: "asks to join",
-    acceptTitle: "Let them join",
-    accept: `Let ${name} join your group`,
-    decline: `Decline the request of ${name} to join your group`,
-  }
+  return { lead: s.asksToJoinName, acceptTitle: s.letThemJoin, accept: s.letJoin(name), decline: s.declineJoinOf(name) }
 }
 
 /** What an invitation is about, under the name of the one who sends it: the game of a table with its picture, or the group, with the icon of a group. */
 function Subject({ invitation, gameIcon }: { invitation: Invitation; gameIcon?: (slug: string) => string | undefined }) {
+  const s = useUiWords().social
   if (invitation.kind === "table") {
     return (
       <>
@@ -65,16 +53,17 @@ function Subject({ invitation, gameIcon }: { invitation: Invitation; gameIcon?: 
   return (
     <>
       <HugeiconsIcon icon={UserGroupIcon} strokeWidth={2} aria-hidden="true" className="size-4 shrink-0" />
-      <span className="truncate">{invitation.kind === "group" ? "To join their group" : "Your group"}</span>
+      <span className="truncate">{invitation.kind === "group" ? s.toJoinTheirGroup : s.yourGroup}</span>
     </>
   )
 }
 
 function InvitationRow({ invitation, gameIcon, onAnswer, now }: { invitation: Invitation; gameIcon?: (slug: string) => string | undefined; onAnswer?: InvitationsCardProps["onAnswer"]; now?: number }) {
   const [busy, setBusy] = React.useState(false)
-  const left = timeLeft(invitation.expiresAt, now)
-  const expired = left === "expired"
-  const words = wordsOf(invitation)
+  const s = useUiWords().social
+  const left = timeLeft(invitation.expiresAt, now, s)
+  const expired = left === s.expired
+  const words = wordsOf(invitation, s)
   const answer = async (which: "accept" | "decline") => {
     if (!onAnswer || busy) return
     setBusy(true)
@@ -115,7 +104,7 @@ function InvitationRow({ invitation, gameIcon, onAnswer, now }: { invitation: In
             disabled={busy}
             className="text-muted-foreground hover:text-foreground"
             aria-label={words.decline}
-            title="Decline"
+            title={s.decline}
             onClick={() => void answer("decline")}
           >
             <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
@@ -127,9 +116,10 @@ function InvitationRow({ invitation, gameIcon, onAnswer, now }: { invitation: In
 }
 
 function InvitationsCard({ invitations, gameIcon, onAnswer, now, className, ...props }: InvitationsCardProps) {
+  const s = useUiWords().social
   if (invitations.length === 0) return null
   return (
-    <section data-slot="invitations-card" aria-label="Invitations" className={cn("flex flex-col gap-1 rounded-2xl bg-input/50 p-1.5", className)} {...props}>
+    <section data-slot="invitations-card" aria-label={s.invitations} className={cn("flex flex-col gap-1 rounded-2xl bg-input/50 p-1.5", className)} {...props}>
       <ul className="flex flex-col">
         {invitations.map((invitation) => (
           <InvitationRow key={invitation.id} invitation={invitation} gameIcon={gameIcon} onAnswer={onAnswer} now={now} />

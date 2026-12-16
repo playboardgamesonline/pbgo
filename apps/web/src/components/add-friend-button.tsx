@@ -31,12 +31,13 @@ export function AddFriendButton({ handle, relation: initial }: { handle: Handle;
   const relation = shown.relation
 
   const next = NEXT[relation]
-  const t = PROFILE_TEXTS[useSiteLocale()]
+  const locale = useSiteLocale()
+  const t = PROFILE_TEXTS[locale]
 
   async function press() {
     if (!next || busy) return
     setBusy(true)
-    const done = await changeFriends(next.action, handle, next.action === "request" ? "profile" : undefined)
+    const done = await changeFriends(next.action, handle, next.action === "request" ? "profile" : undefined, locale)
     setBusy(false)
     if (!done) return
     setShown((current) => ({ ...current, relation: next.becomes }))

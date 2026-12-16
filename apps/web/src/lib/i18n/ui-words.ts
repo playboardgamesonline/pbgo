@@ -3,6 +3,7 @@
 import { UI_WORDS, type UiWords } from "@pbgo/ui/words"
 import type { SiteLocale } from "./locales"
 import { plural } from "./plural"
+import { SOCIAL_WORDS } from "./ui-words-social"
 
 const fr: UiWords = {
   paces: { none: "Sans minuteur", slow: "Lent", normal: "Normal", fast: "Rapide", async: "Asynchrone" },
@@ -149,6 +150,7 @@ const fr: UiWords = {
       moreThanDay: "plus d'un jour",
     },
   },
+  social: SOCIAL_WORDS.fr,
 }
 
 const es: UiWords = {
@@ -296,6 +298,7 @@ const es: UiWords = {
       moreThanDay: "más de un día",
     },
   },
+  social: SOCIAL_WORDS.es,
 }
 
 const de: UiWords = {
@@ -443,6 +446,7 @@ const de: UiWords = {
       moreThanDay: "mehr als ein Tag",
     },
   },
+  social: SOCIAL_WORDS.de,
 }
 
 const zh: UiWords = {
@@ -590,6 +594,7 @@ const zh: UiWords = {
       moreThanDay: "超过一天",
     },
   },
+  social: SOCIAL_WORDS.zh,
 }
 
 const ja: UiWords = {
@@ -737,6 +742,7 @@ const ja: UiWords = {
       moreThanDay: "1 日以上",
     },
   },
+  social: SOCIAL_WORDS.ja,
 }
 
 const ru: UiWords = {
@@ -885,6 +891,7 @@ const ru: UiWords = {
       moreThanDay: "больше суток",
     },
   },
+  social: SOCIAL_WORDS.ru,
 }
 
 const ar: UiWords = {
@@ -1032,6 +1039,7 @@ const ar: UiWords = {
       moreThanDay: "أكثر من يوم",
     },
   },
+  social: SOCIAL_WORDS.ar,
 }
 
 const bn: UiWords = {
@@ -1179,6 +1187,7 @@ const bn: UiWords = {
       moreThanDay: "এক দিনের বেশি",
     },
   },
+  social: SOCIAL_WORDS.bn,
 }
 
 const hi: UiWords = {
@@ -1326,6 +1335,7 @@ const hi: UiWords = {
       moreThanDay: "एक दिन से ज़्यादा",
     },
   },
+  social: SOCIAL_WORDS.hi,
 }
 
 const pt: UiWords = {
@@ -1473,6 +1483,7 @@ const pt: UiWords = {
       moreThanDay: "mais de um dia",
     },
   },
+  social: SOCIAL_WORDS.pt,
 }
 
 const ko: UiWords = {
@@ -1620,6 +1631,7 @@ const ko: UiWords = {
       moreThanDay: "하루 이상",
     },
   },
+  social: SOCIAL_WORDS.ko,
 }
 
 /** The words of the platform's components in every language of the hub. */

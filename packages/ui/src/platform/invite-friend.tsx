@@ -32,8 +32,8 @@ type InviteFriendListProps = {
 type RowState = "sending" | "sent"
 
 function InviteRow({ friend, state, onPress }: { friend: Friend; state?: RowState; onPress: () => void }) {
-  const line = statusLine(friend)
-  const words = useUiWords().invite
+  const { invite: words, social } = useUiWords()
+  const line = statusLine(friend, social)
   return (
     <li data-slot="invite-friend" data-status={friend.status} data-state={state}>
       <button

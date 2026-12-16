@@ -161,6 +161,114 @@ export type UiWords = {
     longWaitTitle: string
     wait: { unknown: string; underMinute: string; minutes: (n: number) => string; hours: (n: number) => string; moreThanDay: string }
   }
+  social: SocialWords
+}
+
+/** The words of the social panel, the friends' bar, the chat, the invitations and the toasts about a person. */
+export type SocialWords = {
+  social: string
+  friends: string
+  messages: string
+  messagesUnread: (n: number) => string
+  unread: string
+  addFriend: string
+  addFriendRequests: (n: number) => string
+  openPanel: string
+  closePanel: string
+  inviteFriend: string
+  linkCopied: string
+  noMessagesTitle: string
+  noMessagesText: string
+  noRequestsTitle: string
+  noRequestsText: string
+  incoming: string
+  outgoing: string
+  accept: string
+  decline: string
+  acceptName: (name: string) => string
+  declineName: (name: string) => string
+  cancel: string
+  cancelRequest: string
+  cancelRequestTo: (name: string) => string
+  /** How long ago a message was written. */
+  now: string
+  ago: (n: number, unit: "m" | "h" | "d") => string
+  /** The presence of a friend, and the sections of the list. */
+  online: string
+  playing: string
+  inGame: string
+  inactive: string
+  dnd: string
+  offline: string
+  inYourGroup: string
+  inAGroup: string
+  /** What can be done about groups with a friend. */
+  invite: string
+  invited: string
+  join: string
+  requested: string
+  waitingAnswer: string
+  askToJoin: string
+  inviteToGroup: string
+  waitingAnswerOf: (name: string) => string
+  inviteNameToGroup: (name: string) => string
+  askToJoinGroupOf: (name: string) => string
+  /** The menu of a friend. */
+  more: string
+  moreAbout: (name: string) => string
+  removeFriend: string
+  block: string
+  addNote: string
+  messageName: (name: string) => string
+  search: string
+  searchFriends: string
+  noFriendsTitle: string
+  noFriendsText: string
+  noFriendMatches: string
+  /** The friends' bar of the navbar. */
+  barLabel: string
+  moreOnline: (n: number) => string
+  friendsCount: (game: string, n: number) => string
+  friendsIn: (game: string) => string
+  tableLine: (code: string, size: number, max: number) => string
+  /** The chat. */
+  chatWith: (name: string) => string
+  closeChat: string
+  sayHello: (name: string) => string
+  message: string
+  send: string
+  /** The form that adds a friend. */
+  username: string
+  usernameOfFriend: string
+  tag: string
+  tagOfFriend: string
+  addFriendButton: string
+  /** The invitations that wait, in the panel's card: what follows the name of who sends one. */
+  invitations: string
+  invitesYou: string
+  asksToJoinName: string
+  toJoinTheirGroup: string
+  yourGroup: string
+  acceptJoinTable: string
+  acceptJoinGroup: string
+  letThemJoin: string
+  acceptTableOf: (name: string, game: string) => string
+  declineTableOf: (name: string, game: string) => string
+  declineInvitationOf: (name: string) => string
+  acceptGroupOf: (name: string) => string
+  declineGroupOf: (name: string) => string
+  letJoin: (name: string) => string
+  declineJoinOf: (name: string) => string
+  expired: string
+  underMinute: string
+  minutesLeft: (n: number) => string
+  /** The toasts about a person: what is said under their name. */
+  dismiss: string
+  requestSent: string
+  wantsFriend: string
+  invitedToPlay: string
+  invitedToGroup: string
+  asksToJoin: string
 }
 
 /** The English words, the platform's own and the fallback of every other language. */
@@ -312,6 +420,102 @@ export const UI_WORDS: UiWords = {
       hours: (n) => `about ${n} h`,
       moreThanDay: "more than a day",
     },
+  },
+  social: {
+    social: "Social",
+    friends: "Friends",
+    messages: "Messages",
+    messagesUnread: (n) => `Messages, ${n} unread`,
+    unread: "unread",
+    addFriend: "Add a friend",
+    addFriendRequests: (n) => `Add a friend, ${n} requests`,
+    openPanel: "Open the social panel",
+    closePanel: "Close the social panel",
+    inviteFriend: "Invite a friend",
+    linkCopied: "Link copied",
+    noMessagesTitle: "No messages yet",
+    noMessagesText: "Your conversations with your friends are here.",
+    noRequestsTitle: "No requests",
+    noRequestsText: "The friend requests you send and receive wait here for an answer.",
+    incoming: "Incoming",
+    outgoing: "Outgoing",
+    accept: "Accept",
+    decline: "Decline",
+    acceptName: (name) => `Accept ${name}`,
+    declineName: (name) => `Decline ${name}`,
+    cancel: "Cancel",
+    cancelRequest: "Cancel the request",
+    cancelRequestTo: (name) => `Cancel the request to ${name}`,
+    now: "now",
+    ago: (n, unit) => `${n}${unit} ago`,
+    online: "Online",
+    playing: "Playing",
+    inGame: "In a game",
+    inactive: "Inactive",
+    dnd: "Do not disturb",
+    offline: "Offline",
+    inYourGroup: "In your group",
+    inAGroup: "In a group",
+    invite: "Invite",
+    invited: "Invited",
+    join: "Join",
+    requested: "Requested",
+    waitingAnswer: "Waiting for their answer",
+    askToJoin: "Ask to join their group",
+    inviteToGroup: "Invite to your group",
+    waitingAnswerOf: (name) => `Waiting for the answer of ${name}`,
+    inviteNameToGroup: (name) => `Invite ${name} to your group`,
+    askToJoinGroupOf: (name) => `Ask to join the group of ${name}`,
+    more: "More",
+    moreAbout: (name) => `More about ${name}`,
+    removeFriend: "Remove friend",
+    block: "Block",
+    addNote: "Add a note",
+    messageName: (name) => `Message ${name}`,
+    search: "Search",
+    searchFriends: "Search friends",
+    noFriendsTitle: "No friends yet",
+    noFriendsText: "Add friends to see when they are online and to invite them to your table.",
+    noFriendMatches: "No friend matches.",
+    barLabel: "Friends online and in a game",
+    moreOnline: (n) => `${n} more ${n === 1 ? "friend" : "friends"} online`,
+    friendsCount: (game, n) => `${game}: ${n} ${n === 1 ? "friend" : "friends"}`,
+    friendsIn: (game) => `Friends in ${game}`,
+    tableLine: (code, size, max) => `Table ${code} · ${size}/${max}`,
+    chatWith: (name) => `Chat with ${name}`,
+    closeChat: "Close the chat",
+    sayHello: (name) => `Say hello to ${name}.`,
+    message: "Message",
+    send: "Send",
+    username: "Username",
+    usernameOfFriend: "Username of the friend",
+    tag: "Tag",
+    tagOfFriend: "Tag of the friend",
+    addFriendButton: "Add friend",
+    invitations: "Invitations",
+    invitesYou: "invites you",
+    asksToJoinName: "asks to join",
+    toJoinTheirGroup: "To join their group",
+    yourGroup: "Your group",
+    acceptJoinTable: "Accept and join the table",
+    acceptJoinGroup: "Accept and join the group",
+    letThemJoin: "Let them join",
+    acceptTableOf: (name, game) => `Accept the invitation of ${name} to ${game}`,
+    declineTableOf: (name, game) => `Decline the invitation of ${name} to ${game}`,
+    declineInvitationOf: (name) => `Decline the invitation of ${name}`,
+    acceptGroupOf: (name) => `Accept the invitation of ${name} to join their group`,
+    declineGroupOf: (name) => `Decline the invitation of ${name} to join their group`,
+    letJoin: (name) => `Let ${name} join your group`,
+    declineJoinOf: (name) => `Decline the request of ${name} to join your group`,
+    expired: "expired",
+    underMinute: "under a minute left",
+    minutesLeft: (n) => `${n} min left`,
+    dismiss: "Dismiss",
+    requestSent: "Friend request sent",
+    wantsFriend: "Wants to be your friend",
+    invitedToPlay: "Invited you to play",
+    invitedToGroup: "Invited you to join their group",
+    asksToJoin: "Asks to join your group",
   },
 }
 

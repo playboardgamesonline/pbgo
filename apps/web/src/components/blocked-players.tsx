@@ -18,10 +18,11 @@ import { useSiteLocale } from "@/lib/i18n/site-locale"
 function BlockedRow({ person }: { person: Person }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
-  const t = SETTINGS_TEXTS[useSiteLocale()]
+  const locale = useSiteLocale()
+  const t = SETTINGS_TEXTS[locale]
   async function unblock() {
     setBusy(true)
-    const done = await changeFriends("unblock", { nickname: person.nickname, tag: person.tag })
+    const done = await changeFriends("unblock", { nickname: person.nickname, tag: person.tag }, undefined, locale)
     setBusy(false)
     if (done) router.refresh()
   }

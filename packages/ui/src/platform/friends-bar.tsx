@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 import { Button } from "./button"
 import { GameIcon, PresenceDot } from "./friends-panel"
 import { MovingCard, useMovingCard } from "./moving-card"
+import { useUiWords } from "./ui-words"
 
 // The friends of a signed-in visitor as the Riot Client shows its social visibility: a small bar on the navbar, in the container of the account and of the social panel (`SocialDock`, which is its own container: the bar draws none), with a pill for each game
 // that some of them are in (the game's picture and how many of them are in it), and, under the pointer, a panel under the bar with those friends in two lists,
@@ -61,6 +62,7 @@ type FriendsBarProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 /** A friend of a game: the picture and the dot of their presence, their name, and what they are doing. A friend at a table with room can be joined. */
 function BarFriend({ friend, onJoin }: { friend: Friend; onJoin?: (friend: Friend) => void }) {
+  const s = useUiWords().social
   const joinable = friend.status === "online" && friend.table !== undefined && friend.table.size < friend.table.max
   return (
     <li data-slot="friend" data-status={friend.status} className="group/friend flex items-center gap-3">
@@ -84,7 +86,7 @@ function BarFriend({ friend, onJoin }: { friend: Friend; onJoin?: (friend: Frien
           className="shrink-0 opacity-0 group-hover/friend:opacity-100 focus-visible:opacity-100 group-focus-within/friend:opacity-100 [@media(hover:none)]:opacity-100"
           onClick={() => onJoin(friend)}
         >
-          Join
+          {s.join}
         </Button>
       )}
     </li>
@@ -93,9 +95,10 @@ function BarFriend({ friend, onJoin }: { friend: Friend; onJoin?: (friend: Frien
 
 /** What the card of a connected friend says: who they are and what they are doing, in the style of a friend of a game's list. */
 function FriendCard({ friend, onJoin }: { friend: Friend; onJoin?: (friend: Friend) => void }) {
+  const s = useUiWords().social
   return (
     <ul>
-      <BarFriend friend={{ ...friend, activity: statusLine(friend) }} onJoin={onJoin} />
+      <BarFriend friend={{ ...friend, activity: statusLine(friend, s) }} onJoin={onJoin} />
     </ul>
   )
 }
@@ -105,17 +108,18 @@ function FriendCard({ friend, onJoin }: { friend: Friend; onJoin?: (friend: Frie
  * then "Playing". A list with nobody in it is not drawn. It is the content of the panel, shown on its own by the design docs.
  */
 function FriendsBarList({ entry, onJoin }: { entry: GameFriends; onJoin?: (friend: Friend) => void }) {
+  const s = useUiWords().social
   return (
     <>
       {entry.online.length > 0 && (
-        <section aria-label="Online" className="flex flex-col gap-3">
-          <h3 className="font-heading text-base">Online</h3>
+        <section aria-label={s.online} className="flex flex-col gap-3">
+          <h3 className="font-heading text-base">{s.online}</h3>
           {tablesOf(entry.online).map(({ table, friends }) => (
             <div key={table?.code ?? "alone"} className="flex flex-col gap-3">
               {table && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-4" />
-                  Table {table.code} · {table.size}/{table.max}
+                  {s.tableLine(table.code, table.size, table.max)}
                 </p>
               )}
               <ul className="flex flex-col gap-3">
@@ -128,8 +132,8 @@ function FriendsBarList({ entry, onJoin }: { entry: GameFriends; onJoin?: (frien
         </section>
       )}
       {entry.playing.length > 0 && (
-        <section aria-label="Playing" className="flex flex-col gap-3">
-          <h3 className="font-heading text-base">Playing</h3>
+        <section aria-label={s.playing} className="flex flex-col gap-3">
+          <h3 className="font-heading text-base">{s.playing}</h3>
           <ul className="flex flex-col gap-3">
             {entry.playing.map((friend) => (
               <BarFriend key={friend.id} friend={friend} onJoin={onJoin} />
@@ -157,11 +161,13 @@ function FriendsBar({
   onOpenFriend,
   onMoreFriends,
   onShareLink,
-  shareLabel = "Invite a friend",
+  shareLabel: givenLabel,
   shared = false,
   className,
   ...props
 }: FriendsBarProps) {
+  const s = useUiWords().social
+  const shareLabel = givenLabel ?? s.inviteFriend
   // Kept for as long as the friends are the same ones: the panel below compares the game it draws with the one it drew before
   const games = React.useMemo(() => gamesOf(friends).slice(0, MAX_GAMES), [friends])
   const bar = React.useRef<HTMLDivElement>(null)
@@ -196,7 +202,7 @@ function FriendsBar({
     <>
       <div
         role="group"
-        aria-label="Friends online and in a game"
+        aria-label={s.barLabel}
         {...props}
         ref={bar}
         data-slot="friends-bar"
@@ -213,7 +219,7 @@ function FriendsBar({
             <button
               key={key}
               type="button"
-              aria-label={`${friend.nickname}: ${presenceWord(friend)}`}
+              aria-label={`${friend.nickname}: ${presenceWord(friend, s)}`}
               aria-haspopup={onOpenFriend ? undefined : "true"}
               aria-expanded={onOpenFriend ? undefined : isOpen}
               data-slot="friends-bar-friend"
@@ -249,7 +255,7 @@ function FriendsBar({
           <button
             type="button"
             data-slot="friends-bar-more"
-            aria-label={`${hidden} more ${hidden === 1 ? "friend" : "friends"} online`}
+            aria-label={s.moreOnline(hidden)}
             className="flex h-10 items-center rounded-lg px-2 text-sm text-muted-foreground tabular-nums outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
             onClick={onMoreFriends}
           >
@@ -262,7 +268,7 @@ function FriendsBar({
             <button
               key={item.game.slug}
               type="button"
-              aria-label={`${item.game.name}: ${item.count} ${item.count === 1 ? "friend" : "friends"}`}
+              aria-label={s.friendsCount(item.game.name, item.count)}
               aria-expanded={isOpen}
               aria-haspopup="true"
               data-open={isOpen ? "" : undefined}
@@ -297,7 +303,7 @@ function FriendsBar({
           width={240}
           // 2px under the pill: it overlaps the bar a little (the pill is 8px from the bottom of the bar), covering its padding and none of its pills
           placement={{ side: "bottom", align: "center", offset: 2 }}
-          label={"game" in shown ? `Friends in ${shown.game.game.name}` : statusLine(shown.friend)}
+          label={"game" in shown ? s.friendsIn(shown.game.game.name) : statusLine(shown.friend, s)}
           contentClassName="flex flex-col gap-6 p-4"
         >
           {"game" in shown ? <FriendsBarList entry={shown.game} onJoin={onJoin} /> : <FriendCard friend={shown.friend} onJoin={onJoin} />}

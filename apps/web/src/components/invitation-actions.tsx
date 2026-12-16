@@ -12,6 +12,10 @@ import { InviteFriendDialog } from "@pbgo/ui/platform/invite-friend"
 import { showGameInvitation, showGroupInvitation, showJoinRequest } from "@pbgo/ui/platform/person-toast"
 import { toast } from "@pbgo/ui/platform/sonner"
 import type { Invitation } from "@pbgo/ui/social"
+import { SOCIAL_TEXTS } from "@/lib/i18n/social"
+import { withName } from "@/lib/i18n/social-name"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
+import { uiWordsOf } from "@/lib/i18n/ui-words"
 import { refreshSocial, useSocialState } from "@/lib/social-store"
 import { messageOf } from "@/lib/table-door"
 import { useSocial } from "@/lib/use-social"
@@ -44,6 +48,7 @@ export async function inviteToTable(friend: Friend, table: { game: string; code:
  * a press on one sends the invitation. Nothing is asked of the server until a press.
  */
 export function useInviteFriend() {
+  const t = SOCIAL_TEXTS[useSiteLocale()]
   const state = useAccount()
   const account = state.status === "signed-in" ? state.account : null
   const { friends } = useSocial(account)
@@ -59,7 +64,7 @@ export function useInviteFriend() {
       onOpenChange={(open) => !open && setTable(null)}
       friends={friends}
       onInvite={(friend) => (shown ? inviteToTable(friend, shown) : false)}
-      description={shown ? `Online friends come first. One press sends the invitation to table ${shown.code}.` : undefined}
+      description={shown ? t.inviteToTable(shown.code) : undefined}
     />
   )
   return { invite, dialog }
@@ -85,6 +90,7 @@ export type AnsweredInvitation = Pick<Invitation, "id" | "kind" | "nickname">
  * panel: it sits the visitor down at the table of an invitation to a table that was accepted. An invitation to a group that was accepted says in a toast that the visitor is in the group, and a request that was accepted that the one who asked is.
  */
 export function useInvitationActions(): { answer: (invitation: AnsweredInvitation, action: "accept" | "decline") => Promise<boolean>; joining: ReactNode } {
+  const t = SOCIAL_TEXTS[useSiteLocale()]
   const [joining, setJoining] = useState<{ game: string; code: string } | null>(null)
   const running = useRef(new Set<string>())
 
@@ -97,13 +103,9 @@ export function useInvitationActions(): { answer: (invitation: AnsweredInvitatio
         setJoining({ game: result.game, code: result.code })
       } else if (result.result === "accepted" && result.kind === "group") {
         markAccepted()
-        toast.success("You joined the group.")
+        toast.success(t.youJoined)
       } else if (result.result === "accepted") {
-        toast.success(
-          <>
-            <span className="ph-mask">{invitation.nickname}</span> joined your group.
-          </>,
-        )
+        toast.success(withName(t.joinedYourGroup, <span className="ph-mask">{invitation.nickname}</span>))
       }
       return true
     } catch (error) {
@@ -113,7 +115,7 @@ export function useInvitationActions(): { answer: (invitation: AnsweredInvitatio
       running.current.delete(invitation.id)
       refreshSocial()
     }
-  }, [])
+  }, [t])
 
   return { answer, joining: joining && <JoinInvited key={`${joining.game}:${joining.code}`} game={joining.game} code={joining.code} onDone={() => setJoining(null)} /> }
 }
@@ -124,6 +126,7 @@ export function useInvitationActions(): { answer: (invitation: AnsweredInvitatio
  * development, whose invitations never come in).
  */
 export function useReceivedInvitationToasts(accountId: string | null, answer: (invitation: AnsweredInvitation, action: "accept" | "decline") => Promise<boolean>, gameIcon: (slug: string) => string): void {
+  const locale = useSiteLocale()
   const state = useSocialState(accountId)
   const watching = useRef<{ account: string | null; watch: InvitationWatch }>({ account: null, watch: NO_INVITATION_WATCH })
 
@@ -136,11 +139,12 @@ export function useReceivedInvitationToasts(accountId: string | null, answer: (i
     for (const entry of news.tell) {
       const from = { nickname: entry.from.nickname, tag: tagText(entry.from.tag), avatarUrl: entry.from.avatarUrl }
       const answered: AnsweredInvitation = { id: entry.id, kind: entry.kind, nickname: entry.from.nickname }
-      const answers = { id: invitationToastId(entry.id), from, onAccept: () => answer(answered, "accept"), onDecline: () => answer(answered, "decline") }
+      const answers = { id: invitationToastId(entry.id), words: uiWordsOf(locale).social, from, onAccept: () => answer(answered, "accept"), onDecline: () => answer(answered, "decline") }
       if (entry.kind === "table") showGameInvitation({ ...answers, game: { name: entry.game.name, iconUrl: gameIcon(entry.game.slug) } })
       else if (entry.kind === "group") showGroupInvitation(answers)
       else showJoinRequest(answers)
     }
-    if (news.more > 0) toast.info(`${news.more} more invitations`, { id: "invitations-more", description: "Answer them in the social panel." })
-  }, [accountId, state, answer, gameIcon])
+    const t = SOCIAL_TEXTS[locale]
+    if (news.more > 0) toast.info(t.moreInvitations(news.more), { id: "invitations-more", description: t.answerInPanel })
+  }, [accountId, state, answer, gameIcon, locale])
 }
