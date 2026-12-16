@@ -163,6 +163,29 @@ export function resultLine(summary: Summary, places: readonly NamedPlace[], winn
   return `${list} ${won.length === 1 && names[0] !== "You" ? "wins" : "win"}${score}`
 }
 
+/**
+ * Who won, for the head of the views of the end screen that are not the result (the scores, the history), which tell the winner again in their own words: "Ann wins", "You and Bob win", "Red team wins" (`tense: "present"`), or "Ann won" (`"past"`, the
+ * history, told once the game is played). A table that plays together "won together" or "lost together"; nobody won (a draw between everybody): "Draw".
+ */
+export function winnersLine(places: readonly NamedPlace[], winners: readonly string[], meId: string | null, tense: "present" | "past", together?: "won" | "lost"): string {
+  if (together) return together === "won" ? "Won together" : "Lost together"
+  const won = places.filter((place) => place.entries.some((entry) => winners.includes(entry.result.playerId)))
+  if (won.length === 0) return "Draw"
+  const names = won.flatMap((place) => (place.label ? [place.label] : place.entries.filter((entry) => winners.includes(entry.result.playerId)).map((entry) => (entry.result.playerId === meId ? "You" : entry.nickname))))
+  const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+  const one = names.length === 1 && names[0] !== "You"
+  return `${list} ${tense === "past" ? "won" : one ? "wins" : "win"}`
+}
+
+/** How far the winners stand from the best of the others, in points, for a game that counts them: the score of the first place against the next one's, whichever way the game counts. Null with no other place or no winner. */
+export function winningMargin(places: readonly NamedPlace[], winners: readonly string[]): number | null {
+  const first = places.findIndex((place) => place.entries.some((entry) => winners.includes(entry.result.playerId)))
+  const best = places[first]?.entries[0]
+  const next = places.find((place, index) => index !== first && !place.entries.some((entry) => winners.includes(entry.result.playerId)))?.entries[0]
+  if (!best || !next) return null
+  return Math.abs(best.result.total - next.result.total)
+}
+
 /** A score as the end screen writes it: "1 pt", "9 pts", "-3 pts". */
 export const scoreText = (points: number): string => `${points} ${Math.abs(points) === 1 ? "pt" : "pts"}`
 

@@ -245,6 +245,10 @@ export default function PrivacyPolicy() {
                   text: "Now and then, at the end of a game, you are asked how much you enjoyed it. If you answer, your mark from 1 to 5 and, if you write one, your comment (500 characters at most, with any table code removed) go to PostHog, with the game, the number of players, whether the table counted for the ranks and whether you have an account, counted as the visits are. Do not write anything in it that you would not want us to read; if you name someone, we will read it. This device remembers when it last asked, so that the question comes rarely.",
                 },
                 {
+                  name: "How you like the site",
+                  text: "If you have an account, now and then, on the site's pages and never during a game, you are asked how you like the site. If you answer, the face you pick (from 1 to 5) and, if you write one, your comment (500 characters at most, with any table code removed) go to PostHog, with the language of the question, how many games this device finished and on how many days it opened the site, counted as the visits are. Do not write anything in it that you would not want us to read; if you name someone, we will read it. This device remembers those two counts and when it last asked, so that the question comes only after you have played, a few months apart, and stops if you leave it unanswered twice.",
+                },
+                {
                   name: "If you accept",
                   text: (
                     <>

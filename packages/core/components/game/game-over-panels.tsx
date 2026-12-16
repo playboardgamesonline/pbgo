@@ -17,7 +17,7 @@ import type { HistoryTurn } from "./ticker"
 export const VIEWS = ["result", "scores", "history"] as const
 export type GameOverView = (typeof VIEWS)[number]
 
-const tabId = (base: string, view: GameOverView) => `${base}-tab-${view}`
+export const tabId = (base: string, view: GameOverView) => `${base}-tab-${view}`
 export const panelId = (base: string) => `${base}-panel`
 
 /**

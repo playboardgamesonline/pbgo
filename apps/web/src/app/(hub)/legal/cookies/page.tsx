@@ -121,6 +121,10 @@ export default function CookiePolicy() {
               text: "Local storage. When this device was last asked to rate a game at the end of a game, and for each game when it was asked and whether it was left unanswered, so that the question comes rarely and stops coming if you never answer it. Nothing in it is sent. It stays until you clear your browser's data.",
             },
             {
+              name: "pbgo:platform-survey",
+              text: "Local storage, when you are signed in. How many games this device finished at a seat and on how many days it opened the site, the last of them, and when it last asked you how you like the site and whether you answered, so that the question comes only after you have played, rarely, and stops if you never answer it. Nothing in it is sent. It stays until you clear your browser's data.",
+            },
+            {
               name: "pbgo:folded-games",
               text: "Local storage. The games you folded in your friends' list, when you are signed in. It stays until you clear your browser's data.",
             },

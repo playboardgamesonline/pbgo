@@ -1,6 +1,7 @@
+import { inLanguage } from "@pbgo/catalog/changelog"
 import { categoriesOf, indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
-import { getCatalog } from "@pbgo/catalog/server"
+import { getCatalog, getChangelog } from "@pbgo/catalog/server"
 import { Perks } from "@pbgo/ui/platform/stats"
 import { HomeTitle } from "@/components/home-title"
 import { HomeSearch } from "@/components/home-search"
@@ -11,7 +12,7 @@ import { catalogCardProps, suggestionProps } from "@/lib/game-card-props"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 import { getHubFigures } from "@/lib/hub-stats"
-import { CHANGELOG, entryDay, summaryOf } from "@/lib/i18n/changelog"
+import { entryDay, summaryOf } from "@/lib/i18n/changelog"
 import { SITE_NAME, SITE_URL } from "@/site"
 
 // Plain <a> to the games (GameCard): `@pbgo/ui` is framework-free, and the hub never prefetches a game's code.
@@ -26,7 +27,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   // The live games of the registry, then the games to come, already in their order (docs/catalog.md). While the platform's Sanity
   // project cannot be read the catalog is the live games alone, each from the registry.
-  const [{ entries }, figures] = await Promise.all([getCatalog(), getHubFigures()])
+  const [{ entries }, figures, [latest]] = await Promise.all([getCatalog(), getHubFigures(), getChangelog()])
   // Each card is the game's game in the Studio, a live game's included (its logo, or icon, and its background come from the image CDN
   // of the platform's project; a picture the game does not have leaves the frame plain): the hub reads no game's own Sanity project, only entering a game does.
   // The registry decides the card's variant alone. The search bar of the hero takes the visitor to the results, `/games` (`HomeSearch`):
@@ -81,7 +82,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
               label={t.home.sections.whatsNew.label}
               href={hrefIn("/changelog", locale)}
               action={t.home.sections.whatsNew.action}
-              {...(CHANGELOG[0] ? { heading: entryDay(CHANGELOG[0].date, locale), description: summaryOf(CHANGELOG[0].texts[locale]) } : t.empty.whatsNew)}
+              {...(latest ? { heading: entryDay(latest.date, locale), description: summaryOf(inLanguage(latest.text, locale)) } : t.empty.whatsNew)}
             />
         </main>
 

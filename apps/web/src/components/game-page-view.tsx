@@ -102,6 +102,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         bgg={game.bgg}
         shop={game.shop}
         ageRefusal={ages.game?.refusal ?? null}
+        signedIn={account !== null}
       />
 
       <main className="mx-auto w-full max-w-page flex-1 px-gutter py-8 md:py-12">
