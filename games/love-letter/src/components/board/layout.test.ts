@@ -526,7 +526,7 @@ describe("the viewer's hand on the screen", () => {
         for (const pose of screenHandLayout(n, view, CARD, HAND_SETTINGS)) {
           for (const corner of cardOnScreen(camera, pose, true)) {
             expect(corner.x, `a hand of ${n} at ${aspect}`).toBeGreaterThanOrEqual(-1.1)
-            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-1 + HAND_SETTINGS.room * 2 + 0.12)
+            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-1 + HAND_SETTINGS.room * 2 + HAND_SETTINGS.inset / aspect + 0.12)
             expect(corner.y, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-0.2)
           }
         }
