@@ -2,7 +2,7 @@ import type { SiteLocale } from "./locales"
 
 // The changelog of the site (`/changelog`, `/fr/changelog`…): what changed for the players, one dated entry per day that something shipped, the newest first, written in every language of the hub's
 // pages. The owner's rules (2026-12-15): minimal. A date and two or three short sentences at most, friendly but plain: say what improved, without making a fuss, and nothing that brings nothing
-// (no "today was all about feel"). Each entry opens with a greeting and ends with a sign-off, as Arc's notes do (owner, 2026-12-15 23:04 Paris), all in the same paragraph as the text (`entryText`); the cards show the text alone. Ask of each item whether a player cares: small fixes (the cookie banner) and details (a badge) stay out. No title, no list, no picture.
+// (no "today was all about feel"). Each entry opens with a greeting and ends with a sign-off, as Arc's notes do (owner, 2026-12-15 23:04 Paris), all in the same paragraph as the text (`entryText`); About shows the latest entries word for word as the changelog does (`latestChangelog`). Ask of each item whether a player cares: small fixes (the cookie banner) and details (a badge) stay out. No title, no list, no picture.
 // An entry is added at the top of `CHANGELOG`, in all twelve languages (`i18n.test.ts` refuses one that lacks a language).
 
 export type ChangelogEntry = {
@@ -18,7 +18,7 @@ export type ChangelogEntry = {
   bye: Record<SiteLocale, string>
 }
 
-/** A short line of an entry, for a card (the home's "What's new", the cards of About): its first sentences, up to about `max` characters (at least one full sentence past a very short one), cut at the end of a sentence. */
+/** A short line of an entry, for a card (the home's "What's new"): its first sentences, up to about `max` characters (at least one full sentence past a very short one), cut at the end of a sentence. */
 export function summaryOf(text: string, max = 240): string {
   const sentences = text.match(/[^.!?。！？]+[.!?。！？]+\s*/g) ?? [text]
   let summary = ""
@@ -192,3 +192,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     },
   },
 ]
+
+/** An entry as the pages draw it: its anchor, its day (the machine's and the reader's) and its whole paragraph (`entryText`). */
+export type ChangelogItem = { id: string; date: string; day: string; text: string }
+
+/** Every entry of the changelog in a language, newest first: what `/changelog` lists, and the one source of the latest entries that About shows (`latestChangelog`), so the two never differ. */
+export const changelogItems = (locale: SiteLocale): ChangelogItem[] => CHANGELOG.map((entry) => ({ id: entry.id, date: entry.date, day: entryDay(entry.date, locale), text: entryText(entry, locale) }))
+
+/** The `count` latest entries, word for word as `/changelog` shows them (About's timeline): a new entry of `CHANGELOG` reaches both at once. */
+export const latestChangelog = (locale: SiteLocale, count: number): ChangelogItem[] => changelogItems(locale).slice(0, count)
