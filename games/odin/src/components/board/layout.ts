@@ -140,7 +140,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * A card picked lifts, grows and lies over its neighbours, and the cards of a set of one colour lie side by side in the sorted hand: a card between two picked ones must still show its middle to be picked in turn. `layout.test.ts` holds a hand of every
  * size clear of every plate, every opponent's hand and the middle of the table, and three quarters of every card of a hand of nine shown, in every window from an upright one to an ultra-wide one
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.42, x: 0.03, y: 0.36, room: 0.55, packed: 0.75, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0, z: 0 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: -0.24, size: 0.42, x: 0.03, y: 0.36, room: 0.55, packed: 0.75, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0, z: 0 } }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their plate stands above it where an opponent's does. It reaches `VIEWER_ROOM` toward the
