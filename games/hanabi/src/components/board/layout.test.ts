@@ -115,11 +115,12 @@ describe("the hand of another player", () => {
 })
 
 describe("the line of every player", () => {
-  it("stands each plate on the middle's side of the cards of its player, clear of them", () => {
+  it("stands each plate under the stand of its player on the screen, clear of their cards", () => {
     for (const table of TABLES) {
       for (const line of tableLines(table.count, table.seated)) {
-        if (line.viewer) continue
-        expect(line.plateBox.maxZ, where(table)).toBeLessThan(line.hand.minZ)
+        const hand = quadOf(line.hand, line.seat)
+        expect(polygonsOverlap(line.plateQuad, hand), where(table)).toBe(false)
+        expect(Math.min(...line.plateQuad.map((corner) => corner.z)), where(table)).toBeGreaterThan(Math.max(...quadOf(line.over, line.seat).map((corner) => corner.z)))
       }
     }
   })
@@ -127,7 +128,7 @@ describe("the line of every player", () => {
   it("lays no plate, hand or press area of a player over another player's, nor over the middle of the table", () => {
     for (const table of TABLES) {
       const lines = tableLines(table.count, table.seated)
-      const shapes = lines.map((line) => ({ line, plate: quadOf(line.plateBox, line.seat), hand: line.viewer ? null : quadOf(line.hand, line.seat), press: quadOf(line.press, line.seat) }))
+      const shapes = lines.map((line) => ({ line, plate: line.plateQuad, hand: line.viewer ? null : quadOf(line.hand, line.seat), press: quadOf(line.press, line.seat) }))
       for (const [i, a] of shapes.entries()) {
         for (const box of middleBoxes()) {
           const middle = world(box)
@@ -145,13 +146,13 @@ describe("the line of every player", () => {
     }
   })
 
-  it("holds the cards and the plate of a player in the area a press of them counts in", () => {
+  it("holds the cards of a player in the area a press of them counts in", () => {
     for (const line of tableLines(5)) {
       if (line.viewer) continue
-      expect(line.press.minX).toBeLessThanOrEqual(Math.min(line.hand.minX, line.plateBox.minX))
-      expect(line.press.maxX).toBeGreaterThanOrEqual(Math.max(line.hand.maxX, line.plateBox.maxX))
-      expect(line.press.minZ).toBeLessThanOrEqual(line.plateBox.minZ)
-      expect(line.press.maxZ).toBeGreaterThanOrEqual(line.hand.maxZ)
+      expect(line.press.minX).toBeLessThan(line.hand.minX)
+      expect(line.press.maxX).toBeGreaterThan(line.hand.maxX)
+      expect(line.press.minZ).toBeLessThan(line.hand.minZ)
+      expect(line.press.maxZ).toBeGreaterThan(line.hand.maxZ)
     }
   })
 

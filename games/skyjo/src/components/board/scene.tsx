@@ -1,7 +1,7 @@
 "use client"
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
-import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, type CardState, dropLit, effectiveState, rectShape, useDragState, useDropZones, useHandDrag, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, type CardState, dropLit, effectiveState, rectShape, useDragState, useDropZones, useHandDrag, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, plateUnder, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -314,7 +314,7 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the grid, in the frame of the seat, turned as the name is */}
-            <PlayerSeat id={player.id} frame={place.frame} above={place.above} line={pointsText(seat.total)} status={status} {...round} settings={plateSettings()} />
+            <PlayerSeat id={player.id} frame={place.frame} above={place.above} plate={sideways(place.frame) ? plateUnder(place.above, place.frame, plateSettings()) : undefined} line={pointsText(seat.total)} status={status} {...round} settings={plateSettings()} />
             {/* What lies in front of the player: twelve cells of three rows by four columns, face down until turned, in the frame of the seat, so that the grid faces the middle as the name does. A column that was thrown away leaves no cell, and the grid is closed over it,
                 centred on the axis of the seat: the columns slide together when the column has gone (`shown`). The cards of the opening deal are not on the table while the start screen is up: they mount, and are dealt round the table, when it goes (a card that is already
                 there when its entrance is given does not fly) */}
@@ -401,3 +401,6 @@ export function Scene(props: SceneProps) {
   )
 }
 
+
+/** A seat at a side of the table, whose plate, turned to face the viewer, stands at the near end of its grid (`plateUnder` of the kit): toward the middle it would lie under the piles */
+const sideways = (frame: Spot) => Math.abs(Math.sin(frame.yaw ?? 0)) > 0.3
