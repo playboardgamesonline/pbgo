@@ -82,6 +82,11 @@
   --color-presence-playing: var(--presence-playing);
   --color-presence-inactive: var(--presence-inactive);
   --color-presence-dnd: var(--presence-dnd);
+  --color-mood-1: var(--mood-1);
+  --color-mood-2: var(--mood-2);
+  --color-mood-3: var(--mood-3);
+  --color-mood-4: var(--mood-4);
+  --color-mood-5: var(--mood-5);
   --color-brand-twitch: var(--brand-twitch);
   --color-brand-discord: var(--brand-discord);
   --color-brand-steam: var(--brand-steam);
@@ -604,6 +609,12 @@
     --presence-playing: oklch(0.76 0.13 235);
     --presence-inactive: oklch(0.82 0.16 80);
     --presence-dnd: oklch(0.7 0.19 22);
+    /* The five faces of the satisfaction survey (`SatisfactionSurvey`), from not at all to love it: red, orange, yellow, lime and green, at one lightness, so that none stands out but by its hue. The faces only wear them */
+    --mood-1: oklch(0.7 0.19 22);
+    --mood-2: oklch(0.76 0.16 50);
+    --mood-3: oklch(0.84 0.15 88);
+    --mood-4: oklch(0.82 0.16 125);
+    --mood-5: oklch(0.78 0.16 155);
     /* The tile of a sign-in button that is its brand's colour, exactly (the brand's guidelines, not ours): Twitch's purple, Discord's blurple and Steam's near-black. Google's is `foreground`; the marks are in `brands.tsx` */
     --brand-twitch: #9146ff;
     --brand-discord: #5865f2;

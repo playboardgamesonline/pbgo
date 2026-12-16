@@ -8,6 +8,7 @@ import { cn } from "@pbgo/ui/utils"
 import { AnimatePresence, motion as animated } from "motion/react"
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react"
 import { EASE_STANDARD, fade, travel, type Motion } from "../../lib/motion-preference"
+import { countPlatformGame, platformSurveyRecent, readPlatformSurveyMemory } from "../../lib/platform-survey"
 import { ratingAnswered, ratingShown, readRatingMemory, shouldAskRating, writeRatingMemory } from "../../lib/session-rating"
 import { gameOverStyle, type GameOverTheme } from "../../lib/ui-theme"
 
@@ -158,7 +159,12 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
   useEffect(() => {
     live.current = { players, ranked, member }
   }, [players, ranked, member])
-  const context = (): SessionRatingContext => ({ game, ...live.current, first_time: firstTime.current })
+  const context = (): SessionRatingContext => ({ survey: "session-rating", game, ...live.current, first_time: firstTime.current })
+
+  // A game finished at a seat counts toward the use of the site that the platform's survey waits for (`platform-survey.ts`), whether this one asks or not
+  useEffect(() => {
+    if (enabled) countPlatformGame(code)
+  }, [enabled, code])
 
   useEffect(() => {
     if (!enabled || !reporting) return
@@ -166,6 +172,8 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
       const now = Date.now()
       const memory = readRatingMemory()
       if (!shouldAskRating(memory, game, now)) return
+      // Never right after the platform's survey: one question at a time, a few days apart
+      if (platformSurveyRecent(readPlatformSurveyMemory(), now)) return
       firstTime.current = !memory.games[game]
       writeRatingMemory(ratingShown(memory, game, now))
       setStep("mark")
