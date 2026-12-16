@@ -1,4 +1,4 @@
-import { boxAbove, boxOfRect, byPlayers, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, joinBoxes, onAxis, onTable, padBox, type Plate, plateAbove, plateBoxOf, type Pose, row, SCREEN_HAND_SETTINGS, seats as ringOf, shifted, type Spot, type TableBox } from "@pbgo/table"
+import { boxAbove, HOTSPOT_HIT_Y, seenBoxOfPoses, seenRoom, boxOfRect, byPlayers, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, joinBoxes, onAxis, onTable, padBox, type Plate, plateAbove, plateBoxOf, type Pose, row, SCREEN_HAND_SETTINGS, seats as ringOf, shifted, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
@@ -214,6 +214,14 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const plateBox = plateCover(plate)
   const press = padBox(joinBoxes([cards, plateBox])!, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
   return { seat, viewer, area, hand, play, cards, plate, plateBox, press }
+}
+
+/**
+ * Where the camera's `eye` sees the hand of `count` cards that stands at a player's seat, on the plane of the `Hotspot`, with room round (`seenBoxOfPoses`, `seenRoom` of the kit), in the frame of their seat: the area that chooses the player takes it too, beside
+ * their cards (`cards` of the line), since a hand at a seat at the side of the table is seen leaning outward, past the box its poses make on the table. Nothing for the viewer, with no card or without an eye
+ */
+export function seenHand(line: Line, count: number, chairs: number, eye: { x: number; y: number; z: number } | null): TableBox | null {
+  return eye && count > 0 && !line.viewer ? seenRoom(seenBoxOfPoses(heldLayout(count, line.seat, chairs), CARD, line.seat, eye, HOTSPOT_HIT_Y)) : null
 }
 
 /** The line of every player, by id, for the seats of `seats` */

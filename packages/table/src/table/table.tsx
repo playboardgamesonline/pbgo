@@ -15,6 +15,7 @@ import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
 import { Lights, type LightsProps } from "./lights"
+import { CameraSettingsContext } from "./eye"
 import { createPoseMemory } from "./memory"
 import { PoseMemoryContext } from "./memory-context"
 import { Sweep } from "./sweep"
@@ -154,7 +155,9 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
               {lights && <Lights {...(lights === true ? {} : lights)} />}
               {photo && <SharePhoto settings={photo} />}
               <OpeningProvider held={held}>
-                <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+                <CameraSettingsContext.Provider value={camera}>
+                  <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+                </CameraSettingsContext.Provider>
               </OpeningProvider>
               <Sweep to={sweepTo} round={round} />
               {debugging && (

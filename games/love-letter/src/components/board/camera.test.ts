@@ -1,7 +1,7 @@
-import { hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
+import { cornersOfBox, eyeOf, hudBoxes, PLATFORM_HUD, polygonsOverlap, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
-import { reachQuads, seenQuads } from "./layout"
+import { chairsOf, HAND_MAX, middleBoxes, reachQuads, seenHand, seenQuads, tableLines } from "./layout"
 
 const PLAYERS = [2, 3, 4, 5, 6]
 /** Windows a laptop or a desktop has, the width and the height of the browser's own content */
@@ -122,5 +122,34 @@ describe("the camera fitted to a window", () => {
 
   it("does the same for the same window every time", () => {
     expect(fitFor(5, { width: 1366, height: 768 })).toEqual(fitFor(5, { width: 1366, height: 768 }))
+  })
+})
+
+describe("the areas that choose a player, where the camera sees their hand", () => {
+  it("never lay where one hand is seen over where another is, nor over the middle of the table, for every table on a laptop, a desktop or a tablet", () => {
+    const over: string[] = []
+    for (const viewport of [...DESKTOP, ...UPRIGHT]) {
+      for (const players of PLAYERS) {
+        for (const seated of [true, false]) {
+          if (!seated && players === 6) continue
+          const label = `${players} players${seated ? "" : ", spectator"} in ${viewport.width}x${viewport.height}`
+          const chairs = chairsOf(players, seated)
+          const eye = eyeOf(fitFor(players, viewport, CAMERA, seated).camera, viewport.width / viewport.height)
+          const areas = tableLines(players, seated)
+            .filter((line) => !line.viewer)
+            .map((line, i) => {
+              const seen = seenHand(line, HAND_MAX, chairs, eye)
+              expect(seen, `${label}: the hand of seat ${i} is seen`).not.toBeNull()
+              return { what: `seat ${i}`, shapes: [cornersOfBox(line.cards, line.seat), cornersOfBox(seen!, line.seat)] }
+            })
+          const middle = middleBoxes(players === 2, chairs).map((box) => cornersOfBox(box, { x: 0, z: 0, yaw: 0 }))
+          for (let i = 0; i < areas.length; i++) {
+            for (let j = i + 1; j < areas.length; j++) if (polygonsOverlap(areas[i]!.shapes[1]!, areas[j]!.shapes[1]!)) over.push(`${areas[i]!.what} and ${areas[j]!.what}, ${label}`)
+            if (middle.some((box) => areas[i]!.shapes.some((a) => polygonsOverlap(a, box)))) over.push(`${areas[i]!.what} and the middle, ${label}`)
+          }
+        }
+      }
+    }
+    expect(over).toEqual([])
   })
 })
