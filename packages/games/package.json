@@ -30,6 +30,7 @@
     "@pbgo-game/love-letter": "workspace:*",
     "@pbgo-game/odin": "workspace:*",
     "@pbgo-game/omens": "workspace:*",
+    "@pbgo-game/pili-pili": "workspace:*",
     "@pbgo-game/skull-king": "workspace:*",
     "@pbgo-game/sky-team": "workspace:*",
     "@pbgo-game/skyjo": "workspace:*",
