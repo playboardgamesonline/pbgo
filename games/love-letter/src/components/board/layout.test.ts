@@ -96,10 +96,10 @@ describe("the line of a seat", () => {
         // in the frame of the seat the least z is toward the middle
         expect(line.plateBox.maxZ, label).toBeLessThanOrEqual(line.play.minZ - SEAT_SETTINGS.plateGap + 1e-9)
         expect(line.play.maxZ, label).toBeLessThanOrEqual(line.hand.minZ - LAYOUT_SETTINGS.blockGap + 1e-9)
-        // all on the same axis: the play area and the hand are centred on it, and so is the name (the favor tokens hang off its right); the viewer's play area stands right of it, clear of the hand held on the screen a little left of the middle
-        expect((line.play.minX + line.play.maxX) / 2, label).toBeCloseTo(line.viewer ? LAYOUT_SETTINGS.viewerAreaShift : 0, 9)
+        // all on the same axis: the play area and the hand are centred on it, and so is the name (the favor tokens hang off its right); the viewer's too
+        expect((line.play.minX + line.play.maxX) / 2, label).toBeCloseTo(0, 9)
         expect((line.hand.minX + line.hand.maxX) / 2, label).toBeCloseTo(0, 9)
-        expect(line.plate.x, label).toBeCloseTo(line.viewer ? LAYOUT_SETTINGS.viewerAreaShift : 0, 9)
+        expect(line.plate.x, label).toBeCloseTo(0, 9)
         expect(boxesOverlap(line.plateBox, line.play), label).toBe(false)
         expect(boxesOverlap(line.play, line.hand), label).toBe(false)
       }
@@ -556,15 +556,15 @@ describe("the viewer's hand on the screen", () => {
     }
   })
 
-  it("never covers the viewer's play area, nor their plate, in any window, a hand of two cards or of three", () => {
+  it("never covers the viewer's plate in any window, a hand of two cards (a Chancellor's three, for a moment, and a little of the play area may be covered: the owner's, 2026-12-16, for a hand near the middle)", () => {
     const over: string[] = []
     for (const { count } of TABLES.filter((table) => table.seated)) {
       for (const aspect of ASPECTS) {
         const camera = cameraOf(count, aspect, true)
         const view = screenViewOf({ m00: camera.projectionMatrix.elements[0]!, m11: camera.projectionMatrix.elements[5]! }, HAND_SETTINGS.distance)
         const mine = lines(ids(count), "p0").get("p0")!
-        const parts = { "play area": flatOnScreen(camera, quadOf(mine.play, mine.seat)), plate: flatOnScreen(camera, quadOf(mine.plateBox, mine.seat)) }
-        for (const size of [2, HAND_MAX]) {
+        const parts = { plate: flatOnScreen(camera, quadOf(mine.plateBox, mine.seat)) }
+        for (const size of [2]) {
           screenHandLayout(size, view, CARD, HAND_SETTINGS).forEach((pose, i) => {
             const card = cardOnScreen(camera, pose, true)
             for (const [name, shape] of Object.entries(parts)) if (overlaps(card, shape)) over.push(`card ${i} of a hand of ${size} and the ${name}, ${count} players, aspect ${aspect}`)
