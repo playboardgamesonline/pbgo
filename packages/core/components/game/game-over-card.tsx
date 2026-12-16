@@ -1,5 +1,6 @@
 "use client";
 
+import { SCROLL_EDGES, useScrollEdges } from "./scroll-edges";
 import {
   ArrowDown01Icon,
   ArrowRight01Icon,
@@ -770,6 +771,9 @@ export function GameOverCard({
   className,
 }: GameOverCardProps) {
   const base = useId();
+  // The places under the result scroll when they do not all fit (a phone): their edges fade where there is more
+  const placesList = useRef<HTMLDivElement>(null);
+  useScrollEdges(placesList);
   const t = useText();
   const words = useWords();
   const [chosen, setChosen] = useState<GameOverView>(defaultView);
@@ -996,7 +1000,7 @@ export function GameOverCard({
               )}
             </header>
             {result && (
-              <div className="relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+              <div ref={placesList} className={cn("relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]", SCROLL_EDGES)}>
                 {result}
               </div>
             )}
