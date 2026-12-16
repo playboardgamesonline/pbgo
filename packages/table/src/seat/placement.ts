@@ -129,6 +129,15 @@ export function plateAbove(cards: TableBox, settings: SeatSettings = SEAT_SETTIN
   return plateAround((cards.minX + cards.maxX) / 2, cards.minZ - S.plateGap - footOf(S), S)
 }
 
+/**
+ * The plate that stands under the cards (`cards`, a box in the frame of the seat), on their side nearest the player who sits there: for a hand held upright in front of the viewer, whose cards stand between the camera and the table beyond them, so that the
+ * name lies at the foot of the stand, near the player, and is never hidden by the cards (the owner, 2026-12-16: the viewer's name far from them)
+ */
+export function plateBelow(cards: TableBox, settings: SeatSettings = SEAT_SETTINGS): Plate {
+  const S = settings
+  return plateAround((cards.minX + cards.maxX) / 2, cards.maxZ + S.plateGap + topOf(S), S)
+}
+
 /** How many letters of a name a plate is taken to hold when a layout leaves room for it; a name is cut to 12 and a crowded table has no room for that, so a longer one sticks out of the room rather than into its neighbour's */
 export const PLATE_LETTERS = 6
 

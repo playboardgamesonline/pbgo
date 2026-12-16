@@ -15,7 +15,7 @@ import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import { TurnCrown, type TurnMarker } from "./crown"
 import { usePlateScale } from "./plate-scale"
-import { avatarOf, plateAbove, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
+import { avatarOf, plateAbove, plateBelow, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
 import { TableText, type TextStyle, useTextWidth } from "./table-text"
@@ -51,6 +51,8 @@ export type SeatProps = {
    * seat is placed unless the game places it itself
    */
   above?: TableBox
+  /** The box of the player's cards that the plate stands under instead (`plateBelow`): on the side nearest the player, at the foot of a hand held upright in front of the viewer, which would hide a plate beyond it */
+  below?: TableBox
   /** Where the plate stands when it has no `above`: the seat's spot on the ring (`seats()`), from which it stands out by `SEAT_SETTINGS`. Default: the middle of the frame, for a board that draws the seat in a group of its own */
   spot?: Spot
   /** The viewer's own seat, whose plate stands level with its spot instead of beyond it (only for a plate placed from its `spot`) */
@@ -101,6 +103,7 @@ export function Seat({
   theme,
   frame = ORIGIN,
   above,
+  below,
   spot = ORIGIN,
   viewer = false,
   active = false,
@@ -124,7 +127,7 @@ export function Seat({
   const scale = usePlateScale()
   const given = settings ?? SEAT_SETTINGS
   const S = scale === 1 ? given : scaledSeat(scale, given)
-  const plate = above ? plateAbove(above, S) : plateOf(spot, viewer, S)
+  const plate = above ? plateAbove(above, S) : below ? plateBelow(below, S) : plateOf(spot, viewer, S)
   const opacity = away ? S.awayOpacity : 1
   const name: TextStyle = { color, shadow: "rgba(0,0,0,0.6)|12|4", weight: PLATE_WEIGHT, ...nameStyle }
   const info = [line, status].filter((part): part is string => !!part).join("  ·  ")
@@ -170,7 +173,7 @@ export function Seat({
             />
           )}
           {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
-          {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above} />}
+          {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above ?? below} />}
         </group>
       </OpeningEmerge>
       {children}

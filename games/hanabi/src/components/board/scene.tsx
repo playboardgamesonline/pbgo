@@ -304,7 +304,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
         const viewer = hand.playerId === meId
         return (
           <group key={hand.playerId}>
-            <PlayerSeat id={hand.playerId} frame={line.seat} above={line.over} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={hand.playerId} frame={line.seat} above={line.viewer ? undefined : line.over} below={line.viewer ? line.over : undefined} font={lettering.display} nameStyle={{ weight: lettering.weight }} />
             {!viewer && catalog.holder && <HandHolder url={catalog.holder} chairs={chairs} cards={handSize(ids.length)} seat={line.seat} />}
             {!viewer && (
               <Zone
@@ -488,3 +488,4 @@ function HandHolder({ url, chairs, cards, seat, own = false }: { url: string; ch
   }, [chairs, cards, seat, own])
   return <Model url={url} size={pose.size} color={HOLDER_COLOR} position={[pose.position.x, pose.position.y, pose.position.z]} quaternion={pose.quaternion} />
 }
+

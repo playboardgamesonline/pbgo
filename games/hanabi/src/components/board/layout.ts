@@ -1,4 +1,4 @@
-import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateAbove, pointInFrame, plateBoxOf, type Pose, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateAbove, plateBelow, pointInFrame, plateBoxOf, type Pose, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -189,13 +189,21 @@ export type Line = {
   viewer: boolean
   /** The hand at its biggest (five cards, every one shifted), so that nothing moves as cards are played, drawn and shifted: the viewer's too, held up in its stand in front of them, its back to them */
   hand: TableBox
-  /** The box the plate stands above (`above` of the kit's seat): the hand's, made even about the seat's axis, on which the cards are centred */
+  /** The box the plate stands above (`above` of the kit's seat): the hand's, made even about the seat's axis, on which the cards are centred; for the viewer, the foot of their stand, which the plate stands under (`below`) */
   over: TableBox
   /** Where the plate stands, from `plateAbove` of the kit, and what it covers */
   plate: Plate
   plateBox: TableBox
   /** The area a press counts in, to choose the player for a piece of information: their cards and their plate, with `hotspotPadding` all round */
   press: TableBox
+}
+
+/** What the viewer's hand covers of the table at its foot, in the frame of the seat: the stand and the feet of the cards in it, with no height (the plate lies under it, on the viewer's side) */
+function standFoot(chairs: number, seat: Spot): TableBox {
+  const holder = holderPose(chairs, seat, HAND_MAX, true)
+  const half = { x: holder.size[0] / 2, z: holder.size[2] / 2 }
+  const stand = { minX: holder.position.x - half.x, maxX: holder.position.x + half.x, minZ: holder.position.z - half.z, maxZ: holder.position.z + half.z }
+  return joinBoxes([stand, frameBoxOfPoses(handPoses(HAND_MAX, chairs, [], seat, true), CARD, seat)])!
 }
 
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not */
@@ -205,9 +213,10 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const biggest = handPoses(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), seat, viewer)
   const level = handPoses(HAND_MAX, chairs, [], seat, viewer)
   const hand = joinBoxes([frameBoxOfPoses(biggest, WITH_NOTES, seat, { tilt: VIEW_TILT }), frameBoxOfPoses(level, WITH_NOTES, seat, { tilt: VIEW_TILT })])!
-  // the plate stands on the seat's axis, where the cards are centred, in front of them
-  const over = onAxis(hand)
-  const plate = plateAbove(over)
+  // the plate stands on the seat's axis, where the cards are centred, in front of them; the viewer's at the foot of their stand, on their side of it: the cards standing in front of them would hide it beyond, and a hand shifted with its notes reaches far
+  // toward the middle on the screen (the owner, 2026-12-16: the viewer's name far from them)
+  const over = viewer ? onAxis(standFoot(chairs, seat)) : onAxis(hand)
+  const plate = viewer ? plateBelow(over) : plateAbove(over)
   const plateBox = plateBoxOf(plate)
   const press = padBox(joinBoxes([hand, plateBox])!, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
   return { seat, viewer, hand, over, plate, plateBox, press }
