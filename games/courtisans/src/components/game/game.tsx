@@ -341,10 +341,14 @@ function BoardContent({
     log,
     held: held || openingStep !== null,
     paused: !!announcing,
-    momentOf: (event) =>
-      event.type === "cardEliminated" && event.target.zone === "domain" && event.target.playerId === meId && event.playerId !== meId
-        ? { by: event.playerId, text: catalog.words.momentEliminated, picture: event.card.family ? (catalog.cards[cardKey(event.card.family, event.card.role)] ?? null) : null }
-        : null,
+    momentOf: (event) => {
+      // what another player did to the viewer's domain: a card placed in it, up top, and an Assassin that took one of its cards, in the middle (an attack)
+      if (event.type !== "cardEliminated" && event.type !== "cardPlayed") return null
+      if (event.target.zone !== "domain" || event.target.playerId !== meId || event.playerId === meId) return null
+      const picture = event.card.family ? (catalog.cards[cardKey(event.card.family, event.card.role)] ?? null) : null
+      if (event.type === "cardEliminated") return { by: event.playerId, text: catalog.words.momentEliminated, picture, place: "middle" }
+      return { by: event.playerId, text: catalog.words.momentPlaced, picture }
+    },
   })
 
   return (

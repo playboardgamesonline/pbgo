@@ -19,12 +19,12 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
-import { fill } from "../../lib/words"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { timelineOf } from "../board/pacing"
 import { type ClientAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
 import { HandBar } from "./bars"
+import { useNumerals } from "./numerals"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -200,16 +200,18 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const prompt = sending ? null : promptOf(view, offer, words, nickname)
   const pickedCard = pick.kind === "card" ? handOfViewer(view).find((card) => card.id === pick.card) : undefined
 
-  // What a teammate told the viewer, said on their screen alone (the kit's moments of information): the colour or the value, and the cards of their hand that it points at light on the table
+  // What a teammate told the viewer, said on their screen alone (the kit's moments of information): how many of their cards, and the colour or the value; the cards it points at light on the table
+  const numerals = useNumerals(catalog)
   const moments = useInfoMoments<HanabiEvent>({
     log,
     held,
     paused: !!current,
     momentOf: (event) => {
       if (event.kind !== "clue" || event.to !== meId) return null
-      const told = "color" in event ? catalog.suits[event.color].name : String(event.value)
-      const text = fill(event.cards.length === 0 ? words.momentClueNone : words.momentClue, { told })
-      return "color" in event ? { by: event.by, text, swatch: catalog.suits[event.color].color } : { by: event.by, text, figure: event.value }
+      // "Camille told you ×2" and what, as the cards print it: the value as the numeral of its card, the colour as its pictogram in that colour
+      const numeral = "value" in event ? numerals[event.value] : null
+      const told = "color" in event ? { mark: { src: catalog.suits[event.color].pictogram, color: catalog.suits[event.color].color } } : numeral ? { mark: { src: numeral, color: "var(--foreground)" } } : { figure: event.value }
+      return { by: event.by, text: words.momentClue, count: event.cards.length, ...told }
     },
   })
 

@@ -7,7 +7,7 @@ export const CATALOG_QUERY = defineQuery(`{
     zoneTable, zoneYours, zoneTheirs, zoneOther,
     youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,
     promptMany, promptOne, promptDomain, promptTable, promptOpponent, promptAnd,
-    gameOverLog, missionsSucceeded, noAssassination, skip, momentEliminated
+    gameOverLog, missionsSucceeded, noAssassination, skip, momentEliminated, momentPlaced
   },
   "families": *[_type == "family"]{ _id, name, key, color, pictogram },
   "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },

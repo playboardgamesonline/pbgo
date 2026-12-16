@@ -40,6 +40,7 @@ export const texts = createTexts(
     word("noAssassination", "Button · don't assassinate"),
     word("skip", "Button · skip the end sequence"),
     word("momentEliminated", "Moment · on the viewer's screen: an assassin of a player eliminated one of their cards ({player})"),
+    word("momentPlaced", "Moment · on the viewer's screen: another player placed a card in their domain ({player}); the card follows it"),
   ],
   [{ name: "board", title: "Board" }],
 )

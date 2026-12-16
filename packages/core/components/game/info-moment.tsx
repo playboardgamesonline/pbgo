@@ -4,10 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { cn } from "@pbgo/ui/utils";
@@ -16,14 +14,14 @@ import {
   enqueue,
   freshMoments,
   INFO_MOMENT,
+  placeTop,
   splitPlayer,
   type InfoMoment,
   type Waiting,
 } from "../../lib/info-moment";
 import { isMissing } from "../../lib/missing";
+import { UPLOADED_TITLE_FONT } from "../../lib/settings";
 import { fade, travel, type Motion } from "../../lib/motion-preference";
-import { useOptionalBinding } from "../../lib/binding-context";
-import { gameOverTheme, type GameOverTheme } from "../../lib/ui-theme";
 import { useMotion } from "../../lib/use-motion";
 import { useGame } from "./context";
 import { PlayerAvatar } from "./player-seat";
@@ -31,36 +29,59 @@ import { PlayerName } from "./ticker";
 
 export type { InfoMoment };
 
-/** What a moment is about, at the right of its sentence: a card's picture, a colour, or a figure */
+/** The font of a figure: the display font the game uploaded to its Sanity project, the one its table writes its values in (`useLettering` of the table), else the display font of the screen */
+const FIGURE_FONT = `"${UPLOADED_TITLE_FONT}", var(--font-display)`;
+
+/** What a moment is about, at the right of its sentence: how many ("×4", in the platform's plain font), then a card's picture, a mark of the game in its colour, or a figure in the game's display font */
 function Subject({ moment }: { moment: InfoMoment }) {
-  if (moment.picture)
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- a card of the game's Sanity project, already sized by its CDN
-      <img
-        src={moment.picture}
-        alt=""
-        aria-hidden
-        className="h-14 w-auto shrink-0 rounded-[0.3rem] object-contain short:h-10"
-      />
-    );
-  if (moment.swatch)
+  const { picture, mark, figure, count } = moment;
+  const hasFigure = figure !== undefined && figure !== null;
+  if (!picture && !mark && !hasFigure) return null;
+  return (
+    <span aria-hidden className="flex shrink-0 items-center gap-2">
+      {count !== undefined && count !== null && (
+        <span className="font-sans text-xl font-semibold tabular-nums short:text-base">
+          ×{count}
+        </span>
+      )}
+      {picture ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a card of the game's Sanity project, already sized by its CDN
+        <img
+          src={picture}
+          alt=""
+          className="h-20 w-auto rounded-[0.35rem] object-contain short:h-14"
+        />
+      ) : mark ? (
+        <MarkOf mark={mark} />
+      ) : (
+        <span
+          className="text-5xl leading-none font-bold tabular-nums short:text-4xl"
+          style={{ fontFamily: FIGURE_FONT }}
+        >
+          {figure}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A mark of the game in a colour: its pictogram, whose shape is filled with the colour, or a round swatch of the colour while the game has no pictogram */
+function MarkOf({ mark }: { mark: NonNullable<InfoMoment["mark"]> }) {
+  const color = mark.color ?? "currentColor";
+  if (!mark.src)
     return (
       <span
-        aria-hidden
-        className="size-8 shrink-0 rounded-full ring-2 ring-white/70 short:size-6"
-        style={{ background: moment.swatch }}
+        className="size-9 rounded-full short:size-7"
+        style={{ background: color }}
       />
     );
-  if (moment.figure !== undefined && moment.figure !== null)
-    return (
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-current/15 font-display text-xl leading-none font-semibold tabular-nums short:size-7 short:text-base"
-      >
-        {moment.figure}
-      </span>
-    );
-  return null;
+  const shape = `url("${mark.src}") center / contain no-repeat`;
+  return (
+    <span
+      className="size-14 short:size-10"
+      style={{ background: color, mask: shape, WebkitMask: shape }}
+    />
+  );
 }
 
 /** The sentence, the name of who did it (`name`, in their colour) where `{player}` stands */
@@ -75,14 +96,18 @@ function Sentence({ moment, name }: { moment: InfoMoment; name?: ReactNode }) {
   );
 }
 
+/** What darkens the table under the line, so that it reads over cards: the table's own colour, thick under the words and fading out to nothing, with no edge (no card, no pill) */
+const SCRIM =
+  "radial-gradient(closest-side, color-mix(in oklab, var(--background) 85%, transparent), color-mix(in oklab, var(--background) 55%, transparent) 55%, transparent)";
+
 /**
- * One moment, drawn: a small card in the game's own surface, ink and corners (its `UI_THEME.gameOver`), with a light white edge, the picture of who did it, the sentence and what it is about. Pure: no queue and no clock, so that the docs draw the same thing.
+ * One moment, drawn: one line laid straight on the table, with no card or pill behind it (the owner's call, 2026-12-16), in the game's display font and ink with the halo of the text of the table (`table-ink`) over a soft shade of the table's colour that has no edge (`SCRIM`): the picture of who did it, the sentence and what
+ * it is about. Pure: no queue and no clock, so that the docs draw the same thing.
  */
 export function InfoMomentView({
   moment,
   avatar,
   name,
-  theme,
   motion: mode,
   className,
 }: {
@@ -90,7 +115,6 @@ export function InfoMomentView({
   /** The picture of who did it, and their name: `PlayerAvatar` and `PlayerName` in a game */
   avatar?: ReactNode;
   name?: ReactNode;
-  theme: GameOverTheme;
   motion: Motion;
   className?: string;
 }) {
@@ -115,18 +139,15 @@ export function InfoMomentView({
         transition: { duration: fade(mode, INFO_MOMENT.leave), ease },
       }}
       className={cn(
-        "flex max-w-[min(32rem,calc(100vw-2rem))] items-center gap-3 border px-4 py-3 font-sans text-base leading-snug font-medium shadow-[0_10px_30px_rgb(0_0_0/35%)] short:gap-2 short:px-3 short:py-2 short:text-sm",
+        "relative isolate flex max-w-[min(40rem,calc(100vw-2rem))] items-center gap-4 font-display text-2xl leading-tight font-semibold text-foreground table-ink short:gap-3 short:text-lg",
         className,
       )}
-      style={
-        {
-          background: theme.surface,
-          color: theme.ink,
-          borderRadius: theme.radius,
-          borderColor: "rgb(255 255 255 / 0.1)",
-        } as CSSProperties
-      }
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -inset-x-24 -inset-y-10 -z-10"
+        style={{ background: SCRIM }}
+      />
       {avatar}
       <Sentence moment={moment} name={name} />
       <Subject moment={moment} />
@@ -159,11 +180,6 @@ export function useInfoMoments<E>({
 }) {
   const mode = useMotion();
   const { game } = useGame();
-  const UI_THEME = useOptionalBinding()?.UI_THEME;
-  const theme = useMemo(
-    () => gameOverTheme(UI_THEME?.gameOver),
-    [UI_THEME?.gameOver],
-  );
   const [queue, setQueue] = useState<Waiting[]>([]);
   const seen = useRef<number | null>(null);
   const latest = useRef(momentOf);
@@ -211,7 +227,7 @@ export function useInfoMoments<E>({
       <div
         className="pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4"
         style={{
-          top: `${INFO_MOMENT.top * 100}%`,
+          top: `${placeTop(current?.place) * 100}%`,
           transform: "translateY(-50%)",
         }}
       >
@@ -226,7 +242,6 @@ export function useInfoMoments<E>({
                 ) : undefined
               }
               name={current.by ? <PlayerName id={current.by} /> : undefined}
-              theme={theme}
               motion={mode}
               className="ph-mask"
             />

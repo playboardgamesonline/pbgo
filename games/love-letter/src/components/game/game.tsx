@@ -26,7 +26,7 @@ import { actorsOf, sentenceOf } from "../../lib/history"
 import { cuesOf } from "../../lib/sounds"
 import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
-import { useHolds, useReveal } from "../board/sequence"
+import { ON_SCREEN, useHolds, useReveal } from "../board/sequence"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -233,7 +233,8 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       if (!meId) return null
       switch (event.kind) {
         case "guess":
-          return event.target === meId ? { by: event.by, text: fill(words.momentGuess, { card: catalog.names[event.guess] }) } : null
+          // said just above the medallion that the screen shows, the two together in the middle of the screen
+          return event.target === meId ? { by: event.by, text: fill(words.momentGuess, { card: catalog.names[event.guess] }), place: ON_SCREEN.moment } : null
         case "look":
           return event.target === meId ? { by: event.by, text: words.momentLook } : null
         case "compare":

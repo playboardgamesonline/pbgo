@@ -40,7 +40,6 @@ export const WORD_FIELDS = [
   "endLastRound",
   "eventScore",
   "momentClue",
-  "momentClueNone",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

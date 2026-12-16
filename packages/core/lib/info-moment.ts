@@ -2,7 +2,7 @@ import type { LogLine } from "./game-types";
 
 /**
  * The moments of information of a game: what another player did to the viewer, which the table shows but does not say (a Guard that asks the viewer for a King, an Assassin that takes a card of the viewer's domain, a clue that points at the viewer's
- * cards). They are no transition: one short card, on the viewer's screen alone, in the middle of its width and in the upper part of its height, above the cards the screen shows the viewer alone, over the table and never over the whole screen: who did it, one fixed sentence of the game's words, and what
+ * cards). They are no transition: one short line laid on the table with no card behind it, on the viewer's screen alone, in the middle of its width, under its top edge or in its middle, never over the whole screen: who did it, one fixed sentence of the game's words, and what
  * it is about when the table no longer shows it (a card that left, a colour). The owner's rules (2026-12-14): never full screen, no instruction, one short fixed sentence, never one picked from several.
  */
 export type InfoMoment = {
@@ -12,12 +12,17 @@ export type InfoMoment = {
   by: string | null;
   /** One fixed sentence of the game's words, in the visitor's language: `{player}` is replaced by the name of `by` */
   text: string;
-  /** What it is about, when the table no longer shows it: the picture of a card (its URL), drawn small at the right */
+  /** What it is about, when the table no longer shows it: the picture of a card (its URL), drawn at the right of the sentence */
   picture?: string | null;
-  /** What it is about when it is a colour (a Hanabi clue of a colour): a round swatch at the right, in that CSS colour */
-  swatch?: string | null;
-  /** What it is about when it is a figure (a Hanabi clue of a value): a round token at the right, with that figure */
+  /** What it is about when it is a mark of the game drawn in a colour (a Hanabi clue of a colour): its pictogram (`src`, the URL of the picture, whose shape is filled with `color`), or a round swatch of `color` while the game has no pictogram */
+  mark?: { src: string | null; color: string | null } | null;
+  /** What it is about when it is a figure (a Hanabi clue of a value): written large, in the game's own display font */
   figure?: string | number | null;
+  /** How many of the viewer's things it is about (the cards a clue points at): written "×4", in the platform's plain font, before what it is about */
+  count?: number | null;
+  /** Where it shows on the screen: `top`, under the top edge (the default: what the viewer is told), or `middle`, in the middle of the screen (what is done against the viewer: a Guard that asks them, an Assassin that takes their card); a share of the
+   * screen's height from its top for a board that heads a picture of its own with it */
+  place?: "top" | "middle" | number;
 };
 
 /**
@@ -34,8 +39,9 @@ export const INFO_MOMENT = {
   rise: 14,
   /** How small it starts */
   scale: 0.96,
-  /** Its middle, a share of the screen's height from the top: above the cards a screen shows the viewer alone (`screenMiddleLayout`, from 26 % down), so that it heads them */
-  top: 0.18,
+  /** Its middle at each `place`, a share of the screen's height from the top: `top` under the top edge, above the cards a screen shows the viewer alone (`screenMiddleLayout`, from 26 % down); `middle` the middle of the screen */
+  top: 0.075,
+  middle: 0.5,
   /** The kit's travel curve (`CURVES.travel` of `@pbgo/table`) */
   curve: [0.32, 0.72, 0, 1] as const,
   /** The most that wait their turn: an older one goes first, a moment waiting longer than `stale` seconds is no longer news and is dropped */
@@ -92,4 +98,10 @@ export function splitPlayer(text: string): {
     after: text.slice(at + "{player}".length),
     named: true,
   };
+}
+
+/** The middle of a moment at its `place`, as a share of the screen's height from its top */
+export function placeTop(place: InfoMoment["place"]): number {
+  if (typeof place === "number") return Math.min(1, Math.max(0, place));
+  return place === "middle" ? INFO_MOMENT.middle : INFO_MOMENT.top;
 }

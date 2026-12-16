@@ -3,16 +3,15 @@
 import { AnimatePresence } from "motion/react"
 import { useEffect, useState } from "react"
 import { InfoMomentView, type InfoMoment } from "@pbgo/core/components/game/info-moment"
-import { INFO_MOMENT } from "@pbgo/core/lib/info-moment"
-import { gameOverTheme } from "@pbgo/core/lib/ui-theme"
+import { INFO_MOMENT, placeTop } from "@pbgo/core/lib/info-moment"
 import { Button } from "@pbgo/ui/platform/button"
 import { GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
 
-/** A made-up moment of each kind: a sentence alone, with a figure, with a colour */
+/** A made-up moment of each kind: a sentence in the middle, a count and a figure, a count and a colour, a sentence alone */
 const MOMENTS: InfoMoment[] = [
-  { key: "guess", by: "ana", text: "{player} asks you: King?" },
-  { key: "clue-value", by: "ana", text: "{player} tells you: 3", figure: 3 },
-  { key: "clue-colour", by: "ana", text: "{player} tells you: red", swatch: "#d2415e" },
+  { key: "guess", by: "ana", text: "{player} asks you: King?", place: "middle" },
+  { key: "clue-value", by: "ana", text: "{player} told you", count: 2, figure: 3 },
+  { key: "clue-colour", by: "ana", text: "{player} told you", count: 1, mark: { src: null, color: "#d2415e" } },
   { key: "cut", by: "ana", text: "{player} cuts one of your wires" },
 ]
 
@@ -55,9 +54,9 @@ export function InfoMomentSpecimen({ looks }: { looks: GameLook[] }) {
             <div key={look.slug} className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">{look.name}</p>
               <GameScope look={look}>
-                <div className="relative h-72 overflow-hidden rounded-lg ring-1 ring-foreground/10" style={{ background: TABLE_BACKDROP }}>
-                  <div className="absolute inset-x-0 flex justify-center px-4" style={{ top: `${INFO_MOMENT.top * 100}%` }}>
-                    <AnimatePresence mode="wait">{moment && <InfoMomentView key={`${run}-${moment.key}`} moment={moment} avatar={avatar} name={name} theme={gameOverTheme(look.ui?.gameOver)} motion="calm" />}</AnimatePresence>
+                <div className="relative h-80 overflow-hidden rounded-lg ring-1 ring-foreground/10" style={{ background: TABLE_BACKDROP }}>
+                  <div className="absolute inset-x-0 flex justify-center px-4" style={{ top: `${placeTop(moment?.place) * 100}%`, transform: "translateY(-50%)" }}>
+                    <AnimatePresence mode="wait">{moment && <InfoMomentView key={`${run}-${moment.key}`} moment={moment} avatar={avatar} name={name} motion="calm" />}</AnimatePresence>
                   </div>
                 </div>
               </GameScope>

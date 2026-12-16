@@ -2,7 +2,7 @@
 
 import { CARDS, type CharacterKey } from "@love-letter/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Appear, PeekMarker, Picture, type Pose, ScreenHand, type ScreenHandView, screenMiddleLayout, type SequenceStep, Stamp, useLettering, useSequence, Veil, Zone, type ZoneCard } from "@pbgo/table"
+import { Appear, PeekMarker, Picture, type Pose, ScreenHand, type ScreenHandView, screenMiddleLayout, type SequenceStep, useLettering, useSequence, Veil, Zone, type ZoneCard } from "@pbgo/table"
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, SRGBColorSpace, Vector3 } from "three"
 import { CARD } from "./layout"
@@ -72,50 +72,8 @@ export type RevealProps = {
   meId: string | null
 }
 
-/** How a Guard's verdict lands on the face it named: when after the face (seconds), how long the thump takes, and how big it is over the face */
-const VERDICT = { delay: 0.9, duration: 0.45, drop: 0.8, width: 0.85, lift: 0.08 }
-
-/** The mark of a Guard's verdict, white, to be tinted: a ring with a check in it when the guess hits, a cross when it misses */
-function paintVerdict(hit: boolean): HTMLCanvasElement {
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = 256
-  const g = canvas.getContext("2d")!
-  g.strokeStyle = "#ffffff"
-  g.lineCap = "round"
-  g.lineJoin = "round"
-  g.shadowColor = "rgba(0, 0, 0, 0.55)"
-  g.shadowBlur = 14
-  g.lineWidth = 16
-  g.beginPath()
-  g.arc(128, 128, 104, 0, Math.PI * 2)
-  g.stroke()
-  g.lineWidth = 26
-  g.beginPath()
-  if (hit) {
-    g.moveTo(78, 132)
-    g.lineTo(114, 168)
-    g.lineTo(180, 92)
-  } else {
-    g.moveTo(88, 88)
-    g.lineTo(168, 168)
-    g.moveTo(168, 88)
-    g.lineTo(88, 168)
-  }
-  g.stroke()
-  return canvas
-}
-
-/** The two marks, painted once for the page */
-const verdicts = new Map<boolean, CanvasTexture>()
-function verdictTexture(hit: boolean): CanvasTexture {
-  let texture = verdicts.get(hit)
-  if (!texture) {
-    texture = new CanvasTexture(paintVerdict(hit))
-    texture.colorSpace = SRGBColorSpace
-    verdicts.set(hit, texture)
-  }
-  return texture
-}
+/** When a Guard's question is answered, after the medallion comes (seconds): the question mark goes, and a medallion the guess missed goes grey and faint (`miss`: its tint and how much of it shows); one it hit stays as it is, since the hand is out */
+const VERDICT = { delay: 0.9, miss: { tint: "#8a8a8a", opacity: 0.45 } }
 
 /** A Guard's question over the hand it is asked of: how big the medallion is beside a card of the table, the gap between the top of the hand's card and the question (in card heights), how high it floats over a card that lies (in card heights), and the mark at the medallion's right (the question mark, then the verdict that takes its place): how big it is beside the medallion and how far its centre is from the medallion's */
 const QUESTION = { width: 0.9, gap: 0.12, rise: 1.2, mark: 0.72, apart: 0.9 }
@@ -159,8 +117,8 @@ function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; 
   )
 }
 
-/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, centred, over everything (the owner's call, 2026-12-13). Who asks, and what, is said above it by the moment of information of the kit (`useInfoMoments`, the word `momentGuess`) */
-const ON_SCREEN = { size: 0.42, y: 0.12 }
+/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, a little under the middle (`y`, a share of the half height), over everything (the owner's call, 2026-12-13). Who asks, and what, is said just above it by the moment of information of the kit (`useInfoMoments`, the word `momentGuess`), at `moment` of the screen's height, so that the two stand together in the middle of the screen (the owner's call, 2026-12-16) */
+export const ON_SCREEN = { size: 0.42, y: -0.16, moment: 0.4 }
 
 function ScreenQuestion({ type, hit, medallions }: { type: CharacterKey; hit: boolean; medallions: Medallions }) {
   return (
@@ -183,7 +141,7 @@ function ScreenQuestion({ type, hit, medallions }: { type: CharacterKey; hit: bo
 /** How dark the table goes behind what is shown on the viewer's screen alone: a Guard's question asked of them, a card they are shown */
 const REVEAL_VEIL = 0.5
 
-/** The medallion of the value named and its mark, the question mark then the verdict, centred together round the origin, lying in x-z: `width` is the medallion's */
+/** The medallion of the value named, centred on the origin, and the question mark at its right, lying in x-z: `width` is the medallion's. Once answered, the mark goes and the medallion stays, grey when the guess missed */
 function QuestionPicture({ type, hit, width, medallions, above = false }: { type: CharacterKey; hit: boolean; width: number; medallions: Medallions; above?: boolean }) {
   const { theme } = useSiteSettings()
   const { display } = useLettering()
@@ -193,27 +151,25 @@ function QuestionPicture({ type, hit, width, medallions, above = false }: { type
     texture.colorSpace = SRGBColorSpace
     return texture
   }, [display, theme.accent, theme.surfaceDark])
-  const verdict = useMemo(() => verdictTexture(hit), [hit])
-  // the question mark goes the moment the verdict lands in its place
+  // the question mark goes once the question is answered, and a medallion the guess missed goes grey
   const [answered, setAnswered] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setAnswered(true), VERDICT.delay * 1000)
     return () => clearTimeout(timer)
   }, [])
+  const missed = answered && !hit
   const markWidth = width * QUESTION.mark
-  // the medallion and its mark, centred together
-  const span = width / 2 + width * QUESTION.apart + markWidth / 2
-  const medallionX = -span / 2 + width / 2
-  const markX = medallionX + width * QUESTION.apart
+  // the medallion in the middle, under the sentence of the moment that says the question, and the mark at its right
+  const medallionX = 0
+  const markX = width * QUESTION.apart
   return (
     <>
       <Appear>
-        {medallion && <Picture texture={medallion} width={width} at={{ x: medallionX }} above={above} />}
+        {medallion && (
+          <Picture texture={medallion} width={width} at={{ x: medallionX }} above={above} color={missed ? VERDICT.miss.tint : undefined} opacity={missed ? VERDICT.miss.opacity : 1} />
+        )}
         {!answered && <Picture texture={mark} width={markWidth} at={{ x: markX }} above={above} />}
       </Appear>
-      <Stamp delay={VERDICT.delay} duration={VERDICT.duration} drop={VERDICT.drop}>
-        <Picture texture={verdict} width={markWidth} at={{ x: markX }} lift={0.01} color={hit ? theme.accent : theme.foreground} above={above} />
-      </Stamp>
     </>
   )
 }

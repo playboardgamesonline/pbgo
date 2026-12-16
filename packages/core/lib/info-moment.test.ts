@@ -3,6 +3,7 @@ import {
   enqueue,
   freshMoments,
   INFO_MOMENT,
+  placeTop,
   splitPlayer,
   type InfoMoment,
 } from "./info-moment";
@@ -73,5 +74,15 @@ describe("splitPlayer", () => {
       after: "",
       named: false,
     });
+  });
+});
+
+describe("placeTop", () => {
+  it("puts a moment under the top edge by default, in the middle when asked, and where a board says", () => {
+    expect(placeTop(undefined)).toBe(INFO_MOMENT.top);
+    expect(placeTop("top")).toBe(INFO_MOMENT.top);
+    expect(placeTop("middle")).toBe(0.5);
+    expect(placeTop(0.38)).toBe(0.38);
+    expect(placeTop(2)).toBe(1);
   });
 });
