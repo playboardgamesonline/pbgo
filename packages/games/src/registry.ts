@@ -7,6 +7,7 @@ import type { GameEntry } from "@pbgo/core/lib/binding"
  *
  * `live`: playable in production (else its home page says "coming soon"; every game stays playable outside production).
  * `indexable`: listed in the sitemap and without `noindex`. Set both when the game goes live.
+ * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner, 2026-12-16: Skull King and Flip 7: With a Vengeance only).
  */
 export const GAMES = [
   {
@@ -120,6 +121,7 @@ export const GAMES = [
     sanityProjectId: "k6kmi323",
     live: true,
     indexable: true,
+    beta: true,
     aids: ["card-powers", "unplayable-cards"],
   },
   {
@@ -175,6 +177,7 @@ export const GAMES = [
     sanityProjectId: "ztuwgkfd",
     live: true,
     indexable: true,
+    beta: true,
     aids: ["card-powers", "discard-view"],
   },
   {
@@ -194,6 +197,12 @@ export type GameSlug = (typeof GAMES)[number]["slug"]
 
 /** Registry entry of a slug, null when no game has it. */
 export const findGame = (slug: string): GameEntry | null => GAMES.find((g) => g.slug === slug) ?? null
+
+/** Whether a game wears the "Beta" badge on the hub: a live game whose registry entry says `beta`. */
+export const isBetaGame = (slug: string): boolean => {
+  const game = findGame(slug)
+  return game !== null && game.live && game.beta === true
+}
 
 /** Games shown on the hub: the live ones. */
 export const listedGames = (): readonly GameEntry[] => GAMES.filter((g) => g.live)

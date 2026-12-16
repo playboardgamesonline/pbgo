@@ -46,8 +46,3 @@ export const NOTIFICATIONS_OPEN = true
  */
 export const BROWSER_NOTIFICATIONS_OPEN = false
 
-/**
- * Whether the live games are in beta: every playable game wears a small "Beta" badge, on its card in the hub's lists and in the head of its page, and the search's suggestions say "Beta" where they
- * say nothing else ("New" wins). The owner's word (2026-12-09): the games that are out are still being polished. Set this to false the day they leave the beta, and say so in `docs/catalog.md`.
- */
-export const LIVE_GAMES_IN_BETA = true
