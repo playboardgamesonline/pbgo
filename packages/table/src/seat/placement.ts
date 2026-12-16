@@ -158,12 +158,16 @@ export function plateBelow(cards: TableBox, settings: SeatSettings = SEAT_SETTIN
 }
 
 /**
- * How much a plate is turned in the frame of its seat so that its name is read from the camera (`upright` of `Seat`): not at all where the seat faces the viewer's way, a half turn where it faces them (the seats past the sides, whose frame would show the name upside
- * down). A plate keeps the slant of its seat, its foot toward the middle of the table, and is never read upside down (the owner, 2026-12-16)
+ * How much a plate is turned in the frame of its seat so that its name is read from the camera (`upright` of `Seat`): a half turn at every seat but the viewer's own side of the table, so that the foot of the plate faces the middle: a player at the left of the table has their
+ * avatar at the bottom and the name going up the screen, a player at the right the avatar on top and the name going down, the player across the avatar on the left and the name on the right (the owner, 2026-12-16). A seat that faces the viewer's way (the viewer's, and
+ * the seats beside them past `NEAR_SEAT`) keeps its frame's own way
  */
 export function readableTurn(yaw = 0): number {
-  return Math.cos(yaw) < -1e-9 ? Math.PI : 0
+  return Math.cos(yaw) < NEAR_SEAT ? Math.PI : 0
 }
+
+/** How near to the viewer's own way a seat faces (the cosine of its yaw) past which its plate keeps the way of its frame (`readableTurn`): the viewer's seat, and only the seats almost beside them */
+export const NEAR_SEAT = 0.8
 
 /** Where the plate of a seat stands by the box of the cards of its player (`above` of `Seat`): on the middle's side of the cards, in the frame of the seat, turned to be read from the camera (`readableTurn`). What `Seat` draws, and what a layout leaves room for */
 export function platePlace(cards: TableBox, frame: Spot, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): Plate {
