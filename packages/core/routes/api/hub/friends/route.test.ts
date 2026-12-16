@@ -9,12 +9,14 @@ const mocks = vi.hoisted(() => ({
   blockMember: vi.fn(),
   unblockMember: vi.fn(),
   trackAnonymously: vi.fn(),
+  mailFriendRequestLater: vi.fn(),
 }))
 
 vi.mock("server-only", () => ({}))
 vi.mock("@pbgo/accounts/server", () => ({ getAccount: async () => mocks.account }))
 vi.mock("../../../../server/player", () => ({ getPlayerId: async () => null }))
 vi.mock("../../../../server/analytics", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../../server/analytics")>()), trackAnonymously: mocks.trackAnonymously }))
+vi.mock("../../../../server/friend-request-mail", () => ({ mailFriendRequestLater: mocks.mailFriendRequestLater }))
 vi.mock("../../../../server/friends", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../server/friends")>()),
   readSocial: mocks.readSocial,
@@ -45,7 +47,7 @@ const writes = () => [mocks.sendFriendRequest, mocks.answerFriendRequest, mocks.
 
 beforeEach(() => {
   mocks.account = null
-  for (const mock of [mocks.readSocial, mocks.trackAnonymously, ...writes()]) mock.mockReset()
+  for (const mock of [mocks.readSocial, mocks.trackAnonymously, mocks.mailFriendRequestLater, ...writes()]) mock.mockReset()
   mocks.sendFriendRequest.mockResolvedValue("sent")
   mocks.answerFriendRequest.mockResolvedValue("accepted")
   mocks.removeFriend.mockResolvedValue("removed")
@@ -62,6 +64,21 @@ describe("POST /api/hub/friends/request", () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true, result: "sent" })
     expect(mocks.sendFriendRequest).toHaveBeenCalledExactlyOnceWith(mocks.account, BOB)
+  })
+
+  it("e-mails the other member once a request waits, when the app gives the e-mail, and not when it was an acceptance or refused", async () => {
+    mocks.account = { id: ANN }
+    const mail = vi.fn()
+    const send = (body: unknown) => postFriend("request", mail)(new Request("http://localhost/api/hub/friends/request", { method: "POST", headers: { "x-forwarded-for": "1.1.1.1" }, body: JSON.stringify(body) }))
+    await send(BOB)
+    expect(mocks.mailFriendRequestLater).toHaveBeenCalledExactlyOnceWith(ANN, BOB, mail)
+    mocks.mailFriendRequestLater.mockReset()
+    for (const outcome of ["accepted", "friends", "missing"]) {
+      mocks.sendFriendRequest.mockResolvedValueOnce(outcome)
+      await send(BOB)
+    }
+    await post("request", BOB)
+    expect(mocks.mailFriendRequestLater).not.toHaveBeenCalled()
   })
 
   it("takes the tag as the member typed it, and the nickname as a profile keeps it", async () => {

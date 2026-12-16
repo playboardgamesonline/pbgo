@@ -60,6 +60,27 @@
     "lmx": "feedback-fixed.lmx"
   },
   {
+    "name": "friend-request",
+    "title": "Friend request",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "subject",
+      "preheader",
+      "title",
+      "greeting",
+      "news",
+      "button",
+      "why",
+      "questions",
+      "link"
+    ],
+    "lmx": "friend-request.lmx"
+  },
+  {
     "name": "confirm-signup",
     "title": "Confirm signup",
     "subject": "{data.code} is your Play Board Games Online code",

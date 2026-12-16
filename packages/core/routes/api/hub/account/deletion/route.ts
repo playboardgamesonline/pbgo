@@ -45,7 +45,7 @@ async function close(request: Request, compose: ComposeDeletionMail): Promise<De
   const account = await getAccount()
   if (!account || isDemoAccount(account)) throw new ApiError("NOT_SIGNED_IN", 401)
   if (!hasMailbox(account.email)) throw new ApiError("NO_MAILBOX", 409)
-  if (!mailAvailable()) throw new ApiError("MAIL_UNAVAILABLE", 503)
+  if (!mailAvailable(undefined, undefined, ["account-closed"])) throw new ApiError("MAIL_UNAVAILABLE", 503)
 
   const token = newReopenToken()
   const reopensUntil = accountDeletionDate()

@@ -38,7 +38,7 @@ export function addEmailRoute(compose: ComposeEmailCodeMail) {
     if (isDemoAccount(account)) return { ok: true }
 
     if (body.intent === "send") {
-      if (!mailAvailable()) throw new ApiError("MAIL_UNAVAILABLE", 503)
+      if (!mailAvailable(undefined, undefined, ["email-code"])) throw new ApiError("MAIL_UNAVAILABLE", 503)
       const code = newEmailCode()
       const cookie = pendingCode(account.id, fields.email, code)
       if (!cookie) throw new ApiError("MAIL_UNAVAILABLE", 503)
