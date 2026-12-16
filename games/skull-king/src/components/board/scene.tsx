@@ -41,7 +41,7 @@ import {
   useSettings,
   useViewport,
   Zone,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, type TableCelebration } from "@pbgo/table"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, sortHand, type TableCelebration } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -128,7 +128,8 @@ export function sortedHand(hand: readonly Face[]): Face[] {
     const card = CARDS[face.type]
     return card.kind === "suited" ? SUITS.indexOf(card.suit) * 100 + card.number : 1000 + SPECIAL_ORDER.indexOf(face.type)
   }
-  return [...hand].sort((a, b) => rank(a) - rank(b) || a.id - b.id)
+  // The kit's rule of a sorted hand (`sortHand`): by the keys, then by id
+  return sortHand(hand, rank)
 }
 
 /** The word under a player's name, after their points: once the bids are shown, their bid; once the round is scored, the points it gave them */
