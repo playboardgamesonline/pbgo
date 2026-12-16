@@ -108,7 +108,7 @@ export function summaryOf(results: Results, playerId: string | null, words: Word
       return { title: t("drawTitle"), outcome: "draw", place: mine.rank, of, points }
     default:
       // a place at a table of more than two, but for a game whose losers all lost together, with no points to rank them (a team): they lost
-      return { title: of > 2 && !twoSided(results) ? t("placeTitle", { place: ordinalIn(mine.rank, words.locale) }) : t("youLost"), outcome: "loss", place: mine.rank, of, points }
+      return { title: of > 2 && !twoSided(results) ? t("placeTitle", { place: ordinalIn(mine.rank, words.language) }) : t("youLost"), outcome: "loss", place: mine.rank, of, points }
   }
 }
 
