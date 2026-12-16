@@ -30,9 +30,11 @@ import {
   rewardsMotion,
   scoreText,
   sectionMotion,
+  winnersLine,
+  winningMargin,
   type Summary,
 } from "../../lib/game-over";
-import { EASE_STANDARD, fade, type Motion } from "../../lib/motion-preference";
+import { EASE_STANDARD, fade, travel, type Motion } from "../../lib/motion-preference";
 import type { RankChange } from "../../lib/rank-change";
 import { rematchLine, type Rematch } from "../../lib/rematch";
 import {
@@ -44,6 +46,8 @@ import { PrimaryButton } from "../home/screen";
 import {
   HistoryPanel,
   ScoresPanel,
+  panelId,
+  tabId,
   ViewDots,
   ViewPanel,
   type GameOverView,
@@ -617,6 +621,58 @@ function Standings({
   );
 }
 
+/**
+ * The head of a view that is not the result: each view says who won again, in its own words, so that the whole card changes with the view and not the list alone. The winners' pictures, smaller than the result's, under the crown; the title of the
+ * view, in the type of the result's; and one line under it.
+ */
+function ViewHead({
+  entries,
+  crowned,
+  crown,
+  seat,
+  title,
+  accent,
+  line,
+  label,
+}: {
+  entries: PodiumPlace["entries"];
+  crowned: boolean;
+  crown: CrownMark;
+  seat: SeatTheme;
+  title: string;
+  accent?: boolean;
+  line: string | null;
+  label: string;
+}) {
+  return (
+    <header
+      role="group"
+      aria-label={label}
+      className="flex shrink-0 flex-col items-center gap-2 text-center"
+    >
+      <div className="flex flex-col items-center gap-1" style={ACCENT}>
+        {crowned && <Crowned crown={crown} size="size-6" />}
+        <Faces
+          entries={entries}
+          seat={seat}
+          className={entries.length > 3 ? "size-10 text-base" : "size-12 text-lg"}
+        />
+      </div>
+      <h2
+        className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
+        style={accent ? ACCENT : undefined}
+      >
+        {title}
+      </h2>
+      {line && (
+        <p className="ph-mask -mt-0.5 text-base leading-snug text-balance opacity-75">
+          {line}
+        </p>
+      )}
+    </header>
+  );
+}
+
 /** The table seen from above as the share picture holds it, in the corner of the head, with the share mark over it: a press opens the share window. A dashed frame while the picture is being drawn. */
 function SharePicture({
   src,
@@ -751,27 +807,66 @@ export function GameOverCard({
         winners={winners}
       />
     ) : null;
+  // Each view has its own head, which tells who won in its words: the result speaks of the visitor, the scores of the winning score and its margin, the history of how long the game was
+  const winning = places.filter(isWinner);
+  const lead = together
+    ? entries
+    : (winning.length > 0 ? winning : places.slice(0, 1)).flatMap((place) =>
+        place.entries,
+      );
+  const leadCrowned = together ? together === "won" : winning.length > 0;
+  const margin = winningMargin(places, winners);
+  const turns = history?.length ?? 0;
   const other =
     view === "history" && history ? (
-      <HistoryPanel
-        history={history}
-        entries={entries}
-        meId={meId}
-        seat={faces}
-        sentences={sentences}
-      />
+      <>
+        <ViewHead
+          label="How the game went"
+          entries={lead}
+          crowned={leadCrowned}
+          crown={crown}
+          seat={faces}
+          title={`${turns} ${turns === 1 ? "turn" : "turns"}`}
+          line={winnersLine(places, winners, meId, "past", together)}
+        />
+        <div className="min-h-0 flex-1">
+          <HistoryPanel
+            history={history}
+            entries={entries}
+            meId={meId}
+            seat={faces}
+            sentences={sentences}
+          />
+        </div>
+      </>
     ) : view === "scores" ? (
-      <ScoresPanel
-        places={places}
-        winners={winners}
-        meId={meId}
-        scored={scored}
-        together={together}
-        seat={faces}
-        crown={crown}
-        renderDetail={renderDetail}
-      />
+      <>
+        <ViewHead
+          label="Winning score"
+          entries={lead}
+          crowned={leadCrowned}
+          crown={crown}
+          seat={faces}
+          title={lead[0] ? scoreText(lead[0].result.total) : ""}
+          accent={leadCrowned}
+          line={`${winnersLine(places, winners, meId, "present", together)}${margin ? ` by ${scoreText(margin)}` : ""}`}
+        />
+        <div className="min-h-0 flex-1">
+          <ScoresPanel
+            places={places}
+            winners={winners}
+            meId={meId}
+            scored={scored}
+            together={together}
+            seat={faces}
+            crown={crown}
+            renderDetail={renderDetail}
+          />
+        </div>
+      </>
     ) : null;
+  const paged = views.length > 1;
+  const open = view === "result";
   return (
     <animated.section
       aria-label="Game result"
@@ -829,80 +924,95 @@ export function GameOverCard({
       )}
 
       <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-3 short:pb-12">
-        <header className="flex shrink-0 flex-col items-center gap-2.5 text-center">
-          {game && (
-            <p className="ph-mask rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white">
-              {game}
-            </p>
-          )}
-          {head && (
-            <Champion
-              place={head}
-              crowned={crowned}
-              meId={meId}
-              seat={faces}
-              crown={crown}
-              pointsOf={pointsOf}
-              label={myPlace ? "Your place" : "First place"}
-            />
-          )}
-          <h2
-            className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
-            style={won ? ACCENT : undefined}
-          >
-            {summary.title}
-          </h2>
-          {sub && (
-            <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75">
-              {sub}
-            </p>
-          )}
-        </header>
-
-        {(result || other) && (
-          <div className="flex min-h-0 flex-1 flex-col gap-2">
-            {/* The places give the views their height: the scores and the history fill that room and scroll inside it, so the card never changes size when a view is picked */}
-            <div className="relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
-              {other ? (
-                <div aria-hidden inert className="invisible">
-                  {result}
-                </div>
-              ) : views.length > 1 ? (
-                <ViewPanel base={base} view="result" motion={motion}>
-                  {result}
-                </ViewPanel>
-              ) : (
-                result
-              )}
-              {other && (
-                <ViewPanel
-                  base={base}
-                  view={view}
-                  motion={motion}
-                  className="absolute inset-0"
-                >
-                  {other}
-                </ViewPanel>
-              )}
-            </div>
-            {views.length > 1 && (
-              <ViewDots
-                views={views}
-                value={view}
-                onChange={setChosen}
-                base={base}
-                labels={{
-                  result: "Result",
-                  scores: "Scores",
-                  history: "History",
-                }}
-                motion={motion}
-              />
-            )}
-          </div>
+        {game && (
+          <p className="ph-mask shrink-0 self-center rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white">
+            {game}
+          </p>
         )}
 
-        <Rewards rank={rank} emblem={emblem} motion={motion} />
+        {/* The pages of the card: the result, then the scores and the history, each with its own head. The result gives the card its height and stays in place, unseen, while another page fills its room and scrolls inside it, so that the card never changes size */}
+        <div
+          className={cn(
+            "relative -mt-2.5 flex min-h-0 flex-1 flex-col",
+            paged && "min-h-[19rem] short:min-h-[15rem]",
+          )}
+        >
+          <animated.div
+            {...(paged && open
+              ? {
+                  role: "tabpanel",
+                  id: panelId(base),
+                  "aria-labelledby": tabId(base, "result"),
+                }
+              : {})}
+            aria-hidden={open ? undefined : true}
+            inert={!open}
+            initial={false}
+            animate={{ opacity: open ? 1 : 0, y: open ? 0 : travel(motion, 6) }}
+            transition={{ duration: fade(motion, 0.2), ease: EASE_STANDARD }}
+            className={cn(
+              "flex min-h-0 flex-1 flex-col gap-5 short:gap-3",
+              !open && "invisible",
+            )}
+          >
+            <header className="flex shrink-0 flex-col items-center gap-2.5 text-center">
+              {head && (
+                <Champion
+                  place={head}
+                  crowned={crowned}
+                  meId={meId}
+                  seat={faces}
+                  crown={crown}
+                  pointsOf={pointsOf}
+                  label={myPlace ? "Your place" : "First place"}
+                />
+              )}
+              <h2
+                className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
+                style={won ? ACCENT : undefined}
+              >
+                {summary.title}
+              </h2>
+              {sub && (
+                <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75">
+                  {sub}
+                </p>
+              )}
+            </header>
+            {result && (
+              <div className="relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+                {result}
+              </div>
+            )}
+            <Rewards rank={rank} emblem={emblem} motion={motion} />
+          </animated.div>
+          {other && (
+            <ViewPanel
+              base={base}
+              view={view}
+              motion={motion}
+              className="absolute inset-0 gap-4"
+            >
+              {other}
+            </ViewPanel>
+          )}
+        </div>
+
+        {paged && (
+          <ViewDots
+            views={views}
+            value={view}
+            onChange={setChosen}
+            base={base}
+            labels={{
+              result: "Result",
+              scores: "Scores",
+              history: "History",
+            }}
+            motion={motion}
+            className="-mt-2"
+          />
+        )}
 
         {(signUpHref || line) && (
           <div className="flex shrink-0 flex-col gap-3">
