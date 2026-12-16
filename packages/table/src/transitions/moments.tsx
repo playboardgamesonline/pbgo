@@ -9,6 +9,7 @@ import type { CameraSettings } from "../table/camera"
 import { MOTION_CLOCK } from "../motion/motion"
 import { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./celebration"
 import { TableSpot, WinnerCamera, winnersFocus } from "./end"
+import { type EndState, endStart, endStep } from "./end-state"
 import type { PileAt } from "./pack"
 import { type Celebration, TRANSITIONS } from "./settings"
 
@@ -112,21 +113,21 @@ export function GameEnd({ live, base, celebration }: { live: { readonly current:
   const reduced = usePrefersReducedMotion()
   const over = game?.game.status === "over"
   const results = over ? game?.view.results : undefined
-  // Only an end seen live: a table that opens on a game already over shows it as it is
-  const [wasOver] = useState(over)
-  const [play, setPlay] = useState(0)
-  const [winners, setWinners] = useState<{ x: number; z: number }[] | null>(null)
+  // Only an end seen live: a table that opens on a game already over shows it as it is. A rematch starts on the same table, so as soon as the game is no longer over the camera goes back to the board's frame (`endStep`)
+  const [end, setEnd] = useState<EndState>(() => endStart(over))
   const won = !!results && endingOf(results) !== "defeat"
-  // the moment starts once, as the game ends
-  if (play === 0 && !wasOver && won && moments && !reduced) {
-    setWinners(
-      results.winners.flatMap((id) => {
-        const at = moments.seats.get(id)
+  const next = endStep(end, {
+    over,
+    won,
+    motion: !!moments && !reduced,
+    winners: () =>
+      (results?.winners ?? []).flatMap((id) => {
+        const at = moments?.seats.get(id)
         return at ? [at] : []
       }),
-    )
-    setPlay(1)
-  }
+  })
+  if (next !== end) setEnd(next)
+  const { play, winners } = next
   useEffect(() => {
     if (play > 0) startEndMoment(TRANSITIONS.end.hold / Math.max(0.05, MOTION_CLOCK.scale))
   }, [play])
