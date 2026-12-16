@@ -7,6 +7,9 @@ import { lengthOf } from "@pbgo/ui/results"
 import { FriendsZone } from "@/components/profile-friends"
 import type { ProfileFriend } from "@/lib/profile-friends"
 import type { PodiumGame } from "@/lib/profile-podiums"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
+import { uiWordsOf } from "@/lib/i18n/ui-words"
 
 // The row of figures of a profile, in zones of their own (`StatBar`, as the stats of a game's page are): the playtime with the number of games under it and, at its right, a podium of the two games they spent the most time at (their time in each bar, which is as tall as the time is of the first one's: the most played game is at the left); the win rate with the number of wins under it
 // and, at its right, a podium of the two games they win the most often (their share in each bar); and, on the member's own page, their friends. Each zone is as wide as what it holds and they follow one another from the left, side by side while the window has the room, sharing what is left of it, and on the next line when it has not. The podium is small and always at the right of the figure, with room between them.
@@ -29,8 +32,6 @@ function entriesOf(places: readonly PodiumPlace[]): PodiumEntry[] {
   }))
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
 /** The look of a zone of the row: a little less air between its label and what it says, so that the row is not tall; as wide as what it holds and, from `sm`, with the others on its line, a share of the room that is left, but never wider than 28rem, so that a zone alone on its line does not stretch. */
 const ZONE = "max-w-md gap-3 sm:grow"
 
@@ -47,16 +48,17 @@ function Body({ value, note, podium, label }: { value: string; note: string; pod
   )
 }
 
-export function Zones({ figures, playtime, winRate, friends }: { figures: GameFigures; playtime: readonly PodiumPlace[]; winRate: readonly PodiumPlace[]; friends?: readonly ProfileFriend[] | null }) {
+export function Zones({ figures, playtime, winRate, friends, locale = "en" }: { figures: GameFigures; playtime: readonly PodiumPlace[]; winRate: readonly PodiumPlace[]; friends?: readonly ProfileFriend[] | null; locale?: SiteLocale }) {
+  const t = PROFILE_TEXTS[locale]
   return (
-    <StatBar aria-label="Figures" className="flex flex-wrap">
-      <StatBarItem label="Playtime" className={ZONE}>
-        <Body value={figures.seconds > 0 ? lengthOf(figures.seconds) : "—"} note={count(figures.played, "game", "games")} podium={playtime} label="Games played the longest" />
+    <StatBar aria-label={t.figures} className="flex flex-wrap">
+      <StatBarItem label={t.playtime} className={ZONE}>
+        <Body value={figures.seconds > 0 ? lengthOf(figures.seconds, uiWordsOf(locale)) : "—"} note={t.games(figures.played)} podium={playtime} label={t.longest} />
       </StatBarItem>
-      <StatBarItem label="Win rate" className={ZONE}>
-        <Body value={figures.winRate === null ? "—" : `${figures.winRate}%`} note={count(figures.wins, "win", "wins")} podium={winRate} label="Games won the most often" />
+      <StatBarItem label={t.winRate} className={ZONE}>
+        <Body value={figures.winRate === null ? "—" : `${figures.winRate}%`} note={t.wins(figures.wins)} podium={winRate} label={t.mostWon} />
       </StatBarItem>
-      {friends && <FriendsZone friends={friends} className={ZONE} />}
+      {friends && <FriendsZone friends={friends} className={ZONE} locale={locale} />}
     </StatBar>
   )
 }

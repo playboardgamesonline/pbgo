@@ -9,6 +9,7 @@ import { gamePath, tablePath } from "@pbgo/core/lib/site-url"
 import { LobbySideButton } from "@pbgo/ui/platform/lobby-panel"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { messageOf } from "@/lib/table-door"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
 
 // The secondary button beside the main one at the bottom of the visitor's lobby, which leaves it, whoever opened it. The game's own route takes them out of the table (`POST /api/<slug>/games/<code>/leave`: another host
 // is made of the first player left, and a table that is being played cannot be left that way, so a game in play has no such button), then the page asks again where the visitor sits. It is an icon alone: its name is for screen readers and for the
@@ -18,11 +19,12 @@ export function LeaveLobbyButton({ slug, code }: { slug: string; code: string })
   const router = useRouter()
   const pathname = usePathname()
   const [leaving, setLeaving] = useState(false)
+  const t = useGamePageTexts()
   return (
     <LobbySideButton
       type="button"
-      aria-label="Leave the lobby"
-      title="Leave the lobby"
+      aria-label={t.leaveLobby}
+      title={t.leaveLobby}
       disabled={leaving}
       onClick={async () => {
         setLeaving(true)

@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { MoreHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
@@ -9,6 +11,7 @@ import { Badge } from "./badge"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./empty"
 import { RankBadge } from "./rank-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table"
+import { useUiWords } from "./ui-words"
 
 // The best players of a game, as its page on the hub lists them: their place, who they are and their rank: no count of wins or of games. There are no points: the rating that orders the board is never sent. It is drawn from the rows it is given and decides nothing: who is on
 // the board and in which order is the page's (`@pbgo/ui/leaderboard` has the rule for which rows are drawn). The signed-in visitor finds themselves on it, in the top or after it. The board is as tall as its rows, up to the height the page gives
@@ -33,6 +36,7 @@ const PODIUM = 3
 
 function LeaderboardLine({ row, you }: { row: LeaderboardRow; you: boolean }) {
   const podium = row.place !== null && row.place <= PODIUM
+  const { notOnBoard } = useUiWords().leaderboard
   return (
     <TableRow
       data-slot="leaderboard-row"
@@ -42,7 +46,7 @@ function LeaderboardLine({ row, you }: { row: LeaderboardRow; you: boolean }) {
       className={cn(you && "bg-muted hover:bg-muted [&>td]:sticky [&>td]:top-12 [&>td]:bottom-0 [&>td]:z-10 [&>td]:bg-muted")}
     >
       <TableCell data-slot="leaderboard-place" className={cn("w-12 pr-0 pl-4 tabular-nums @sm:w-16 @sm:pl-6", podium ? "font-heading text-base" : "text-muted-foreground")}>
-        {row.place ?? <span aria-label="Not on the board yet">–</span>}
+        {row.place ?? <span aria-label={notOnBoard}>–</span>}
       </TableCell>
       <TableCell data-slot="leaderboard-player" className="w-full max-w-0 px-2 @sm:px-3">
         <div className="flex items-center gap-2 @sm:gap-3">
@@ -74,7 +78,11 @@ function LeaderboardLine({ row, you }: { row: LeaderboardRow; you: boolean }) {
  * the `max-h-…` that `className` gives it: past that the rows scroll inside it, by the wheel, the finger or the keyboard (the scrolling part is a focusable region), under a header that stays and with the visitor's row always in view. With nobody
  * ranked it is an empty state that says what it will hold. The container decides what fits (`@container`): the paddings are narrower on a narrow board, the third of a page, so that the name still has room.
  */
-function Leaderboard({ rows, you, size = rows.length, label = "Leaderboard", emptyTitle = "No ranked game yet", emptyDescription = "The best players of this game will be listed here.", className, ...props }: LeaderboardProps) {
+function Leaderboard({ rows, you, size = rows.length, label: labelled, emptyTitle: emptyTitled, emptyDescription: emptyDescribed, className, ...props }: LeaderboardProps) {
+  const words = useUiWords().leaderboard
+  const label = labelled ?? words.label
+  const emptyTitle = emptyTitled ?? words.emptyTitle
+  const emptyDescription = emptyDescribed ?? words.emptyDescription
   const { rows: top, own, gap } = boardOf(rows, you, size)
   if (top.length === 0 && !own) {
     return (
@@ -108,10 +116,10 @@ function Leaderboard({ rows, you, size = rows.length, label = "Leaderboard", emp
           <TableRow className="hover:bg-transparent [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-card">
             <TableHead className="w-12 pr-0 pl-4 text-muted-foreground @sm:w-16 @sm:pl-6">
               <span aria-hidden="true">#</span>
-              <span className="sr-only">Place</span>
+              <span className="sr-only">{words.place}</span>
             </TableHead>
-            <TableHead className="px-2 text-muted-foreground @sm:px-3">Player</TableHead>
-            <TableHead className="pr-4 pl-2 text-right text-muted-foreground @sm:pr-6 @sm:pl-3">Rank</TableHead>
+            <TableHead className="px-2 text-muted-foreground @sm:px-3">{words.player}</TableHead>
+            <TableHead className="pr-4 pl-2 text-right text-muted-foreground @sm:pr-6 @sm:pl-3">{words.rank}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

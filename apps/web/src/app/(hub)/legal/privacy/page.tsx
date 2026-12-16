@@ -241,6 +241,10 @@ export default function PrivacyPolicy() {
                   text: "The pages opened, clicks, loading times and errors are counted without any identifier kept on your device. So are a few actions, by name: the steps of signing in or signing up, a search or a filter on a list (how many, never what you typed), the buttons of a game's page, a game to come you ask for, how long you waited for a table if you left the page while searching, the tables you open from a list and the settings you change (which, never to what). Table codes are removed from the addresses, and so are the names in the addresses of profiles. A visit to a profile is counted without a name or a tag.",
                 },
                 {
+                  name: "Rating a game",
+                  text: "Now and then, at the end of a game, you are asked how much you enjoyed it. If you answer, your mark from 1 to 5 and, if you write one, your comment (500 characters at most, with any table code removed) go to PostHog, with the game, the number of players, whether the table counted for the ranks and whether you have an account, counted as the visits are. Do not write anything in it that you would not want us to read; if you name someone, we will read it. This device remembers when it last asked, so that the question comes rarely.",
+                },
+                {
                   name: "If you accept",
                   text: (
                     <>

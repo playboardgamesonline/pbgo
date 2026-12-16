@@ -2,6 +2,7 @@
 // friends, and the time written on a message. No React in this file, so that it is tested as it is.
 
 import type { Friend } from "./friends"
+import { UI_WORDS, type SocialWords } from "./words"
 
 /** A message of a conversation: who wrote it, what it says, and when (a date and a time, ISO 8601). */
 export type Message = { id: string; from: "me" | "them"; text: string; at: string }
@@ -37,11 +38,11 @@ type InvitationBase = {
 export type Invitation = (InvitationBase & { kind: "table"; game: { slug: string; name: string } }) | (InvitationBase & { kind: "group" | "join" })
 
 /** How long an invitation has left, in the one unit that fits, for its row: "2 min left", "under a minute left", "expired" once it has passed. `now` is a parameter so that it is tested. */
-export function timeLeft(expiresAt: string, now: number = Date.now()): string {
+export function timeLeft(expiresAt: string, now: number = Date.now(), words: SocialWords = UI_WORDS.social): string {
   const seconds = Math.round((Date.parse(expiresAt) - now) / 1000)
-  if (!(seconds > 0)) return "expired"
-  if (seconds < 60) return "under a minute left"
-  return `${Math.floor(seconds / 60)} min left`
+  if (!(seconds > 0)) return words.expired
+  if (seconds < 60) return words.underMinute
+  return words.minutesLeft(Math.floor(seconds / 60))
 }
 
 /** The last message of a conversation, if it has any. */
@@ -60,10 +61,10 @@ export function sortedConversations(conversations: readonly Conversation[]): Con
 export const unreadOf = (conversations: readonly Conversation[]): number => conversations.reduce((total, conversation) => total + conversation.unread, 0)
 
 /** How long ago, in the one unit that fits, for the list of messages: "now", "2m ago", "1h ago", "3d ago". `now` is a parameter so that it is tested. */
-export function timeAgo(iso: string, now: number = Date.now()): string {
+export function timeAgo(iso: string, now: number = Date.now(), words: SocialWords = UI_WORDS.social): string {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
-  if (seconds < 60) return "now"
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
-  return `${Math.floor(seconds / 86400)}d ago`
+  if (seconds < 60) return words.now
+  if (seconds < 3600) return words.ago(Math.floor(seconds / 60), "m")
+  if (seconds < 86400) return words.ago(Math.floor(seconds / 3600), "h")
+  return words.ago(Math.floor(seconds / 86400), "d")
 }

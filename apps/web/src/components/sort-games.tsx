@@ -4,11 +4,11 @@ import { SORTS, optionOf, type GameSort } from "@pbgo/catalog/filter"
 import { Label } from "@pbgo/ui/platform/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@pbgo/ui/platform/select"
 import { useGameSearch } from "@/components/game-search"
+import { useHubTexts } from "@/lib/i18n/site-locale"
 
 // The platform speaks English (a game's own pages are localized by the game)
 
 /** What each order is called, in the menu and to a screen reader. */
-const SORT_NAMES: Record<GameSort, string> = { trending: "Trending", name: "A–Z", newest: "Newest" }
 
 /**
  * The order of the list of games (`/games`): "Sort by" and a menu of the orders `SORTS` offers, Trending first, which is where the list starts. A pick
@@ -17,11 +17,13 @@ const SORT_NAMES: Record<GameSort, string> = { trending: "Trending", name: "A–
  */
 export function SortGames() {
   const { sort, setSort } = useGameSearch()
+  const t = useHubTexts()
+  const SORT_NAMES: Record<GameSort, string> = { trending: t.sort.trending, name: t.sort.name, newest: t.sort.newest }
 
   return (
     <div className="flex items-center justify-end gap-2">
       <Label htmlFor="sort-games" className="text-muted-foreground">
-        Sort by
+        {t.sort.label}
       </Label>
       <Select
         value={sort}

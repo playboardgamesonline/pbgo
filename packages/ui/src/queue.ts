@@ -1,3 +1,4 @@
+import { UI_WORDS, type UiWords } from "./words"
 import { MAX_SEATS, SPEEDS, type Pace } from "./tables"
 
 // The queue of a visitor who is looking for a table, for the buttons that start a search (a game's page, the signed-in home) and for the social panel, which both show it: the games they look for, whether the table is ranked or normal, and since when, the tables the search has
@@ -75,15 +76,15 @@ export function queueEstimate(queue: Pick<Queue, "tables">): { table: QueueTable
 }
 
 /** An estimate as the screens say it, an order of magnitude and never a promise: "under a minute", "about 5 min", "about 2 h", "more than a day"; "unknown" when there is none to give. */
-export function waitLabel(seconds: number | null): string {
-  if (seconds === null) return "unknown"
-  if (seconds < 60) return "under a minute"
+export function waitLabel(seconds: number | null, words: UiWords["play"]["wait"] = UI_WORDS.play.wait): string {
+  if (seconds === null) return words.unknown
+  if (seconds < 60) return words.underMinute
   const minutes = Math.round(seconds / 60)
-  if (minutes < 10) return `about ${minutes} min`
-  if (minutes < 60) return `about ${Math.round(minutes / 5) * 5} min`
+  if (minutes < 10) return words.minutes(minutes)
+  if (minutes < 60) return words.minutes(Math.round(minutes / 5) * 5)
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `about ${hours} h`
-  return "more than a day"
+  if (hours < 24) return words.hours(hours)
+  return words.moreThanDay
 }
 
 /** From how many seconds an estimated wait is long: the screens then say that few people look for the game and offer the link of the table to send a friend. A wait with no estimate is long too. */

@@ -8,6 +8,8 @@ import { InlineEdit, InlineField, InlineFieldSelectTrigger } from "@pbgo/ui/plat
 import { Select, SelectContent, SelectItem, SelectValue } from "@pbgo/ui/platform/select"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { changing, failureOf } from "@/lib/settings-change"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** What the picker holds for "no country": a word of its own, since an item of a select cannot have an empty value. */
 const NONE = "none"
@@ -17,6 +19,7 @@ const NONE = "none"
  * once (`countryOptions`), so that the browser never draws a name of its own for the same code. Only the code is kept, and nothing reads it as a permission.
  */
 export function CountryRow({ country, options, demo }: { country: string | null; options: readonly { code: string; name: string }[]; demo: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const router = useRouter()
   const [saved, setSaved] = useState(country)
   const [open, setOpen] = useState(false)
@@ -49,7 +52,7 @@ export function CountryRow({ country, options, demo }: { country: string | null;
     }
     setSaved(country)
     setOpen(false)
-    toast.success(country === null ? "Country removed" : "Country saved")
+    toast.success(country === null ? a.country.removed : a.country.saved)
     router.refresh()
   }
 
@@ -57,15 +60,15 @@ export function CountryRow({ country, options, demo }: { country: string | null;
     <InlineEdit
       open={open}
       onOpenChange={toggle}
-      title="Country / region"
-      value={<span className="ph-mask">{nameOf(saved) ?? "Not set"}</span>}
-      editLabel="Edit country or region"
+      title={a.country.title}
+      value={<span className="ph-mask">{nameOf(saved) ?? a.notSet}</span>}
+      editLabel={a.country.edit}
       canSave={checked.ok && checked.country !== saved}
       pending={pending}
       error={error}
       onSave={submit}
     >
-      <InlineField label="Country / region" htmlFor="country-field">
+      <InlineField label={a.country.title} htmlFor="country-field">
         <Select
           value={draft}
           onValueChange={(value) => {
@@ -75,10 +78,10 @@ export function CountryRow({ country, options, demo }: { country: string | null;
           disabled={pending}
         >
           <InlineFieldSelectTrigger id="country-field" className="ph-mask">
-            <SelectValue>{nameOf(draft === NONE ? null : draft) ?? "Not set"}</SelectValue>
+            <SelectValue>{nameOf(draft === NONE ? null : draft) ?? a.notSet}</SelectValue>
           </InlineFieldSelectTrigger>
           <SelectContent position="popper" align="start" className="max-h-72">
-            <SelectItem value={NONE}>Not set</SelectItem>
+            <SelectItem value={NONE}>{a.notSet}</SelectItem>
             {options.map((option) => (
               <SelectItem key={option.code} value={option.code}>
                 {option.name}

@@ -8,6 +8,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { Button } from "./button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { useUiWords } from "./ui-words"
 
 function Dialog({
   ...props
@@ -68,6 +69,7 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const scrolling = splitWindow(className)
+  const words = useUiWords()
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -91,7 +93,7 @@ function DialogContent({
               size="icon-sm"
             >
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{words.close}</span>
             </Button>
           </DialogPrimitive.Close>
         )}

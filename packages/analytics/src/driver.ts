@@ -3,6 +3,7 @@ import { isExcludedPath, type AnalyticsConfig } from "./config"
 import type { Consent } from "./consent"
 import type { ClientEvents } from "./events"
 import { buildOptions } from "./options"
+import { surveyCapture, type SurveyEvents } from "./survey"
 
 /**
  * What the browser SDK is allowed to do right now: nothing is kept on the device ("anonymous", the state of a visitor who has
@@ -53,6 +54,20 @@ export function createDriver(env: DriverEnv) {
   let pendingId: string | null = null
   let identified: string | null = null
   let queued: Array<(posthog: PostHog) => void> = []
+
+  /** Sends an event now, or once the SDK is ready. Never throws. */
+  function capture(event: string, properties: Record<string, unknown>, options: TrackOptions = {}): void {
+    if (failed || !active()) return
+    const send = (posthog: PostHog) => {
+      try {
+        posthog.capture(event, properties, options.instant ? { send_instantly: true } : undefined)
+      } catch (error) {
+        env.warn(error)
+      }
+    }
+    if (client) send(client)
+    else if (queued.length < MAX_QUEUED) queued.push(send)
+  }
 
   /** The settings when this page reports, null when it does not (no configuration, the server, the gamemaster, a preview). */
   function active(): AnalyticsConfig | null {
@@ -138,16 +153,15 @@ export function createDriver(env: DriverEnv) {
     },
 
     track<E extends keyof ClientEvents>(event: E, properties: ClientEvents[E], options: TrackOptions = {}): void {
-      if (failed || !active()) return
-      const send = (posthog: PostHog) => {
-        try {
-          posthog.capture(event, properties, options.instant ? { send_instantly: true } : undefined)
-        } catch (error) {
-          env.warn(error)
-        }
-      }
-      if (client) send(client)
-      else if (queued.length < MAX_QUEUED) queued.push(send)
+      capture(event, properties, options)
+    },
+
+    /**
+     * Sends an answer to one of the site's surveys (`survey.ts`), in the shape PostHog Surveys reads (`surveyCapture`). Apart from `track` because an answer may hold a sentence the player chose to write us, which no event may: the
+     * same consent applies, and the same pages stay out.
+     */
+    survey<E extends keyof SurveyEvents>(event: E, properties: SurveyEvents[E]): void {
+      capture(event, surveyCapture(event, properties))
     },
 
     /**

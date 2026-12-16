@@ -11,6 +11,8 @@ import { Label } from "@pbgo/ui/platform/label"
 import { Switch } from "@pbgo/ui/platform/switch"
 import { SettingsGroup } from "@/components/settings-page"
 import { changing, failureOf } from "@/lib/settings-change"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The switches of the aids of the games, one list, a row for each aid: what it is called, what it does and a switch, on until the member switches it off, in every game that has it. A choice shows at once, is written to the account (the
@@ -19,6 +21,7 @@ import { changing, failureOf } from "@/lib/settings-change"
 export function AidSwitches({ rows, initial, demo }: { rows: readonly AidRow[]; initial: AidsOff; demo: boolean }) {
   const [off, setOff] = useState<AidsOff>(initial)
   const [error, setError] = useState<string | null>(null)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
 
   async function choose(aid: string, on: boolean) {
     const previous = off
@@ -35,8 +38,8 @@ export function AidSwitches({ rows, initial, demo }: { rows: readonly AidRow[]; 
   }
 
   return (
-    <SettingsGroup title="In game" description="Every helper is on until you switch it off, and then it is off in every game that has it. A game shows only its own helpers.">
-      {rows.length === 0 && <p className="text-sm text-muted-foreground">No game has helpers yet.</p>}
+    <SettingsGroup title={t.inGame} description={t.inGameHelp}>
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">{t.noHelpers}</p>}
       {rows.map((row) => (
         <AidRowItem key={row.id} row={row} on={isAidOn(off, row.id)} onChange={(on) => void choose(row.id, on)} />
       ))}

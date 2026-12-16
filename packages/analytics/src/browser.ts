@@ -52,6 +52,9 @@ export const syncConsent = driver.sync
 /** Sends a browser event; before consent it carries no identifier that outlives the page. */
 export const trackClient = driver.track
 
+/** Sends an answer to one of the site's surveys (`survey.ts`), with the consent of `trackClient`. */
+export const trackSurvey = driver.survey
+
 /** Ties the visitor to the player they are at this table, once they accepted. */
 export const identifyPlayer = driver.identify
 

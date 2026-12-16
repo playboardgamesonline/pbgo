@@ -14,9 +14,13 @@ import { ProfileHeader } from "@/components/profile-header"
 import { ProfileSections } from "@/components/profile-sections"
 import { ProfileViewed } from "@/components/profile-viewed"
 import { profilePage } from "@/lib/profile-data"
+import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
 // The title does not hold the name: the analytics read the title of a page, and a nickname is nothing they keep. The page is never indexed, and robots.txt keeps the crawlers out of it (`robots.ts`)
-export const metadata: Metadata = { title: "Player profile", robots: { index: false, follow: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: PROFILE_TEXTS[await memberLocale()].playerTitle, robots: { index: false, follow: false } }
+}
 
 /** How many of the latest games the profile lists. */
 const RECENT_GAMES = 10
@@ -33,25 +37,29 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
   const profile = await profilePage(handle, viewer, RECENT_GAMES)
   if (!profile) notFound()
   const { head, own, games, relation, friends } = profile
+  const locale = await memberLocale()
+  const t = PROFILE_TEXTS[locale]
 
   return (
-    <AccountShell>
-      <ProfileHeader head={head}>
-        {own && <EditProfileButton head={head} demo={viewer !== null && isDemoAccount(viewer)} address="player" />}
-        {!own && head.tag !== null && viewer === null && (
-          <Button asChild>
-            <Link href={`/login?next=${encodeURIComponent(profilePath({ nickname: head.nickname, tag: head.tag }))}`}>
-              <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} data-icon="inline-start" />
-              Add friend
-            </Link>
-          </Button>
-        )}
-        {!own && head.tag !== null && relation !== null && <AddFriendButton handle={{ nickname: head.nickname, tag: head.tag }} relation={relation} />}
-      </ProfileHeader>
-      <div className="mt-6">
-        <ProfileSections details={head.details} games={games} own={own} hideHistory={head.hideHistory} friends={friends} recent={RECENT_GAMES} timeFormat={viewer?.preferences.timeFormat} />
-      </div>
-      <ProfileViewed own={own} hidden={games === null} from={profileSourceOf(typeof from === "string" ? from : null)} />
-    </AccountShell>
+    <MemberLocale>
+      <AccountShell>
+        <ProfileHeader head={head} locale={locale}>
+          {own && <EditProfileButton head={head} demo={viewer !== null && isDemoAccount(viewer)} address="player" />}
+          {!own && head.tag !== null && viewer === null && (
+            <Button asChild>
+              <Link href={`/login?next=${encodeURIComponent(profilePath({ nickname: head.nickname, tag: head.tag }))}`}>
+                <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} data-icon="inline-start" />
+                {t.addFriend}
+              </Link>
+            </Button>
+          )}
+          {!own && head.tag !== null && relation !== null && <AddFriendButton handle={{ nickname: head.nickname, tag: head.tag }} relation={relation} />}
+        </ProfileHeader>
+        <div className="mt-6">
+          <ProfileSections details={head.details} games={games} own={own} hideHistory={head.hideHistory} friends={friends} recent={RECENT_GAMES} timeFormat={viewer?.preferences.timeFormat} locale={locale} />
+        </div>
+        <ProfileViewed own={own} hidden={games === null} from={profileSourceOf(typeof from === "string" ? from : null)} />
+      </AccountShell>
+    </MemberLocale>
   )
 }

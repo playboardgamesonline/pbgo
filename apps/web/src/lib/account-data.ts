@@ -21,11 +21,18 @@ export function accountData(account: Account): AccountData {
   return account.id === DEMO_ACCOUNT.id ? DEMO : NOBODY
 }
 
-const DATE = perTimeFormat(({ hourCycle, hour }) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour, minute: "2-digit", hourCycle, timeZone: "UTC" }))
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
+// English is written the British way here ("28 Oct, 21:12"); every other language its own way. Each language's formats are made once
+const tagOf = (locale: string) => (locale === "en" ? "en-GB" : locale)
+const DATES = new Map<string, ReturnType<typeof dateFormats>>()
+const dateFormats = (locale: string) => perTimeFormat(({ hourCycle, hour }) => new Intl.DateTimeFormat(tagOf(locale), { day: "numeric", month: "short", hour, minute: "2-digit", hourCycle, timeZone: "UTC" }))
+const dateIn = (locale: string) => {
+  let formats = DATES.get(locale)
+  if (!formats) DATES.set(locale, (formats = dateFormats(locale)))
+  return formats
+}
 
 /** "28 Oct, 21:12", or "28 Oct, 9:12 pm" when the member chose the clock of 12 hours: when a game started, in UTC so that the server and the browser write the same thing. */
-export const gameDate = (iso: string, format: TimeFormat = "auto"): string => DATE[format].format(new Date(iso))
+export const gameDate = (iso: string, format: TimeFormat = "auto", locale = "en"): string => dateIn(locale)[format].format(new Date(iso))
 
 /** "October 2026": since when an account exists. */
-export const monthOf = (iso: string): string => MONTH.format(new Date(iso))
+export const monthOf = (iso: string, locale = "en"): string => new Intl.DateTimeFormat(tagOf(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso))

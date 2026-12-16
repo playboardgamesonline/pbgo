@@ -19,11 +19,10 @@ import {
   CARD_BODY,
   CARD_MOTION,
   CardLook,
-  DRAG_SETTINGS,
   rectShape,
   useDragState,
   useDropZones,
-  useTableHold,
+  useHandDrag,
   TABLE_ICONS,
   Pile,
   PlayerSeat,
@@ -41,7 +40,7 @@ import {
   type ZoneCard,
   useUnplayable,
 } from "@pbgo/table"
-import { useDeferredValue, useMemo, useRef, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -175,15 +174,8 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const raised = hand.findIndex((face) => face.id === hovered)
   // The cards picked are dragged together. Any card that can be picked is taken by the pointer (it joins the cards picked), the others picked come with it in a tight row under the pointer, and the middle of the
   // table is where they are let go to play them, as a press on it does. Picking stays the click's
-  const hold = useTableHold()
+  const drag = useHandDrag()
   const shown = useUnplayable()
-  const carry = useRef<{ lead: number | null; at: { x: number; z: number } | null }>({ lead: null, at: null })
-  /** The cards carried, in the order of the hand: the ones picked and the one the pointer holds. Read while a frame is drawn */
-  const groupOf = () => hand.filter((face) => choice.cards.includes(face.id) || face.id === carry.current.lead).map((face) => face.id)
-  const dragged = () => {
-    carry.current = { lead: null, at: null }
-  }
-  const carriedGap = CARD.width * cardScale * MIDDLE.row.closest
   /** A card of the viewer's hand: on their turn it can be picked, is picked, or is dark when no play holds it (`handState`); a press picks it or puts it back */
   const handCard = (face: Face, screen: ScreenHandView): ZoneCard => {
     const state = shown(handState(view, choice, face, busy))
@@ -194,32 +186,23 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
       onHover,
       onPress: () => apply(pressHand(view, choice, face)),
       ariaLabel: fill(words.pickCard, { card: named(face) }),
-      draggable: true,
-      dropOn: [MIDDLE_DROP, ...middle.map((card) => takeDrop(card.id))],
-      onDragStart: () => {
-        carry.current = { lead: face.id, at: null }
-        if (!choice.cards.includes(face.id)) apply(pressHand(view, choice, face))
-      },
-      heldPose: (x, z, out, home) => {
-        const lead = carry.current.lead
-        if (lead === face.id) carry.current.at = { x, z }
-        const order = groupOf()
-        const [i, l] = [order.indexOf(face.id), lead === null ? -1 : order.indexOf(lead)]
-        const offset = i < 0 || l < 0 ? {} : { x: (i - l) * carriedGap, y: 0.012 * i }
-        return hold(face.id, { local: screen.local, lift: DRAG_SETTINGS.lift, scale: cardScale * DRAG_SETTINGS.grow, offset })(x, z, out, home)
-      },
-      carried: () => {
-        const { lead, at } = carry.current
-        return lead !== null && lead !== face.id && groupOf().includes(face.id) ? at : null
-      },
-      onDrop: ({ target }) => {
-        dragged()
-        // On a set of several cards, the card of it they are let go on is the one taken back, as a press on it is; elsewhere on the middle they are played
-        const taken = middle.find((card) => target === takeDrop(card.id))
-        if (taken) apply(pressMiddle(step, taken))
-        else if (target === MIDDLE_DROP && !(step.kind === "follow" && step.take === "choose")) apply(pressMiddle(step))
-      },
-      onDragCancel: dragged,
+      ...drag({
+        key: face.id,
+        local: screen.local,
+        scale: cardScale,
+        gap: CARD.width * cardScale * MIDDLE.row.closest,
+        group: { hand: hand.map((card) => card.id), picked: choice.cards },
+        dropOn: [MIDDLE_DROP, ...middle.map((card) => takeDrop(card.id))],
+        onDragStart: () => {
+          if (!choice.cards.includes(face.id)) apply(pressHand(view, choice, face))
+        },
+        onDrop: (target) => {
+          // On a set of several cards, the card of it they are let go on is the one taken back, as a press on it is; elsewhere on the middle they are played
+          const taken = middle.find((card) => target === takeDrop(card.id))
+          if (taken) apply(pressMiddle(step, taken))
+          else if (target === MIDDLE_DROP && !(step.kind === "follow" && step.take === "choose")) apply(pressMiddle(step))
+        },
+      }),
     })
   }
 

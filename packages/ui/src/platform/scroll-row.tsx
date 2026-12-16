@@ -16,9 +16,11 @@ type ScrollRowProps = Omit<React.ComponentProps<"section">, "title" | "aria-labe
   title: string
   /** A link at the end of the title, before the buttons: "See all", to the page that lists everything the row holds a part of. */
   action?: React.ReactNode
+  /** What a screen reader hears for the two buttons, in the page's language: "Scroll <title> back" and "… forward" by default. */
+  scrollLabels?: { back: string; forward: string }
 }
 
-function ScrollRow({ title, action, className, children, ...props }: ScrollRowProps) {
+function ScrollRow({ title, action, scrollLabels, className, children, ...props }: ScrollRowProps) {
   const headingId = React.useId()
   const track = React.useRef<HTMLDivElement>(null)
   const [edges, setEdges] = React.useState({ start: true, end: true })
@@ -26,7 +28,9 @@ function ScrollRow({ title, action, className, children, ...props }: ScrollRowPr
   const measure = React.useCallback(() => {
     const element = track.current
     if (!element) return
-    setEdges({ start: element.scrollLeft <= 1, end: element.scrollLeft + element.clientWidth >= element.scrollWidth - 1 })
+    // Right to left (Arabic), the row starts at its right and `scrollLeft` counts down from 0
+    const along = Math.abs(element.scrollLeft)
+    setEdges({ start: along <= 1, end: along + element.clientWidth >= element.scrollWidth - 1 })
   }, [])
 
   React.useEffect(() => {
@@ -42,7 +46,8 @@ function ScrollRow({ title, action, className, children, ...props }: ScrollRowPr
     const element = track.current
     if (!element) return
     const calm = prefersReducedMotion()
-    element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: calm ? "auto" : "smooth" })
+    const rtl = getComputedStyle(element).direction === "rtl"
+    element.scrollBy({ left: (rtl ? -direction : direction) * element.clientWidth * 0.8, behavior: calm ? "auto" : "smooth" })
   }
 
   const scrollable = !(edges.start && edges.end)
@@ -57,11 +62,11 @@ function ScrollRow({ title, action, className, children, ...props }: ScrollRowPr
             {action}
             {scrollable && (
               <>
-            <Button type="button" variant="outline" size="icon" aria-label={`Scroll ${title} back`} disabled={edges.start} onClick={() => scroll(-1)}>
-              <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} aria-hidden="true" />
+            <Button type="button" variant="outline" size="icon" aria-label={scrollLabels?.back ?? `Scroll ${title} back`} disabled={edges.start} onClick={() => scroll(-1)}>
+              <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} aria-hidden="true" className="rtl:rotate-180" />
             </Button>
-            <Button type="button" variant="outline" size="icon" aria-label={`Scroll ${title} forward`} disabled={edges.end} onClick={() => scroll(1)}>
-              <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} aria-hidden="true" />
+            <Button type="button" variant="outline" size="icon" aria-label={scrollLabels?.forward ?? `Scroll ${title} forward`} disabled={edges.end} onClick={() => scroll(1)}>
+              <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} aria-hidden="true" className="rtl:rotate-180" />
             </Button>
               </>
             )}

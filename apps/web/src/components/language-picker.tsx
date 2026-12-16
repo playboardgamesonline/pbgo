@@ -9,6 +9,8 @@ import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@pbgo/ui/platform/select"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { LanguageFlag } from "@/components/language-flag"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** A language of the platform as the picker lists it: its name in that language, and its name in English beside it. */
 export type LanguageOption = { id: PlatformLanguage; native: string; english: string }
@@ -40,6 +42,7 @@ export function LanguagePicker({ language, options }: { language: PlatformLangua
   const [current, setCurrent] = useState(language)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
   const chosen = options.find((option) => option.id === current)
 
   async function choose(value: string) {
@@ -63,7 +66,7 @@ export function LanguagePicker({ language, options }: { language: PlatformLangua
     <div className="flex flex-col gap-3">
       <div className="relative">
         <Select value={current} onValueChange={choose}>
-          <SelectTrigger id={id} aria-label="Language" aria-busy={pending} className="w-full px-4 data-[size=default]:h-11 *:data-[slot=select-value]:flex-1">
+          <SelectTrigger id={id} aria-label={t.languageLabel} aria-busy={pending} className="w-full px-4 data-[size=default]:h-11 *:data-[slot=select-value]:flex-1">
             <SelectValue>{chosen && <Names option={chosen} />}</SelectValue>
           </SelectTrigger>
           <SelectContent position="popper" align="start" className="max-h-80">
@@ -78,7 +81,7 @@ export function LanguagePicker({ language, options }: { language: PlatformLangua
       </div>
       {failed && (
         <Alert variant="destructive">
-          <AlertDescription>Your language could not be saved. Try again.</AlertDescription>
+          <AlertDescription>{t.languageFailed}</AlertDescription>
         </Alert>
       )}
     </div>

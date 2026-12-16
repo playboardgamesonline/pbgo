@@ -6,8 +6,8 @@ import { Alert02Icon, ArrowRight01Icon, DiceIcon, Loading03Icon, PlayIcon, Slide
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { createApi } from "@pbgo/core/lib/api"
-import { partyWaitLine, partyWaitText, startableWith, type PartyTable } from "@pbgo/core/lib/party"
-import { gameRefusal, gameRefusalText, searchBlock, searchBlockText, tableBlock, tableBlockText, type PlayGroup } from "@pbgo/core/lib/play-eligibility"
+import { startableWith, type PartyTable } from "@pbgo/core/lib/party"
+import { gameRefusal, searchBlock, tableBlock, type PlayGroup, type SearchBlock, type TableBlock } from "@pbgo/core/lib/play-eligibility"
 import { SEARCH_MAX_GAMES } from "@pbgo/core/lib/quick-play"
 import { engineOptionsOf } from "@pbgo/core/lib/table-options"
 import { creationSettings, PRIVATE_TABLE } from "@pbgo/core/lib/table-settings"
@@ -24,7 +24,9 @@ import { ModeSwitch, type ModeOption } from "@pbgo/ui/platform/mode-switch"
 import { AddGameTile, PickedGame } from "@pbgo/ui/platform/picked-game"
 import { PlayerSlots, type SlotPlayer } from "@pbgo/ui/platform/player-slots"
 import { PartyWait, QueueButton, QueueInviteHint } from "@pbgo/ui/platform/queue"
-import { gameSlotsFor, PLAY_ZONE_LABELS, PLAY_ZONE_MODES, placesFor, searchModeOf, type PlayZoneMode } from "@pbgo/ui/play-zone"
+import { gameSlotsFor, PLAY_ZONE_MODES, placesFor, searchModeOf, type PlayZoneMode } from "@pbgo/ui/play-zone"
+import { useUiWords } from "@pbgo/ui/platform/ui-words"
+import { listOf, type UiWords } from "@pbgo/ui/words"
 import type { QueueCriteria } from "@pbgo/ui/queue"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
 import type { Pace } from "@pbgo/ui/tables"
@@ -40,6 +42,8 @@ import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
 import { useAgeGate } from "./age-gate"
 import { useGroupActions } from "./group-actions"
+import type { HomeTexts } from "@/lib/i18n/home"
+import { useHomeTexts } from "@/lib/i18n/site-locale"
 
 /** A game that the play zone can look for a table of, or open one of: the picture its tile draws (`gamePicture`), the member's rank in it (none for a game they have not rated), what it asks of them for their age (PLT-125), how many may play and its expansions. */
 export type PlayGame = {
@@ -59,7 +63,30 @@ const USUAL: GameConfig = { pace: "normal", expansions: [] }
 
 const MODE_ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
 
-const MODES: readonly ModeOption<PlayZoneMode>[] = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value], icon: MODE_ICONS[value] }))
+/** The kinds of play of the switch, in the page's words: Normal and Ranked are the search's, Custom a table of one's own. */
+const modesOf = (words: UiWords): readonly ModeOption<PlayZoneMode>[] =>
+  PLAY_ZONE_MODES.map((value) => ({ value, label: value === "custom" ? words.play.custom : words.modes[value], icon: MODE_ICONS[value] }))
+
+/** What stops the group from searching (`searchBlock`) in the page's words. */
+function searchBlockText(block: SearchBlock, t: HomeTexts, words: UiWords): string {
+  if (block.code === "NOT_LEADER") return t.blocks.searchNotLeader
+  if (block.code === "MEMBER_IN_GAME") return t.blocks.inGame(listOf(block.names, words), block.names.length)
+  return t.blocks.groupSearch
+}
+
+/** What stops the group from starting a game of its own (`tableBlock`) in the page's words. */
+function tableBlockText(block: TableBlock, t: HomeTexts, words: UiWords): string {
+  switch (block.code) {
+    case "NOT_LEADER":
+      return t.blocks.tableNotLeader
+    case "GROUP_TOO_SMALL":
+      return t.blocks.tooSmall(block.min, block.min - block.players)
+    case "MEMBER_IN_GAME":
+      return t.blocks.inGame(listOf(block.names, words), block.names.length)
+    case "MEMBER_OFFLINE":
+      return t.blocks.offline(listOf(block.names, words), block.names.length)
+  }
+}
 
 /** The friends the panel of a free place lists before the search: the connected ones first, then the others, never more than this. */
 const FRIENDS_LISTED = 8
@@ -75,14 +102,16 @@ const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-5 max-w-[clamp(32r
 
 /** What the button of Custom becomes while the leader waits for their group at the table they opened: who is awaited, with the cross that gives it up, and, once the wait has lasted and enough of the group is seated, the button that starts with the people who came. */
 function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyTable; least: number; busy: boolean; onCancel: () => void; onStart: () => void }) {
-  const { label, count } = partyWaitText(table)
+  const t = useHomeTexts()
+  const words = useUiWords()
+  const count = `${table.seated}/${table.seats}`
   const startable = startableWith(table, least)
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <PartyWait size="2xl" stop="aside" label={label} count={count} onCancel={onCancel} />
+      <PartyWait size="2xl" stop="aside" label={words.play.waitingGroup} count={count} onCancel={onCancel} />
       {startable !== null && (
         <Button size="2xl" variant="outline" disabled={busy} onClick={onStart}>
-          Start with {startable}
+          {t.startWith(startable)}
         </Button>
       )}
     </div>
@@ -112,6 +141,9 @@ export function HomePlay({
   className?: string
 }) {
   const router = useRouter()
+  const t = useHomeTexts()
+  const words = useUiWords()
+  const MODES = modesOf(words)
   const { friends, group } = useSocial(account)
   const groups = useGroupActions()
   const [copied, copy] = useCopied()
@@ -119,7 +151,7 @@ export function HomePlay({
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
   const searching = queue !== null
-  const help = searchHelp(queue, seconds)
+  const help = searchHelp(queue, seconds, words.play.wait)
   // The table that the leader of the member's group opened for it (PLT-141): the leader's wait for the group, which `PartySync` keeps read, or the member's own at it
   const party = usePartyTable()
   const leadingAt = party !== null && party.host && party.status === "lobby" ? party : null
@@ -164,14 +196,14 @@ export function HomePlay({
     offline: members.filter((member) => member.status === "offline").map((member) => member.nickname),
     leads: group ? youLead(group) : true,
   }
-  const refusals = new Map(games.flatMap((game) => { const refusal = gameRefusal(playGroup, game.range); return refusal ? [[game.slug, gameRefusalText(refusal)] as const] : [] }))
+  const refusals = new Map(games.flatMap((game) => { const refusal = gameRefusal(playGroup, game.range); return refusal ? [[game.slug, t.blocks.tooLarge(refusal.players, refusal.max)] as const] : [] }))
   const searchBlocked = searchMode ? searchBlock(playGroup) : null
   const tableBlocked = shownMode === "custom" ? tableBlock(playGroup, customGame?.range ?? null) : null
   const asked = shown.filter((game) => !refusals.has(game.slug))
   const refused = shown.filter((game) => refusals.has(game.slug))
   // A member who sits at the table of the group is told they wait for the others, in place of the reason that only the leader starts
   const seatedAt = party !== null && !party.host && party.you && party.status === "lobby" ? party : null
-  const reasons = searchBlocked ? [searchBlockText(searchBlocked)] : tableBlocked ? [tableBlockText(tableBlocked)] : [...refused.slice(0, 2).map((game) => `${game.name}: ${refusals.get(game.slug)}`), ...(refused.length > 2 ? [`${refused.length - 2} more games can't be played by your group.`] : [])]
+  const reasons = searchBlocked ? [searchBlockText(searchBlocked, t, words)] : tableBlocked ? [tableBlockText(tableBlocked, t, words)] : [...refused.slice(0, 2).map((game) => `${game.name}: ${refusals.get(game.slug)}`), ...(refused.length > 2 ? [t.moreRefused(refused.length - 2)] : [])]
   const notices = searching || leading || seatedAt ? [] : reasons
 
   // The slots of the games: four to begin with and a fifth, free, when they are all taken, five at the most (`SEARCH_MAX_GAMES`), counted from the games of the search whatever the kind of play, so that the zone under them never moves when the kind changes. A table of one's own
@@ -179,13 +211,13 @@ export function HomePlay({
   const slots = gameSlotsFor(searchMode ? shown.length : picked.length, SEARCH_MAX_GAMES)
   const freeSlots = Math.max(0, slots - shown.length)
   const pressable = searchMode ? freeSlots : shown.length === 0 ? 1 : 0
-  const addLabel = searchMode ? "Add a game" : "Choose a game"
+  const addLabel = searchMode ? t.addGame : t.chooseGame
 
   const options: ComboboxOption[] = games.map((game) => ({
     value: game.slug,
     label: game.name,
     cover: { picture: game.picture, logo: game.logo },
-    ...(refusals.has(game.slug) ? { unavailable: refusals.get(game.slug) } : shownMode === "ranked" ? { description: game.rank ? rankLabel(game.rank) : "Unranked" } : {}),
+    ...(refusals.has(game.slug) ? { unavailable: refusals.get(game.slug) } : shownMode === "ranked" ? { description: game.rank ? rankLabel(game.rank) : words.play.unranked } : {}),
   }))
 
   function pickCustom(slug: string | undefined) {
@@ -203,8 +235,8 @@ export function HomePlay({
         beforeSpeed={
           searchMode && game.range.max > game.range.min ? (
             <LobbyPlayerCount
-              title="Max players"
-              label="Most players at the table"
+              title={t.maxPlayers}
+              label={t.maxPlayersLabel}
               range={game.range}
               count={maxPlayersOf(game)}
               onCountChange={(count) => setConfigs((all) => ({ ...all, [game.slug]: { ...configOf(game.slug), maxPlayers: count } }))}
@@ -234,18 +266,18 @@ export function HomePlay({
   /** What a press on a person of the row opens, in every mode: in a group, their profile and, for the leader, the lead and the way out of the group; the member's own place has "Leave group". A friend who was invited and has not answered has none, nor does a member with no group. */
   function menuOf(player: SlotPlayer) {
     if (player.pending || !group) return null
-    if (player.you) return <DropdownMenuItem onSelect={() => groups.leave()}>Leave group</DropdownMenuItem>
+    if (player.you) return <DropdownMenuItem onSelect={() => groups.leave()}>{t.leaveGroup}</DropdownMenuItem>
     const member = group.members.find((candidate) => candidate.id === player.id)
     if (!member) return null
     return (
       <>
-        <DropdownMenuItem onSelect={() => groups.viewProfile(member)}>View profile</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => groups.viewProfile(member)}>{t.viewProfile}</DropdownMenuItem>
         {youLead(group) && (
           <>
-            <DropdownMenuItem onSelect={() => groups.makeLeader(member)}>Make leader</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => groups.makeLeader(member)}>{t.makeLeader}</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => groups.kick(member)}>
-              Remove from group
+              {t.removeFromGroup}
             </DropdownMenuItem>
           </>
         )}
@@ -337,18 +369,18 @@ export function HomePlay({
       {/* The switch, the games and the players follow one another from the top, the games at the "2xl" distance (`mt-12`, 3rem) from the switch and the players at 2rem (`mt-8`) from the games, and the button is at the foot with what is left of the height above it (never under 1.5rem). The games and the players have a little room at their sides */}
       <div className="flex flex-1 flex-col p-6 pb-7">
         <h2 id="home-play" className="sr-only">
-          Play
+          {t.play}
         </h2>
-        <ModeSwitch options={MODES} value={shownMode} onValueChange={setMode} disabled={locked} aria-label="What to play" className="justify-start" />
+        <ModeSwitch options={MODES} value={shownMode} onValueChange={setMode} disabled={locked} aria-label={words.play.whatToPlay} className="justify-start" />
         <section aria-labelledby="home-games" className="@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3">
           <h3 id="home-games" className="font-heading text-lg">
-            {searchMode ? "Board games" : "Board game"}
+            {searchMode ? t.boardGames : t.boardGame}
           </h3>
           {games.length === 0 ? (
-            <p className="text-sm text-muted-foreground">The games you can play are listed here.</p>
+            <p className="text-sm text-muted-foreground">{t.noGames}</p>
           ) : (
             <>
-              <div role="group" aria-label="Games to play" className={SLOTS}>
+              <div role="group" aria-label={t.gamesToPlay} className={SLOTS}>
                 {shown.map((game, index) => (
                   <PickedGame
                     key={game.slug}
@@ -375,10 +407,10 @@ export function HomePlay({
                       value={searchMode ? picked : customSlug ? [customSlug] : []}
                       onValueChange={(next) => (searchMode ? setPicked(next) : pickCustom(next[0]))}
                       max={searchMode ? SEARCH_MAX_GAMES : 1}
-                      searchPlaceholder="Search games..."
-                      empty="No game matches."
-                      fullNote={`A search takes ${SEARCH_MAX_GAMES} games at the most. Take one out to add another.`}
-                      aria-label="Games"
+                      searchPlaceholder={t.searchGames}
+                      empty={t.noMatch}
+                      fullNote={t.fullNote(SEARCH_MAX_GAMES)}
+                      aria-label={t.games}
                       open={adding && !locked}
                       onOpenChange={setAdding}
                     >
@@ -391,14 +423,14 @@ export function HomePlay({
                 )}
               </div>
               <p aria-live="polite" className="sr-only">
-                {chosen.length === 0 ? (searchMode ? "Pick at least one game" : "Pick a game") : `${chosen.length} selected`}
+                {chosen.length === 0 ? (searchMode ? t.pickOne : t.pickGame) : t.selected(chosen.length)}
               </p>
             </>
           )}
         </section>
         <section aria-labelledby="home-players" className="@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3">
           <h3 id="home-players" className="font-heading text-lg">
-            Players
+            {t.players}
           </h3>
           <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} />
         </section>
@@ -425,9 +457,9 @@ export function HomePlay({
             // While it searches: about how long it may take and, when that is long, the link of the table to send a friend (`searchHelp`), one block whose heading is the estimate
             <div role="status" className="flex min-w-0 max-w-md flex-col">
               {help.invite ? (
-                <QueueInviteHint invite={help.invite} heading={help.estimate ? `Estimated wait: ${help.estimate}` : "Long wait"} />
+                <QueueInviteHint invite={help.invite} heading={help.estimate ? words.play.estimated(help.estimate) : words.play.longWaitTitle} />
               ) : (
-                <p className="text-sm text-foreground">Estimated wait: {help.estimate}</p>
+                <p className="text-sm text-foreground">{words.play.estimated(help.estimate ?? "")}</p>
               )}
             </div>
           )}
@@ -435,7 +467,7 @@ export function HomePlay({
             // A member who sits at the table of their group waits for the others: no warning, it is not a reason
             <p role="status" className="flex min-w-0 max-w-md items-center gap-2 text-sm text-muted-foreground">
               <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} aria-hidden="true" className="size-4 shrink-0 animate-spin" />
-              {partyWaitLine(seatedAt)}
+              {`${words.play.waitingGroup}, ${seatedAt.seated}/${seatedAt.seats}.`}
             </p>
           )}
           <div className="ml-auto flex">
@@ -444,11 +476,11 @@ export function HomePlay({
             ) : searchMode ? (
               <QueueButton size="2xl" stop="aside" searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
                 <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-                Play
+                {t.play}
               </QueueButton>
             ) : (
               <Button size="2xl" disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
-                Start game
+                {t.startGame}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </Button>
             )}

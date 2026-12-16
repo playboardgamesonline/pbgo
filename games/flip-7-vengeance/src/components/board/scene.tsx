@@ -9,8 +9,13 @@ import {
   CARD_MOTION,
   CardLook,
   CARD_STATE_SETTINGS,
+  boxShape,
   type CardState,
+  dropLit,
   effectiveState,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   Glide,
   HandAction,
   Hotspot,
@@ -157,6 +162,11 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const dealt = dealtFrom(chairs, shift)
   // What the visitor does to the area of each player that can get the card the viewer holds (the pointer over it, the keyboard focus on it, the pointer down): the cards under it are lit from it
   const [touches, setTouches] = useState<Record<string, Touch>>({})
+  // The card the viewer holds that picks a player can also be dragged out of the hand onto that player: their area is the zone, lit as it is for a press, fully under the pointer, and a drop there plays it on them
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const dropTargets = targeting && !busy ? targeting.targets : []
+  useDropZones(dropTargets.flatMap((id) => (areas.get(id) ? [{ id: playerDrop(id), shape: boxShape(areas.get(id)!.box, areas.get(id)!.frame) }] : [])))
 
   // What a seat says, the word under the name and the total, and whether its line lies face down, is what the table said before the last move until the move has played out: a player who busts with the third card of a Flip Four is not out before
   // that card has landed
@@ -217,7 +227,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         const pickable = !!targeting && targeting.targets.includes(player.id)
         // A player who can get the card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
         const touch = touches[player.id] ?? NO_TOUCH
-        const areaState: CardState | undefined = pickable ? effectiveState("interactive", touch) : undefined
+        const areaState: CardState | undefined = dropLit(dragState, playerDrop(player.id), pickable ? effectiveState("interactive", touch) : undefined)
         const area = hotspotOf(areas.get(player.id)!)
         const cardsIn = (list: readonly CardFace[]) => (held ? [] : list.map((card) => cardOf(card, areaState ? { state: areaState } : out ? {} : choiceOf(card, player.id))))
         const numbers = player.cards.filter((card) => !isModifier(card.type))
@@ -310,7 +320,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
             const hand = viewerHolds && holding ? [holding.card] : []
             return (
               <>
-                <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, {}, screen.local(dealt)))} />
+                <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, drag({ key: card.id, local: screen.local, scale: cardScale, dropOn: dropTargets.map(playerDrop), onDrop: (target) => onTarget(String(target).slice(playerDrop("").length)) }), screen.local(dealt)))} />
                 {myTurn && phase.kind === "turn" && (
                   <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} icon={TABLE_ICONS.stay} label={words.stay} disabled={!phase.canStay} onPress={onStay} />
                 )}
@@ -322,6 +332,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
     </>
   )
 }
+
+/** The zone of a player that the card the viewer holds is let go on */
+const playerDrop = (id: string) => `player:${id}`
 
 /** The table whose plates give the size of the plates of every table: six players, as in Flip 7's board */
 const PLATES_AS_AT = 6

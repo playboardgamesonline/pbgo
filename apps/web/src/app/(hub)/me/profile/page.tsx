@@ -4,6 +4,7 @@ import { ProfileViewed } from "@/components/profile-viewed"
 import { memberGames } from "@/lib/member-games"
 import { ownProfileHead } from "@/lib/profile-data"
 import { ownFriends } from "@/lib/profile-friends"
+import { memberLocale } from "@/lib/i18n/member-locale"
 
 /** How many of the latest games the profile lists. */
 const RECENT_GAMES = 3
@@ -16,7 +17,7 @@ export default async function ProfilePage() {
   const [head, games, friends] = await Promise.all([ownProfileHead(account), memberGames(account, RECENT_GAMES), ownFriends(account)])
   return (
     <>
-      <ProfileSections details={head.details} games={games} own hideHistory={head.hideHistory} friends={friends} recent={RECENT_GAMES} allGamesHref="/me/career" timeFormat={account.preferences.timeFormat} />
+      <ProfileSections details={head.details} games={games} own hideHistory={head.hideHistory} friends={friends} recent={RECENT_GAMES} allGamesHref="/me/career" timeFormat={account.preferences.timeFormat} locale={await memberLocale()} />
       <ProfileViewed own hidden={head.hideHistory} from="account" />
     </>
   )

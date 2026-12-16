@@ -9,8 +9,12 @@ import { CareerPanel } from "@/components/career-panel"
 import { GameFilter } from "@/components/game-filter"
 import { GameRecord } from "@/components/game-record"
 import { memberGames, recentGames } from "@/lib/member-games"
+import { memberLocale } from "@/lib/i18n/member-locale"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
-export const metadata: Metadata = { title: "Career" }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: PROFILE_TEXTS[await memberLocale()].career }
+}
 
 /** How many finished games the history lists: the latest. */
 const HISTORY_GAMES = 50
@@ -37,34 +41,37 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
   const selected = filter ?? (perGame.length === 1 ? (perGame[0]?.slug ?? null) : null)
   const filterGames = mostRecent(perGame, recent).map(({ slug, name }) => ({ slug, name }))
   const filtered = filterGames.length > 1
+  const locale = await memberLocale()
+  const t = PROFILE_TEXTS[locale]
 
   return (
-    <AccountShell wide title="Career">
+    <AccountShell wide title={t.career}>
       <div className="mt-6 grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-y-0 lg:[:root:has(&)]:scroll-pt-80">
         <div className="contents lg:block lg:min-w-0">
           {filtered && (
             <GameFilter
               games={filterGames}
               selected={filter}
+              locale={locale}
               className="order-1 lg:sticky lg:top-(--head) lg:z-10 lg:bg-background lg:after:pointer-events-none lg:after:absolute lg:after:inset-x-0 lg:after:top-full lg:after:h-6 lg:after:bg-[linear-gradient(to_bottom,var(--background),transparent)]"
             />
           )}
-          <section aria-label="History" className={filtered ? "order-3 lg:pt-6 lg:pb-20" : "order-3 lg:pb-20"}>
+          <section aria-label={t.history} className={filtered ? "order-3 lg:pt-6 lg:pb-20" : "order-3 lg:pb-20"}>
             {games.length > 0 ? (
               <div className="flex flex-col gap-3">
                 {games.map((played) => (
-                  <GameRecord key={played.id} game={played} timeFormat={account.preferences.timeFormat} />
+                  <GameRecord key={played.id} game={played} timeFormat={account.preferences.timeFormat} locale={locale} />
                 ))}
               </div>
             ) : (
               <Empty className="border">
                 <EmptyHeader>
-                  <EmptyTitle>No finished game yet</EmptyTitle>
-                  <EmptyDescription>Once a game is over, its result, its rank and who you played against are kept here.</EmptyDescription>
+                  <EmptyTitle>{t.noFinishedTitle}</EmptyTitle>
+                  <EmptyDescription>{t.noFinishedText}</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                   <Button asChild>
-                    <Link href="/games">Pick a game</Link>
+                    <Link href="/games">{t.pickGame}</Link>
                   </Button>
                 </EmptyContent>
               </Empty>
@@ -73,7 +80,7 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
           <div aria-hidden className="hidden lg:sticky lg:bottom-0 lg:z-10 lg:-mt-14 lg:block lg:h-14 lg:bg-background lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-6 lg:before:bg-[linear-gradient(to_top,var(--background),transparent)]" />
         </div>
         <div className="order-2 lg:sticky lg:top-[calc(var(--head)-0.25rem)] lg:-m-1 lg:max-h-[calc(100svh-var(--head)-3rem)] lg:overflow-y-auto lg:p-1">
-          <CareerPanel selected={selected} ranks={ranks} perGame={perGame} favourite={stats.favourite} />
+          <CareerPanel selected={selected} ranks={ranks} perGame={perGame} favourite={stats.favourite} locale={locale} />
         </div>
       </div>
     </AccountShell>

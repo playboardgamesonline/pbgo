@@ -9,6 +9,7 @@ import { Label } from "./label"
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "./popover"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./select"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
+import { useUiWords } from "./ui-words"
 
 // Who may join a lobby, as one button at the top right of its panel: an icon that says what it is now (a globe, with no stand, for a public lobby, whatever it asks of its players, and a padlock for a private one), and a press opens a small panel
 // that sets it. There the visitor picks Public, a table that is listed with the open tables, or Private, one that is reached by its link alone; and, for a public one, the criteria that restrict who may sit at it: a minimum rank and a language (each a select whose
@@ -42,6 +43,7 @@ const ANY = "any"
 
 function LobbyAccess({ defaultVisibility = "public", defaultMinRank = null, defaultLanguage = null, languages = [], onChange, size = "icon-sm", className, ...props }: LobbyAccessProps) {
   const titleId = React.useId()
+  const words = useUiWords().access
   const rankId = React.useId()
   const languageId = React.useId()
   const [value, setValue] = React.useState<LobbyAccessValue>({ visibility: defaultVisibility, minRank: defaultMinRank, language: defaultLanguage })
@@ -60,8 +62,8 @@ function LobbyAccess({ defaultVisibility = "public", defaultMinRank = null, defa
           type="button"
           variant="outline"
           size={size}
-          aria-label={`Who can join: ${public_ ? "public" : "private"}${restricted ? ", with criteria" : ""}`}
-          title="Who can join"
+          aria-label={words.state(public_, restricted)}
+          title={words.whoCanJoin}
           className={className}
           {...props}
         >
@@ -70,41 +72,41 @@ function LobbyAccess({ defaultVisibility = "public", defaultMinRank = null, defa
       </PopoverTrigger>
       <PopoverContent align="end" aria-labelledby={titleId} className="w-80">
         <PopoverHeader>
-          <PopoverTitle id={titleId}>Who can join</PopoverTitle>
+          <PopoverTitle id={titleId}>{words.whoCanJoin}</PopoverTitle>
         </PopoverHeader>
         <ToggleGroup
           type="single"
           value={value.visibility}
           // Pressing the one that is on reports an empty value: a lobby is always one of the two, so it is ignored
           onValueChange={(next) => (next === "public" || next === "private") && change({ ...value, visibility: next })}
-          aria-label="Who can find the table"
+          aria-label={words.whoFinds}
           className="w-full flex-nowrap"
         >
           <ToggleGroupItem value="public" className="flex-1">
             <HugeiconsIcon icon={GlobalIcon} strokeWidth={2} className="size-4" aria-hidden="true" />
-            Public
+            {words.public}
           </ToggleGroupItem>
           <ToggleGroupItem value="private" className="flex-1">
             <HugeiconsIcon icon={LockKeyholeIcon} strokeWidth={2} className="size-4" aria-hidden="true" />
-            Private
+            {words.private}
           </ToggleGroupItem>
         </ToggleGroup>
-        <p className="text-sm text-muted-foreground">{public_ ? "Listed with the open tables. Anybody who meets what it asks may sit at it." : "Reached by its link alone."}</p>
+        <p className="text-sm text-muted-foreground">{public_ ? words.publicHint : words.privateHint}</p>
         {public_ && (
           <div className="flex flex-col gap-4 border-t pt-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor={rankId}>Minimum rank</Label>
+              <Label htmlFor={rankId}>{words.minRank}</Label>
               <Select value={value.minRank ?? ANY} onValueChange={(next) => change({ ...value, minRank: next === ANY ? null : (next as Tier) })}>
                 <SelectTrigger id={rankId} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value={ANY}>Any rank</SelectItem>
+                    <SelectItem value={ANY}>{words.anyRank}</SelectItem>
                     {/* The lowest tier is every player's: asking for it asks for nothing */}
                     {TIERS.slice(1).map((tier) => (
                       <SelectItem key={tier} value={tier}>
-                        {tier} and above
+                        {words.tierAndAbove(tier)}
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -113,14 +115,14 @@ function LobbyAccess({ defaultVisibility = "public", defaultMinRank = null, defa
             </div>
             {languages.length > 0 && (
               <div className="flex flex-col gap-2">
-                <Label htmlFor={languageId}>Language</Label>
+                <Label htmlFor={languageId}>{words.language}</Label>
                 <Select value={value.language ?? ANY} onValueChange={(next) => change({ ...value, language: next === ANY ? null : next })}>
                   <SelectTrigger id={languageId} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value={ANY}>Any language</SelectItem>
+                      <SelectItem value={ANY}>{words.anyLanguage}</SelectItem>
                       {languages.map(({ value: code, label }) => (
                         <SelectItem key={code} value={code}>
                           {label}

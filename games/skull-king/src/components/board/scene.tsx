@@ -10,6 +10,12 @@ import {
   CardFocus,
   CardLook,
   type CardState,
+  dropLit,
+  rectShape,
+  useDragState,
+  useDropZones,
+  useHandDrag,
+  ZoneGlow,
   effectiveState,
   HandAction,
   HELD_FAN_FIELDS,
@@ -66,6 +72,7 @@ import {
   type Line,
   lines,
   plateSettingsOf,
+  trickBox,
   trickPose,
   nextTrickPose,
   tricksPoses,
@@ -150,6 +157,10 @@ function BandLight({ band, state }: { band: number; state: CardState }) {
     </group>
   )
 }
+
+/** The zone of the trick, where a card of the hand is let go to play it, and the room round the trick it takes in */
+const TRICK_DROP = "trick"
+const TRICK_ROOM = 0.6
 
 function World({ view, catalog, pointsText, onAction, sending: busy, step, choice, onChoice, timeline: told, playing, busy: moving, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen
@@ -259,15 +270,34 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
   const shown = useUnplayable()
+  // A card the viewer may play can also be dragged onto the trick in the middle, which lights up while it is held and fully under the pointer: let go there, it is played as a press plays it (the Tigress is picked, and asks what she is played as)
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const trickArea = trickBox(count)
+  useDropZones(meId && step.kind === "play" && !busy ? [{ id: TRICK_DROP, shape: rectShape((trickArea.minX + trickArea.maxX) / 2, (trickArea.minZ + trickArea.maxZ) / 2, trickArea.maxX - trickArea.minX + TRICK_ROOM, trickArea.maxZ - trickArea.minZ + TRICK_ROOM) }] : [])
+  const trickLit = dropLit(dragState, TRICK_DROP, undefined)
   /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn it only lifts under the pointer */
-  const handCard = (face: Face): ZoneCard => {
+  const handCard = (face: Face, local: (pose: Pose) => Pose): ZoneCard => {
     const state = shown(handState(step, choice, face, busy))
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }
     if (state === "base") return { ...base, ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
-    return { ...base, state, onPress: () => apply(pressHand(step, choice, face)), ariaLabel: fill(words.playNamed, { card: named(face) }) }
+    return {
+      ...base,
+      state,
+      onPress: () => apply(pressHand(step, choice, face)),
+      ariaLabel: fill(words.playNamed, { card: named(face) }),
+      ...drag({
+        key: face.id,
+        local,
+        scale: cardScaleOf(count),
+        dropOn: [TRICK_DROP],
+        // the Tigress let go on the trick is picked, never put back: what she is played as is the two buttons beside the hand
+        onDrop: () => (choice.tigress === face.id ? undefined : apply(pressHand(step, choice, face))),
+      }),
+    }
   }
 
   // The bids: the viewer's bid cards across the middle while they bid, each number of them pressed to bid it; the cards leave once every bid is in
@@ -345,7 +375,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
             <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />
+              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((face) => handCard(face, screen.local))} />
               {/* The Tigress picked: what she is played as, a Pirate or an Escape (p. 10), the two buttons just right of the hand, the one action of the hand that has no object */}
               {step.kind === "play" && choice.tigress !== null && (
                 <>
@@ -358,6 +388,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         </ScreenHand>
       )}
 
+      {/* Where a card dragged from the hand is let go to play it: the trick, lit while a card is held and fully under the pointer */}
+      {trickLit && <ZoneGlow frame={{ x: (trickArea.minX + trickArea.maxX) / 2, z: (trickArea.minZ + trickArea.maxZ) / 2 }} size={{ width: trickArea.maxX - trickArea.minX, depth: trickArea.maxZ - trickArea.minZ }} state={trickLit} />}
       {/* The trick in the middle, in a line in the order it was played, and the last trick won while it lies there */}
       <Zone layout={trick.map(({ pose }) => pose)} size={CARD_SIZE} cards={trick.map(({ card }) => card)} />
       {/* The tricks gathered with the last move, flying to their winner */}

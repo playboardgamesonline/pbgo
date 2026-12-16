@@ -14,6 +14,8 @@ import { toast } from "@pbgo/ui/platform/sonner"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { leaveTo } from "@/lib/account-deletion"
 import { postAddEmail } from "@/lib/add-email"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The window that adds an e-mail address and a password to an account that has neither (one made with Steam): docs/accounts.md, "Adding an address". Two steps in one window: the address and the password twice, which sends a code
@@ -21,6 +23,7 @@ import { postAddEmail } from "@/lib/add-email"
  * Supabase Auth ends every session of the account when the password is set that way, so the window signs the member in again with the address and the password they just chose. Once it worked the page is drawn again from the server, where the account now has its address: the password row, the second step and the deletion of the account are there. The demo account is told as done and nothing changes.
  */
 export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; onOpenChange: (open: boolean) => void; demo: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const router = useRouter()
   const [step, setStep] = useState<"fields" | "code">("fields")
   const [email, setEmail] = useState("")
@@ -75,7 +78,7 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
     setError(null)
     if (demo) {
       toggle(false)
-      toast.success("E-mail address added")
+      toast.success(a.addEmail.added)
       return
     }
     setPending(true)
@@ -98,7 +101,7 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
       return
     }
     toggle(false)
-    toast.success("E-mail address added", { description: "You can now sign in with it and your password." })
+    toast.success(a.addEmail.added, { description: a.addEmail.addedHelp })
     router.refresh()
   }
 
@@ -107,16 +110,16 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
       <SettingsDialog
         open={open}
         onOpenChange={toggle}
-        title="Check your e-mail"
-        description={`We sent a code to ${email.trim()}. Type it here to add the address and your password.`}
-        submitLabel="Add the address"
+        title={a.addEmail.checkTitle}
+        description={a.addEmail.checkHelp(email.trim())}
+        submitLabel={a.addEmail.addAddress}
         submitDisabled={code.length < CODE_LENGTH}
         pending={pending}
         error={error}
         onSubmit={() => verify()}
       >
         <Field>
-          <FieldLabel htmlFor="add-email-code">Code</FieldLabel>
+          <FieldLabel htmlFor="add-email-code">{a.addEmail.code}</FieldLabel>
           <InputOTP
             key={attempt}
             id="add-email-code"
@@ -135,9 +138,9 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
               ))}
             </InputOTPGroup>
           </InputOTP>
-          <FieldDescription>It works for 10 minutes. No e-mail? Check your spam, or go back and send a new code.</FieldDescription>
+          <FieldDescription>{a.addEmail.codeHelp}</FieldDescription>
           <Button type="button" variant="link" className="justify-self-start px-0" disabled={pending} onClick={() => setStep("fields")}>
-            Send a new code
+            {a.addEmail.newCode}
           </Button>
         </Field>
       </SettingsDialog>
@@ -148,15 +151,15 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
     <SettingsDialog
       open={open}
       onOpenChange={toggle}
-      title="Add an e-mail address"
-      description="Add an address and a password to sign in with them too, and to delete your account yourself. We send a code to the address to check it is yours."
-      submitLabel="Send the code"
+      title={a.addEmail.title}
+      description={a.addEmail.help}
+      submitLabel={a.addEmail.sendCode}
       pending={pending}
       error={error}
       onSubmit={send}
     >
       <Field data-invalid={problems.email ? true : undefined}>
-        <FieldLabel htmlFor="add-email-field">E-mail address</FieldLabel>
+        <FieldLabel htmlFor="add-email-field">{a.addEmail.emailLabel}</FieldLabel>
         <Input
           id="add-email-field"
           className="ph-mask"
@@ -178,7 +181,7 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
         <FieldError id="add-email-field-error">{problems.email}</FieldError>
       </Field>
       <Field data-invalid={problems.password ? true : undefined}>
-        <FieldLabel htmlFor="add-email-password">Password</FieldLabel>
+        <FieldLabel htmlFor="add-email-password">{a.addEmail.passwordLabel}</FieldLabel>
         <PasswordInput
           id="add-email-password"
           autoComplete="new-password"
@@ -195,7 +198,7 @@ export function AddEmailDialog({ open, onOpenChange, demo }: { open: boolean; on
         {!problems.password && <FieldDescription id="add-email-password-hint">At least {PASSWORD_MIN} characters.</FieldDescription>}
       </Field>
       <Field data-invalid={problems.confirm ? true : undefined}>
-        <FieldLabel htmlFor="add-email-confirm">Repeat the password</FieldLabel>
+        <FieldLabel htmlFor="add-email-confirm">{a.addEmail.repeatLabel}</FieldLabel>
         <PasswordInput
           id="add-email-confirm"
           autoComplete="new-password"

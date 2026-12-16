@@ -11,14 +11,18 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { changeFriends } from "@/components/friend-actions"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** One blocked player, with the button that lifts the block. */
 function BlockedRow({ person }: { person: Person }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  const locale = useSiteLocale()
+  const t = SETTINGS_TEXTS[locale]
   async function unblock() {
     setBusy(true)
-    const done = await changeFriends("unblock", { nickname: person.nickname, tag: person.tag })
+    const done = await changeFriends("unblock", { nickname: person.nickname, tag: person.tag }, undefined, locale)
     setBusy(false)
     if (done) router.refresh()
   }
@@ -40,7 +44,7 @@ function BlockedRow({ person }: { person: Person }) {
       </ItemContent>
       <ItemActions>
         <Button type="button" variant="outline" onClick={unblock} disabled={busy}>
-          Unblock
+          {t.unblock}
         </Button>
       </ItemActions>
     </Item>
@@ -52,6 +56,7 @@ function BlockedRow({ person }: { person: Person }) {
  * The demo account of development lists made-up ones, and its unblock says it is done.
  */
 export function BlockedPlayers({ blocked }: { blocked: readonly Person[] }) {
+  const t = SETTINGS_TEXTS[useSiteLocale()]
   if (blocked.length === 0) {
     return (
       <Empty className="border p-6">
@@ -59,8 +64,8 @@ export function BlockedPlayers({ blocked }: { blocked: readonly Person[] }) {
           <EmptyMedia variant="icon">
             <HugeiconsIcon icon={UserBlock01Icon} strokeWidth={2} aria-hidden="true" />
           </EmptyMedia>
-          <EmptyTitle>No one blocked</EmptyTitle>
-          <EmptyDescription>The players you block cannot write to you or invite you. They are listed here.</EmptyDescription>
+          <EmptyTitle>{t.noneBlocked}</EmptyTitle>
+          <EmptyDescription>{t.noneBlockedHelp}</EmptyDescription>
         </EmptyHeader>
       </Empty>
     )

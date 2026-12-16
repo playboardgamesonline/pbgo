@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
 import { Button } from "./button"
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "./input-group"
+import { useUiWords } from "./ui-words"
 
 // The way to add a friend, as the Riot Client has it: the username and the tag side by side (the tag is the narrow field, after a hash), and under them one button, as wide as both, that stays off (a dark grey one) until both
 // are filled, when it turns white. It decides nothing: `onSend` gets what was typed as `username#tag` (PLT-39), and without it the form is off. A hash typed in the username ends it: what comes after it (a whole id pasted
@@ -24,6 +25,7 @@ function AddFriendForm({
   /** What sending does with the username and the tag, written as `username#tag`. The form is off without it. It may answer `false` (or a promise of it) to keep what was typed; any other answer clears the fields. */
   onSend?: (who: string) => void | boolean | Promise<boolean | void>
 }) {
+  const words = useUiWords().social
   const [username, setUsername] = React.useState("")
   const [tag, setTag] = React.useState("")
   const [sending, setSending] = React.useState(false)
@@ -57,7 +59,7 @@ function AddFriendForm({
   }
 
   return (
-    <form data-slot="add-friend-form" aria-label="Add a friend" className={cn("flex flex-col gap-2", className)} onSubmit={send} {...props}>
+    <form data-slot="add-friend-form" aria-label={words.addFriend} className={cn("flex flex-col gap-2", className)} onSubmit={send} {...props}>
       <div className="flex gap-2">
         <InputGroup>
           <InputGroupAddon>
@@ -67,8 +69,8 @@ function AddFriendForm({
             name="friend-username"
             value={username}
             onChange={(event) => typeUsername(event.target.value)}
-            placeholder="Username"
-            aria-label="Username of the friend"
+            placeholder={words.username}
+            aria-label={words.usernameOfFriend}
             autoComplete="off"
             data-1p-ignore
             data-lpignore="true"
@@ -84,15 +86,15 @@ function AddFriendForm({
             name="tag"
             value={tag}
             onChange={(event) => setTag(event.target.value.replace(/#/g, ""))}
-            placeholder="Tag"
-            aria-label="Tag of the friend"
+            placeholder={words.tag}
+            aria-label={words.tagOfFriend}
             autoComplete="off"
             disabled={off}
           />
         </InputGroup>
       </div>
       <Button type="submit" size="lg" variant={ready && !off ? "default" : "secondary"} className="w-full" disabled={off || !ready || sending} aria-busy={sending || undefined}>
-        Add friend
+        {words.addFriendButton}
       </Button>
     </form>
   )

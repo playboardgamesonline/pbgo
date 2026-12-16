@@ -11,13 +11,13 @@ import { BggButton } from "./bgg-button"
 // several, and Released) are not drawn: a screen reader still has them, before each term, and does not read the dots. At the end of the line come the buttons that belong to them, as small and as quiet: a link to buy the game in a shop, there only when the Studio has a shop's page for the game, and BoardGameGeek's "Powered by BGG" logo, a small link that
 // leads to the game's page there (`BggButton`: BoardGameGeek's own "Powered by BGG" logo, the credit it asks for the figures it gives the catalog), there only when the Studio has the game's id. A publisher is a link to its website, with its logo before its name (on a small light plate), else the icon of that site, the two being one link. Nothing is drawn when the Studio has none of it: nothing stands in for what is missing.
 
-export type GameCreditsProps = Pick<GamePage, "facts" | "bgg" | "shop"> & { slug: string; className?: string }
+export type GameCreditsProps = Pick<GamePage, "facts" | "bgg" | "shop"> & { slug: string; className?: string; label?: string; buy?: string }
 
-export function GameCredits({ slug, facts, bgg, shop, className }: GameCreditsProps) {
+export function GameCredits({ slug, facts, bgg, shop, className, label = "Credits", buy = "Buy the game" }: GameCreditsProps) {
   if (facts.length === 0 && !bgg && !shop) return null
 
   return (
-    <div role="group" aria-label="Credits" data-slot="game-credits" className={cn("flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground/60", className)}>
+    <div role="group" aria-label={label} data-slot="game-credits" className={cn("flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground/60", className)}>
       {facts.length > 0 && (
         <ul className="flex flex-wrap">
           {facts.map((fact, index) => (
@@ -50,7 +50,7 @@ export function GameCredits({ slug, facts, bgg, shop, className }: GameCreditsPr
             <Button variant="ghost" size="sm" className="text-muted-foreground/60 hover:text-foreground" asChild>
               <a href={shop} target="_blank" rel="noopener noreferrer" data-cta="buy" data-cta-game={slug}>
                 <HugeiconsIcon icon={ShoppingBag01Icon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-                Buy the game
+                {buy}
                 <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </a>
             </Button>

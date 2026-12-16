@@ -13,6 +13,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "@pbgo/ui/platform/sonner"
 import type { FriendRequest } from "@pbgo/ui/social"
 import { showSentRequest } from "@/components/friend-toasts"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { SOCIAL_TEXTS, type SocialTexts } from "@/lib/i18n/social"
+import { withName } from "@/lib/i18n/social-name"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { refreshSocial } from "@/lib/social-store"
 import { messageOf } from "@/lib/table-door"
 
@@ -24,20 +28,17 @@ import { messageOf } from "@/lib/table-door"
 const Name = ({ who }: { who: Handle }) => <span className="ph-mask">{handleText(who)}</span>
 
 /** What a member is told when a change went through, or nothing: answering a request is seen in the list, where the row leaves, and a request that was sent has the toast of the person. */
-function saidAfter(action: FriendAction, result: FriendResult, who: Handle): ReactNode | null {
-  if (result === "friends") return <>You are already friends with <Name who={who} />.</>
-  if (result === "accepted") return <>You and <Name who={who} /> are now friends.</>
-  if (action === "remove") return <>Removed <Name who={who} /> from your friends.</>
-  if (action === "block") return <>Blocked <Name who={who} />.</>
-  if (action === "unblock") return <>Unblocked <Name who={who} />.</>
-  return null
+function saidAfter(t: SocialTexts, action: FriendAction, result: FriendResult, who: Handle): ReactNode | null {
+  const said = result === "friends" ? t.alreadyFriends : result === "accepted" ? t.nowFriends : action === "remove" ? t.removedFriend : action === "block" ? t.blocked : action === "unblock" ? t.unblocked : null
+  return said && withName(said, <Name who={who} />)
 }
 
 /**
  * Makes one change to the member's friends and tells them what became of it: true when it was done. The social state is read again whatever the answer was, since a refusal can mean that what the screen shows is stale (a request that was answered in the
  * meantime, a member who changed their tag). `source` is where a request is sent from (the analytics' only property of it).
  */
-export async function changeFriends(action: FriendAction, who: Handle, source?: FriendRequestSource): Promise<boolean> {
+export async function changeFriends(action: FriendAction, who: Handle, source?: FriendRequestSource, locale: SiteLocale = "en"): Promise<boolean> {
+  const t = SOCIAL_TEXTS[locale]
   try {
     const { result } = await gameRequest<{ ok: true; result: FriendResult }>(friendActionPath(action), {
       method: "POST",
@@ -45,10 +46,10 @@ export async function changeFriends(action: FriendAction, who: Handle, source?: 
     })
     // A request that waits has the toast of the person, with the button that takes it back
     if (action === "request" && result === "sent") {
-      showSentRequest(who, () => cancelRequest(who))
+      showSentRequest(who, () => cancelRequest(who, locale), locale)
       return true
     }
-    const said = saidAfter(action, result, who)
+    const said = saidAfter(t, action, result, who)
     if (said) toast.success(said)
     return true
   } catch (error) {
@@ -60,16 +61,16 @@ export async function changeFriends(action: FriendAction, who: Handle, source?: 
 }
 
 /** The Cancel of the toast of a request that was sent: it takes the request back, and the toast says that it did (the panel's own Cancel says nothing, its row leaves). True when it was done. */
-async function cancelRequest(who: Handle): Promise<boolean> {
-  const done = await changeFriends("cancel", who)
-  if (done) toast.success(<>Request to <Name who={who} /> cancelled.</>)
+async function cancelRequest(who: Handle, locale: SiteLocale): Promise<boolean> {
+  const done = await changeFriends("cancel", who, undefined, locale)
+  if (done) toast.success(withName(SOCIAL_TEXTS[locale].requestCancelled, <Name who={who} />))
   return done
 }
 
 type Change = { kind: "remove" | "block"; friend: Friend }
 
 /** The window that asks before a friend is removed or a player blocked. It keeps the last change it was asked about while it closes, so that it does not empty as it fades. */
-function ConfirmFriendChange({ change, busy, onConfirm, onCancel }: { change: Change | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+function ConfirmFriendChange({ t, change, busy, onConfirm, onCancel }: { t: SocialTexts; change: Change | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   const [shown, setShown] = useState<Change | null>(change)
   if (change && change !== shown) setShown(change)
   const who = shown ? handleOfPerson(shown.friend) : null
@@ -79,25 +80,15 @@ function ConfirmFriendChange({ change, busy, onConfirm, onCancel }: { change: Ch
         {shown && who && (
           <>
             <DialogHeader>
-              <DialogTitle>{shown.kind === "remove" ? "Remove friend" : "Block player"}</DialogTitle>
-              <DialogDescription>
-                {shown.kind === "remove" ? (
-                  <>
-                    Remove <Name who={who} /> from your friends? You will need to send a new request to be friends again.
-                  </>
-                ) : (
-                  <>
-                    Block <Name who={who} />? You will no longer be friends, and they cannot send you friend requests. They are not told.
-                  </>
-                )}
-              </DialogDescription>
+              <DialogTitle>{shown.kind === "remove" ? t.removeFriendTitle : t.blockPlayerTitle}</DialogTitle>
+              <DialogDescription>{withName(shown.kind === "remove" ? t.removeFriendText : t.blockText, <Name who={who} />)}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button type="button" variant="secondary" size="lg" onClick={onCancel} disabled={busy}>
-                Cancel
+                {t.cancel}
               </Button>
               <Button type="button" variant={shown.kind === "block" ? "destructive" : "default"} size="lg" onClick={onConfirm} disabled={busy}>
-                {shown.kind === "remove" ? "Remove" : "Block"}
+                {shown.kind === "remove" ? t.remove : t.block}
               </Button>
             </DialogFooter>
           </>
@@ -112,6 +103,7 @@ function ConfirmFriendChange({ change, busy, onConfirm, onCancel }: { change: Ch
  * went (a refusal keeps the fields); `answer` is for the buttons of a request (accept, decline, cancel); `viewProfile` goes to a friend's profile; `remove` and `block` ask in the window first. A change that is on its way is not sent twice.
  */
 export function useFriendActions() {
+  const locale = useSiteLocale()
   const router = useRouter()
   const sending = useRef(new Set<string>())
   const [change, setChange] = useState<Change | null>(null)
@@ -123,11 +115,11 @@ export function useFriendActions() {
     if (sending.current.has(key)) return false
     sending.current.add(key)
     try {
-      return await changeFriends(action, who, source)
+      return await changeFriends(action, who, source, locale)
     } finally {
       sending.current.delete(key)
     }
-  }, [])
+  }, [locale])
 
   const sendRequest = useCallback(
     async (text: string): Promise<boolean> => {
@@ -166,7 +158,7 @@ export function useFriendActions() {
     setChange(null)
   }, [change, once])
 
-  const dialog = <ConfirmFriendChange change={change} busy={busy} onConfirm={confirm} onCancel={() => setChange(null)} />
+  const dialog = <ConfirmFriendChange t={SOCIAL_TEXTS[locale]} change={change} busy={busy} onConfirm={confirm} onCancel={() => setChange(null)} />
   return {
     sendRequest,
     answer,

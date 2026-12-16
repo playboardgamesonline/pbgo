@@ -5,6 +5,8 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@pbgo/ui/platform
 import { RankBadge } from "@pbgo/ui/platform/rank-badge"
 import { StatBarLabel } from "@pbgo/ui/platform/stat-bar"
 import type { Rank } from "@pbgo/ui/ranks"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
 // The games a member picked as their favourites, in a card of their own just at the right of the card of their bio: a small label ("Favorite board games") and the tiles, in the order the member put them, each leading to the game. What the member did at a game is one hover away: the card that
 // opens on a tile gives the game's rank where the member rated it, the games they played, the ones they won and their share. A member who hides their games has no card on their tiles: the games they picked are what they filled in, what they did at them is not. A server component: the
@@ -26,12 +28,13 @@ function Figure({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function FavoriteGames({ games, className }: { games: readonly FavoriteGame[]; className?: string }) {
+export function FavoriteGames({ games, className, locale = "en" }: { games: readonly FavoriteGame[]; className?: string; locale?: SiteLocale }) {
+  const t = PROFILE_TEXTS[locale]
   return (
     <Card className={className}>
       <CardContent>
-        <StatBarLabel className="mb-3 block">Favorite board games</StatBarLabel>
-        <ul aria-label="Favorite board games" className="flex flex-wrap gap-3">
+        <StatBarLabel className="mb-3 block">{t.favorites}</StatBarLabel>
+        <ul aria-label={t.favorites} className="flex flex-wrap gap-3">
           {games.map((game) => {
             const tile = (
               <Link href={`/game/${game.slug}`} className="group/favorite flex w-18 flex-col gap-1.5 outline-none">
@@ -56,9 +59,9 @@ export function FavoriteGames({ games, className }: { games: readonly FavoriteGa
                         {record.rank && <RankBadge rank={record.rank} labelled />}
                       </div>
                       <dl className="mt-4 grid grid-cols-3 gap-3">
-                        <Figure label="Played" value={String(record.played)} />
-                        <Figure label="Won" value={String(record.wins)} />
-                        <Figure label="Win rate" value={record.played > 0 ? `${Math.round((record.wins / record.played) * 100)}%` : "—"} />
+                        <Figure label={t.played} value={String(record.played)} />
+                        <Figure label={t.won} value={String(record.wins)} />
+                        <Figure label={t.winRate} value={record.played > 0 ? `${Math.round((record.wins / record.played) * 100)}%` : "—"} />
                       </dl>
                     </HoverCardContent>
                   </HoverCard>

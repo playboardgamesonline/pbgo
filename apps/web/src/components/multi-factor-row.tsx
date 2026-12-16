@@ -17,6 +17,8 @@ import { DEMO_SETUP } from "@/lib/demo-second-step"
 import { changing, failureOf } from "@/lib/settings-change"
 import { useCopied } from "@/lib/use-copied"
 import { SITE_NAME } from "@/site"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** Where the set-up window is: the factor is being made, it waits for the first code, or it could not be made (with the sentence to tell the member). */
 type Setup = { status: "idle" } | { status: "starting" } | { status: "ready"; setup: SecondStepSetup } | { status: "failed"; message: string }
@@ -39,9 +41,10 @@ function CodeField({
   onChange: (value: string) => void
   onComplete: (value: string) => void
 }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   return (
     <Field data-invalid={invalid ? true : undefined}>
-      <FieldLabel htmlFor={id}>Code from your app</FieldLabel>
+      <FieldLabel htmlFor={id}>{a.mfa.codeLabel}</FieldLabel>
       <InputOTP
         ref={inputRef}
         id={id}
@@ -71,6 +74,7 @@ function CodeField({
  * row only for an account with an e-mail address to be checked by (`docs/accounts.md`). The QR code and the key are masked in recordings. The demo account of development holds no session: its windows are drawn with a made-up key and take any six digits.
  */
 export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStepDevice[]; demo: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const router = useRouter()
   // What the member has just done, until the page, drawn again after the change (`router.refresh`), says it too: it is kept with the number of apps the page showed when it was done, so a page that has caught up wins. The demo account has no page
   // to catch up (it always shows none), so what was done stands
@@ -153,7 +157,7 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
     setSetup({ status: "idle" })
     reset()
     setDone({ on: true, seen: devices.length })
-    toast.success("Multi-factor authentication is on", { description: "You are signed out of your other devices." })
+    toast.success(a.mfa.onToast, { description: a.mfa.onToastHelp })
     if (!demo) router.refresh()
   }
 
@@ -183,7 +187,7 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
     setOffOpen(false)
     reset()
     setDone({ on: false, seen: devices.length })
-    toast.success("Multi-factor authentication is off")
+    toast.success(a.mfa.offToast)
     if (!demo) router.refresh()
   }
 
@@ -192,21 +196,21 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
     <>
       <Item>
         <ItemContent>
-          <ItemTitle>Multi-factor authentication</ItemTitle>
+          <ItemTitle>{a.mfa.title}</ItemTitle>
           <ItemDescription>
             {on
-              ? `${since ? `On since ${since}. ` : "On. "}A code from your authenticator app is asked each time you sign in.`
-              : "A code from an authenticator app, asked each time you sign in."}
+              ? a.mfa.on(since ?? null)
+              : a.mfa.off}
           </ItemDescription>
         </ItemContent>
         <ItemActions>
           {on ? (
             <Button variant="outline" onClick={openOff}>
-              Turn off
+              {a.mfa.turnOff}
             </Button>
           ) : (
             <Button variant="outline" onClick={openSetup}>
-              Set up
+              {a.mfa.setUp}
             </Button>
           )}
         </ItemActions>
@@ -215,9 +219,9 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
       <SettingsDialog
         open={setupOpen}
         onOpenChange={(next) => !next && closeSetup()}
-        title="Set up multi-factor authentication"
-        description="Scan the QR code with an authenticator app, then enter the code it shows. Your other devices are signed out once it is on."
-        submitLabel="Turn on"
+        title={a.mfa.setupTitle}
+        description={a.mfa.setupHelp}
+        submitLabel={a.mfa.turnOn}
         pending={pending}
         error={setup.status === "failed" ? setup.message : error}
         submitDisabled={!ready || code.length < TOTP_LENGTH}
@@ -236,16 +240,16 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
                 <img src={setup.setup.qr} alt="QR code to scan with your authenticator app" width={176} height={176} className="ph-no-capture size-44 shrink-0 rounded-2xl bg-foreground p-2" />
               )}
               <div className="flex min-w-0 flex-col gap-2">
-                <p className="text-sm text-muted-foreground">{setup.setup.qr ? "Cannot scan it? Type this key into your app." : "Type this key into your app."}</p>
+                <p className="text-sm text-muted-foreground">{setup.setup.qr ? a.mfa.cantScan : a.mfa.typeKey}</p>
                 <div className="flex items-center gap-2">
                   <code data-selectable className="ph-no-capture min-w-0 font-mono text-sm tracking-wider break-words">
                     {formatSetupKey(setup.setup.secret)}
                   </code>
-                  <Button type="button" variant="outline" size="icon-sm" onClick={copy} aria-label={copied ? "Key copied" : "Copy the key"}>
+                  <Button type="button" variant="outline" size="icon-sm" onClick={copy} aria-label={copied ? a.mfa.keyCopied : a.mfa.copyKey}>
                     <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} strokeWidth={2} aria-hidden="true" />
                   </Button>
                 </div>
-                <p className="text-sm text-muted-foreground">Keep this key in a password manager: it gives you your codes back if you lose your phone.</p>
+                <p className="text-sm text-muted-foreground">{a.mfa.keepKey}</p>
               </div>
             </div>
             <CodeField
@@ -270,9 +274,9 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
           setOffOpen(next)
           if (next) reset()
         }}
-        title="Turn off multi-factor authentication"
-        description="Your password, or the service you sign in with, will be all that protects your account. Enter a code from your app to confirm."
-        submitLabel="Turn off"
+        title={a.mfa.offTitle}
+        description={a.mfa.offHelp}
+        submitLabel={a.mfa.turnOff}
         destructive
         pending={pending}
         error={error}

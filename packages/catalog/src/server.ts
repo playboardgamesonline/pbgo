@@ -4,6 +4,7 @@ import { cache } from "react"
 import type { AgeRules } from "@pbgo/core/lib/age-rules"
 import { GAMES } from "@pbgo/games/registry"
 import { ageRulesFor, buildCatalog, type Catalog } from "./catalog"
+import { readChangelog, type ChangelogEntry } from "./changelog"
 import { readEditorial, type Editorial } from "./editorial"
 import { readSanityGames } from "./sanity"
 
@@ -78,15 +79,31 @@ export async function catalogGameNames(slugs: readonly string[]): Promise<Map<st
 export const EDITORIAL_TAG = "editorial"
 
 /**
- * The announcements and the changelog entries of the platform's Sanity project, for the signed-in home (`editorial.ts`). Cached for as long as the catalog is. The editorial is never needed to serve a page: when the project does not
- * answer there is none of it (and one line in the logs), and the home draws no banner and no news.
+ * The announcements of the platform's Sanity project, for the signed-in home (`editorial.ts`). Cached for as long as the catalog is. The editorial is never needed to serve a page: when the project does not
+ * answer there is none of it (and one line in the logs), and the home draws no banner.
  */
 export const getEditorial = cache(async (): Promise<Editorial> => {
   try {
     return await readEditorial({ init: { next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [EDITORIAL_TAG] } } })
   } catch (error) {
     reportOnce(`The platform's editorial could not be read, the signed-in home shows none of it: ${error instanceof Error ? error.message : "unknown error"}`)
-    return { announcements: [], entries: [] }
+    return { announcements: [] }
+  }
+})
+
+/** Tag of the cached read of the changelog: `revalidateTag(CHANGELOG_TAG, { expire: 0 })` makes the next read ask Sanity again. */
+export const CHANGELOG_TAG = "changelog"
+
+/**
+ * The published entries of the changelog in the platform's Sanity project, the newest first, in every language (`changelog.ts`): the one source of `/changelog`, of the latest entries on About and of the
+ * home's "What's new". Cached for as long as the catalog is, so a published entry is on the pages within ten minutes. When the project does not answer there are none (and one line in the logs).
+ */
+export const getChangelog = cache(async (): Promise<ChangelogEntry[]> => {
+  try {
+    return await readChangelog({ init: { next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CHANGELOG_TAG] } } })
+  } catch (error) {
+    reportOnce(`The changelog could not be read, its pages show no entry: ${error instanceof Error ? error.message : "unknown error"}`)
+    return []
   }
 })
 

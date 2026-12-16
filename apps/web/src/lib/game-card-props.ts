@@ -1,23 +1,19 @@
 import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@pbgo/catalog"
 import { isNewGame } from "@pbgo/catalog/filter"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
+import { HUB_TEXTS } from "@/lib/i18n/hub"
+import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 import { LIVE_GAMES_IN_BETA } from "@/site"
 
-/** "2–5 players", "2 players", "2+ players" (a game whose maximum is not known). The platform speaks English; a game's own pages are localized by the game. */
-export function playersLabel(players: { min: number; max: number | null } | undefined | null, locale: "en" | "fr" = "en"): string | undefined {
+/** "2–5 players", "2 players", "2+ players" (a game whose maximum is not known), in the page's language (`HUB_TEXTS`). */
+export function playersLabel(players: { min: number; max: number | null } | undefined | null, locale: SiteLocale = "en"): string | undefined {
   if (!players) return undefined
-  const { min, max } = players
-  if (locale === "fr") {
-    if (max === null) return `${min}+ joueurs`
-    return min === max ? `${max} joueur${max > 1 ? "s" : ""}` : `${min}–${max} joueurs`
-  }
-  if (max === null) return `${min}+ players`
-  return min === max ? `${max} player${max > 1 ? "s" : ""}` : `${min}–${max} players`
+  return HUB_TEXTS[locale].card.players(players.min, players.max)
 }
 
 /** "30 min": a game gives its duration as one figure, in minutes. A figure it does not have is undefined. */
-export function durationLabel(minutes: number | undefined | null): string | undefined {
-  return minutes === undefined || minutes === null ? undefined : `${minutes} min`
+export function durationLabel(minutes: number | undefined | null, locale: SiteLocale = "en"): string | undefined {
+  return minutes === undefined || minutes === null ? undefined : HUB_TEXTS[locale].card.minutes(minutes)
 }
 
 /**
@@ -50,16 +46,18 @@ export function heroPicture(game: CatalogGame): { logo?: string; background?: st
  * a "Coming soon" one, and a live game wears the "Beta" badge while `LIVE_GAMES_IN_BETA` says so. The `order` of the Studio and the rest only sort the list, the card shows none of them. It goes to `/game/<slug>` like
  * every card: every game of the catalog has a page there, whose button enters the game when it is live.
  */
-export function catalogCardProps(entry: CatalogEntry): GameCardProps {
+export function catalogCardProps(entry: CatalogEntry, locale: SiteLocale = "en"): GameCardProps {
   const { game } = entry
+  const { card } = HUB_TEXTS[locale]
   return {
     variant: entry.live ? "play" : "soon",
     beta: entry.live && LIVE_GAMES_IN_BETA,
-    href: `/game/${entry.slug}`,
+    href: hrefIn(`/game/${entry.slug}`, locale),
     name: game.name,
     ...gamePicture(game),
-    players: playersLabel(game.players),
-    duration: durationLabel(game.duration),
+    badges: { soon: card.soon, beta: card.beta },
+    players: playersLabel(game.players, locale),
+    duration: durationLabel(game.duration, locale),
   }
 }
 
@@ -71,11 +69,12 @@ const SUGGESTION_PICTURE_WIDTH = 192
  * plain frame), its players, its duration and its age in one line ("2–8 players · 45 min · Ages 8+"), and a badge beside its name: "Coming soon" for a game to come, "New" for a live game added in the last
  * `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered), "Beta" for any other live game while `LIVE_GAMES_IN_BETA` says so.
  */
-export function suggestionProps(entry: CatalogEntry, now: Date): { picture?: string; pictureFills?: boolean; detail?: string; badge?: string } {
+export function suggestionProps(entry: CatalogEntry, now: Date, locale: SiteLocale = "en"): { picture?: string; pictureFills?: boolean; detail?: string; badge?: string } {
   const { game } = entry
   const filling = pictureUrl(game, "cover", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "background", SUGGESTION_PICTURE_WIDTH)
   const picture = filling ?? pictureUrl(game, "logo", SUGGESTION_PICTURE_WIDTH) ?? pictureUrl(game, "icon", SUGGESTION_PICTURE_WIDTH) ?? undefined
-  const detail = [playersLabel(game.players), durationLabel(game.duration), game.age === null ? undefined : `Ages ${game.age}+`].filter(Boolean).join(" · ") || undefined
-  const badge = !entry.live ? "Coming soon" : isNewGame(game, now) ? "New" : LIVE_GAMES_IN_BETA ? "Beta" : undefined
+  const { card } = HUB_TEXTS[locale]
+  const detail = [playersLabel(game.players, locale), durationLabel(game.duration, locale), game.age === null ? undefined : card.ages(game.age)].filter(Boolean).join(" · ") || undefined
+  const badge = !entry.live ? card.soon : isNewGame(game, now) ? card.new : LIVE_GAMES_IN_BETA ? card.beta : undefined
   return { picture, pictureFills: filling !== null, detail, badge }
 }

@@ -11,7 +11,9 @@ import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { cn } from "@pbgo/ui/utils"
+import { AcceptTerms } from "@/components/accept-terms"
 import { ProviderRow } from "@/components/provider-row"
+import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 
 /**
  * The sign-in, the card in the middle of the page of the sign-in and the sign-up (`AuthShell`: no navbar, the brand's lettering behind it): a centred title, a username and a password, then, under "or continue with", one button per provider that the project has switched on
@@ -33,10 +35,13 @@ export function LoginCard({
   problem: "signin" | "closed" | null
   className?: string
 }) {
+  const words = useAuthTexts()
+  const t = words.signIn
+  const hrefIn = useHrefIn()
   // What is on its way: the password, or a provider. While it is, nothing else can be pressed
   const [pending, setPending] = useState<AnyProvider | "password" | null>(null)
   const [error, setError] = useState<string | null>(
-    problem === "closed" ? "This account is closed. Use the link we e-mailed you to reopen it." : problem === "signin" ? "Sign-in did not work. Try again." : null,
+    problem === "closed" ? t.closed : problem === "signin" ? t.failed : null,
   )
   const off = !enabled || pending !== null
 
@@ -69,7 +74,7 @@ export function LoginCard({
     trackClient("signed_in", { method: "password", new_account: false }, { instant: true })
     // A member who set up the second step (PLT-129) has it left to pass: the sign-in page, drawn again, knows the session now and asks for the code, then takes them on to `next`
     const target = safeNext(next)
-    window.location.assign((await secondStepNeeded()) ? `/login?next=${encodeURIComponent(target)}` : target)
+    window.location.assign((await secondStepNeeded()) ? `${hrefIn("/login")}?next=${encodeURIComponent(target)}` : target)
   }
 
   return (
@@ -79,9 +84,9 @@ export function LoginCard({
     >
       <div className="flex flex-col gap-2 text-center">
         <h1 id="login-title" className="font-heading text-3xl sm:text-4xl">
-          Sign in
+          {t.title}
         </h1>
-        <p className="text-balance text-muted-foreground">Keep your games, your friends and your stats on every device.</p>
+        <p className="text-balance text-muted-foreground">{words.tagline}</p>
       </div>
 
       {error && (
@@ -92,40 +97,31 @@ export function LoginCard({
 
       <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="login-username">Username or e-mail</Label>
+          <Label htmlFor="login-username">{t.username}</Label>
           <Input id="login-username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={off} className="h-12" />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="login-password">Password</Label>
+          <Label htmlFor="login-password">{t.password}</Label>
           <Input id="login-password" name="password" type="password" autoComplete="current-password" required disabled={off} className="h-12" />
         </div>
         <Button type="submit" size="xl" className="w-full" disabled={off}>
           {pending === "password" && <Spinner data-icon="inline-start" />}
-          Sign in
+          {t.submit}
         </Button>
       </form>
 
       <ProviderRow providers={providers} pending={pending} disabled={off} onSelect={start} />
-      {!enabled && <p className="mt-4 text-center text-sm text-muted-foreground">Sign-in is not available on this site yet.</p>}
+      {!enabled && <p className="mt-4 text-center text-sm text-muted-foreground">{t.unavailable}</p>}
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        New here?{" "}
-        <Link href={next === AFTER_SIGN_IN ? "/signup" : `/signup?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
-          Create an account
+        {t.newHere}{" "}
+        <Link href={next === AFTER_SIGN_IN ? hrefIn("/signup") : `${hrefIn("/signup")}?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
+          {t.create}
         </Link>
-        .
       </p>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        By continuing you accept the{" "}
-        <Link href="/legal/terms" className="underline underline-offset-4">
-          Terms of Use
-        </Link>{" "}
-        and the{" "}
-        <Link href="/legal/privacy" className="underline underline-offset-4">
-          Privacy Policy
-        </Link>
-        .
+        <AcceptTerms flow="signIn" />
       </p>
     </section>
   )
