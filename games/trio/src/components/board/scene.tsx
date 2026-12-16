@@ -287,16 +287,15 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
   const [held, setHeld] = useState(NO_FAN)
   const now = fanKeysFor(held, hand, returning.names)
   if (now !== held) setHeld(now)
-  // What the visitor does to each end of the hand: the area over its half of the fan (`Hotspot`, which takes the press, so that the far end of a hand seen from the side is reached), the end card under the pointer, and the word over it. The end touched lights
-  // and its word shows
+  // What the visitor does to each end of the hand: the area over its half of the fan (`Hotspot`, which takes the press, so that the far end of a hand seen from the side is reached; the cards of the fan let the pointer by to it, so that the whole half, its
+  // cards included, lights the end and shows the hand cursor) and the word over it. The end touched lights and its word shows
   const [areas, setAreas] = useState<Record<End, Touch>>({ lowest: NO_TOUCH, highest: NO_TOUCH })
-  const [cardOver, setCardOver] = useState<End | null>(null)
   const [labelTouch, setLabelTouch] = useState<Touch>(NO_TOUCH)
   const [labelEnd, setLabelEnd] = useState<End | null>(null)
   const touchOf = (end: End): Touch => {
     const area = areas[end]
     const word = labelEnd === end ? labelTouch : NO_TOUCH
-    return { hovered: area.hovered || word.hovered || cardOver === end, focused: area.focused || word.focused, pressed: area.pressed || word.pressed }
+    return { hovered: area.hovered || word.hovered, focused: area.focused || word.focused, pressed: area.pressed || word.pressed }
   }
   const touched = (end: End) => {
     const touch = touchOf(end)
@@ -318,8 +317,8 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
     const card: ZoneCard = { key, ...(key.startsWith("card-") ? { id: key } : {}), front: face ? faces.face(face.number) : faces.back, back: faces.back, ...(enter ? { from: { ...enter.from, delay: enter.delay + slot * PACE_SETTINGS.deal * 2 } } : {}) }
     const end: End | null = !pressable ? null : count === 1 || slot === ends.lowest ? "lowest" : slot === ends.highest ? "highest" : null
     if (!end) return card
-    // lit while it can be revealed, brighter while its end is touched; the press is the area's, behind it, which a card that cannot be pressed lets through
-    return { ...card, state: effectiveState("interactive", touchOf(end)), onHover: (hovering: boolean) => setCardOver((current) => (hovering ? end : current === end ? null : current)) }
+    // lit while it can be revealed, brighter while its end is touched; the pointer and the press are the area's, behind it, which a card that cannot be pressed and asks nothing of the pointer lets through (`keepsPointer` of the kit)
+    return { ...card, state: effectiveState("interactive", touchOf(end)) }
   })
   // the areas that take the press: the half of the fan on the side of each end, as the camera sees the cards that stand (the whole fan for a hand of one card, which is both ends)
   const box = count > 0 ? frameBoxOfPoses(slots, CARD, line.seat, { tilt: VIEW_TILT }) : null

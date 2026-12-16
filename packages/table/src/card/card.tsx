@@ -23,7 +23,7 @@ import { applyFold, foldable } from "./fold"
 import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
 import { springStep, useCardLook } from "./look"
 import { CARD_SETTINGS } from "./settings"
-import { restingPlace } from "./press"
+import { keepsPointer, restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
 import { sinceMissedPress } from "./missed-press"
 import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, landFlare, type Lived, missFlare, stateLook } from "./states"
@@ -516,7 +516,8 @@ export function Card({
       onPointerUp={pressable ? () => setTouched(false) : undefined}
       onClick={drag.bind.onClick}
       onPointerOver={(e) => {
-        e.stopPropagation()
+        // a card that is no control lets the pointer by to what lies behind it, as it lets a click by (`keepsPointer`)
+        if (keepsPointer({ pressable, draggable, hears: !!onHover })) e.stopPropagation()
         setHovered(true)
         onHover?.(true)
         if (DEBUG_VIEW.inspector) inspector.enter(inspectKey, reading)
