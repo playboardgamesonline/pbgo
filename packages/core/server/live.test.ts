@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 vi.mock("./supabase", () => ({ supabaseAdmin: () => ({}) }))
 
-import { liveTableOf, parisMidnight, sortLiveTables } from "./live"
+import { liveTableOf, parisMidnight, sortLiveTables, todayOf } from "./live"
 
 const NOW = Date.parse("2026-12-09T22:00:00Z")
 const ago = (ms: number) => new Date(NOW - ms).toISOString()
@@ -69,5 +69,31 @@ describe("parisMidnight", () => {
     expect(parisMidnight(new Date("2026-12-09T23:30:00Z"))).toBe("2026-12-09T23:00:00.000Z")
     expect(parisMidnight(new Date("2026-12-09T12:00:00Z"))).toBe("2026-12-08T23:00:00.000Z")
     expect(parisMidnight(new Date("2026-07-01T12:00:00Z"))).toBe("2026-06-30T22:00:00.000Z")
+  })
+})
+
+describe("todayOf", () => {
+  const midnight = "2026-12-08T23:00:00.000Z"
+  const p = (...ids: string[]) => ids.map((id) => ({ id, nickname: id }))
+  it("counts every game finished today, rematches included, though a finished table has no start any more", () => {
+    const rows = [
+      { status: "over" as const, players: p("a", "b", "c"), created_at: ago(3_600_000), updated_at: ago(600_000) },
+      { status: "playing" as const, players: p("c", "d"), created_at: ago(1_800_000), updated_at: ago(60_000) },
+      { status: "lobby" as const, players: p("e"), created_at: ago(60_000), updated_at: ago(60_000) },
+      { status: "over" as const, players: p("f"), created_at: "2026-12-07T20:00:00Z", updated_at: "2026-12-07T21:00:00Z" },
+    ]
+    const results = [
+      { game: "trio", table_created_at: ago(3_600_000), finished_at: ago(3_000_000) },
+      { game: "trio", table_created_at: ago(3_600_000), finished_at: ago(700_000) },
+      { game: "trio", table_created_at: "2026-12-07T20:00:00Z", finished_at: "2026-12-07T21:00:00Z" },
+    ]
+    expect(todayOf(rows, results, midnight)).toEqual({ created: 3, played: 3, finished: 2, inProgress: 1, players: 4 })
+  })
+})
+
+describe("liveTableOf, finished tables", () => {
+  it("is never active once over and keeps how many games it finished", () => {
+    const t = liveTableOf(row({ status: "over" }), NOW, 3)
+    expect(t).toMatchObject({ status: "over", active: false, finished: 3 })
   })
 })
