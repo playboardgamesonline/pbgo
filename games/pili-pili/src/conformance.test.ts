@@ -1,17 +1,25 @@
 import { conformanceProblems } from "@pbgo/engine-kit/testing"
-import { GAME, type State } from "@pili-pili/engine"
+import { CATALOGUE, GAME, MISSIONS, MISSION_KEYS, type State } from "@pili-pili/engine"
 import { expect, it } from "vitest"
 import { ERROR_CODES } from "./lib/site"
 
-// What a seat must never see of the others: the ids of the cards in their hands. A card played is public, and its id is dealt again in the next round: the cards of the trick and of the last trick are the ones the state still shows
-const secretsFor = (state: State, viewer: string | null) => {
-  const played = JSON.stringify([state.trick, state.lastTrick])
-  return state.players.filter((player) => player.id !== viewer).flatMap((player) => player.hand.map((card) => card.id)).filter((id) => !played.includes(JSON.stringify(id)))
+// The contract of an engine, played the way the server plays it: whole games at every table size and with each set of missions, with the checks of every step (docs/engine/04-build-a-game/07-testing.md).
+// The sentences it fails with say which rule of the contract the engine breaks.
+//
+// What a viewer must never see, written again from the rules spec ("Who sees what"): the ids of the cards set aside, and of the other hands but where a mission shows them (Forehead while the bets are made, to
+// the players; Cards face up once they are in, to everybody); and the faces of their own hand while a mission hides it (Forehead while the bets are made, Three seconds once the look is over and until the bets
+// are in, Blind once the look is over). A card played is public, and every deal issues new ids.
+const secretsFor = (state: State, viewer: string | null): (string | number)[] => {
+  const seat = viewer === null ? -1 : state.seats.indexOf(viewer)
+  const kind = state.mission === null ? null : MISSIONS[MISSION_KEYS[state.mission]!].kind
+  const betting = state.stage === "bet"
+  const othersShown = (kind === "face-up" && !betting) || (kind === "forehead" && betting && seat >= 0)
+  const ownHidden = (kind === "forehead" && betting) || (kind === "three-seconds" && betting && !state.look) || (kind === "blind" && !state.look)
+  const others = othersShown ? [] : state.hands.flatMap((hand, other) => (other === seat ? [] : hand))
+  const own = seat >= 0 && ownHidden ? state.hands[seat]!.map((id) => CATALOGUE[state.ids.indexOf(id)]!) : []
+  return [...state.deck, ...others, ...own]
 }
 
-// The contract of an engine, played the way the server plays it: whole games at several table sizes and for each variant of the options, with the checks of every step. A game made from the template keeps
-// this test and keeps it green; the sentences it fails with say which rule of the contract the engine breaks.
 it("keeps the contract of an engine", () => {
-  const problems = conformanceProblems(GAME, { errorCodes: ERROR_CODES, secretsFor })
-  expect(problems).toEqual([])
-}, 120_000)
+  expect(conformanceProblems(GAME, { errorCodes: ERROR_CODES, secretsFor })).toEqual([])
+}, 240_000)
