@@ -34,6 +34,12 @@ export function useReporting(): boolean {
   return ANALYTICS_ENABLED && !isExcludedPath(pathname)
 }
 
+/** Whether the cookie banner is out of the way: the visitor's answer is read and the banner is not showing. A question of the site's own (the platform's survey) waits for it, so that two cards never ask at once. */
+export function useConsentSettled(): boolean {
+  const { ready, open } = React.useSyncExternalStore(consentStore.subscribe, consentStore.getSnapshot, consentStore.getServerSnapshot)
+  return ready && !open
+}
+
 /** Shows the banner again, whatever was answered, so the visitor can change their mind. */
 export function reopenConsent(): void {
   consentStore.reopen()

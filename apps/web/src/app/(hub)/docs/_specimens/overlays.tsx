@@ -12,6 +12,7 @@ import { UserCard } from "@pbgo/ui/platform/user-card"
 import { seatsOf } from "@pbgo/ui/tables"
 import { CookieBannerDemo } from "./cookie-banner-demo"
 import { MenuDemo } from "./menu-demo"
+import { SatisfactionSurveyDemo } from "./satisfaction-survey-demo"
 import { FriendRequestReceivedDemo, FriendRequestSentDemo, GameInvitationDemo, GroupInvitationDemo, JoinRequestDemo, ToastFixedDemo, ToastKindsDemo } from "./toast-demo"
 import { Frame } from "./text"
 
@@ -282,6 +283,31 @@ function HoverCardAPlayersCard() {
   )
 }
 
+const SURVEY_CODE = `<SatisfactionSurvey
+  texts={SURVEY_TEXTS[locale]}
+  step={step}
+  mark={mark}
+  onMark={…}
+  onSend={…}
+  onClose={…}
+/>`
+
+function SatisfactionSurveyAsk() {
+  return (
+    <Frame code={SURVEY_CODE}>
+      <SatisfactionSurveyDemo />
+    </Frame>
+  )
+}
+
+function SatisfactionSurveyComment() {
+  return (
+    <Frame code={SURVEY_CODE}>
+      <SatisfactionSurveyDemo step="comment" mark={4} />
+    </Frame>
+  )
+}
+
 export const overlaysSpecimens: Specimens = {
   "dialog-default": DialogDefault,
   "dropdown-menu-rows": DropdownMenuRows,
@@ -297,4 +323,6 @@ export const overlaysSpecimens: Specimens = {
   "cookie-banner-first-visit": CookieBannerFirstVisit,
   "cookie-banner-customize": CookieBannerCustomize,
   "cookie-banner-reopened": CookieBannerReopened,
+  "satisfaction-survey-ask": SatisfactionSurveyAsk,
+  "satisfaction-survey-comment": SatisfactionSurveyComment,
 }
