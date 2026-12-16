@@ -40,18 +40,20 @@ export function DesktopOnly() {
 }
 
 /**
- * Once a page, on a phone held sideways: a small pill at the top of the board that offers the full screen (Android) or says how to add the platform's web app to the home screen (an iPhone, `lib/fullscreen`). It leaves by itself after
- * a while, or with its cross; nothing is kept on the device, so a new page offers it again.
+ * Once a page, on a phone held sideways: a small pill at the top of the board that offers the full screen (Android) or says how to add the platform's web app to the home screen (an iPhone, `lib/fullscreen`). It leaves as soon as the
+ * page is full screen, by itself after a few seconds (it takes room on a small screen), or with its cross; the game's menu offers it again (`useGameMenu`), and nothing is kept on the device, so a new page offers it again.
  */
+const OFFER_MS = 6000
+
 function FullscreenOffer() {
   const t = useText()
-  const offer = useOffer()
+  const offer = useFullscreenOffer()
   const [gone, setGone] = useState(false)
   const sideways = useSideways()
   // the time it stays counts from when it can be seen: a page opened upright waits for the phone to turn
   useEffect(() => {
     if (!offer || !sideways) return
-    const id = setTimeout(() => setGone(true), 12000)
+    const id = setTimeout(() => setGone(true), OFFER_MS)
     return () => clearTimeout(id)
   }, [offer, sideways])
   if (!offer || gone) return null
@@ -97,8 +99,8 @@ function useSideways(): boolean {
   return sideways
 }
 
-/** What this browser can be offered (`fullscreenOffer`), read once mounted (the server knows nothing of it) and again when the page enters or leaves the full screen */
-function useOffer(): Offer {
+/** What this browser can be offered (`fullscreenOffer`), read once mounted (the server knows nothing of it) and again when the page enters or leaves the full screen. The game's menu reads it too, for its row that calls the offer back */
+export function useFullscreenOffer(): Offer {
   const [offer, setOffer] = useState<Offer>(null)
   useEffect(() => {
     const read = () =>

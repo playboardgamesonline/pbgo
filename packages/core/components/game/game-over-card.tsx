@@ -887,12 +887,13 @@ export function GameOverCard({
     ) : null;
   const paged = views.length > 1;
   const open = view === "result";
+  // The buttons straddle the card's foot (half of their 3.5rem row hangs under it): the card keeps that half free under itself (`mb-7`) so that the card and its buttons, together, stand in the middle of the screen
   return (
     <animated.section
       aria-label={t("resultAlt")}
       {...sectionMotion(motion)}
       className={cn(
-        "pointer-events-auto relative mb-8 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        "pointer-events-auto relative mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
         className,
       )}
       style={
