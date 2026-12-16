@@ -150,7 +150,7 @@ export const SESSION_RATING_LABELS = { low: "Not at all", high: "Loved it" } as 
  * unanswered), and only on the pages that report, with the visitor's consent as every event has it (`trackSurvey`). A spectator is never asked. The answer goes to the PostHog survey "End of game: session rating": the mark as soon
  * as it is pressed, then the answer once more, with the word if one was written, when it is sent or the corner is closed.
  */
-export function SessionRating({ game, code, players, ranked, member, theme, motion, enabled = true }: { game: string; code: string; players: number; ranked: boolean; member: boolean; theme: GameOverTheme; motion: Motion; enabled?: boolean }) {
+export function SessionRating({ game, code, players, ranked, member, theme, motion, enabled = true, tucked = false }: { game: string; code: string; players: number; ranked: boolean; member: boolean; theme: GameOverTheme; motion: Motion; enabled?: boolean; tucked?: boolean }) {
   const reporting = useReporting()
   const [step, setStep] = useState<RatingStep | null>(null)
   const [mark, setMark] = useState<Mark | null>(null)
@@ -205,9 +205,9 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
     trackSurvey("survey sent", { ...context(), rating: mark, ...(comment ? { comment } : {}), submission: submission.current, completed: true })
   }
 
-  // On a short screen (a phone sideways, or turned) the card of the result fills the middle and its buttons the foot: the rating goes to the top left, over the log of the turns
+  // On a short screen (a phone sideways, or turned) the card of the result fills the screen: the rating waits while it is open (`tucked`), then shows at the top left, over the log of the turns, clear of the results button and the chat
   return (
-    <div className="pointer-events-none fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 short:top-[max(0.75rem,env(safe-area-inset-top))] short:right-auto short:bottom-auto short:left-[max(1rem,env(safe-area-inset-left))]">
+    <div className={cn("pointer-events-none fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 short:top-[max(0.75rem,env(safe-area-inset-top))] short:right-auto short:bottom-auto short:left-[max(1rem,env(safe-area-inset-left))]", tucked && "short:hidden")}>
       <AnimatePresence>
         {step && (
           <SessionRatingCard
