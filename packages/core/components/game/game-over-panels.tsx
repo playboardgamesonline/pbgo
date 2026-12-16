@@ -1,6 +1,7 @@
 "use client"
 
 import { motion as animated } from "motion/react"
+import { SCROLL_EDGES, useScrollEdges } from "./scroll-edges"
 import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
 import { cn } from "@pbgo/ui/utils"
 import type { GameOverEntry } from "../../lib/game-over"
@@ -141,6 +142,7 @@ export function ViewPanel({ base, view, motion, children, className }: { base: s
 }
 
 /** A region that scrolls is reached with the keyboard too. Its bar is not drawn: the rows that go under its foot say that there is more. */
+/** Its edges fade where there is more past them (`useScrollEdges`). */
 const SCROLLER = "h-full min-h-0 overflow-y-auto outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-current/30"
 
 type ScoresProps = {
@@ -172,8 +174,9 @@ export function ScoresPanel({ places, winners, meId, scored, together, seat, cro
     // Only when the row is not fully in view; the scroller is the row's offset parent, so its offsets are the list's own
     if (row.offsetTop < box.scrollTop || row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, row.offsetTop - (box.clientHeight - row.offsetHeight) / 2)
   }, [])
+  useScrollEdges(scroller)
   return (
-    <div ref={scroller} role="region" aria-label={t("finalRanking")} tabIndex={0} className={cn(SCROLLER, "relative rounded-xl")}>
+    <div ref={scroller} role="region" aria-label={t("finalRanking")} tabIndex={0} className={cn(SCROLLER, SCROLL_EDGES, "relative rounded-xl")}>
       <ol className="flex flex-col gap-1.5">
         {rows.map(({ entry, place }) => {
           const { result, nickname, color, imageUrl } = entry
@@ -220,8 +223,10 @@ export function HistoryPanel({ history, entries, meId, seat, sentences = false }
   const t = useText()
   const turns = useMemo(() => [...history].reverse(), [history])
   const players = useMemo(() => new Map(entries.map((entry) => [entry.result.playerId, entry])), [entries])
+  const log = useRef<HTMLDivElement>(null)
+  useScrollEdges(log)
   return (
-    <div role="region" aria-label={t("gameHistory")} tabIndex={0} className={cn(SCROLLER, "rounded-xl bg-current/[0.06] px-5 py-4")}>
+    <div ref={log} role="region" aria-label={t("gameHistory")} tabIndex={0} className={cn(SCROLLER, SCROLL_EDGES, "rounded-xl bg-current/[0.06] px-5 py-4")}>
       <ol className="flex flex-col gap-3">
         {turns.map((turn) => {
           const who = players.get(turn.playerId)

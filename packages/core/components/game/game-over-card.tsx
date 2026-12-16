@@ -1,5 +1,6 @@
 "use client";
 
+import { SCROLL_EDGES, useScrollEdges } from "./scroll-edges";
 import {
   ArrowDown01Icon,
   ArrowRight01Icon,
@@ -770,6 +771,9 @@ export function GameOverCard({
   className,
 }: GameOverCardProps) {
   const base = useId();
+  // The places under the result scroll when they do not all fit (a phone): their edges fade where there is more
+  const placesList = useRef<HTMLDivElement>(null);
+  useScrollEdges(placesList);
   const t = useText();
   const words = useWords();
   const [chosen, setChosen] = useState<GameOverView>(defaultView);
@@ -883,12 +887,13 @@ export function GameOverCard({
     ) : null;
   const paged = views.length > 1;
   const open = view === "result";
+  // The buttons straddle the card's foot (half of their 3.5rem row hangs under it): the card keeps that half free under itself (`mb-7`) so that the card and its buttons, together, stand in the middle of the screen
   return (
     <animated.section
       aria-label={t("resultAlt")}
       {...sectionMotion(motion)}
       className={cn(
-        "pointer-events-auto relative mb-8 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        "pointer-events-auto relative mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
         className,
       )}
       style={
@@ -939,9 +944,9 @@ export function GameOverCard({
         </button>
       )}
 
-      <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-3 short:pb-12">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-2 short:px-4 short:pt-3 short:pb-10">
         {game && (
-          <p className="ph-mask shrink-0 self-center rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white">
+          <p className="ph-mask shrink-0 self-center rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white short:hidden">
             {game}
           </p>
         )}
@@ -950,7 +955,7 @@ export function GameOverCard({
         <div
           className={cn(
             "relative -mt-2.5 flex min-h-0 flex-1 flex-col",
-            paged && "min-h-[19rem] short:min-h-[15rem]",
+            paged && "min-h-[19rem] short:min-h-[11rem]",
           )}
         >
           <animated.div
@@ -967,11 +972,11 @@ export function GameOverCard({
             animate={{ opacity: open ? 1 : 0, y: open ? 0 : travel(motion, 6) }}
             transition={{ duration: fade(motion, 0.2), ease: EASE_STANDARD }}
             className={cn(
-              "flex min-h-0 flex-1 flex-col gap-5 short:gap-3",
+              "flex min-h-0 flex-1 flex-col gap-5 short:gap-2",
               !open && "invisible",
             )}
           >
-            <header className="flex shrink-0 flex-col items-center gap-2.5 text-center">
+            <header className="flex shrink-0 flex-col items-center gap-2.5 text-center short:gap-1.5">
               {head && (
                 <Champion
                   place={head}
@@ -984,19 +989,19 @@ export function GameOverCard({
                 />
               )}
               <h2
-                className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
+                className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:mt-0 short:text-2xl"
                 style={won ? ACCENT : undefined}
               >
                 {summary.title}
               </h2>
               {sub && (
-                <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75">
+                <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75 short:text-sm">
                   {sub}
                 </p>
               )}
             </header>
             {result && (
-              <div className="relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+              <div ref={placesList} className={cn("relative flex min-h-16 flex-1 flex-col overflow-y-auto [scrollbar-width:none]", SCROLL_EDGES)}>
                 {result}
               </div>
             )}

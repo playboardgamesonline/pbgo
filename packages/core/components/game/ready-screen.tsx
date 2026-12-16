@@ -1,6 +1,7 @@
 "use client"
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { enterFullscreen, fullscreenOffer } from "../../lib/fullscreen"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { EASE_STANDARD } from "@pbgo/ui/motion"
 import { Button } from "@pbgo/ui/platform/button"
@@ -14,7 +15,7 @@ import { openingLength, openingOf } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
 import { StartScreen } from "./start-screen"
-import { useText, useWords } from "../skin-provider"
+import { useSkin, useText, useWords } from "../skin-provider"
 
 /** Tries to say "I'm ready" this many times before leaving it to the next change of the table */
 const READY_ATTEMPTS = 3
@@ -129,6 +130,7 @@ export function BoardEntry({
     return () => clearInterval(timer)
   }, [timeUp, reload])
 
+  const { desktopOnly } = useSkin()
   const state = curtainState({ status: game.status, confirmed, marked, loaded })
   const lifted = state === "lifted"
   const opening = openingOf()
@@ -160,7 +162,10 @@ export function BoardEntry({
               />
               <div className="relative">
                 {starting ? (
-                  <CheckScreen state={state} onConfirm={() => setConfirmed(true)} progress={collectiveProgress(rows)} caption={t("readyCount", { ready, count: rows.length })} seconds={left} rows={rows} />
+                  <CheckScreen state={state} onConfirm={() => {
+                      setConfirmed(true)
+                      phoneFullscreen(desktopOnly)
+                    }} progress={collectiveProgress(rows)} caption={t("readyCount", { ready, count: rows.length })} seconds={left} rows={rows} />
                 ) : (
                   <StartScreen title={t("loadingTable")} progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
                 )}
@@ -204,3 +209,19 @@ function CheckScreen({
   )
 }
 
+
+/**
+ * On a phone, in a game that phones may play, the press of "I'm here" puts the page full screen and holds it sideways where the browser can (Android; an iPhone's Safari cannot: its board is drawn turned while the phone stays upright,
+ * `lib/phone-turn`). The press is the gesture a browser asks for before it goes full screen.
+ */
+function phoneFullscreen(desktopOnly: boolean) {
+  if (desktopOnly) return
+  const offer = fullscreenOffer({
+    coarse: matchMedia("(pointer: coarse)").matches,
+    canFullscreen: !!document.fullscreenEnabled,
+    isFullscreen: !!document.fullscreenElement,
+    standalone: matchMedia("(display-mode: standalone)").matches,
+    appleWebKit: "standalone" in navigator,
+  })
+  if (offer === "fullscreen") void enterFullscreen()
+}

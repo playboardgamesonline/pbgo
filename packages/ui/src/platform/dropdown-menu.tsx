@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "../utils"
+import { turnedPopper, useScreenTurned } from "../turned"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -31,16 +32,24 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   align = "start",
+  side = "bottom",
   sideOffset = 4,
+  style,
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  // On a game's screen turned for a phone held upright, the menu is placed on the glass and turned with the screen (`turned.ts`)
+  const turned = useScreenTurned()
+  const place = turned ? turnedPopper(side, align) : null
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
-        align={align}
+        side={place?.side ?? side}
+        align={place?.align ?? align}
+        avoidCollisions={place ? false : props.avoidCollisions}
+        style={place ? { ...style, ...place.style } : style}
         className={cn(
           "platform relative z-50 w-(--radix-dropdown-menu-trigger-width) min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-4xl glass text-popover-foreground shadow-float ring-1 ring-foreground/10 duration-fast data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className

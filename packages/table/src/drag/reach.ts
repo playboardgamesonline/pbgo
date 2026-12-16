@@ -1,6 +1,7 @@
 import { type Camera, Plane, Raycaster, Vector2, Vector3 } from "three"
 import type { Pose } from "../pose"
 import type { Point } from "./shapes"
+import { isTurned, placeIn } from "@pbgo/core/lib/phone-turn"
 
 /** The box of the canvas on the page, in CSS pixels: what `getBoundingClientRect()` of its element gives */
 export type Box = { left: number; top: number; width: number; height: number }
@@ -12,11 +13,13 @@ const hit = new Vector3()
 
 /**
  * Where the pointer is on the table: the point of the horizontal plane `height` above the table that the ray from the camera through the pointer meets, as `[x, z]`. `clientX` and `clientY` are where the pointer is on the page. Null when the ray never
- * meets that plane ahead of the camera (the pointer is above the horizon) or when the canvas has no size. The camera is read as the last frame left it, which is what the player sees.
+ * meets that plane ahead of the camera (the pointer is above the horizon) or when the canvas has no size. The camera is read as the last frame left it, which is what the player sees. A phone held upright draws the table turned
+ * (`lib/phone-turn` of core): the place is read in the turned frame.
  */
-export function pointOnTable(camera: Camera, box: Box, clientX: number, clientY: number, height: number): Point | null {
+export function pointOnTable(camera: Camera, box: Box, clientX: number, clientY: number, height: number, turned: boolean = isTurned()): Point | null {
   if (!(box.width > 0) || !(box.height > 0)) return null
-  ndc.set(((clientX - box.left) / box.width) * 2 - 1, -(((clientY - box.top) / box.height) * 2 - 1))
+  const { u, v } = placeIn(box, clientX, clientY, turned)
+  ndc.set(u * 2 - 1, -(v * 2 - 1))
   raycaster.setFromCamera(ndc, camera)
   // The plane is the points with y + constant = 0
   plane.constant = -height

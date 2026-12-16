@@ -1,6 +1,7 @@
 "use client"
 
 import { AnimatePresence, MotionConfig } from "motion/react"
+import { TURNED_STYLE, usePhoneTurn } from "./phone-turn"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { OptionValues } from "@pbgo/engine-kit"
 import { cn } from "@pbgo/ui/utils"
@@ -63,13 +64,15 @@ export function GameHud({
   children: React.ReactNode
 }) {
   const { game } = useGame()
+  // A phone held upright sees the screen turned, already the right way up for a phone turned to the left (`lib/phone-turn`)
+  const turned = usePhoneTurn()
   // The aids the player switched off, kept the same on this device and on their account
   useAidsSync()
   // The table fills the whole screen, under the consent banner, which floats over it (`AnalyticsProvider floating`): a canvas that shrank with the banner would reflow the scene. The HUD and the game's overlays are in a layer as
   // tall as the window: the banner passes over them too and moves nothing (the owner's rule). The layer lets the pointer through to the table, and `contents` keeps the overlay's own pointer events
   return (
     <MotionConfig reducedMotion="user">
-      <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground">
+      <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground" data-turned={turned || undefined} style={turned ? TURNED_STYLE : undefined}>
         <div className="absolute inset-0">{children}</div>
         <div className="pointer-events-none absolute inset-0">
           <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] short:gap-2 short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]">

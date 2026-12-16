@@ -164,7 +164,7 @@ export function GameOver({
     <>
       <SharePreview file={preview ? image : null} text={shareText} onClose={() => setPreview(false)} />
       {/* Now and then, in the corner: how much the player enjoyed the game */}
-      <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} />
+      <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} tucked={open} />
       <AnimatePresence>
         {open && (
           <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
