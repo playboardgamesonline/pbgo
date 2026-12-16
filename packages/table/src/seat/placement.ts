@@ -158,20 +158,21 @@ export function plateBelow(cards: TableBox, settings: SeatSettings = SEAT_SETTIN
 }
 
 /**
- * The plate of another player turned to face the viewer (`upright` of `Seat`), under the box of their cards as the camera sees the table: past the box's corner nearest the camera, centred across it on the screen, given in the frame of the seat. For the
- * player across the table it is the middle's side of their cards, as `plateAbove` has it; for a player at a side of the table it is the near end of their cards, where a name read the right way up takes no room from the middle (the owner, 2026-12-16)
+ * How much a plate is turned in the frame of its seat so that its name is read from the camera (`upright` of `Seat`): not at all where the seat faces the viewer's way, a half turn where it faces them (the seats past the sides, whose frame would show the name upside
+ * down). A plate keeps the slant of its seat, its foot toward the middle of the table, and is never read upside down (the owner, 2026-12-16)
  */
-export function plateUnder(cards: TableBox, frame: Spot, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): Plate {
-  const S = settings
-  const corners = cornersOfBox(cards, frame)
-  const xs = corners.map((corner) => corner.x)
-  const reach = plateReach(S, 0, width)
-  const at = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: Math.max(...corners.map((corner) => corner.z)) + S.plateGap + reach.top }
-  // back into the frame of the seat: the inverse of `pointInFrame`
-  const yaw = frame.yaw ?? 0
-  const dx = at.x - frame.x
-  const dz = at.z - frame.z
-  return plateAround(dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw), S)
+export function readableTurn(yaw = 0): number {
+  return Math.cos(yaw) < -1e-9 ? Math.PI : 0
+}
+
+/** Where the plate of a seat stands by the box of the cards of its player (`above` of `Seat`): on the middle's side of the cards, in the frame of the seat, turned to be read from the camera (`readableTurn`). What `Seat` draws, and what a layout leaves room for */
+export function platePlace(cards: TableBox, frame: Spot, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): Plate {
+  return plateAbove(cards, settings, readableTurn(frame.yaw), width)
+}
+
+/** The corners on the table of the plate of a seat, turned to be read from the camera (`readableTurn`), going round: what the tests lay over the other shapes of the table, and what the camera is given to see */
+export function plateQuad(plate: Plate, frame: Spot, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): { x: number; z: number }[] {
+  return cornersOfBox(plateBoxOf(plate, settings, width, readableTurn(frame.yaw)), frame)
 }
 
 /** How many letters of a name a plate is taken to hold when a layout leaves room for it; a name is cut to 12 and a crowded table has no room for that, so a longer one sticks out of the room rather than into its neighbour's */

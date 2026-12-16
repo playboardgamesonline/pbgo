@@ -116,7 +116,7 @@ describe("the table", () => {
   it("never lays one seat's plate or hand over another's, nor over the middle of the table", () => {
     for (const table of TABLES) {
       const parts = tableLines(table.count, table.seated).flatMap((line, i) => [
-        { name: `plate ${i}`, quad: quadOf(line.plateBox, line.seat), seat: i },
+        { name: `plate ${i}`, quad: line.plateQuad, seat: i },
         ...(line.viewer ? [] : [{ name: `hand ${i}`, quad: quadOf(line.hand, line.seat), seat: i }]),
       ])
       const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["middle", "cards set aside", "discard"][i]!, quad: quadOf(box, WORLD) }))
@@ -296,7 +296,7 @@ describe("the viewer's hand on the screen", () => {
         const camera = cameraOf(count, aspect, true)
         const shapes = [
           ...tableLines(count).flatMap((line, k) => [
-            { name: k === 0 ? "the viewer's plate" : `the plate of opponent ${k}`, quad: quadOf(line.plateBox, line.seat) },
+            { name: k === 0 ? "the viewer's plate" : `the plate of opponent ${k}`, quad: line.plateQuad },
             ...(line.viewer ? [] : [{ name: `the hand of opponent ${k}`, quad: quadOf(line.hand, line.seat) }]),
           ]),
           ...middleBoxes(chairs).map((box, i) => ({ name: ["the middle", "the cards set aside", "the discard"][i]!, quad: quadOf(box, WORLD) })),

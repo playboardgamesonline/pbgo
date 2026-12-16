@@ -115,12 +115,12 @@ describe("the hand of another player", () => {
 })
 
 describe("the line of every player", () => {
-  it("stands each plate under the stand of its player on the screen, clear of their cards", () => {
+  it("stands each plate clear of the cards of its player: the viewer's at the foot of their stand, another's on the middle's side of their cards", () => {
     for (const table of TABLES) {
       for (const line of tableLines(table.count, table.seated)) {
-        const hand = quadOf(line.hand, line.seat)
-        expect(polygonsOverlap(line.plateQuad, hand), where(table)).toBe(false)
-        expect(Math.min(...line.plateQuad.map((corner) => corner.z)), where(table)).toBeGreaterThan(Math.max(...quadOf(line.over, line.seat).map((corner) => corner.z)))
+        expect(polygonsOverlap(line.plateQuad, quadOf(line.hand, line.seat)), where(table)).toBe(false)
+        if (line.viewer) expect(line.plateBox.minZ, where(table)).toBeGreaterThan(line.over.maxZ)
+        else expect(line.plateBox.maxZ, where(table)).toBeLessThan(line.hand.minZ)
       }
     }
   })

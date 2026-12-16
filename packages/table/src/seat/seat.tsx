@@ -15,7 +15,7 @@ import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import { TurnCrown, type TurnMarker } from "./crown"
 import { usePlateScale } from "./plate-scale"
-import { avatarOf, type Plate, plateAbove, plateBelow, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
+import { avatarOf, type Plate, plateAbove, plateBelow, plateOf, plateRow, readableTurn, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
 import { TableText, type TextStyle, useTextWidth } from "./table-text"
@@ -53,7 +53,7 @@ export type SeatProps = {
   above?: TableBox
   /** The box of the player's cards that the plate stands under instead (`plateBelow`): on the side nearest the player, at the foot of a hand held upright in front of the viewer, which would hide a plate beyond it */
   below?: TableBox
-  /** The plate turned to face the viewer about its own middle, its name read the right way up from the camera at every seat (the default, the owner's rule of 2026-12-16); `false` keeps it in the frame of the seat, read by the player who sits there */
+  /** The plate kept in the slant of its seat but never read upside down from the camera: given a half turn about its middle where the seat faces the viewer (`readableTurn`; the default, the owner's rule of 2026-12-16). `false` keeps it in the frame of the seat whatever way it faces */
   upright?: boolean
   /** Where the plate stands, in the frame of the seat, when the board works it out itself (a board whose plates do not stand on one side of the cards): it wins over `above` and `below` */
   plate?: Plate
@@ -149,9 +149,8 @@ export function Seat({
   const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap))
   const lineWidth = pointsWidth + pointsGap + infoWidth
   const text = { name: nameWidth, info: lineWidth === 0 ? null : lineWidth }
-  // a plate turned to face the viewer stands out from the cards by the room its real width takes along the seat's axis
-  const yaw = frame.yaw ?? 0
-  const turned = upright ? yaw : 0
+    const yaw = frame.yaw ?? 0
+  const turned = upright ? readableTurn(yaw) : 0
   const width = avatarOf(text, S) + S.avatarGap + Math.max(text.name, text.info ?? 0)
   const plate = placed ? placed : above ? plateAbove(above, S, turned, width) : below ? plateBelow(below, S, turned, width) : plateOf(spot, viewer, S)
   const row = plateRow(plate, text, S)
@@ -162,12 +161,12 @@ export function Seat({
     <group>
       <OpeningEmerge at={{ x: frame.x, z: frame.z }}>
         <group position={[frame.x, 0, frame.z]} rotation-y={yaw}>
-          {/* the plate is turned about its middle to face the viewer, so that every name is read the right way up from the camera, whichever way its seat faces (the owner, 2026-12-16: a rule for every game) */}
-          <group position={[plate.x, 0, plate.z]} rotation-y={upright ? -yaw : 0}>
+          {/* the plate keeps the slant of its seat, its foot toward the middle of the table, and is turned about its middle where its seat faces the viewer, so that no name is read upside down (the owner, 2026-12-16: a rule for every game) */}
+          <group position={[plate.x, 0, plate.z]} rotation-y={turned}>
             <group position={[-plate.x, 0, -plate.z]}>
               <group position={[row.avatarX, TEXT_Y, plate.z]}>
                 <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
-                <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={upright ? 0 : yaw} marker={turnMarker} />
+                <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={upright ? 0 : yaw} along={upright} marker={turnMarker} />
               </group>
               <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
               {points !== "" && (

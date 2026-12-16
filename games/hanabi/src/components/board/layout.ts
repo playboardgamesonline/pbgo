@@ -1,4 +1,4 @@
-import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, pointInFrame, plateBoxOf, plateReach, plateUnder, plateWidth, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -40,7 +40,7 @@ export const LAYOUT_SETTINGS = {
   radiusX3: 8.2,
   radiusZ3: 4.9,
   /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
-  radiusX4: 4,
+  radiusX4: 4.5,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
   first3: 140,
   first4: 88,
@@ -198,7 +198,7 @@ export type Line = {
   /** Where the plate stands, from `plateAbove` of the kit, and what it covers */
   plate: Plate
   plateBox: TableBox
-  /** The corners on the table of the plate as it is drawn, turned to face the viewer */
+  /** The corners on the table of the plate as it is drawn (`plateQuad` of the kit) */
   plateQuad: Place[]
   /** The area a press counts in, to choose the player for a piece of information: their cards, with `hotspotPadding` all round */
   press: TableBox
@@ -212,18 +212,6 @@ function standFoot(chairs: number, seat: Spot, own = true): TableBox {
   return joinBoxes([stand, frameBoxOfPoses(handPoses(HAND_MAX, chairs, [], seat, own), CARD, seat)])!
 }
 
-/** The corners on the table of a plate turned to face the viewer about its middle (`upright` of the kit's seat): a box of the world's own way round the plate's place */
-function uprightCorners(plate: Plate, seat: Spot): Place[] {
-  const reach = plateReach(SEAT_SETTINGS, 0)
-  const at = pointInFrame(seat, { x: plate.x, z: plate.z })
-  return [
-    { x: at.x - reach.left, z: at.z - reach.top },
-    { x: at.x + reach.right, z: at.z - reach.top },
-    { x: at.x + reach.right, z: at.z + reach.foot },
-    { x: at.x - reach.left, z: at.z + reach.foot },
-  ]
-}
-
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const R = LAYOUT_SETTINGS
@@ -231,14 +219,13 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const biggest = handPoses(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), seat, viewer)
   const level = handPoses(HAND_MAX, chairs, [], seat, viewer)
   const hand = joinBoxes([frameBoxOfPoses(notesUp(biggest), WITH_NOTES, seat, { tilt: VIEW_TILT }), frameBoxOfPoses(notesUp(level), WITH_NOTES, seat, { tilt: VIEW_TILT })])!
-  // every plate is turned to face the viewer and stands at the foot of its player's stand, under it on the screen (the least far from the camera): there the standing cards never hide it, and the names are read the right way up (the owner,
-  // 2026-12-16: the viewer's name far from them, the names of the others hard to read). The viewer's is centred on their stand; another's on the foot of their stand as the table has it
-  const over = onAxis(standFoot(chairs, seat, viewer))
-  const plate = viewer ? plateBelow(over, SEAT_SETTINGS, seat.yaw) : plateUnder(over, seat)
-  // the plate is turned to face the viewer (`upright` of the kit's seat): the box it covers in the frame of its seat is its box turned, and `quad` its corners on the table
-  const plateBox = plateBoxOf(plate, SEAT_SETTINGS, plateWidth(), seat.yaw)
-  const plateQuad = uprightCorners(plate, seat)
-  // the area a press counts in is the cards' alone: the plate, turned to face the viewer, would make a box of the seat's frame far bigger than itself
+  // the viewer's plate stands at the foot of their stand, on their side (the standing cards would hide it beyond), near them (the owner, 2026-12-16). Another's stands on the middle's side of their hand, in the slant of their seat and never upside down (`platePlace` of
+  // the kit, the owner's rule of 2026-12-16)
+  const over = onAxis(viewer ? standFoot(chairs, seat, viewer) : hand)
+  const plate = viewer ? plateBelow(over, SEAT_SETTINGS) : platePlace(over, seat)
+  const plateBox = plateBoxOf(plate, SEAT_SETTINGS, plateWidth(), readableTurn(seat.yaw))
+  const plateQuad = plateQuadOf(plate, seat)
+  // the area a press counts in is the cards' alone
   const press = padBox(hand, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
   return { seat, viewer, hand, over, plate, plateBox, plateQuad, press }
 }
