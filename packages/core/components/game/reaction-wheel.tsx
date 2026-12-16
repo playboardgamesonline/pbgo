@@ -2,19 +2,20 @@
 
 import { SmilePlusIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
-import { REACTION_WHEEL, wheelCentre, wheelSliceAt, wheelSlot } from "../../lib/reaction-wheel"
+import { REACTION_ARC, arcRadius, arcReactions, arcSliceAt, arcSlot } from "../../lib/reaction-wheel"
 import { prepareSoundboard, reactionLabel, type Reaction } from "../../lib/soundboard"
 import { useText } from "../skin-provider"
 
-type Open = { x: number; y: number; held: boolean }
+type Open = { x: number; y: number; radius: number; held: boolean }
 
 /**
- * The round button of the reactions of the compact chat, and the wheel it opens (`lib/reaction-wheel`). Held, the wheel opens under the finger and the reaction the finger slides toward is sent when it lets go, the way a game's
- * wheel of pings works; tapped, the wheel opens and stays until a reaction or anywhere else is tapped. The wheel stands whole inside the window even though the button is in a corner (`wheelCentre`).
+ * The round button of the reactions of the compact chat, and the arc of reactions it opens around itself, from its left to above it (`lib/reaction-wheel`). Held, the arc opens under the finger and the reaction the finger slides
+ * toward is sent when it lets go, the way a game's wheel of pings works; tapped, the arc opens and stays until a reaction or anywhere else is tapped. A window with little room above the button draws a smaller arc (`arcRadius`).
  */
-export function ReactionWheelButton({ reactions, onReact, className }: { reactions: Reaction[]; onReact: (reaction: Reaction) => void; className?: string }) {
+export function ReactionWheelButton({ reactions: all, onReact, className }: { reactions: Reaction[]; onReact: (reaction: Reaction) => void; className?: string }) {
+  const reactions = useMemo(() => arcReactions(all), [all])
   const t = useText()
   const [open, setOpen] = useState<Open | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
@@ -30,7 +31,7 @@ export function ReactionWheelButton({ reactions, onReact, className }: { reactio
     const r = button.current?.getBoundingClientRect()
     const x = r ? r.left + r.width / 2 : window.innerWidth / 2
     const y = r ? r.top + r.height / 2 : window.innerHeight / 2
-    return { ...wheelCentre(x, y, window.innerWidth, window.innerHeight), held: heldOpen }
+    return { x, y, radius: arcRadius(x, y), held: heldOpen }
   }
   const pick = (i: number | null) => {
     pickedRef.current = i
@@ -74,11 +75,11 @@ export function ReactionWheelButton({ reactions, onReact, className }: { reactio
       held.current = true
       pick(null)
       setOpen(place(true))
-    }, REACTION_WHEEL.holdMs)
+    }, REACTION_ARC.holdMs)
   }
   function move(e: React.PointerEvent<HTMLButtonElement>) {
     if (!held.current || !start.current) return
-    pick(wheelSliceAt(e.clientX - start.current.x, e.clientY - start.current.y, reactions.length))
+    pick(arcSliceAt(e.clientX - start.current.x, e.clientY - start.current.y, reactions.length))
   }
   function up() {
     clearTimer()
@@ -124,7 +125,7 @@ export function ReactionWheelButton({ reactions, onReact, className }: { reactio
           else setOpen(place(false))
         }}
         className={cn(
-          "platform pointer-events-auto flex size-12 shrink-0 touch-none cursor-pointer items-center justify-center rounded-full border glass text-foreground select-none transition-colors hover:bg-muted motion-reduce:transition-none [-webkit-touch-callout:none]",
+          "platform pointer-events-auto flex size-12 shrink-0 touch-none shadow-float cursor-pointer items-center justify-center rounded-full border glass text-foreground select-none transition-colors hover:bg-muted motion-reduce:transition-none [-webkit-touch-callout:none]",
           open && "bg-muted",
           className,
         )}
@@ -139,21 +140,15 @@ export function ReactionWheelButton({ reactions, onReact, className }: { reactio
             aria-label={t("chatReactions")}
             className="platform pointer-events-auto fixed z-40 font-sans"
             style={{ left: open.x, top: open.y }}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.6 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 1, transition: { duration: 0.2 } }}
           >
-            <div
-              aria-hidden
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border glass shadow-float"
-              style={{ width: (REACTION_WHEEL.radius + REACTION_WHEEL.item / 2 + 6) * 2, height: (REACTION_WHEEL.radius + REACTION_WHEEL.item / 2 + 6) * 2 }}
-            />
             {reactions.map((r, i) => {
-              const { x, y } = wheelSlot(i, reactions.length)
+              const { x, y } = arcSlot(i, reactions.length, open.radius)
               const on = picked === i
               return (
-                <button
+                <motion.button
                   key={r.id}
                   type="button"
                   role="menuitem"
@@ -163,14 +158,18 @@ export function ReactionWheelButton({ reactions, onReact, className }: { reactio
                     onReact(r)
                     close()
                   }}
+                  initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+                  animate={{ x, y, opacity: 1, scale: on ? 1.3 : 1 }}
+                  exit={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+                  transition={{ type: "spring", duration: 0.32, bounce: 0.2, delay: i * 0.018 }}
                   className={cn(
-                    "absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-2xl transition-transform duration-150 hover:bg-muted motion-reduce:transition-none",
-                    on && "scale-125 bg-muted",
+                    "absolute flex cursor-pointer items-center justify-center rounded-full border glass text-xl shadow-float hover:bg-muted",
+                    on && "bg-muted",
                   )}
-                  style={{ left: x, top: y, width: REACTION_WHEEL.item, height: REACTION_WHEEL.item }}
+                  style={{ left: -REACTION_ARC.item / 2, top: -REACTION_ARC.item / 2, width: REACTION_ARC.item, height: REACTION_ARC.item }}
                 >
                   {r.emoji}
-                </button>
+                </motion.button>
               )
             })}
           </motion.div>

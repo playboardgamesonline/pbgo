@@ -43,14 +43,14 @@ export function StartScreen({
 }) {
   return (
     <div className="platform flex h-[calc(100dvh-var(--consent-h,0px))] flex-col overflow-y-auto bg-background font-sans text-foreground">
-      <header className="px-gutter pt-6">
+      <header className="px-gutter pt-6 short:pt-3">
         <PlatformLogo className="h-7" />
       </header>
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-gutter py-10">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-gutter py-10 short:gap-3 short:py-2">
         <GameMark />
         <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 text-center">
           {busy && <Spinner className="size-6" />}
-          <h1 className="text-2xl sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl sm:text-3xl short:text-xl">{title}</h1>
           {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
         </div>
         {children}
@@ -102,5 +102,5 @@ export function StartScreen({
 function GameMark() {
   const { title, logo } = useSiteSettings()
   const { Logo } = useBinding()
-  return logo ? <Logo src={logo} alt={title} className="h-20 w-auto max-w-full object-contain" /> : <p className="text-lg text-muted-foreground">{title}</p>
+  return logo ? <Logo src={logo} alt={title} className="h-20 w-auto short:h-12 max-w-full object-contain" /> : <p className="text-lg text-muted-foreground">{title}</p>
 }

@@ -93,11 +93,13 @@ function FullscreenOffer() {
   const t = useText()
   const offer = useOffer()
   const [gone, setGone] = useState(false)
+  const sideways = useSideways()
+  // the time it stays counts from when it can be seen: a page opened upright waits for the phone to turn
   useEffect(() => {
-    if (!offer) return
+    if (!offer || !sideways) return
     const id = setTimeout(() => setGone(true), 12000)
     return () => clearTimeout(id)
-  }, [offer])
+  }, [offer, sideways])
   if (!offer || gone) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[90] hidden justify-center px-4 max-[899px]:landscape:flex short:flex">
@@ -126,6 +128,19 @@ function FullscreenOffer() {
       </div>
     </div>
   )
+}
+
+/** Whether the window is held sideways (the media query that shows the offer) */
+function useSideways(): boolean {
+  const [sideways, setSideways] = useState(false)
+  useEffect(() => {
+    const query = matchMedia("(orientation: landscape)")
+    const read = () => setSideways(query.matches)
+    read()
+    query.addEventListener("change", read)
+    return () => query.removeEventListener("change", read)
+  }, [])
+  return sideways
 }
 
 /** What this browser can be offered (`fullscreenOffer`), read once mounted (the server knows nothing of it) and again when the page enters or leaves the full screen */

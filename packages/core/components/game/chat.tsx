@@ -281,9 +281,9 @@ export function Chat({ className }: { className?: string }) {
             aria-controls={formId}
             title={t("chat")}
             onClick={() => setOpen((o) => !o)}
-            className="platform pointer-events-auto flex size-14 shrink-0 cursor-pointer items-center justify-center rounded-full border glass text-foreground shadow-float transition-colors hover:bg-muted motion-reduce:transition-none"
+            className="platform pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border glass text-foreground shadow-float transition-colors hover:bg-muted motion-reduce:transition-none"
           >
-            {open ? <XIcon className="size-6" strokeWidth={1.8} /> : <MessageCircleIcon className="size-6" strokeWidth={1.8} />}
+            {open ? <XIcon className="size-5" strokeWidth={1.8} /> : <MessageCircleIcon className="size-5" strokeWidth={1.8} />}
           </button>
         </div>
       </div>
