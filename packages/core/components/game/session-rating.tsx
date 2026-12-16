@@ -2,7 +2,7 @@
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { SESSION_RATING, SURVEY_COMMENT_MAX, type SessionRatingContext } from "@pbgo/analytics"
+import { SURVEY_COMMENT_MAX, type SessionRatingContext } from "@pbgo/analytics"
 import { trackSurvey, useReporting } from "@pbgo/analytics/client"
 import { cn } from "@pbgo/ui/utils"
 import { AnimatePresence, motion as animated } from "motion/react"
@@ -11,6 +11,7 @@ import { EASE_STANDARD, fade, travel, type Motion } from "../../lib/motion-prefe
 import { countPlatformGame, platformSurveyRecent, readPlatformSurveyMemory } from "../../lib/platform-survey"
 import { ratingAnswered, ratingShown, readRatingMemory, shouldAskRating, writeRatingMemory } from "../../lib/session-rating"
 import { gameOverStyle, type GameOverTheme } from "../../lib/ui-theme"
+import { useText } from "../skin-provider"
 
 /** How long after the result card the question comes: the result is read first. */
 const ASK_DELAY = 1600
@@ -49,6 +50,7 @@ export function SessionRatingCard({
   onClose: () => void
   className?: string
 }) {
+  const t = useText()
   const [comment, setComment] = useState("")
   const title = useId()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -68,15 +70,15 @@ export function SessionRatingCard({
     >
       {step === "thanks" ? (
         <p id={title} role="status" className="py-1 text-center text-sm font-semibold">
-          Thanks!
+          {t("ratingThanks")}
         </p>
       ) : (
         <>
           <div className="flex items-start gap-3">
             <h2 id={title} className="min-w-0 flex-1 pt-1.5 text-sm leading-snug font-semibold text-balance">
-              {SESSION_RATING.rating.question}
+              {t("ratingQuestion")}
             </h2>
-            <button type="button" aria-label="Close" title="Close" onClick={onClose} className={cn(SMALL_BUTTON, "size-8 rounded-full")}>
+            <button type="button" aria-label={t("close")} title={t("close")} onClick={onClose} className={cn(SMALL_BUTTON, "size-8 rounded-full")}>
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
             </button>
           </div>
@@ -98,8 +100,8 @@ export function SessionRatingCard({
             })}
           </div>
           <div aria-hidden className="mt-1.5 flex justify-between text-xs opacity-55">
-            <span>{SESSION_RATING_LABELS.low}</span>
-            <span>{SESSION_RATING_LABELS.high}</span>
+            <span>{t("ratingLow")}</span>
+            <span>{t("ratingHigh")}</span>
           </div>
           {step === "comment" && (
             <form
@@ -115,8 +117,8 @@ export function SessionRatingCard({
                 onChange={(event) => setComment(event.target.value)}
                 maxLength={SURVEY_COMMENT_MAX}
                 rows={3}
-                aria-label={SESSION_RATING.comment.question}
-                placeholder={SESSION_RATING.comment.question}
+                aria-label={t("ratingComment")}
+                placeholder={t("ratingComment")}
                 onKeyDown={(event) => {
                   // Enter sends, as in the chat; Shift+Enter goes to the line
                   if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -130,7 +132,7 @@ export function SessionRatingCard({
                 type="submit"
                 className="h-9 cursor-pointer self-end rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition-[filter] hover:brightness-110 motion-reduce:transition-none"
               >
-                Send
+                {t("feedbackSend")}
               </button>
             </form>
           )}

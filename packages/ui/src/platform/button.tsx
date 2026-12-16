@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { wrapLooseText } from "../loose-text"
 import { cn } from "../utils"
 import { Slot } from "radix-ui"
 
@@ -42,6 +43,7 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
@@ -56,7 +58,10 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {/* A slotted child is the caller's own element; the loose text of a button is wrapped, so that a page translator cannot make React lose it (`wrapLooseText`) */}
+      {asChild ? children : wrapLooseText(children)}
+    </Comp>
   )
 }
 

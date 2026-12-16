@@ -185,7 +185,7 @@ export const handFirstSlot = (n: number, chairs: number, seat?: Spot): Pose => h
  * The viewer's hand, held at the bottom left of the screen (`ScreenHand`): the cards straight, side by side, none turned and none cut by the edge of the screen, the block barely turned, as Odin holds its own (the owner, 2026-12-07); higher than the kit's, since the
  * notes of a card stand over its top edge, and stopping short of the viewer's name in front of the middle of the table
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.6, x: 0.1, y: 0.34, step: 1.16, room: 0.4, fan: 0, curve: 0, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.6, x: 0.1, y: 0.34, step: 1.16, room: 0.4, fan: 0, curve: 0, rotation: { x: -0.06, y: 0, z: 0 } }
 
 /** How far a card of the viewer's hand that is shifted out of line stands above the others, as a share of a card's height on the screen */
 export const SCREEN_SHIFT = 0.12

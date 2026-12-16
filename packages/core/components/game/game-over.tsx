@@ -16,7 +16,7 @@ import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
 import { useMotion } from "../../lib/use-motion"
 import { useSiteSettings } from "../settings-provider"
-import { useSkin, useText } from "../skin-provider"
+import { useSkin, useText, useWords } from "../skin-provider"
 import { useContinue } from "./continue-context"
 import { useGame } from "./context"
 import { AnimatePresence } from "motion/react"
@@ -60,6 +60,7 @@ export function GameOver({
   sentences?: boolean
   labelOf?: (place: Place) => string | undefined
 }) {
+  const words = useWords()
   const t = useText()
   const { GAME, SLUG, UI_THEME } = useBinding()
   const api = useApi()
@@ -177,7 +178,7 @@ export function GameOver({
               pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
-              summary={summaryOf(results, game.meId)}
+              summary={summaryOf(results, game.meId, words)}
               places={places}
               winners={results.winners}
               together={results.coop}

@@ -136,7 +136,7 @@ describe("placesOf", () => {
 
 describe("scoreText", () => {
   it("writes a score with the unit in the singular for one point", () => {
-    expect([0, 1, -1, 2, 9, -3].map(scoreText)).toEqual(["0 pts", "1 pt", "-1 pt", "2 pts", "9 pts", "-3 pts"])
+    expect([0, 1, -1, 2, 9, -3].map((points) => scoreText(points))).toEqual(["0 pts", "1 pt", "-1 pt", "2 pts", "9 pts", "-3 pts"])
   })
 })
 

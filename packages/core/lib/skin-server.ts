@@ -6,7 +6,8 @@ import { type SanityImageSource, urlFor } from "../sanity/image"
 import { CORE_ERROR_MESSAGES } from "./api"
 import type { GameEntry, GameModule } from "./binding"
 import { DEFAULT_LOCALE, type Locale, translate, type Localized, written } from "./i18n"
-import { getLocale } from "./locale-server"
+import { getLocale, getPlatformLanguage } from "./locale-server"
+import { inPlatformLanguage } from "./platform-words"
 import { isMissing } from "./missing"
 import { mediaUrl } from "./settings"
 import { baseSkin, type DecorImage, mergeSkin, type Skin, type SkinDefaults } from "./skin"
@@ -136,5 +137,12 @@ const skinFor = cache(async (game: GameModule, locale: Locale): Promise<Skin> =>
   }
 })
 
-/** Skin of a game in the visitor's language; explicit `locale` for renders that do not depend on the request. */
-export const loadSkin = async (game: GameModule, locale?: Locale): Promise<Skin> => skinFor(game, locale ?? (await getLocale()))
+/**
+ * Skin of a game in the visitor's language; explicit `locale` for renders that do not depend on the request. A visitor who reads a language of the platform that the games
+ * lack reads the game in English and the platform's words of its screen in their language (`inPlatformLanguage`).
+ */
+export async function loadSkin(game: GameModule, locale?: Locale): Promise<Skin> {
+  if (locale) return skinFor(game, locale)
+  const [skin, language] = await Promise.all([skinFor(game, await getLocale()), getPlatformLanguage()])
+  return inPlatformLanguage(skin, language)
+}

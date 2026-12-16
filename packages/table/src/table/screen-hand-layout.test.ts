@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from "three"
+import { PerspectiveCamera, type Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import type { CardSize } from "../card/geometry"
 import { SCREEN_HAND_SETTINGS, SCREEN_MIDDLE_SETTINGS, type ScreenHandSettings, screenHandFit, screenHandLayout, screenMiddleLayout, screenViewOf } from "./screen-hand-layout"
@@ -81,6 +81,22 @@ describe("the hand held at the bottom left", () => {
     expect(hand[4]!.position.y).toBeCloseTo(hand[0]!.position.y, 6)
     expect(hand[0]!.quaternion.angleTo(hand[1]!.quaternion)).toBeGreaterThan(0.05)
     expect(hand[2]!.quaternion.angleTo(hand[2]!.quaternion)).toBe(0)
+  })
+
+  it("is centred: a card alone stands straight, and the cards of a hand lean apart by the same angle on each side of its middle (the owner's, 2026-12-16)", () => {
+    // the roll of a card in the picture: the angle of its own up direction away from the screen's up, positive when it leans to the left
+    const roll = (pose: { quaternion: Quaternion }) => {
+      const up = new Vector3(0, 1, 0).applyQuaternion(pose.quaternion)
+      return Math.atan2(-up.x, up.y)
+    }
+    expect(roll(screenHandLayout(1, VIEW, CARD)[0]!)).toBeCloseTo(0, 6)
+    for (const count of [2, 3, 5]) {
+      const hand = screenHandLayout(count, VIEW, CARD)
+      hand.forEach((pose, i) => expect(roll(pose), `card ${i} of ${count}`).toBeCloseTo(-roll(hand[count - 1 - i]!), 6))
+      expect(roll(hand[0]!)).toBeGreaterThan(0)
+    }
+    expect(SCREEN_HAND_SETTINGS.rotation.y).toBe(0)
+    expect(SCREEN_HAND_SETTINGS.rotation.z).toBe(0)
   })
 
   it("brings the card under the pointer forward, over its neighbours, and moves no other", () => {
