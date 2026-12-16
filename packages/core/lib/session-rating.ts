@@ -10,7 +10,7 @@ export const RATING_RULES = {
   /** Between two questions, whatever the games: a newcomer who tries three games in an evening is asked once. */
   gapMs: 4 * DAY,
   /** Before the same game is asked about again, once it has been. */
-  againMs: 60 * DAY,
+  againMs: 30 * DAY,
   /** A game whose question was closed or left unanswered this many times is never asked about again. */
   ignoredPerGame: 2,
   /** The question closed or left unanswered this many times in a row, whatever the games: never asked again on this device. */
