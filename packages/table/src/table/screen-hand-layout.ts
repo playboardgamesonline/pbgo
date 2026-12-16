@@ -26,6 +26,8 @@ export const SCREEN_HAND_SETTINGS = {
   step: 0.9,
   /** How far the middle of the hand lies from the left edge, as a share of the picture's half width (0: the first card is flush with the edge) */
   x: 0,
+  /** Where the middle of the hand stands, as a share of the picture's half width from its middle (-1 the left edge, 0 the middle), whatever the number of cards: the hand opens on both sides of it. Null (the default) holds the hand at the left edge with `x` and `inset` */
+  anchor: null as number | null,
   /** The gap kept between the left edge of the screen and the first card, as a share of the picture's half height, the same on every screen shape (the owner's, 2026-12-14: a hand is never flush with the edge; Courtisans' is, at 0) */
   inset: 0.1,
   /** How high the middle of a card stands above the bottom edge of the picture, as a share of the card's height: under 0.5 the bottom of the cards is cut off by the edge. 0.25 shows the top three quarters of a card, the owner's rule for a hand held on the screen (2026-12-02) */
@@ -100,7 +102,8 @@ export function screenHandLayout(count: number, view: ScreenView, card: CardSize
   const width = card.width * scale
   block.setFromEuler(euler.set(S.rotation.x, S.rotation.y, S.rotation.z))
   // The middle of the hand: the first card's middle is half a card (less a hair that hangs past the edge) in from the left edge
-  pivot.set(-view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth + (S.inset ?? 0) * view.halfHeight, -view.halfHeight + height * S.y, -view.distance)
+  const anchored = S.anchor ?? null
+  pivot.set(anchored !== null ? anchored * view.halfWidth : -view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth + (S.inset ?? 0) * view.halfHeight, -view.halfHeight + height * S.y, -view.distance)
   return Array.from({ length: count }, (_, i) => {
     const t = i - (count - 1) / 2
     const rise = picked.includes(i) ? height * S.lift : 0
