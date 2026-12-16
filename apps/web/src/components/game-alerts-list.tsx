@@ -7,6 +7,8 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@pbg
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { trackClient } from "@pbgo/analytics/client"
 import { readGameAlerts, setGameAlert, type GameAlertRow } from "@/lib/game-alerts"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
  * The games the member asked to be e-mailed about when they go live (the "Notify me when it's live" button of a game to come), in the Notifications section of the settings: one row each, with the day it was asked and a button that takes it
@@ -14,6 +16,7 @@ import { readGameAlerts, setGameAlert, type GameAlertRow } from "@/lib/game-aler
  */
 export function GameAlertsList() {
   const [alerts, setAlerts] = useState<GameAlertRow[] | null>(null)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
   const [error, setError] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
 
@@ -32,7 +35,7 @@ export function GameAlertsList() {
       trackClient("game_alert_set", { game, on: false })
       setAlerts((current) => (current ?? []).filter((alert) => alert.game !== game))
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "This could not be changed. Try again.")
+      setError(failure instanceof Error ? failure.message : t.changeFailed)
     } finally {
       setRemoving(null)
     }
@@ -42,7 +45,7 @@ export function GameAlertsList() {
     return (
       <Item>
         <ItemContent>
-          <ItemTitle>Games you asked for</ItemTitle>
+          <ItemTitle>{t.gamesAsked}</ItemTitle>
         </ItemContent>
         <ItemActions>
           <Spinner />
@@ -55,8 +58,8 @@ export function GameAlertsList() {
       {alerts.length === 0 ? (
         <Item>
           <ItemContent>
-            <ItemTitle>Games you asked for</ItemTitle>
-            <ItemDescription>On the page of a game that is coming soon, press “Notify me when it&apos;s live”: we&apos;ll send you one e-mail the day you can play it.</ItemDescription>
+            <ItemTitle>{t.gamesAsked}</ItemTitle>
+            <ItemDescription>{t.gamesAskedHelp}</ItemDescription>
           </ItemContent>
         </Item>
       ) : (
@@ -69,7 +72,7 @@ export function GameAlertsList() {
             <ItemActions>
               <Button variant="outline" size="sm" disabled={removing === alert.game} onClick={() => void remove(alert.game)}>
                 {removing === alert.game && <Spinner data-icon="inline-start" />}
-                Remove
+                {t.remove}
               </Button>
             </ItemActions>
           </Item>

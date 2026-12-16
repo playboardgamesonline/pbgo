@@ -17,6 +17,8 @@ import {
 import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
 import { OwnName } from "@/components/own-name"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 type Place = { side: "bottom" | "left"; align: "start" | "end"; sideOffset: number; alignOffset: number }
 
@@ -34,6 +36,7 @@ const UNDER: Place = { side: "bottom", align: "end", sideOffset: 4, alignOffset:
  */
 export function AccountMenu({ account, beside, game, children }: { account: Account; beside?: string; game?: ReactNode; children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement>(null)
+  const t = SETTINGS_TEXTS[useSiteLocale()]
   const [place, setPlace] = useState<Place>(UNDER)
 
   function onOpenChange(next: boolean) {
@@ -64,8 +67,8 @@ export function AccountMenu({ account, beside, game, children }: { account: Acco
           </Avatar>
           <span className="flex max-w-full flex-col gap-0.5">
             <OwnName account={account} className="text-base text-foreground" />
-            <span className="truncate text-xs">Online</span>
-            <span className="truncate text-xs">{account.email ?? (account.provider ? `Signed in with ${PROVIDER_NAMES[account.provider]}` : "Demo account")}</span>
+            <span className="truncate text-xs">{t.menu.online}</span>
+            <span className="truncate text-xs">{account.email ?? (account.provider ? t.menu.signedInWith(PROVIDER_NAMES[account.provider]) : t.menu.demo)}</span>
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -77,24 +80,24 @@ export function AccountMenu({ account, beside, game, children }: { account: Acco
         )}
         <DropdownMenuItem asChild>
           <Link href="/me/profile" {...away}>
-            Profile
+            {t.menu.profile}
             {arrow}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/me/career" {...away}>
-            Career
+            {t.menu.career}
             {arrow}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href={`${game ? GAME_SETTINGS_PATH : SETTINGS_PATH}/account`}>Settings</Link>
+          <Link href={`${game ? GAME_SETTINGS_PATH : SETTINGS_PATH}/account`}>{t.settings}</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action="/logout" method="post">
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full">
-              Sign out
+              {t.signOut}
             </button>
           </DropdownMenuItem>
         </form>

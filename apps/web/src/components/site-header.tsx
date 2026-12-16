@@ -14,7 +14,7 @@ import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath } from "@/lib/i18n/locales"
-import { useCookieLocale } from "@/lib/i18n/site-locale"
+import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -139,7 +139,9 @@ export function SiteHeader() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {account.status === "signed-in" ? (
-            <SiteSocial account={account.account} />
+            <SiteLocaleProvider locale={locale}>
+              <SiteSocial account={account.account} />
+            </SiteLocaleProvider>
           ) : (
             <NavbarEnd>
               <Button variant="ghost" size="lg" className={hidden} asChild>
