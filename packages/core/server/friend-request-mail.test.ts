@@ -10,7 +10,7 @@ import type { FriendRequestMailSteps } from "./friend-request-mail"
 import type { MailMessage } from "../lib/mail-layout"
 
 const HANDLE = { nickname: "Marly", tag: 7 }
-const compose = (input: { to: string; name: string; friend: string }) => ({ ...input, template: "friend-request" }) as unknown as MailMessage
+const compose = (input: { to: string; name: string; friend: string; language: string }) => ({ ...input, template: "friend-request" }) as unknown as MailMessage
 
 function steps(over: Partial<FriendRequestMailSteps> = {}) {
   const send = vi.fn(async () => "sent" as const)
@@ -19,7 +19,7 @@ function steps(over: Partial<FriendRequestMailSteps> = {}) {
     all: {
       target: async () => "marly-id",
       waits: async () => true,
-      recipient: async () => ({ email: "marly@example.com", name: "Marly" }),
+      recipient: async () => ({ email: "marly@example.com", name: "Marly", language: "fr" as const }),
       senderHandle: async () => "Alex#0042",
       send,
       ...over,
@@ -28,10 +28,10 @@ function steps(over: Partial<FriendRequestMailSteps> = {}) {
 }
 
 describe("the e-mail of a friend request", () => {
-  it("goes to the recipient with the sender's handle when the request waits", async () => {
+  it("goes to the recipient, in their language, with the sender's handle when the request waits", async () => {
     const { all, send } = steps()
     expect(await mailFriendRequest("alex-id", HANDLE, compose, all)).toBe("sent")
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: "marly@example.com", name: "Marly", friend: "Alex#0042" }))
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: "marly@example.com", name: "Marly", friend: "Alex#0042", language: "fr" }))
   })
 
   it("is not sent when the request was not written (the recipient blocked the sender), to nobody, or to the sender", async () => {

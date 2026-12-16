@@ -33,7 +33,7 @@ describe("the templates of the e-mails, as Loops and Supabase hold them", () => 
 
   it("name one template for each e-mail and hold Loops' placeholder of every variable", () => {
     expect(templates.map((t) => t.name).sort()).toEqual(Object.keys(MAIL_TEMPLATE_IDS).sort())
-    for (const t of templates) for (const v of t.variables) expect(t.lmx + t.subject, `${t.name}: ${v}`).toContain(`{data.${v}}`)
+    for (const t of templates) for (const v of t.variables) expect(t.lmx + t.subject + t.previewText, `${t.name}: ${v}`).toContain(`{data.${v}}`)
     expect(templates.find((t) => t.name === "email-code")!.subject).toBe("{data.code} is your Play Board Games Online code")
   })
 

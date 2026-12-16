@@ -62,14 +62,20 @@
   {
     "name": "friend-request",
     "title": "Friend request",
-    "subject": "{data.friend} sent you a friend request",
-    "previewText": "Answer it on Play Board Games Online.",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
+      "subject",
+      "preheader",
+      "title",
       "greeting",
-      "friend",
+      "news",
+      "button",
+      "why",
+      "questions",
       "link"
     ],
     "lmx": "friend-request.lmx"

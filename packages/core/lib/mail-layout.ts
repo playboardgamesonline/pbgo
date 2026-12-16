@@ -96,11 +96,16 @@ export type MailFrame = {
   title: string
   /** The inside of the card under the title (made with the helpers above). */
   body: MailBlock[]
+  /** The words of the foot before the contact address, for an e-mail in another language than English ("Questions? Write to"). */
+  questions?: string
 }
+
+const QUESTIONS = "Questions? Write to"
 
 /** The page of an e-mail under its head: the logo, the card with its title and body, and the foot (the contact address and the site). */
 function mailPage(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: Omit<MailFrame, "subject" | "preheader">): string {
   const { page, card, line, text, faint } = MAIL_COLORS
+  const questions = escapeHtml(frame.questions ?? QUESTIONS)
   const home = site.origin.replace(/\/+$/, "")
   const host = home.replace(/^https?:\/\//, "")
   const contact = escapeHtml(site.contact)
@@ -119,7 +124,7 @@ function mailPage(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame
             </tr>
             <tr>
               <td style="padding:24px 4px 0;font-size:12px;line-height:18px;color:${faint}">
-                Questions? Write to <a href="mailto:${contact}" style="color:${faint};text-decoration:underline">${contact}</a>.<br>
+                ${questions} <a href="mailto:${contact}" style="color:${faint};text-decoration:underline">${contact}</a>.<br>
                 <a href="${escapeHtml(home)}" style="color:${faint};text-decoration:none">${escapeHtml(site.siteName)} · ${escapeHtml(host)}</a>
               </td>
             </tr>
@@ -129,11 +134,11 @@ function mailPage(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame
     </table>`
 }
 
-/** The whole page of an e-mail, as a mail client reads it. */
-export function mailLayout(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: MailFrame): string {
+/** The whole page of an e-mail, as a mail client reads it, in its language (written right to left in Arabic). */
+export function mailLayout(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: MailFrame, language = "en"): string {
   const { page } = MAIL_COLORS
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(language)}"${language === "ar" ? ' dir="rtl"' : ""}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -176,7 +181,7 @@ export const LOOPS_ASSETS: { logo: string } = loopsAssets
  * The same e-mail as the body of a template of Loops, in LMX (sent with `scripts/loops-templates.mjs`): the page's black around one card of the platform's grey with its hairline (Loops' body), the logo at the top of the card, the title, the
  * blocks and the foot. The subject and the preheader are fields of the template, not of the body (`mail-templates.ts`).
  */
-export function mailLmx(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: Pick<MailFrame, "title" | "body">, logo = LOOPS_ASSETS.logo || mailLogo(site.origin)): string {
+export function mailLmx(site: Pick<MailSite, "siteName" | "contact" | "origin">, frame: Pick<MailFrame, "title" | "body" | "questions">, logo = LOOPS_ASSETS.logo || mailLogo(site.origin)): string {
   const { page, card, line, text, muted, faint } = MAIL_COLORS
   const home = site.origin.replace(/\/+$/, "")
   const host = home.replace(/^https?:\/\//, "")
@@ -185,6 +190,6 @@ export function mailLmx(site: Pick<MailSite, "siteName" | "contact" | "origin">,
     `<Image src="${lmxAttribute(logo)}" href="${lmxAttribute(home)}" alt="${lmxAttribute(site.siteName)}" notrack="true" width="40" borderRadius="10" align="left" paddingBottom="16" />`,
     `<H1 fontSize="24" lineHeight="125"><Text textColor="${text}">${escapeLmx(frame.title)}</Text></H1>`,
     ...frame.body.map(blockLmx),
-    `<Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="${faint}">Questions? Write to </Text><Link notrack="true" href="mailto:${lmxAttribute(site.contact)}">${escapeLmx(site.contact)}</Link><Text textColor="${faint}">.</Text><Br /><Link notrack="true" href="${lmxAttribute(home)}">${escapeLmx(`${site.siteName} · ${host}`)}</Link></Paragraph>`,
+    `<Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="${faint}">${escapeLmx(frame.questions ?? QUESTIONS)} </Text><Link notrack="true" href="mailto:${lmxAttribute(site.contact)}">${escapeLmx(site.contact)}</Link><Text textColor="${faint}">.</Text><Br /><Link notrack="true" href="${lmxAttribute(home)}">${escapeLmx(`${site.siteName} · ${host}`)}</Link></Paragraph>`,
   ].join("\n") + "\n"
 }

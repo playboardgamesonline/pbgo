@@ -1,6 +1,6 @@
 import "server-only"
 import { after } from "next/server"
-import { accountOf, handleText, preferencesOf, type Handle } from "@pbgo/accounts"
+import { accountOf, DEFAULT_LANGUAGE, handleText, languageOf, preferencesOf, type Handle, type PlatformLanguage } from "@pbgo/accounts"
 import type { MailMessage } from "../lib/mail-layout"
 import { sendMail, type MailResult } from "./mail"
 import { supabaseAdmin } from "./supabase"
@@ -10,10 +10,10 @@ import { supabaseAdmin } from "./supabase"
 // It is sent after the answer (`after`), so the sender never waits on Loops, and nothing of it reaches them: a failure is logged without an address.
 
 /** The e-mail the app composes for one recipient (`apps/web/src/lib/friend-request-mail.ts`: the words are core's, the site's name, sender and origin the app's). */
-export type FriendRequestComposer = (input: { to: string; name: string; friend: string }) => MailMessage
+export type FriendRequestComposer = (input: { to: string; name: string; friend: string; language: PlatformLanguage }) => MailMessage
 
-/** Who the request goes to, as far as the e-mail is concerned: their address and name, or null when it must not be sent. */
-export type FriendRequestRecipient = { email: string; name: string }
+/** Who the request goes to, as far as the e-mail is concerned: their address, name and language, or null when it must not be sent. */
+export type FriendRequestRecipient = { email: string; name: string; language: PlatformLanguage }
 
 /** The steps of the e-mail, which the tests replace. */
 export type FriendRequestMailSteps = {
@@ -48,7 +48,7 @@ async function recipient(userId: string): Promise<FriendRequestRecipient | null>
   const banned = (user as { banned_until?: string | null }).banned_until
   if (banned && Date.parse(banned) > Date.now()) return null
   if (!preferencesOf(user).emailFriendRequests) return null
-  return { email: user.email, name: accountOf(user).nickname }
+  return { email: user.email, name: accountOf(user).nickname, language: languageOf(user) ?? DEFAULT_LANGUAGE }
 }
 
 async function senderHandle(userId: string): Promise<string | null> {
@@ -66,7 +66,7 @@ export async function mailFriendRequest(senderId: string, handle: Handle, compos
     if (!to || to === senderId || !(await steps.waits(senderId, to))) return "skipped"
     const [who, friend] = await Promise.all([steps.recipient(to), steps.senderHandle(senderId)])
     if (!who || !friend) return "skipped"
-    return await steps.send(compose({ to: who.email, name: who.name, friend }))
+    return await steps.send(compose({ to: who.email, name: who.name, friend, language: who.language }))
   } catch (error) {
     console.error(`Friend request e-mail not sent: ${error instanceof Error ? error.name : "unknown error"}`)
     return "failed"
