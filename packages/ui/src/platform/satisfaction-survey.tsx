@@ -70,7 +70,7 @@ function SatisfactionSurvey({ texts, step, mark, onMark, onSend, onClose, maxLen
       )}
     >
       {step === "thanks" ? (
-        <p id={title} role="status" className="py-2 text-center text-sm font-medium">
+        <p id={title} role="status" className="py-2 text-center text-sm">
           {texts.thanks}
         </p>
       ) : (
