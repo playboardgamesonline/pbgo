@@ -1,7 +1,7 @@
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import type { CoreView } from "./binding"
-import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement } from "./game-over"
+import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement, winnersLine, winningMargin } from "./game-over"
 import type { PublicGame } from "./game-types"
 import { REDUCED_FADE } from "./motion-preference"
 import { DEFAULT_SKIN } from "./skin"
@@ -336,5 +336,43 @@ describe("resultLine", () => {
   it("says nothing for a table that plays together, and for a table of two with no points", () => {
     expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBeNull()
     expect(resultLine(summary(2, null, 2), places.slice(0, 2), ["a"], "b")).toBeNull()
+  })
+})
+
+describe("winnersLine", () => {
+  const at = (playerId: string, nickname: string, total: number, rank: number) => ({ nickname, result: { playerId, total, rank, detail: [] } })
+  const places = [{ entries: [at("a", "Ann", 9, 1)] }, { entries: [at("b", "Bob", 4, 2)] }, { entries: [at("c", "Cy", 2, 3)] }]
+
+  it("names who won, the visitor as you, in the present or the past", () => {
+    expect(winnersLine(places, ["a"], "b", "present")).toBe("Ann wins")
+    expect(winnersLine(places, ["a"], "b", "past")).toBe("Ann won")
+    expect(winnersLine(places, ["a"], "a", "present")).toBe("You win")
+    expect(winnersLine(places, ["a"], "a", "past")).toBe("You won")
+  })
+
+  it("names every winner of a tie, and a team by its name", () => {
+    const tie = [{ entries: [at("a", "Ann", 9, 1), at("b", "Bob", 9, 1)] }, { entries: [at("c", "Cy", 2, 3)] }]
+    expect(winnersLine(tie, ["a", "b"], "a", "present")).toBe("You and Bob win")
+    expect(winnersLine([{ entries: [at("a", "Ann", 0, 1), at("b", "Bob", 0, 1)], label: "Red team" }, { entries: [at("c", "Cy", 0, 2)] }], ["a", "b"], "c", "present")).toBe("Red team wins")
+  })
+
+  it("says a table that plays together won or lost together, and a draw when nobody won", () => {
+    expect(winnersLine(places, ["a", "b", "c"], "a", "past", "won")).toBe("Won together")
+    expect(winnersLine(places, [], "a", "past", "lost")).toBe("Lost together")
+    expect(winnersLine(places, [], "a", "present")).toBe("Draw")
+  })
+})
+
+describe("winningMargin", () => {
+  const at = (playerId: string, total: number) => ({ nickname: playerId, result: { playerId, total, rank: 1, detail: [] } })
+
+  it("is the gap between the winners and the best of the others, whichever way the game counts", () => {
+    expect(winningMargin([{ entries: [at("a", 9)] }, { entries: [at("b", 4)] }, { entries: [at("c", 2)] }], ["a"])).toBe(5)
+    expect(winningMargin([{ entries: [at("a", 12)] }, { entries: [at("b", 31)] }], ["a"])).toBe(19)
+  })
+
+  it("is null with nobody to stand against or nobody who won", () => {
+    expect(winningMargin([{ entries: [at("a", 9)] }], ["a"])).toBeNull()
+    expect(winningMargin([{ entries: [at("a", 9)] }, { entries: [at("b", 4)] }], [])).toBeNull()
   })
 })
