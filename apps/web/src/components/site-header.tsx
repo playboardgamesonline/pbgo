@@ -14,6 +14,7 @@ import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath } from "@/lib/i18n/locales"
+import { useCookieLocale } from "@/lib/i18n/site-locale"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -46,6 +47,9 @@ type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" |
  * is `["", "index"]`, not `["", ""]`) while the browser reads `/`: read as it comes, the regenerated HTML has no bar, the browser draws one, and React throws a
  * hydration error (#418) on every load of the front page. The server and the browser both read `/`.
  */
+/** The pages written in the member's own language, whatever their address (`memberLocale`): their home, their account and a player's profile. */
+const MEMBER_PAGE = /^\/(home|me|player|settings)(\/|$)/
+
 const addressOf = (pathname: string) => (pathname === "/index" ? "/" : pathname)
 
 /** Whether the address is a game's page on the hub: `/game/<slug>`, or `/<slug>`, the game's own address, which shows the same page (a rewrite, PLT-106). */
@@ -85,7 +89,10 @@ export function SiteHeader() {
   const settings = address.startsWith("/me/settings")
   if (!settings && under !== address) setUnder(address)
   // A page under a language's prefix (`/fr/about`, `/fr/game/skyjo`) has the bar in that language, and the bar reads the rest of its address as the English page's
-  const { locale, path: pathname } = localeOfPath(settings ? under : address)
+  const { locale: addressLocale, path: pathname } = localeOfPath(settings ? under : address)
+  // The member's own pages keep one address and are in the language they picked (`memberLocale`), and so is the bar over them
+  const deviceLocale = useCookieLocale()
+  const locale = MEMBER_PAGE.test(pathname) || settings ? deviceLocale : addressLocale
   const t = CHROME_TEXTS[locale]
   const current = currentOf(pathname)
   const account = useAccount()

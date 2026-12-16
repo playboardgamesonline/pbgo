@@ -140,6 +140,25 @@ export type UiWords = {
     stop: string
     cancelGame: string
   }
+  /** The play zone of the home and the search (the platform's one search, `queue.tsx`): the kind of play of one's own, the places of the players, the long wait, a wait's estimate (`waitLabel`). */
+  play: {
+    custom: string
+    you: string
+    leader: string
+    invited: string
+    takeOut: (name: string) => string
+    longWait: (game: string) => string
+    linkCopied: string
+    copyInvite: string
+    waitingGroup: string
+    lookingFor: (game: string, mode: string | null, seated: string | null) => string
+    whatToPlay: string
+    unranked: string
+    lookingTitle: string
+    estimated: (wait: string) => string
+    longWaitTitle: string
+    wait: { unknown: string; underMinute: string; minutes: (n: number) => string; hours: (n: number) => string; moreThanDay: string }
+  }
 }
 
 /** The English words, the platform's own and the fallback of every other language. */
@@ -266,6 +285,30 @@ export const UI_WORDS: UiWords = {
     searchingFor: (game, mode) => `Searching for a table of ${game}${mode ? ` (${mode.toLowerCase()})` : ""}`,
     stop: "Stop searching",
     cancelGame: "Cancel the game",
+  },
+  play: {
+    custom: "Custom",
+    you: "You",
+    leader: "leader",
+    invited: "invited",
+    takeOut: (name) => `Take ${name} out`,
+    longWait: (game) => `Few players are looking for ${game} right now. Send a friend the link to your table: the game starts as soon as they sit down.`,
+    linkCopied: "Link copied",
+    copyInvite: "Copy invite link",
+    waitingGroup: "Waiting for the group",
+    lookingFor: (game, mode, seated) => `Looking for a table of ${game}${mode ? ` (${mode.toLowerCase()})` : ""}${seated ? `, ${seated} seated` : ""}`,
+    whatToPlay: "What to play",
+    unranked: "Unranked",
+    lookingTitle: "Looking for a table",
+    estimated: (wait) => `Estimated wait: ${wait}`,
+    longWaitTitle: "Long wait",
+    wait: {
+      unknown: "unknown",
+      underMinute: "under a minute",
+      minutes: (n) => `about ${n} min`,
+      hours: (n) => `about ${n} h`,
+      moreThanDay: "more than a day",
+    },
   },
 }
 

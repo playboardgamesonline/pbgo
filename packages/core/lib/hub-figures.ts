@@ -10,7 +10,8 @@ export const FIGURES_PATH = "/api/hub/figures"
 export const FIGURES_REFRESH_MS = 30_000
 
 /** A figure as it is written on the page: `12,480`. */
-export const figure = (value: number) => new Intl.NumberFormat("en").format(value)
+/** A count written the way the page's language writes numbers (`12,480` in English, `12 480` in French). */
+export const figure = (value: number, locale = "en") => new Intl.NumberFormat(locale).format(value)
 
 const noun = (count: number, one: string, many: string) => (count === 1 ? one : many)
 
@@ -21,11 +22,11 @@ export type StatsItem = { value: string; label: string; live?: boolean }
  * The pills of the home in the order they are read: the players online (with the dot of what is happening now), the members and the games. A figure that could not be counted has no pill, and one reads
  * "1 member", not "1 members".
  */
-export function statsItems(figures: HubFigures, games: number, words: StatsWords = ENGLISH_WORDS): StatsItem[] {
+export function statsItems(figures: HubFigures, games: number, words: StatsWords = ENGLISH_WORDS, locale = "en"): StatsItem[] {
   return [
-    ...(figures.online === null ? [] : [{ value: figure(figures.online), label: words.online(figures.online), live: true }]),
-    ...(figures.members === null ? [] : [{ value: figure(figures.members), label: words.members(figures.members) }]),
-    { value: figure(games), label: words.games(games) },
+    ...(figures.online === null ? [] : [{ value: figure(figures.online, locale), label: words.online(figures.online), live: true }]),
+    ...(figures.members === null ? [] : [{ value: figure(figures.members, locale), label: words.members(figures.members) }]),
+    { value: figure(games, locale), label: words.games(games) },
   ]
 }
 

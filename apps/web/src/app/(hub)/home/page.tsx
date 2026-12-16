@@ -17,11 +17,16 @@ import { gameThumb } from "@/lib/game-thumb"
 import { getHubFigures } from "@/lib/hub-stats"
 import { DEMO_ARTICLE, demoTournaments, openTournaments, type AsideGame } from "@/lib/home-aside"
 import { memberGames } from "@/lib/member-games"
+import { HOME_TEXTS } from "@/lib/i18n/home"
+import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
 
 // The home of a signed-in member. The proxy sends a visitor who has a session from `/` to it, instead of leaving them on the public home (`apps/web/src/proxy.ts`), and a visitor
 // who is not signed in who asks for `/home` is sent to `/`, and one who has signed in but not passed the second step of their account (PLT-129) to the sign-in, which asks for the code and brings them back here: the proxy
 // sees a session at `/` and would send that visitor straight back. It is read per request, since the session decides who sees it, and it is never indexed.
-export const metadata: Metadata = { title: "Home", robots: { index: false, follow: false } }
+// Its words are the member's language, the one of their settings (the owner's call, 2026-12-16: a member's pages have no `/<lang>` address)
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: HOME_TEXTS[await memberLocale()].title, robots: { index: false, follow: false } }
+}
 export const dynamic = "force-dynamic"
 
 /**
@@ -72,15 +77,18 @@ export default async function MemberHome() {
   const tournaments = demo ? demoTournaments(asideGames, new Date()) : openTournaments(await Promise.all(asideGames.map(async (game) => ({ game, tournaments: await getTournaments(game.slug) }))))
 
   // The consent banner floats over the page, the play zone and the social panel included, and takes no room from it (the owner's call, 2026-12-10), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `xl`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does
+  const t = HOME_TEXTS[await memberLocale()]
   return (
-    <div className="flex min-h-svh flex-col">
-      <main className="flex flex-1 flex-col pt-navbar">
-        <h1 className="sr-only">Home</h1>
-        <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
-          <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
-          <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
-        </div>
-      </main>
-    </div>
+    <MemberLocale>
+      <div className="flex min-h-svh flex-col">
+        <main className="flex flex-1 flex-col pt-navbar">
+          <h1 className="sr-only">{t.title}</h1>
+          <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
+            <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
+            <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
+          </div>
+        </main>
+      </div>
+    </MemberLocale>
   )
 }

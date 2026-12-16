@@ -7,6 +7,7 @@ import { queueTime } from "../queue"
 import { cn } from "../utils"
 import { Button } from "./button"
 import { useUiWords } from "./ui-words"
+import type { UiWords } from "../words"
 
 // What a visitor sees while they look for a table, the same wait in three places: the button that starts the search (the main one of a game's page and of the signed-in home), which becomes a counter with a cross that stops the search (`QueueButton`), the card at the top of the social panel
 // (`QueueCard`, which also says how full the nearest table is) and, while the panel is closed, a small pill in the bar of the dock (`QueuePill`). The wait of a group's leader for the people of the group, once the table is opened for them, is drawn the same way as the button's counter (`PartyWait`). Each is drawn from what it is given, the time waited in whole seconds, and decides nothing: where the queue is kept and what
@@ -22,8 +23,8 @@ function QueueTimer({ seconds, className }: { seconds: number; className?: strin
 }
 
 /** What a screen reader hears of a search: "Searching for a table of Courtisans and Flip 7 (ranked)". */
-function searchingFor(game: string, mode?: string): string {
-  return `Searching for a table of ${game}${mode ? ` (${mode.toLowerCase()})` : ""}`
+function searchingFor(game: string, mode: string | undefined, words: UiWords["queue"]): string {
+  return words.searchingFor(game, mode ?? null)
 }
 
 /** The turning ring that says a search is on. It says nothing to a screen reader: the group around it does. */
@@ -167,10 +168,11 @@ type PartyWaitProps = Omit<React.ComponentProps<"div">, "children"> & {
  * keeps the table, and says what the cross does. The count is announced when it changes.
  */
 function PartyWait({ size = "xl", label, count, onCancel, stop = "inside", className, ...props }: PartyWaitProps) {
+  const words = useUiWords().queue
   if (stop === "aside") {
     return (
       <div data-slot="party-wait" role="group" aria-label={`${label}, ${count} seated`} className={cn("inline-flex items-center gap-3", className)} {...props}>
-        <AsideStop size={size} label="Cancel the game" onClick={onCancel} />
+        <AsideStop size={size} label={words.cancelGame} onClick={onCancel} />
         <span className={cn("inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary px-6 whitespace-nowrap text-primary-foreground", PARTY_BOXES[size])}>
           <Searching />
           <span>{label}</span>
@@ -192,8 +194,8 @@ function PartyWait({ size = "xl", label, count, onCancel, stop = "inside", class
       </span>
       <button
         type="button"
-        aria-label="Cancel the game"
-        title="Cancel the game"
+        aria-label={words.cancelGame}
+        title={words.cancelGame}
         onClick={onCancel}
         className={cn("flex shrink-0 items-center justify-center rounded-lg outline-none hover:bg-primary-foreground/10 focus-visible:ring-3 focus-visible:ring-primary-foreground/40", SEARCH_SIZES[size].stop)}
       >
@@ -220,7 +222,8 @@ function QueueInviteHint({ invite, heading, className }: { invite: QueueInvite; 
     const timer = setTimeout(() => setCopied(false), 2_000)
     return () => clearTimeout(timer)
   }, [copied])
-  const message = `Few players are looking for ${invite.game} right now. Send a friend the link to your table: the game starts as soon as they sit down.`
+  const words = useUiWords().play
+  const message = words.longWait(invite.game)
   return (
     <div data-slot="queue-invite" className={cn("flex flex-col items-start", heading ? "gap-4" : "gap-2", className)}>
       {heading ? (
@@ -241,7 +244,7 @@ function QueueInviteHint({ invite, heading, className }: { invite: QueueInvite; 
         }}
       >
         <HugeiconsIcon icon={copied ? Tick02Icon : Link01Icon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-        <span aria-live="polite">{copied ? "Link copied" : "Copy invite link"}</span>
+        <span aria-live="polite">{copied ? words.linkCopied : words.copyInvite}</span>
       </Button>
     </div>
   )
@@ -264,17 +267,18 @@ type QueueCardProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 /** The search as the social panel has it, at the top, over the tabs: what it is, which games and what kind of table, how full the nearest table is, about how long it may take, the time waited and the cross that stops it, and, when the wait is long, the link of the table to send a friend. */
 function QueueCard({ game, mode, progress, estimate, invite, seconds, onCancel, className, ...props }: QueueCardProps) {
+  const words = useUiWords()
   return (
-    <div data-slot="queue-card" role="group" aria-label={searchingFor(game, mode)} className={cn("flex flex-col gap-3 rounded-2xl bg-input/50 py-2 pr-2 pl-4", className)} {...props}>
+    <div data-slot="queue-card" role="group" aria-label={searchingFor(game, mode, words.queue)} className={cn("flex flex-col gap-3 rounded-2xl bg-input/50 py-2 pr-2 pl-4", className)} {...props}>
       <div className="flex items-center gap-3">
         <Searching className="size-5 text-muted-foreground" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <p className="text-sm text-foreground">Looking for a table</p>
+          <p className="text-sm text-foreground">{words.play.lookingTitle}</p>
           <p className="truncate text-xs text-muted-foreground">{[mode, game, progress ? `${progress.players}/${progress.seats}` : null].filter((part) => part).join(" · ")}</p>
-          {estimate && <p className="truncate text-xs text-muted-foreground">Estimated wait: {estimate}</p>}
+          {estimate && <p className="truncate text-xs text-muted-foreground">{words.play.estimated(estimate)}</p>}
         </div>
         <QueueTimer seconds={seconds} className="text-sm text-muted-foreground" />
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Stop searching" title="Stop searching" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={words.queue.stop} title={words.queue.stop} onClick={onCancel}>
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
         </Button>
       </div>
@@ -294,18 +298,19 @@ type QueuePillProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 /** The search as the bar of the dock has it while the panel is closed: a small pill with the ring, the time and the cross, which says which games and what kind of table, and how full the nearest table is, on hover. */
 function QueuePill({ game, mode, progress, seconds, onCancel, className, ...props }: QueuePillProps) {
+  const words = useUiWords()
   return (
     <div
       data-slot="queue-pill"
       role="group"
-      aria-label={searchingFor(game, mode)}
-      title={`Looking for a table of ${game}${mode ? ` (${mode.toLowerCase()})` : ""}${progress ? `, ${progress.players}/${progress.seats} seated` : ""}`}
+      aria-label={searchingFor(game, mode, words.queue)}
+      title={words.play.lookingFor(game, mode ?? null, progress ? `${progress.players}/${progress.seats}` : null)}
       className={cn("flex h-10 items-center gap-2 rounded-xl bg-input/50 pr-1 pl-3 text-sm", className)}
       {...props}
     >
       <Searching />
       <QueueTimer seconds={seconds} />
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Stop searching" title="Stop searching" onClick={onCancel}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={words.queue.stop} title={words.queue.stop} onClick={onCancel}>
         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
       </Button>
     </div>

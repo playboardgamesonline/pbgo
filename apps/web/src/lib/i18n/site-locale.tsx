@@ -1,12 +1,14 @@
 "use client"
 
-import { createContext, useContext } from "react"
+import { createContext, useContext, useSyncExternalStore } from "react"
+import { LANGUAGE_COOKIE } from "@pbgo/accounts/language"
 import { UiWordsProvider } from "@pbgo/ui/platform/ui-words"
 import { AUTH_TEXTS, LIST_TEXTS, type AuthTexts, type ListTexts } from "./auth"
 import { CHROME_TEXTS, type ChromeTexts } from "./chrome"
 import { GAME_PAGE_TEXTS, type GamePageTexts } from "./game-page"
+import { HOME_TEXTS, type HomeTexts } from "./home"
 import { HUB_TEXTS, type HubTexts } from "./hub"
-import { hrefIn, type SiteLocale } from "./locales"
+import { hrefIn, isSiteLocale, type SiteLocale } from "./locales"
 import { uiWordsOf } from "./ui-words"
 
 // The language of the page, for the components that run in the browser: the pages in another language (`app/(hub)/intl/[lang]`) give it to everything under them, any other page is English. A server
@@ -45,3 +47,20 @@ export const useListTexts = (): ListTexts => LIST_TEXTS[useSiteLocale()]
 
 /** The words of the frame (the navbar's tabs, the footer) in the page's language (`CHROME_TEXTS`). */
 export const useChromeTexts = (): ChromeTexts => CHROME_TEXTS[useSiteLocale()]
+
+/** The device's language, from its cookie (`LANGUAGE_COOKIE`), as a language of the hub's pages: English when it has none or one they are not written in. */
+function cookieLocale(): SiteLocale {
+  const stored = document.cookie.split("; ").find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`))?.slice(LANGUAGE_COOKIE.length + 1)
+  return stored && isSiteLocale(stored) ? stored : "en"
+}
+
+const subscribeNever = () => () => {}
+
+/**
+ * The language of the member's own pages for what is drawn above them (the navbar): the one they picked, which the device's cookie keeps (`memberLocale` reads the same on the server). The server
+ * draws the bar in English, since it is mounted once for every page and reads no cookie, and the browser puts it in the member's language as soon as it runs.
+ */
+export const useCookieLocale = (): SiteLocale => useSyncExternalStore(subscribeNever, cookieLocale, () => "en")
+
+/** The words of a member's home in the page's language (`HOME_TEXTS`). */
+export const useHomeTexts = (): HomeTexts => HOME_TEXTS[useSiteLocale()]

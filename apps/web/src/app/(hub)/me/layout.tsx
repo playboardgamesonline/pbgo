@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { requireAccount } from "@pbgo/accounts/server"
+import { MemberLocale } from "@/lib/i18n/member-locale"
 
 export const metadata: Metadata = {
   title: "Your account",
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
  */
 export default async function AccountLayout({ children }: Readonly<{ children: ReactNode }>) {
   await requireAccount("/me")
-  return children
+  return <MemberLocale>{children}</MemberLocale>
 }
