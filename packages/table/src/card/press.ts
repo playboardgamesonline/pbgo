@@ -15,3 +15,12 @@ export function restingPlace(geometry: BufferGeometry): Mesh {
   mesh.name = "resting place"
   return mesh
 }
+
+/**
+ * Whether a card keeps the pointer from what lies behind it: a card that is a control (it can be pressed or dragged) or that asks to hear of the pointer (`onHover`: the hand that brings the card under the pointer forward). Any other card lets the pointer by, as it
+ * lets a click by already: an area that takes the press behind a hand of cards (a `Hotspot` under the fan that an opponent holds, or round a player's cards) is pointed at through them, so that its light and its hand cursor show over the cards and not only
+ * beside them (the Trio of 16 December 2026: the lowest and the highest card of an opponent's hand took the click and showed nothing under the pointer, which only lit beside the fan).
+ */
+export function keepsPointer({ pressable, draggable, hears }: { pressable: boolean; draggable: boolean; hears: boolean }): boolean {
+  return pressable || draggable || hears
+}

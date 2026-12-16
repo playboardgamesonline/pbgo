@@ -81,3 +81,11 @@ export function placeCamera(camera: PerspectiveCamera, settings: CameraSettings,
     camera.updateProjectionMatrix()
   }
 }
+
+/** Where the eye of the camera stands once its entrance is over, in the world, for a window of `aspect` (its width over its height): what `placeCamera` gives the live camera, for a board that follows a line of sight without the camera itself (`seenBoxOfPoses`) */
+export function eyeOf(settings: CameraSettings, aspect: number): { x: number; y: number; z: number } {
+  const distance = settings.distance * aspectScale(aspect)
+  const tilt = Math.max(0, settings.tilt) * RAD
+  const yaw = settings.yaw * RAD
+  return { x: settings.targetX + distance * Math.sin(tilt) * Math.sin(yaw), y: Math.max(MIN_HEIGHT, distance * Math.cos(tilt)), z: settings.targetZ + distance * Math.sin(tilt) * Math.cos(yaw) }
+}
