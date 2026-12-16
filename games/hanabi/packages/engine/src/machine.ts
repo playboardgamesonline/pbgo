@@ -1,5 +1,6 @@
 import { EngineError, type StepContext, closeStep, keyOfId, openStep, playerAt, seatOf } from "@pbgo/engine-kit"
-import { CATALOGUE, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, partsOf } from "./catalogue"
+import { CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, catalogueOf, partsOf } from "./catalogue"
+import { colorsInPlay, playsAvalanche } from "./options"
 import type { Ending, HanabiEvent, HeldCard, State } from "./types"
 
 /**
@@ -19,16 +20,21 @@ export const close = (ctx: Ctx) => closeStep(ctx)
 
 // --- Cards
 
-/** The face of a card. An id nobody holds is a bug of the engine: a player's card is checked against their hand first. */
-export function faceOf(s: Pick<State, "ids">, id: number): Face {
-  return keyOfId(s.ids, CATALOGUE, id)
+/** The cards of a table: the 50 of the base game and those of the expansions it plays (`catalogueOf`). */
+export function tableCatalogue(s: Pick<State, "options">): readonly Face[] {
+  return catalogueOf(colorsInPlay(s.options))
 }
 
-export function colorOf(s: Pick<State, "ids">, id: number): Color {
+/** The face of a card. An id nobody holds is a bug of the engine: a player's card is checked against their hand first. */
+export function faceOf(s: Pick<State, "ids" | "options">, id: number): Face {
+  return keyOfId(s.ids, tableCatalogue(s), id)
+}
+
+export function colorOf(s: Pick<State, "ids" | "options">, id: number): Color {
   return partsOf(faceOf(s, id)).color
 }
 
-export function valueOf(s: Pick<State, "ids">, id: number): Value {
+export function valueOf(s: Pick<State, "ids" | "options">, id: number): Value {
   return partsOf(faceOf(s, id)).value
 }
 
@@ -42,9 +48,15 @@ export function isTouched(card: HeldCard): boolean {
   return card.color !== null || card.value !== null
 }
 
-/** The colours a card can still be, from what the information told of it, in the order of `COLORS`: its own is always among them, the notes being true. */
-export function colorsLeft(card: HeldCard): Color[] {
-  return card.color !== null ? [card.color] : COLORS.filter((color) => !card.notColors.includes(color))
+/**
+ * The colours a card can still be, from what the information told of it, in the order of `COLORS`: its own is always among them, the notes being true. A
+ * card pointed out for a colour is that colour, or multicolor at a table that plays Avalanche of Colors (a multicolor card answers to every colour: Grands
+ * Feux, p. 9) unless a piece of information told it it is not; one pointed out for two colours is multicolor (`color: "multi"`).
+ */
+export function colorsLeft(card: HeldCard, options: State["options"] = {}): Color[] {
+  if (card.color === "multi") return ["multi"]
+  if (card.color !== null) return playsAvalanche(options) && !card.notColors.includes("multi") ? [card.color, "multi"] : [card.color]
+  return colorsInPlay(options).filter((color) => !card.notColors.includes(color))
 }
 
 /** The values a card can still be, from what the information told of it, lowest first. */
@@ -85,22 +97,44 @@ export function othersThan(s: State, playerId: string): string[] {
 
 // --- Fireworks and tokens
 
-/** The height of the firework of a colour: its count of cards, the value of its highest (p. 5). */
-export function heightOf(s: State, color: Color): number {
+/** The height of the firework of a colour: its count of cards (p. 5). A game stored before the expansions has five fireworks: the others are empty. */
+export function heightOf(s: Pick<State, "fireworks">, color: Color): number {
   return s.fireworks[COLORS.indexOf(color)]?.length ?? 0
 }
 
-/** The heights of the five fireworks, in the order of `COLORS`. */
+/** The cards laid on the firework of a colour, made when a game stored before the expansions has none for it. */
+export function fireworkOf(s: State, color: Color): number[] {
+  const at = COLORS.indexOf(color)
+  while (s.fireworks.length <= at) s.fireworks.push([])
+  return s.fireworks[at]!
+}
+
+/** The heights of the fireworks of the table, in the order of `COLORS`. */
 export function heights(s: State): number[] {
-  return COLORS.map((color) => heightOf(s, color))
+  return colorsInPlay(s.options).map((color) => heightOf(s, color))
 }
 
-/** Whether a card starts or continues the firework of its colour: a 1 when the colour has none, else the value after its highest (p. 5). */
+/**
+ * The value that continues the firework of a colour, `null` once it is complete: from 1 up (p. 5), the black one from 5 down to 1 (Black Powder, Grands
+ * Feux, p. 10).
+ */
+export function nextValue(s: Pick<State, "fireworks">, color: Color): Value | null {
+  const height = heightOf(s, color)
+  if (height >= TOP_VALUE) return null
+  return (color === "black" ? TOP_VALUE - height : height + 1) as Value
+}
+
+/** Whether a card starts or continues the firework of its colour (p. 5; the black one is built downwards: Grands Feux, p. 10). */
 export function fits(s: State, id: number): boolean {
-  return valueOf(s, id) === heightOf(s, colorOf(s, id)) + 1
+  return valueOf(s, id) === nextValue(s, colorOf(s, id))
 }
 
-/** Whether the five fireworks are complete. */
+/** Whether a card is the last of its firework: a 5, and the black 1 (Grands Feux, p. 10). */
+export function completes(s: State, id: number): boolean {
+  return heightOf(s, colorOf(s, id)) === TOP_VALUE
+}
+
+/** Whether every firework of the table is complete. */
 export function allComplete(s: State): boolean {
   return heights(s).every((height) => height === TOP_VALUE)
 }
@@ -117,7 +151,7 @@ export function canClue(s: State): boolean {
 
 /** Whether what the information told of a card proves that it fits its firework now: every face it can still be is the next card of its firework (p. 5). */
 export function provenPlayable(s: State, card: HeldCard): boolean {
-  return colorsLeft(card).every((color) => valuesLeft(card).every((value) => value === heightOf(s, color) + 1))
+  return colorsLeft(card, s.options).every((color) => valuesLeft(card).every((value) => value === nextValue(s, color)))
 }
 
 // --- The end
@@ -129,7 +163,7 @@ export function provenPlayable(s: State, card: HeldCard): boolean {
 export function endingOf(s: State): Ending | null {
   if (s.mistakes >= MISTAKES_TO_LOSE) return "mistakes"
   if (allComplete(s)) return "fireworks"
-  if (s.turnsLeft === 0) return "lastRound"
+  if (s.turnsLeft === 0 && (s.bonus ?? null) === null) return "lastRound"
   return null
 }
 
@@ -137,14 +171,28 @@ export function isOver(s: State): boolean {
   return endingOf(s) !== null
 }
 
-/** The sum of the highest card of each firework (p. 6). */
+/**
+ * The points of a firework: its height (p. 6). The black firework counts the other way: a point off the score for each card it lacks (Black Powder, Grands
+ * Feux, p. 10), so it gives 0 once complete and -5 when nothing was laid on it.
+ */
+export function pointsOf(s: State, color: Color): number {
+  const height = heightOf(s, color)
+  return color === "black" ? height - TOP_VALUE : height
+}
+
+/** The sum of the points of each firework of the table (p. 6; Grands Feux, pp. 9–10), never under 0 (the reading taken: the scale starts at 0). */
 export function fireworksTotal(s: State): number {
-  return heights(s).reduce((sum, height) => sum + height, 0)
+  return Math.max(0, colorsInPlay(s.options).reduce((sum, color) => sum + pointsOf(s, color), 0))
 }
 
 /** The table's score: the sum of the fireworks, and 0 for a game lost to the third red token (the reading validated for p. 6). */
 export function scoreOf(s: State): number {
   return endingOf(s) === "mistakes" ? 0 : fireworksTotal(s)
+}
+
+/** The best score of a table: 25, and 30 with Avalanche of Colors (Grands Feux, p. 9); Black Powder leaves it at 25 (p. 10). */
+export function topScore(options: State["options"]): number {
+  return (playsAvalanche(options) ? 6 : 5) * TOP_VALUE
 }
 
 /** The cards of a hand: 5 at 2 or 3 players, 4 at 4 or 5 (p. 2). */
@@ -153,8 +201,8 @@ export function handSize(players: number): number {
 }
 
 /** The cards the draw pile holds once the hands are dealt: 40, 35, 34 or 30 at 2 to 5 players (p. 2). */
-export function deckAtDeal(players: number): number {
-  return CATALOGUE.length - players * handSize(players)
+export function deckAtDeal(players: number, cards = 50): number {
+  return cards - players * handSize(players)
 }
 
 /**
@@ -163,9 +211,10 @@ export function deckAtDeal(players: number): number {
  */
 export function progress(s: State): number {
   const players = s.seats.length
-  const drawn = deckAtDeal(players) - s.deck.length
+  const atDeal = deckAtDeal(players, tableCatalogue(s).length)
+  const drawn = atDeal - s.deck.length
   const played = s.turnsLeft === null ? 0 : players - s.turnsLeft
-  const span = deckAtDeal(players) + players
+  const span = atDeal + players
   return Math.min(100, Math.max(0, (100 * (drawn + played)) / span))
 }
 

@@ -1,5 +1,5 @@
 import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
-import type { Color, Face, RatingKey, Value } from "./catalogue"
+import type { BonusTile, Color, Face, RatingKey, Value } from "./catalogue"
 
 /**
  * Hanabi: the types the engine and the board share.
@@ -61,6 +61,18 @@ export type State = {
   turn: number
   /** `null` until the last card of the draw pile is drawn; then the turns of the last round still to be played. */
   turnsLeft: number | null
+  /**
+   * 5 Flamboyants (Grands Feux, p. 11): the bonus tiles still face down, top first, each its index in `BONUS_TILES`. Missing at a table that does not play the
+   * expansion, and in a game stored before it existed.
+   */
+  tiles?: number[]
+  /** The bonus tiles turned, in the order they were, face up beside the pile. */
+  spentTiles?: number[]
+  /**
+   * The bonus tile the player of the turn has turned and still has to apply, its index in `BONUS_TILES`: the tiles that ask a choice (information given for
+   * free, a card of the discard pile). Their turn ends once it is applied (the `bonus` action). `null` or missing otherwise.
+   */
+  bonus?: number | null
 }
 
 /**
@@ -74,6 +86,10 @@ export type State = {
  * of a hand):
  * - `move`: the card `card` goes to the place `position` of the row, counted from its left end from 0; the other cards keep their order.
  * - `shift`: the card is shifted slightly out of line (`shifted: true`) or put back in line (`false`).
+ *
+ * After a play that turned a bonus tile of 5 Flamboyants that asks a choice (Grands Feux, p. 11), the player of the turn applies it, which ends their turn:
+ * - `bonus` with `target` and `color` (the tile `colorClue`) or `value` (`numberClue`): the information given for free.
+ * - `bonus` with `card`, a card of the discard pile: shuffled into the draw pile (`recycle`), or laid on its firework (`secondChance`).
  */
 export type Action =
   | { type: "clue"; playerId: string; target: string; color: Color }
@@ -82,12 +98,15 @@ export type Action =
   | { type: "play"; playerId: string; card: number }
   | { type: "move"; playerId: string; card: number; position: number }
   | { type: "shift"; playerId: string; card: number; shifted: boolean }
+  | { type: "bonus"; playerId: string; target: string; color: Color }
+  | { type: "bonus"; playerId: string; target: string; value: Value }
+  | { type: "bonus"; playerId: string; card: number }
 
 /** One action, by its type: `ActionOf<"play">`. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
 
 /** The actions a client may send. */
-export const CLIENT_ACTIONS = ["clue", "discard", "play", "move", "shift"] as const satisfies readonly Action["type"][]
+export const CLIENT_ACTIONS = ["clue", "discard", "play", "move", "shift", "bonus"] as const satisfies readonly Action["type"][]
 
 /**
  * What the engine refuses with an `EngineError`, by code: the shared codes, which the platform words, and the game's own, which the binding lists in
@@ -102,15 +121,19 @@ export const HANABI_ERROR_CODES = [
   "NOT_WAITING", // the game does not wait for this player (a takeover asked for somebody it does not wait for)
   "UNKNOWN_CARD", // the card is not in the player's hand
   "INVALID_TARGET", // the player told is not another player of the table (p. 3)
-  "INVALID_CHOICE", // the colour or the value told is none of the game's
+  "INVALID_CHOICE", // the colour or the value told is none the game lets one name; the card of the discard pile a bonus tile takes is not one it may take
   "INVALID_NUMBER", // the place a card is moved to is not a place of the row
   "NO_CLUE_TOKEN", // no blue token is in the lid: no information can be given (p. 3)
   "CLUE_TOKENS_FULL", // the 8 blue tokens are in the lid: no card can be discarded (p. 4)
 ] as const
+// A turn waiting for its bonus tile (5 Flamboyants) refuses another action of a turn with `INVALID_ACTION`, and a `bonus` with no tile to apply too: the board never sends either
 export type HanabiErrorCode = (typeof HANABI_ERROR_CODES)[number]
 
 /** How a game ended (p. 6): the third red token (lost), the five fireworks complete (won at 25), or the last round played (won, with the score). */
 export type Ending = "mistakes" | "fireworks" | "lastRound"
+
+/** A bonus tile of 5 Flamboyants that the player of the turn still applies, and what it may take: the ids of the cards of the discard pile it may take (`recycle`, `secondChance`), none for information. */
+export type PendingBonus = { player: string; tile: BonusTile; cards: number[] }
 
 /** A card as the view shows a hand: its id, its face where the viewer may see it, its notes and whether it is shifted. */
 export type HandCard = {
@@ -139,15 +162,25 @@ export type HanabiResults = Results & { score: number; rating: RatingKey | null;
 
 export type PlayerView = {
   options: OptionValues
+  /** The colours of the table, in the order of `COLORS`: the five of the base game and those of the expansions it plays. */
+  colors: Color[]
+  /** The colours a piece of information may name: the five of the base game, whatever the expansions. */
+  clueColors: Color[]
+  /** The best score of the table: 25, or 30 with Avalanche of Colors. */
+  topScore: number
   /** The viewer's id when they are at the table, `null` for a spectator or a stranger. */
   me: string | null
   /** Whose turn it is, `null` once the game is over. */
   turn: string | null
-  /** What the player of the turn may do besides playing a card, the same for every viewer: `clue` while a blue token is in the lid, `discard` while the lid has room. */
+  /** What the player of the turn may do besides playing a card, the same for every viewer: `clue` while a blue token is in the lid, `discard` while the lid has room; neither while a bonus tile waits. */
   can: { clue: boolean; discard: boolean }
+  /** The bonus tiles of 5 Flamboyants (Grands Feux, p. 11): how many are left face down, and the ones turned, in order; `null` at a table that does not play it. */
+  tiles: { left: number; spent: BonusTile[] } | null
+  /** The bonus tile the player of the turn still applies, `null` when none waits. */
+  bonus: PendingBonus | null
   /** In seat order. */
   hands: PublicHand[]
-  /** In the order of `COLORS`. */
+  /** The fireworks of the table, in the order of `COLORS`. */
   fireworks: PublicFirework[]
   /** Oldest first: the cards discarded and the mistakes, face up, which anyone may look through (p. 4). */
   discard: CardFace<Face>[]
@@ -172,7 +205,13 @@ export type PlayerView = {
  * - `clue`: `by` tells `to` about one colour or one value of their hand, pointing at `cards`, the ids of every card of it (none, maybe): a blue token is spent.
  * - `discard`: `by` discards `card`, and a blue token comes back.
  * - `play`: `by` lays `card` on its firework.
- * - `complete`: the firework of `color` holds its 5; `bonus` says whether a blue token came back (lost when the 8 are in the lid).
+ * - `complete`: the firework of `color` holds its 5 (the black one its 1); `bonus` says whether a blue token came back (lost when the 8 are in the lid, and
+ *   replaced by a bonus tile at a table that plays 5 Flamboyants).
+ * - `tile`: `by` turns the bonus tile `tile` (5 Flamboyants); `clue` says whether a blue token came back with it, `repaired` whether a red token left the lid,
+ *   `lost` whether its effect is lost (nothing it may take); a tile that asks a choice is followed by the `clue`, `recycle` or `replay` it gives.
+ * - `recycle`: `by` shuffles `card`, from the discard pile, into the draw pile (the tile `recycle`).
+ * - `replay`: `by` lays `card`, from the discard pile, on its firework (the tile `secondChance`).
+ * - `clue` with `free`: information given by a bonus tile, which spends no blue token.
  * - `mistake`: `by` played `card`, which fits no firework: it goes to the discard pile, and the lid now holds `mistakes` red tokens.
  * - `draw`: `by` draws `card`; in full (with its `face`) for the other players, without it for the drawer and the spectators.
  * - `lastRound`: `by` drew the last card of the draw pile: every player plays once more, `by` last.
@@ -184,13 +223,16 @@ export type HanabiEvent =
   | { kind: "discard"; by: string; card: CardFace<Face> }
   | { kind: "play"; by: string; card: CardFace<Face> }
   | { kind: "complete"; color: Color; bonus: boolean }
+  | { kind: "tile"; by: string; tile: BonusTile; clue: boolean; repaired: boolean; lost: boolean }
+  | { kind: "recycle"; by: string; card: CardFace<Face> }
+  | { kind: "replay"; by: string; card: CardFace<Face> }
   | { kind: "mistake"; by: string; card: CardFace<Face>; mistakes: number }
   | { kind: "draw"; by: string; card: number; face?: Face }
   | { kind: "lastRound"; by: string }
   | { kind: "end"; ending: Ending; score: number; rating: RatingKey | null }
 
 /** A piece of information given, as the log keeps it: about one colour or one value, never both. */
-export type ClueEvent = { kind: "clue"; by: string; to: string; cards: number[] } & ({ color: Color } | { value: Value })
+export type ClueEvent = { kind: "clue"; by: string; to: string; cards: number[]; free?: boolean } & ({ color: Color } | { value: Value })
 
 export type HanabiLogEntry = LogEntry<HanabiEvent>
 

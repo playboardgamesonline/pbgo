@@ -123,11 +123,11 @@ describe("who sees what (2019 rulebook, pp. 2–5)", () => {
 
   it("gives no notes when the table plays with them off, the option `clue-notes`, and the state keeps them: the log alone shows the information", () => {
     const off = GAME.setup({ players: players(3), options: { "clue-notes": false }, seed: seedOf(2) })
-    expect(off.options).toEqual({ "clue-notes": false })
+    expect(off.options).toMatchObject({ "clue-notes": false })
     const told = giveClue({ ...layout({ players: 3, turn: "ana", hands: { bob: ["white-1", "red-1", "red-3", "blue-4", "white-5"] } }), options: off.options }, "ana", "bob", { color: "red" })
     for (const viewer of ["ana", "bob", "cleo", null]) expect(viewOf(told, viewer).hands.flatMap((hand) => hand.cards.map((card) => card.notes))).toEqual(Array(15).fill(null))
     expect(told.hands[1]!.map((card) => card.color)).toEqual([null, "red", "red", null, null])
-    expect(GAME.setup({ players: players(3), options: {}, seed: seedOf(2) }).options).toEqual({ "clue-notes": true })
+    expect(GAME.setup({ players: players(3), options: {}, seed: seedOf(2) }).options).toMatchObject({ "clue-notes": true })
   })
 
   it("carries the results once the game is over, the same for every viewer, and none before", () => {

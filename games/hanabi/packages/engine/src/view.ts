@@ -1,7 +1,8 @@
 import { facesOfIds, playerAt, seatOf } from "@pbgo/engine-kit"
-import { CATALOGUE, COLORS } from "./catalogue"
-import { canClue, canDiscard, faceOf, handOf, isOver, scoreOf } from "./machine"
-import { notesShown } from "./options"
+import { bonusChoices, pendingTile } from "./actions"
+import { BONUS_TILES, CLUE_COLORS, COLORS } from "./catalogue"
+import { canClue, canDiscard, faceOf, handOf, isOver, open, scoreOf, tableCatalogue, topScore } from "./machine"
+import { colorsInPlay, notesShown, playsFlamboyants } from "./options"
 import { results } from "./results"
 import type { HandCard, HeldCard, PlayerView, PublicHand, State } from "./types"
 
@@ -34,14 +35,22 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     cards: handOf(s, i).map((card) => handCard(s, card, over || (seat >= 0 && seat !== i), notes)),
   }))
   const score = scoreOf(s)
+  const catalogue = tableCatalogue(s)
+  const colors = colorsInPlay(s.options)
+  const tile = over ? null : pendingTile(s)
   return {
     options: { ...s.options },
+    colors,
+    clueColors: [...CLUE_COLORS],
+    topScore: topScore(s.options),
     me: seat >= 0 ? viewer : null,
     turn: over ? null : playerAt(s.seats, s.turn),
-    can: { clue: !over && canClue(s), discard: !over && canDiscard(s) },
+    can: { clue: !over && tile === null && canClue(s), discard: !over && tile === null && canDiscard(s) },
+    tiles: playsFlamboyants(s.options) ? { left: s.tiles?.length ?? 0, spent: (s.spentTiles ?? []).map((i) => BONUS_TILES[i]!) } : null,
+    bonus: tile === null ? null : { player: playerAt(s.seats, s.turn), tile, cards: bonusChoices(open(s)) },
     hands,
-    fireworks: COLORS.map((color, i) => ({ color, cards: facesOfIds(s.ids, CATALOGUE, s.fireworks[i] ?? []) })),
-    discard: facesOfIds(s.ids, CATALOGUE, s.discard),
+    fireworks: colors.map((color) => ({ color, cards: facesOfIds(s.ids, catalogue, s.fireworks[COLORS.indexOf(color)] ?? []) })),
+    discard: facesOfIds(s.ids, catalogue, s.discard),
     deck: s.deck.length,
     clues: s.clues,
     mistakes: s.mistakes,
