@@ -310,6 +310,12 @@ export function Card({
     const g = ref.current
     if (!g) return
     // The card that left the table under this id a moment ago. It is taken out of the memory even when `from` wins, so no old sighting is left to mislead a later card
+    // React runs this again on the same card when a Suspense boundary above it hides and shows the table once more (a texture of the next round loading): the card starts over from a clean slate, shown, and looks again on its
+    // next frame whether a round that ends makes it wait, or it would stay unseen for good
+    fresh.current = true
+    unseen.current = false
+    waitsHere.current = 0
+    g.visible = !looks.current.hidden
     const left = memory && id !== undefined ? memory.recall(id, g, target) : null
     const p = from ?? left ?? target
     recalled.current = !from && !!left
