@@ -161,8 +161,8 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
  * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but for the room it may take, which stops short of the viewer's play area in front of the middle of the table, so that a hand of three cards (a
  * Chancellor's) packs its cards closer instead of covering what the player laid down
  */
-// Three quarters of each card's height stay above the bottom edge, the end cards of a fan included, which tilt and hang lower (`y` 0.36, the owner's, 2026-12-16), so the cards are a little smaller than the kit's (`size` 0.62): larger, the hand would cover the plate of the neighbour on the left at six players
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, inset: 0, room: 0.28, y: 0.36, size: 0.62 }
+// Three quarters of each card's height stay above the bottom edge, the end cards of a fan included, which tilt and hang lower (`y` 0.36, the owner's, 2026-12-16), so the cards are a little smaller than the kit's (`size` 0.6): larger, the hand, kept off the left edge as in every game (`inset`), would cover the plate of the neighbour on the left at six players
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.28, y: 0.36, size: 0.6 }
 
 /** The slots of a hand laid face up once a round that ended on a comparison has revealed it, in the frame of its seat: a row of faces where the hand stood, the size of the cards of the table */
 export function revealedPoses(n: number, line: Line): Pose[] {

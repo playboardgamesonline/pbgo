@@ -192,7 +192,7 @@ export function endPose(seat: SeatSpot, count: number, end: "lowest" | "highest"
  * the block hardly turned) and a hair in from the left edge, so that every card of the hand is whole on the screen and its number, in its top corners, in sight; room up to a little under half the width of the window, short of the viewer's own row of
  * cards in the middle of the front of the table; a card under the pointer comes forward only a little. Only the two ends of the hand are ever pressed (leaflet p. 4), so the cards between them may overlap closely, each one's left corner in sight
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.4, x: 0.03, y: 0.55, room: 0.4, packed: 0.42, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0.04, z: -0.02 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.4, x: 0.03, y: 0.55, room: 0.4, packed: 0.42, fan: 0.012, curve: 0.002, raise: 0.03, rotation: { x: -0.06, y: 0, z: 0 } }
 
 /**
  * What the viewer's hand takes of the line of their seat: it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their rows and their plate stand above it where an opponent's do. It reaches `VIEWER_ROOM`
