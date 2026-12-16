@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import { PLATFORM_LANGUAGES } from "@pbgo/accounts"
 import { RESERVED_SLUGS } from "@pbgo/games/slug"
 import { ABOUT_TEXTS } from "./about"
-import { CHANGELOG, CHANGELOG_PAGE } from "./changelog"
+import { CHANGELOG_PAGE } from "./changelog"
 import { CHROME_TEXTS } from "./chrome"
 import { localeOfPath, localizedPath, PREFIXED_LOCALES, SITE_LOCALES, translatedPath } from "./locales"
 
@@ -59,22 +59,5 @@ describe("the words of the pages", () => {
 
   it("never speak of the beta on the About page", () => {
     for (const locale of SITE_LOCALES) expect(JSON.stringify(ABOUT_TEXTS[locale]).toLowerCase(), locale).not.toMatch(/beta|bêta/)
-  })
-})
-
-describe("the changelog", () => {
-  it("has its entries in every language, the same list in each", () => {
-    for (const entry of CHANGELOG) {
-      for (const locale of SITE_LOCALES) {
-        for (const part of [entry.hello, entry.texts, entry.bye]) expect(part[locale].trim(), `${entry.id} ${locale}`).toBeTruthy()
-      }
-    }
-  })
-
-  it("is dated, the newest first, each entry with an anchor of its own", () => {
-    const dates = CHANGELOG.map((entry) => entry.date)
-    for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(dates).toEqual([...dates].sort().reverse())
-    expect(new Set(CHANGELOG.map((entry) => entry.id)).size).toBe(CHANGELOG.length)
   })
 })

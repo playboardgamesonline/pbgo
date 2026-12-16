@@ -1,6 +1,7 @@
+import { inLanguage } from "@pbgo/catalog/changelog"
 import { categoriesOf, indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
-import { getCatalog } from "@pbgo/catalog/server"
+import { getCatalog, getChangelog } from "@pbgo/catalog/server"
 import { Perks } from "@pbgo/ui/platform/stats"
 import { TitleCards, TitlePiece } from "@pbgo/ui/platform/title-piece"
 import { HomeSearch } from "@/components/home-search"
@@ -10,7 +11,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps, suggestionProps } from "@/lib/game-card-props"
 import { getHubFigures } from "@/lib/hub-stats"
 import { COMING_SOON } from "@/lib/coming-soon"
-import { CHANGELOG, entryDay, summaryOf } from "@/lib/i18n/changelog"
+import { entryDay, summaryOf } from "@/lib/i18n/changelog"
 import { SITE_NAME, SITE_URL } from "@/site"
 
 // Plain <a> to the games (GameCard): `@pbgo/ui` is framework-free, and the hub never prefetches a game's code.
@@ -24,7 +25,7 @@ import { SITE_NAME, SITE_URL } from "@/site"
 export default async function Home() {
   // The live games of the registry, then the games to come, already in their order (docs/catalog.md). While the platform's Sanity
   // project cannot be read the catalog is the live games alone, each from the registry.
-  const [{ entries }, figures] = await Promise.all([getCatalog(), getHubFigures()])
+  const [{ entries }, figures, [latest]] = await Promise.all([getCatalog(), getHubFigures(), getChangelog()])
   // Each card is the game's game in the Studio, a live game's included (its logo, or icon, and its background come from the image CDN
   // of the platform's project; a picture the game does not have leaves the frame plain): the hub reads no game's own Sanity project, only entering a game does.
   // The registry decides the card's variant alone. The search bar of the hero takes the visitor to the results, `/games` (`HomeSearch`):
@@ -77,7 +78,7 @@ export default async function Home() {
               {...COMING_SOON.tournaments}
             />
             {/* The latest entry of the changelog, its title and its line, and the way to the rest */}
-            <EmptySection id="whats-new" label="What's new" href="/changelog" action="See what's new" {...(CHANGELOG[0] ? { heading: entryDay(CHANGELOG[0].date, "en"), description: summaryOf(CHANGELOG[0].texts.en) } : COMING_SOON.whatsNew)} />
+            <EmptySection id="whats-new" label="What's new" href="/changelog" action="See what's new" {...(latest ? { heading: entryDay(latest.date, "en"), description: summaryOf(inLanguage(latest.text, "en")) } : COMING_SOON.whatsNew)} />
         </main>
 
         <SiteFooter />

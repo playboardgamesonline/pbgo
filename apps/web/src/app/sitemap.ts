@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next"
 import { sitemapItems } from "@pbgo/catalog/seo"
-import { getArticles, getCatalog } from "@pbgo/catalog/server"
-import { CHANGELOG } from "@/lib/i18n/changelog"
+import { getArticles, getCatalog, getChangelog } from "@pbgo/catalog/server"
 import { localizedPath, SITE_LOCALES } from "@/lib/i18n/locales"
 import { SITE_URL } from "@/site"
 
@@ -16,13 +15,13 @@ export const revalidate = 600
  * published article (`/news/<slug>`). Then the pages written in every language, About and the changelog: each language's address, with the others as its alternates.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ entries }, articles] = await Promise.all([getCatalog(), getArticles()])
+  const [{ entries }, articles, changelog] = await Promise.all([getCatalog(), getArticles(), getChangelog()])
   return [
     ...sitemapItems(SITE_URL, entries),
     ...(articles.length ? [{ url: `${SITE_URL}/news`, lastModified: articles[0]!.publishedAt, changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     ...articles.map((a) => ({ url: `${SITE_URL}/news/${a.slug}`, lastModified: a.publishedAt, changeFrequency: "monthly" as const, priority: 0.5 })),
     ...localizedItems("/about", { changeFrequency: "monthly", priority: 0.5 }),
-    ...localizedItems("/changelog", { changeFrequency: "weekly", priority: 0.5, lastModified: CHANGELOG[0]?.date }),
+    ...localizedItems("/changelog", { changeFrequency: "weekly", priority: 0.5, lastModified: changelog[0]?.date }),
   ]
 }
 

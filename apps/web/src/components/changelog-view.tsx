@@ -1,3 +1,5 @@
+import type { ChangelogEntry } from "@pbgo/catalog/changelog"
+import { getChangelog } from "@pbgo/catalog/server"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
 import { CHANGELOG_PAGE, changelogItems } from "@/lib/i18n/changelog"
@@ -6,11 +8,16 @@ import { directionOf, type SiteLocale } from "@/lib/i18n/locales"
 /**
  * The changelog, in one of the hub's languages (`/changelog`, `/fr/changelog`…): a chronology, the way the owner liked Arc's release notes. From `lg`, every day in a quiet list at the side, stuck under the
  * navbar, each a link to its entry, and the entries in the middle of the page under the title (an empty column of the list's width on the other side keeps them centred), the newest first, each its day as a heading, one short paragraph in the first person (its greeting, what changed and its sign-off, run together) (no title, no list, no picture), with an anchor of its own
- * (`#<id>`). Then the page in the other languages.
+ * (`#<id>`). The entries are the platform's Sanity project's (`getChangelog`). Then the page in the other languages.
  */
-export function ChangelogView({ locale }: { locale: SiteLocale }) {
+export async function ChangelogView({ locale }: { locale: SiteLocale }) {
+  return <ChangelogContent locale={locale} entries={await getChangelog()} />
+}
+
+/** The changelog drawn from the entries it is given (`ChangelogView` gives it the Studio's, `getChangelog`; a test, its own). */
+export function ChangelogContent({ locale, entries: all }: { locale: SiteLocale; entries: readonly ChangelogEntry[] }) {
   const page = CHANGELOG_PAGE[locale]
-  const entries = changelogItems(locale)
+  const entries = changelogItems(all, locale)
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>

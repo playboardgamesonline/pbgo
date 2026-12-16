@@ -1,4 +1,6 @@
 import Link from "next/link"
+import type { ChangelogEntry } from "@pbgo/catalog/changelog"
+import { getChangelog } from "@pbgo/catalog/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PublisherCall } from "@/components/publisher-call"
@@ -29,10 +31,16 @@ function withLinks(text: string) {
   })
 }
 
-export function AboutView({ locale }: { locale: SiteLocale }) {
+/** The About page with the changelog of the platform's Sanity project (`getChangelog`, the one `/changelog` reads). */
+export async function AboutView({ locale }: { locale: SiteLocale }) {
+  return <AboutContent locale={locale} entries={await getChangelog()} />
+}
+
+/** The About page drawn from the entries of the changelog it is given (`AboutView` gives it the Studio's; a test, its own). */
+export function AboutContent({ locale, entries }: { locale: SiteLocale; entries: readonly ChangelogEntry[] }) {
   const t = ABOUT_TEXTS[locale]
   const changelog = localizedPath("/changelog", locale)
-  const latest = latestChangelog(locale, LATEST)
+  const latest = latestChangelog(entries, locale, LATEST)
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
       <main className="flex-1" dir={directionOf(locale)}>
