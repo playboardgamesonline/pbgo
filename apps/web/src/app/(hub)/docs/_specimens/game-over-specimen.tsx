@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react"
 import { clothPictures, gameCloth } from "@pbgo/table"
 import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
+import { SessionRatingCard } from "@pbgo/core/components/game/session-rating"
 import { RematchRequest } from "@pbgo/core/components/game/use-rematch-toasts"
 import type { HistoryTurn } from "@pbgo/core/components/game/ticker"
 import { placesOf, summaryOf, type GameOverEntry } from "@pbgo/core/lib/game-over"
@@ -166,6 +167,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
   const [rank, setRank] = useState("none")
   const cloths = useCloths()
   const [vote, setVote] = useState<Vote>("none")
+  const [rating, setRating] = useState("none")
   const prefersReduced = usePrefersReducedMotion()
   const together = ending === "won-together" || ending === "lost-together"
   const counted = resultsOf(ending, Number(count), you)
@@ -266,6 +268,17 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             ["left", "One left"],
           ]}
         />
+        <Choice
+          label="Rating"
+          value={rating}
+          onChange={setRating}
+          options={[
+            ["none", "Not asked"],
+            ["mark", "Asked"],
+            ["comment", "Marked"],
+            ["thanks", "Sent"],
+          ]}
+        />
       </div>
       <div className={cn("grid grid-cols-1 gap-6", screen === "narrow" && "xl:grid-cols-2")}>
         {looks.map((look) => (
@@ -318,6 +331,21 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                       />
                     </div>
                   </>
+                )}
+                {/* Now and then, the rating of the game in the corner of the screen */}
+                {rating !== "none" && (
+                  <div className="absolute right-5 bottom-5 z-40">
+                    <SessionRatingCard
+                      key={`${look.slug}-${rating}`}
+                      theme={gameOverTheme(look.ui?.gameOver)}
+                      motion={resolveMotion(prefersReduced, look.ui?.motion)}
+                      step={rating === "mark" ? "mark" : rating === "comment" ? "comment" : "thanks"}
+                      mark={rating === "mark" ? null : 4}
+                      onMark={() => setRating("comment")}
+                      onSend={() => setRating("thanks")}
+                      onClose={() => setRating("none")}
+                    />
+                  </div>
                 )}
               </div>
             </GameScope>

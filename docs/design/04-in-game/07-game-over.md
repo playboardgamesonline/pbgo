@@ -81,6 +81,15 @@ game-over
 - The share is off while its picture is being drawn.
 - The line that says who asked for a rematch is over the foot, under the invitation of a guest.
 
+## The rating
+
+Now and then, the end of a game asks the player how much they enjoyed it (`SessionRating`, drawn by `SessionRatingCard`): a small card in the bottom right corner of the screen, never a window, so the result and the table stay free.
+
+- It comes 1.6 s after the result card, in the card's look (its surface, its ink, its accent, the same thin white edge), at most 19rem wide, over the chat of the corner (above the veil, `z-40`), and stays where it is when the card is closed or the cookie banner shows: the banner floats over it.
+- One line, the question ("How much did you enjoy this game?"), its cross, then five marks side by side, with "Not at all" and "Loved it" small under the two ends. The mark pressed and the Send take the look of the card's Continue (the game's main button). Once one is pressed, a field opens under them for a word ("Anything to tell us?", 500 characters at most) with its Send; Enter sends, as in the chat. Then "Thanks!" for a moment, and the corner is empty again.
+- When it asks (`shouldAskRating`, `RATING_RULES` of `lib/session-rating.ts`, kept on the device in `pbgo:session-rating`): the first game of each game this device finishes, never twice within 4 days whatever the games, the same game again after 30 days at the earliest, never again for a game left unanswered twice, and never again at all after three questions in a row left unanswered. A spectator is never asked, nor is a page that does not report (the previews, the docs, a site with no PostHog).
+- Where the answer goes: the PostHog survey "End of game: session rating" (`docs/analytics.md`, "The rating of a game").
+
 ## The game's look
 
 - The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: the colour of the middle of its table (`--surface`) made darker with black, so the card is of the table and still the darkest thing on the screen, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win and the rewards; the corners are 2rem by default.

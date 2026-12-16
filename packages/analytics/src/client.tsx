@@ -3,14 +3,14 @@
 import * as React from "react"
 import { usePathname } from "next/navigation"
 import { ConsentBanner } from "./banner"
-import { identifyPlayer, syncConsent, trackClient } from "./browser"
+import { identifyPlayer, syncConsent, trackClient, trackSurvey } from "./browser"
 import { ANALYTICS_ENABLED, isExcludedPath } from "./config"
 import { answerOf, type Answer } from "./consent"
 import { gamePageClickOf } from "./cta"
 import type { ClientEvents } from "./events"
 import { consentStore } from "./store"
 
-export { trackClient }
+export { trackClient, trackSurvey }
 
 /** A link of the hub to a game (the cards of the live games): a plain link, `data-game` holds the slug. */
 const GAME_LINK = "a[data-game]"
