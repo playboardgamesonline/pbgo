@@ -661,19 +661,24 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
     printf "%s" "$v" > "$TMP/$1"
   }
   if hook_secret SUPABASE_AUTH_HOOK_SECRET; then push SUPABASE_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_AUTH_HOOK_SECRET")" '["production"]'; fi
-  if hook_secret SUPABASE_PREVIEW_AUTH_HOOK_SECRET; then push SUPABASE_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET")" '["preview","development"]'; fi
-  # The production project calls the hook once production holds the secret (an unsigned call answered 401, not 503): switching it
-  # on before would stop every sign-up's e-mail. A Vercel variable applies from the next deployment: run this again after it
-  HOOK_URL="https://playboardgamesonline.app/api/hub/auth-mail"
-  if [ -f "$TMP/SUPABASE_AUTH_HOOK_SECRET" ]; then
-    case "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$HOOK_URL")" in
-      401)
-        node -e 'console.log(JSON.stringify({ hook_send_email_enabled: true, hook_send_email_uri: process.argv[1], hook_send_email_secrets: require("fs").readFileSync(process.argv[2], "utf8") }))' "$HOOK_URL" "$TMP/SUPABASE_AUTH_HOOK_SECRET" > "$TMP/hook.json"
-        code="$(SB -o /dev/null -w '%{http_code}' -X PATCH "$SBAPI/projects/$PROD_REF/config/auth" --data-binary @"$TMP/hook.json")"; rm -f "$TMP/hook.json"
-        if [ "$code" = 200 ]; then ok "Send Email hook of production on $HOOK_URL"; else err "Send Email hook of production: Supabase answered HTTP $code"; fi ;;
-      *) warn "Send Email hook of production not switched on yet: production does not hold SUPABASE_AUTH_HOOK_SECRET (redeploy, then run this again)" ;;
-    esac
+  # The preview project's: to the preview target, and to production, which its hook calls (its deployments are behind Vercel's protection)
+  if hook_secret SUPABASE_PREVIEW_AUTH_HOOK_SECRET; then
+    push SUPABASE_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET")" '["preview","development"]'
+    push SUPABASE_PREVIEW_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET")" '["production"]'
   fi
+  # Each project calls production's hook once production holds its secret (an unsigned call answered 401, not 503): switching it on
+  # before would stop every sign-up's e-mail. A Vercel variable applies from the next deployment: run this again after it
+  HOOK_URL="https://playboardgamesonline.app/api/hub/auth-mail"
+  switch_hook() { # <ref> <secret file> <uri> <name>
+    [ -f "$2" ] || return 0
+    node -e 'console.log(JSON.stringify({ hook_send_email_enabled: true, hook_send_email_uri: process.argv[1], hook_send_email_secrets: require("fs").readFileSync(process.argv[2], "utf8") }))' "$3" "$2" > "$TMP/hook.json"
+    local code; code="$(SB -o /dev/null -w '%{http_code}' -X PATCH "$SBAPI/projects/$1/config/auth" --data-binary @"$TMP/hook.json")"; rm -f "$TMP/hook.json"
+    if [ "$code" = 200 ]; then ok "Send Email hook of $4 on $3"; else err "Send Email hook of $4: Supabase answered HTTP $code"; fi
+  }
+  if [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$HOOK_URL")" = 401 ]; then
+    switch_hook "$PROD_REF" "$TMP/SUPABASE_AUTH_HOOK_SECRET" "$HOOK_URL" production
+    switch_hook "$PREVIEW_REF" "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET" "$HOOK_URL?project=$PREVIEW_REF" preview
+  else warn "Send Email hooks not switched on yet: production does not hold their secrets (redeploy, then run this again)"; fi
   # The rest, the same everywhere (not NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_SANITY_DATASET nor DEBUG_GAMES: local settings). PostHog only when its value passed the check
   # above (a refused one may still sit in .env.local): the browser value of PostHog is inlined at build, so it applies from the
   # next deployment
