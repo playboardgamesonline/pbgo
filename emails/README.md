@@ -16,10 +16,6 @@ One transactional e-mail per row, its body `loops/<name>.lmx`, its sender `Play 
 | `confirm-signup` | Confirm signup | Supabase Auth | `{data.subject}` | `subject`, `preheader`, `title`, `lead`, `code`, `orClick`, `button`, `link`, `notYou`, `questions` | `cmxl9a80k0mqo0kyk1lnmfx5m` |
 | `change-email` | Change email address | Supabase Auth | `{data.subject}` | `subject`, `preheader`, `title`, `lead`, `button`, `link`, `notYou`, `questions` | `cmxl9a8g60msq0k0o4mcxkbm8` |
 
-## The templates of Supabase Auth (`supabase/`)
+## The e-mails of Supabase Auth
 
-In each Supabase project (`pbgo-preview`, then production): Authentication › Emails › SMTP Settings on Loops (host `smtp.loops.so`, port 587, user `loops`, password a key of Loops), then each file below pasted whole as the body of its template (one JSON per language: Supabase picks the account's). Its subject is not used.
-
-- Confirm signup: `supabase/confirm-signup.tmpl`
-- Magic Link: `supabase/magic-link.tmpl`
-- Change Email Address: `supabase/change-email.tmpl`
+Confirm signup (and Magic Link) and Change email address are not Supabase's templates: each Supabase project calls the site's Send Email hook (Authentication › Hooks, `https://<site>/api/hub/auth-mail`, its secret `SUPABASE_AUTH_HOOK_SECRET`), which sends `confirm-signup` and `change-email` above in the member's language.

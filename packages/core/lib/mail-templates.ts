@@ -1,4 +1,4 @@
-import { CHANGE_EMAIL_VARIABLES, CONFIRM_SIGNUP_VARIABLES, changeEmailParts, confirmSignupParts, supabaseBody, supabaseChangeEmail, supabaseConfirmSignup } from "./auth-mail-templates"
+import { CHANGE_EMAIL_VARIABLES, CONFIRM_SIGNUP_VARIABLES, changeEmailParts, confirmSignupParts } from "./auth-mail-templates"
 import { DELETION_VARIABLES, deletionMailParts } from "./deletion-mail"
 import { EMAIL_CODE_VARIABLES, emailCodeMailParts } from "./email-code-mail"
 import { FEEDBACK_FIXED_VARIABLES, feedbackFixedMailParts } from "./feedback-fixed-mail"
@@ -9,7 +9,7 @@ import ids from "./mail-template-ids.json"
 
 // Every e-mail of the site is sent by Loops (docs/accounts.md, "The e-mails"), from a template that Loops holds: a transactional e-mail whose body is the LMX that this module writes from the very words of the e-mail (`emails/loops/<name>.lmx`),
 // with Loops' variables (`{data.code}`) where the values go. `pnpm mail:push` (`scripts/loops-templates.mjs`) makes or updates each template in Loops through its API, publishes it and writes its id in `mail-template-ids.json`. Our code
-// sends the id of a template and the values (`server/mail.ts`); Supabase Auth sends them through Loops' SMTP, in the JSON that each of its templates holds (`emails/supabase/`). `mail-templates.test.ts` checks that the files of `emails/`
+// sends the id of a template and the values (`server/mail.ts`); the e-mails of Supabase Auth go the same way, through its Send Email hook (`/api/hub/auth-mail`). `mail-templates.test.ts` checks that the files of `emails/`
 // are what this module writes (`UPDATE_MAIL_TEMPLATES=1` writes them again).
 
 /**
@@ -55,23 +55,6 @@ export const loopsTemplates = (site: TemplateSite): LoopsTemplate[] => [
   template("change-email", "Change email address", "supabase", site, CHANGE_EMAIL_VARIABLES, (vars) => changeEmailParts(site, vars as never)),
 ]
 
-export type SupabasePayload = { file: string; supabaseTemplate: string; body: string }
-
-const id = (name: MailTemplateName) => MAIL_TEMPLATE_IDS[name] || `<id of the "${name}" template in Loops>`
-
-/**
- * The body of each template of Supabase Auth: what Loops' SMTP reads, the JSON of the template and its values once per language, Supabase picking the account's (`supabaseBody`). Loops asks for Magic Link too, which Supabase sends to an
- * address that is not confirmed yet in place of Confirm signup: it is the same e-mail, the same template. The subject that Supabase holds is not used (Loops' template has its own).
- */
-export const supabasePayloads = (site: Pick<MailSite, "siteName">): SupabasePayload[] => {
-  const signup = supabaseBody(id("confirm-signup"), (language) => supabaseConfirmSignup(site, language))
-  return [
-    { file: "confirm-signup.tmpl", supabaseTemplate: "Confirm signup", body: signup },
-    { file: "magic-link.tmpl", supabaseTemplate: "Magic Link", body: signup },
-    { file: "change-email.tmpl", supabaseTemplate: "Change Email Address", body: supabaseBody(id("change-email"), (language) => supabaseChangeEmail(site, language)) },
-  ]
-}
-
 /** `emails/loops/templates.json`: what `pnpm mail:push` sends to Loops for each template. */
 export const loopsTemplatesJson = (site: TemplateSite & Pick<MailSite, "from">): string => {
   const sender = /^(.*?)\s*<([^@>]+)@([^>]+)>$/.exec(site.from)
@@ -86,7 +69,7 @@ export const loopsTemplatesJson = (site: TemplateSite & Pick<MailSite, "from">):
   )
 }
 
-/** `emails/README.md`: what lives in Loops and what to paste in Supabase. */
+/** `emails/README.md`: what lives in Loops. */
 export function mailTemplatesReadme(site: TemplateSite & Pick<MailSite, "from">): string {
   const rows = loopsTemplates(site).map(
     (t) => `| \`${t.name}\` | ${t.title} | ${t.sentBy === "site" ? "our code" : "Supabase Auth"} | \`${t.subject}\` | ${t.variables.map((v) => `\`${v}\``).join(", ")} | ${MAIL_TEMPLATE_IDS[t.name] ? `\`${MAIL_TEMPLATE_IDS[t.name]}\`` : "not pushed yet"} |`,
@@ -104,11 +87,9 @@ export function mailTemplatesReadme(site: TemplateSite & Pick<MailSite, "from">)
     "| --- | --- | --- | --- | --- | --- |",
     ...rows,
     "",
-    "## The templates of Supabase Auth (`supabase/`)",
+    "## The e-mails of Supabase Auth",
     "",
-    "In each Supabase project (`pbgo-preview`, then production): Authentication › Emails › SMTP Settings on Loops (host `smtp.loops.so`, port 587, user `loops`, password a key of Loops), then each file below pasted whole as the body of its template (one JSON per language: Supabase picks the account's). Its subject is not used.",
-    "",
-    ...supabasePayloads(site).map((p) => `- ${p.supabaseTemplate}: \`supabase/${p.file}\``),
+    "Confirm signup (and Magic Link) and Change email address are not Supabase's templates: each Supabase project calls the site's Send Email hook (Authentication › Hooks, `https://<site>/api/hub/auth-mail`, its secret `SUPABASE_AUTH_HOOK_SECRET`), which sends `confirm-signup` and `change-email` above in the member's language.",
     "",
   ].join("\n")
 }
