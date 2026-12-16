@@ -4,7 +4,7 @@ import * as React from "react"
 import { CrownIcon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { initials, type FriendStatus } from "../friends"
-import { layoutRow } from "../play-zone"
+import { layoutRow, SLOT_LINE_NARROW, SLOT_LINE_WIDE, slotColumns } from "../play-zone"
 import { cn } from "../utils"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./dropdown-menu"
@@ -13,11 +13,11 @@ import { useUiWords } from "./ui-words"
 import type { UiWords } from "../words"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
-// The row of places of the signed-in home's play zone, the people who play together: the visitor first, at the left, and after them their group and the friends invited to it who have not answered, whichever kind of play the zone is set to, then the places that nobody has, nine places at the most, the most a table
-// has. It is aligned to the left like the rest of the zone and grows to the right the way the row of games does (`layoutRow`). The places are open whatever else the zone holds, even with no game picked: a place that nobody has is a circle with a plus, with the outline and the background of a free slot of the row of games, and a press on it opens a panel (`picker`: the
+// The row of places of the signed-in home's play zone, the people who play together: the visitor first, at the left, and after them their group and the friends invited to it who have not answered, whichever kind of play the zone is set to, then the places that nobody has, twelve places at the most, the most a table
+// has (`MAX_SEATS`). It is aligned to the left like the rest of the zone and grows to the right the way the row of games does (`layoutRow`). The places are open whatever else the zone holds, even with no game picked: a place that nobody has is a circle with a plus, with the outline and the background of a free slot of the row of games, and a press on it opens a panel (`picker`: the
 // friends, then a way to copy a link). A person is their picture with the dot of their presence (a share of the picture, whatever its size), their name under it (the visitor's is "You") and a crown on the one who leads; an invitation that waits for an answer is a dashed outline round a picture that is a little faint. A press on a person opens their
-// menu (`menu`), when the page has one for them. The row has no label: what it is says itself. Every place has the size of a large avatar, a person and a free place alike, and never changes it: the row is made for nine on one line in the column of the home, and a column too narrow for them (under `@xl`) lets it wrap
-// to a second line of the others rather than make the pictures smaller. It draws what it is given and decides nothing: who is in it, how many places it has (`placesFor` of `@pbgo/ui/play-zone`) and what a press does are the page's.
+// menu (`menu`), when the page has one for them. The row has no label: what it is says itself. Every place has the size of a large avatar, a person and a free place alike, and never changes it: the row is made for nine on one line in the column of the home, more being lines of the same length (twelve: two lines of six), and a column too narrow
+// for them (under `@xl`) has lines of five at the most (twelve: three lines of four) rather than smaller pictures. It draws what it is given and decides nothing: who is in it, how many places it has (`placesFor` of `@pbgo/ui/play-zone`) and what a press does are the page's.
 
 /** A person in the row: who they are, what their picture and their dot say, whether they lead, whether they are the visitor, and whether they were invited and have not answered. */
 type SlotPlayer = {
@@ -39,7 +39,7 @@ type SlotPlayer = {
 type PlayerSlotsProps = Omit<React.ComponentProps<"ul">, "children"> & {
   /** The people in the row in the order they fill it: the visitor first, who has the first place. */
   players: readonly SlotPlayer[]
-  /** How many places the row has, from 1 to nine. It is never fewer than the people in it. */
+  /** How many places the row has, from 1 to twelve (`MAX_SEATS`). It is never fewer than the people in it. */
   size: number
   /** What a free place opens when it is pressed: the panel that picks a friend (`FriendPicker`). None: the places are only drawn, and cannot be pressed. */
   picker?: React.ReactNode
@@ -50,22 +50,48 @@ type PlayerSlotsProps = Omit<React.ComponentProps<"ul">, "children"> & {
 }
 
 /**
- * The classes of a row by how many places it has (the index is that count, from 1 to nine), plain Tailwind and written out so that each is in the stylesheet: as many columns as there are places, five to a row at the most while the room is under `@xl` (a second row under them),
- * and the row no wider than that many places of the most a place has plus the space between two (`max-w-<n>`, a quarter of a rem each), so that a few places are a few large avatars and nine are nine smaller ones: the most a place has is 4rem, then 5, 5.5, 6 and 8rem as the room of
- * the row (`@container`, the page's) grows by steps, and the space between places is 0.75rem, then 1.25rem from `@3xl`.
+ * The classes of a row by how many columns it has (the index is that count less one), plain Tailwind and written out so that each is in the stylesheet: the columns of a line (`slotColumns` of `@pbgo/ui/play-zone`: up to five on a line while the room is under `@xl`, up to nine from
+ * it, and more places than a line holds are lines of the same length, twelve being two lines of six, or three of four in a narrow column), and the row no wider than that many places of the most a place has plus the space between two (`max-w-<n>`, a quarter of a rem each), so that
+ * a few places are a few large avatars and nine are nine smaller ones: the most a place has is 4rem, then 5, 5.5, 6 and 8rem as the room of the row (`@container`, the page's) grows by steps, and the space between places is 0.75rem, then 1.25rem from `@3xl`.
  */
-const ROWS = [
-  "grid-cols-1 max-w-16 @3xl:max-w-20 @4xl:max-w-22 @5xl:max-w-24 @7xl:max-w-32",
-  "grid-cols-1 max-w-16 @3xl:max-w-20 @4xl:max-w-22 @5xl:max-w-24 @7xl:max-w-32",
-  "grid-cols-2 max-w-35 @3xl:max-w-45 @4xl:max-w-49 @5xl:max-w-53 @7xl:max-w-69",
-  "grid-cols-3 max-w-54 @3xl:max-w-70 @4xl:max-w-76 @5xl:max-w-82 @7xl:max-w-106",
-  "grid-cols-4 max-w-73 @3xl:max-w-95 @4xl:max-w-103 @5xl:max-w-111 @7xl:max-w-143",
-  "grid-cols-5 max-w-92 @3xl:max-w-120 @4xl:max-w-130 @5xl:max-w-140 @7xl:max-w-180",
-  "grid-cols-5 @xl:grid-cols-6 max-w-111 @3xl:max-w-145 @4xl:max-w-157 @5xl:max-w-169 @7xl:max-w-217",
-  "grid-cols-5 @xl:grid-cols-7 max-w-130 @3xl:max-w-170 @4xl:max-w-184 @5xl:max-w-198 @7xl:max-w-254",
-  "grid-cols-5 @xl:grid-cols-8 max-w-149 @3xl:max-w-195 @4xl:max-w-211 @5xl:max-w-227 @7xl:max-w-291",
-  "grid-cols-5 @xl:grid-cols-9 max-w-168 @3xl:max-w-220 @4xl:max-w-238 @5xl:max-w-256 @7xl:max-w-328",
+const NARROW = [
+  "grid-cols-1 max-w-16",
+  "grid-cols-2 max-w-35",
+  "grid-cols-3 max-w-54",
+  "grid-cols-4 max-w-73",
+  "grid-cols-5 max-w-92",
 ] as const
+
+const WIDE = [
+  "@xl:grid-cols-1 @xl:max-w-16",
+  "@xl:grid-cols-2 @xl:max-w-35",
+  "@xl:grid-cols-3 @xl:max-w-54",
+  "@xl:grid-cols-4 @xl:max-w-73",
+  "@xl:grid-cols-5 @xl:max-w-92",
+  "@xl:grid-cols-6 @xl:max-w-111",
+  "@xl:grid-cols-7 @xl:max-w-130",
+  "@xl:grid-cols-8 @xl:max-w-149",
+  "@xl:grid-cols-9 @xl:max-w-168",
+] as const
+
+const STEPS = [
+  "@3xl:max-w-20 @4xl:max-w-22 @5xl:max-w-24 @7xl:max-w-32",
+  "@3xl:max-w-45 @4xl:max-w-49 @5xl:max-w-53 @7xl:max-w-69",
+  "@3xl:max-w-70 @4xl:max-w-76 @5xl:max-w-82 @7xl:max-w-106",
+  "@3xl:max-w-95 @4xl:max-w-103 @5xl:max-w-111 @7xl:max-w-143",
+  "@3xl:max-w-120 @4xl:max-w-130 @5xl:max-w-140 @7xl:max-w-180",
+  "@3xl:max-w-145 @4xl:max-w-157 @5xl:max-w-169 @7xl:max-w-217",
+  "@3xl:max-w-170 @4xl:max-w-184 @5xl:max-w-198 @7xl:max-w-254",
+  "@3xl:max-w-195 @4xl:max-w-211 @5xl:max-w-227 @7xl:max-w-291",
+  "@3xl:max-w-220 @4xl:max-w-238 @5xl:max-w-256 @7xl:max-w-328",
+] as const
+
+/** The classes of a row of `places` places: its columns and its most width in a narrow column, the ones from `@xl` when its lines are longer there, and its most width as the room grows. */
+const rowClasses = (places: number): string => {
+  const narrow = slotColumns(places, SLOT_LINE_NARROW)
+  const wide = slotColumns(places, SLOT_LINE_WIDE)
+  return cn(NARROW[narrow - 1], wide !== narrow && WIDE[wide - 1], STEPS[wide - 1])
+}
 
 /** What makes an avatar of the row as wide as its place, and as tall. */
 const FILL = "data-[size=xl]:size-full aspect-square"
@@ -160,13 +186,13 @@ function Free({ picker, disabled, tabbable }: { picker?: React.ReactNode; disabl
   )
 }
 
-/** The places of the row, from the left: as many as `size` says, the visitor first, every one the same fixed size, the row wrapping to a second line in a column too narrow for them. */
+/** The places of the row, from the left: as many as `size` says, the visitor first, every one the same fixed size, in lines of the same length when they do not fit on one. */
 function PlayerSlots({ players, size, picker, menu, disabled = false, className, ...props }: PlayerSlotsProps) {
   const cells = layoutRow(players, size)
   // The free places all open the same panel, so only the first of them is a stop for the keyboard's Tab, as the free seats of a table are
   const firstFree = cells.findIndex((cell) => cell.person === null)
   return (
-    <ul data-slot="player-slots" aria-label="Players" data-places={cells.length} className={cn("grid items-start gap-x-3 gap-y-4 @3xl:gap-x-5", ROWS[cells.length], className)} {...props}>
+    <ul data-slot="player-slots" aria-label="Players" data-places={cells.length} className={cn("grid items-start gap-x-3 gap-y-4 @3xl:gap-x-5", rowClasses(cells.length), className)} {...props}>
       {cells.map((cell, index) => (
         <li key={index} data-slot="player-slot" data-free={cell.person === null ? "" : undefined} className="flex min-w-0 flex-col items-center gap-2">
           {cell.person ? <Person player={cell.person} menu={menu} disabled={disabled} /> : <Free picker={picker} disabled={disabled} tabbable={index === firstFree} />}

@@ -180,9 +180,10 @@ export function seatOnRect(angle: number, halfX: number, halfZ: number): Require
 /**
  * Where the seats of a table stand, by its number of players: the angle of the first opponent, in the degrees of `first` (clockwise from the viewer's seat, 180 straight across), the others spread evenly to the mirror angle. The owner's rule (2026-12-01), as angles of the
  * circle with the viewer at the bottom: at 2 the opponent is straight across (90°); at 3, 30° and 150°; at 4, 0°, 90° and 180° (a half turn); at 5, from -15° to 195°; at 6, from -30° to 210°; at 7, from -45° to 225°; at 8 every seat a full turn's eighth apart.
+ * From 8 to 12, the most seats of a table (`MAX_SEATS` of `@pbgo/ui/tables`), every seat is a full turn's share apart, the viewer's included, so that the gaps are equal: 40° at 9, 36° at 10, 32.7° at 11, 30° at 12.
  * Give it as `first` to `seats`; a table that leaves it out keeps the default (`margin`)
  */
-export const SEAT_ARCS: Readonly<Record<number, number>> = { 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45 }
+export const SEAT_ARCS: Readonly<Record<number, number>> = { 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45, 9: 40, 10: 36, 11: 360 / 11, 12: 30 }
 
 export type SeatsOptions = {
   /** Half the width of the ring the seats stand on: a number, or its half-width at the fewest players and at the most (`players`), which it goes between in steps as the table fills. A table of two and a table of eight cannot share a ring */
@@ -198,7 +199,10 @@ export type SeatsOptions = {
    * and the more players the less each needs. The other opponents are spread evenly between the first and the last, and a single opponent sits at this angle. A number of players it leaves out takes `margin`, and 180 for a table of two
    */
   first?: Readonly<Record<number, number>>
-  /** The fewest and the most players that `radiusX`, `radiusZ` and `first` are given for (default 2 and 8): a table of fewer or more takes the nearest end */
+  /**
+   * The fewest and the most players that `radiusX` and `radiusZ` are given for (default 2 and 8): a table of fewer takes the fewest's ring, and a table of more takes the most's ring made larger in proportion (`chairs / most`), so that the seats keep the room they have at
+   * the most and a table of twelve does not lay its plates on each other. `first` is read for the table's own number when it has one (`SEAT_ARCS` goes to twelve), else for the nearest end
+   */
   players?: Between
   /** How far toward the viewer their own seat lies (default: the depth of the ring at this table). Smaller than the ring when the viewer's cards are bigger than the others' and want to stand nearer the middle */
   viewerZ?: number
@@ -221,13 +225,16 @@ export function seats(count: number, { radiusX, radiusZ, me = null, margin = 0.3
   const viewer = me !== null && me >= 0 && me < count ? me : null
   // The table the seats are those of: this one, or one chair more when nobody sits in front
   const chairs = viewer === null ? count + 1 : count
-  const spread = viewer === null && chairs > players[1] ? widen : 1
+  // A table of more players than the ring is tuned for has a larger ring, each seat keeping the room it has at the most; the chairs of a table seen by nobody who sits at it are spread a little more still
+  const crowd = count > players[1] ? count / players[1] : 1
+  const spread = viewer === null && chairs > players[1] ? widen * crowd : crowd
   const rx = (typeof radiusX === "number" ? radiusX : byPlayers(chairs, radiusX, players)) * spread
   const rz = (typeof radiusZ === "number" ? radiusZ : byPlayers(chairs, radiusZ, players)) * spread
   const others = chairs - 1
-  const start = first?.[Math.min(players[1], Math.max(players[0], chairs))] ?? (others === 1 ? 180 : 90 + (margin * 180) / Math.PI)
+  const start = first?.[chairs] ?? first?.[Math.min(players[1], Math.max(players[0], chairs))] ?? (others === 1 ? 180 : 90 + (margin * 180) / Math.PI)
   return Array.from({ length: count }, (_, i) => {
-    if (i === viewer) return { x: 0, z: viewerZ ?? rz, yaw: 0 }
+    // The viewer's seat moves out with the ring of a table larger than it is tuned for, so that it stays on its edge
+    if (i === viewer) return { x: 0, z: viewerZ === undefined ? rz : viewerZ * crowd, yaw: 0 }
     // Where this seat comes among the others, counting from the player after the viewer
     const k = viewer === null ? i : (i - viewer - 1 + count) % count
     const angle = others === 1 ? start : start + (k / (others - 1)) * (360 - 2 * start)
