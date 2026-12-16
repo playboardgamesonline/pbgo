@@ -4,23 +4,21 @@
  * left, 270 up.
  */
 export const REACTION_ARC = {
-  /** From the middle of the button to the middle of a reaction, in CSS pixels, at most: a window with less room above or to the left of the button draws a smaller arc (`arcRadius`) */
-  radius: 150,
+  /** From the middle of the button to the middle of a reaction, in CSS pixels: close round the button, under the thumb that pressed it */
+  radius: 72,
   /** The size of the round target of a reaction, in CSS pixels */
-  item: 42,
-  /** Where the arc starts and ends: from the left of the button to above it */
-  from: 180,
-  to: 270,
+  item: 36,
+  /** Where the arc starts and ends: from below the button's left, round its left, to just past its top (its right is the edge of the screen, below it the message button) */
+  from: 140,
+  to: 290,
   /** How far the finger must slide from where it pressed before a reaction is picked: closer, letting go picks nothing */
-  deadzone: 28,
+  deadzone: 18,
   /** How long the button is held before the arc opens under the finger, in milliseconds: a shorter press is a tap */
   holdMs: 240,
   /** How many reactions the arc holds: more would overlap at its radius, so the others stay in the desktop palette (`arcReactions`) */
   max: 6,
   /** The reactions left out first when there are more than `max` */
   dropFirst: ["evil", "sad"] as readonly string[],
-  /** The room kept between the arc and the edges of the window, in CSS pixels */
-  margin: 8,
 } as const
 
 /** The angle of the reaction `index` of `count` on the arc: the first at `from`, the last at `to`, evenly apart (one alone stands halfway) */
@@ -33,11 +31,6 @@ export function arcAngle(index: number, count: number, from: number = REACTION_A
 export function arcSlot(index: number, count: number, radius: number = REACTION_ARC.radius): { x: number; y: number } {
   const a = (arcAngle(index, count) * Math.PI) / 180
   return { x: Math.round(Math.cos(a) * radius * 100) / 100, y: Math.round(Math.sin(a) * radius * 100) / 100 }
-}
-
-/** The radius of the arc for a button whose middle is at (x, y): the full one, or less when the window has less room above it or to its left */
-export function arcRadius(x: number, y: number, radius: number = REACTION_ARC.radius, item: number = REACTION_ARC.item, margin: number = REACTION_ARC.margin): number {
-  return Math.max(item * 2, Math.min(radius, x - item / 2 - margin, y - item / 2 - margin))
 }
 
 /** The reaction a finger at (dx, dy) from where it pressed points to: the one whose angle is the nearest, or null inside the dead zone or pointing away from the arc (more than half a step past its ends) */

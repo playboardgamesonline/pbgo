@@ -205,8 +205,9 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
     trackSurvey("survey sent", { ...context(), rating: mark, ...(comment ? { comment } : {}), submission: submission.current, completed: true })
   }
 
+  // On a short screen (a phone sideways, or turned) the card of the result fills the middle and its buttons the foot: the rating goes to the top left, over the log of the turns
   return (
-    <div className="pointer-events-none fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 short:right-[max(1rem,env(safe-area-inset-right))] short:bottom-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 short:top-[max(0.75rem,env(safe-area-inset-top))] short:right-auto short:bottom-auto short:left-[max(1rem,env(safe-area-inset-left))]">
       <AnimatePresence>
         {step && (
           <SessionRatingCard

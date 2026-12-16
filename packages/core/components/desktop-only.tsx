@@ -1,7 +1,6 @@
 "use client"
 
-import { MaximizeIcon, MonitorIcon, ShareIcon, SmartphoneIcon, XIcon } from "lucide-react"
-import { motion, useReducedMotion } from "motion/react"
+import { MaximizeIcon, MonitorIcon, ShareIcon, XIcon } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { enterFullscreen, fullscreenOffer, type FullscreenOffer as Offer } from "../lib/fullscreen"
@@ -20,13 +19,14 @@ const PLAY_PAGES = /^(?:\/[^/]+\/(?:game|preview\/game|preview\/play)|\/gamemast
  * Below 900 px, covers the game pages when the skin asks for it (`interface.desktopOnly`, true by default).
  * The hub, with the page of the game where a table is opened, the rules and the rest of the site are not covered: they stay readable on mobile (search engines).
  *
- * A game that lets phones in (`desktopOnly` off) is played sideways: a phone held upright is asked to turn (`RotatePhone`), and a phone held sideways gets the offer of the full screen once (`FullscreenOffer`).
+ * A game that lets phones in (`desktopOnly` off) is played sideways: a phone held upright sees the game's screen already turned (`lib/phone-turn`), the start screen's button puts it full screen where the browser can, and a phone held
+ * sideways that is not full screen gets the offer once (`FullscreenOffer`).
  */
 export function DesktopOnly() {
   const { desktopOnly, decor } = useSkin()
   const t = useText()
   const pathname = usePathname()
-  if (!desktopOnly) return PLAY_PAGES.test(pathname ?? "") ? <PhoneShell /> : null
+  if (!desktopOnly) return PLAY_PAGES.test(pathname ?? "") ? <FullscreenOffer /> : null
   if (!GAME_PAGES.test(pathname ?? "")) return null
   return (
     <div className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-5 bg-background px-8 text-center max-[899px]:flex">
@@ -35,52 +35,6 @@ export function DesktopOnly() {
       )}
       <MonitorIcon className="relative size-12 text-foreground/80" strokeWidth={1.4} />
       <p className="relative max-w-sm font-display text-lg leading-snug text-balance text-foreground/85">{t("desktopOnly")}</p>
-    </div>
-  )
-}
-
-function PhoneShell() {
-  return (
-    <>
-      <RotatePhone />
-      <FullscreenOffer />
-    </>
-  )
-}
-
-/**
- * A phone held upright on a game that plays sideways: the whole screen asks to turn it, with a phone that turns, and, where the browser can, the button that puts the game full screen, which turns it sideways by itself (Android).
- * Drawn by the CSS alone (`portrait`, under 900 px), so that it shows from the first paint, before any script.
- */
-function RotatePhone() {
-  const t = useText()
-  const { decor } = useSkin()
-  const reduced = useReducedMotion()
-  const offer = useOffer()
-  return (
-    <div className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-6 bg-background px-8 text-center max-[899px]:portrait:flex">
-      {decor.pattern && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[length:128px_128px] opacity-[0.07]" style={{ backgroundImage: `url(${decor.pattern})` }} />
-      )}
-      <motion.div
-        aria-hidden
-        className="relative text-foreground/85"
-        animate={reduced ? undefined : { rotate: [0, 0, -90, -90, 0] }}
-        transition={{ duration: 2.6, times: [0, 0.25, 0.5, 0.85, 1], ease: "easeInOut", repeat: Infinity }}
-      >
-        <SmartphoneIcon className="size-14" strokeWidth={1.4} />
-      </motion.div>
-      <p className="relative max-w-xs font-display text-xl leading-snug text-balance text-foreground">{t("rotatePhone")}</p>
-      {offer === "fullscreen" && (
-        <button
-          type="button"
-          onClick={() => void enterFullscreen()}
-          className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
-        >
-          <MaximizeIcon className="size-4" strokeWidth={2} />
-          {t("fullscreenOffer")}
-        </button>
-      )}
     </div>
   )
 }

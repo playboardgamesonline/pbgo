@@ -4,11 +4,11 @@ import { SmilePlusIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
-import { REACTION_ARC, arcRadius, arcReactions, arcSliceAt, arcSlot } from "../../lib/reaction-wheel"
+import { REACTION_ARC, arcReactions, arcSliceAt, arcSlot } from "../../lib/reaction-wheel"
+import { turnedDelta } from "./phone-turn"
 import { prepareSoundboard, reactionLabel, type Reaction } from "../../lib/soundboard"
 import { useText } from "../skin-provider"
 
-type Open = { x: number; y: number; radius: number; held: boolean }
 
 /**
  * The round button of the reactions of the compact chat, and the arc of reactions it opens around itself, from its left to above it (`lib/reaction-wheel`). Held, the arc opens under the finger and the reaction the finger slides
@@ -17,41 +17,28 @@ type Open = { x: number; y: number; radius: number; held: boolean }
 export function ReactionWheelButton({ reactions: all, onReact, className }: { reactions: Reaction[]; onReact: (reaction: Reaction) => void; className?: string }) {
   const reactions = useMemo(() => arcReactions(all), [all])
   const t = useText()
-  const [open, setOpen] = useState<Open | null>(null)
+  const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const wheel = useRef<HTMLDivElement>(null)
-  const start = useRef<{ x: number; y: number } | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // read by the pointer handlers, which a render does not wait for
-  const held = useRef(false)
+  const start = useRef<{ x: number; y: number; wasOpen: boolean; moved: boolean } | null>(null)
   const pickedRef = useRef<number | null>(null)
 
-  const place = (heldOpen: boolean): Open => {
-    const r = button.current?.getBoundingClientRect()
-    const x = r ? r.left + r.width / 2 : window.innerWidth / 2
-    const y = r ? r.top + r.height / 2 : window.innerHeight / 2
-    return { x, y, radius: arcRadius(x, y), held: heldOpen }
-  }
   const pick = (i: number | null) => {
     pickedRef.current = i
     setPicked(i)
   }
   const close = useCallback(() => {
-    held.current = false
+    start.current = null
     pickedRef.current = null
     setPicked(null)
-    setOpen(null)
+    setOpen(false)
   }, [])
-  const clearTimer = () => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = null
-  }
-  useEffect(() => clearTimer, [])
 
-  // a tap anywhere but the wheel and its button closes it; so does Escape
+  // a tap anywhere but the arc and its button closes it; so does Escape
   useEffect(() => {
-    if (!open || open.held) return
+    if (!open) return
     const away = (e: Event) => {
       if (e instanceof KeyboardEvent) return void (e.key === "Escape" && close())
       const target = e.target as Node
@@ -65,56 +52,49 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
     }
   }, [open, close])
 
+  // One gesture: the finger presses the button, the arc opens at once, the finger slides toward a reaction and letting go sends it
   function down(e: React.PointerEvent<HTMLButtonElement>) {
     if (e.button !== 0) return
     prepareSoundboard()
     e.currentTarget.setPointerCapture(e.pointerId)
-    start.current = { x: e.clientX, y: e.clientY }
-    clearTimer()
-    timer.current = setTimeout(() => {
-      held.current = true
-      pick(null)
-      setOpen(place(true))
-    }, REACTION_ARC.holdMs)
+    start.current = { x: e.clientX, y: e.clientY, wasOpen: open, moved: false }
+    pick(null)
+    setOpen(true)
   }
   function move(e: React.PointerEvent<HTMLButtonElement>) {
-    if (!held.current || !start.current) return
-    pick(arcSliceAt(e.clientX - start.current.x, e.clientY - start.current.y, reactions.length))
+    const s = start.current
+    if (!s) return
+    const { dx, dy } = turnedDelta(e.clientX - s.x, e.clientY - s.y, e.currentTarget)
+    if (Math.hypot(dx, dy) >= REACTION_ARC.deadzone) s.moved = true
+    pick(arcSliceAt(dx, dy, reactions.length))
   }
   function up() {
-    clearTimer()
+    const s = start.current
     start.current = null
-    if (held.current) {
-      held.current = false
-      const chosen = pickedRef.current
-      if (chosen !== null && reactions[chosen]) {
-        onReact(reactions[chosen])
-        close()
-      } else {
-        // let go in the middle: the wheel stays, to be tapped
-        setOpen((o) => (o ? { ...o, held: false } : o))
-      }
+    const chosen = pickedRef.current
+    if (chosen !== null && reactions[chosen]) {
+      onReact(reactions[chosen])
+      close()
       return
     }
-    // a tap: the wheel opens, or closes when it is open
-    if (open) close()
-    else setOpen(place(false))
+    // a tap on the open arc's button closes it; a tap, or a slide back to the middle, leaves it open to be tapped
+    if (s?.wasOpen && !s.moved) close()
+    else pick(null)
   }
 
   return (
-    <>
+    <div className={cn("relative", className)}>
       <button
         ref={button}
         type="button"
         data-hud="chat-reactions"
         aria-label={t("chatReactions")}
-        aria-expanded={!!open}
+        aria-expanded={open}
         title={t("chatReactions")}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={() => {
-          clearTimer()
           close()
         }}
         onContextMenu={(e) => e.preventDefault()}
@@ -122,12 +102,11 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
           if (e.key !== "Enter" && e.key !== " ") return
           e.preventDefault()
           if (open) close()
-          else setOpen(place(false))
+          else setOpen(true)
         }}
         className={cn(
           "platform pointer-events-auto flex size-12 shrink-0 touch-none shadow-float cursor-pointer items-center justify-center rounded-full border glass text-foreground select-none transition-colors hover:bg-muted motion-reduce:transition-none [-webkit-touch-callout:none]",
           open && "bg-muted",
-          className,
         )}
       >
         <SmilePlusIcon className="size-5" strokeWidth={1.8} />
@@ -138,14 +117,13 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
             ref={wheel}
             role="menu"
             aria-label={t("chatReactions")}
-            className="platform pointer-events-auto fixed z-40 font-sans"
-            style={{ left: open.x, top: open.y }}
+            className="platform pointer-events-auto absolute top-1/2 left-1/2 z-40 font-sans"
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 1, transition: { duration: 0.2 } }}
           >
             {reactions.map((r, i) => {
-              const { x, y } = arcSlot(i, reactions.length, open.radius)
+              const { x, y } = arcSlot(i, reactions.length)
               const on = picked === i
               return (
                 <motion.button
@@ -175,6 +153,6 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   )
 }

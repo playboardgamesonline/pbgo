@@ -167,7 +167,7 @@ export function GameOver({
       <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} />
       <AnimatePresence>
         {open && (
-          <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
+          <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:px-3 short:pt-2 short:pb-9">
             <GameOverVeil motion={mode} onClose={() => setOpen(false)} />
             <GameOverCard
               theme={theme}

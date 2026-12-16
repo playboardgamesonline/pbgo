@@ -141,7 +141,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const [live] = useState(() => ({ current: { ...camera } }))
 
   const canvas = (
-    <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
+    <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
