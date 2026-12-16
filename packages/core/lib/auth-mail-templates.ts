@@ -1,12 +1,10 @@
 import { LANGUAGE_KEY } from "@pbgo/accounts"
-import { fillAll, MAIL_COMMON, MAIL_LANGUAGES, type MailLanguage, type MailWords } from "./mail-language"
-import { mailButton, mailCode, mailParagraph, mailRule, type MailFrame, type MailSite } from "./mail-layout"
+import { fillAll, MAIL_COMMON, mailLanguageOf, type MailLanguage, type MailWords } from "./mail-language"
+import { mailButton, mailCode, mailLayout, mailParagraph, mailRule, type MailFrame, type MailMessage, type MailSite } from "./mail-layout"
 
-// The e-mails that Supabase Auth asks for (Authentication › Emails of each project), in the frame of the site's own e-mails (`mail-layout.ts`). Supabase sends them through the SMTP of Loops, which reads in the body of each of Supabase's
-// templates a small JSON (`emails/supabase/`): the template of Loops to send and the values of its variables, Supabase's own placeholders (`{{ .Token }}`…), which Supabase fills first. The page itself is the template of Loops
-// (`emails/loops/`), this frame with a variable in each line (`mail-templates.ts`): docs/accounts.md, "The e-mails".
-// They are written in the member's language: the body of Supabase's template holds the JSON once per language, and Supabase's own templating picks the one of the language the account keeps (`pbgo_locale` of its metadata, which the
-// sign-up writes from the page's language), English when it keeps none.
+// The e-mails that Supabase Auth asks for (the sign-up's code, the change of address), in the frame of the site's own e-mails (`mail-layout.ts`). Supabase calls the site's Send Email hook (`/api/hub/auth-mail`, signed) instead of sending
+// them itself, and the site sends them through Loops' API like its own (`server/mail.ts`): Loops' SMTP refused the JSON of Supabase's templates (2026-12-16), and the hook writes them in the member's language (`pbgo_locale` of the
+// account's metadata) without a template per language. The page is the template of Loops (`emails/loops/`), this frame with a variable in each line (`mail-templates.ts`): docs/accounts.md, "The e-mails".
 
 /** The site, as the templates name it: the production origin, since a template is the same for every deployment. */
 export type AuthTemplateSite = Pick<MailSite, "siteName" | "contact" | "origin">
@@ -251,33 +249,74 @@ export const changeEmailParts = (_site: AuthTemplateSite, vars: ChangeEmailVaria
   body: [mailParagraph(vars.lead), mailButton(vars.button, vars.link), mailRule(), mailParagraph(vars.notYou, { small: true, last: true })],
 })
 
-/** What Supabase gives the values: its own placeholders. The sign-up's link carries the token hash to the site's `/auth/confirm`. */
-const SUPABASE_CODE = "{{ .Token }}"
-const SUPABASE_SIGNUP_LINK = "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}"
+/** What Supabase Auth's Send Email hook sends (Authentication › Hooks): the account and what the e-mail must carry. Only what we read. */
+export type AuthHookPayload = {
+  user: { email?: string | null; new_email?: string | null; user_metadata?: Record<string, unknown> | null }
+  email_data: { token?: string; token_hash?: string; token_new?: string; token_hash_new?: string; redirect_to?: string; email_action_type?: string; site_url?: string }
+}
 
-/** The values Supabase sends Loops for Confirm signup in one language. */
-export const supabaseConfirmSignup = (site: Pick<MailSite, "siteName">, language: MailLanguage): ConfirmSignupVariables => ({
-  ...fillAll(CONFIRM_SIGNUP_WORDS[language], { code: SUPABASE_CODE, site: site.siteName }),
-  code: SUPABASE_CODE,
-  link: SUPABASE_SIGNUP_LINK,
+/** The kinds of e-mail Supabase asks the site for: the sign-up's code (also sent as `magiclink` to an address not confirmed yet) and the change of address. Any other kind (reset, invite, reauthentication) is not used by the site. */
+export type AuthMailKind = "signup" | "email_change"
+export const authMailKindOf = (action: string | undefined): AuthMailKind | null =>
+  action === "signup" || action === "magiclink" ? "signup" : action === "email_change" ? "email_change" : null
+
+const trimSlash = (url: string) => url.replace(/\/+$/, "")
+
+/** The link of the sign-up's e-mail: the token hash to the site's `/auth/confirm`, and the page the visitor came from as `next` (docs/accounts.md, "Setting it up", 6). */
+export const signupLink = (siteUrl: string, tokenHash: string, redirectTo: string | undefined) =>
+  `${trimSlash(siteUrl)}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=email${redirectTo ? `&next=${encodeURIComponent(redirectTo)}` : ""}`
+
+/** The link of the change of address: Supabase's own verify, which then leads to the redirect (`/auth/callback`). */
+export const emailChangeLink = (supabaseUrl: string, tokenHash: string, redirectTo: string | undefined) =>
+  `${trimSlash(supabaseUrl)}/auth/v1/verify?token=${encodeURIComponent(tokenHash)}&type=email_change${redirectTo ? `&redirect_to=${encodeURIComponent(redirectTo)}` : ""}`
+
+/** The values of Confirm signup in one language. */
+export const confirmSignupVariables = (site: Pick<MailSite, "siteName">, language: MailLanguage, code: string, link: string): ConfirmSignupVariables => ({
+  ...fillAll(CONFIRM_SIGNUP_WORDS[language], { code, site: site.siteName }),
+  code,
+  link,
   questions: MAIL_COMMON[language].questions,
 })
 
-/** The values Supabase sends Loops for Change email address in one language. */
-export const supabaseChangeEmail = (site: Pick<MailSite, "siteName">, language: MailLanguage): ChangeEmailVariables => ({
-  ...fillAll(CHANGE_EMAIL_WORDS[language], { email: "{{ .Email }}", newEmail: "{{ .NewEmail }}", site: site.siteName }),
-  link: "{{ .ConfirmationURL }}",
+/** The values of Change email address in one language. */
+export const changeEmailVariables = (site: Pick<MailSite, "siteName">, language: MailLanguage, email: string, newEmail: string, link: string): ChangeEmailVariables => ({
+  ...fillAll(CHANGE_EMAIL_WORDS[language], { email, newEmail, site: site.siteName }),
+  link,
   questions: MAIL_COMMON[language].questions,
 })
+
+const textOf = (site: Pick<MailSite, "contact">, lines: string[], questions: string) => [...lines.flatMap((line) => [line, ""]), `${questions} ${site.contact}`].join("\n")
 
 /**
- * The body of one of Supabase's templates: the JSON that Loops' SMTP reads, once per language, and Supabase's templating (Go's) picks the one of the account's language (`.Data`, its metadata) before Loops reads it. The language is read
- * with `with`, so that an account with no metadata or no language reads English and never breaks the template; the strings of the template are raw (backquotes), so that the JSON needs no escaping.
+ * The e-mails that one call of the hook asks for, in the account's language (`pbgo_locale` of its metadata, which the sign-up writes from the page's language; English when it has none): the sign-up's one e-mail, or the change of address's
+ * one or two (with secure change on, Supabase asks for both the current address and the new one, and its names are crossed: the current address takes `token_hash_new`, the new one `token_hash`). None for a kind the site does not use.
  */
-export function supabaseBody(transactionalId: string, dataVariables: (language: MailLanguage) => Record<string, string>): string {
-  const json = (language: MailLanguage) => JSON.stringify({ transactionalId, email: "{{ .Email }}", dataVariables: dataVariables(language) }, null, 2)
-  const others = MAIL_LANGUAGES.filter((language) => language !== "en")
-  const pick = `{{ $lang := \`en\` }}{{ with .Data }}{{ with index . \`${LANGUAGE_KEY}\` }}{{ $lang = . }}{{ end }}{{ end }}`
-  const branches = others.map((language, i) => `{{ ${i === 0 ? "if" : "else if"} eq (print $lang) \`${language}\` }}\n${json(language)}\n`).join("")
-  return `${pick}${branches}{{ else }}\n${json("en")}\n{{ end }}\n`
+export function composeAuthMails(site: MailSite & { supabaseUrl: string }, payload: AuthHookPayload): MailMessage[] {
+  const { user, email_data: data } = payload
+  const kind = authMailKindOf(data.email_action_type)
+  const locale = user.user_metadata?.[LANGUAGE_KEY]
+  const language = mailLanguageOf(typeof locale === "string" ? locale : null)
+  const email = user.email ?? ""
+  if (kind === "signup") {
+    if (!email || !data.token_hash) return []
+    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(data.site_url || site.origin, data.token_hash, data.redirect_to))
+    const parts = confirmSignupParts(site, variables)
+    const text = textOf(site, [variables.lead, variables.code, `${variables.orClick} ${variables.link}`, variables.notYou], variables.questions)
+    return [{ to: email, template: "confirm-signup", variables, subject: parts.subject, text, html: mailLayout(site, parts, language) }]
+  }
+  if (kind === "email_change") {
+    const newEmail = user.new_email ?? ""
+    const sends: { to: string; hash?: string }[] = data.token_hash_new
+      ? [{ to: email, hash: data.token_hash_new }, { to: newEmail, hash: data.token_hash }]
+      : [{ to: newEmail || email, hash: data.token_hash }]
+    return sends
+      .filter((send): send is { to: string; hash: string } => Boolean(send.to && send.hash))
+      .map(({ to, hash }) => {
+        const variables = changeEmailVariables(site, language, email, newEmail, emailChangeLink(site.supabaseUrl, hash, data.redirect_to))
+        const parts = changeEmailParts(site, variables)
+        const text = textOf(site, [variables.lead, `${variables.button}: ${variables.link}`, variables.notYou], variables.questions)
+        return { to, template: "change-email" as const, variables, subject: parts.subject, text, html: mailLayout(site, parts, language) }
+      })
+  }
+  return []
 }
