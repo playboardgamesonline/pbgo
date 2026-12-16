@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { boxAbove, boxesOverlap, boxOfPoses, boxOfRect, centreOf, cornersOfBox, frameBoxOfPoses, joinBoxes, onAxis, type Place, pointInFrame, polygonsOverlap, seenBoxOfPoses, type TableBox } from "./box"
+import { boxAbove, boxesOverlap, boxOfPoses, boxOfRect, centreOf, cornersOfBox, frameBoxOfPoses, joinBoxes, onAxis, type Place, pointInFrame, polygonsOverlap, cornersOfSeenCard, seenBoxOfPoses, seenCardsOfPoses, type TableBox } from "./box"
 import { fan, inFrame, row, type Spot } from "./layout"
 import { onTable, type Pose } from "./pose"
 import { aspectScale, type CameraSettings, eyeOf, placeCamera } from "./table/camera"
@@ -311,5 +311,43 @@ describe("seenBoxOfPoses", () => {
 
   it("is null for no card", () => {
     expect(seenBoxOfPoses([], size, { x: 0, z: 0, yaw: 0 }, eyeOf(settings, aspect))).toBeNull()
+  })
+
+  it("card by card (`seenCardsOfPoses`), holds every point that a pointer over a card falls on in that card's own rectangle, which lies inside the box of the hand", () => {
+    const turned: Pose[] = held.map((pose, i) => ({ ...pose, quaternion: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (i - 2) * 0.12) }))
+    for (const [label, frame] of seats) {
+      const eye = eyeOf(settings, aspect)
+      const cards = seenCardsOfPoses(turned, size, frame, eye, 0.02)
+      expect(cards, label).toHaveLength(turned.length)
+      const box = seenBoxOfPoses(turned, size, frame, eye, 0.02)!
+      for (const [i, pose] of turned.entries()) {
+        const world = cornersOfSeenCard(cards[i]!, frame)
+        // a point of the card, through the eye onto the table, in the world, is inside the card's rectangle there
+        for (const u of [-0.45, 0, 0.45]) {
+          for (const v of [-0.75, 0, 0.75]) {
+            const local = new Vector3(u, v, 0).applyQuaternion(pose.quaternion).add(pose.position)
+            const point = pointInFrame(frame, throughCard(frame, local, 0.02))
+            const dot = { x: point.x + 1e-4, z: point.z + 1e-4 }
+            expect(polygonsOverlap(world, [point, { x: dot.x, z: point.z }, dot, { x: point.x, z: dot.z }]), `${label}, card ${i}`).toBe(true)
+          }
+        }
+        for (const corner of world.map((p) => {
+          const [dx, dz] = [p.x - frame.x, p.z - frame.z]
+          return { x: dx * Math.cos(frame.yaw!) - dz * Math.sin(frame.yaw!), z: dx * Math.sin(frame.yaw!) + dz * Math.cos(frame.yaw!) }
+        }))
+          expect(inside({ minX: box.minX - 0.6, maxX: box.maxX + 0.6, minZ: box.minZ - 0.6, maxZ: box.maxZ + 0.6 }, corner), `${label}, card ${i} near the hand`).toBe(true)
+      }
+    }
+  })
+
+  it("grows each card's rectangle by the padding asked, on every side", () => {
+    const frame = seats[1]![1]
+    const eye = eyeOf(settings, aspect)
+    const [bare] = seenCardsOfPoses(held.slice(0, 1), size, frame, eye, 0.02)
+    const [padded] = seenCardsOfPoses(held.slice(0, 1), size, frame, eye, 0.02, 0.1)
+    expect(padded!.width).toBeCloseTo(bare!.width + 0.2)
+    expect(padded!.depth).toBeCloseTo(bare!.depth + 0.2)
+    expect(padded!.x).toBeCloseTo(bare!.x)
+    expect(padded!.yaw).toBeCloseTo(bare!.yaw)
   })
 })

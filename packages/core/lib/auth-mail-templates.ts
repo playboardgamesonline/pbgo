@@ -262,6 +262,19 @@ export const authMailKindOf = (action: string | undefined): AuthMailKind | null 
 
 const trimSlash = (url: string) => url.replace(/\/+$/, "")
 
+/**
+ * The site a sign-up's link leads back to: the origin of the page the visitor came from (`redirect_to`, which Supabase has checked against the project's allowed redirect addresses: a preview deployment, local
+ * development), else this site. Never the payload's `site_url`, which is the address of Supabase's Auth server and has no `/auth/confirm`.
+ */
+export const linkOrigin = (redirectTo: string | undefined, fallback: string): string => {
+  try {
+    const url = new URL(redirectTo ?? "")
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : fallback
+  } catch {
+    return fallback
+  }
+}
+
 /** The link of the sign-up's e-mail: the token hash to the site's `/auth/confirm`, and the page the visitor came from as `next` (docs/accounts.md, "Setting it up", 6). */
 export const signupLink = (siteUrl: string, tokenHash: string, redirectTo: string | undefined) =>
   `${trimSlash(siteUrl)}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=email${redirectTo ? `&next=${encodeURIComponent(redirectTo)}` : ""}`
@@ -299,7 +312,7 @@ export function composeAuthMails(site: MailSite & { supabaseUrl: string }, paylo
   const email = user.email ?? ""
   if (kind === "signup") {
     if (!email || !data.token_hash) return []
-    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(data.site_url || site.origin, data.token_hash, data.redirect_to))
+    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(linkOrigin(data.redirect_to, site.origin), data.token_hash, data.redirect_to))
     const parts = confirmSignupParts(site, variables)
     const text = textOf(site, [variables.lead, variables.code, `${variables.orClick} ${variables.link}`, variables.notYou], variables.questions)
     return [{ to: email, template: "confirm-signup", variables, subject: parts.subject, text, html: mailLayout(site, parts, language) }]

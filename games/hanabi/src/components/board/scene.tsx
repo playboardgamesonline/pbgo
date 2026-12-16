@@ -45,7 +45,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration } from "@pbgo/table"
+  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration, useEye } from "@pbgo/table"
 import { Fragment, useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -77,6 +77,7 @@ import {
   SCREEN_SHIFT,
   NOTES_GAP,
   tokenSpot,
+  seenHand,
 } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
@@ -343,7 +344,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
                 />
               </TableOverlay>
             )}
-            {!viewer && offer.teammates.includes(hand.playerId) && <TeammateArea line={line} label={fill(words.teammate, { player: nickname(hand.playerId) })} onPress={() => onPick(pressTeammate(pick, hand.playerId))} onTouch={touch(`player:${hand.playerId}`)} />}
+            {!viewer && offer.teammates.includes(hand.playerId) && <TeammateArea line={line} chairs={chairs} label={fill(words.teammate, { player: nickname(hand.playerId) })} onPress={() => onPick(pressTeammate(pick, hand.playerId))} onTouch={touch(`player:${hand.playerId}`)} />}
           </group>
         )
       })}
@@ -429,9 +430,13 @@ function clueOverlay(line: Line): { at: { x: number; z: number; y: number }; anc
   return { at: { x: spot.x, z: spot.z, y: 0.05 }, anchor: spot.anchor }
 }
 
-/** The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat */
-function TeammateArea({ line, label, onPress, onTouch }: { line: Line; label: string; onPress: () => void; onTouch: (touch: Touch) => void }) {
-  return <Hotspot {...hotspotOf({ frame: line.seat, box: line.press })} ariaLabel={label} onPress={onPress} onTouch={onTouch} />
+/**
+ * The area that a press counts in to choose a teammate for a piece of information: over their cards and their plate, in the frame of their seat, and over their hand where the camera sees it stand (`seenHand`): a hand at a seat at the
+ * side of the table is seen leaning outward, past the box its poses make on the table
+ */
+function TeammateArea({ line, chairs, label, onPress, onTouch }: { line: Line; chairs: number; label: string; onPress: () => void; onTouch: (touch: Touch) => void }) {
+  const eye = useEye()
+  return <Hotspot {...hotspotOf({ frame: line.seat, box: line.press }, seenHand(line, chairs, eye))} ariaLabel={label} onPress={onPress} onTouch={onTouch} />
 }
 
 /** The Error tiles as a picture lying on the table: the band of the owner's picture for the mistakes made; a mistake of the last move lands the new band on the old one with a thump */
