@@ -2,6 +2,7 @@
 
 import { useCursor } from "@react-three/drei"
 import { useEffect, useRef, useState } from "react"
+import type { HotspotPlane } from "./areas"
 import type { Group } from "three"
 import { NO_TOUCH, type Touch } from "../card/states"
 import { useStandIn } from "./stand-in"
@@ -20,7 +21,12 @@ export type HotspotProps = {
   onTouch?: (touch: Touch) => void
   /** How high above the table the invisible plane that takes the pointer lies (default 0.35, a card's height: it lies above the cards under it, which take the pointer themselves, so that the whole area answers, cards included) */
   hitY?: number
+  /** Other planes that take the press as the area's own does, each from the area's centre along its own x and z (`more` of `hotspotOf`): what the camera sees of cards that stand past the area. The area is touched while the pointer is over any of them. They lie a hair above the area's own plane, so that where one player's cards are seen they win over the room round another's */
+  more?: readonly HotspotPlane[]
 }
+
+/** How far the other planes of an area (`more`) lie above its own: where the cards of one player are seen, they take the pointer before the room round another player's cards */
+const MORE_ABOVE = 0.01
 
 /** How high the plane that takes the pointer lies unless told otherwise: above the cards that lie on the table, which are a few hundredths thick, and a hand's cards that stand up a little */
 export const HOTSPOT_HIT_Y = 0.35
@@ -32,11 +38,22 @@ export const HOTSPOT_HIT_Y = 0.35
  *
  * A canvas takes no keyboard, so the area also puts one real, visually hidden `<button>` in the page: it takes the Tab key, says `ariaLabel` to a screen reader, and presses with Enter or Space, and the focus counts as a touch (`focused`).
  */
-export function Hotspot({ at, width, depth, ariaLabel, onPress, onTouch, hitY = HOTSPOT_HIT_Y }: HotspotProps) {
+export function Hotspot({ at, width, depth, ariaLabel, onPress, onTouch, hitY = HOTSPOT_HIT_Y, more = [] }: HotspotProps) {
   const pressable = !!onPress
   const [hovered, setHovered] = useState(false)
   const [pressed, setPressed] = useState(false)
   const root = useRef<Group>(null)
+  // The planes the pointer is over now: it goes from one to the next without leaving the area
+  const over = useRef(new Set<number>())
+  // A plane that goes while the pointer is over it leaves no touch behind it
+  const planes = more.length + 1
+  useEffect(() => {
+    for (const i of [...over.current]) if (i >= planes) over.current.delete(i)
+    if (over.current.size === 0) {
+      setHovered(false)
+      setPressed(false)
+    }
+  }, [planes])
   const focused = useStandIn({ pressable, name: ariaLabel, onPress, anchor: root, onTable: true })
   useCursor(hovered && pressable)
   const isHovered = pressable && hovered
@@ -54,32 +71,37 @@ export function Hotspot({ at, width, depth, ariaLabel, onPress, onTouch, hitY = 
   useEffect(() => () => latest.current?.(NO_TOUCH), [])
   return (
     <group ref={root} position={[at.x, 0, at.z]} rotation-y={at.yaw ?? 0}>
-      {pressable && (
-        <mesh
-          rotation-x={-Math.PI / 2}
-          position-y={hitY}
-          onClick={(e) => {
-            e.stopPropagation()
-            onPress()
-          }}
-          onPointerOver={(e) => {
-            e.stopPropagation()
-            setHovered(true)
-          }}
-          onPointerOut={() => {
-            setHovered(false)
-            setPressed(false)
-          }}
-          onPointerDown={(e) => {
-            e.stopPropagation()
-            setPressed(true)
-          }}
-          onPointerUp={() => setPressed(false)}
-        >
-          <planeGeometry args={[width, depth]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
-      )}
+      {pressable &&
+        [{ x: 0, z: 0, width, depth, yaw: 0 }, ...more].map((plane, i) => (
+          <group key={i} position={[plane.x, i === 0 ? hitY : hitY + MORE_ABOVE, plane.z]} rotation-y={plane.yaw ?? 0}>
+            <mesh
+              rotation-x={-Math.PI / 2}
+              onClick={(e) => {
+                e.stopPropagation()
+                onPress()
+              }}
+              onPointerOver={(e) => {
+                e.stopPropagation()
+                over.current.add(i)
+                setHovered(true)
+              }}
+              onPointerOut={() => {
+                over.current.delete(i)
+                if (over.current.size > 0) return
+                setHovered(false)
+                setPressed(false)
+              }}
+              onPointerDown={(e) => {
+                e.stopPropagation()
+                setPressed(true)
+              }}
+              onPointerUp={() => setPressed(false)}
+            >
+              <planeGeometry args={[plane.width, plane.depth]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          </group>
+        ))}
     </group>
   )
 }
