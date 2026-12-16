@@ -64,6 +64,8 @@ export type Feedback = {
   notify_fixed?: boolean
   /** When that e-mail left (never twice). */
   fixed_mail_at?: string | null
+  /** The language of that e-mail, the device's when the player sent the report (migration 0034). */
+  locale?: string | null
 }
 
 /** Sidebar counters of one game (null = table missing). */

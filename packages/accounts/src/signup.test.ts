@@ -121,6 +121,7 @@ describe("the display name of an account", () => {
 
   it("is nothing at all when none was given, and the nickname is then the start of the address", () => {
     expect(signupData(null)).toBeUndefined()
+    expect(signupData(null, false, "fr")).toEqual({ pbgo_locale: "fr" })
     const user = { id: "u-2", email: "ana.maria@example.com", app_metadata: { provider: "email" }, user_metadata: signupData(null) }
     expect(accountOf(user).nickname).toBe("ana.maria")
   })

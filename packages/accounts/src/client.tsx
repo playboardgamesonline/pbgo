@@ -8,7 +8,7 @@ import { accountOf, emailOf, isExternalProvider, type Account, type AnyProvider,
 import { supabaseAuthConfig } from "./config"
 import { DEMO_ACCOUNT, DEMO_COOKIE, demoAllowed, isDemoAccount } from "./demo"
 import { COUNTRY_KEY } from "./details"
-import { LANGUAGE_KEY, languageCookie, languageOf, type PlatformLanguage } from "./language"
+import { LANGUAGE_KEY, languageCookie, languageFromCookies, languageOf, type PlatformLanguage } from "./language"
 import { applyDisplay, syncDisplay } from "./display"
 import { AIDS_KEY, type AidsOff } from "./aids"
 import { NICKNAME_KEY, PREFERENCE_KEYS, type PreferenceName, type Preferences } from "./preferences"
@@ -123,20 +123,26 @@ export async function signInWithPassword(identifier: string, password: string): 
   return "Sign-in did not work. Try again."
 }
 
+/** The language an account starts with: the page's when it is not English (`/fr/signup`), else the device's (its cookie), else none (English, until the visitor picks one). */
+function signupLanguage(page: PlatformLanguage | undefined): PlatformLanguage | null {
+  if (page && page !== "en") return page
+  return languageFromCookies(document.cookie)
+}
+
 /**
  * Creates an account with an e-mail address and a password (the email provider of Supabase Auth, with "Confirm email" on): nobody is signed in by it. An e-mail with a code and a link goes to the address, and the page asks for the
  * code (`verifySignupCode`) or the visitor follows the link (`/auth/confirm`). `entry.name` is the display name, kept in the account's metadata under the key `accountOf` reads for the nickname. `next` is where the link leads (the
  * template writes it with `{{ .RedirectTo }}`, an address of this site that the project's redirect URLs must allow), and `captchaToken` is the answer to a CAPTCHA, for the day the project asks for one (none is drawn yet). An
  * address that already has an account answers like a new one and nothing is sent: `signupOutcome` tells a stranger nothing about the addresses that are taken.
  */
-export async function signUpWithPassword(entry: SignupEntry & { next: string; captchaToken?: string; newsletter?: boolean }): Promise<SignupOutcome> {
+export async function signUpWithPassword(entry: SignupEntry & { next: string; captchaToken?: string; newsletter?: boolean; language?: PlatformLanguage }): Promise<SignupOutcome> {
   const supabase = browserClient()
   if (!supabase) return { sent: false, message: "Sign-up is not available here." }
   try {
     const { error } = await supabase.auth.signUp({
       email: entry.email,
       password: entry.password,
-      options: { data: signupData(entry.name, entry.newsletter), emailRedirectTo: `${window.location.origin}${safeNext(entry.next)}`, captchaToken: entry.captchaToken },
+      options: { data: signupData(entry.name, entry.newsletter, signupLanguage(entry.language)), emailRedirectTo: `${window.location.origin}${safeNext(entry.next)}`, captchaToken: entry.captchaToken },
     })
     return signupOutcome(error)
   } catch (error) {

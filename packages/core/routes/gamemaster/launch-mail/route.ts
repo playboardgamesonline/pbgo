@@ -7,7 +7,7 @@ import { launchMailCounts, launchRecipient, sendLaunchMails } from "../../../ser
 import { sendMail } from "../../../server/mail"
 
 /** The e-mail of a launch for one member, composed by the app (`apps/web/src/lib/launch-mail.ts`: the words are core's, the site's name, sender and origin the app's). */
-export type LaunchMailComposer = (input: { to: string; name: string; game: { slug: string; name: string } }) => MailMessage
+export type LaunchMailComposer = (input: { to: string; name: string; language: string | null; game: { slug: string; name: string } }) => MailMessage
 
 async function counted<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -38,7 +38,7 @@ export const launchMailRoute = (compose: LaunchMailComposer) =>
       sendLaunchMails(game.slug, {
         recipient: launchRecipient,
         send: async (to) => {
-          const result = await sendMail(compose({ to: to.email, name: to.name, game: { slug: game.slug, name: game.name } }))
+          const result = await sendMail(compose({ to: to.email, name: to.name, language: to.language, game: { slug: game.slug, name: game.name } }))
           return result === "sent" || result === "logged"
         },
       }),

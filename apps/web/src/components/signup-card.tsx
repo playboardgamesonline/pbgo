@@ -17,7 +17,7 @@ import { Spinner } from "@pbgo/ui/platform/spinner"
 import { cn } from "@pbgo/ui/utils"
 import { AcceptTerms } from "@/components/accept-terms"
 import { ProviderRow } from "@/components/provider-row"
-import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
+import { useAuthTexts, useHrefIn, useSiteLocale } from "@/lib/i18n/site-locale"
 import { SignupCode } from "@/components/signup-code"
 import { useCountdown } from "@/lib/use-countdown"
 
@@ -32,6 +32,7 @@ const FIELDS = ["email", "password", "name"] as const
  */
 export function SignupCard({ next, enabled, providers, linkFailed, className }: { next: string; enabled: boolean; providers: AnyProvider[]; linkFailed: boolean; className?: string }) {
   const words = useAuthTexts()
+  const locale = useSiteLocale()
   const t = words.signUp
   const hrefIn = useHrefIn()
   const [step, setStep] = useState<"form" | "code">("form")
@@ -102,7 +103,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
     setProblems({})
     setPending("signup")
     trackClient("auth_started", { flow: "signup", method: "password" })
-    const outcome = await signUpWithPassword({ ...checked.entry, next, newsletter })
+    const outcome = await signUpWithPassword({ ...checked.entry, next, newsletter, language: locale })
     setPending(null)
     if (!outcome.sent) {
       if (outcome.field) {

@@ -1,8 +1,9 @@
-import { deletionDate, hasMailbox, isReopenToken, isUserId, reopenLink, type DeletionAnswer } from "@pbgo/accounts"
+import { hasMailbox, isReopenToken, isUserId, reopenLink, type DeletionAnswer } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { clearSessionCookies, getAccount } from "@pbgo/accounts/server"
 import { accountDeletionDate } from "../../../../../lib/retention"
 import type { DeletionMailInput } from "../../../../../lib/deletion-mail"
+import { requestMailLanguage } from "../../../../../lib/mail-language"
 import type { MailMessage } from "../../../../../lib/mail-layout"
 import { closeAccount, eraseAccount, newReopenToken, peekReopenLink, reopenAccount } from "../../../../../server/account-deletion"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../../server/api"
@@ -55,8 +56,9 @@ async function close(request: Request, compose: ComposeDeletionMail): Promise<De
     compose({
       to: account.email,
       name: await usernameOf(account),
+      language: requestMailLanguage(account, request),
       link: reopenLink(new URL(request.url).origin, account.id, token),
-      until: deletionDate(reopensUntil.toISOString()),
+      until: reopensUntil.toISOString(),
     }),
   )
   if (sent === "unavailable" || sent === "failed") throw new ApiError(sent === "failed" ? "MAIL_FAILED" : "MAIL_UNAVAILABLE", sent === "failed" ? 502 : 503)

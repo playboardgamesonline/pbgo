@@ -3,6 +3,7 @@ import { EMAIL_CODE_TTL_SECONDS, checkAddEmail, cleanEmailCode } from "@pbgo/acc
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { createAdminClient, getAccount } from "@pbgo/accounts/server"
 import type { EmailCodeMailInput } from "../../../../../lib/email-code-mail"
+import { requestMailLanguage } from "../../../../../lib/mail-language"
 import type { MailMessage } from "../../../../../lib/mail-layout"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../../server/api"
 import { EMAIL_CODE_COOKIE, EMAIL_CODE_COOKIE_PATH, checkPendingCode, newEmailCode, pendingCode } from "../../../../../server/email-code"
@@ -42,7 +43,7 @@ export function addEmailRoute(compose: ComposeEmailCodeMail) {
       const code = newEmailCode()
       const cookie = pendingCode(account.id, fields.email, code)
       if (!cookie) throw new ApiError("MAIL_UNAVAILABLE", 503)
-      const sent = await sendMail(compose({ to: fields.email, name: await usernameOf(account), code }))
+      const sent = await sendMail(compose({ to: fields.email, name: await usernameOf(account), language: requestMailLanguage(account, request), code }))
       if (sent === "unavailable") throw new ApiError("MAIL_UNAVAILABLE", 503)
       if (sent === "failed") throw new ApiError("MAIL_FAILED", 502)
       const secure = new URL(request.url).protocol === "https:"

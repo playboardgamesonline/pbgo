@@ -1,6 +1,8 @@
 import { createHmac } from "node:crypto"
 import sharp from "sharp"
+import { languageFromCookies } from "@pbgo/accounts"
 import type { GameRouteContext } from "../../../lib/binding"
+import { mailLanguageOf } from "../../../lib/mail-language"
 import { trackAnonymously } from "../../../server/analytics"
 import { ApiError, handle } from "../../../server/api"
 import { getPlayerId } from "../../../server/player"
@@ -123,8 +125,11 @@ export const POST = handle(async (request: Request, { game }: GameRouteContext) 
     page: sanitizeText(field("page"), 200) || null,
     user_agent: sanitizeText(request.headers.get("user-agent"), 300) || null,
   }
-  let { error } = await db.from("feedback").insert(notifyFixed ? { ...row, notify_fixed: true } : row)
-  // Migration 0032 not applied yet: the report is kept without the request rather than lost
+  // The language of the e-mail that says it is fixed, the device's: kept only with that request
+  const locale = mailLanguageOf(languageFromCookies(request.headers.get("cookie") ?? ""))
+  let { error } = await db.from("feedback").insert(notifyFixed ? { ...row, notify_fixed: true, locale } : row)
+  // Migration 0034 (or 0032) not applied yet: the request is kept without its language, or the report without the request, rather than lost
+  if (error && notifyFixed && isMissingColumn(error)) ({ error } = await db.from("feedback").insert({ ...row, notify_fixed: true }))
   if (error && notifyFixed && isMissingColumn(error)) ({ error } = await db.from("feedback").insert(row))
   if (error) {
     if (screenshot) await db.storage.from(FEEDBACK_BUCKET).remove([screenshot])

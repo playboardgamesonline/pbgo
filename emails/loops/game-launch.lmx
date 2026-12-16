@@ -1,10 +1,10 @@
 <Style backgroundColor="#060606" bodyColor="#0c0c0c" borderColor="#242424" borderWidth="1" borderRadius="20" bodyXPadding="32" bodyYPadding="40" textBaseColor="#a1a1a1" textBaseFontSize="15" textLinkColor="#737373" heading1Color="#fafafa" heading1FontSize="24" dividerColor="#242424" buttonBodyColor="#fafafa" buttonTextColor="#060606" buttonBorderRadius="12" />
 <Image src="https://images.vialoops.com/cmxhlf4kb0eei0l4w54o0nv0x/cmxl9b1rfi5eb0ky64h9q7r8c.png" href="https://playboardgamesonline.app" alt="Play Board Games Online" notrack="true" width="40" borderRadius="10" align="left" paddingBottom="16" />
-<H1 fontSize="24" lineHeight="125"><Text textColor="#fafafa">{data.game} is live</Text></H1>
+<H1 fontSize="24" lineHeight="125"><Text textColor="#fafafa">{data.title}</Text></H1>
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.greeting}</Text></Paragraph>
-<Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">You asked us to tell you when {data.game} came out. It's here: you can play it online now, for free, with your friends or with anyone.</Text></Paragraph>
-<Button href="{data.link}" notrack="true" bgColor="#fafafa" textColor="#060606" borderRadius="12" innerXPadding="22" innerYPadding="13" fontSize="15" align="left">Play {data.game}</Button>
+<Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.news}</Text></Paragraph>
+<Button href="{data.link}" notrack="true" bgColor="#fafafa" textColor="#060606" borderRadius="12" innerXPadding="22" innerYPadding="13" fontSize="15" align="left">{data.button}</Button>
 <Divider color="#242424" paddingTop="16" paddingBottom="8" />
-<Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">You get this e-mail once, because you pressed "Notify me when it's live" on the page of {data.game}. We won't write to you about it again.</Text></Paragraph>
-<Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">The other games you asked for are listed in your notification settings.</Text></Paragraph>
-<Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="#737373">Questions? Write to </Text><Link notrack="true" href="mailto:hey@playboardgamesonline.app">hey@playboardgamesonline.app</Link><Text textColor="#737373">.</Text><Br /><Link notrack="true" href="https://playboardgamesonline.app">Play Board Games Online · playboardgamesonline.app</Link></Paragraph>
+<Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">{data.why}</Text></Paragraph>
+<Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">{data.others}</Text></Paragraph>
+<Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="#737373">{data.questions} </Text><Link notrack="true" href="mailto:hey@playboardgamesonline.app">hey@playboardgamesonline.app</Link><Text textColor="#737373">.</Text><Br /><Link notrack="true" href="https://playboardgamesonline.app">Play Board Games Online · playboardgamesonline.app</Link></Paragraph>
