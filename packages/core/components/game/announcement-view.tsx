@@ -216,6 +216,47 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
 
   const letters = { fontSize: fontSize(r.size), lineHeight: 1.1, letterSpacing: `${r.spacing}em` }
   const inline = r.seat === "inline" && avatars[0]
+  // At the end of a game (`kicker`) the title is the small line on top and the subtitle the big one under the medallion: the sizes swap
+  const titleSize = r.kicker ? r.subtitleSize : r.size
+  const subtitleSize = r.kicker ? r.size : r.subtitleSize
+  const medallions = (
+    r.seat === "hero" && avatars.length > 0 && (
+              <div className="flex items-end justify-center gap-4 short:gap-3">
+                {avatars.map((avatar, i) => {
+                  const size = heroSeatSize(avatars.length)
+                  return (
+                    <motion.div
+                      key={i}
+                      className="relative"
+                      initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 10 }}
+                      animate={calm ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, transition: { duration: t.exit * 0.7, ease: EASE_STANDARD } }}
+                      transition={
+                        calm
+                          ? tween(0, t.veil)
+                          : { opacity: tween(t.seat.delay + i * 0.08, t.seat.duration), scale: seatMove(t, i), y: seatMove(t, i) }
+                      }
+                    >
+                      <SeatAvatarMark avatar={avatar} theme={seatTheme} size={size} />
+                      {crown && (
+                        <span className="absolute inset-x-0 top-0 flex -translate-y-[62%] justify-center" style={{ fontSize: CROWN_SIZE[size] }}>
+                          <motion.span
+                            className="inline-flex"
+                            style={{ color: "var(--accent-game)", filter: "drop-shadow(0 0 10px var(--accent-game))" }}
+                            initial={calm ? { opacity: 0 } : { opacity: 0, y: -14, rotate: -14, scale: 1.4 }}
+                            animate={calm ? { opacity: 1 } : { opacity: 1, y: 0, rotate: 0, scale: 1 }}
+                            transition={calm ? tween(0, t.veil) : { ...seatMove(t, i, t.seat.crownDelay), opacity: tween(t.seat.crownDelay + i * 0.08, 0.3) }}
+                          >
+                            {crown}
+                          </motion.span>
+                        </span>
+                      )}
+                    </motion.div>
+                  )
+                })}
+              </div>
+            )
+  )
 
   return (
     <div
@@ -231,7 +272,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
         className="absolute inset-0"
         style={veilStyle(r)}
         initial={{ opacity: 0 }}
-        animate={{ opacity: r.overlay }}
+        animate={{ opacity: r.dim ? r.overlay : 0 }}
         exit={{ opacity: 0, transition: { duration: t.exit, ease: EASE_STANDARD } }}
         transition={tween(0, t.veil)}
       />
@@ -249,42 +290,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
       <div className="relative flex w-full flex-col items-center" style={{ gap: lineGap(r.lineGap), transform: r.offsetY ? `translateY(${vh(r.offsetY)})` : undefined }}>
         {t.rule.show && <Hairline r={r} t={t} direction={1} />}
         <div className="flex max-w-full flex-col items-center gap-3 px-6 text-center text-balance uppercase" style={{ fontFamily: r.font }}>
-          {r.seat === "hero" && avatars.length > 0 && (
-            <div className="flex items-end justify-center gap-4 short:gap-3">
-              {avatars.map((avatar, i) => {
-                const size = heroSeatSize(avatars.length)
-                return (
-                  <motion.div
-                    key={i}
-                    className="relative"
-                    initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 10 }}
-                    animate={calm ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, transition: { duration: t.exit * 0.7, ease: EASE_STANDARD } }}
-                    transition={
-                      calm
-                        ? tween(0, t.veil)
-                        : { opacity: tween(t.seat.delay + i * 0.08, t.seat.duration), scale: seatMove(t, i), y: seatMove(t, i) }
-                    }
-                  >
-                    <SeatAvatarMark avatar={avatar} theme={seatTheme} size={size} />
-                    {crown && (
-                      <span className="absolute inset-x-0 top-0 flex -translate-y-[62%] justify-center" style={{ fontSize: CROWN_SIZE[size] }}>
-                        <motion.span
-                          className="inline-flex"
-                          style={{ color: "var(--accent-game)", filter: "drop-shadow(0 0 10px var(--accent-game))" }}
-                          initial={calm ? { opacity: 0 } : { opacity: 0, y: -14, rotate: -14, scale: 1.4 }}
-                          animate={calm ? { opacity: 1 } : { opacity: 1, y: 0, rotate: 0, scale: 1 }}
-                          transition={calm ? tween(0, t.veil) : { ...seatMove(t, i, t.seat.crownDelay), opacity: tween(t.seat.crownDelay + i * 0.08, 0.3) }}
-                        >
-                          {crown}
-                        </motion.span>
-                      </span>
-                    )}
-                  </motion.div>
-                )
-              })}
-            </div>
-          )}
+          {!r.kicker && medallions}
           <motion.div
             className={cn("max-w-full", inline && "flex items-center justify-center gap-3")}
             initial={title.from}
@@ -293,9 +299,10 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
             transition={titleTransition}
           >
             {inline && <SeatAvatarMark avatar={inline} theme={seatTheme} size="md" />}
-            <h2 style={{ ...textStyle(r), ...letters }}>{text}</h2>
+            {r.showTitle && <h2 style={{ ...textStyle(r), ...letters, fontSize: fontSize(titleSize) }}>{text}</h2>}
           </motion.div>
-          {subtitle && (
+          {r.kicker && medallions}
+          {subtitle && r.showSubtitle && (
             <motion.div
               initial={subtitleTargets.from}
               animate={subtitleTargets.to}
@@ -303,7 +310,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
               transition={calm ? tween(0, t.veil) : tween(t.subtitle.delay, t.subtitle.duration)}
             >
               {/* the subtitle carries the winners' nicknames: session recordings show it masked (`ph-mask`) */}
-              <p className="ph-mask" style={{ ...textStyle(r), ...letters, fontSize: fontSize(r.subtitleSize) }}>
+              <p className="ph-mask" style={{ ...textStyle(r), ...letters, fontSize: fontSize(subtitleSize) }}>
                 {subtitle}
               </p>
             </motion.div>

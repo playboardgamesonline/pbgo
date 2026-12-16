@@ -123,6 +123,54 @@ useFrame(() => {
 return <group ref={group} {...drag.bind}>{/* the thing */}</group>
 ```
 
+### A card of a hand, and cards carried together
+
+A card the player holds is dragged with `useHandDrag`: one hook for the hand, and each card of it spreads what the hook gives it into its `ZoneCard` (`draggable`, `dropOn`, `heldPose`, `carried` and the callbacks). It takes a `HandDragCard`:
+
+| Field | Role |
+| --- | --- |
+| `key` | The card's `id` on the table |
+| `local` | Turns a pose of the table into the frame of the hand: `screen.local` of a `ScreenHand`. Left out for a card that lies on the table; a card in a group that moves takes the move away (`Glide`) |
+| `scale` | The size the card has once it lies on the table, the size of the cards there |
+| `yaw` | Which way it lies once it lies down: half a turn for a card held the other way up |
+| `dropOn` | The zones it may be let go on now. Empty: the card is not dragged |
+| `onDragStart` | What a press on the card does: it is picked as it is picked up, so the places it may go light up as after a pick. A card that is picked already is not put back |
+| `onDrop` | What a press on the zone does after a pick, with the zone it was let go on. A drop on no zone does nothing: the card goes back |
+| `group` | The cards carried with it: `hand`, every card of the hand in order, and `picked`, the cards picked. They follow the one held in a tight row (`gap`, or three quarters of `width` at `scale`) |
+
+A card that leaves a hand held on the screen keeps the way it stood in the hand near where it was taken, and lies down on the table under the pointer as it goes away, leaning into its motion; it settles flat when the pointer stops (`useTableHold`, `HOLD_SETTINGS`). The pointer holds it by its middle.
+
+```tsx
+const drag = useHandDrag()
+cards={hand.map((card) => ({
+  ...cardOf(card),
+  onPress: () => pick(card),
+  ...drag({ key: card.id, local: screen.local, scale, dropOn: ["middle"], onDragStart: () => pick(card), onDrop: () => play(card) }),
+}))}
+```
+
+The zones of a hand are the places a press plays on after a pick, and they light the same way: `boxShape(box, frame)` makes the zone of a box of the table drawn in the frame of a seat (the area a `Hotspot` covers), and `dropLit(useDragState(), id, state)` gives the state a place is lit in, `interactive` while a card that may go there is held and `hover` while it is over it, else the light it has without a drag. A `ZoneGlow`, a `LightPool` or the cards of the place take that state.
+
+The zone a card is let go on is decided when it is picked up: the board works out what the step after the pick offers (the players a card picks, a set a card is added to) and gives it as `dropOn`.
+
+### What each game drags
+
+| Game | What is dragged | Where it is let go |
+| --- | --- | --- |
+| Courtisans | A card of the hand | A lane of the Queen's table, a domain |
+| Odin | The cards picked, together | The middle, or the card of the set taken back |
+| dnup | The cards picked, together | The viewer's Play Area of the turn (a set played); one card alone on a set in front of an opponent that takes it |
+| Love Letter | A card of the hand | The middle (the viewer's own place for a Spy, a Handmaid that protects), or the player the card picks |
+| Skull King | A card of the hand | The trick in the middle |
+| Hanabi | A card of the hand | The fireworks, the discard pile |
+| Skyjo | The card in hand; the top card of the discard on the viewer's choice | A card of the viewer's grid, the discard (a card drawn); a card of the grid, which takes the card and puts it there |
+| Flip 7 | The action card to give, beside the draw pile | A player who can get it |
+| Flip 7: With a Vengeance | The card in hand that picks a player | A player who can get it |
+
+Nothing is dragged where there is no object to carry or no place to carry it to: a draw pile (Hit, Draw), taking a set in dnup, a Steal, a Discard or a Swap in Flip 7: With a Vengeance (a card of a line is chosen where it lies), a wire cut in TimeBomb, a card revealed in Trio, a bid in Skull King, a clue in Hanabi, the cards a Chancellor puts back in Love Letter (an order of two cards, picked by click).
+
+The release that ends a drag is never a press of the empty table (`onEmptyPress` of `Table`): what is picked stays picked.
+
 ### Settings
 
 `DRAG_SETTINGS` is read on every frame by every drag and every zone: how far the pointer goes before a press is a drag, how high a held thing floats and how fast it follows, how much a card grows, the farthest a drag goes from the middle of the table, and the line, glow, pulse and inside of a zone. The debug panel has a Drag folder for it ([Tuning](../04-build-a-game/08-tuning.md)).

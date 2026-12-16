@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { initialsOf, type Account } from "@pbgo/accounts"
 import { DEMO_ACCOUNT } from "@pbgo/accounts/demo"
 import type { Friend } from "@pbgo/ui/friends"
@@ -13,7 +13,8 @@ import { QueuePill } from "@pbgo/ui/platform/queue"
 import { Separator } from "@pbgo/ui/platform/separator"
 import { SocialDock, SocialDockIdentity } from "@pbgo/ui/platform/social-dock"
 import { SocialPanel, SocialPanelToggle, type SocialTab } from "@pbgo/ui/platform/social-panel"
-import { QUEUE_MODE_LABELS, queueGamesLabel, queueProgress } from "@pbgo/ui/queue"
+import { queueGamesLabel, queueProgress } from "@pbgo/ui/queue"
+import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { unreadOf, type Conversation, type Message } from "@pbgo/ui/social"
 import { cn } from "@pbgo/ui/utils"
 import { AccountMenu } from "@/components/account-menu"
@@ -22,6 +23,8 @@ import { useReceivedRequestToasts } from "@/components/friend-toasts"
 import { useGroupActions, useGroupNews } from "@/components/group-actions"
 import { useInvitationActions, useReceivedInvitationToasts } from "@/components/invitation-actions"
 import { OwnName } from "@/components/own-name"
+import { SOCIAL_TEXTS } from "@/lib/i18n/social"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { readFolded, writeFolded } from "@/lib/folded-games"
 import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
@@ -47,6 +50,9 @@ const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
  */
 export function SiteSocial({ account, game }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode }) {
   const social = useSocial(account)
+  const locale = useSiteLocale()
+  const t = SOCIAL_TEXTS[locale]
+  const words = useUiWords()
   const friends = useFriendActions()
   const [copied, copy] = useCopied()
   const [open, setOpen] = useState(false)
@@ -61,7 +67,8 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
   const [read, setRead] = useState<ReadonlySet<string>>(new Set())
   const preview = account.id === DEMO_ACCOUNT.id
   // A toast for each friend request that comes in while the page is open (the demo account has none that come in: its requests are made up)
-  useReceivedRequestToasts(preview ? null : account.id, changeFriends)
+  const answerRequest = useCallback((action: "accept" | "decline", who: { nickname: string; tag: number }) => changeFriends(action, who, undefined, locale), [locale])
+  useReceivedRequestToasts(preview ? null : account.id, answerRequest)
   // The invitations to a table: the card of the panel, a toast for each that comes in while the page is open (the demo account has none that come in), and what sits the visitor down at the table of one they accepted
   const invitations = useInvitationActions()
   useReceivedInvitationToasts(preview ? null : account.id, invitations.answer, gameIcon)
@@ -72,7 +79,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
-  const searching = queue ? { game: queueGamesLabel(queue.games), mode: QUEUE_MODE_LABELS[queue.mode], progress: queueProgress(queue), ...searchHelp(queue, seconds), seconds, onCancel: leaveQueue } : undefined
+  const searching = queue ? { game: queueGamesLabel(queue.games), mode: words.modes[queue.mode], progress: queueProgress(queue), ...searchHelp(queue, seconds, words.play.wait), seconds, onCancel: leaveQueue } : undefined
 
   // The conversations as the visitor has made them in this page: what they sent is in them, what they opened is read, and a friend they wrote to first has one
   const conversations = useMemo<Conversation[]>(() => {
@@ -147,7 +154,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
               onOpenFriend={showFriend}
               onMoreFriends={() => showFriends()}
               onShareLink={copy}
-              shareLabel={copied ? "Link copied" : "Invite a friend"}
+              shareLabel={copied ? words.social.linkCopied : words.social.inviteFriend}
               shared={copied}
             />
             <Separator orientation="vertical" className="mx-1 h-6 self-center" />
@@ -157,7 +164,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
           <AccountMenu account={account} beside={open ? '[data-slot="social-dock"]' : undefined} game={game}>
             <button
               type="button"
-              aria-label={`Account of ${account.nickname}${waiting > 0 ? `, ${waiting} waiting` : ""}`}
+              aria-label={t.accountOf(account.nickname, waiting)}
               className="flex min-w-0 items-center rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             >
               <Avatar>
@@ -167,7 +174,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
               </Avatar>
               <SocialDockIdentity>
                 <OwnName account={account} className="text-lg leading-tight font-strong text-foreground" />
-                <span className="truncate text-xs text-muted-foreground">Online</span>
+                <span className="truncate text-xs text-muted-foreground">{t.online}</span>
               </SocialDockIdentity>
             </button>
           </AccountMenu>
@@ -201,7 +208,7 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
           onSendRequest={friends.sendRequest}
           onAnswerRequest={friends.answer}
           onShareLink={copy}
-          shareLabel={copied ? "Link copied" : "Invite a friend"}
+          shareLabel={copied ? words.social.linkCopied : words.social.inviteFriend}
         />
       </SocialDock>
       <PanelPresence

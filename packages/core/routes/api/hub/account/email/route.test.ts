@@ -63,7 +63,7 @@ afterEach(() => {
 describe("adding an address to an account that has none", () => {
   it("sends a code to the address, keeps a signed cookie of it, and writes nothing", async () => {
     expect(await call({ intent: "send", ...FIELDS })).toEqual({ status: 200, body: { ok: true } })
-    expect(compose).toHaveBeenCalledWith({ to: "Ore@Example.com", name: "Oré", code: expect.stringMatching(/^[0-9]{6}$/) })
+    expect(compose).toHaveBeenCalledWith({ to: "Ore@Example.com", name: "Oré", language: "en", code: expect.stringMatching(/^[0-9]{6}$/) })
     const cookie = mocks.jar.get(EMAIL_CODE_COOKIE)!
     expect(cookie.value).not.toContain(lastCode())
     expect(cookie.options).toMatchObject({ httpOnly: true, secure: true, sameSite: "strict", path: "/api/hub/account/email", maxAge: 600 })

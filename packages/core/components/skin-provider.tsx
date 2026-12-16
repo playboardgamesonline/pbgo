@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo } from "react"
 import type { UiTextKey } from "@pbgo/studio-kit/constants"
 import { setErrorOverrides } from "../lib/api"
 import { DEFAULT_SKIN, engineText, fill, optionalEngineText, type Skin } from "../lib/skin"
+import { wordsOf, type Words } from "../lib/words"
 
 const SkinContext = createContext<Skin>(DEFAULT_SKIN)
 
@@ -14,6 +15,12 @@ export function SkinProvider({ skin, children }: { skin: Skin; children: React.R
 
 export function useSkin() {
   return useContext(SkinContext)
+}
+
+/** The platform's words in the visitor's language (`t` and the `locale`), for the pure functions that write a sentence (`summaryOf`, `rematchLine`, `checkWords`…). */
+export function useWords(): Words {
+  const skin = useSkin()
+  return useMemo(() => wordsOf(skin), [skin])
 }
 
 /** `t("turnOf", { name })` → Sanity or default label, variables replaced. */

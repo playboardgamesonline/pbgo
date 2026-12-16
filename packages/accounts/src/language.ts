@@ -123,7 +123,7 @@ export function matchPlatformLanguage(languages: string | readonly string[] | nu
 /**
  * The key of `user_metadata`, the free object of the account in Supabase Auth, that keeps the visitor's language. It is namespaced because a provider fills keys of
  * its own in the same object at each of its sign-ins (`name`, `picture`, `full_name`, `custom_claims`, and `locale` for some of them): `locale` is theirs,
- * `pbgo_locale` is ours. Nobody outside this module reads or writes it (`languageOf`, `saveLanguage` of `./client`), so that it can move to a `profiles.locale`
+ * `pbgo_locale` is ours. Nobody outside this module reads or writes it (`languageOf`, `saveLanguage` of `./client`, the sign-up's `signupData`, and the templates of Supabase's e-mails, which read it by this name), so that it can move to a `profiles.locale`
  * column the day the profiles exist (PLT-13).
  */
 export const LANGUAGE_KEY = "pbgo_locale"

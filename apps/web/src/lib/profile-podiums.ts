@@ -12,12 +12,12 @@ export const PODIUM_PLACES = 2
 /**
  * The two games they spent the most time at, the most first: more time, then more games played, then the name. A game with no time told (its games had no start) is not on it.
  */
-export function playtimePodium(perGame: readonly GameTotals[]): PodiumGame[] {
+export function playtimePodium(perGame: readonly GameTotals[], words?: Parameters<typeof lengthOf>[1]): PodiumGame[] {
   return perGame
     .filter((row) => (row.seconds ?? 0) > 0)
     .toSorted((a, b) => (b.seconds ?? 0) - (a.seconds ?? 0) || b.played - a.played || a.name.localeCompare(b.name))
     .slice(0, PODIUM_PLACES)
-    .map((row) => ({ slug: row.slug, name: row.name, value: lengthOf(row.seconds ?? 0), amount: row.seconds ?? 0 }))
+    .map((row) => ({ slug: row.slug, name: row.name, value: lengthOf(row.seconds ?? 0, words), amount: row.seconds ?? 0 }))
 }
 
 /**

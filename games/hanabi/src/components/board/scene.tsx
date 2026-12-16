@@ -1,7 +1,8 @@
 "use client"
 
-import { COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { CLUE_NOTES, type Color, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
+import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   CardFocus,
@@ -12,6 +13,11 @@ import {
   ActionLabel,
   type CardState,
   centreOf,
+  dropLit,
+  rectShape,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   effectiveState,
   Hotspot,
   hotspotOf,
@@ -39,7 +45,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration } from "@pbgo/table"
 import { Fragment, useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -76,6 +82,9 @@ import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
 import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
+
+/** What falls on the winners at the end of the game: fireworks, in the five colours of its fireworks (the owner's pick) */
+const CELEBRATION: TableCelebration = { kind: "fireworks", colors: ["#e40137", "#1aabe3", "#28b886", "#f9f06b", "#ffffff"] }
 
 export type SceneProps = {
   view: PlayerView
@@ -130,6 +139,10 @@ function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number
   return [...hands, ...fireworks, ...discard]
 }
 
+/** The zones a card of the viewer's hand is let go on: the fireworks, to play it, and the discard pile */
+const PLAY_DROP = "play"
+const DISCARD_DROP = "discard"
+
 function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace, and the viewer's hand, held on the screen, is the kit's Hand folder
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -142,6 +155,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const art = useArt(catalog, { ink: theme.foreground, font: lettering.display })
   const { words } = catalog
   const meId = view.me
+  // The notes of the cards are an aid (`clue-notes`): the table may switch them off for everyone, and a player for themselves (the game's menu, their settings), whose cards then carry none
+  const notesOn = useAid(CLUE_NOTES)
   const ids = view.hands.map((hand) => hand.playerId)
   // The line of every player, along the axis of their seat: the plate and the hand, in the frame of the seat
   const placed = lines(ids, meId)
@@ -174,6 +189,14 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const touch = (key: string) => (next: Touch) => setTouches((now) => ({ ...now, [key]: next }))
 
   const picked = pick.kind === "card" ? pick.card : null
+  // On the viewer's turn a card of their hand can also be dragged onto the fireworks to play it, or onto the discard pile: it is picked as it is picked up, so the two places light up as after a pick, and fully under the pointer
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const playArea = fireworksBox()
+  const discardArea = discardBox()
+  const shapeOf = (box: TableBox) => rectShape((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2, box.maxX - box.minX, box.maxZ - box.minZ)
+  const drops = offer.myTurn ? [PLAY_DROP, ...(view.can.discard ? [DISCARD_DROP] : [])] : []
+  useDropZones(drops.map((id) => ({ id, shape: shapeOf(id === PLAY_DROP ? playArea : discardArea) })))
   const playCard = () => {
     if (picked === null) return
     onAction({ type: "play", card: picked })
@@ -187,7 +210,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
   /** A card of another player's hand as the table draws it: its face (a back for a spectator), its notes across its lower part, the light of a hand that can be told something, and the zoom of a click when it has nothing else to do */
   const otherCard = (card: HandCard, player: string, seat: number, index: number, hand: readonly HandCard[]): ZoneCard => {
-    const notes = art.notes(notesPlan(card.notes))
+    const notes = art.notes(notesPlan(notesOn ? card.notes : null))
     let state: CardState | undefined
     // what the viewer is about to tell, then what the last move told (for the time it takes to see it), then a hand that can be told something
     if (offer.clue?.player === player) state = offer.clue.told ? (pointedBy(hand, offer.clue.told).includes(card.id) ? "selected" : "disabled") : "selected"
@@ -208,7 +231,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
   /** A card of the viewer's hand: the back (the face once the game is over), the notes across its upper part, picked or pointed at, lit on the viewer's turn, and picked by a press at any moment of a game that runs, to be moved, shifted, played or discarded */
   const ownCard = (card: HandCard, seat: number, index: number, toFrame: (pose: Pose) => Pose): ZoneCard => {
-    const notes = art.notes(notesPlan(card.notes))
+    const notes = art.notes(notesPlan(notesOn ? card.notes : null))
     const from = entranceOf(card.id, seat, index)
     const base: ZoneCard = {
       key: card.id,
@@ -225,6 +248,17 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       ...(state ? { state } : {}),
       onPress: () => onPick(pressOwnCard(pick, card.id)),
       ariaLabel: fill(words.yourCard, { number: index + 1 }),
+      ...drag({
+        key: card.id,
+        local: toFrame,
+        scale: MIDDLE.cardScale,
+        dropOn: drops,
+        onDragStart: () => picked !== card.id && onPick({ kind: "card", card: card.id }),
+        onDrop: (target) => {
+          onAction({ type: target === PLAY_DROP ? "play" : "discard", card: card.id })
+          onPick(NO_PICK)
+        },
+      }),
     }
   }
 
@@ -236,7 +270,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   }
 
   // The fireworks, a column for each colour in the order of the colours, and what lies on them: lit while a card picked can be played on them
-  const playLit = offer.play ? effectiveState("interactive", touched("play")) : undefined
+  const playLit = dropLit(dragState, PLAY_DROP, offer.play ? effectiveState("interactive", touched("play")) : undefined)
   const fireworkCards: ZoneCard[] = []
   const fireworkSlots: Pose[] = []
   view.fireworks.forEach((firework, column) => {
@@ -251,12 +285,20 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   })
 
   // The discard pile, the cards stacked on one another in the order they were discarded, the last one on top. Lit while a card picked can be discarded
-  const discardLit = offer.discard ? effectiveState("interactive", touched("discard")) : undefined
+  const discardLit = dropLit(dragState, DISCARD_DROP, offer.discard ? effectiveState("interactive", touched("discard")) : undefined)
   const discarded = view.discard
   const lastDiscarded = discarded.at(-1)?.id
+  // The pointer on the discard pile opens a small window over it with what it holds, the top first (the aid `discard-view`)
+  const peek = usePeek()
   const discardCards: ZoneCard[] = discarded.map((face) => {
     const front = art.face(face.type)
-    return held({ key: face.id, id: face.id, front, back: art.back, ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, front) } : {}) })
+    const top = face.id === lastDiscarded ? { onHover: peek.onHover } : {}
+    return held({ key: face.id, id: face.id, front, back: art.back, ...top, ...(discardLit ? { state: discardLit } : face.id === lastDiscarded ? { onPress: () => zoom(face.id, front) } : {}) })
+  })
+  // each face with its picture, sorted as a player sorts them: by colour, in the order of the fireworks, then from 1 to 5
+  const peekCards = discarded.map((face) => {
+    const [color, value] = face.type.split("-") as [Color, string]
+    return { label: `${catalog.suits[color].name} ${value}`, image: catalog.faces[face.type], color: catalog.suits[color].color, order: COLORS.indexOf(color) * 10 + Number(value) }
   })
 
   // a card held up that can now be pressed for something else, or that left its place, is laid back
@@ -264,8 +306,6 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
   const middle = middleCard()
   const mistakes = mistakesPlace()
-  const playArea = fireworksBox()
-  const discardArea = discardBox()
   // the Error tiles: as they stand now, and while a mistake of the last move has not turned them yet, as they stood before it
   const turning = playing && timeline.mistakeAt !== null && view.mistakes > 0
 
@@ -349,6 +389,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
       {/* The discard pile */}
       <Zone layout={discardPoses(discarded.length)} size={CARD_SIZE} cards={discardCards} />
+      <DiscardPeek at={centreOf(discardArea)} open={peek.open} cards={peekCards} />
       {discardLit && discarded.length === 0 && <LightPool size={{ width: middle.width, height: middle.height }} state={discardLit} position={[centreOf(discardArea).x, 0.04, centreOf(discardArea).z]} />}
       {offer.discard && (
         <>
@@ -427,7 +468,7 @@ export function Scene(props: SceneProps) {
   const burst = useMatPicture(props.catalog.suits.red.firework)
   const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook states={HANABI_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -5,12 +5,40 @@ import { useCallback, useEffect, useMemo } from "react"
 import { AdditiveBlending, CanvasTexture, type Material, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
 import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
+import { setTableCloth } from "@pbgo/core/lib/photo"
 import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
 import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
+import { litRelief, reliefHeights } from "./matcap-field"
+import { hexChannels } from "./grain-field"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
+
+/** The layers of a table that are its texture (the rest is its motif), and the size of the end screen's cloth in pixels */
+const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave", "wood"])
+const CLOTH_SIZE = 1024
+
+/**
+ * The cloth that the end screen lays on its card, from a table's colour and layers: its motif alone and, under it, the table's own texture (its felt, grain, wear, velvet or weave on its colour), as the game has them, or the relief of its lit material (`matcap`) lit flat (`fabricPicture`). Null when
+ * a picture cannot be read.
+ */
+export function clothPictures(color: string, layers: readonly MatLayer[], matcap?: SurfaceMatcap): { motif: string; texture: string } | null {
+  const motif = pictureOf(bakeMat(color, layers.filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
+  // A table whose fabric is a lit material with no texture among its layers (`TABLE_FABRICS`: felt, velvet, glass) has its relief, lit flat, as the texture; a varnished wood keeps its baked boards
+  const own = layers.filter((layer) => CLOTH_LEAVES_OUT.has(layer.kind))
+  const texture = matcap && own.length === 0 ? fabricPicture(color, matcap, CLOTH_SIZE) : pictureOf(bakeMat(color, own, CLOTH_SIZE))
+  return motif && texture ? { motif, texture } : null
+}
+
+/** A baked picture as a data URL, the texture let go */
+function pictureOf(baked: ReturnType<typeof bakeMat>): string | null {
+  const canvas = baked.image as HTMLCanvasElement | undefined
+  const url = canvas?.toDataURL ? canvas.toDataURL("image/png") : null
+  baked.dispose()
+  return url
+}
+
 export type PoolGlow = {
   /** The colours of the wheel, going round once: give the first again at the end, so that the circle closes with no seam */
   colors: readonly string[]
@@ -53,12 +81,84 @@ export type SurfaceProps = {
 export const LIGHT_RADIUS = 20
 
 /**
- * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a dark flat colour of the game's own hue, a fine felt, a motif of the game's own laid tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads),
- * and the wear of a table that has been played on; no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
+ * The cloth of a game's table, the same recipe for every game (the owner's, 2026-12-13): a flat colour of the game's own hue, the fabric of the game's world (`fabric`, one of `TABLE_FABRICS`: a fine weave by default) and a motif of the game's own laid
+ * tone on tone (`motif`, one `MatLayer` or several, a motif left out while its picture loads); no wear and no pool of light. Give the `Table` its vignette (`TABLE_VIGNETTE`), which darkens the table itself
  */
-export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false): SurfaceProps {
+export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer | null | false)[] | null | false, fabric: TableFabric = "weave"): SurfaceProps {
   const motifs = (Array.isArray(motif) ? motif : [motif]).filter((layer): layer is MatLayer => Boolean(layer))
-  return { color, layers: [{ kind: "felt", strength: 0.22, fibre: 18 }, ...motifs, { kind: "wear", strength: 0.6 }], resolution: 2048, tile: 10 }
+  const { layers = [], matcap }: Fabric = TABLE_FABRICS[fabric]
+  return { color, layers: [...layers, ...motifs], ...(matcap && { matcap }), resolution: 2048, tile: 10 }
+}
+
+/**
+ * The fabric of every game's table: a fine, even weave of the cloth's own colour, seen from where the players sit (the owner, 2026-12-15: no fingerprints, scuffs, rings or hairs on a table, the felt and the wear made it look dirty). `gameCloth` lays it
+ * under the motif; a board that builds its own cloth lays it too
+ */
+export const TABLE_WEAVE: MatLayer = { kind: "weave", strength: 0.22, threads: 300 }
+
+/** A table of clean wooden boards in the cloth's own colour (the owner, 2026-12-15: wood for Skull King): seven planks across a repeat, two boards to a plank, their joints staggered, no knot, stain or scratch */
+export const TABLE_WOOD: MatLayer = { kind: "wood", strength: 0.7, planks: 7, boards: 2, rings: 7 }
+
+/** A fabric of a table: layers baked under the motif (a pattern of the cloth, seen up close), or a material lit as the cloth is (a `neutral` matcap with its relief as a normal map, which lights the baked colour and motif without tinting them) */
+export type Fabric = { layers?: readonly MatLayer[]; matcap?: SurfaceMatcap }
+
+/**
+ * The fabrics a game's table can be made of, picked for the game's world and each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15). `weave` a fine linen baked under the motif (`TABLE_WEAVE`, the owner's pick for Flip 7);
+ * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `wood` clean boards baked
+ * under the motif (`TABLE_WOOD`) under a soft varnish
+ */
+export const TABLE_FABRICS = {
+  weave: { layers: [TABLE_WEAVE] },
+  felt: { matcap: { neutral: true, cloth: "grain", weave: 0.6, relief: 0.45, soft: 0, shade: 0.3, sheen: 0.02, tightness: 3 } },
+  velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
+  glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
+  wood: { layers: [TABLE_WOOD], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.06, tightness: 6 } },
+} as const satisfies Record<string, Fabric>
+
+export type TableFabric = keyof typeof TABLE_FABRICS
+
+/** Where the light of a flat fabric comes from: the far left of the table, low */
+const FLAT_LIGHT = { x: -0.6, y: -0.8, z: 0.8 }
+
+/** How far a flat fabric moves the colour at most, a share of it */
+const FLAT_STRENGTH = 0.35
+
+/**
+ * A table's fabric as a flat picture of `size` pixels square, for a surface that cannot be lit (the end screen's card): the relief of `fabric` (a name of `TABLE_FABRICS`, or a surface's own `matcap`) lit from one side over `color`, as many repeats across as the table has across one tile of its
+ * mat (`tile` world units, 10 for `gameCloth`), so that it lies at the scale of the motif baked at the same size. A data URL, or null where there is no canvas
+ */
+export function fabricPicture(color: string, fabric: TableFabric | SurfaceMatcap = "weave", size = 1024, tile = 10): string | null {
+  if (typeof document === "undefined") return null
+  const own: Fabric = typeof fabric === "string" ? TABLE_FABRICS[fabric] : { matcap: fabric }
+  if (own.layers?.length || !own.matcap) {
+    const baked = bakeMat(color, own.layers ?? [], size)
+    const url = (baked.image as HTMLCanvasElement | undefined)?.toDataURL?.("image/png") ?? null
+    baked.dispose()
+    return url
+  }
+  const { weave, soft, seed, cloth, threads, relief } = { ...MATCAP_DEFAULTS, ...own.matcap }
+  const canvas = document.createElement("canvas")
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  const [r, g, b] = hexChannels(color)
+  if (relief <= 0) {
+    canvas.width = canvas.height = size
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, size, size)
+    return canvas.toDataURL("image/png")
+  }
+  const repeats = Math.max(1, Math.round(tile / weave))
+  const per = Math.max(8, Math.round(size / repeats))
+  const gains = litRelief(reliefHeights(per, seed, soft, cloth, threads), per, 3 * relief, FLAT_LIGHT, FLAT_STRENGTH)
+  canvas.width = canvas.height = per * repeats
+  const image = ctx.createImageData(per, per)
+  for (let i = 0; i < per * per; i++) {
+    const gain = gains[i]!
+    image.data.set([r * gain, g * gain, b * gain, 255], i * 4)
+  }
+  ctx.putImageData(image, 0, 0)
+  for (let y = 0; y < repeats; y++) for (let x = 0; x < repeats; x++) if (x || y) ctx.drawImage(canvas, 0, 0, per, per, x * per, y * per, per, per)
+  return canvas.toDataURL("image/png")
 }
 
 /** World units one repeat of the picture covers unless told otherwise */
@@ -143,6 +243,7 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `vignetteKey` is `vignette` as text: a board may make it again on every render
   const withVignette = useCallback((material: Material | null) => void (material && vignette && vignetteTable(material, vignette)), [vignetteKey])
   const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, light, matcap } = { ...props, ...FLOOR_OVERRIDE }
+  const matcapKey = matcap ? JSON.stringify({ ...matcap, picture: undefined }) : ""
   const far = useThree((s) => (s.camera as PerspectiveCamera).far)
   const width = far * REACH
   const repeat = width / tile
@@ -151,6 +252,14 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says whether the colour, the layers or the resolution changed, and the layers are read from here only to bake them
   const baked = useMemo(() => (key ? bakeMat(color, layers ?? [], resolution) : null), [key])
   useEffect(() => () => baked?.dispose(), [baked])
+  // The picture of the cloth, for the end screen to lay on its card
+  useEffect(() => {
+    if (!key) return
+    // The end screen lays the cloth's motif alone: no grain (felt, velvet, weave) and no wear (the scuffs and rings that make a table lived-in read as dirt once the motif is lifted)
+    const pictures = clothPictures(color, layers ?? [], matcap)
+    if (pictures) return setTableCloth(pictures)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- baked again only when the mat or its material changes, which its key and the material's text say
+  }, [key, matcapKey])
   const source = baked
   // The table's own copy of the baked picture, which wraps and repeats over the plane
   const picture = useMemo(() => {
@@ -183,17 +292,21 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   )
 }
 
+/** The sphere of a `neutral` matcap: white, so that it lights the colour of the baked layers without tinting it */
+const NEUTRAL = "#ffffff"
+
 /** The plane of the table in a matcap: the lit sphere painted from the table's colour (or the game's own), the relief of the cloth repeating every `weave` world units, and the baked layers over it */
 function MatcapPlane({ color, matcap, picture, width, vignette, vignetteKey }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number; vignette: (material: Material | null) => void; vignetteKey: string }) {
-  const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
+  const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed, cloth: kind, threads, neutral } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
+  const lit = neutral && picture ? NEUTRAL : color
   const lightKey = `${light.x},${light.y},${light.z}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `lightKey` is `light` as text: a game may make its matcap again on every render, and the sphere is painted again only when it changed
-  const sphere = useMemo(() => matcapTexture(own, { color, shade, sheen, tightness, light }), [own, color, shade, sheen, tightness, lightKey])
+  const sphere = useMemo(() => matcapTexture(own, { color: lit, shade, sheen, tightness, light }), [own, lit, shade, sheen, tightness, lightKey])
   useEffect(() => () => sphere.dispose(), [sphere])
   const repeats = width / weave
   // Baked again when the cloth changes, not when its depth does: the depth is the material's `normalScale`
   const raised = relief > 0
-  const cloth = useMemo(() => (raised ? reliefTexture(seed, soft, repeats) : null), [raised, seed, soft, repeats])
+  const cloth = useMemo(() => (raised ? reliefTexture(seed, soft, repeats, kind, threads) : null), [raised, seed, soft, repeats, kind, threads])
   useEffect(() => () => cloth?.dispose(), [cloth])
   const scale = useMemo(() => new Vector2(relief, relief), [relief])
   return (

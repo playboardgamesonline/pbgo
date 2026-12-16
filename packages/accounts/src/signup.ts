@@ -2,6 +2,7 @@
 // in plain words. Pure, so that the form, the calls to Supabase in `./client` and the tests all read it the same way (docs/accounts.md).
 
 import { emailOf } from "./account"
+import { LANGUAGE_KEY, type PlatformLanguage } from "./language"
 
 /** The shortest password. The project's own setting (Authentication › Providers › Email) is the owner's: the form asks the same, so that the server has little to refuse that the form let through. */
 export const PASSWORD_MIN = 8
@@ -72,11 +73,15 @@ export function checkSignup(fields: SignupFields): { ok: true; entry: SignupEntr
 export const NEWSLETTER_AT_SIGNUP_KEY = "newsletter_at_signup"
 
 /**
- * The `data` of the sign-up, which Supabase Auth keeps in the account's `user_metadata`: the display name under the key `accountOf` reads, and the ticked box of the newsletter, and nothing at all when there is neither (the nickname is then
- * the start of the address).
+ * The `data` of the sign-up, which Supabase Auth keeps in the account's `user_metadata`: the display name under the key `accountOf` reads, the ticked box of the newsletter, and the visitor's language (the account's from then on, and the
+ * one the confirmation e-mail is written in: Supabase's template reads it), and nothing at all when there is none of them (the nickname is then the start of the address).
  */
-export function signupData(name: string | null, newsletter = false): Record<string, string> | undefined {
-  const data: Record<string, string> = { ...(name ? { [DISPLAY_NAME_KEY]: name } : {}), ...(newsletter ? { [NEWSLETTER_AT_SIGNUP_KEY]: new Date().toISOString() } : {}) }
+export function signupData(name: string | null, newsletter = false, language: PlatformLanguage | null = null): Record<string, string> | undefined {
+  const data: Record<string, string> = {
+    ...(name ? { [DISPLAY_NAME_KEY]: name } : {}),
+    ...(newsletter ? { [NEWSLETTER_AT_SIGNUP_KEY]: new Date().toISOString() } : {}),
+    ...(language ? { [LANGUAGE_KEY]: language } : {}),
+  }
   return Object.keys(data).length > 0 ? data : undefined
 }
 

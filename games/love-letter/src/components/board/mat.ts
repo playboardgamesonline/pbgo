@@ -29,7 +29,6 @@ export function matOf({ surface, surfaceDark, accent }: { surface: string; surfa
   if (typeof document !== "undefined")
     layers.push(
       { kind: "velvet", strength: 0.55 },
-      { kind: "felt", strength: 0.35, fibre: 9, density: 1.4 },
       { kind: "lattice", line: mixed(surface, "#ffffff", 0.18), diamonds: DIAMONDS, width: 2, opacity: 0.16 },
       { kind: "lattice", line: accent, diamonds: DIAMONDS / 2, width: 2, opacity: 0.2 },
     )

@@ -14,8 +14,12 @@ import { Connections, SignInMethods } from "@/components/linked-services"
 import { MultiFactorRow } from "@/components/multi-factor-row"
 import { PasswordRow } from "@/components/password-row"
 import { SettingsGroup, SettingsPage } from "@/components/settings-page"
+import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { memberLocale } from "@/lib/i18n/member-locale"
 
-export const metadata: Metadata = { title: "Account settings" }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: SETTINGS_TEXTS[await memberLocale()].nav.account }
+}
 
 /**
  * The Account section of the settings, the first one, in groups: the account's info (the e-mail address: the username and its tag are the profile's, edited in the window of the Edit profile button), the password and the security (the password, multi-factor authentication, an authenticator app whose code is asked at each sign-in (PLT-129), and the devices that are signed in), the status of the account (where its warnings are told), the personal details they may record (their
@@ -28,6 +32,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
   const account = await requireAccount("/me/settings/account")
   const { steam } = await searchParams
   const demo = isDemoAccount(account)
+  const t = SETTINGS_TEXTS[await memberLocale()]
   const available = demo ? [...PROVIDERS] : await enabledProviders()
   const externalAvailable = demo ? [...EXTERNAL_PROVIDERS] : externalProvidersOn()
   const showConnections = CONNECTION_PROVIDERS.some((provider) => account.linked.some((service) => service.provider === provider) || available.some((candidate) => candidate === provider))
@@ -41,34 +46,34 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
       })
 
   return (
-    <SettingsPage title="Account">
-      <SettingsGroup title="Account info">
+    <SettingsPage title={t.nav.account}>
+      <SettingsGroup title={t.account.info}>
         <EmailRow email={account.email} demo={demo} />
       </SettingsGroup>
-      <SettingsGroup title="Password & security">
+      <SettingsGroup title={t.account.security}>
         {/* An account that comes from Steam has no address to sign in with a password: the row appears when it has added one */}
         {account.email !== null && <PasswordRow hasPassword={hasPassword} demo={demo} />}
         {/* The second step is asked of an account that can be checked by an address if its owner loses the device: an account that comes from Steam has none, and the row is not drawn */}
         {account.email !== null && <MultiFactorRow devices={account.secondStep} demo={demo} />}
         <DevicesRow demo={demo} />
       </SettingsGroup>
-      <SettingsGroup title="Account status">
+      <SettingsGroup title={t.account.status}>
         <AccountStatusRow />
       </SettingsGroup>
-      <SettingsGroup title="Personal details">
-        <CountryRow country={account.country} options={countryOptions()} demo={demo} />
+      <SettingsGroup title={t.account.personal}>
+        <CountryRow country={account.country} options={countryOptions(await memberLocale())} demo={demo} />
         <BirthdateRow birthdate={birthdate} />
       </SettingsGroup>
-      <SettingsGroup title="Sign-in methods">
+      <SettingsGroup title={t.account.signIn}>
         <SignInMethods linked={account.linked} available={available} externalAvailable={externalAvailable} demo={demo} notice={typeof steam === "string" ? steam : null} />
       </SettingsGroup>
       {showConnections && (
-        <SettingsGroup title="Connections">
+        <SettingsGroup title={t.account.connections}>
           <Connections linked={account.linked} available={available} demo={demo} />
         </SettingsGroup>
       )}
-      <SettingsGroup title="Delete account">
-        <DeleteAccountRow email={account.email} demo={demo} available={mailAvailable()} />
+      <SettingsGroup title={t.account.delete}>
+        <DeleteAccountRow email={account.email} demo={demo} available={mailAvailable(undefined, undefined, ["account-closed"])} />
       </SettingsGroup>
     </SettingsPage>
   )

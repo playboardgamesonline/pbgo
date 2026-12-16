@@ -90,7 +90,7 @@ type CookieBannerProps = {
  *
  * It is `fixed` and floats over everything, the page, the navbar and the social panel included (`z-[60]`, the owner's call, 2026-12-10): it takes no room. It floats inside a box that
  * holds its margin (`px-4 pb-4`, `px-6 pb-6` from `sm`: its own, since the page's gutter is 64px on a desktop), whose height `@pbgo/analytics` publishes as `--consent-h` (see
- * `reserve.ts`) for the few things that keep their distance from the card (the toasts, a game's buttons). The box is measured again when the choices open, which are taller than the bar.
+ * `reserve.ts`) for the toaster alone, so a toast is not hidden under the card: no page, window or HUD reads it. The box is measured again when the choices open, which are taller than the bar.
  *
  * A game page is not `.platform`, so the banner carries the class itself, the way a portal does. The words and the answers come
  * from the caller, which owns the stored choice.

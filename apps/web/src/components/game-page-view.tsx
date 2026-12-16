@@ -19,6 +19,8 @@ import { ageStatesOfGame, lockedExpansions } from "@/lib/age-state"
 import { lockUnplayed } from "@/lib/expansion-locks"
 import { engineOptionKeys, getExpansions, getHistory, getPlayerStats, getStandings, getTable, getTables, getTournaments, getViewerTable } from "@/lib/game-activity"
 import { getGamePage } from "@/lib/game-page"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
+import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { boardHref } from "@/lib/table-door"
 import { SITE_URL } from "@/site"
 
@@ -41,6 +43,7 @@ import { SITE_URL } from "@/site"
 export async function GamePageView({ slug, code = null, locale = "en" }: { slug: string; code?: string | null; locale?: PageLocale }) {
   const game = await getGamePage(slug, locale)
   if (!game) notFound()
+  const t = GAME_PAGE_TEXTS[locale]
   const table = code === null ? null : normalizeCode(code)
   // Who is signed in is asked once per request (`getAccount` is cached): the lobby, the stats, the leaderboard's own row and the history are the visitor's
   const account = await getAccount()
@@ -76,8 +79,8 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
 
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (
-    // The French page (`/fr/game/<slug>`) says so to a browser and a crawler: the document is the hub's, in English, so the language is set on the page itself
-    <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
+    // The page in another language (`/fr/game/<slug>`) has its `lang` and `dir` from the layout of `intl/[lang]`, which wraps it
+    <div className="flex min-h-svh flex-col">
       {game.seo.indexable && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(gameJsonLd(game.seo, SITE_URL)) }} />
       )}
@@ -99,31 +102,32 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         bgg={game.bgg}
         shop={game.shop}
         ageRefusal={ages.game?.refusal ?? null}
+        signedIn={account !== null}
       />
 
       <main className="mx-auto w-full max-w-page flex-1 px-gutter py-8 md:py-12">
         {/* Under the head, in this order: the visitor's cards, then the tables and the space to play (the head's "Create a table" leads to the space), then the tournaments and the leaderboard side by side. A game that is not live has the space and the tournaments: there is nothing to play, so no cards and no board. The credits are in the head */}
         <div className="flex flex-col gap-section">
-          {live && stats && <GamePlayerBar slug={game.slug} stats={stats} recent={history} expansions={expansions} timeFormat={timeFormat} />}
-          <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} signedIn={account !== null} viewer={viewer} anchored />
+          {live && stats && <GamePlayerBar slug={game.slug} stats={stats} recent={history} expansions={expansions} timeFormat={timeFormat} locale={locale} />}
+          <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} signedIn={account !== null} viewer={viewer} anchored locale={locale} />
           {/* The public tables come and go as hosts open them and people sit down: the page asks for them again now and then, while it is in view */}
           {live && <LiveRefresh />}
           {live ? (
             <div className="grid gap-x-4 gap-y-section lg:grid-cols-3 lg:items-start">
               <div className="lg:col-span-2">
-                <GameTournaments tournaments={tournaments} timeFormat={timeFormat} />
+                <GameTournaments tournaments={tournaments} timeFormat={timeFormat} locale={locale} />
               </div>
-              <GameLeaderboard standings={standings} />
+              <GameLeaderboard standings={standings} locale={locale} />
             </div>
           ) : (
-            <GameTournaments tournaments={tournaments} timeFormat={timeFormat} />
+            <GameTournaments tournaments={tournaments} timeFormat={timeFormat} locale={locale} />
           )}
         </div>
 
         {game.related.length > 0 && (
           // The games the catalog recommends with this one: its family first (the related games and the base game of its game in the Studio, from either side), then the games that look like it, by their categories and by the players
           // that play both (`rankRelated`, docs/catalog.md), nine at most (`RELATED_MAX`). One row of cards, like the home's, that scrolls sideways, under the title "Similar games". Their cards carry no `data-game`: analytics counts the games opened from the home, not from here
-          <ScrollRow title={locale === "fr" ? "Jeux similaires" : "Similar games"} className="mt-section">
+          <ScrollRow title={t.similar} scrollLabels={{ back: HUB_TEXTS[locale].scroll.back(t.similar), forward: HUB_TEXTS[locale].scroll.forward(t.similar) }} className="mt-section">
             {game.related.map(({ slug, card }) => (
               <GameCard key={slug} {...card} />
             ))}
@@ -134,12 +138,12 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         <p className="mx-auto mt-section max-w-2xl text-balance text-center text-sm text-foreground/60">{playLine({ name: game.name, players: game.seo.players, locale })}</p>
         {/* The page in its other language, when the game has one: the way a visitor, and a crawler, find it from this one (the `hreflang` of the head says the same to search engines) */}
         {code === null && game.seo.locales.length > 1 && (
-          <p className="mt-3 text-center text-sm text-foreground/60">
+          <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center text-sm text-foreground/60">
             {game.seo.locales
               .filter((other) => other !== locale)
               .map((other) => (
                 <a key={other} href={localePath(`/game/${game.slug}`, other)} hrefLang={other} lang={other} className="underline-offset-4 hover:underline">
-                  {other === "fr" ? "Cette page en français" : "This page in English"}
+                  {GAME_PAGE_TEXTS[other].thisPage}
                 </a>
               ))}
           </p>
@@ -147,7 +151,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
       </main>
 
       {/* 3rem more above the footer than the other pages give it, so that its text is not close to the page's last line */}
-      <SiteFooter className="mt-12" />
+      <SiteFooter className="mt-12" locale={locale} />
     </div>
   )
 }

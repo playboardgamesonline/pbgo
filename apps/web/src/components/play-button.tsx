@@ -6,7 +6,8 @@ import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
 import { QueueButton } from "@pbgo/ui/platform/queue"
-import { QUEUE_MODE_HINTS, QUEUE_MODE_LABELS, type QueueMode } from "@pbgo/ui/queue"
+import type { QueueMode } from "@pbgo/ui/queue"
+import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { useAgeGate } from "./age-gate"
 import { useSitDown } from "./sit-down"
@@ -23,7 +24,8 @@ const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play" }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string }) {
+  const words = useUiWords()
   const queue = useQueue()
   const account = useAccount()
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
@@ -60,8 +62,8 @@ export function PlayButton({ slug, name, disabled, refusal = null }: { slug: str
                 <DropdownMenuItem key={kind} onSelect={() => void search(kind)} className="items-start py-2.5">
                   <HugeiconsIcon icon={ICONS[kind]} strokeWidth={2} aria-hidden="true" className="mt-0.5" />
                   <span className="flex flex-col items-start gap-0.5">
-                    <span className="text-base">{QUEUE_MODE_LABELS[kind]}</span>
-                    <span className="text-sm text-muted-foreground">{QUEUE_MODE_HINTS[kind]}</span>
+                    <span className="text-base">{words.modes[kind]}</span>
+                    <span className="text-sm text-muted-foreground">{words.modeHints[kind]}</span>
                   </span>
                 </DropdownMenuItem>
               ))}
@@ -70,7 +72,7 @@ export function PlayButton({ slug, name, disabled, refusal = null }: { slug: str
         )}
       >
         <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-        Play
+        {label}
         <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
       </QueueButton>
       {ageDialog}

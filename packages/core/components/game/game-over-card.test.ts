@@ -55,14 +55,16 @@ function markup(props: Partial<GameOverCardProps> = {}) {
   return renderToStaticMarkup(createElement(GameOverCard, all))
 }
 
-const button = (html: string, word: string) => new RegExp(`<button\\b[^>]*>(?:(?!</button>).)*${word}(?:(?!</button>).)*</button>`, "s").exec(html)?.[0]
+/** A button by its word: written on it, or its name when it shows an icon alone. */
+const button = (html: string, word: string) => new RegExp(`<button\\b[^>]*aria-label="${word}"[^>]*>.*?</button>|<button\\b[^>]*>(?:(?!</button>).)*${word}(?:(?!</button>).)*</button>`, "s").exec(html)?.[0]
 
 /** Whether a button is switched off: its attribute, not the `disabled:` classes that a button may carry. */
 const isOff = (tag: string | undefined) => / disabled=""/.test(tag ?? "")
 
-/** The steps of the podium, in the order they are in the page: each `<li>` of its list. */
-const steps = (html: string) => (/<ol aria-label="Podium"[^>]*>(.*?)<\/ol>/s.exec(html)?.[1] ?? "").split("<li ").slice(1)
-const columnOf = (step: string) => /col-start-(\d)/.exec(step)?.[1]
+/** The head of the card: the first place, with its crown and its pictures. */
+const champion = (html: string) => /aria-label="First place"(.*?)<h2/s.exec(html)?.[1] ?? ""
+/** The rows of the places after the first, in the order they are in the page. */
+const standings = (html: string) => (/<ol aria-label="Other places"[^>]*>(.*?)<\/ol>/s.exec(html)?.[1] ?? "").split("<li ").slice(1)
 const crowns = (html: string) => (html.match(/aria-label="Winner"/g) ?? []).length
 /** The rows of the table of the scores, in the order they are in the page: each `<li>` of its list. */
 const rows = (html: string) => (/aria-label="Final ranking"[^>]*><ol[^>]*>(.*?)<\/ol>/s.exec(html)?.[1] ?? "").split("<li ").slice(1)
@@ -77,7 +79,8 @@ describe("the end screen", () => {
   it("wears the game's look: the surface, line, corners and ink of the theme, and its accent for the winner", () => {
     const html = markup({ theme: gameOverTheme({ surface: "#f4ecd8", border: "#14110d", radius: "0.25rem", ink: "#14110d", accent: "#c8321e" }) })
     expect(html).toContain("background:#f4ecd8")
-    expect(html).toContain("border-color:#14110d")
+    // The edge is a touch of white, not the theme's line
+    expect(html).toContain("border-color:rgb(255 255 255 / 0.1)")
     expect(html).toContain("border-radius:0.25rem")
     expect(html).toContain("color:#14110d")
     expect(html).toContain("--go-accent:#c8321e")
@@ -111,6 +114,24 @@ describe("the end screen", () => {
     expect(lost).not.toMatch(/<h2[^>]*style=/)
   })
 
+  it("sits the share, Rematch and Continue on the foot of the card, in that order: Rematch wide, Continue a round button with an arrow", () => {
+    const html = markup()
+    const share = html.indexOf('aria-label="Share the result"')
+    const rematch = html.indexOf(">Rematch")
+    const goOn = html.indexOf('aria-label="Continue"')
+    expect(share).toBeLessThan(rematch)
+    expect(rematch).toBeLessThan(goOn)
+    expect(button(html, "Rematch")).toContain("min-w-56")
+    expect(button(html, "Continue")).toContain("rounded-full")
+    expect(html).toContain("translate-y-1/2")
+  })
+
+  it("invites a guest to sign up, and never a member", () => {
+    expect(markup({ signUpHref: "/signup?next=%2Fgame%2Fskyjo" })).toContain('href="/signup?next=%2Fgame%2Fskyjo"')
+    expect(markup({ signUpHref: "/signup" })).toContain("Sign up to track your progress")
+    expect(markup()).not.toContain("Sign up")
+  })
+
   it("has a Continue button and a Rematch button, and never a way back home worded as one", () => {
     const html = markup()
     expect(button(html, "Continue")).toBeTruthy()
@@ -131,90 +152,75 @@ describe("the end screen", () => {
   })
 })
 
-describe("the podium", () => {
-  it("puts the winner in the middle, the second on its left and the third on its right, in the order of the places", () => {
-    const list = steps(markup())
-    expect(list).toHaveLength(3)
-    expect(list.map(columnOf)).toEqual(["2", "1", "3"])
-    expect(list[0]).toContain("Ann")
-    expect(list[1]).toContain("Cy")
-    expect(list[2]).toContain("Bob")
+describe("the head and the places", () => {
+  it("crowns the winner at the head of the card, and lists the other places in rows, in their order", () => {
+    const html = markup()
+    expect(crowns(champion(html))).toBe(1)
+    expect(crowns(html)).toBe(1)
+    const rows = standings(html)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toMatch(/>2<\/span>.*Cy.*6 pts/s)
+    expect(rows[1]).toMatch(/>3<\/span>.*Bob.*4 pts/s)
+    expect(rows.join("")).not.toContain("Ann")
   })
 
-  it("lights the steps in gold, silver and bronze, whatever the accent of the game", () => {
-    const list = steps(markup({ theme: gameOverTheme({ accent: "#ff0000" }) }))
-    expect(list[0]).toContain("#f2c14e")
-    expect(list[1]).toContain("#c3ccd6")
-    expect(list[2]).toContain("#cd8b5a")
+  it("keeps silver and bronze for the second and the third places, whatever the accent of the game", () => {
+    const rows = standings(markup({ theme: gameOverTheme({ accent: "#ff0000" }) }))
+    expect(rows[0]).toContain("#c3ccd6")
+    expect(rows[1]).toContain("#cd8b5a")
   })
 
-  it("names the game over the title, in Geist, and never says Game over", () => {
+  it("names the game over the title, in the game's own fonts, and never says Game over", () => {
     const html = markup({ game: "Love Letter" })
     expect(html).toContain("Love Letter")
-    expect(html).toContain("Geist")
+    expect(html).not.toContain("Geist")
     expect(html).not.toContain("Game over")
     expect(html).not.toContain("drop-shadow(")
   })
 
-  it("crowns the winner only, and makes the first step the highest", () => {
+  it("lays the cloth of the table over the whole card, fading at its foot, and the skin's pattern when there is none", () => {
+    // Motif and texture are one picture, which fades into the card's plain colour
+    expect(markup({ cloth: { motif: "data:image/png;base64,AAAA", texture: "data:image/png;base64,BBBB" } })).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/png;base64,AAAA\), url\(data:image\/png;base64,BBBB\)/)
+    expect(markup({ pattern: "/p.png" })).toContain("url(/p.png)")
+    expect(markup()).not.toContain("url(")
+  })
+
+  it("writes the rank points of a ranked game beside every player", () => {
+    const html = markup({ pointsOf: { a: 18, c: 6, b: -11 } })
+    expect(champion(html)).toContain(">+18<")
+    expect(standings(html)[0]).toContain(">+6<")
+    expect(standings(html)[1]).toContain(">−11<")
+    expect(markup()).not.toContain("rank points\"")
+  })
+
+  it("puts the winner over the title, and the places under it", () => {
     const html = markup()
-    const list = steps(html)
-    expect(crowns(list[0]!)).toBe(1)
-    expect(crowns(list[1]! + list[2]!)).toBe(0)
-    expect(list[0]).toContain("h-28")
-    expect(list[1]).toContain("h-20")
-    expect(list[2]).toContain("h-14")
+    expect(html.indexOf('aria-label="First place"')).toBeLessThan(html.indexOf("</h2>"))
+    expect(html.indexOf("</h2>")).toBeLessThan(html.indexOf('aria-label="Other places"'))
   })
 
-  it("writes the score under the name of each place, and the number of the step on its face", () => {
-    const list = steps(markup())
-    expect(list[0]).toMatch(/Ann.*9 pts.*>1<\/span>/s)
-    expect(list[1]).toMatch(/Cy.*6 pts.*>2<\/span>/s)
-    expect(list[2]).toMatch(/Bob.*4 pts.*>3<\/span>/s)
+  it("has no rows when there is only the first place", () => {
+    expect(markup({ places: [place(1, [A])] })).not.toContain('aria-label="Other places"')
   })
 
-  it("marks the visitor on their step, and nobody else", () => {
-    const list = steps(markup())
-    expect(list[0]).toContain(">You</span>")
-    expect(list[1]! + list[2]!).not.toContain(">You</span>")
-  })
-
-  it("shares the width between two places, the second on the left of the first", () => {
-    const list = steps(markup({ places: [place(1, [A]), place(2, [C])] }))
-    expect(list.map(columnOf)).toEqual(["2", "1"])
-  })
-
-  it("gives a single place one column", () => {
-    const html = markup({ places: [place(1, [A])] })
-    expect(steps(html)).toHaveLength(1)
-    expect(html).toContain("grid-cols-1")
-  })
-
-  it("says how it ended at the very top, above the podium", () => {
-    const html = markup()
-    expect(html.indexOf("</h2>")).toBeLessThan(html.indexOf('aria-label="Podium"'))
-  })
-
-  it("has a step for the first three places only: the others are rows under it, with their rank and their score", () => {
-    const D = entry("d", "Dee", 2, 4)
-    const html = markup({ places: [...THREE, place(4, [D])] })
-    expect(steps(html)).toHaveLength(3)
-    const others = /<ol aria-label="Other places"[^>]*>(.*?)<\/ol>/s.exec(html)?.[1] ?? ""
-    expect(others).toMatch(/>4<\/span>.*Dee.*2 pts/s)
-    expect(markup()).not.toContain('aria-label="Other places"')
-  })
-
-  it("lights the row of a visitor who is after the third place", () => {
+  it("puts a visitor who did not win at the head, and the winners first in the rows with their crown", () => {
     const D = entry("d", "Dee", 2, 4)
     const html = markup({ places: [...THREE, place(4, [D])], meId: "d", summary: { title: "4th place", outcome: "loss", place: 4, of: 4, points: 2 } })
-    const others = /<ol aria-label="Other places"[^>]*>(.*?)<\/ol>/s.exec(html)?.[1] ?? ""
-    expect(others).toContain("bg-current/[0.13]")
-    expect(others).toContain(">You</span>")
+    const head = /aria-label="Your place"(.*?)<h2/s.exec(html)?.[1] ?? ""
+    expect(head).not.toBe("")
+    expect(head).not.toContain('aria-label="Winner"')
+    expect(html).not.toContain('aria-label="First place"')
+    const rows = standings(html)
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain("Ann")
+    expect(rows[0]).toContain('aria-label="Winner"')
+    expect(rows[1]).not.toContain('aria-label="Winner"')
+    expect(rows.join()).not.toContain("Dee")
   })
 
   it("draws the pictures of the players round, even for a game whose seats are square", () => {
     const html = markup({ seat: seatTheme({ shape: "square" }) })
-    expect(steps(html).join("")).toContain("rounded-full")
+    expect(champion(html)).toContain("rounded-full")
   })
 
   it("draws the crown the game gives it", () => {
@@ -223,34 +229,28 @@ describe("the podium", () => {
 })
 
 describe("a tie and a team", () => {
-  it("puts the players who share a place on one step, side by side, with their names together", () => {
+  it("puts the players who share the first place side by side at the head, and the place after them keeps its rank", () => {
     const tied = entry("c", "Cy", 9, 1)
     const html = markup({ places: [place(1, [A, tied]), place(3, [B])], winners: ["a", "c"] })
-    const list = steps(html)
-    expect(list).toHaveLength(2)
-    expect(faces(list[0])).toBe(2)
-    expect(list[0]).toContain("Ann and Cy")
-    // the step after a tie for the first place is the second step
-    expect(list[1]).toContain(">2</span>")
+    expect(faces(champion(html))).toBe(2)
+    expect(standings(html)[0]).toContain(">3</span>")
   })
 
-  it("names a team by its label, with the names of its players under it", () => {
+  it("names the players of a team at the head, and the other teams by their label in the rows", () => {
     const html = markup({ places: [place(1, [A, C], "Red team"), place(2, [B], "Blue team")], winners: ["a", "c"] })
-    const list = steps(html)
-    expect(list[0]).toMatch(/Red team.*Ann \(you\) and Cy/s)
-    expect(list[1]).toMatch(/Blue team.*Bob/s)
+    expect(champion(html)).toContain("Ann (you) and Cy")
+    expect(standings(html)[0]).toContain("Blue team")
   })
 })
 
 describe("a table that plays together", () => {
   const all = place(1, [entry("a", "Ann", 11, 1), entry("b", "Bob", 11, 1), entry("c", "Cy", 11, 1)])
 
-  it("has no podium: one place for everybody, crowned and in the accent when the table won", () => {
+  it("has no rows: everybody stands at the head, crowned when the table won", () => {
     const html = markup({ places: [all], winners: ["a", "b", "c"], together: "won", summary: { title: "Victory", outcome: "win", place: null, of: 3, points: 11 } })
-    expect(html).not.toContain('aria-label="Podium"')
+    expect(html).not.toContain('aria-label="Other places"')
     expect(crowns(html)).toBe(1)
-    expect(html).toContain("Ann (you), Bob and Cy")
-    expect(html).toContain("11 pts")
+    expect(faces(champion(html))).toBe(3)
   })
 
   it("is not crowned when the table lost, and says defeat in the ink of the card", () => {
@@ -279,7 +279,7 @@ describe("the views", () => {
   it("have no switch for a game that counts no points and gives no history: the result is all there is", () => {
     const html = markup({ summary: { title: "You won", outcome: "win", place: 1, of: 3, points: null } })
     expect(tabs(html)).toHaveLength(0)
-    expect(html).toContain('aria-label="Podium"')
+    expect(html).toContain('aria-label="Other places"')
   })
 
   it("are the result, the scores of a game that counts points and the history of a game that gives it, the result open", () => {
@@ -293,8 +293,8 @@ describe("the views", () => {
     expect(tabs(markup({ history: HISTORY, summary: { title: "You won", outcome: "win", place: 1, of: 3, points: null } }))).toHaveLength(2)
   })
 
-  it("open the view they are told to over the result, which keeps its room unseen so that the card keeps its size", () => {
-    const hidden = /<div aria-hidden="true" inert="" class="invisible">.*aria-label="Podium"/s
+  it("open the view they are told to over the result, whose whole page, head included, keeps its room unseen so that the card keeps its size", () => {
+    const hidden = /<div aria-hidden="true" inert="" class="[^"]*\binvisible\b[^"]*"[^>]*><header.*?<h2[^>]*>You won<\/h2>.*aria-label="Other places"/s
     const scores = markup({ defaultView: "scores" })
     expect(scores).toContain('aria-label="Final ranking"')
     expect(scores).toMatch(hidden)
@@ -304,9 +304,29 @@ describe("the views", () => {
     expect(markup()).not.toMatch(hidden)
   })
 
+  it("each have their own head, which says who won in its own words", () => {
+    const head = (html: string, label: string) => new RegExp(`aria-label="${label}"(.*?)</header>`, "s").exec(html)?.[1] ?? ""
+    // The scores: the winning score, big, and by how much it won
+    const scores = head(markup({ defaultView: "scores" }), "Winning score")
+    expect(scores).toMatch(/<h2[^>]*>9 pts<\/h2>/)
+    expect(scores).toContain("You win by 3 pts")
+    expect(scores).toContain('aria-label="Winner"')
+    expect(head(markup({ defaultView: "scores", meId: "b", summary: { title: "3rd place", outcome: "loss", place: 3, of: 3, points: 4 } }), "Winning score")).toContain("Ann wins by 3 pts")
+    // The history: how long the game was, and who won it
+    const history = head(markup({ history: HISTORY, defaultView: "history", meId: "b", summary: { title: "3rd place", outcome: "loss", place: 3, of: 3, points: 4 } }), "How the game went")
+    expect(history).toMatch(/<h2[^>]*>4 turns<\/h2>/)
+    expect(history).toContain("Ann won")
+  })
+
+  it("keep the rewards on the result, the visitor's own page", () => {
+    const rank: GameOverCardProps["rank"] = { ranked: false, recorded: true, points: null, xp: 31 }
+    expect(markup({ rank })).toMatch(/aria-label="Rewards"/)
+    expect(markup({ rank, defaultView: "scores" })).toMatch(/<div aria-hidden="true" inert=""[^>]*>(?:(?!role="tabpanel").)*aria-label="Rewards"/s)
+  })
+
   it("fall back to the result when the view asked for is not there", () => {
-    expect(markup({ defaultView: "history" })).not.toContain('class="invisible"')
-    expect(markup({ history: [], defaultView: "history" })).not.toContain('class="invisible"')
+    expect(markup({ defaultView: "history" })).not.toContain(' invisible"')
+    expect(markup({ history: [], defaultView: "history" })).not.toContain(' invisible"')
   })
 
   it("point the open view at its panel, and the panel back at the view", () => {
@@ -394,6 +414,7 @@ describe("the experience", () => {
   it("shows what the game gave, in any mode: with the rank points of a ranked game and alone for a normal one", () => {
     const normal = markup({ rank: { recorded: true, ranked: false, points: null, xp: 24 } })
     expect(normal).toContain("+24 XP")
+    expect(normal).not.toContain("Experience")
     expect(normal).not.toContain(">Ranked<")
     const ranked = markup({ rank: { recorded: true, ranked: true, points: 18, xp: 31 } })
     expect(ranked).toContain("+31 XP")
@@ -410,12 +431,12 @@ describe("the experience", () => {
 describe("the rank points", () => {
   it("shows what a ranked game gave, in the accent, once it is known", () => {
     const html = markup({ rank: { recorded: true, ranked: true, points: 18 } })
-    expect(html).toMatch(/style="color:var\(--go-accent\)">\+18<\/span><span[^>]*>Rank points</)
+    expect(html).toMatch(/style="color:var\(--go-accent\)"><span class="tabular-nums">\+18<\/span><\/span><span[^>]*>Rank points</)
   })
 
   it("shows what it took, with a real minus and less of the ink", () => {
     const html = markup({ rank: { recorded: true, ranked: true, points: -11 } })
-    expect(html).toMatch(/class="[^"]*opacity-80[^"]*">−11<\/span><span[^>]*>Rank points</)
+    expect(html).toMatch(/class="[^"]*opacity-80[^"]*"><span class="tabular-nums">−11<\/span><\/span><span[^>]*>Rank points</)
   })
 
   it("says nothing of the rank for a game that did not count, for a guest, or while it is not known", () => {

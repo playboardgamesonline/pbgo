@@ -18,6 +18,7 @@ import type { CardId } from "../table/memory"
 import { usePoseMemory } from "../table/memory-context"
 import { type PieceModel, pieceModel, type PieceShape } from "./models"
 import { PIECE_SETTINGS, PIECE_SIZE } from "./settings"
+import { OpeningPiece } from "../transitions/opening-clock"
 
 export type PieceProps = {
   /** Names the piece: the game's own id for it. When a piece with this id leaves the table and one with the same id appears within a second, in another place, the new one starts from where the old one was. A given `from` wins. Needs a `Table` around it */
@@ -246,7 +247,8 @@ export function Piece({
     }
   })
 
-  return (
+  // a piece that lies on the table from the start comes out of the cloth at the opening of the table, after the names (`OpeningPiece`); one that flies in has its own entrance
+  const body = (
     <>
       <mesh ref={shadowMesh} rotation-x={-Math.PI / 2} raycast={() => null}>
         <planeGeometry args={[1, 1]} />
@@ -280,4 +282,5 @@ export function Piece({
       </group>
     </>
   )
+  return from ? body : <OpeningPiece at={at}>{body}</OpeningPiece>
 }

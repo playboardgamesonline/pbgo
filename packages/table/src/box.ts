@@ -172,3 +172,39 @@ export function polygonsOverlap(a: readonly Place[], b: readonly Place[], by = 0
 export function boxesOverlap(a: TableBox, b: TableBox, by = 0): boolean {
   return a.minX < b.maxX + by && b.minX < a.maxX + by && a.minZ < b.maxZ + by && b.minZ < a.maxZ + by
 }
+
+const seenCorner = new Vector3()
+
+/**
+ * The box of the table that the cards laid in `poses` cover as a camera whose eye stands at `eye` sees them, in the frame of a seat (as `frameBoxOfPoses`): each corner of each card is followed along the line from the eye onto the plane of the table at the height
+ * `y`, so that an area lying on the table there (a `Hotspot`) is under the pointer wherever the card is seen. It is the exact form of `frameBoxOfPoses` with a `tilt`, which takes the camera's slant toward the far side of the table alone and not its
+ * perspective: a card that stands on a seat at the side of the table is seen leaning outward, and the box of the tilt alone missed most of it (the opponents' hands of Trio, whose ends the pointer only found beside the fan). `null` for no card.
+ */
+export function seenBoxOfPoses(poses: readonly Pose[], size: CardSize, frame: Spot, eye: { x: number; y: number; z: number }, y = 0): TableBox | null {
+  const yaw = frame.yaw ?? 0
+  const sin = Math.sin(yaw)
+  const cos = Math.cos(yaw)
+  let box: TableBox | null = null
+  for (const pose of poses) {
+    for (const [sx, sy] of CORNERS) {
+      seenCorner
+        .set((sx * size.width) / 2, (sy * size.height) / 2, 0)
+        .multiplyScalar(pose.scale)
+        .applyQuaternion(pose.quaternion)
+        .add(pose.position)
+      // the corner in the world (the frame turns, then moves), then along the line from the eye down to the plane; a corner as high as the eye or higher is never seen on it
+      const wx = frame.x + seenCorner.x * cos + seenCorner.z * sin
+      const wz = frame.z - seenCorner.x * sin + seenCorner.z * cos
+      const drop = eye.y - seenCorner.y
+      if (drop <= 1e-6) continue
+      const t = (eye.y - y) / drop
+      const hx = eye.x + (wx - eye.x) * t - frame.x
+      const hz = eye.z + (wz - eye.z) * t - frame.z
+      // back into the frame of the seat
+      const x = hx * cos - hz * sin
+      const z = hx * sin + hz * cos
+      box = box ? { minX: Math.min(box.minX, x), maxX: Math.max(box.maxX, x), minZ: Math.min(box.minZ, z), maxZ: Math.max(box.maxZ, z) } : { minX: x, maxX: x, minZ: z, maxZ: z }
+    }
+  }
+  return box
+}

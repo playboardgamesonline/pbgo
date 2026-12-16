@@ -7,13 +7,15 @@ import { cn } from "@pbgo/ui/utils"
 import { playSound } from "../../lib/sound"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
 import { Chat } from "./chat"
-import { Announcement, type AnnouncementSettings } from "./announcement"
+import { ANNOUNCEMENT_LABELS } from "../../lib/announcement-settings"
+import { ANNOUNCEMENT_PREVIEW, Announcement, type AnnouncementSettings } from "./announcement"
 import { useGame } from "./context"
 import { GuestDock, useGameMenu } from "./game-menu"
 import { useHudDock } from "./hud-dock"
 import { TableDebug } from "./table-debug"
 import { TablePlayers } from "./table-players"
 import { PromptHost } from "./prompt-host"
+import { useAidsSync } from "./aids"
 import { CardHintHost } from "./card-hint-host"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
@@ -41,7 +43,7 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
  * Standard game screen: the table (children) full screen. What is said around it stands in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),
  * in the game's look; top right the social dock, the one island in the platform's look, with the settings and the way out, and the players of the table with their scores under it; bottom right the chat of the table, which only shows when it has
  * something to say. The players and the chat are still drawn in the platform's look (`platform-look.test.ts` lists what has not moved to the game's yet).
- * `overlay` is for the game's own buttons and panels. The table is as tall as the window and the cookie banner floats over it; the HUD and the overlay stand above the banner's room, so a bottom-anchored button keeps its distance from the card.
+ * `overlay` is for the game's own buttons and panels. The table, the HUD and the overlay are as tall as the window and the cookie banner floats over all of them.
  *
  * `MotionConfig` makes every `motion` component below it follow the visitor's `prefers-reduced-motion`.
  *
@@ -61,13 +63,15 @@ export function GameHud({
   children: React.ReactNode
 }) {
   const { game } = useGame()
-  // The table fills the whole screen, under the consent banner, which floats over it (`AnalyticsProvider floating`): a canvas that shrank with the banner would reflow the scene. The HUD and the game's overlays are in a layer that
-  // ends above the banner (`--consent-h`, set on <body>; 0px without a banner), so what is anchored to the bottom is never under the card. The layer lets the pointer through to the table, and `contents` keeps the overlay's own pointer events
+  // The aids the player switched off, kept the same on this device and on their account
+  useAidsSync()
+  // The table fills the whole screen, under the consent banner, which floats over it (`AnalyticsProvider floating`): a canvas that shrank with the banner would reflow the scene. The HUD and the game's overlays are in a layer as
+  // tall as the window: the banner passes over them too and moves nothing (the owner's rule). The layer lets the pointer through to the table, and `contents` keeps the overlay's own pointer events
   return (
     <MotionConfig reducedMotion="user">
       <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground">
         <div className="absolute inset-0">{children}</div>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100dvh-var(--consent-h,0px))]">
+        <div className="pointer-events-none absolute inset-0">
           <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] short:gap-2 short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]">
             {ticker}
             <TableCorner className="ml-auto" gameCode={game.code} options={game.options} onLeave={onLeave} />
@@ -83,13 +87,7 @@ export function GameHud({
   )
 }
 
-/**
- * The kinds of announcement that are never drawn over the screen: the turn is told by the turn banner and the crown on the plate, every turn, so a band across the screen for it is one too many. Its sound still plays and it is still
- * read out for a visitor who does not see the screen.
- */
-export const UNDRAWN_ANNOUNCEMENTS: readonly string[] = ["turn"]
-
-type Queued<T extends string> = { id: number; text: string; subtitle?: string; type: T; sound?: string; seats?: SeatAvatarInput[] }
+type Queued<T extends string> = { id: number; text: string; subtitle?: string; type: T; sound?: string; seats?: SeatAvatarInput[]; forced?: boolean }
 let counter = 0
 
 /**
@@ -108,8 +106,12 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
   })
   // paused (e.g. during the opening), the queue waits without showing anything
   const current = paused ? null : (queue[0] ?? null)
+  // The last announcement of each kind, for the "Play" button of its folder in the debug panel
+  const last = useRef<Partial<Record<string, { text: string; subtitle?: string; seats?: SeatAvatarInput[] }>>>({})
   const announce = useCallback((text: string, type: T, options: { subtitle?: string; sound?: string; seats?: SeatAvatarInput[]; replace?: T[]; first?: boolean } = {}) => {
-    if (UNDRAWN_ANNOUNCEMENTS.includes(type)) {
+    last.current[type] = { text, subtitle: options.subtitle, seats: options.seats }
+    // A kind that is not drawn (`shown`: the start, the turn) plays its sound and is read out, and draws nothing
+    if (latest.current[type]?.shown === false) {
       if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
       setSpoken([text, options.subtitle].filter(Boolean).join(". "))
       if (options.replace) setQueue((q) => q.filter((x) => !options.replace!.includes(x.type)))
@@ -122,6 +124,17 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
     })
   }, [])
   const clear = useCallback(() => setQueue([]), [])
+  // The debug panel plays a kind again, drawn whatever its `shown`: the last one the board said, or its name
+  useEffect(() => {
+    const play = (event: Event) => {
+      const type = (event as CustomEvent<string>).detail as T
+      if (!(type in latest.current)) return
+      const seen = last.current[type] ?? { text: ANNOUNCEMENT_LABELS[type] ?? type, subtitle: "Preview" }
+      setQueue([{ id: ++counter, type, ...seen, forced: true }])
+    }
+    window.addEventListener(ANNOUNCEMENT_PREVIEW, play)
+    return () => window.removeEventListener(ANNOUNCEMENT_PREVIEW, play)
+  }, [])
   const duration = current ? settings[current.type].duration : 0
   useEffect(() => {
     if (!current) return
@@ -135,7 +148,7 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
       </div>
       <AnimatePresence>
         {current && (
-          <Announcement key={current.id} text={current.text} subtitle={current.subtitle} settings={settings[current.type]} sound={current.sound} seats={current.seats} live={false} />
+          <Announcement key={current.id} text={current.text} subtitle={current.subtitle} settings={current.forced ? { ...settings[current.type], shown: true } : settings[current.type]} sound={current.sound} seats={current.seats} live={false} />
         )}
       </AnimatePresence>
     </>

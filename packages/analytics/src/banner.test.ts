@@ -29,7 +29,7 @@ function renderChoices(preferences: CookiePreferences): string {
 
 /** The button that says `label`: where it starts in the markup, its `class` attribute, and the variant and the size it was drawn with. */
 function button(html: string, label: string): { at: number; className: string; variant: string; size: string } {
-  const match = new RegExp(`<button([^>]*)>${label}</button>`).exec(html)
+  const match = new RegExp(`<button([^>]*)>(?:<span>)?${label}(?:</span>)?</button>`).exec(html)
   if (!match) throw new Error(`no button "${label}"`)
   const attribute = (name: string) => new RegExp(`${name}="([^"]*)"`).exec(match[1])?.[1] ?? ""
   return { at: match.index, className: attribute("class"), variant: attribute("data-variant"), size: attribute("data-size") }

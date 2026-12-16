@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
 import { Avatar, AvatarFallback } from "./avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu"
+import { useUiWords } from "./ui-words"
 
 // A seat that nobody has taken, as a dashed circle with a plus in it, and the plus does something. For a visitor who is not at the table it joins it (`join`: a link to the table's page, or a button that sits the visitor down itself, for a page that opens, joins and
 // starts tables: `onJoin`). For one who is at it it opens a small menu to bring someone (`invite`): "Invite a friend", which a page that has friends gives a way to do (`onInvite`: it is disabled without), and "Copy link", which copies the table's address and says so for a
@@ -38,6 +39,7 @@ const FOCUS = "group/seat block rounded-full outline-none focus-visible:ring-3 f
 function OpenSeat({ join, invite, tabbable = true, className }: OpenSeatProps) {
   const [open, setOpen] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
+  const words = useUiWords().lobby
 
   // The menu stays open a moment after the link is copied, to say so, and then closes
   React.useEffect(() => {
@@ -51,7 +53,7 @@ function OpenSeat({ join, invite, tabbable = true, className }: OpenSeatProps) {
 
   if (join?.onJoin) {
     return (
-      <button type="button" onClick={join.onJoin} aria-label="Join this table" tabIndex={tabbable ? undefined : -1} className={cn(FOCUS, "cursor-pointer")}>
+      <button type="button" onClick={join.onJoin} aria-label={words.joinTable} tabIndex={tabbable ? undefined : -1} className={cn(FOCUS, "cursor-pointer")}>
         <Place className={className} />
       </button>
     )
@@ -59,7 +61,7 @@ function OpenSeat({ join, invite, tabbable = true, className }: OpenSeatProps) {
 
   if (join?.href) {
     return (
-      <a href={join.href} aria-label="Join this table" tabIndex={tabbable ? undefined : -1} className={FOCUS}>
+      <a href={join.href} aria-label={words.joinTable} tabIndex={tabbable ? undefined : -1} className={FOCUS}>
         <Place className={className} />
       </a>
     )
@@ -84,14 +86,14 @@ function OpenSeat({ join, invite, tabbable = true, className }: OpenSeatProps) {
         }}
       >
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="Invite to this table" tabIndex={tabbable ? undefined : -1} className={cn(FOCUS, "cursor-pointer")}>
+          <button type="button" aria-label={words.inviteToTable} tabIndex={tabbable ? undefined : -1} className={cn(FOCUS, "cursor-pointer")}>
             <Place className={className} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-auto">
           <DropdownMenuItem disabled={!invite.onInvite} onSelect={() => invite.onInvite?.()}>
             <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} aria-hidden="true" />
-            Invite a friend
+            {words.inviteFriend}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={(event) => {
@@ -100,7 +102,7 @@ function OpenSeat({ join, invite, tabbable = true, className }: OpenSeatProps) {
             }}
           >
             <HugeiconsIcon icon={copied ? Tick02Icon : Link01Icon} strokeWidth={2} aria-hidden="true" />
-            {copied ? "Link copied" : "Copy link"}
+            {copied ? words.linkCopied : words.copyLink}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

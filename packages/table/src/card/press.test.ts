@@ -1,7 +1,7 @@
 import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector2, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { cardGeometry } from "./geometry"
-import { restingPlace } from "./press"
+import { keepsPointer, restingPlace } from "./press"
 import { CARD_STATE_SETTINGS, stateLook } from "./states"
 
 /** A card of a board: Flip 7's at a table of three (1.2 by 1.88 units, at 0.853) */
@@ -76,5 +76,16 @@ describe("where a card takes the pointer", () => {
     card.add(place)
     card.updateMatrixWorld(true)
     expect(pressAt(card, 0.1)).toBe(true)
+  })
+})
+
+describe("which cards keep the pointer from what lies behind them", () => {
+  it("lets it by for a card that is no control and asks nothing of it: the fan an opponent holds over the area that takes the press of its ends (Trio)", () => {
+    expect(keepsPointer({ pressable: false, draggable: false, hears: false })).toBe(false)
+  })
+  it("keeps it for a card that can be pressed or dragged, and for one that asks to hear of the pointer (a hand that brings the card under it forward, a card with a hint)", () => {
+    expect(keepsPointer({ pressable: true, draggable: false, hears: false })).toBe(true)
+    expect(keepsPointer({ pressable: false, draggable: true, hears: false })).toBe(true)
+    expect(keepsPointer({ pressable: false, draggable: false, hears: true })).toBe(true)
   })
 })

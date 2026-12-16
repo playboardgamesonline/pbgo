@@ -26,6 +26,10 @@
 #   LOOPS_WEBHOOK_SECRET            optional: the signing secret of the Loops webhook (Settings › Webhooks, whsec_…) that tells
 #                                   /api/hub/loops-webhook a member unsubscribed from the newsletter in an e-mail. Pushed to the
 #                                   Vercel production target only (the webhook points at production); never written to .env.local
+#   SUPABASE_AUTH_HOOK_SECRET       made here when missing (v1,whsec_…): the secret of the production project's Send Email hook, which
+#   SUPABASE_PREVIEW_AUTH_HOOK_SECRET  calls /api/hub/auth-mail to send the sign-up's code and the change of address through Loops' API.
+#                                   The first to the Vercel production target, the second (a dev key) to preview and development, both
+#                                   as SUPABASE_AUTH_HOOK_SECRET. The production hook is switched on once production answers with it
 #   SUPABASE_ACCESS_TOKEN          Supabase personal token: API keys read, migrations applied
 #   SUPABASE_PROJECT_REF            production project, shared by every game (rows carry a `game` column)
 #   SUPABASE_PREVIEW_PROJECT_REF    preview project (pbgo-preview), another project than the production one
@@ -645,6 +649,36 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
     if [[ "$LOOPS_HOOK" =~ ^whsec_[A-Za-z0-9+/=]+$ ]]; then push LOOPS_WEBHOOK_SECRET "$LOOPS_HOOK" '["production"]'
     else err "LOOPS_WEBHOOK_SECRET: Loops' signing secret (whsec_…) is expected; not pushed"; fi
   fi
+  # The Send Email hook of Supabase Auth (the sign-up's code, the change of address: docs/accounts.md, "The e-mails"): a secret per
+  # project, made when the vault has none and kept there, pushed as SUPABASE_AUTH_HOOK_SECRET to the deployments of that project
+  hook_secret() {
+    local v; v="$(secret "$1")"
+    if [ -z "$v" ]; then
+      v="v1,whsec_$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64"))')"
+      keep_secret "$1" "$v" || { err "$1: made but not kept, so not used"; return 1; }
+      ok "$1 made and kept in $KEPT_IN"
+    fi
+    printf "%s" "$v" > "$TMP/$1"
+  }
+  if hook_secret SUPABASE_AUTH_HOOK_SECRET; then push SUPABASE_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_AUTH_HOOK_SECRET")" '["production"]'; fi
+  # The preview project's: to the preview target, and to production, which its hook calls (its deployments are behind Vercel's protection)
+  if hook_secret SUPABASE_PREVIEW_AUTH_HOOK_SECRET; then
+    push SUPABASE_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET")" '["preview","development"]'
+    push SUPABASE_PREVIEW_AUTH_HOOK_SECRET "$(cat "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET")" '["production"]'
+  fi
+  # Each project calls production's hook once production holds its secret (an unsigned call answered 401, not 503): switching it on
+  # before would stop every sign-up's e-mail. A Vercel variable applies from the next deployment: run this again after it
+  HOOK_URL="https://playboardgamesonline.app/api/hub/auth-mail"
+  switch_hook() { # <ref> <secret file> <uri> <name>
+    [ -f "$2" ] || return 0
+    node -e 'console.log(JSON.stringify({ hook_send_email_enabled: true, hook_send_email_uri: process.argv[1], hook_send_email_secrets: require("fs").readFileSync(process.argv[2], "utf8") }))' "$3" "$2" > "$TMP/hook.json"
+    local code; code="$(SB -o /dev/null -w '%{http_code}' -X PATCH "$SBAPI/projects/$1/config/auth" --data-binary @"$TMP/hook.json")"; rm -f "$TMP/hook.json"
+    if [ "$code" = 200 ]; then ok "Send Email hook of $4 on $3"; else err "Send Email hook of $4: Supabase answered HTTP $code"; fi
+  }
+  if [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$HOOK_URL")" = 401 ]; then
+    switch_hook "$PROD_REF" "$TMP/SUPABASE_AUTH_HOOK_SECRET" "$HOOK_URL" production
+    switch_hook "$PREVIEW_REF" "$TMP/SUPABASE_PREVIEW_AUTH_HOOK_SECRET" "$HOOK_URL?project=$PREVIEW_REF" preview
+  else warn "Send Email hooks not switched on yet: production does not hold their secrets (redeploy, then run this again)"; fi
   # The rest, the same everywhere (not NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_SANITY_DATASET nor DEBUG_GAMES: local settings). PostHog only when its value passed the check
   # above (a refused one may still sit in .env.local): the browser value of PostHog is inlined at build, so it applies from the
   # next deployment

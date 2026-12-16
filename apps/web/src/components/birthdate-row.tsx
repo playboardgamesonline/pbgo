@@ -10,6 +10,8 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@pbgo/ui/platform
 import { toast } from "@pbgo/ui/platform/sonner"
 import { messageOf } from "@/lib/table-door"
 import { CONTACT } from "@/site"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** What a field of the date holds at most, in digits. */
 const DIGITS: Record<BirthdateField, number> = { day: 2, month: 2, year: 4 }
@@ -31,6 +33,7 @@ function MaskedBirthdate({ birthdate }: { birthdate: string }) {
  * the server never replaces a date, so a refusal for a member's age cannot be got round by declaring another.
  */
 export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const router = useRouter()
   const [saved, setSaved] = useState(birthdate)
   const [open, setOpen] = useState(false)
@@ -76,7 +79,7 @@ export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
       trackClient("setting_changed", { setting: "birthdate" })
       setSaved(date)
       setOpen(false)
-      toast.success("Date of birth saved")
+      toast.success(a.birth.saved)
       router.refresh()
     } catch (failure) {
       setError(messageOf(failure))
@@ -89,7 +92,7 @@ export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
     return (
       <Item>
         <ItemContent>
-          <ItemTitle>Date of birth</ItemTitle>
+          <ItemTitle>{a.birth.title}</ItemTitle>
           <ItemDescription>
             <MaskedBirthdate birthdate={saved} />
           </ItemDescription>
@@ -105,21 +108,21 @@ export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
     <InlineEdit
       open={open}
       onOpenChange={toggle}
-      title="Date of birth"
-      value="Not set"
-      editLabel="Add date of birth"
-      saveLabel="Save date of birth"
+      title={a.birth.title}
+      value={a.notSet}
+      editLabel={a.birth.add}
+      saveLabel={a.birth.save}
       canSave={checked.ok && checked.birthdate !== null}
       pending={pending}
       error={error}
       onSave={submit}
     >
-      <InlineField label="Date of birth" htmlFor="birthdate-day" error={problem?.problem}>
-        <div role="group" aria-label="Date of birth" className="flex items-center gap-3">
+      <InlineField label={a.birth.title} htmlFor="birthdate-day" error={problem?.problem}>
+        <div role="group" aria-label={a.birth.title} className="flex items-center gap-3">
           <InlineFieldInput
             id="birthdate-day"
             name="bday-day"
-            aria-label="Day"
+            aria-label={a.birth.day}
             placeholder="DD"
             inputMode="numeric"
             data-autoselect
@@ -135,7 +138,7 @@ export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
           <InlineFieldInput
             id="birthdate-month"
             name="bday-month"
-            aria-label="Month"
+            aria-label={a.birth.month}
             placeholder="MM"
             inputMode="numeric"
             data-autoselect
@@ -151,7 +154,7 @@ export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
           <InlineFieldInput
             id="birthdate-year"
             name="bday-year"
-            aria-label="Year"
+            aria-label={a.birth.year}
             placeholder="YYYY"
             inputMode="numeric"
             data-autoselect
@@ -165,7 +168,7 @@ export function BirthdateRow({ birthdate }: { birthdate: string | null }) {
           />
         </div>
       </InlineField>
-      <p className="text-sm text-muted-foreground">You can give it once. It can&apos;t be changed afterwards, and other players never see it.</p>
+      <p className="text-sm text-muted-foreground">{a.birth.once}</p>
     </InlineEdit>
   )
 }

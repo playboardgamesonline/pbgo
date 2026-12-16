@@ -119,7 +119,7 @@ export const DEMO_ARTICLE: HomeArticle = {
   summary:
     "Normal and Ranked look for a table among players you do not know. Here is what each one asks of a table, and what your rank changes. A search sits you at the fullest public table of each game you picked that fits your speed, your expansions, your rank and your language, or opens one when there is none. The first table to fill begins by itself and takes you to its board. A ranked search always plays at the usual speed.",
   date: "2026-11-12",
-  href: "/about#whats-new",
+  href: "/changelog",
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

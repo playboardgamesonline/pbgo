@@ -3,31 +3,23 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Burst, CardLook, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { Burst, CardLook, DiscardPeek, gameCloth, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, boxShape, type CardState, dropLit, effectiveState, type Pose, useDragState, useDropZones, useHandDrag, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
+import { peekCards } from "./discard-peek"
 import { CARD, cardScaleOf, cardsBox, chairsOf, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
 /**
- * The table: the teal of the card back, darker, so the light cards stand out, flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, a fine felt and the scuffs of a table that has been played on; the window
+ * The table: the teal of its box, a little deeper and calmer (#197c7d: the teal frame of its cover, #0aa5a7, at 85 % of its lightness and 75 % of its saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, on the fine weave of every game's table (`gameCloth`); the window
  * darkens evenly toward its edges (the owner's choices, 2026-12-13)
  */
-const TABLE_SURFACE = {
-  color: "#063a44",
-  layers: [
-    { kind: "felt", strength: 0.22, fibre: 18 },
-    { kind: "fans", line: "#0d5462", across: 10, opacity: 0.24 },
-    { kind: "wear", strength: 0.6 },
-  ],
-  resolution: 2048,
-  tile: 10,
-} as const satisfies SurfaceProps
+const TABLE_SURFACE: SurfaceProps = gameCloth("#197c7d", { kind: "fans", line: "#2a9294", across: 10, opacity: 0.24 })
 const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
@@ -92,6 +84,9 @@ function CountedSeat({ total, pointsText, ...props }: { total: number; pointsTex
   return <PlayerSeat {...props} line={pointsText(shown)} />
 }
 
+/** The zone of a player that the action card is let go on */
+const playerDrop = (id: string) => `player:${id}`
+
 function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, entrances, busy, held }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -128,6 +123,13 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   const plan = floorPlan(chairs)
   // What the visitor does to the area of each player that can get the action card (the pointer over it, the keyboard focus on it, the pointer down): the cards under it are lit from it
   const [touches, setTouches] = useState<Record<string, Touch>>({})
+  // The action card to give can also be dragged from beside the draw pile onto a player who can get it: their area is the zone, lit as for a press and fully under the pointer, and a drop there gives it to them. The card lies in the group that glides, so
+  // a point of the table is moved into that group (`shift`)
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const dropTargets = choosing && !busy ? phase.targets : []
+  useDropZones(dropTargets.flatMap((id) => (areas.get(id) ? [{ id: playerDrop(id), shape: boxShape(areas.get(id)!.box, areas.get(id)!.frame) }] : [])))
+  const inStrip = (pose: Pose): Pose => ({ ...pose, position: pose.position.clone().setX(pose.position.x - shift) })
 
   // What a seat says, the word under the name and the total, is what the table said before the last move until the move has played out: a player who busts with the third card of a Flip Three is not out before that card has landed
   const now = useMemo(() => new Map(view.players.map((player) => [player.id, { status: player.status, total: player.total }])), [view.players])
@@ -147,6 +149,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
     })
   // The engine's discard is top first and a pile layout is bottom first
   const discarded = [...view.discard].reverse()
+  // The pointer on the discard pile opens a small window over it with what it holds (the aid `discard-view`)
+  const peek = usePeek()
+  const discardCards = cardsOf(discarded).map((card, i, all) => (i === all.length - 1 ? { ...card, onHover: peek.onHover } : card))
 
   return (
     <>
@@ -162,7 +167,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         const out = seat.status === "busted"
         // A player who can get the action card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
         const touch = touches[player.id] ?? NO_TOUCH
-        const state: CardState = out ? "out" : pickable ? effectiveState("interactive", touch) : "base"
+        const state: CardState = out ? "out" : (dropLit(dragState, playerDrop(player.id), pickable ? effectiveState("interactive", touch) : undefined) ?? "base")
         const area = hotspotOf(areas.get(player.id)!)
         // The BUST! stamp and the "+15 point bonus" badge lie on the table when the table says so, that is once the move has played out (`said`), and stay until the next round. A stamp is drawn only if the game document has its picture
         const { bust, bonus } = faces.stickers
@@ -232,7 +237,11 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
 
         {/* An action card drawn lies face up beside the draw pile, for everybody, picked for the one who holds it: what to do is the ticker's sentence, and the players who can get it have their cards lit */}
         {phase.kind === "target" && (
-          <Zone frame={{ x: plan.card.x, z: plan.card.z }} layout={[onTable(0, 0, { y: 0.05, scale: plan.card.scale })]} size={CARD_SIZE} cards={cardsOf([phase.card], choosing ? "selected" : "base", dealtFrom(chairs))} />
+          <Zone frame={{ x: plan.card.x, z: plan.card.z }} layout={[onTable(0, 0, { y: 0.05, scale: plan.card.scale })]} size={CARD_SIZE} cards={cardsOf([phase.card], choosing ? "selected" : "base", dealtFrom(chairs)).map((card) => ({
+              ...card,
+              ...drag({ key: phase.card.id, local: inStrip, scale: plan.card.scale, dropOn: dropTargets.map(playerDrop), onDrop: (target) => onTarget(String(target).slice(playerDrop("").length)) }),
+            }))}
+          />
         )}
       </Glide>
 
@@ -242,8 +251,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         // the discard grows to most of the box: its cards are laid closer as it grows, so that it never stands taller than a thin stack
         layout={pile(discarded.length, { face: "up", lean: "discard", scale: cardScale, step: Math.min(0.02, 0.4 / Math.max(1, discarded.length)) })}
         size={CARD_SIZE}
-        cards={cardsOf(discarded)}
+        cards={discardCards}
       />
+      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, catalog.names, catalog.faces)} />
     </>
   )
 }
@@ -261,7 +271,7 @@ export function Scene(props: SceneProps) {
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

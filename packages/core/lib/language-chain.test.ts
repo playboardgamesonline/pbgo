@@ -1,4 +1,4 @@
-import { ENGLISH_ONLY_TEXTS, UI_TEXTS, type UiTextKey } from "@pbgo/studio-kit/constants"
+import { UI_TEXTS } from "@pbgo/studio-kit/constants"
 import { ERROR_TRANSLATIONS, UI_TRANSLATIONS } from "@pbgo/studio-kit/translations"
 import { describe, expect, it, vi } from "vitest"
 
@@ -28,21 +28,6 @@ const ENGLISH_ONLY = [
   "NEWSLETTER_INVALID",
   "NEWSLETTER_NO_EMAIL",
   "NEWSLETTER_UNAVAILABLE",
-  "INVALID_PLAYERS",
-  "INVALID_ACTION",
-  "INVALID_PHASE",
-  "GAME_OVER",
-  "UNKNOWN_PLAYER",
-  "INVALID_TARGET",
-  "GAME_NOT_STARTED",
-  "GAME_NOT_OVER",
-  "CODE_UNAVAILABLE",
-  "INVALID_REQUEST",
-  "AGE_SIGN_IN_REQUIRED",
-  "AGE_DATE_REQUIRED",
-  "AGE_TOO_YOUNG",
-  "AGE_TABLE_NOT_ALLOWED",
-  "NOT_SIGNED_IN",
   "BIRTHDATE_INVALID",
   "BIRTHDATE_UNDER_MINIMUM",
   "BIRTHDATE_LOCKED",
@@ -53,15 +38,6 @@ const ENGLISH_ONLY = [
   "CITIES_UNAVAILABLE",
   "PROFILE_UNAVAILABLE",
   "CROSS_ORIGIN",
-  "PLAYER_BUSY",
-  "RANK_TOO_LOW",
-  "LANGUAGE_MISMATCH",
-  "SETTINGS_UNAVAILABLE",
-  "LEFT_GAME",
-  "RANK_GAP",
-  "RANKED_MEMBERS_ONLY",
-  "RANKED_TABLE_LOCKED",
-  "RANKED_TABLE_NOT_FULL",
   "FRIEND_INVALID",
   "FRIEND_NOT_FOUND",
   "FRIEND_SELF",
@@ -226,12 +202,10 @@ describe("the platform's own wording", () => {
     expect(UI_TRANSLATIONS.en.scoreboard).toBe("Scoreboard")
   })
 
-  it("gives the labels that exist in English only to every language, in English, until the language pass translates them", () => {
-    expect(Object.keys(ENGLISH_ONLY_TEXTS).filter((key) => !UI_TEXTS.some((t) => t.key === key)), "a label of ENGLISH_ONLY_TEXTS that UI_TEXTS does not list").toEqual([])
-    for (const [key, text] of Object.entries(ENGLISH_ONLY_TEXTS)) {
-      for (const locale of LOCALES) expect(UI_TRANSLATIONS[locale][key as UiTextKey], `${locale}.${key}`).toBe(text)
-    }
-    expect(baseSkin({} as GameBinding, "de").texts.defeatTitle).toBe("Defeat")
+  it("has the platform's words of a game's screen in every language, none of them left in English", () => {
+    expect(baseSkin({} as GameBinding, "de").texts.defeatTitle).toBe("Niederlage")
+    expect(baseSkin({} as GameBinding, "fr").texts.readyAskButton).toBe("Je suis là")
+    expect(baseSkin({} as GameBinding, "es").texts.rematch).toBe("Revancha")
   })
 
   it("has every error of the platform in English, the one core carries, and in each other language every one but the ones that exist in English only", () => {
@@ -248,8 +222,8 @@ describe("the platform's own wording", () => {
 
   it("lets a visitor read an error that has no translation in their language in English", () => {
     setErrorOverrides(baseSkin({} as GameBinding, "fr").errors)
-    expect(ERROR_TRANSLATIONS.fr.GAME_OVER).toBeUndefined()
-    expect(new ApiClientError("GAME_OVER").message).toBe(CORE_ERROR_MESSAGES.GAME_OVER)
+    expect(ERROR_TRANSLATIONS.fr.NEWSLETTER_INVALID).toBeUndefined()
+    expect(new ApiClientError("NEWSLETTER_INVALID").message).toBe(CORE_ERROR_MESSAGES.NEWSLETTER_INVALID)
     expect(new ApiClientError("GAME_FULL").message).toBe(ERROR_TRANSLATIONS.fr.GAME_FULL)
     setErrorOverrides({})
   })

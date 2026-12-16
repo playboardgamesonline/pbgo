@@ -4,6 +4,7 @@
 import { countryOf } from "./details"
 import { languageOf, type PlatformLanguage } from "./language"
 import { secondStepDevicesOf, type AuthFactor, type SecondStepDevice } from "./mfa"
+import { aidsOffOf, type AidsOff } from "./aids"
 import { nicknameOf, preferencesOf, type Preferences } from "./preferences"
 
 /** The providers that Supabase Auth signs a visitor in with (OAuth), in the order of the buttons. They are enabled in the Supabase project (Authentication › Providers). */
@@ -102,6 +103,8 @@ export type Account = {
   language: PlatformLanguage | null
   /** Their preferences (`preferencesOf`): what they set, else the default of each. */
   preferences: Preferences
+  /** The aids of the games they switched off, for every game (`aidsOffOf`): null while they never switched one, which lets a device that has choices of its own give them to the account (`@pbgo/core/lib/aids`). */
+  aidsOff: AidsOff | null
   /** The country or region they recorded, an ISO 3166-1 alpha-2 code (`countryOf`); null until they record one. Never a permission: the member can write their own metadata. */
   country: string | null
   /** The ways into their account that they hold now, in the order Supabase Auth lists them: what the page of their settings shows as linked, and what it can still be asked to link. */
@@ -175,6 +178,7 @@ export function accountOf(user: AuthUser): Account {
     createdAt: text(user.created_at),
     language: languageOf(user),
     preferences: preferencesOf(user),
+    aidsOff: aidsOffOf(user),
     country: countryOf(user),
     linked: linkedServicesOf(user),
     secondStep: secondStepDevicesOf(user.factors),

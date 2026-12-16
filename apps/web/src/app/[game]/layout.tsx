@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next"
 import type { Metadata, Viewport } from "next"
 import { AnalyticsProvider } from "@pbgo/analytics/client"
 import { AppShell } from "@pbgo/core/components/app-shell"
+import { GameAidsProvider } from "@pbgo/core/components/game/aids"
 import { AppToaster } from "@pbgo/core/components/toaster"
 import { loadAudio } from "@pbgo/core/lib/audio-server"
 import { OG_LOCALES } from "@pbgo/core/lib/i18n"
@@ -99,9 +100,11 @@ export default async function GameLayout({ children, modal, params }: LayoutProp
       <body className="flex min-h-full flex-col bg-background">
         <GameRuntime slug={game.slug}>
           <AppShell settings={settings} skin={skin} sounds={sounds}>
-            <GameDockProvider>
-              <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-            </GameDockProvider>
+            <GameAidsProvider aids={game.aids}>
+              <GameDockProvider>
+                <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+              </GameDockProvider>
+            </GameAidsProvider>
           </AppShell>
           {modal}
           <AppToaster />

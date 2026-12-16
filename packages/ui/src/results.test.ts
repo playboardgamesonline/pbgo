@@ -43,14 +43,14 @@ describe("pointsTone", () => {
 
 describe("lengthOf", () => {
   it("says the minutes of a game of less than an hour", () => {
-    expect([34 * 60, 20 * 60 + 29, 59 * 60].map(lengthOf)).toEqual(["34 min", "20 min", "59 min"])
+    expect([34 * 60, 20 * 60 + 29, 59 * 60].map((seconds) => lengthOf(seconds))).toEqual(["34 min", "20 min", "59 min"])
   })
 
   it("says the hours and the minutes of a longer one, and rounds up to the hour", () => {
-    expect([65 * 60, 130 * 60, 59 * 60 + 40].map(lengthOf)).toEqual(["1 h 05", "2 h 10", "1 h 00"])
+    expect([65 * 60, 130 * 60, 59 * 60 + 40].map((seconds) => lengthOf(seconds))).toEqual(["1 h 05", "2 h 10", "1 h 00"])
   })
 
   it("says at least one minute", () => {
-    expect([0, 10].map(lengthOf)).toEqual(["1 min", "1 min"])
+    expect([0, 10].map((seconds) => lengthOf(seconds))).toEqual(["1 min", "1 min"])
   })
 })

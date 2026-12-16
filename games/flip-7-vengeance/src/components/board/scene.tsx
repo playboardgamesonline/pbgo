@@ -9,8 +9,13 @@ import {
   CARD_MOTION,
   CardLook,
   CARD_STATE_SETTINGS,
+  boxShape,
   type CardState,
+  dropLit,
   effectiveState,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   Glide,
   HandAction,
   Hotspot,
@@ -32,17 +37,25 @@ import {
   useLettering,
   useSettings,
   useViewport,
+  DiscardPeek,
+  usePeek,
   Zone,
   type ZoneCard,
   ZoneGlow,
+  Burst,
+  PointsPop,
+  Shake,
+  useCount,
 } from "@pbgo/table"
-import { useDeferredValue, useMemo, useState } from "react"
+import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import { cardName, isModifier } from "../../lib/cards"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
+import { peekCards } from "./discard-peek"
 import {
   areaHitY,
+  CARD,
   cardScaleOf,
   cardsBox,
   chairsOf,
@@ -111,6 +124,40 @@ function Glow({ frame, box, state }: { frame: Spot; box: TableBox; state: CardSt
 /** The word under a player's name when they are out of the turns: bust or stayed. A player still in has none. */
 const statusOf = (status: PublicSeat["status"], words: ClientCatalog["words"]) => (status === "busted" ? words.busted : status === "stayed" ? words.stayed : undefined)
 
+/** What a line's moments play: a count for each, raised when the table sees the thing happen (the kit's moments), so that a table opened or reloaded plays none */
+type Plays = { banked: number; bust: number; flip7: number; points: number; big: boolean }
+
+/** A Flip 7 is announced over the whole screen first (the game's announcement, about 2.4 s): its points pop and its light bursts as the announcement leaves */
+const AFTER_ANNOUNCEMENT = 1.6
+
+/**
+ * The moments of a player's line, the kit's, as in Flip 7's board: when a player stays the points of their line pop up over it, a Flip 7 bursts in the accent of the game, and a bust shakes the line and rings dark red under it. They follow what the
+ * seat says once the last move has played out (`said`), so a bust that comes with a card of a Flip Four shakes when that card has landed.
+ */
+function LineMoments({ status, score, flip7, at, scale, cardsWide, accent, children }: { status: PublicSeat["status"]; score: number; flip7: boolean; at: { x: number; z: number }; scale: number; cardsWide: number; accent: string; children: ReactNode }) {
+  const [seen, setSeen] = useState(status)
+  const [plays, setPlays] = useState<Plays>({ banked: 0, bust: 0, flip7: 0, points: 0, big: false })
+  if (status !== seen) {
+    setSeen(status)
+    if (status === "busted") setPlays((p) => ({ ...p, bust: p.bust + 1 }))
+    else if (seen === "active" && status === "stayed" && score > 0) setPlays((p) => ({ ...p, banked: p.banked + 1, points: score, big: flip7, flip7: flip7 ? p.flip7 + 1 : p.flip7 }))
+  }
+  return (
+    <>
+      <Shake play={plays.bust}>{children}</Shake>
+      <PointsPop play={plays.banked} text={`+${plays.points}`} at={at} height={(plays.big ? 1.5 : 0.95) * scale} y={0.35} delay={plays.big ? AFTER_ANNOUNCEMENT : 0} style={plays.big ? { color: accent, outline: "rgba(16, 18, 22, 0.75)", weight: 900 } : undefined} />
+      <Burst play={plays.bust} at={at} size={Math.max(1.4 * scale, cardsWide * 0.5)} color="#c8323c" rays={0} />
+      <Burst play={plays.flip7} at={at} size={Math.max(1.6 * scale, cardsWide * 0.55)} color={accent} delay={0.2} />
+    </>
+  )
+}
+
+/** A player's total, which counts up (or down) to its new value when a round is scored (the kit's `useCount`) */
+function CountedSeat({ total, pointsText, ...props }: { total: number; pointsText: (points: number) => string } & Omit<Parameters<typeof PlayerSeat>[0], "line">) {
+  const shown = useCount(total)
+  return <PlayerSeat {...props} line={pointsText(shown)} />
+}
+
 /** The player whose line holds the card `id`, for the choice of a card (a view lists the cards a Swap, a Steal or a Discard may reach, not the line each is in) */
 const ownerOf = (view: PlayerView, id: number) => view.players.find((player) => player.cards.some((card) => card.id === id))?.id ?? null
 
@@ -127,6 +174,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const faces = useFaces(catalog)
   const { words, names } = catalog
   const { nickname } = useGame()
+  // The accent of the game, which a Flip 7 bursts and pops in
+  const { theme } = useSiteSettings()
+  const accent = theme.accent
   const meId = view.me
   const ids = view.players.map((player) => player.id)
   const key = ids.join("|")
@@ -154,6 +204,11 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const dealt = dealtFrom(chairs, shift)
   // What the visitor does to the area of each player that can get the card the viewer holds (the pointer over it, the keyboard focus on it, the pointer down): the cards under it are lit from it
   const [touches, setTouches] = useState<Record<string, Touch>>({})
+  // The card the viewer holds that picks a player can also be dragged out of the hand onto that player: their area is the zone, lit as it is for a press, fully under the pointer, and a drop there plays it on them
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const dropTargets = targeting && !busy ? targeting.targets : []
+  useDropZones(dropTargets.flatMap((id) => (areas.get(id) ? [{ id: playerDrop(id), shape: boxShape(areas.get(id)!.box, areas.get(id)!.frame) }] : [])))
 
   // What a seat says, the word under the name and the total, and whether its line lies face down, is what the table said before the last move until the move has played out: a player who busts with the third card of a Flip Four is not out before
   // that card has landed
@@ -194,6 +249,8 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
 
   // The engine's discard pile is top first and a pile layout is bottom first
   const discarded = [...view.discard].reverse()
+  // The pointer on the discard pile opens a small window over it with what it holds (the aid `discard-view`)
+  const peek = usePeek()
   // The card another player holds lies between the piles, face up for everybody; the viewer holds theirs at the bottom left of the screen
   const othersCard = holding && !viewerHolds ? [cardOf(holding.card, {}, dealtFrom(chairs))] : []
 
@@ -212,7 +269,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         const pickable = !!targeting && targeting.targets.includes(player.id)
         // A player who can get the card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
         const touch = touches[player.id] ?? NO_TOUCH
-        const areaState: CardState | undefined = pickable ? effectiveState("interactive", touch) : undefined
+        const areaState: CardState | undefined = dropLit(dragState, playerDrop(player.id), pickable ? effectiveState("interactive", touch) : undefined)
         const area = hotspotOf(areas.get(player.id)!)
         const cardsIn = (list: readonly CardFace[]) => (held ? [] : list.map((card) => cardOf(card, areaState ? { state: areaState } : out ? {} : choiceOf(card, player.id))))
         const numbers = player.cards.filter((card) => !isModifier(card.type))
@@ -228,11 +285,12 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
           <group key={player.id}>
             {/* The plate stands on the side of the line that faces the middle of the table, in the frame of the seat, turned as the cards are: the name is read over the cards by the player who sits there, just above them, and it stays there
                 whatever the line holds (the room the line may take places it) */}
-            <PlayerSeat
+            <CountedSeat
               id={player.id}
               frame={frame}
               above={cardsBox(line)}
-              line={pointsText(seat.total)}
+              total={seat.total}
+              pointsText={pointsText}
               status={statusOf(seat.status, words)}
               roundPoints={roundPoints}
               font={lettering.display}
@@ -241,9 +299,11 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
             />
             {/* The line, one row: the Number cards in the order they came, then the Modifier cards in the order they came on their right, a little apart, never over another card (the owner, 2026-12-06). Every card is face up, but a busted
                 line's */}
-            <Zone frame={frame} layout={linePoses(numbers.length, modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn([...numbers, ...modifiers])} />
-            {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
-            <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
+            <LineMoments status={seat.status} score={player.score} flip7={bonusEarned} at={line.at} scale={line.scale} cardsWide={Math.max(1, player.cards.length) * CARD.width * line.scale} accent={accent}>
+              <Zone frame={frame} layout={linePoses(numbers.length, modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn([...numbers, ...modifiers])} />
+              {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
+              <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
+            </LineMoments>
             {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible. What shows the player the card can be played on is the light that goes
                 round their plate and their cards as they lie (`ZoneGlow` of the kit: the clean light of a zone, the same in every game), lit while they can be chosen, brighter under the pointer, brightest while pressed, a player with no card yet
                 too (their plate and the place of their first card): the cards themselves are barely lit in this game's look (the owner, 2026-12-06: «quand je dois cibler un joueur il faudrait une forme de highlight») */}
@@ -292,8 +352,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         // the discard pile grows to most of the box: its cards are laid closer as it grows, so that it never stands taller than a thin stack
         layout={pile(discarded.length, { face: "up", lean: "discard", scale: cardScale, step: Math.min(0.02, 0.4 / Math.max(1, discarded.length)) })}
         size={CARD_SIZE}
-        cards={held ? [] : discarded.map((card) => cardOf(card))}
+        cards={held ? [] : discarded.map((card, i) => (i === discarded.length - 1 ? { ...cardOf(card), onHover: peek.onHover } : cardOf(card)))}
       />
+      <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, names, catalog.faces)} />
 
       {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a quiet round button
           with an open hand on it and no word, no rim, no glow, as Odin's Pass is (the owner, 2026-12-06: «le bouton stay est moche il doit pas y avoir de contour»), which lies dim while they may not stay (nothing in front of them, or The Zero); the
@@ -304,7 +365,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
             const hand = viewerHolds && holding ? [holding.card] : []
             return (
               <>
-                <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, {}, screen.local(dealt)))} />
+                <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, drag({ key: card.id, local: screen.local, scale: cardScale, dropOn: dropTargets.map(playerDrop), onDrop: (target) => onTarget(String(target).slice(playerDrop("").length)) }), screen.local(dealt)))} />
                 {myTurn && phase.kind === "turn" && (
                   <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} icon={TABLE_ICONS.stay} label={words.stay} disabled={!phase.canStay} onPress={onStay} />
                 )}
@@ -316,6 +377,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
     </>
   )
 }
+
+/** The zone of a player that the card the viewer holds is let go on */
+const playerDrop = (id: string) => `player:${id}`
 
 /** The table whose plates give the size of the plates of every table: six players, as in Flip 7's board */
 const PLATES_AS_AT = 6
@@ -333,7 +397,7 @@ export function Scene(props: SceneProps) {
   // No mat (the owner's word, 2026-12-04): the table is its edge colour, flat and endless, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
   const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

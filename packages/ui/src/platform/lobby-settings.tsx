@@ -5,7 +5,7 @@ import { ArrowDown01Icon, InfinityIcon, LockIcon } from "@hugeicons/core-free-ic
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { cn } from "../utils"
 import { initials } from "../friends"
-import { PACES, SPEEDS, type Pace } from "../tables"
+import { paceLabel, SPEEDS, type Pace } from "../tables"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { Checkbox } from "./checkbox"
@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsib
 import { Label } from "./label"
 import { Switch } from "./switch"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
+import { useUiWords } from "./ui-words"
 
 // The settings of a game's lobby, under the seats in its panel (`LobbyDetail`, and the space that opens one): how fast it is played, what it is played with and whether it has helpers. The speed of the game is a segmented toggle of four, in this order and in one container as wide as the settings: no timer (an icon alone, an
 // infinity, narrower), then slow, normal and fast (`SPEEDS`) of the same width, the thumb behind the one that is picked gliding to the next when another is; then come the game's expansions, each a card with a small checkbox, its picture, in the shape of its source, and at the right of the picture its name, its description and what it changes about the game, and, for an expansion that has settings of its own, a button that unrolls them; and, last, the helpers, the aids that a player may have while they play: a title like the others and a row for each that the game offers, with what it is called, what it does and a switch. A visitor who sets them (`editable`: the lobby
@@ -160,6 +161,7 @@ function ExpansionCard({
   onSettingChange?: (setting: string, on: boolean) => void
 }) {
   const id = React.useId()
+  const { settingsOf } = useUiWords().settings
   const [open, setOpen] = React.useState(false)
   const { name, description, facts = [], tags = [], settings = [], locked } = expansion
   const editable = onChosenChange !== undefined
@@ -242,7 +244,7 @@ function ExpansionCard({
         )}
         {hasSettings && (
           <CollapsibleTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" disabled={!chosen} aria-label={`Settings of ${name}`} className="shrink-0 data-[state=open]:[&_svg]:rotate-180">
+            <Button type="button" variant="ghost" size="icon-xs" disabled={!chosen} aria-label={settingsOf(name)} className="shrink-0 data-[state=open]:[&_svg]:rotate-180">
               <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-4 transition-transform duration-fast" aria-hidden="true" />
             </Button>
           </CollapsibleTrigger>
@@ -279,6 +281,7 @@ function SwitchRow({ option, on, onChange }: { option: SettingOption; on: boolea
  * offers, a small row and a switch each. Each group has its small title. The container decides the width of the picture of an expansion and whether the names of the speeds fit (`@container`).
  */
 function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chosenHelpers, editable = false, speed = true, beforeSpeed, afterSpeed, onChange, onLockedPick, className, ...props }: LobbySettingsProps) {
+  const words = useUiWords()
   const [set, setSet] = React.useState<LobbySettingsValue>({ expansions: [...chosen], pace, helpers: chosenHelpers ? [...chosenHelpers] : helpers.map((helper) => helper.id), expansionSettings: {} })
   // What is read comes from the table that is given, so that the panel follows the row that is picked; what is set is the visitor's own
   const value = editable ? set : { expansions: [...chosen], pace, helpers: [], expansionSettings: {} }
@@ -291,7 +294,7 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
     <div data-slot="lobby-settings" data-editable={editable ? "" : undefined} className={cn("@container flex flex-col gap-5", className)} {...props}>
       {beforeSpeed}
       {speed && (
-        <Group title="Speed">
+        <Group title={words.settings.speed}>
           {editable || SPEEDS.includes(value.pace) ? (
             // Every table has the slider: the visitor who sets the lobby moves it, the one who reads a table of the list sees where it stands and cannot press it
             <ToggleGroup
@@ -300,31 +303,31 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
               value={value.pace}
               disabled={!editable}
               onValueChange={(next) => next && change({ ...set, pace: next as Pace })}
-              aria-label="Speed of the game"
+              aria-label={words.settings.speedLabel}
               // It reaches 12px out of the column on each side, as the cards of the expansions do, so that the two blocks have the same edges
               className="-mx-3 w-auto"
             >
               {SPEEDS.map((choice) =>
                 choice === "none" ? (
                   // No timer is an infinity and nothing else, narrower than the others, which share the rest of the width alike: its name is for a screen reader and for the pointer
-                  <ToggleGroupItem key={choice} value={choice} fit aria-label="No timer" title="No timer" className={cn("w-12 px-0", CHIP, READ)}>
+                  <ToggleGroupItem key={choice} value={choice} fit aria-label={words.paces.none} title={words.paces.none} className={cn("w-12 px-0", CHIP, READ)}>
                     <HugeiconsIcon icon={InfinityIcon} strokeWidth={2} className="size-4" aria-hidden="true" />
                   </ToggleGroupItem>
                 ) : (
                   <ToggleGroupItem key={choice} value={choice} className={cn(CHIP, READ)}>
-                    {PACES.find((pace) => pace.value === choice)?.label}
+                    {words.paces[choice]}
                   </ToggleGroupItem>
                 )
               )}
             </ToggleGroup>
           ) : (
-            <p>{PACES.find((option) => option.value === value.pace)?.label}</p>
+            <p>{paceLabel(value.pace, words)}</p>
           )}
         </Group>
       )}
       {afterSpeed}
       {shown.length > 0 && (
-        <Group title={editable ? "Expansions" : "Played with"}>
+        <Group title={editable ? words.settings.expansions : words.settings.playedWith}>
           <ul className="flex flex-col gap-2">
             {shown.map((expansion) => {
               const on = value.expansions.includes(expansion.id)
@@ -348,7 +351,7 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
         </Group>
       )}
       {editable && helpers.length > 0 && (
-        <Group title="Helpers">
+        <Group title={words.settings.helpers}>
           <ul className="flex flex-col gap-4">
             {helpers.map((helper) => (
               <SwitchRow
@@ -383,7 +386,10 @@ type LobbyPlayerCountProps = {
  * (`PlayerSlots`) shows as many places as the count says, under the speed; a lobby that exists has its number above its seats (`LobbyPlayers`). It is also "Max players", above the speed, for a search of the play zone: the most seats of the tables it sits the visitor at, the game's most
  * being the one that asks nothing.
  */
-function LobbyPlayerCount({ range, count, onCountChange, disabled = false, title = "Players", label = "Number of players" }: LobbyPlayerCountProps) {
+function LobbyPlayerCount({ range, count, onCountChange, disabled = false, title: titled, label: labelled }: LobbyPlayerCountProps) {
+  const words = useUiWords().settings
+  const title = titled ?? words.players
+  const label = labelled ?? words.numberOfPlayers
   const numbers = Array.from({ length: Math.max(0, range.max - range.min + 1) }, (_, index) => range.min + index)
   return (
     <Group title={title}>

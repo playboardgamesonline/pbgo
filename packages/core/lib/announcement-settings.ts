@@ -14,6 +14,16 @@ import { announcementTheme } from "./ui-theme"
 export type AnnouncementSeatMode = "none" | "inline" | "hero"
 
 export type AnnouncementSettings = {
+  /** Drawn over the screen. Off, it still plays its sound and is read out to a screen reader, and draws nothing (the start: the start screen opens onto the table; the turn: the crown and the banner say it) */
+  shown: boolean
+  /** The veil darkens the table (its opacity: `overlay`) */
+  dim: boolean
+  /** The title line */
+  showTitle: boolean
+  /** The subtitle line (the winner and the points of a victory) */
+  showSubtitle: boolean
+  /** The crown on the winner's medallion */
+  crown: boolean
   /** Seconds on screen before it leaves (the exit takes `EXIT` more) */
   duration: number
   /** Plays the sound the game gives with the announcement */
@@ -70,6 +80,11 @@ export type AnnouncementSettings = {
   fadeGradient: boolean
   gradientHeight: number
   seat: AnnouncementSeatMode
+  /**
+   * The end of a game: the title is a small line that leads into the medallion ("The fewest points win, and this time it's"), the medallion follows it and the subtitle under it is the big line (the winner and the points), so that it reads
+   * from the top down as one sentence
+   */
+  kicker: boolean
   /** Falling confetti, lively games only */
   confetti: boolean
   confettiCount: number
@@ -85,6 +100,11 @@ export type AnnouncementSettings = {
  * stars, a black veil. The colours repeat `DEFAULT_ANNOUNCEMENT_THEME` (kept equal by a test).
  */
 export const ANNOUNCEMENT_DEFAULTS: AnnouncementSettings = {
+  shown: true,
+  dim: true,
+  showTitle: true,
+  showSubtitle: true,
+  crown: true,
   duration: 2.4,
   sound: true,
   overlay: 0.64,
@@ -117,6 +137,7 @@ export const ANNOUNCEMENT_DEFAULTS: AnnouncementSettings = {
   fadeGradient: false,
   gradientHeight: 52,
   seat: "none",
+  kicker: false,
   confetti: false,
   confettiCount: 70,
   confettiColor: "#ffd35c",
@@ -128,12 +149,16 @@ export const ANNOUNCEMENT_DEFAULTS: AnnouncementSettings = {
 
 /** The shared presets: what each kind of announcement changes over the defaults */
 export const ANNOUNCEMENT_PRESETS = {
-  /** The game starts: the big one */
-  start: {},
-  /** A new round: the same, quieter and shorter */
-  round: { duration: 1.8, size: 3.4, subtitleSize: 1.6, overlay: 0.45, lineDuration: 1.2, lineGap: 56, offsetY: -6, rise: 10, riseBlur: 6, riseDuration: 0.65 },
+  /** The game starts: the big one, not drawn (the start screen opens onto the table and the deal says it) */
+  start: { shown: false },
+  /**
+   * Something of the game happened in the middle of a round (a Flip 7, the bids shown, the last round): a short line over the table, high up, with no veil and no hairlines, so that the table goes on being seen under it. A new round itself is
+   * not announced: the deal says it
+   */
+  round: { duration: 1.8, overlay: 0, lines: false, size: 2.6, subtitleSize: 1.3, offsetY: -24, rise: 10, riseBlur: 4, riseDuration: 0.55 },
   /** It is your turn: one light line at the top, with your seat */
   turn: {
+    shown: false,
     offsetY: 0,
     above: true,
     fadeGradient: true,
@@ -152,10 +177,12 @@ export const ANNOUNCEMENT_PRESETS = {
     gradientHeight: 45,
     seat: "inline",
   },
-  /** Someone wins: the winner's medallion, a spring and the confetti */
-  victory: { duration: 4.5, sound: false, size: 3.4, confetti: true, spring: true, seat: "hero" },
-  /** A table loses together: nobody to show and nothing to throw, the title alone on a darker veil, longer than a round */
-  defeat: { duration: 3.4, size: 3.4, subtitleSize: 1.6, overlay: 0.72, lineGap: 56, offsetY: -6 },
+  /**
+   * Someone wins: the table goes dark, the line of the game leads into the winner's medallion, which lands with its crown, and the winner's name and points come under it; then the end screen. No hairlines: the medallion is the centre
+   */
+  victory: { duration: 3.8, sound: false, overlay: 0.55, size: 3.2, subtitleSize: 1.8, lines: false, kicker: true, confetti: true, spring: true, seat: "hero", offsetY: 0 },
+  /** A table loses together: nobody to show and nothing to throw, the title alone on a darker veil */
+  defeat: { duration: 3.2, size: 3.4, subtitleSize: 1.6, overlay: 0.66, lines: false, offsetY: 0 },
 } satisfies Record<string, Partial<AnnouncementSettings>>
 
 export type BaseAnnouncementType = keyof typeof ANNOUNCEMENT_PRESETS
@@ -272,6 +299,20 @@ export function announcementTimeline(r: AnnouncementSettings, motion: Motion, se
       subtitle: { delay: 0, duration: veil, rise: 0 },
       confetti: false,
       exit: veil,
+    }
+  }
+  // The end of a game reads from the top down: the small line, then the medallion and its crown, then the name
+  if (r.kicker) {
+    const seat = seats > 0 ? { delay: 0.45, duration: 0.6, crownDelay: 0.9 } : { delay: 0, duration: 0.6, crownDelay: 0 }
+    return {
+      motion,
+      veil,
+      rule: { show: r.lines, delay: RULE_DELAY, draw: RULE_DRAW, glint: null },
+      seat,
+      title: { delay: TITLE_LEAD, duration: r.riseDuration, rise: r.rise, blur: r.riseBlur, scale: r.startScale, spring: r.spring && motion === "lively" },
+      subtitle: { delay: seats > 0 ? 0.85 : TITLE_LEAD + r.subtitleDelay, duration: r.riseDuration, rise: r.rise },
+      confetti: r.confetti && motion === "lively",
+      exit: EXIT,
     }
   }
   const titleDelay = r.seat === "hero" && seats > 0 ? HERO_LEAD : TITLE_LEAD

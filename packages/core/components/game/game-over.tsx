@@ -9,22 +9,29 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
+import { endMomentLeft } from "../../lib/end-moment"
+import { captureGamePhoto, liftMotif, type TableCloth, useTableCloth } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
+import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
 import { useMotion } from "../../lib/use-motion"
 import { useSiteSettings } from "../settings-provider"
-import { useSkin, useText } from "../skin-provider"
+import { useSkin, useText, useWords } from "../skin-provider"
 import { useContinue } from "./continue-context"
 import { useGame } from "./context"
 import { AnimatePresence } from "motion/react"
 import { GameOverCard, GameOverVeil, ResultsButton, type ResultDetailRenderer } from "./game-over-card"
 import { HostIcon } from "./host-icon"
 import { SharePreview } from "./preview-sharing"
+import { SessionRating } from "./session-rating"
 import { useSeatTheme } from "./seat-label"
 import { generateShareImage, type ShareRow } from "./sharing"
 import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
+
+/** How long after the end the table is photographed: what lands on it at the end (a celebration) is in the picture */
+const SHOT_DELAY = 2400
 
 /** The colours of the rank crests, which the platform's stylesheet names and a game's does not: the emblem of a rank is the same picture on every screen. */
 export const CREST_COLOURS = { "--crest-grandmaster-top": "#aa80ff", "--crest-grandmaster-bottom": "#6214ff", "--crest-star-light": "#ffffff", "--crest-star-shade": "#e0e0e0" } as CSSProperties
@@ -33,12 +40,12 @@ export type { GameOverCardProps, ResultDetailRenderer } from "./game-over-card"
 export { winnerAnnouncement } from "../../lib/game-over"
 
 /**
- * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the players on a podium, says how the game ended for
+ * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the winner at its head on the game's art and the others in rows, says how the game ended for
  * the visitor, and has the two buttons that go on from it. "Continue" leaves the finished table and goes on to the platform (`useContinue`: `GameClient` owns where). "Rematch" votes for another game at the same table (`POST …/replay`) and says how many of the
  * players still there agreed; when somebody else asks first, a toast of the game has the button that agrees (`useRematchToasts`). A member sees the experience the game gave them (+N XP, one point for each action they played, whatever the mode) and, for a table that counted for the rank, the rank points it gave or took (`useRankChange`). The share thumbnail is the share button's, drawn in the background.
  * `renderDetail`: the game's own rendering of a player's score breakdown (default: `label +n` chips). The table that lost together has no winner: the card says "Defeat".
  * `history`: the history of the game as the board gives its ticker (`groupTurns`); with it the card has its History view. `labelOf`: what a game played in teams calls a place, its team's name, written
- * on its step of the podium and after the names of its players in the scores.
+ * on its row and after the names of its players in the scores.
  */
 export function GameOver({
   onUpdate,
@@ -53,6 +60,7 @@ export function GameOver({
   sentences?: boolean
   labelOf?: (place: Place) => string | undefined
 }) {
+  const words = useWords()
   const t = useText()
   const { GAME, SLUG, UI_THEME } = useBinding()
   const api = useApi()
@@ -65,15 +73,41 @@ export function GameOver({
   const goOn = useContinue()
   const [voting, setVoting] = useState(false)
   const [image, setImage] = useState<File | null>(null)
+  // The photo of the whole table from the visitor's side, as the game left it: the thumbnail of the share in the corner of the card
+  const [shot, setShot] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   // The card can be closed to look at the table as the game left it, and opened again
   const [open, setOpen] = useState(true)
+  // The table's moment of the end of the game (the camera to the winners, the rain) plays out before the card comes
+  const [waiting, setWaiting] = useState(() => endMomentLeft() > 0)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setWaiting(false), endMomentLeft())
+    return () => clearTimeout(timer)
+  }, [waiting])
   const results = game.status === "over" ? view.results : null
   const lost = !!results && endingOf(results) === "defeat"
   const me = game.players.find((player) => player.id === game.meId)
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
   // A guest has no rank to move and earns no experience: only a member asks for the points
   const rank = useRankChange(game.code, !!results && !!me?.tag)
+  // The cloth of the table, its motif made plain for the head of the card
+  const tableCloth = useTableCloth()
+  const [cloth, setCloth] = useState<TableCloth | null>(null)
+  useEffect(() => {
+    if (!tableCloth) return
+    let cancelled = false
+    // The motif read clearly whatever the table, and the fabric as light and shade, laid over the whole card
+    void Promise.all([liftMotif(tableCloth.motif), liftMotif(tableCloth.texture)]).then(([motif, texture]) => !cancelled && setCloth({ motif, texture }))
+    return () => {
+      cancelled = true
+    }
+  }, [tableCloth])
+  // The rank points of every player of a ranked game, by the place they sat at
+  const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
+  // The share picture, small in the corner of the card
+  const imageUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
+  useEffect(() => () => void (imageUrl && URL.revokeObjectURL(imageUrl)), [imageUrl])
 
   const resultsKey = results ? `${game.code}|${results.coop ?? ""}|${results.winners.join()}|${results.players.map((j) => `${j.playerId}:${j.total}`).join()}` : null
   useEffect(() => {
@@ -89,10 +123,12 @@ export function GameOver({
         winner: results.winners.includes(j.playerId),
       }))
     const timer = setTimeout(() => {
+      const photo = captureGamePhoto(960, 720)
+      if (photo) setShot(photo.toDataURL("image/jpeg", 0.86))
       generateShareImage(lines, SLUG, game.code, title, locale, t, lost)
         .then((f) => !cancelled && setImage(f))
         .catch(() => !cancelled && toast.error(t("imageError")))
-    }, 1200)
+    }, SHOT_DELAY)
     return () => {
       cancelled = true
       clearTimeout(timer)
@@ -113,9 +149,9 @@ export function GameOver({
       setVoting(false)
     }
   }
-  useRematchToasts(game, rematch.mine, vote)
+  useRematchToasts(game, rematch.mine, vote, (id) => seatAvatar({ nickname: nickname(id), color: color(id), imageUrl: avatarUrl(id) }))
 
-  if (!results) return null
+  if (!results || waiting) return null
   const entry = (result: PlayerResult): GameOverEntry => ({ result, nickname: nickname(result.playerId), color: color(result.playerId), imageUrl: avatarUrl(result.playerId) })
   // Players who share a rank share a place on the podium (a tie, the members of a team, named by the game when it gives `labelOf`); a table that plays together has one place
   const places = labelledPlacesOf(results, labelOf).map((place) => ({ rank: place.rank, entries: place.results.map(entry), ...(place.label ? { label: place.label } : {}) }))
@@ -127,6 +163,8 @@ export function GameOver({
   return (
     <>
       <SharePreview file={preview ? image : null} text={shareText} onClose={() => setPreview(false)} />
+      {/* Now and then, in the corner: how much the player enjoyed the game */}
+      <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} />
       <AnimatePresence>
         {open && (
           <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
@@ -135,9 +173,12 @@ export function GameOver({
               theme={theme}
               seat={seat}
               pattern={decor.pattern}
+              cloth={cloth}
+              shareImage={shot ?? imageUrl}
+              pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
-              summary={summaryOf(results, game.meId)}
+              summary={summaryOf(results, game.meId, words)}
               places={places}
               winners={results.winners}
               together={results.coop}
@@ -149,6 +190,7 @@ export function GameOver({
               voting={voting}
               onRematch={() => void vote()}
               onContinue={goOn ?? undefined}
+              signUpHref={me && !me.tag ? `/signup?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
               onShare={image ? () => setPreview(true) : undefined}
               renderDetail={renderDetail}
               onClose={() => setOpen(false)}

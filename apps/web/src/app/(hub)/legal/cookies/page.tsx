@@ -113,6 +113,18 @@ export default function CookiePolicy() {
               text: "Local storage. Your nickname and your sound settings in that game. They stay until you clear your browser's data.",
             },
             {
+              name: "pbgo:aids-off",
+              text: "Local storage. The helpers of the games that you switched off for yourself (the power of a card above your hand, the notes on the cards…), so that a game's screen follows your choice. Written when you switch one off, in a game's menu or in your settings, and, if you have an account, when your account's choice is applied to this device. It stays until you clear your browser's data; your account keeps the choice too, so that it follows you from one device to the next.",
+            },
+            {
+              name: "pbgo:session-rating",
+              text: "Local storage. When this device was last asked to rate a game at the end of a game, and for each game when it was asked and whether it was left unanswered, so that the question comes rarely and stops coming if you never answer it. Nothing in it is sent. It stays until you clear your browser's data.",
+            },
+            {
+              name: "pbgo:platform-survey",
+              text: "Local storage, when you are signed in. How many games this device finished at a seat and on how many days it opened the site, the last of them, and when it last asked you how you like the site and whether you answered, so that the question comes only after you have played, rarely, and stops if you never answer it. Nothing in it is sent. It stays until you clear your browser's data.",
+            },
+            {
               name: "pbgo:folded-games",
               text: "Local storage. The games you folded in your friends' list, when you are signed in. It stays until you clear your browser's data.",
             },

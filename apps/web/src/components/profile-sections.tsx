@@ -12,6 +12,9 @@ import { gameThumb } from "@/lib/game-thumb"
 import type { MemberGames } from "@/lib/member-games"
 import type { ProfileFriend } from "@/lib/profile-friends"
 import { playtimePodium, winRatePodium } from "@/lib/profile-podiums"
+import type { SiteLocale } from "@/lib/i18n/locales"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
+import { uiWordsOf } from "@/lib/i18n/ui-words"
 
 type ProfileSectionsProps = {
   /** What the member says of themselves: the bio and the languages stand at the left of the favourite games they picked. */
@@ -29,6 +32,8 @@ type ProfileSectionsProps = {
   /** Where the whole history is, for the member's own page. */
   allGamesHref?: string
   timeFormat?: TimeFormat
+  /** The language of the visitor's settings (`memberLocale`). */
+  locale?: SiteLocale
 }
 
 /**
@@ -36,7 +41,8 @@ type ProfileSectionsProps = {
  * they spent the most time at, the win rate with a podium of the games they win the most often and, on their own page, their friends); and the latest games with their opponents (each opponent with an account links to their profile). The games are the recorded ones (PLT-13). When the member
  * hides their games, another visitor sees the bio, the favourites with no card on them and a line that says so. The member sees everything, with a note that the others do not. A member who has played nothing has an empty state in place of the games.
  */
-export async function ProfileSections({ details, games, own, hideHistory, friends, recent, allGamesHref, timeFormat }: ProfileSectionsProps) {
+export async function ProfileSections({ details, games, own, hideHistory, friends, recent, allGamesHref, timeFormat, locale = "en" }: ProfileSectionsProps) {
+  const t = PROFILE_TEXTS[locale]
   const { entries } = await getCatalog()
   const catalog = new Map(entries.map((entry) => [entry.slug, entry]))
   const recordOf = new Map((games?.perGame ?? []).map((row) => [row.slug, row]))
@@ -53,8 +59,8 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
   // what it holds and the whole is aligned to the left, never stretched to the width of the page or to the height of its neighbour: the bio has a least width (a bio of a word is no sliver) and a most that keeps the favourites next to it, and it gives way a little before they leave it
   const about = (hasAbout(details) || favorites.length > 0) && (
     <div className="flex flex-col items-start gap-4 lg:flex-row">
-      <ProfileAbout details={details} className="min-w-64 max-w-md" />
-      {favorites.length > 0 && <FavoriteGames games={favorites} className="lg:shrink-0" />}
+      <ProfileAbout details={details} className="min-w-64 max-w-md" locale={locale} />
+      {favorites.length > 0 && <FavoriteGames games={favorites} className="lg:shrink-0" locale={locale} />}
     </div>
   )
   if (games === null) {
@@ -63,8 +69,8 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
         {about}
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>Games are private</EmptyTitle>
-            <EmptyDescription>This player chose not to show their games.</EmptyDescription>
+            <EmptyTitle>{t.privateTitle}</EmptyTitle>
+            <EmptyDescription>{t.privateText}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
@@ -84,9 +90,9 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
       {own && hideHistory && (
         <Alert>
           <AlertDescription>
-            Your games are hidden from the other players: they see your name and your picture, and nothing else.{" "}
+            {t.hiddenNote}{" "}
             <Link href="/me/settings/privacy" className="text-foreground underline underline-offset-4">
-              Change it in Data &amp; Privacy
+              {t.hiddenLink}
             </Link>
           </AlertDescription>
         </Alert>
@@ -94,18 +100,18 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
 
       {about}
 
-      <Zones figures={figures} playtime={placesOf(playtimePodium(perGame))} winRate={placesOf(winRatePodium(perGame))} friends={friends} />
+      <Zones figures={figures} playtime={placesOf(playtimePodium(perGame, uiWordsOf(locale)))} winRate={placesOf(winRatePodium(perGame))} friends={friends} locale={locale} />
 
       {perGame.length === 0 && (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No game yet</EmptyTitle>
-            <EmptyDescription>{own ? "The games you finish while you are signed in are counted here, game by game." : "This player has not finished a game yet."}</EmptyDescription>
+            <EmptyTitle>{t.noGameTitle}</EmptyTitle>
+            <EmptyDescription>{own ? t.noGameOwn : t.noGameOther}</EmptyDescription>
           </EmptyHeader>
           {own && (
             <EmptyContent>
               <Button asChild>
-                <Link href="/games">Pick a game</Link>
+                <Link href="/games">{t.pickGame}</Link>
               </Button>
             </EmptyContent>
           )}
@@ -116,17 +122,17 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
         <section aria-labelledby="recent">
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 id="recent" className="font-heading text-2xl">
-              Recent games
+              {t.recentGames}
             </h2>
             {allGamesHref && (
               <Link href={allGamesHref} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                See all
+                {t.seeAll}
               </Link>
             )}
           </div>
           <div className="flex flex-col gap-2">
             {latest.map((game) => (
-              <GameRecord key={game.id} game={game} timeFormat={timeFormat} />
+              <GameRecord key={game.id} game={game} timeFormat={timeFormat} locale={locale} />
             ))}
           </div>
         </section>

@@ -16,9 +16,12 @@ type MailEnv = { LOOPS_API_KEY?: string; NODE_ENV?: string }
 
 type TemplateIds = Record<MailMessage["template"], string>
 
-/** Whether an e-mail can leave, or be printed: a key and the id of every template, or a development server. A production build without them sends nothing, and the pages that need an e-mail say so. */
-export function mailAvailable(env: MailEnv = process.env, ids: TemplateIds = MAIL_TEMPLATE_IDS): boolean {
-  return (Boolean(env.LOOPS_API_KEY?.trim()) && Object.values(ids).every((id) => id.trim() !== "")) || env.NODE_ENV !== "production"
+/**
+ * Whether an e-mail can leave, or be printed: a key and the id of each template asked for (every template by default), or a development server. A production build without them sends nothing, and the pages that need an e-mail say so. A route
+ * names the templates it sends, so that a template that is new and not pushed to Loops yet (`pnpm mail:push`) stops nothing else.
+ */
+export function mailAvailable(env: MailEnv = process.env, ids: TemplateIds = MAIL_TEMPLATE_IDS, templates: readonly MailMessage["template"][] = Object.keys(ids) as MailMessage["template"][]): boolean {
+  return (Boolean(env.LOOPS_API_KEY?.trim()) && templates.every((name) => (ids[name] ?? "").trim() !== "")) || env.NODE_ENV !== "production"
 }
 
 export type MailDeps = { fetcher?: typeof fetch; env?: MailEnv; log?: Pick<Console, "info" | "error">; ids?: TemplateIds }

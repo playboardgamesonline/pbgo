@@ -3,14 +3,14 @@
 import * as React from "react"
 import { usePathname } from "next/navigation"
 import { ConsentBanner } from "./banner"
-import { identifyPlayer, syncConsent, trackClient } from "./browser"
+import { identifyPlayer, syncConsent, trackClient, trackSurvey } from "./browser"
 import { ANALYTICS_ENABLED, isExcludedPath } from "./config"
 import { answerOf, type Answer } from "./consent"
 import { gamePageClickOf } from "./cta"
 import type { ClientEvents } from "./events"
 import { consentStore } from "./store"
 
-export { trackClient }
+export { trackClient, trackSurvey }
 
 /** A link of the hub to a game (the cards of the live games): a plain link, `data-game` holds the slug. */
 const GAME_LINK = "a[data-game]"
@@ -32,6 +32,12 @@ function choose(answer: Answer): void {
 export function useReporting(): boolean {
   const pathname = usePathname()
   return ANALYTICS_ENABLED && !isExcludedPath(pathname)
+}
+
+/** Whether the cookie banner is out of the way: the visitor's answer is read and the banner is not showing. A question of the site's own (the platform's survey) waits for it, so that two cards never ask at once. */
+export function useConsentSettled(): boolean {
+  const { ready, open } = React.useSyncExternalStore(consentStore.subscribe, consentStore.getSnapshot, consentStore.getServerSnapshot)
+  return ready && !open
 }
 
 /** Shows the banner again, whatever was answered, so the visitor can change their mind. */

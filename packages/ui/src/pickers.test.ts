@@ -67,8 +67,8 @@ describe("MultiSelect", () => {
   })
 
   it("turns the button that adds one off when there is no room for a sixth", () => {
-    expect(field({ value: ["a", "b", "c", "d", "e"] })).toMatch(/<button[^>]*disabled=""[^>]*>Add a game/)
-    expect(field({ value: ["a"] })).not.toMatch(/<button[^>]*disabled=""[^>]*>Add a game/)
+    expect(field({ value: ["a", "b", "c", "d", "e"] })).toMatch(/<button[^>]*disabled=""[^>]*>(<[^>]*>)*Add a game/)
+    expect(field({ value: ["a"] })).not.toMatch(/<button[^>]*disabled=""[^>]*>(<[^>]*>)*Add a game/)
   })
 
   it("names a pick that is not among the options by what it is", () => {

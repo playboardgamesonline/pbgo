@@ -8,6 +8,7 @@ import { shelfOfQuery } from "@pbgo/catalog/shelves"
 import { searchParamsOf } from "@/components/game-search"
 import { GameSearchBox, type SuggestedGame } from "@/components/game-search-box"
 import { InlineFilters } from "@/components/search-filters"
+import { useHrefIn, useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
  * The search of the public home, a real search of the whole catalog (`GameSearchBox`): the field, which suggests the games its text finds (a press on one opens its page), then, on the second line
@@ -19,11 +20,13 @@ import { InlineFilters } from "@/components/search-filters"
 export function HomeSearch({ games, categories }: { games: readonly SuggestedGame[]; categories: readonly string[] }) {
   const router = useRouter()
   const [filter, setFilter] = useState<GameFilter>(NO_FILTER)
+  const t = useHubTexts()
+  const hrefIn = useHrefIn()
 
   return (
     <GameSearchBox
-      label="Search games"
-      placeholder="Search games, designers, publishers..."
+      label={t.search.label}
+      placeholder={t.search.placeholder}
       query={filter.query}
       onQueryChange={(query) => setFilter({ ...filter, query })}
       suggestions={games}
@@ -31,9 +34,9 @@ export function HomeSearch({ games, categories }: { games: readonly SuggestedGam
       onSearch={() => {
         // "party games" alone is the page of its shelf, "deduction" the Deduction category: words that name a kind of game, not words to find in the names
         const shelf = countFilters({ ...filter, query: "" }) === 0 ? shelfOfQuery(filter.query) : undefined
-        if (shelf) return router.push(`/games/${shelf.slug}`)
+        if (shelf) return router.push(hrefIn(`/games/${shelf.slug}`))
         const params = searchParamsOf(searchAsCategory(filter, categories)).toString()
-        router.push(params === "" ? "/games" : `/games?${params}`)
+        router.push(hrefIn(params === "" ? "/games" : `/games?${params}`))
       }}
     />
   )

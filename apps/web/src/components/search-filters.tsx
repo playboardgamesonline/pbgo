@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type ComponentProps, type ReactNode } from "react"
+import { Fragment, useId, type ComponentProps, type ReactNode } from "react"
 
 import { Brain02Icon, ChildIcon, GridViewIcon, HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import {
@@ -30,17 +30,15 @@ import {
 } from "@pbgo/ui/platform/dropdown-menu"
 import { Meter } from "@pbgo/ui/platform/meter"
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@pbgo/ui/platform/popover"
+import { SearchBarOverflowFilters } from "@pbgo/ui/platform/search-bar-overflow"
 import { SearchBarFilters, SearchBarGroup, SearchBarIcon, SearchBarSegment, SearchBarStepper, SearchBarValue } from "@pbgo/ui/platform/search-bar"
 import { Slider } from "@pbgo/ui/platform/slider"
 import { useGameSearch } from "@/components/game-search"
 import { categoryIcon } from "@/lib/category-icons"
+import { categoryName } from "@/lib/i18n/hub"
+import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
-// The platform speaks English (a game's own pages are localized by the game)
-
-/** What a screen reader hears of a pick, and what a pointer shows over it. */
-const playersText = (count: number): string => (count >= MANY_PLAYERS ? `${count}+ players` : count === 1 ? "1 player" : `${count} players`)
-/** "8+": from 8 years old, which is how the box of a game says it; the last age, a player of which can play every game, is "All ages". */
-const ageText = (age: number): string => (age >= ANY_AGE ? "All ages" : `${age}+`)
+// The words of the filters are the page's language (`HUB_TEXTS[locale].filters`), and a category is written in it where it has a translation (`categoryName`): its value, the Studio's English name, stays what is filtered on.
 
 // The duration slider has a step for each limit and one more, "1h+", which is no limit: the games of an hour or more stay only there
 const limits: readonly number[] = DURATION_LIMITS
@@ -52,15 +50,6 @@ const stepOfLimit = (limit: number | null): number => (limit === null ? LAST_STE
 const limitOfStep = (step: number): number | null => limits[step] ?? null
 /** What is written next to the hourglass: the minutes and their mark, "5′", "10′" … "55′", and "1h+" for no limit. No unit word, since the hourglass says it. */
 const durationText = (step: number): string => (step >= LAST_STEP ? "1h+" : `${limits[step]}′`)
-/** What a screen reader hears for the thumb of the duration slider: "Up to 30 minutes", "An hour or more". */
-const stepSays = (step: number): string => (step >= LAST_STEP ? "An hour or more" : `Up to ${limits[step]} minutes`)
-
-/** BoardGameGeek's word for each level of weight, from 1 to 5. */
-const COMPLEXITY_NAMES = ["light", "medium light", "medium", "medium heavy", "heavy"] as const
-
-/** What a screen reader hears for the bar of a level, and a pointer shows over it: "Complexity up to 3 of 5, medium". A game stays when its level is at most that. */
-const complexitySays = (level: number): string => `Complexity up to ${level} of ${COMPLEXITY_LEVELS.length}, ${COMPLEXITY_NAMES[level - 1] ?? ""}`
-
 /**
  * A number of the bar, as a stepper: a minus button, the number with its icon just after it, and a plus button, with no panel (`SearchBarStepper`).
  * It starts on no number (`current` is null) and says so (`any`, "Any"); the first press, either way, picks `start`, then the buttons move the number along
@@ -131,36 +120,38 @@ export function CategoryFilter({
   onPick: (next: string[]) => void
 }) {
   const titleId = useId()
+  const t = useHubTexts().filters
+  const locale = useSiteLocale()
   const none = picked.length === 0
   return (
     <Popover>
       <PopoverTrigger asChild>
         <SearchBarSegment
           icon={GridViewIcon}
-          label="Category"
-          value={none ? "Any category" : picked.join(", ")}
+          label={t.category}
+          value={none ? t.anyCategory : picked.map((name) => categoryName(name, locale)).join(", ")}
           idle={none}
-          picks={picked.map((name) => ({ label: name, icon: categoryIcon(name) }))}
+          picks={picked.map((name) => ({ label: categoryName(name, locale), icon: categoryIcon(name) }))}
         />
       </PopoverTrigger>
       <PopoverContent aria-labelledby={titleId} align="start" className="w-52 gap-0 p-0">
         <PopoverHeader className="pt-2 pr-2 pb-1 pl-4">
-          <PopoverTitle id={titleId}>Categories</PopoverTitle>
+          <PopoverTitle id={titleId}>{t.categories}</PopoverTitle>
           <Button type="button" variant="ghost" size="sm" disabled={none} onClick={() => onPick([])}>
-            Clear
+            {t.clear}
           </Button>
         </PopoverHeader>
         {categories.length > 0 ? (
           <Combobox
-            options={categories.map((name) => ({ value: name, icon: categoryIcon(name) }))}
+            options={categories.map((name) => ({ value: name, label: categoryName(name, locale), icon: categoryIcon(name) }))}
             value={picked}
             onValueChange={onPick}
-            aria-label="Categories"
-            placeholder="Search categories..."
-            empty="No category matches."
+            aria-label={t.categories}
+            placeholder={t.searchCategories}
+            empty={t.noCategoryMatches}
           />
         ) : (
-          <p className="px-4 pt-2 pb-4 text-sm text-muted-foreground">No category yet.</p>
+          <p className="px-4 pt-2 pb-4 text-sm text-muted-foreground">{t.noCategory}</p>
         )}
       </PopoverContent>
     </Popover>
@@ -175,8 +166,10 @@ export function CategoryFilter({
  */
 function DurationFilter({ current, onPick }: { current: number | null; onPick: (next: number | null) => void }) {
   const step = stepOfLimit(current)
+  const t = useHubTexts().filters
+  const stepSays = (at: number): string => (at >= LAST_STEP ? t.hourOrMore : t.upToMinutes(limits[at] ?? 0))
   return (
-    <SearchBarGroup label="Duration">
+    <SearchBarGroup label={t.duration}>
       <span className="flex items-center gap-2">
         <SearchBarIcon icon={HourglassIcon} />
         {/* The thumb says it to a screen reader, and the group names the filter */}
@@ -191,7 +184,7 @@ function DurationFilter({ current, onPick }: { current: number | null; onPick: (
         step={1}
         value={[step]}
         onValueChange={([next = LAST_STEP]) => onPick(limitOfStep(next))}
-        thumbLabels={["Longest duration"]}
+        thumbLabels={[t.longest]}
         valueText={stepSays}
       />
     </SearchBarGroup>
@@ -205,8 +198,10 @@ function DurationFilter({ current, onPick }: { current: number | null; onPick: (
  * not `clearable`, so pressing the picked level keeps it.
  */
 function ComplexityFilter({ current, onPick }: { current: number | null; onPick: (next: number | null) => void }) {
+  const t = useHubTexts().filters
+  const complexitySays = (level: number): string => `${t.complexityUpTo(level, COMPLEXITY_LEVELS.length)}, ${t.complexityNames[level - 1] ?? ""}`
   return (
-    <SearchBarGroup label="Complexity">
+    <SearchBarGroup label={t.complexity}>
       <SearchBarIcon icon={Brain02Icon} />
       <Meter
         levels={COMPLEXITY_LEVELS.length}
@@ -226,10 +221,12 @@ function ComplexityFilter({ current, onPick }: { current: number | null; onPick:
  */
 function AgeFilter({ current, onPick }: { current: number | null; onPick: (next: number | null) => void }) {
   const age = current ?? ANY_AGE
+  const t = useHubTexts().filters
+  const ageText = (limit: number): string => (limit >= ANY_AGE ? t.allAges : `${limit}+`)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <SearchBarSegment icon={ChildIcon} label="Age" value={ageText(age)} boxed />
+        <SearchBarSegment icon={ChildIcon} label={t.age} value={ageText(age)} boxed />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-0">
         <DropdownMenuRadioGroup
@@ -255,6 +252,7 @@ function AgeFilter({ current, onPick }: { current: number | null; onPick: (next:
  * own), each in a place of its own with no background: the number of players, as a stepper that starts on "Any" and whose first press picks 4; the duration, as a slider with one
  * thumb that starts on 1h+; the complexity, as bars that fill and start all filled; and the age of the youngest player, from a menu that starts on "All ages". None asks for
  * anything where it starts, so every game is listed; a pick filters the list at once and goes into the address. The rules are `@pbgo/catalog/filter`'s. See docs/catalog.md.
+ * `inline`, in the second line of a `box` bar, it is one line whatever its width: the filters that do not fit, the last first, go into the panel of a "Filters" button at the end of the row (`SearchBarOverflowFilters`).
  */
 export function MoreFilters({
   filter,
@@ -266,31 +264,56 @@ export function MoreFilters({
   filter: GameFilter
   onFilterChange: (next: GameFilter) => void
   className?: string
-  /** In the second line of a `box` search bar, at its left (`SearchBarFilters` `inline`), rather than in a row under the bar. */
+  /** In the second line of a `box` search bar, at its left, on one line (`SearchBarOverflowFilters`), rather than in a row under the bar. */
   inline?: boolean
-  /** What comes first in the row: the category (`CategoryFilter`). */
-  before?: ReactNode
+  /** What comes first in the row: the category (`CategoryFilter`), with what it is called and whether something is picked in it. */
+  before?: { label: string; node: ReactNode; active: boolean }
 }) {
+  const t = useHubTexts().filters
+  const items = [
+    ...(before ? [{ key: "before", ...before }] : []),
+    {
+      key: "players",
+      label: t.players,
+      active: filter.players !== null,
+      node: (
+        <NumberStepper
+          icon={UserMultipleIcon}
+          label={t.players}
+          options={PLAYER_COUNTS}
+          start={FIRST_PLAYERS}
+          current={filter.players}
+          onPick={(players) => onFilterChange({ ...filter, players })}
+          text={(count) => (count >= MANY_PLAYERS ? `${count}+` : String(count))}
+          says={(count) => t.playersSays(count, count >= MANY_PLAYERS)}
+          any={t.any}
+          anySays={t.anyPlayers}
+          decrease={t.fewer}
+          increase={t.more}
+        />
+      ),
+    },
+    {
+      key: "duration",
+      label: t.duration,
+      active: filter.duration !== null,
+      node: <DurationFilter current={filter.duration} onPick={(duration) => onFilterChange({ ...filter, duration })} />,
+    },
+    {
+      key: "complexity",
+      label: t.complexity,
+      active: filter.complexity !== null,
+      node: <ComplexityFilter current={filter.complexity} onPick={(complexity) => onFilterChange({ ...filter, complexity })} />,
+    },
+    { key: "age", label: t.age, active: filter.age !== null, node: <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} /> },
+  ]
+  const label = before ? t.filters : t.moreFilters
+  if (inline) return <SearchBarOverflowFilters aria-label={label} moreLabel={t.filters} items={items} className={className} />
   return (
-    <SearchBarFilters aria-label={before ? "Filters" : "More filters"} inline={inline} className={className}>
-      {before}
-      <NumberStepper
-        icon={UserMultipleIcon}
-        label="Players"
-        options={PLAYER_COUNTS}
-        start={FIRST_PLAYERS}
-        current={filter.players}
-        onPick={(players) => onFilterChange({ ...filter, players })}
-        text={(count) => (count >= MANY_PLAYERS ? `${count}+` : String(count))}
-        says={playersText}
-        any="Any"
-        anySays="Any number of players"
-        decrease="Fewer players"
-        increase="More players"
-      />
-      <DurationFilter current={filter.duration} onPick={(duration) => onFilterChange({ ...filter, duration })} />
-      <ComplexityFilter current={filter.complexity} onPick={(complexity) => onFilterChange({ ...filter, complexity })} />
-      <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} />
+    <SearchBarFilters aria-label={label} className={className}>
+      {items.map((item) => (
+        <Fragment key={item.key}>{item.node}</Fragment>
+      ))}
     </SearchBarFilters>
   )
 }
@@ -300,12 +323,17 @@ export function MoreFilters({
  * its own picks (`HomeSearch`), `/games` those of its search (`SearchFilters`).
  */
 export function InlineFilters({ categories, filter, onFilterChange }: { categories: readonly string[]; filter: GameFilter; onFilterChange: (next: GameFilter) => void }) {
+  const t = useHubTexts().filters
   return (
     <MoreFilters
       inline
       filter={filter}
       onFilterChange={onFilterChange}
-      before={<CategoryFilter categories={categories} picked={filter.categories} onPick={(next) => onFilterChange({ ...filter, categories: next })} />}
+      before={{
+        label: t.category,
+        active: filter.categories.length > 0,
+        node: <CategoryFilter categories={categories} picked={filter.categories} onPick={(next) => onFilterChange({ ...filter, categories: next })} />,
+      }}
     />
   )
 }

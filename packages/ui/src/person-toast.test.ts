@@ -73,7 +73,7 @@ describe("a friend request that was sent", () => {
     expect(html).toContain("Friend request sent")
     expect(buttons(html)).toHaveLength(1)
     expect(html).toContain('aria-label="Cancel the request to Alex"')
-    expect(html).toContain(">Cancel</button>")
+    expect(html).toContain(">Cancel</span></button>")
   })
 
   it("has no button where the page gives no way to take the request back", () => {
@@ -92,8 +92,8 @@ describe("a friend request that came in", () => {
     expect(buttons(html)).toHaveLength(2)
     expect(html).toContain('aria-label="Accept Alex"')
     expect(html).toContain('aria-label="Decline Alex"')
-    expect(html).toContain("Accept</button>")
-    expect(html).toContain("Decline</button>")
+    expect(html).toContain("Accept</span></button>")
+    expect(html).toContain("Decline</span></button>")
     expect(html.match(/<svg/g)?.length).toBeGreaterThanOrEqual(2)
   })
 
@@ -139,8 +139,8 @@ describe("an invitation to a group", () => {
     expect(buttons(html)).toHaveLength(2)
     expect(html).toContain('aria-label="Accept the invitation of Alex to join their group"')
     expect(html).toContain('aria-label="Decline the invitation of Alex to join their group"')
-    expect(html).toContain("Accept</button>")
-    expect(html).toContain("Decline</button>")
+    expect(html).toContain("Accept</span></button>")
+    expect(html).toContain("Decline</span></button>")
   })
 
   it("names the person with their tag, masked in a recording, and is the floating surface of the others", () => {
@@ -171,8 +171,8 @@ describe("a request to join the member's group", () => {
     expect(buttons(html)).toHaveLength(2)
     expect(html).toContain('aria-label="Let Alex join your group"')
     expect(html).toContain('aria-label="Decline the request of Alex to join your group"')
-    expect(html).toContain("Accept</button>")
-    expect(html).toContain("Decline</button>")
+    expect(html).toContain("Accept</span></button>")
+    expect(html).toContain("Decline</span></button>")
   })
 
   it("stays until it is answered or closed: it has the cross as soon as the page says what it does", () => {

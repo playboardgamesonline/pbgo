@@ -4,11 +4,12 @@ import { scoreLabelKey, type PlayerResult } from "@pbgo/engine-kit"
 import type { CSSProperties, ReactNode } from "react"
 import { cn } from "@pbgo/ui/utils"
 import { signed, type GameOverEntry } from "../../lib/game-over"
-import { nameList } from "../../lib/rematch"
+import { ENGLISH_WORDS, nameList, type Words } from "../../lib/words"
 import { seatAvatar } from "../../lib/seat-avatar"
 import type { SeatTheme } from "../../lib/ui-theme"
 import { useEngineTexts } from "../skin-provider"
 import { SeatAvatarMark } from "./seat-label"
+import { useText } from "../skin-provider"
 
 // The small parts that the end screen's card and its panels share: a score line, the mark of a winner, the pictures of a place and the way a place is named. Pure presentation, in the game's look (the card sets `--go-accent`, the ink is the text colour
 // around them and every tint is `current`, so any surface a game picks works). Nothing here knows the game.
@@ -16,7 +17,7 @@ import { SeatAvatarMark } from "./seat-label"
 /** The game's own rendering of the score lines of a player (its `renderDetail`), for a game whose lines are more than chips. */
 export type ResultDetailRenderer = (result: PlayerResult, options: { large: boolean; centered: boolean }) => ReactNode
 
-/** A step of the podium: the players who share a place, one player alone, or several for a tie or a team. */
+/** A place of the result: the players who share it, one player alone, or several for a tie or a team. */
 export type PodiumPlace = {
   /** The rank of the place: the step after a tie for the first place is the third. */
   rank: number
@@ -31,7 +32,7 @@ export type CrownMark = (sizeClassName: string) => ReactNode
 /** The mark of a winner is flat, in the accent of the card: no glow, which the edge of a scrolling view would cut. */
 export const CROWN_STYLE = { color: "var(--go-accent)" } as const
 export const ACCENT = { color: "var(--go-accent)" } as const
-/** The colours of the three steps of a podium, the same in every game: gold, silver and bronze. */
+/** The medals of the first three places, the same in every game: gold, silver and bronze. */
 export const PODIUM_COLOURS = ["#f2c14e", "#c3ccd6", "#cd8b5a"] as const
 /** The font of the end screen, the same in every game: the platform's Geist, which the layout of a game loads. */
 export const GAME_OVER_FONT = '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif'
@@ -62,15 +63,16 @@ export function Details({ result }: { result: PlayerResult }) {
 
 /** The mark of a winner, in the accent of the card. */
 export function Crowned({ crown, className, size = "size-6" }: { crown: CrownMark; className?: string; size?: string }) {
+  const t = useText()
   return (
-    <span role="img" aria-label="Winner" className={cn("inline-flex", className)} style={CROWN_STYLE}>
+    <span role="img" aria-label={t("winner")} className={cn("inline-flex", className)} style={CROWN_STYLE}>
       {crown(size)}
     </span>
   )
 }
 
 /**
- * The pictures of the players of a place, side by side and overlapping when there are several. `className` sets the size of each (a custom size, since the podium is smaller than any of the seat sizes), which is the picture's width and height.
+ * The pictures of the players of a place, side by side and overlapping when there are several. `className` sets the size of each (a custom size, which none of the seat sizes is), which is the picture's width and height.
  */
 export function Faces({ entries, seat, size, className }: { entries: GameOverEntry[]; seat: SeatTheme; size?: Parameters<typeof SeatAvatarMark>[0]["size"]; className?: string }) {
   return (
@@ -83,7 +85,11 @@ export function Faces({ entries, seat, size, className }: { entries: GameOverEnt
 }
 
 /** The names of the players of a place in a sentence, the visitor's marked: "Ana (you)", "Ana, Ben and Chloé". */
-export const namesOf = (entries: readonly GameOverEntry[], meId: string | null): string => nameList(entries.map((entry) => `${entry.nickname}${entry.result.playerId === meId ? " (you)" : ""}`))
+export const namesOf = (entries: readonly GameOverEntry[], meId: string | null, words: Words = ENGLISH_WORDS): string =>
+  nameList(
+    entries.map((entry) => (entry.result.playerId === meId ? `${entry.nickname} ${words.t("you")}` : entry.nickname)),
+    words,
+  )
 
 /** A player alone is written in the colour of their seat when the game asks for it; several players, in the ink of the card. */
 export const inSeatColour = (seat: SeatTheme, entries: readonly GameOverEntry[]) => seat.name === "seat" && entries.length === 1

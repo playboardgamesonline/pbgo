@@ -9,6 +9,8 @@ import { cn } from "../utils"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./dropdown-menu"
 import { PresenceDot } from "./friends-panel"
+import { useUiWords } from "./ui-words"
+import type { UiWords } from "../words"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 // The row of places of the signed-in home's play zone, the people who play together: the visitor first, at the left, and after them their group and the friends invited to it who have not answered, whichever kind of play the zone is set to, then the places that nobody has, nine places at the most, the most a table
@@ -91,12 +93,13 @@ function Picture({ player }: { player: SlotPlayer }) {
 }
 
 /** What a screen reader hears of a person: their name and tag, whether they lead and whether they are the visitor. */
-function describe(player: SlotPlayer): string {
-  return [player.you ? "You" : player.name + (player.tag ? `#${player.tag}` : ""), player.leader ? "leader" : null, player.pending ? "invited" : null].filter((part) => part).join(", ")
+function describe(player: SlotPlayer, words: UiWords["play"]): string {
+  return [player.you ? words.you : player.name + (player.tag ? `#${player.tag}` : ""), player.leader ? words.leader : null, player.pending ? words.invited : null].filter((part) => part).join(", ")
 }
 
 /** A person: the picture (a button that opens their menu when the page has one for them), a crown over it for the one who leads and their name under it. */
 function Person({ player, menu, disabled }: { player: SlotPlayer; menu?: (player: SlotPlayer) => React.ReactNode; disabled: boolean }) {
+  const words = useUiWords().play
   const entries = menu?.(player)
   const picture = <Picture player={player} />
   return (
@@ -111,7 +114,7 @@ function Person({ player, menu, disabled }: { player: SlotPlayer; menu?: (player
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`${describe(player)}: more`}
+                aria-label={`${describe(player, words)}: more`}
                 className="group/slot block w-full rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-default"
               >
                 {picture}
@@ -122,13 +125,13 @@ function Person({ player, menu, disabled }: { player: SlotPlayer; menu?: (player
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <span role="img" aria-label={describe(player)} className="block w-full">
+          <span role="img" aria-label={describe(player, words)} className="block w-full">
             {picture}
           </span>
         )}
       </span>
       <span aria-hidden="true" className="ph-mask w-full truncate text-center text-xs @4xl:text-sm">
-        {player.you ? "You" : player.name}
+        {player.you ? words.you : player.name}
       </span>
     </>
   )

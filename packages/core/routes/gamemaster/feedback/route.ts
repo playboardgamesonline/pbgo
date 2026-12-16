@@ -26,7 +26,7 @@ export const GET = handle(async (_request: Request, { game }: GamemasterRouteCon
 })
 
 /** The e-mail of a fixed bug for one player, composed by the app (`apps/web/src/lib/feedback-fixed-mail.ts`: the words are core's, the site's name, sender and origin the app's). */
-export type FeedbackFixedComposer = (input: { to: string; name: string; message: string; game: { slug: string; name: string } }) => MailMessage
+export type FeedbackFixedComposer = (input: { to: string; name: string; language: string | null; message: string; game: { slug: string; name: string } }) => MailMessage
 
 /**
  * `PATCH /gamemaster/api/<slug>/feedback` with `{ id, status }`: a report read, fixed or archived. Marked `fixed`, a report whose player ticked "Tell me when it's fixed" e-mails them, once (`fixed_mail_at` is set first, so that two
@@ -48,7 +48,7 @@ export const patchFeedback = (compose: FeedbackFixedComposer) =>
     // Claimed before it leaves: only the press that sets the date sends
     const { data: claimed } = await db.from("feedback").update({ fixed_mail_at: new Date().toISOString() }).eq("id", id).is("fixed_mail_at", null).select("*").maybeSingle()
     if (!claimed) return { ...row, mailed: false }
-    const result = await sendMail(compose({ to: row.email, name: row.nickname ?? "", message: row.message, game: { slug: game.slug, name: game.name } }))
+    const result = await sendMail(compose({ to: row.email, name: row.nickname ?? "", language: row.locale ?? null, message: row.message, game: { slug: game.slug, name: game.name } }))
     const mailed = result === "sent" || result === "logged"
     // Not sent (no key, Loops down): the claim is let go of, so that "Mark fixed" can try again
     if (!mailed) await db.from("feedback").update({ fixed_mail_at: null }).eq("id", id)

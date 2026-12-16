@@ -15,7 +15,7 @@ import { MatScene, PlaymatScene } from "./lazy"
 import { ISLAND_CORNERS } from "./island"
 import { deal, lay, nextFitting, SEED, START, TABLE, TILES, type TileName, view } from "./landscape"
 import { BONUS, CATEGORIES, CATEGORY_OF, ROW_OF, scoreOf, totalOf, upperOf } from "./yahtzee"
-import { ActionLabelScene, FloorButtonsScene, TilesScene, BagScene, BetsScene, BidScene, BoardScene, CameraScene, CardScene, CardStatesScene, CounterScene, CupScene, DiceScene, DragScene, FlightScene, GridScene, LayoutsScene, NumbersScene, PiecesScene, PileScene, PoseMemoryScene, PourScene, RoadMapScene, SeatScene, SeatsScene, SheetScene, SketchScene, TableScene, TextFieldScene, TimerScene, TrackScene, ZonesScene } from "./lazy"
+import { ActionLabelScene, FloorButtonsScene, TilesScene, BagScene, BetsScene, BidScene, BoardScene, CameraScene, CardScene, CardStatesScene, CounterScene, CupScene, DiceScene, DragScene, FlightScene, GridScene, LayoutsScene, NumbersScene, PiecesScene, PileScene, PoseMemoryScene, PourScene, SweepScene, RoadMapScene, SeatScene, SeatsScene, SheetScene, SketchScene, TableScene, TextFieldScene, TimerScene, TrackScene, ZonesScene } from "./lazy"
 
 // The light half of the 3D specimens of the engine docs: each is the state and the controls of one scene, laid out in a `SceneFrame`, and the scene itself (`lazy.tsx`), which is drawn only when the frame is near the window. The controls
 // are the platform's own and hold every value the scene is given, so they are there, and still, before the scene is and after it is let go; the scene is a function of them and sends back what the pointer did in it.
@@ -175,6 +175,30 @@ export function ScenePoseMemorySpecimen() {
       }
     >
       <PoseMemoryScene middle={middle} onMove={move} />
+    </SceneFrame>
+  )
+}
+
+export function SceneSweepSpecimen() {
+  const [round, setRound] = useState(1)
+  const [cards, setCards] = useState<number[]>([1, 2, 3, 4, 5])
+  return (
+    <SceneFrame
+      label="The cards of a round in the middle of a table, a draw pile on the left and a discard on the right: when the round ends the cards are swept to the discard together, then new ones are dealt"
+      controls={
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setRound((r) => r + 1)
+            setCards((c) => c.map((card) => (card % 8) + 1))
+          }}
+        >
+          Next round
+        </Button>
+      }
+    >
+      <SweepScene round={round} cards={cards} />
     </SceneFrame>
   )
 }

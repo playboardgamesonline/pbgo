@@ -12,6 +12,8 @@ import type { Expansion, HistoryEntry, PlayerStats } from "@/lib/game-activity"
 import { dayOf, lastGameOf } from "@/lib/game-activity-props"
 import { Duration, PaceFact, PlayerCount } from "./played-game-bits"
 import { RankProgress } from "./rank-progress"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
+import type { SiteLocale } from "@/lib/i18n/locales"
 
 // What the signed-in visitor has done in a game, as the first section under the head of its page and above the tables: three cards a little apart (`StatBar`), in this order: the rank progress (its content is `RankProgress`, which the career page draws for one game too), the recent games and the achievements.
 // Rank progress: its emblem (2.5rem: its crest where the owner has handed it over, Grandmaster's so far, and a stand-in where not, `RankEmblem`) at the left of its name (1.5rem, on one line whatever the room: the longest, "Grandmaster III", needs 174px), so that the label, the emblem and the thin bar under them share one left edge,
@@ -28,24 +30,25 @@ import { RankProgress } from "./rank-progress"
 /** How many of the latest games the recent card says: three rows of 4.25rem with 0.25rem between them, 212px (200px for the card: the list goes 0.75rem down into its padding). */
 const RECENT_MAX = 3
 
-export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "auto" }: { slug: string; stats: PlayerStats; recent: readonly HistoryEntry[]; expansions: readonly Expansion[]; timeFormat?: TimeFormat }) {
+export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "auto", locale = "en" }: { slug: string; stats: PlayerStats; recent: readonly HistoryEntry[]; expansions: readonly Expansion[]; timeFormat?: TimeFormat; locale?: SiteLocale }) {
+  const t = GAME_PAGE_TEXTS[locale]
   const { rank, rankProgress, gamesPlayed, wins, achievements, achievementsTotal } = stats
   const earned = [...achievements].sort((a, b) => b.earnedAt.localeCompare(a.earnedAt))
   const latest = [...recent].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, RECENT_MAX)
 
   return (
-    <StatBar aria-label="Your progress" className="md:grid-cols-2 min-[80rem]:grid-cols-[minmax(20rem,1fr)_minmax(22rem,1.25fr)_minmax(21rem,1fr)]">
-      <StatBarItem label="Rank progress">
-        <RankProgress rank={rank} progress={rankProgress} metrics={{ gamesPlayed, wins }} />
+    <StatBar aria-label={t.progress} className="md:grid-cols-2 min-[80rem]:grid-cols-[minmax(20rem,1fr)_minmax(22rem,1.25fr)_minmax(21rem,1fr)]">
+      <StatBarItem label={t.rankProgress}>
+        <RankProgress rank={rank} progress={rankProgress} metrics={{ gamesPlayed, wins }} locale={locale} />
       </StatBarItem>
 
       <StatBarItem
-        label="Recent games"
+        label={t.recentGames}
         action={
           recent.length > 0 && (
             <Button variant="outline" size="sm" asChild>
               <Link href={`/me/career?game=${slug}`}>
-                See history
+                {t.seeHistory}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </Link>
             </Button>
@@ -53,9 +56,9 @@ export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "a
         }
       >
         {recent.length > 0 ? (
-          <ul aria-label="Your latest games" className="@container -mb-3 flex flex-col gap-1">
+          <ul aria-label={t.latestGames} className="@container -mb-3 flex flex-col gap-1">
             {latest.map((entry, index) => {
-              const game = lastGameOf(entry, timeFormat)
+              const game = lastGameOf(entry, timeFormat, locale)
               const names = entry.expansions.flatMap((id) => expansions.find((expansion) => expansion.id === id)?.name ?? [])
               return (
                 <li
@@ -72,12 +75,12 @@ export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "a
                         <span aria-hidden="true" className="text-muted-foreground">·</span>
                         <span>{game.day}</span>
                       </time>
-                      {entry.durationSeconds !== null && <Duration seconds={entry.durationSeconds} className="hidden @min-[21rem]:flex" />}
+                      {entry.durationSeconds !== null && <Duration seconds={entry.durationSeconds} locale={locale} className="hidden @min-[21rem]:flex" />}
                     </div>
                     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-4 text-muted-foreground @min-[21rem]:flex-nowrap">
-                      <PlayerCount count={entry.playerCount} />
+                      <PlayerCount count={entry.playerCount} locale={locale} />
                       <PaceFact value={game.pace.value} label={game.pace.label} />
-                      {entry.durationSeconds !== null && <Duration seconds={entry.durationSeconds} className="@min-[21rem]:hidden" />}
+                      {entry.durationSeconds !== null && <Duration seconds={entry.durationSeconds} locale={locale} className="@min-[21rem]:hidden" />}
                       {names.length > 0 && (
                         <span className="max-w-full basis-full truncate @min-[21rem]:basis-auto" title={names.join(", ")}>
                           + {names.join(", ")}
@@ -98,14 +101,14 @@ export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "a
         ) : (
           <>
             <StatBarValue>—</StatBarValue>
-            <StatBarNote>No game yet</StatBarNote>
+            <StatBarNote>{t.noGame}</StatBarNote>
           </>
         )}
       </StatBarItem>
 
       <AchievementsCard
         className="md:col-span-2 min-[80rem]:col-span-1"
-        achievements={earned.map(({ id, name, description, earnedAt }) => ({ id, name, description, date: dayOf(earnedAt) }))}
+        achievements={earned.map(({ id, name, description, earnedAt }) => ({ id, name, description, date: dayOf(earnedAt, locale) }))}
         total={achievementsTotal}
       />
     </StatBar>

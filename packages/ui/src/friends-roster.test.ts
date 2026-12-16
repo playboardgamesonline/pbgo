@@ -78,7 +78,7 @@ describe("FriendsRoster, groups", () => {
     const invite = button(html, "Invite Bob to your group")
     expect(invite, "a button that invites Bob").toBeTruthy()
     expect(invite).toContain('title="Invite to your group"')
-    expect(html).toContain(">Invite</button>")
+    expect(html).toContain(">Invite</span></button>")
     expect(isOff(invite)).toBe(false)
   })
 
@@ -91,7 +91,7 @@ describe("FriendsRoster, groups", () => {
     const join = button(html, "Ask to join the group of Bob")
     expect(join, "a button that asks to join Bob's group").toBeTruthy()
     expect(join).toContain('title="Ask to join their group"')
-    expect(html).toContain(">Join</button>")
+    expect(html).toContain(">Join</span></button>")
     expect(html).not.toContain("Invite Bob")
   })
 
@@ -111,10 +111,10 @@ describe("FriendsRoster, groups", () => {
     const waiting = button(invited, "Waiting for the answer of Bob")
     expect(isOff(waiting)).toBe(true)
     expect(waiting).not.toContain(" opacity-0")
-    expect(invited).toContain(">Invited</button>")
+    expect(invited).toContain(">Invited</span></button>")
     const requested = roster({ friends: [{ ...BOB, group: "other", pending: "requested" }], onJoin: nothing })
     expect(isOff(button(requested, "Waiting for the answer of Bob"))).toBe(true)
-    expect(requested).toContain(">Requested</button>")
+    expect(requested).toContain(">Requested</span></button>")
   })
 
   it("keeps the button of what can be sent for the pointer, the focus and a touch screen", () => {

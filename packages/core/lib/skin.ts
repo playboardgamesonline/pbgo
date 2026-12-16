@@ -16,6 +16,8 @@ export type DecorImage = { url: string; srcSet?: string; ratio: number | null }
 export type Skin = {
   /** Language in which this skin (texts) was resolved */
   locale: Locale
+  /** The platform's language its own words are in, when the games do not have it (`inPlatformLanguage`): the game's words stay in `locale`, English */
+  language?: string
   decor: {
     background: string | null
     pattern: string | null

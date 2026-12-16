@@ -20,7 +20,7 @@ The font is the game's own (`font-display` for the turn line, the body font unde
 
 ## What to do is not written
 
-The banner never tells the viewer what to do: what can be played lights up on the table, and that is the instruction. The sentence a game gives (`prompt`) is for visitors who do not see the screen: it is read out when it changes and never drawn.
+The banner never tells the viewer what to do: what can be played lights up on the table, and that is the instruction. The sentence a game gives (`prompt`) is for visitors who do not see the screen: it is read out when it changes and not drawn. One exception, the owner's: Courtisans draws it under the main line (`showPrompt` of `Ticker`), because players watched in replays did not find that a turn is three cards, one in each kind of zone. It is one short, fixed sentence of the game's words that says only what is left to do in the turn; no other game draws its prompt.
 
 ## The information of the turn
 

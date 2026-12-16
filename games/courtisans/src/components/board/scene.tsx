@@ -1,6 +1,6 @@
 "use client"
 
-import { type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
+import { FAMILIES, type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Euler, Quaternion, Vector3 } from "three"
 import { useCourtisans } from "../game/context"
@@ -8,15 +8,13 @@ import { useInteraction } from "../game/interaction"
 import type { EndingState } from "./ending"
 import { LETTERING_FONT } from "./font"
 import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, FamilyResolution, useWinnerCenters, WINNER_AURA } from "./ending3d"
-import { Lane, LaneSettings, MatLines } from "./lanes"
+import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, effectiveState, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, LightPool, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture } from "@pbgo/table"
+import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
-  DH,
-  DL,
   MISSION_H,
   MISSION_SCALE,
   MISSION_SIZE,
@@ -37,8 +35,12 @@ import {
   heldFrom,
   heldLayout,
   HELD_SHADOW,
+  laneArea,
   seatHotspot,
+  domainGlow,
+  STEP,
   tablePose,
+  TABLE_FAMILIES,
   type Seat,
   seatBox,
   seats,
@@ -55,13 +57,17 @@ function arrange(view: PlayerView, places: Map<string, Seat>, unfolded: string |
   const map = new Map<number, Placed>()
   const ranks = new Map<string, number>()
   const zones = new Map<string, DomainZone>()
+  const laneOf = (card: VisibleCard) => (!!ending && card.role === "spy" && ending.tableSpies !== "sort" ? "queen" : columnOf(card))
+  // How many cards each lane holds: a long lane closes up (`laneStep`)
+  const counts = new Map<string, number>()
+  for (const { card, level } of view.table) counts.set(`${laneOf(card)}:${level}`, (counts.get(`${laneOf(card)}:${level}`) ?? 0) + 1)
   for (const { card, level } of view.table) {
     const spy = !!ending && card.role === "spy"
-    const col = spy && ending.tableSpies !== "sort" ? "queen" : columnOf(card)
+    const col = laneOf(card)
     const key = `${col}:${level}`
     const rank = ranks.get(key) ?? 0
     ranks.set(key, rank + 1)
-    const pose = tablePose(col, level, rank, card.id)
+    const pose = tablePose(col, level, rank, card.id, counts.get(key))
     if (spy && ending.tableSpies === "cache") pose.quaternion.copy(lean(String(card.id))).multiply(FACE_DOWN)
     map.set(card.id, { card, pose })
   }
@@ -89,6 +95,9 @@ type Transient = {
   origin: Pose
   target: Pose
 }
+
+/** What falls on the winners at the end of the game: streamers, in the colours of its families (the owner's pick) */
+const CELEBRATION: TableCelebration = { kind: "streamers", colors: ["#a3bcc2", "#4a73b5", "#f5b935", "#d2415e", "#0f8a69", "#8d9431"] }
 
 const EMPTY: string[] = []
 
@@ -179,7 +188,8 @@ function World({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [view, places, unfolded, ending, it.assassination, settingsVersion],
   )
-  const hand = view.me?.hand ?? []
+  // The hand sorted by family, as a player sorts theirs (the kit's rule: `sortHand`)
+  const hand = sortHand(view.me?.hand ?? [], (card) => FAMILIES.indexOf(card.family))
   const meId = view.me?.id
   const myZone = meId ? zones.get(meId) : undefined
   // resting poses of the other players' missions (backs only): cached so the animation does not restart at each render
@@ -250,6 +260,9 @@ function World({
   // piles are then put on it as the opening moves on, never left off
   const [rolledOut, setRolledOut] = useState(!flow)
   const piled = rolledOut || openingStep !== "unroll"
+  // The pile of the missions holds the missions of the table, two a player, and nothing more: they are all dealt, so it is gone once the missions are on the table
+  const missionCount = 2 * view.players.length
+  const missionsToDeal = openingStep === "unroll" || openingStep === "deal"
   const [deal, setDeal] = useState<Map<number, Pose>>(new Map())
   const [missionOrigins, setMissionOrigins] = useState<Map<string, Pose>>(new Map())
   if (prevStep !== openingStep) {
@@ -268,7 +281,7 @@ function World({
     }
     if (openingStep === "missions") {
       // Where each mission starts, on the table, and how long it waits: the screen frame puts it in the frame of the camera when the card is drawn
-      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(MISSION_PILE.size + i), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
+      setMissionOrigins(new Map(missions.map((m, i) => [m.id, { ...missionPilePose(Math.max(0, missionCount - 1 - i)), delay: PACE_SETTINGS.missionWait + i * PACE_SETTINGS.missionStep }])))
     }
   }
   const intro = openingStep === "missions"
@@ -385,9 +398,9 @@ function World({
         p.quaternion.setFromEuler(EULER_TMP.set(-pointer.y * rj.focusMouse, pointer.x * rj.focusMouse * 1.3, 0))
         p.scale = rj.focusScale * k
       } else if (myZone) {
-        // placed face down on the table, right of the board; converted into the camera's frame (the cards follow the camera)
+        // placed face up on the table (the viewer reads their own missions; the others lie face down), right of the board; converted into the camera's frame (the cards follow the camera)
         const hovered = hover === `mission:${m.id}`
-        const rest = missionRestPose(myZone, i, m.id)
+        const rest = missionRestPose(myZone, i, m.id, true)
         if (hovered) rest.position.y += 0.18
         const placed = screen.local(rest)
         p.position.copy(placed.position)
@@ -420,6 +433,36 @@ function World({
   const candidates = new Set(it.assassination?.candidates ?? [])
   const targetDomain = (playerId: string) => !!it.selection && !it.assassination && it.canPlay(playerId === meId ? "domain" : "opponentDomain")
   const playDomain = (playerId: string) => it.play({ zone: "domain", playerId })
+
+  // A card of the hand can also be dragged onto where it goes: the lanes of the Queen's table and the domains are zones it is let go on, the same places a click after a pick plays it on
+  const dropTargets: DropTarget[] = []
+  if (playable) {
+    if (it.canPlay("table"))
+      for (const column of [...TABLE_FAMILIES, "queen"] as const)
+        for (const level of ["up", "down"] as const) {
+          const { at, width, depth } = laneArea(column, level === "up", STEP * LINE_SETTINGS.width)
+          dropTargets.push({ id: `table:${column}:${level}`, shape: rectShape(at.x, at.z, width, depth, { yaw: at.yaw }) })
+        }
+    for (const j of view.players) {
+      const seat = places.get(j.id)
+      const zone = zones.get(j.id)
+      if (!seat || !zone || !it.canPlay(j.id === meId ? "domain" : "opponentDomain")) continue
+      const { at, width, depth } = seatHotspot(seat, zone.width)
+      dropTargets.push({ id: `domain:${j.id}`, shape: rectShape(at.x, at.z, width, depth, { yaw: at.yaw }) })
+    }
+  }
+  useDropZones(dropTargets)
+  const drag = useHandDrag()
+  const dropsOf = (card: { role: Role | null; family: Family | null }) => {
+    const column = card.role === "spy" ? "queen" : card.family
+    return dropTargets.map((t) => String(t.id)).filter((id) => !id.startsWith("table:") || id.startsWith(`table:${column}:`))
+  }
+  const dropped = (card: (typeof hand)[number], zoneId: string | number | null) => {
+    if (typeof zoneId !== "string") return
+    const [kind, a, b] = zoneId.split(":")
+    if (kind === "table") it.play({ zone: "table", level: b === "up" ? "up" : "down" }, card)
+    else if (kind === "domain" && a) it.play({ zone: "domain", playerId: zoneId.slice("domain:".length) }, card)
+  }
 
   return (
     <>
@@ -480,6 +523,8 @@ function World({
                   hint: card.role ? { title: catalog.roles[card.role].name, text: catalog.roles[card.role].effect, icon: catalog.roles[card.role].pictogramUrl } : null,
                   onHover: (over) => setHovered((v) => (over ? card.id : v === card.id ? null : v)),
                   onPress: playable ? () => it.select(card.id === selectionId ? null : card) : undefined,
+                  // Dragged, it lies down on the table under the pointer, at the size of the cards there, and the places it may go light up as when it is picked
+                  ...(playable ? drag({ key: card.id, local: screen.local, scale: CARD_SCALE, dropOn: dropsOf(card), onDragStart: () => it.select(card), onDrop: (target) => dropped(card, target) }) : {}),
                 }
               })}
             />
@@ -531,7 +576,7 @@ function World({
           const order = view.players.findIndex((x) => x.id === j.id)
           return [0, 1].map((k) => {
             const back = tex.missionBack(missions[k % missions.length]!)
-            const origin = openingStep === "missions" ? { ...missionPilePose(MISSION_PILE.size + 2 + k), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
+            const origin = openingStep === "missions" ? { ...missionPilePose(Math.max(0, missionCount - 3 - (order * 2 + k))), delay: PACE_SETTINGS.othersMissionWait + (order * 2 + k) * PACE_SETTINGS.othersMissionStep } : undefined
             return <Card key={`mission-dos-${j.id}-${k}`} id={`mission-dos-${j.id}-${k}`} target={restPose(zone, j.id, k)} from={origin} front={back} back={back} size={MISSION_SIZE} shadow={false} />
           })
         })}
@@ -568,11 +613,11 @@ function World({
         <Ephemeral key={t.id} item={t} tex={tex} onEnd={() => setTransients((l) => l.filter((x) => x.id !== t.id))} />
       ))}
 
-      {/* The two piles: the missions that are dealt, left of the mat, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
-      {piled && missions.length > 0 && (
+      {/* The two piles: the missions that are dealt, left of the mat, until they are all dealt, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
+      {piled && missionsToDeal && missions.length > 0 && (
         <Pile
           frame={{ x: MISSION_PILE.x, z: MISSION_PILE.z }}
-          count={MISSION_PILE.size}
+          count={missionCount}
           size={MISSION_SIZE}
           back={tex.missionBack(missions[0]!)}
           scale={MISSION_SCALE}
@@ -638,7 +683,7 @@ function World({
       )}
       {ending && !ending.scoreboard && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
 
-      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the cards are lit by their states, or a pool of light where there are none */}
+      {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the clean light of a zone that can be chosen (`ZoneGlow` of the kit) round the domain's cards alone, whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
       {view.players.map((j) => {
         const seat = places.get(j.id)
         const zone = zones.get(j.id)
@@ -646,9 +691,7 @@ function World({
         const area = seatHotspot(seat, zone.width)
         return (
           <group key={j.id}>
-            {j.domain.length === 0 && (
-              <LightPool size={{ width: DL, height: DH }} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} position={[zone.center.x, 0.012, zone.center.z]} yaw={zone.yaw} />
-            )}
+            <ZoneGlow {...domainGlow(zone)} state={effectiveState("interactive", touches[j.id] ?? NO_TOUCH)} />
             <Hotspot
               {...area}
               ariaLabel={`${catalog.words.youPlay} ${j.id === meId ? catalog.words.zoneYours : nickname(j.id)}`}
@@ -684,11 +727,11 @@ export default function Scene3D(props: {
   const back = useMatPicture(catalog.courtierBackUrl)
   const camera = useMemo(() => cameraFor(view.players.length), [view.players.length])
   const surface = useMemo(
-    () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.35 }]),
+    () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.35 }], "velvet"),
     [back],
   )
   return (
-    <Table camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}

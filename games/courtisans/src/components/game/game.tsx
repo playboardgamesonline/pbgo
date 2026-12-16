@@ -19,6 +19,7 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { MISSING_CATALOG, type ClientCatalog } from "../../lib/catalog"
+import { turnPrompt } from "../../lib/turn-prompt"
 import { CourtisansProvider, useCourtisans } from "./context"
 import { renderFamilyCards } from "./score-details"
 import { Message } from "./message"
@@ -111,7 +112,7 @@ function BoardContent({
 }: BoardProps & { view: PlayerView }) {
   const t = useText()
   const api = useApi()
-  const { victoryPhrases, playerColors } = useSkin()
+  const { playerColors } = useSkin()
   // What happened at the table, as the platform keeps it for this player: the state and the view hold no log
   const { log } = useCourtisans()
   // The players shown with an announcement (the viewer for "your turn", the winners for the victory)
@@ -185,7 +186,7 @@ function BoardContent({
       "Banquet announcement": button(() => announce(catalog.banquetStartText, "start", { sound: "victory" })),
       "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { sound: "turn", seats: seatsFor(view.me ? [view.me.id] : []) })),
       "Victory announcement": button(() => {
-        const { phrase, detail, winners } = winnerAnnouncement(game, view, victoryPhrases, (points) => t("pointsShort", { points }))
+        const { phrase, detail, winners } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }))
         announce(phrase || t("winnerTitle"), "victory", {
           subtitle: detail || `${game.players[0]?.nickname ?? "?"} · 9 pts`,
           sound: "victory",
@@ -300,17 +301,19 @@ function BoardContent({
       sending,
       canPlay: (zone: PlayZone) => myTurn && view.availableZones.includes(zone),
       originOf: () => null,
-      play: (target) => {
-        if (!selection) return
-        if (selection.role === "assassin") {
+      play: (target, card) => {
+        const chosen = card ?? selection
+        if (!chosen) return
+        if (chosen.role === "assassin") {
           const cards = target.zone === "table" ? view.table.map((p) => p.card) : (view.players.find((j) => j.id === target.playerId)?.domain ?? [])
           const candidates = cards.filter((c) => c.role !== "guard").map((c) => c.id)
           if (candidates.length > 0) {
-            setAssassination({ cardId: selection.id, target, candidates })
+            setSelection(chosen)
+            setAssassination({ cardId: chosen.id, target, candidates })
             return
           }
         }
-        send(selection.id, target)
+        send(chosen.id, target)
       },
       eliminate: (cardId) => {
         if (assassination) send(assassination.cardId, assassination.target, cardId ?? undefined)
@@ -330,13 +333,22 @@ function BoardContent({
       ),
     [log],
   )
-  const victory = ending?.text && !ending.scoreboard ? winnerAnnouncement(game, view, victoryPhrases, (points) => t("pointsShort", { points })) : null
+  const victory = ending?.text && !ending.scoreboard ? winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points })) : null
 
   return (
     <InteractionContext.Provider value={interaction}>
       <GameHud
         onLeave={onLeave}
-        ticker={<Ticker activePlayerId={shownTurn} waitingFor={openingHolds ? undefined : game.waitingFor} history={history} sentences />}
+        ticker={
+          <Ticker
+            activePlayerId={shownTurn}
+            waitingFor={openingHolds ? undefined : game.waitingFor}
+            prompt={myTurn && !openingHolds && !assassination ? turnPrompt(catalog.words, view.availableZones) : null}
+            showPrompt
+            history={history}
+            sentences
+          />
+        }
         overlay={
           <>
             {(waitingOthers || (intro && showMissionsButton)) && (

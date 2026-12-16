@@ -19,12 +19,17 @@ import {
   CARD_BODY,
   CARD_MOTION,
   CardLook,
+  rectShape,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   TABLE_ICONS,
   Pile,
   PlayerSeat,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type ScreenHandView,
   Table,
   type Pose,
   type Touch,
@@ -33,6 +38,8 @@ import {
   useViewport,
   Zone,
   type ZoneCard,
+  useUnplayable,
+  sortHand,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -44,9 +51,9 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
 /**
- * The table, the owner's (2026-12-13, the mockup he kept): the blue of the box made dark (the owner, 2026-12-14: "le bleu de la boîte", not a violet), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
+ * The table, the owner's (2026-12-13, the mockup he kept): the sky blue of its box, a little deeper and calmer (#43a6b9: the sky of the box front, #7cd2e3, at 72 % of its lightness and saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
  */
-const ODIN_SURFACE = gameCloth("#0d3a46", { kind: "rings", line: "#2f6472", across: 10, width: 5, opacity: 0.13 })
+const ODIN_SURFACE = gameCloth("#43a6b9", { kind: "rings", line: "#5fb8c9", across: 10, width: 5, opacity: 0.13 }, "felt")
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -79,10 +86,12 @@ export type SceneProps = {
 
 /** The viewer's hand as they hold it: by colour, in the order of the colours, and the highest number first in a colour, as a set of one colour reads. The engine keeps a hand in the order it was dealt; the board sorts it as it likes */
 export function sortedHand(hand: readonly Face[]): Face[] {
-  return [...hand].sort((a, b) => {
-    const [x, y] = [CARDS[a.type], CARDS[b.type]]
-    return COLORS.indexOf(x.color) - COLORS.indexOf(y.color) || y.number - x.number
-  })
+  // The kit's rule of a sorted hand (`sortHand`): by the keys, then by id, the same on every render
+  return sortHand(
+    hand,
+    (face) => COLORS.indexOf(CARDS[face.type].color),
+    (face) => -CARDS[face.type].number,
+  )
 }
 
 /** The hand before was just counted: the break between two deals runs, or the next hand was dealt and nobody has played from it yet */
@@ -105,6 +114,11 @@ function handPointsOf(player: PublicSeat, view: PlayerView, words: ClientCatalog
   const points = view.scores.at(-1)?.[view.players.findIndex((other) => other.id === player.id)]
   return points === undefined || points === 0 ? {} : { roundPoints: points, roundPointsText: fill(words.dealPoints, { points }) }
 }
+
+/** The zone the cards picked are dragged to: the middle of the table */
+const MIDDLE_DROP = "middle"
+/** The zone of a card of the set in the middle, the one taken back when the cards are let go on it */
+const takeDrop = (id: number) => `take:${id}`
 
 function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoice, entrances, departures, dealing, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen: the kit's Held hands and Hand folders
@@ -161,12 +175,38 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const [hovered, setHovered] = useState<number | null>(null)
   const hand = beforeDeal ? [] : sortedHand(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
+  // The cards picked are dragged together. Any card that can be picked is taken by the pointer (it joins the cards picked), the others picked come with it in a tight row under the pointer, and the middle of the
+  // table is where they are let go to play them, as a press on it does. Picking stays the click's
+  const drag = useHandDrag()
+  const shown = useUnplayable()
   /** A card of the viewer's hand: on their turn it can be picked, is picked, or is dark when no play holds it (`handState`); a press picks it or puts it back */
-  const handCard = (face: Face): ZoneCard => {
-    const state = handState(view, choice, face, busy)
+  const handCard = (face: Face, screen: ScreenHandView): ZoneCard => {
+    const state = shown(handState(view, choice, face, busy))
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     if (state === "base" || state === "disabled") return cardOf(face, { state, onHover })
-    return cardOf(face, { state, onHover, onPress: () => apply(pressHand(view, choice, face)), ariaLabel: fill(words.pickCard, { card: named(face) }) })
+    return cardOf(face, {
+      state,
+      onHover,
+      onPress: () => apply(pressHand(view, choice, face)),
+      ariaLabel: fill(words.pickCard, { card: named(face) }),
+      ...drag({
+        key: face.id,
+        local: screen.local,
+        scale: cardScale,
+        gap: CARD.width * cardScale * MIDDLE.row.closest,
+        group: { hand: hand.map((card) => card.id), picked: choice.cards },
+        dropOn: [MIDDLE_DROP, ...middle.map((card) => takeDrop(card.id))],
+        onDragStart: () => {
+          if (!choice.cards.includes(face.id)) apply(pressHand(view, choice, face))
+        },
+        onDrop: (target) => {
+          // On a set of several cards, the card of it they are let go on is the one taken back, as a press on it is; elsewhere on the middle they are played
+          const taken = middle.find((card) => target === takeDrop(card.id))
+          if (taken) apply(pressMiddle(step, taken))
+          else if (target === MIDDLE_DROP && !(step.kind === "follow" && step.take === "choose")) apply(pressMiddle(step))
+        },
+      }),
+    })
   }
 
   // The middle is pressed once the cards picked make a play: on a lead the empty middle (a pool of light where the set will lie), on a set the card taken back when it has several, else the set itself; an invisible area over the mat (`Hotspot`) says how
@@ -175,10 +215,18 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   const play = !busy && (step.kind === "lead" || step.kind === "follow") ? step.play : null
   const choosing = !!play && step.kind === "follow" && step.take === "choose"
   const pressingMiddle = !!play && !choosing
-  const lit: CardState = effectiveState("interactive", touch)
+  // The middle is where the cards picked are let go of too: lit under the pointer while they are dragged over it
+  // On a set of several cards each card of it is a zone too, the one taken back
+  const middleCards = view.middle?.cards ?? []
+  const middleSlots = middlePoses(middleCards.length, chairs)
+  const takeZones = step.kind === "follow" && step.take === "choose" ? middleCards.map((card, i) => ({ id: takeDrop(card.id), shape: rectShape(middleSlots[i]!.position.x, middleSlots[i]!.position.z, CARD.width * cardScale, CARD.height * cardScale) })) : []
+  useDropZones(meId ? [...(takeZones.length > 0 ? takeZones : [{ id: MIDDLE_DROP, shape: rectShape(0, MIDDLE.mat.z, matPlace().width, matPlace().depth) }])] : [])
+  const { over, dragging: carrying } = useDragState()
+  const lit: CardState = effectiveState("interactive", over === MIDDLE_DROP ? { ...touch, hovered: true } : touch)
   const middle = view.middle?.cards ?? []
   /** A card of the set in the middle: the card taken back when the play is ready and the set has several, lit with the area over the mat when the set is pressed whole */
   const middleCard = (face: Face): ZoneCard => {
+    if (choosing && carrying && over === takeDrop(face.id)) return cardOf(face, { state: "hover", onPress: () => apply(pressMiddle(step, face)), ariaLabel: fill(words.takeBack, { card: named(face) }) })
     if (choosing) return cardOf(face, { state: "interactive", onPress: () => apply(pressMiddle(step, face)), ariaLabel: fill(words.takeBack, { card: named(face) }) })
     return pressingMiddle ? cardOf(face, { state: lit }) : cardOf(face)
   }
@@ -218,7 +266,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
             <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map(handCard)} />
+              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((face) => handCard(face, screen))} />
               {/* Pass, just right of the hand, on the viewer's turn on a set (they may pass whether or not they could play): the one action with no object, held with the hand and not on the table. Nobody deals: the next hand is dealt with the move that ends one */}
               {step.kind === "follow" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="neutral" icon={TABLE_ICONS.pass} label={words.pass} disabled={busy} onPress={() => onAction({ type: "pass" })} />}
             </>
@@ -255,8 +303,14 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A press on the empty table puts back the cards picked
   const letGo = props.choice.cards.length > 0 && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
+  // A card that leaves the table for good (the middle when a new hand is dealt) goes to the discard, face down, as the cards beaten do
+  const chairs = chairsOf(players, seated)
+  const sweepTo = useMemo(() => {
+    const { discard } = pilePlaces(chairs)
+    return onTable(discard.x, discard.z, { face: "down", y: 0.2, scale: cardScaleOf(chairs) })
+  }, [chairs])
   return (
-    <Table camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.deal} camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

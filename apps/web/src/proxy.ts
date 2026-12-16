@@ -39,4 +39,4 @@ async function frontPage(request: NextRequest, demo: boolean) {
   return toHome
 }
 
-export const config = { matcher: ["/", "/me/:path*", "/settings/:path*", "/login", "/signup"] }
+export const config = { matcher: ["/", "/me/:path*", "/settings/:path*", "/login", "/signup", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)/login", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)/signup"] }

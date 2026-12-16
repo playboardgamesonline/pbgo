@@ -10,6 +10,8 @@ import { Label } from "@pbgo/ui/platform/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@pbgo/ui/platform/select"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { changing, failureOf, type ChangeReport } from "@/lib/settings-change"
+import { SETTINGS_TEXTS, type SettingsTexts } from "@/lib/i18n/settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** What each of these preferences is counted as when it is changed: the key, never the word chosen. */
 const REPORTED: Partial<Record<PreferenceName, ChangeReport>> = { reduceMotion: { setting: "reduce_motion" }, reduceTransparency: { setting: "reduce_transparency" } }
@@ -94,10 +96,10 @@ function ChoiceRow<Name extends PreferenceName>({
 }
 
 /** The three words of a way the site can be reduced, in the words of the pickers: the device decides, always, never. */
-const REDUCE_CHOICES: readonly { value: ReduceChoice; label: string }[] = [
-  { value: "auto", label: "Match my device" },
-  { value: "always", label: "Always" },
-  { value: "never", label: "Never" },
+const reduceChoices = (t: SettingsTexts): readonly { value: ReduceChoice; label: string }[] => [
+  { value: "auto", label: t.reduce.auto },
+  { value: "always", label: t.reduce.always },
+  { value: "never", label: t.reduce.never },
 ]
 
 /**
@@ -105,7 +107,8 @@ const REDUCE_CHOICES: readonly { value: ReduceChoice; label: string }[] = [
  * and on this device for the next ones (`applyDisplay`: the attribute of `<html>` and the cookie that the head of every page reads before it paints); the other devices of the member take it from their account (`useDisplaySync`).
  */
 export function ReduceMotionRow({ choice, demo }: { choice: ReduceChoice; demo: boolean }) {
-  return <ChoiceRow name="reduceMotion" title="Reduce motion" choices={REDUCE_CHOICES} initial={choice} demo={demo} onSaved={(value) => applyDisplay("reduceMotion", value)} />
+  const t = SETTINGS_TEXTS[useSiteLocale()]
+  return <ChoiceRow name="reduceMotion" title={t.reduceMotion} choices={reduceChoices(t)} initial={choice} demo={demo} onSaved={(value) => applyDisplay("reduceMotion", value)} />
 }
 
 /**
@@ -113,5 +116,6 @@ export function ReduceMotionRow({ choice, demo }: { choice: ReduceChoice; demo: 
  * put into effect the way the motion's choice is (`applyDisplay`, `useDisplaySync`): the stylesheet turns the settings of the glass into a solid grey.
  */
 export function ReduceTransparencyRow({ choice, demo }: { choice: ReduceChoice; demo: boolean }) {
-  return <ChoiceRow name="reduceTransparency" title="Reduce transparency" choices={REDUCE_CHOICES} initial={choice} demo={demo} onSaved={(value) => applyDisplay("reduceTransparency", value)} />
+  const t = SETTINGS_TEXTS[useSiteLocale()]
+  return <ChoiceRow name="reduceTransparency" title={t.reduceTransparency} choices={reduceChoices(t)} initial={choice} demo={demo} onSaved={(value) => applyDisplay("reduceTransparency", value)} />
 }

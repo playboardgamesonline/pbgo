@@ -46,6 +46,7 @@ describe("the schema, compiled with the plugin", () => {
       image: ["value: image", "language: string"],
       description: ["value: text", "language: string"],
       localizedName: ["value: string", "language: string"],
+      paragraph: ["value: text", "language: string"],
     })
   })
 

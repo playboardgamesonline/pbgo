@@ -39,6 +39,11 @@ export type GameEntry = {
   indexable: boolean
   /** The day it went live in production (`YYYY-MM-DD`), written by the pull request that puts it online (`game-go-live`): for a few days the pages of the hub tell every visitor it is new (`recentLaunches`, `NewGameNotice`). Absent for the games that went live before the notice existed. */
   launchedAt?: string
+  /**
+   * The aids of the game, which each player may switch off for themselves (the menu of its screen, and the Helpers of a member's settings: docs/engine/02-components/37-aids.md): concepts of the kit's list
+   * (`AIDS` of `lib/aids`: `card-powers` for a board whose cards have a `hint`; an aid marked `option` is also the key of an option of its engine). Absent: none, and no row in the menu.
+   */
+  aids?: readonly string[]
 }
 
 /** The engine of any game (`GameDefinition` of the engine-kit with every type parameter open). */

@@ -1,8 +1,0 @@
-{
-  "transactionalId": "cmxl9a80k0mqo0kyk1lnmfx5m",
-  "email": "{{ .Email }}",
-  "dataVariables": {
-    "code": "{{ .Token }}",
-    "link": "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}"
-  }
-}

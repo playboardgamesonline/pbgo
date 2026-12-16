@@ -8,6 +8,8 @@ import { AccountShell } from "@/components/account-shell"
 import { EditProfileButton } from "@/components/edit-profile-button"
 import { ProfileHeader } from "@/components/profile-header"
 import { handleOfHead, ownProfileHead } from "@/lib/profile-data"
+import { memberLocale } from "@/lib/i18n/member-locale"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
 /**
  * The frame of the member's own profile (`/me/profile`): the same head as a public profile (`ProfileHeader`), buttons to edit it (the window of `EditProfileDialog`) and to open the public page, and the page under it. There are no tabs.
@@ -16,13 +18,15 @@ export default async function ProfileLayout({ children }: Readonly<{ children: R
   const account = await requireAccount("/me/profile")
   const head = await ownProfileHead(account)
   const handle = handleOfHead(head)
+  const locale = await memberLocale()
+  const t = PROFILE_TEXTS[locale]
   return (
     <AccountShell>
-      <ProfileHeader head={head} note={isDemoAccount(account) ? "Demo account (development only)" : undefined}>
+      <ProfileHeader head={head} note={isDemoAccount(account) ? t.demoNote : undefined} locale={locale}>
         <EditProfileButton head={head} demo={isDemoAccount(account)} address="me" />
         {handle && (
           <Button asChild variant="outline">
-            <Link href={profilePath(handle, "account")}>View public profile</Link>
+            <Link href={profilePath(handle, "account")}>{t.viewPublic}</Link>
           </Button>
         )}
       </ProfileHeader>

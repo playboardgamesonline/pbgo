@@ -9,8 +9,13 @@ import {
   Aura,
   type AuraLook,
   CLEAN_ZONE,
+  boxShape,
   type CardState,
   CARD_BODY,
+  useDragState,
+  useDropZones,
+  useHandDrag,
+  type ZoneId,
   CARD_MOTION,
   CardLook,
   cardRise,
@@ -40,6 +45,7 @@ import {
   Zone,
   type ZoneCard,
   plateScale,
+  useUnplayable,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -68,7 +74,7 @@ import {
 } from "./layout"
 import { type From, type FromSet, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
-import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step } from "./turn"
+import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step, stepOf } from "./turn"
 
 /** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
 const POOL_RADIUS = 24
@@ -173,11 +179,44 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
   const hand = onStartScreen ? [] : handOrder(view.me?.hand ?? [])
   const raised = hand.findIndex((face) => face.id === hovered)
   const myTurn = step.kind === "turn" && !busy
+  const shown = useUnplayable()
   /** How a card of the viewer's hand stands on their turn: picked, or one that can be picked (a set of its value can be played, or it can be added to a set), or dark when it can do neither; with no state between turns */
   const handState = (face: Face): CardState | undefined => {
     if (!myTurn) return undefined
     if (pick.includes(face.id)) return "selected"
-    return step.pickable.has(face.id) ? "interactive" : "disabled"
+    return shown(step.pickable.has(face.id) ? "interactive" : "disabled")
+  }
+  // The cards picked can also be dragged: a card that is picked up joins what is picked (or starts a pick of its value, as a press does), the others picked come with it in a tight row, and the group is let go on the viewer's Play Area of the turn to
+  // play it there (A), or, one card alone, on a set in front of an opponent that takes it (B). Picking how many cards stays the click's; taking a set (C) has no card to drag, it is a press. The places they may go light up as for a press, fully under
+  // the pointer
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const myLine = meId ? placed.get(meId) : undefined
+  const turnArea = step.kind === "turn" ? step.area : -1
+  /** Where a card of the hand may be let go: what the step after it is picked up offers */
+  const landingOf = (face: Face): ZoneId[] => {
+    if (!myTurn) return []
+    const next = stepOf(view, pick.includes(face.id) ? pick : pressCard(view, pick, face))
+    if (next.kind !== "turn") return []
+    return [...(next.playable ? [OWN_DROP] : []), ...next.adds.map((set) => setDrop(set.target, set.area))]
+  }
+  useDropZones(
+    myTurn
+      ? [
+          ...(myLine && myLine.areas[turnArea] ? [{ id: OWN_DROP, shape: boxShape(pressBox(myLine.areas[turnArea]!), myLine.seat) }] : []),
+          ...view.players.flatMap((player) => {
+            const line = placed.get(player.id)
+            if (!line || player.id === meId) return []
+            return line.areas.map((box, area) => ({ id: setDrop(player.id, area), shape: boxShape(pressBox(box), line.seat) }))
+          }),
+        ]
+      : [],
+  )
+  const dropped = (target: ZoneId) => {
+    if (target === OWN_DROP) return send(pressPlay(step, pick))
+    const [, owner, area] = String(target).split("|")
+    const set = { target: owner!, area: Number(area) }
+    if (offerOf(step, set) === "add") send(pressSet(step, pick, set))
   }
   /** The cards of the viewer's hand, in the frame of the screen: a card that came from the table (a set taken, a set sent back) or with a deal comes in from where it was, taken into the frame of the screen (`toFrame`) */
   const handCards = (toFrame: (pose: Pose) => Pose): ZoneCard[] =>
@@ -188,7 +227,31 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
       const from = originOf(came)
       const extra: Partial<ZoneCard> = { onHover, ...(from ? { from: { ...toFrame(from), delay: from.delay } } : {}) }
       if (!state) return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra }
-      return { key: face.id, id: face.id, front: faces.face(face.type), back: faces.back, ...extra, state, onPress: () => onPick(pressCard(view, pick, face)), ariaLabel: fill(words.card, { value: `${face.value}/${inactiveValue(face)}` }) }
+      return {
+        key: face.id,
+        id: face.id,
+        front: faces.face(face.type),
+        back: faces.back,
+        ...extra,
+        state,
+        onPress: () => onPick(pressCard(view, pick, face)),
+        ariaLabel: fill(words.card, { value: `${face.value}/${inactiveValue(face)}` }),
+        ...(state === "disabled"
+          ? {}
+          : drag({
+              key: face.id,
+              local: toFrame,
+              scale: cardScale,
+              yaw: face.turned ? Math.PI : 0,
+              width: CARD.width,
+              group: { hand: hand.map((card) => card.id), picked: pick },
+              dropOn: landingOf(face),
+              onDragStart: () => {
+                if (!pick.includes(face.id)) onPick(pressCard(view, pick, face))
+              },
+              onDrop: dropped,
+            })),
+      }
     })
   // the cards of the hands come in from above the pile once the table is dealing; none lies on the table while the start screen is up, so that the opening deal is seen
   const opening = deal && !onStartScreen ? dealtFrom(chairs) : undefined
@@ -250,6 +313,7 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
               words={words}
               targetName={nickname(player.id)}
               onPress={(area) => send(pressSet(step, pick, { target: player.id, area }))}
+              over={dragState.dragging ? dragState.over : null}
               onPlay={viewer && myTurn && step.kind === "turn" && step.playable ? () => send(pressPlay(step, pick)) : undefined}
             />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it, which says how many cards they hold and nothing more. The viewer's own is held on the screen */}
@@ -289,6 +353,10 @@ function World({ view, catalog, onAction, busy, pick, step, onPick, timeline, mo
   )
 }
 
+/** The zones a card dragged from the hand is let go on: the viewer's Play Area of the turn, and each Play Area in front of an opponent */
+const OWN_DROP = "own"
+const setDrop = (owner: string, area: number) => `set|${owner}|${area}`
+
 /** Nothing to offer: the step of a viewer whose turn it is not, or whose move is on its way */
 const NO_STEP: Step = { kind: "none" }
 
@@ -306,6 +374,8 @@ type AreasProps = {
   onPress: (area: number) => void
   /** The cards the viewer picked make a set the table takes: their own Play Area of the turn is pressed to play it there (A), with "Play" over it. Only for the viewer's line */
   onPlay?: () => void
+  /** The zone a card dragged from the viewer's hand is over: the area it would be let go on is lit as under the pointer */
+  over?: ZoneId | null
 }
 
 /**
@@ -313,7 +383,7 @@ type AreasProps = {
  * opponent is pressed (an invisible area over it, `Hotspot`): the card picked is added to it when it takes it (B), else the set is taken (C), and the word over it says which; its cards light as the pointer comes onto the set or onto the word. Once the cards the viewer picked make a set the table takes, their own Play Area of the
  * turn is pressed to play it there (A): the same invisible area, with no word, and the area a little brighter under the pointer. There is no other Play button
  */
-function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay }: AreasProps) {
+function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay, over = null }: AreasProps) {
   const phase = view.phase
   const [touches, setTouches] = useState<Record<number, Touch>>({})
   const [labels, setLabels] = useState<Record<number, Touch>>({})
@@ -323,7 +393,8 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
         const set = player.sets[area] ?? []
         const ofTurn = phase.kind === "turn" && phase.player === player.id && phase.area === area
         const offer = set.length > 0 ? offerOf(step, { target: player.id, area }) : "none"
-        const touch = joined(touches[area], labels[area])
+        const aimed = over !== null && (over === setDrop(player.id, area) || (over === OWN_DROP && onPlay !== undefined && ofTurn))
+        const touch = joined(touches[area], aimed ? { ...NO_TOUCH, hovered: true } : labels[area])
         const state: CardState | undefined = offer === "none" ? undefined : effectiveState("interactive", touch)
         const middle = pointInFrame(line.seat, centreOf(box))
         const play = onPlay && ofTurn ? onPlay : undefined
@@ -380,7 +451,7 @@ export function Scene(props: SceneProps) {
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -15,7 +15,9 @@ import { Label } from "@pbgo/ui/platform/label"
 import { PasswordInput } from "@pbgo/ui/platform/password-input"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { cn } from "@pbgo/ui/utils"
+import { AcceptTerms } from "@/components/accept-terms"
 import { ProviderRow } from "@/components/provider-row"
+import { useAuthTexts, useHrefIn, useSiteLocale } from "@/lib/i18n/site-locale"
 import { SignupCode } from "@/components/signup-code"
 import { useCountdown } from "@/lib/use-countdown"
 
@@ -29,16 +31,22 @@ const FIELDS = ["email", "password", "name"] as const
  * addresses are taken. Without a Supabase project (`enabled` is false) everything is off and says so, and `linkFailed` is the page's way to tell a visitor that the link of the e-mail did not work (`/auth/confirm`).
  */
 export function SignupCard({ next, enabled, providers, linkFailed, className }: { next: string; enabled: boolean; providers: AnyProvider[]; linkFailed: boolean; className?: string }) {
+  const words = useAuthTexts()
+  const locale = useSiteLocale()
+  const t = words.signUp
+  const hrefIn = useHrefIn()
   const [step, setStep] = useState<"form" | "code">("form")
   const [fields, setFields] = useState<SignupFields>({ email: "", password: "", name: "" })
   const [problems, setProblems] = useState<SignupProblems>({})
   // What is on its way: the form, or a provider. While it is, nothing else can be pressed
   const [pending, setPending] = useState<AnyProvider | "signup" | null>(null)
-  const loginHref = next === AFTER_SIGN_IN ? "/login" : `/login?next=${encodeURIComponent(next)}`
+  const loginHref = next === AFTER_SIGN_IN ? hrefIn("/login") : `${hrefIn("/login")}?next=${encodeURIComponent(next)}`
   const [error, setError] = useState<ReactNode>(
     linkFailed ? (
       <>
-        That link has expired or was already used. If your address is confirmed, <Link href={loginHref}>sign in</Link>. If not, create the account again to get a new code.
+        {t.linkFailed[0]}
+        <Link href={loginHref}>{t.linkFailed[1]}</Link>
+        {t.linkFailed[2]} {t.linkFailedRest}
       </>
     ) : null,
   )
@@ -95,7 +103,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
     setProblems({})
     setPending("signup")
     trackClient("auth_started", { flow: "signup", method: "password" })
-    const outcome = await signUpWithPassword({ ...checked.entry, next, newsletter })
+    const outcome = await signUpWithPassword({ ...checked.entry, next, newsletter, language: locale })
     setPending(null)
     if (!outcome.sent) {
       if (outcome.field) {
@@ -120,9 +128,9 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
         <>
           <div className="flex flex-col gap-2 text-center">
             <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
-              Create an account
+              {t.title}
             </h1>
-            <p className="text-balance text-muted-foreground">Keep your games, your friends and your stats on every device.</p>
+            <p className="text-balance text-muted-foreground">{words.tagline}</p>
           </div>
 
           {error && (
@@ -133,7 +141,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
 
           <form ref={form} onSubmit={submit} noValidate className="mt-8 flex flex-col gap-5">
             <Field data-invalid={problems.email ? true : undefined}>
-              <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
+              <FieldLabel htmlFor="signup-email">{t.email}</FieldLabel>
               <Input
                 id="signup-email"
                 name="email"
@@ -153,7 +161,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
               <FieldError id="signup-email-error">{problems.email}</FieldError>
             </Field>
             <Field data-invalid={problems.password ? true : undefined}>
-              <FieldLabel htmlFor="signup-password">Password</FieldLabel>
+              <FieldLabel htmlFor="signup-password">{t.password}</FieldLabel>
               <PasswordInput
                 id="signup-password"
                 name="password"
@@ -166,12 +174,12 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
                 aria-invalid={problems.password ? true : undefined}
                 aria-describedby={problems.password ? "signup-password-error signup-password-help" : "signup-password-help"}
               />
-              <FieldDescription id="signup-password-help">At least {PASSWORD_MIN} characters.</FieldDescription>
+              <FieldDescription id="signup-password-help">{t.passwordHelp(PASSWORD_MIN)}</FieldDescription>
               <FieldError id="signup-password-error">{problems.password}</FieldError>
             </Field>
             <Field data-invalid={problems.name ? true : undefined}>
               <FieldLabel htmlFor="signup-name">
-                Display name <span className="text-muted-foreground">(optional)</span>
+                {t.name} <span className="text-muted-foreground">{t.optional}</span>
               </FieldLabel>
               <Input
                 id="signup-name"
@@ -186,7 +194,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
                 aria-describedby={problems.name ? "signup-name-error signup-name-help" : "signup-name-help"}
               />
               <FieldDescription id="signup-name-help">
-                The name the other players see, {DISPLAY_NAME_MAX} characters at most. Without one, it is the start of your e-mail address.
+                {t.nameHelp(DISPLAY_NAME_MAX)}
               </FieldDescription>
               <FieldError id="signup-name-error">{problems.name}</FieldError>
             </Field>
@@ -198,28 +206,20 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
             </div>
             <Button type="submit" size="xl" className="w-full" disabled={off}>
               {pending === "signup" && <Spinner data-icon="inline-start" />}
-              Create account
+              {t.submit}
             </Button>
             <p className="text-center text-xs text-muted-foreground">
-              By creating an account you accept the{" "}
-              <Link href="/legal/terms" className="underline underline-offset-4">
-                Terms of Use
-              </Link>{" "}
-              and the{" "}
-              <Link href="/legal/privacy" className="underline underline-offset-4">
-                Privacy Policy
-              </Link>
-              . You must be 13 or older.
+              <AcceptTerms flow="signUp">{` ${t.age}`}</AcceptTerms>
             </p>
           </form>
 
           <ProviderRow providers={providers} pending={pending} disabled={off} onSelect={start} />
-          {!enabled && <p className="mt-4 text-center text-sm text-muted-foreground">Creating an account is not available on this site yet.</p>}
+          {!enabled && <p className="mt-4 text-center text-sm text-muted-foreground">{t.unavailable}</p>}
 
           <p className="mt-8 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
+            {t.already}{" "}
             <Link href={loginHref} className="text-foreground underline underline-offset-4">
-              Sign in
+              {t.signIn}
             </Link>
           </p>
         </>

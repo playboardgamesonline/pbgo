@@ -194,3 +194,48 @@ describe("createPoseMemory", () => {
     })
   })
 })
+
+describe("orphans: the cards that left and that nobody came back for", () => {
+  it("hands back once each card that left with a look, the oldest first, and keeps it for a card that comes a moment later", () => {
+    let time = 0
+    const memory = createPoseMemory({ now: () => time })
+    memory.remember("a", group(1, 0, 0), { front: "a" })
+    time = 10
+    memory.remember("b", group(2, 0, 0), { front: "b" })
+    memory.remember("hidden", group(3, 0, 0))
+    expect(memory.orphans(0).map((o) => o.id)).toEqual(["a", "b"])
+    expect(memory.orphans(0)).toEqual([])
+    expect(memory.has("a")).toBe(true)
+    expect(memory.recall("a", group(0, 0, 0), FAR)).not.toBeNull()
+    expect(memory.has("a")).toBe(false)
+  })
+
+  it("waits `after` milliseconds and lets go of a sighting that is too old", () => {
+    let time = 0
+    const memory = createPoseMemory({ now: () => time, maxAge: 1000 })
+    memory.remember("a", group(1, 0, 0), {})
+    expect(memory.orphans(50)).toEqual([])
+    time = 60
+    expect(memory.orphans(50).map((o) => o.id)).toEqual(["a"])
+    memory.remember("b", group(1, 0, 0), {})
+    time = 2000
+    expect(memory.orphans(0)).toEqual([])
+    expect(memory.has("b")).toBe(false)
+  })
+
+  it("lists the cards of a round that ends, those that came back elsewhere included, and only the recent ones with a look", () => {
+    let time = 0
+    const memory = createPoseMemory({ now: () => time })
+    memory.remember("old", group(9, 0, 0), "look")
+    time = 500
+    memory.remember("gone", group(1, 0, 0), "look")
+    memory.remember("moved", group(2, 0, 0), "look")
+    memory.remember("plain", group(3, 0, 0))
+    memory.recall("moved", group(0, 0, 0), FAR)
+    time = 600
+    expect(memory.departures(300).map((one) => one.id)).toEqual(["gone", "moved"])
+    expect(memory.departures(300)[1]!.position.x).toBe(2)
+    time = 2000
+    expect(memory.departures(300)).toEqual([])
+  })
+})

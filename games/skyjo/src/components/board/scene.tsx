@@ -1,13 +1,13 @@
 "use client"
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
-import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, effectiveState, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
-import { useDeferredValue, useMemo, useState } from "react"
+import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, type CardState, dropLit, effectiveState, rectShape, useDragState, useDropZones, useHandDrag, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { type Landing, removalSequence, type RemovalState, restoredCells, type Stage, shownColumns } from "./columns"
-import { cardScaleOf, cellOrigin, cellPose, chairsOf, discardPose, flightFrom, heldPose, LAYOUT_FIELDS, LAYOUT_SETTINGS, landingOn, pilePlaces, plateSettings, seatsOf } from "./layout"
+import { CARD, cardScaleOf, cellOrigin, cellPlace, cellPose, chairsOf, discardPose, flightFrom, heldPose, LAYOUT_FIELDS, LAYOUT_SETTINGS, landingOn, pilePlaces, plateSettings, seatsOf } from "./layout"
 import { cardKey, cellKey, type Entrance, HELD_KEY, type Origin, PACE_FIELDS, PACE_SETTINGS, type Removal } from "./pacing"
 import { ThrownColumn } from "./thrown-column"
 import { CARD_SIZE, SKYJO_SURFACE, useFaces } from "./textures"
@@ -61,7 +61,7 @@ type DiscardAction = { label: string; onPress: () => void }
  * The discard: a zone whose top card can be pressed on the viewer's choice, to take it, or to throw the card they drew onto it, and the word over it that says which. The card is `interactive` while it can be pressed and the word is drawn with it; the two light each
  * other, as the pile's word and top card do (`Pile`): the word is lit by what the pointer does to the card (`touch`) and the card by what it does to the word (`onTouch`).
  */
-function Discard({ frame, layout, cards, action }: { frame: Spot; layout: Pose[]; cards: ZoneCard[]; action: DiscardAction | null }) {
+function Discard({ frame, layout, cards, action, dropped }: { frame: Spot; layout: Pose[]; cards: ZoneCard[]; action: DiscardAction | null; dropped?: CardState }) {
   const [touch, setTouch] = useState<Touch>(NO_TOUCH)
   const [over, setOver] = useState(false)
   // A card that goes, or a word that goes, takes the pointer with it: the pair starts again from nothing, so that a card that comes under a pointer that has not moved is not lit
@@ -72,7 +72,7 @@ function Discard({ frame, layout, cards, action }: { frame: Spot; layout: Pose[]
     setOver(false)
   }
   const last = cards.length - 1
-  const lit = action ? cards.map((card, i): ZoneCard => (i === last ? { ...card, state: effectiveState("interactive", touch), onPress: action.onPress, ariaLabel: action.label, onHover: setOver } : card)) : cards
+  const lit = action ? cards.map((card, i): ZoneCard => (i === last ? { ...card, state: dropped ?? effectiveState("interactive", touch), onPress: action.onPress, ariaLabel: action.label, onHover: setOver } : card)) : cards
   const topPose = layout[last]
   return (
     <>
@@ -105,6 +105,10 @@ function pressable(view: PlayerView): ReadonlySet<number> {
   return none
 }
 
+/** The zones the card in hand is let go on: a cell of the viewer's grid, by its position, and the discard */
+const cellDrop = (position: number) => `cell:${position}`
+const DISCARD_DROP = "discard"
+
 /** How long a card takes to settle on a new slot when the visitor asks for less motion: no time at all, it is there */
 const SNAP = 0.001
 
@@ -128,6 +132,25 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
   const viewerThrows = phase.kind === "place" && phase.player === meId && phase.from === "deck"
   const presses = useMemo(() => pressable(view), [view])
   const pressCell = phase.kind === "reveal" ? onReveal : phase.kind === "place" ? onPlace : onFlip
+  // The card the viewer holds can also be dragged out of the hand onto a card of their grid, which it takes the place of, or onto the discard when it came from the pile: the places it may go light up while it is held, fully under the pointer, and a drop
+  // there does what a press there does
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const dragging = phase.kind === "place" && phase.player === meId && !busy
+  const myGrid = meId ? laid.get(meId) : undefined
+  // On the viewer's choice the top card of the discard can be dragged straight onto a card of their grid: it is taken, then put there, the two moves a press on the discard then on the card make
+  const myCells = view.players.find((player) => player.id === meId)?.cells.flatMap((cell, position) => (cell === null ? [] : [position])) ?? []
+  const takeDrops = viewerChooses && !busy ? myCells : []
+  // the card of the grid it was let go on waits here until the take has come back from the server, played once
+  const [placeAfterTake, setPlaceAfterTake] = useState<{ cell: number; id: number } | null>(null)
+  const placed = useRef(0)
+  useEffect(() => {
+    if (placeAfterTake === null || placed.current === placeAfterTake.id || busy) return
+    if (phase.kind === "place" && phase.player === meId) {
+      placed.current = placeAfterTake.id
+      onPlace(placeAfterTake.cell)
+    } else if (phase.kind !== "choose" || phase.player !== meId) placed.current = placeAfterTake.id
+  }, [placeAfterTake, busy, phase, meId, onPlace])
 
   // What a seat says, the total and the word under the name, is what the table said before the last move until the move has played out: a total does not change before the count has landed
   const now = useMemo(() => new Map(view.players.map((player) => [player.id, { lastTurn: player.lastTurn, total: player.total, rounds: view.rounds.length }])), [view.players, view.rounds.length])
@@ -191,9 +214,12 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
   // that is laid out again, a grid that closes over a gap, there at once
   const cardOf = (cell: Exclude<PublicCell, null>, player: string, position: number): ZoneCard => {
     const chosen = player === meId && presses.has(position)
+    const aimed = player === meId ? dropLit(dragState, cellDrop(position), undefined) : undefined
     const choice: Pick<ZoneCard, "state" | "onPress" | "ariaLabel" | "speed"> = chosen
-      ? { state: "interactive", onPress: () => pressCell(position), ariaLabel: fill(words.cell, { column: Math.floor(position / 3) + 1, row: (position % 3) + 1 }) }
-      : {}
+      ? { state: dropLit(dragState, cellDrop(position), "interactive")!, onPress: () => pressCell(position), ariaLabel: fill(words.cell, { column: Math.floor(position / 3) + 1, row: (position % 3) + 1 }) }
+      : aimed
+        ? { state: aimed }
+        : {}
     const settle = reduced ? { speed: SNAP } : {}
     return cell.up
       ? { key: `c-${cell.card.id}`, id: cell.card.id, front: faces.face(cell.card.type), back: faces.back, from: fromOf(cellKey(player, position)), ...settle, ...choice }
@@ -204,7 +230,38 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
   const inHand = phase.kind === "place" ? phase : null
   const viewerHolds = inHand !== null && inHand.player === meId
   const handFace = inHand?.card ? faces.face(inHand.card.type) : faces.back
-  const handCard = (from: Pose | null): ZoneCard[] => (inHand ? [{ key: HELD_KEY, id: inHand.card?.id, front: handFace, back: faces.back, from }] : [])
+  const handCard = (from: Pose | null, local?: (pose: Pose) => Pose): ZoneCard[] =>
+    inHand
+      ? [
+          {
+            key: HELD_KEY,
+            id: inHand.card?.id,
+            front: handFace,
+            back: faces.back,
+            from,
+            ...(local && dragging
+              ? drag({
+                  key: HELD_KEY,
+                  local,
+                  scale,
+                  dropOn: [...[...presses].map(cellDrop), ...(viewerThrows ? [DISCARD_DROP] : [])],
+                  onDrop: (target) => (target === DISCARD_DROP ? onThrow() : onPlace(Number(String(target).slice("cell:".length)))),
+                })
+              : {}),
+          },
+        ]
+      : []
+  useDropZones(
+    (dragging || takeDrops.length > 0) && myGrid
+      ? [
+          ...(dragging ? [...presses] : takeDrops).map((position) => {
+            const at = cellPlace(myGrid, position, seatsGrid.get(meId!)?.shown)
+            return { id: cellDrop(position), shape: rectShape(at.x, at.z, CARD.width * myGrid.scale, CARD.height * myGrid.scale, { yaw: at.yaw }) }
+          }),
+          ...(viewerThrows ? [{ id: DISCARD_DROP, shape: rectShape(discard.x, discard.z, CARD.width * scale, CARD.height * scale) }] : []),
+        ]
+      : [],
+  )
 
   // The discard: a few cards of depth as backs, the card that was on top and the top card. While columns are on their way to it the top card of the view is not there yet (it is the first card of the last column, which has not landed): the pile shows the card that was on top,
   // the card a placement put on it, and the last column that has landed, which lies on them
@@ -216,7 +273,22 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
   const replacedCard = filming && replaced ? [faceUp(replaced, { from: fromOf(cardKey(replaced.id)) })] : []
   const landedStack = landedLast ? [...landedLast.cards].reverse().map((card) => faceUp(card)) : []
   const topCard = !filming && top ? [faceUp(top, { from: fromOf(cardKey(top.id)) })] : []
-  const discardCards: ZoneCard[] = [...Array.from({ length: depth }, (_, i): ZoneCard => ({ key: `under-${i}`, front: faces.back, back: faces.back })), ...underCard, ...replacedCard, ...landedStack, ...topCard]
+  const takenCard =
+    top && takeDrops.length > 0
+      ? topCard.map((card) => ({
+          ...card,
+          ...drag({
+            key: top.id,
+            scale,
+            dropOn: takeDrops.map(cellDrop),
+            onDrop: (target) => {
+              setPlaceAfterTake((was) => ({ cell: Number(String(target).slice("cell:".length)), id: (was?.id ?? 0) + 1 }))
+              onTake()
+            },
+          }),
+        }))
+      : topCard
+  const discardCards: ZoneCard[] = [...Array.from({ length: depth }, (_, i): ZoneCard => ({ key: `under-${i}`, front: faces.back, back: faces.back })), ...underCard, ...replacedCard, ...landedStack, ...takenCard]
   const beneath = depth + underCard.length + replacedCard.length
   // What pressing the discard does: take its top card on the viewer's choice, or throw the card they drew onto it. A card taken from the discard cannot be thrown back: it must be placed
   const discardAction: DiscardAction | null = viewerChooses ? { label: words.takeDiscard, onPress: onTake } : viewerThrows ? { label: words.throwAway, onPress: onThrow } : null
@@ -289,7 +361,7 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
       />
 
       {/* The discard: the card on top is pressed to take it, or to throw the card the viewer drew onto it, and the word over it says which */}
-      <Discard frame={{ x: discard.x, z: discard.z }} layout={discardPoses} cards={discardCards} action={discardAction} />
+      <Discard frame={{ x: discard.x, z: discard.z }} layout={discardPoses} cards={discardCards} action={discardAction} dropped={dragState.dragging && dragState.legal?.includes(DISCARD_DROP) ? dropLit(dragState, DISCARD_DROP, undefined) : undefined} />
 
       {/* Another player's card in hand, between the piles: face up when it came from the discard, face down when they drew it */}
       <Zone frame={{ x: handAt.x, z: handAt.z }} layout={[heldPose(!!inHand?.card, chairs)]} size={CARD_SIZE} cards={viewerHolds ? [] : handCard(fromOf(HELD_KEY))} />
@@ -299,7 +371,7 @@ function World({ view, catalog, pointsText, onReveal, onTake, onDraw, onPlace, o
         <ScreenHand>
           {(screen) => {
             const from = fromOf(HELD_KEY)
-            return <Zone layout={screenHandLayout(1, screen, CARD_SIZE, SCREEN_HAND_SETTINGS)} size={CARD_SIZE} cards={handCard(from ? screen.local(from) : null)} />
+            return <Zone layout={screenHandLayout(1, screen, CARD_SIZE, SCREEN_HAND_SETTINGS)} size={CARD_SIZE} cards={handCard(from ? screen.local(from) : null, screen.local)} />
           }}
         </ScreenHand>
       )}
@@ -321,7 +393,7 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The mat is data, from the colours of the game's settings: the table bakes the mosaic once and lights its middle
   return (
-    <Table camera={camera} plates={plates} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

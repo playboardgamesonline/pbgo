@@ -122,8 +122,10 @@ describe("shareImage", () => {
       expect(size(long) * (long.length * 40)).toBeLessThanOrEqual(76 * 1440)
     })
 
-    it("reads in English in every language until the label is translated", async () => {
-      for (const locale of ["fr", "es", "de"] as const) expect(await drawnTexts(locale, together, true), locale).toEqual(["ADA & BOB & CY", "12 points · Defeat", "COURTISANS"])
+    it("reads in the visitor's language", async () => {
+      expect(await drawnTexts("fr", together, true)).toEqual(["ADA & BOB & CY", "12 points · Défaite", "COURTISANS"])
+      expect(await drawnTexts("es", together, true)).toEqual(["ADA & BOB & CY", "12 puntos · Derrota", "COURTISANS"])
+      expect(await drawnTexts("de", together, true)).toEqual(["ADA & BOB & CY", "12 Punkte · Niederlage", "COURTISANS"])
     })
   })
 })
