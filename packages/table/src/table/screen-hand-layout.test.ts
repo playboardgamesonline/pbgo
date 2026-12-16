@@ -83,6 +83,18 @@ describe("the hand held at the bottom left", () => {
     expect(hand[2]!.quaternion.angleTo(hand[2]!.quaternion)).toBe(0)
   })
 
+  it("ends where `anchor` says when it has one, and grows to the left from there, whatever the number of cards", () => {
+    const S: ScreenHandSettings = { ...SQUARE, anchor: -0.3 }
+    for (const count of [1, 2, 3]) {
+      const hand = screenHandLayout(count, VIEW, CARD, S)
+      const { scale, step } = screenHandFit(count, VIEW, CARD, S)
+      const last = hand[count - 1]!
+      const first = hand[0]!
+      expect(last.position.x - first.position.x).toBeCloseTo((count - 1) * step, 5)
+      expect(last.position.x + (CARD.width * scale) / 2, `right end of ${count}`).toBeCloseTo(-0.3 * VIEW.halfWidth, 5)
+    }
+  })
+
   it("is centred: a card alone stands straight, and the cards of a hand lean apart by the same angle on each side of its middle (the owner's, 2026-12-16)", () => {
     // the roll of a card in the picture: the angle of its own up direction away from the screen's up, positive when it leans to the left
     const roll = (pose: { quaternion: Quaternion }) => {

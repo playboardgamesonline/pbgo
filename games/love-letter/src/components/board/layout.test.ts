@@ -518,7 +518,7 @@ function overlaps(a: Polygon, b: Polygon): boolean {
 }
 
 describe("the viewer's hand on the screen", () => {
-  it("is whole in the bottom left of the picture, in every window, from a portrait one to an ultra-wide one", () => {
+  it("is whole, left of the middle of the picture, in every window, from a portrait one to an ultra-wide one", () => {
     for (const aspect of [0.75, 1, ...ASPECTS]) {
       const camera = cameraOf(2, aspect, true)
       const view = screenViewOf({ m00: camera.projectionMatrix.elements[0]!, m11: camera.projectionMatrix.elements[5]! }, HAND_SETTINGS.distance)
@@ -526,7 +526,7 @@ describe("the viewer's hand on the screen", () => {
         for (const pose of screenHandLayout(n, view, CARD, HAND_SETTINGS)) {
           for (const corner of cardOnScreen(camera, pose, true)) {
             expect(corner.x, `a hand of ${n} at ${aspect}`).toBeGreaterThanOrEqual(-1.1)
-            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-1 + HAND_SETTINGS.room * 2 + HAND_SETTINGS.inset / aspect + 0.12)
+            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(HAND_SETTINGS.anchor! + 0.02)
             expect(corner.y, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-0.2)
           }
         }
