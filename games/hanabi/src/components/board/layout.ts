@@ -33,18 +33,18 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
   radiusX2: 6,
-  radiusX5: 6.8,
-  radiusZ2: 6.6,
-  radiusZ5: 7.4,
+  radiusX5: 7,
+  radiusZ2: 7.4,
+  radiusZ5: 8.9,
   /** The ellipse of a table of three, which sits the two others on either side of the middle, near it (the owner, 2026-12-08: too much room at three; 2026-12-16: the two others too far from the table) */
-  radiusX3: 8.4,
-  radiusZ3: 5.2,
+  radiusX3: 8.2,
+  radiusZ3: 4.9,
   /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
-  radiusX4: 4.4,
+  radiusX4: 4,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
   first3: 140,
   first4: 88,
-  first5: 82,
+  first5: 94,
   /** How far toward the viewer the foot of their own line lies: where their hand stands in its stand */
   viewerZ: 3.2,
   /** The size of the cards of the hands of the others, a share of the card of the kit, for a table of two and for a table of five: the bigger, the better they read */
@@ -85,8 +85,8 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
  * left of the fireworks, the draw pile with the discard pile just on its right, their top edges level with the fireworks', and under them the place of the pile of the 5 Flamboyants tiles. Every card of the middle is the size of the cards of the fireworks.
  */
 export const MIDDLE = {
-  /** The x of the middle of the fireworks */
-  x: 0,
+  /** The x of the middle of the fireworks: a little to the right, so that the middle with its piles on the left is centred on the table and every player stands as far from it (the owner, 2026-12-16: no odd gaps round the middle) */
+  x: 0.7,
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.7,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
