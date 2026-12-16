@@ -3,7 +3,7 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Burst, CardLook, DiscardPeek, gameCloth, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, type CardState, effectiveState, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { Burst, CardLook, DiscardPeek, gameCloth, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, boxShape, type CardState, dropLit, effectiveState, type Pose, useDragState, useDropZones, useHandDrag, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
@@ -84,6 +84,9 @@ function CountedSeat({ total, pointsText, ...props }: { total: number; pointsTex
   return <PlayerSeat {...props} line={pointsText(shown)} />
 }
 
+/** The zone of a player that the action card is let go on */
+const playerDrop = (id: string) => `player:${id}`
+
 function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, entrances, busy, held }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -120,6 +123,13 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
   const plan = floorPlan(chairs)
   // What the visitor does to the area of each player that can get the action card (the pointer over it, the keyboard focus on it, the pointer down): the cards under it are lit from it
   const [touches, setTouches] = useState<Record<string, Touch>>({})
+  // The action card to give can also be dragged from beside the draw pile onto a player who can get it: their area is the zone, lit as for a press and fully under the pointer, and a drop there gives it to them. The card lies in the group that glides, so
+  // a point of the table is moved into that group (`shift`)
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const dropTargets = choosing && !busy ? phase.targets : []
+  useDropZones(dropTargets.flatMap((id) => (areas.get(id) ? [{ id: playerDrop(id), shape: boxShape(areas.get(id)!.box, areas.get(id)!.frame) }] : [])))
+  const inStrip = (pose: Pose): Pose => ({ ...pose, position: pose.position.clone().setX(pose.position.x - shift) })
 
   // What a seat says, the word under the name and the total, is what the table said before the last move until the move has played out: a player who busts with the third card of a Flip Three is not out before that card has landed
   const now = useMemo(() => new Map(view.players.map((player) => [player.id, { status: player.status, total: player.total }])), [view.players])
@@ -157,7 +167,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         const out = seat.status === "busted"
         // A player who can get the action card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
         const touch = touches[player.id] ?? NO_TOUCH
-        const state: CardState = out ? "out" : pickable ? effectiveState("interactive", touch) : "base"
+        const state: CardState = out ? "out" : (dropLit(dragState, playerDrop(player.id), pickable ? effectiveState("interactive", touch) : undefined) ?? "base")
         const area = hotspotOf(areas.get(player.id)!)
         // The BUST! stamp and the "+15 point bonus" badge lie on the table when the table says so, that is once the move has played out (`said`), and stay until the next round. A stamp is drawn only if the game document has its picture
         const { bust, bonus } = faces.stickers
@@ -227,7 +237,11 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
 
         {/* An action card drawn lies face up beside the draw pile, for everybody, picked for the one who holds it: what to do is the ticker's sentence, and the players who can get it have their cards lit */}
         {phase.kind === "target" && (
-          <Zone frame={{ x: plan.card.x, z: plan.card.z }} layout={[onTable(0, 0, { y: 0.05, scale: plan.card.scale })]} size={CARD_SIZE} cards={cardsOf([phase.card], choosing ? "selected" : "base", dealtFrom(chairs))} />
+          <Zone frame={{ x: plan.card.x, z: plan.card.z }} layout={[onTable(0, 0, { y: 0.05, scale: plan.card.scale })]} size={CARD_SIZE} cards={cardsOf([phase.card], choosing ? "selected" : "base", dealtFrom(chairs)).map((card) => ({
+              ...card,
+              ...drag({ key: phase.card.id, local: inStrip, scale: plan.card.scale, dropOn: dropTargets.map(playerDrop), onDrop: (target) => onTarget(String(target).slice(playerDrop("").length)) }),
+            }))}
+          />
         )}
       </Glide>
 

@@ -184,7 +184,8 @@ export function useDrag(options: DragOptions): Dragger {
 
   const onClick = options.onClick
     ? (e: ThreeEvent<MouseEvent>) => {
-        if (suppress.current) {
+        // The click the canvas reports for the release that ends a drag is none: it may come before the release is seen here, so it is told by how far the pointer went too
+        if (suppress.current || e.delta > DRAG_SETTINGS.threshold) {
           suppress.current = false
           return
         }

@@ -13,6 +13,11 @@ import {
   ActionLabel,
   type CardState,
   centreOf,
+  dropLit,
+  rectShape,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   effectiveState,
   Hotspot,
   hotspotOf,
@@ -134,6 +139,10 @@ function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number
   return [...hands, ...fireworks, ...discard]
 }
 
+/** The zones a card of the viewer's hand is let go on: the fireworks, to play it, and the discard pile */
+const PLAY_DROP = "play"
+const DISCARD_DROP = "discard"
+
 function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace, and the viewer's hand, held on the screen, is the kit's Hand folder
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
@@ -180,6 +189,14 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const touch = (key: string) => (next: Touch) => setTouches((now) => ({ ...now, [key]: next }))
 
   const picked = pick.kind === "card" ? pick.card : null
+  // On the viewer's turn a card of their hand can also be dragged onto the fireworks to play it, or onto the discard pile: it is picked as it is picked up, so the two places light up as after a pick, and fully under the pointer
+  const drag = useHandDrag()
+  const dragState = useDragState()
+  const playArea = fireworksBox()
+  const discardArea = discardBox()
+  const shapeOf = (box: TableBox) => rectShape((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2, box.maxX - box.minX, box.maxZ - box.minZ)
+  const drops = offer.myTurn ? [PLAY_DROP, ...(view.can.discard ? [DISCARD_DROP] : [])] : []
+  useDropZones(drops.map((id) => ({ id, shape: shapeOf(id === PLAY_DROP ? playArea : discardArea) })))
   const playCard = () => {
     if (picked === null) return
     onAction({ type: "play", card: picked })
@@ -231,6 +248,17 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       ...(state ? { state } : {}),
       onPress: () => onPick(pressOwnCard(pick, card.id)),
       ariaLabel: fill(words.yourCard, { number: index + 1 }),
+      ...drag({
+        key: card.id,
+        local: toFrame,
+        scale: MIDDLE.cardScale,
+        dropOn: drops,
+        onDragStart: () => picked !== card.id && onPick({ kind: "card", card: card.id }),
+        onDrop: (target) => {
+          onAction({ type: target === PLAY_DROP ? "play" : "discard", card: card.id })
+          onPick(NO_PICK)
+        },
+      }),
     }
   }
 
@@ -242,7 +270,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   }
 
   // The fireworks, a column for each colour in the order of the colours, and what lies on them: lit while a card picked can be played on them
-  const playLit = offer.play ? effectiveState("interactive", touched("play")) : undefined
+  const playLit = dropLit(dragState, PLAY_DROP, offer.play ? effectiveState("interactive", touched("play")) : undefined)
   const fireworkCards: ZoneCard[] = []
   const fireworkSlots: Pose[] = []
   view.fireworks.forEach((firework, column) => {
@@ -257,7 +285,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   })
 
   // The discard pile, the cards stacked on one another in the order they were discarded, the last one on top. Lit while a card picked can be discarded
-  const discardLit = offer.discard ? effectiveState("interactive", touched("discard")) : undefined
+  const discardLit = dropLit(dragState, DISCARD_DROP, offer.discard ? effectiveState("interactive", touched("discard")) : undefined)
   const discarded = view.discard
   const lastDiscarded = discarded.at(-1)?.id
   // The pointer on the discard pile opens a small window over it with what it holds, the top first (the aid `discard-view`)
@@ -278,8 +306,6 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
   const middle = middleCard()
   const mistakes = mistakesPlace()
-  const playArea = fireworksBox()
-  const discardArea = discardBox()
   // the Error tiles: as they stand now, and while a mistake of the last move has not turned them yet, as they stood before it
   const turning = playing && timeline.mistakeAt !== null && view.mistakes > 0
 
