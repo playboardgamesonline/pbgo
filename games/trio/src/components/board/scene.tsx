@@ -8,11 +8,12 @@ import {
   CARD_MOTION,
   CardLook,
   effectiveState,
-  frameBoxOfPoses,
+  eyeOf,
   HandShadow,
   HELD_FAN_FIELDS,
   Hotspot,
   hotspotOf,
+  padBox,
   inFrame,
   joinBoxes,
   NO_TOUCH,
@@ -22,6 +23,7 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  seenBoxOfPoses,
   Table,
   type TableBox,
   type Touch,
@@ -57,7 +59,6 @@ import {
   plateSettingsOf,
   shownPoses,
   trioPoses,
-  VIEW_TILT,
 } from "./layout"
 import { dealSeconds, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
@@ -99,7 +100,10 @@ function zoomableIds(drawn: Drawn): number[] {
   return [...middle, ...shown, ...trios]
 }
 
-function World({ view, catalog, onAction, busy, timeline, playing, moment, nickname, held: onStartScreen }: SceneProps) {
+/** Where the eye of the camera stands, for the areas that take the press of the hands that stand (`seenBoxOfPoses`) */
+type Eye = { x: number; y: number; z: number }
+
+function World({ view, catalog, onAction, busy, timeline, playing, moment, nickname, held: onStartScreen, eye }: SceneProps & { eye: Eye }) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace, and the hands are the kit's Held hands and Hand folders
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -225,6 +229,7 @@ function World({ view, catalog, onAction, busy, timeline, playing, moment, nickn
                 revealed={player.hand}
                 returning={returningOf(view, player.id)}
                 pressable={hands.has(player.id)}
+                eye={eye}
                 onReveal={(end) => revealHand(player.id, end)}
                 labels={{ lowest: words.lowest, highest: words.highest }}
                 aria={{ lowest: fill(words.revealLowest, { player: nickname(player.id) }), highest: fill(words.revealHighest, { player: nickname(player.id) }) }}
@@ -270,6 +275,8 @@ type OpponentHandProps = {
   returning: { names: Returning; faces: ReadonlyMap<string, Face> }
   /** Its two ends can be revealed now (the viewer's turn, a hand that holds a card) */
   pressable: boolean
+  /** Where the eye of the camera stands: the areas of the two ends are where it sees the cards */
+  eye: Eye
   onReveal: (end: End) => void
   /** The words over the end under the pointer, and what a screen reader says of each end */
   labels: Record<End, string>
@@ -283,7 +290,7 @@ type OpponentHandProps = {
  * end as the viewer sees it and its highest at the right end (`endSlots`), and on the viewer's turn those two cards can be revealed: each is lit, and the one under the pointer says which end it is over it (`ActionLabel`). Once the game is over the fan turns its
  * faces to the middle of the table.
  */
-function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressable, onReveal, labels, aria, enter }: OpponentHandProps) {
+function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressable, eye, onReveal, labels, aria, enter }: OpponentHandProps) {
   const [held, setHeld] = useState(NO_FAN)
   const now = fanKeysFor(held, hand, returning.names)
   if (now !== held) setHeld(now)
@@ -320,8 +327,10 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
     // lit while it can be revealed, brighter while its end is touched; the pointer and the press are the area's, behind it, which a card that cannot be pressed and asks nothing of the pointer lets through (`keepsPointer` of the kit)
     return { ...card, state: effectiveState("interactive", touchOf(end)) }
   })
-  // the areas that take the press: the half of the fan on the side of each end, as the camera sees the cards that stand (the whole fan for a hand of one card, which is both ends)
-  const box = count > 0 ? frameBoxOfPoses(slots, CARD, line.seat, { tilt: VIEW_TILT }) : null
+  // the areas that take the press: the half of the fan on the side of each end, where the camera sees the cards that stand, followed from its eye onto the plane of the areas (the whole fan for a hand of one card, which is both ends), grown a little all round
+  // so that the pointer needs no aim (the owner, 2026-12-16: the lowest and the highest card were hard to hit)
+  const seen = count > 0 ? seenBoxOfPoses(slots, CARD, line.seat, eye, AREA_Y) : null
+  const box = seen && padBox(seen, AREA_PAD)
   const halves: [End, TableBox][] = !pressable || !box ? [] : count === 1 ? [["lowest", box]] : (["lowest", "highest"] as End[]).map((end) => {
     const middle = (box.minX + box.maxX) / 2
     const first = ends[end] === 0
@@ -352,8 +361,10 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
   )
 }
 
-/** The height of the plane that takes the press of an end of a hand: on the table, where the box of the cards that stand is taken as the camera sees them (`frameBoxOfPoses` with the tilt), so that the area is where the cards are seen */
+/** The height of the plane that takes the press of an end of a hand: on the table, where the cards that stand are seen from the eye of the camera (`seenBoxOfPoses`), so that the area is under the pointer wherever the cards are seen */
 const AREA_Y = 0.02
+/** How far the area of each end reaches past what the camera sees of the fan, in world units, on its four sides (left, right, toward the middle, away from it) */
+const AREA_PAD = [0.25, 0.25, 0.15, 0.25] as const
 
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
@@ -362,6 +373,7 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  const eye = useMemo(() => eyeOf(camera, viewport.width / viewport.height), [camera, viewport])
   // The table: the grey of the papel picado of the back, dark, with the small lattice of its lace and, here and there on a crossing, one of its flowers, tone on tone
   const back = useMatPicture(props.catalog.backUrl)
   const surface = useMemo(
@@ -371,7 +383,7 @@ export function Scene(props: SceneProps) {
   return (
     <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
-        <World {...props} />
+        <World {...props} eye={eye} />
       </CardLook>
     </Table>
   )
