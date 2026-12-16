@@ -27,6 +27,14 @@ export type SatisfactionTexts = {
 
 const FACES = [Sad02Icon, UnhappyIcon, NeutralIcon, SmileIcon, HappyIcon] as const
 const MARKS: readonly SatisfactionMark[] = [1, 2, 3, 4, 5]
+/** Each face wears its mood, red to green (`--mood-<n>`): its ink always, a tint of it under the pointer, and a stronger tint once picked. Written out whole, for Tailwind to find them. */
+const MOODS = [
+  "text-mood-1 hover:bg-mood-1/15 aria-checked:bg-mood-1/25 aria-checked:ring-mood-1/60",
+  "text-mood-2 hover:bg-mood-2/15 aria-checked:bg-mood-2/25 aria-checked:ring-mood-2/60",
+  "text-mood-3 hover:bg-mood-3/15 aria-checked:bg-mood-3/25 aria-checked:ring-mood-3/60",
+  "text-mood-4 hover:bg-mood-4/15 aria-checked:bg-mood-4/25 aria-checked:ring-mood-4/60",
+  "text-mood-5 hover:bg-mood-5/15 aria-checked:bg-mood-5/25 aria-checked:ring-mood-5/60",
+] as const
 
 type SatisfactionSurveyProps = {
   texts: SatisfactionTexts
@@ -97,9 +105,9 @@ function SatisfactionSurvey({ texts, step, mark, onMark, onSend, onClose, maxLen
                   title={texts.faces[index]}
                   onClick={() => onMark(value)}
                   className={cn(
-                    "grid h-11 cursor-pointer place-items-center rounded-nested bg-muted/50 text-muted-foreground transition-colors duration-fast outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-                    on && "bg-foreground text-background hover:bg-foreground hover:text-background",
-                    mark !== null && !on && "opacity-60"
+                    "grid h-11 cursor-pointer place-items-center rounded-nested bg-muted/50 ring-inset transition-[background-color,opacity] duration-fast outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-checked:ring-1",
+                    MOODS[index],
+                    mark !== null && !on && "opacity-50 hover:opacity-100"
                   )}
                 >
                   <HugeiconsIcon icon={FACES[index]!} strokeWidth={1.75} className="size-6" />

@@ -27,6 +27,9 @@ const THANKS_FOR = 2_000
 /** The pages it never comes up on: the sign-in and its steps, the legal pages and the docs (read, not used), the settings (a window of their own). */
 const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/docs", "/me/settings", "/settings"]
 const quietPage = (path: string) => QUIET_PAGES.some((page) => path === page || path.startsWith(`${page}/`))
+/** On a phone the card would cover the foot of the home's play zone, its Play button: there it waits for another page. */
+const PHONE = "(max-width: 767px)"
+const coversPlay = (path: string) => path === "/home" && window.matchMedia(PHONE).matches
 
 /**
  * How a member likes the platform, asked now and then in the bottom right corner of the hub (the layout mounts it once). Only a signed-in member, only on the hub (never on a game's screen, so never during a game and never to a
@@ -59,7 +62,7 @@ export function PlatformSurvey() {
   useEffect(() => {
     if (!ready) return
     const timer = setTimeout(() => {
-      if (document.visibilityState !== "visible") return
+      if (document.visibilityState !== "visible" || coversPlay(pathname)) return
       const now = Date.now()
       const memory = readPlatformSurveyMemory()
       if (!shouldAskPlatformSurvey(memory, now, readRatingMemory().last)) return
@@ -70,7 +73,7 @@ export function PlatformSurvey() {
       trackSurvey("survey shown", context.current)
     }, ASK_DELAY)
     return () => clearTimeout(timer)
-  }, [ready, locale])
+  }, [ready, locale, pathname])
 
   useEffect(() => {
     if (step !== "thanks") return
