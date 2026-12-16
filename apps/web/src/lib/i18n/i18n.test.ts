@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
+import { SURVEY_TEXTS } from "./survey"
 import { PLATFORM_LANGUAGES } from "@pbgo/accounts"
 import { RESERVED_SLUGS } from "@pbgo/games/slug"
 import { ABOUT_TEXTS } from "./about"
@@ -103,6 +104,18 @@ describe("the words of the pages", () => {
 
   it("never speak of the beta on the About page", () => {
     for (const locale of SITE_LOCALES) expect(JSON.stringify(ABOUT_TEXTS[locale]).toLowerCase(), locale).not.toMatch(/beta|bêta/)
+  })
+})
+
+describe("the platform's survey", () => {
+  it("asks in every language, a name for each of its five faces, and keeps the site's name", () => {
+    for (const locale of SITE_LOCALES) {
+      const texts = SURVEY_TEXTS[locale]
+      expect(texts.faces, locale).toHaveLength(5)
+      expect(new Set(texts.faces).size, locale).toBe(5)
+      expect(texts.question, locale).toContain("Play Board Games Online")
+      for (const words of [texts.comment, texts.send, texts.close, texts.thanks]) expect(words.trim(), locale).not.toBe("")
+    }
   })
 })
 
