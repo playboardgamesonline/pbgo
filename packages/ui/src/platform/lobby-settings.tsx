@@ -6,6 +6,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { cn } from "../utils"
 import { initials } from "../friends"
 import { paceLabel, SPEEDS, type Pace } from "../tables"
+import { slotColumns } from "../play-zone"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { Checkbox } from "./checkbox"
@@ -381,8 +382,14 @@ type LobbyPlayerCountProps = {
   label?: string
 }
 
+/** The most chips of the number of players on one line: more are lines of the same length (`slotColumns`), two of six for a game of 1 to 12 players. */
+const COUNT_LINE = 8
+
+/** The columns of the chips when they take more than one line, written out so that each is in the stylesheet (the index is the count less one). */
+const COUNT_COLUMNS = ["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4", "grid-cols-5", "grid-cols-6", "grid-cols-7", "grid-cols-8"] as const
+
 /**
- * How many players a table is set for, as a block of the settings ("Players"): a segmented toggle with a chip for each count from the game's least to its most, the same slider as the speed. It is for the play zone's Custom table that is about to be opened, whose row of places
+ * How many players a table is set for, as a block of the settings ("Players"): a segmented toggle with a chip for each count from the game's least to its most, the same slider as the speed, on one line up to eight chips and in lines of the same length beyond (2 to 12 players: two lines of six, the thumb travelling between them). It is for the play zone's Custom table that is about to be opened, whose row of places
  * (`PlayerSlots`) shows as many places as the count says, under the speed; a lobby that exists has its number above its seats (`LobbyPlayers`). It is also "Max players", above the speed, for a search of the play zone: the most seats of the tables it sits the visitor at, the game's most
  * being the one that asks nothing.
  */
@@ -400,7 +407,7 @@ function LobbyPlayerCount({ range, count, onCountChange, disabled = false, title
         disabled={disabled}
         onValueChange={(next) => next && onCountChange(Number(next))}
         aria-label={label}
-        className="-mx-3 w-auto"
+        className={cn("-mx-3 w-auto", numbers.length > COUNT_LINE && cn("grid", COUNT_COLUMNS[slotColumns(numbers.length, COUNT_LINE) - 1]))}
       >
         {numbers.map((number) => (
           <ToggleGroupItem key={number} value={String(number)} className={cn(CHIP, READ)}>

@@ -1084,7 +1084,7 @@ describe("a search that accepts at most some players", () => {
   })
 
   it("is refused for a number of players that no table has", () => {
-    for (const maxPlayers of [0, 10, 2.5, "3", null, -1]) expect(parsePlayRequest({ games: ["delta"], mode: "normal", criteria: { delta: { maxPlayers } } })).toBeNull()
+    for (const maxPlayers of [0, 13, 2.5, "3", null, -1]) expect(parsePlayRequest({ games: ["delta"], mode: "normal", criteria: { delta: { maxPlayers } } })).toBeNull()
     expect(parsePlayRequest({ games: ["delta"], mode: "normal", criteria: { delta: { maxPlayers: 3 } } })?.criteria).toEqual({ delta: { maxPlayers: 3 } })
   })
 })

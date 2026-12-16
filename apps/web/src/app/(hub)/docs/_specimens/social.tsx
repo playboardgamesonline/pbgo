@@ -165,7 +165,7 @@ function PlayerSlotsFrame() {
     <Frame code={`<PlayerSlots
   // the visitor first: they have the first place, the others follow
   players={[{ id: "me", name: "Oré", you: true }, { id: "1", name: "Marly", leader: true, status: "playing" }]}
-  // how many places the row has: five to begin with, one more as soon as every place is taken, nine at the most
+  // how many places the row has: five to begin with, one more as soon as every place is taken, twelve at the most
   size={placesFor(players.length)}
   // what a free place opens
   picker={<FriendPicker friends={friends} onInvite={invite} />}

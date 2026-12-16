@@ -71,19 +71,20 @@ describe("the row of players", () => {
   const row = (props: Partial<React.ComponentProps<typeof PlayerSlots>> = {}) => render(React.createElement(PlayerSlots, { players: [you], size: 5, ...props }))
   const cellsOf = (html: string) => html.split('<li ').slice(1)
 
-  it("has as many places on one line as it is given, nine at the most, and none for the others", () => {
-    for (const size of [1, 3, 5, 6, 9]) {
+  it("has as many places as it is given, twelve at the most, and none for the others", () => {
+    for (const size of [1, 3, 5, 6, 9, 12]) {
       const html = row({ size })
       expect(html).toContain(`data-places="${size}"`)
       expect(cellsOf(html)).toHaveLength(size)
     }
-    expect(cellsOf(row({ size: 40 }))).toHaveLength(9)
+    expect(cellsOf(row({ size: 40 }))).toHaveLength(12)
   })
 
   it("makes every place a cell of one grid, a person's and a free place's: the same width, as large as the row allows for the places there are, never fixed by a width of its own", () => {
     const html = row({ players: [you, ann], size: 6 })
     const list = /<ul[^>]*>/.exec(html)?.[0] ?? ""
-    expect(list).toContain("grid-cols-5 @xl:grid-cols-6")
+    expect(list).toContain("grid-cols-3")
+    expect(list).toContain("@xl:grid-cols-6")
     for (const place of cellsOf(html)) {
       expect(place).not.toMatch(/[\s"]w-\d/)
       expect(place).not.toContain("flex-1")
@@ -91,13 +92,21 @@ describe("the row of players", () => {
     expect(html.match(/data-size="xl"/g)).toHaveLength(6)
   })
 
-  it("is plain Tailwind classes, with no arbitrary value and no custom property: as many columns as places, five to a row at the most in a narrow section, and a width that is that many places", () => {
+  it("is plain Tailwind classes, with no arbitrary value and no custom property: as many columns as places up to nine (five in a narrow section), more being lines of the same length, and a width that is that many places", () => {
     const listOf = (size: number) => /<ul[^>]*>/.exec(row({ size }))?.[0] ?? ""
     expect(listOf(5)).toContain("grid-cols-5")
     expect(listOf(5)).not.toContain("@xl:grid-cols")
     expect(listOf(3)).toContain("grid-cols-3")
-    expect(listOf(9)).toContain("grid-cols-5 @xl:grid-cols-9")
-    for (const size of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    expect(listOf(9)).toContain("grid-cols-5")
+    expect(listOf(9)).toContain("@xl:grid-cols-9")
+    // Twelve: two lines of six from `@xl`, three of four under it, as wide as six places
+    expect(listOf(12)).toContain("grid-cols-4")
+    expect(listOf(12)).toContain("@xl:grid-cols-6")
+    expect(listOf(12)).toContain("@7xl:max-w-217")
+    // Ten: two lines of five, in a narrow column and a wide one alike
+    expect(listOf(10)).toContain("grid-cols-5")
+    expect(listOf(10)).not.toContain("@xl:grid-cols")
+    for (const size of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       expect(listOf(size)).not.toMatch(/class="[^"]*\[/)
       expect(listOf(size)).not.toContain("--n")
       expect(listOf(size)).toContain("max-w-")
@@ -112,7 +121,8 @@ describe("the row of players", () => {
 
   it("is aligned to the left and wraps to a second line of the others in a column too narrow for the places, rather than shrink them below a least width", () => {
     const list = /<ul[^>]*>/.exec(row({ players: [you, ann], size: 9 }))?.[0] ?? ""
-    expect(list).toContain("grid-cols-5 @xl:grid-cols-9")
+    expect(list).toContain("grid-cols-5")
+    expect(list).toContain("@xl:grid-cols-9")
     expect(list).not.toContain("justify-center")
     expect(list).not.toContain("justify-items-center")
   })
@@ -413,6 +423,14 @@ describe("the settings of a game's tile", () => {
     expect(html).toContain("Players")
     expect(html.match(/data-slot="toggle-group-item"/g)).toHaveLength(4)
     expect(html).toMatch(/data-state="on"[^>]*>(?:(?!<\/button>).)*3/s)
+  })
+
+  it("keep the chips of the number of players on one line up to eight, and in lines of the same length beyond: two lines of six from 1 to 12", () => {
+    const groupOf = (min: number, max: number) => /<div[^>]*data-slot="toggle-group"[^>]*>/.exec(render(React.createElement(LobbyPlayerCount, { range: { min, max }, count: min, onCountChange: () => {} })))?.[0] ?? ""
+    expect(groupOf(2, 9)).not.toContain(" grid")
+    expect(groupOf(1, 12)).toContain("grid-cols-6")
+    expect(groupOf(2, 12)).toContain("grid-cols-6")
+    expect(groupOf(3, 12)).toContain("grid-cols-5")
   })
 
   it("have the most players a search accepts above the speed, the same chips under another name, a chip for each count of the game", () => {

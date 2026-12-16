@@ -166,15 +166,15 @@ describe("parseCriteria", () => {
     expect(parseCriteria({ expansions: [] })).toEqual({ expansions: [] })
     expect(parseCriteria({})).toEqual({})
     expect(parseCriteria({ maxPlayers: 4 })).toEqual({ maxPlayers: 4 })
-    expect(parseCriteria({ pace: "fast", maxPlayers: 9 })).toEqual({ pace: "fast", maxPlayers: 9 })
+    expect(parseCriteria({ pace: "fast", maxPlayers: 12 })).toEqual({ pace: "fast", maxPlayers: 12 })
   })
 
   it("leaves out a key that is not one of ours", () => {
     expect(parseCriteria({ pace: "slow", cheat: true })).toEqual({ pace: "slow" })
   })
 
-  it("is nothing for a number of players that no table has: none, a fraction, over nine, or not a number", () => {
-    for (const maxPlayers of [0, -2, 2.5, 10, "3", null, Number.NaN, Number.POSITIVE_INFINITY]) expect(parseCriteria({ maxPlayers })).toBeNull()
+  it("is nothing for a number of players that no table has: none, a fraction, over twelve, or not a number", () => {
+    for (const maxPlayers of [0, -2, 2.5, 13, "3", null, Number.NaN, Number.POSITIVE_INFINITY]) expect(parseCriteria({ maxPlayers })).toBeNull()
   })
 
   it("is nothing for what is not criteria: another speed, a list that is not slugs, too many expansions", () => {

@@ -109,7 +109,7 @@ function perGame<T>(compute: (binding: GameBinding) => T): (binding: GameBinding
 /** Theme of a game when Sanity has none: core colors, then `SETTINGS_DEFAULTS.theme` of the game. */
 export const defaultTheme = perGame((binding): ThemeColors => ({ ...CORE_THEME, ...binding.SETTINGS_DEFAULTS?.theme }))
 
-/** Player counts allowed by the engine (a game without engine yet has no real bounds), and never more than the seats of a table (`MAX_SEATS`: the platform opens no lobby of more than nine). */
+/** Player counts allowed by the engine (a game without engine yet has no real bounds), and never more than the seats of a table (`MAX_SEATS`: the platform opens no lobby of more than twelve). */
 export const playerBounds = (binding: GameBinding) => {
   const max = Math.min(MAX_SEATS, binding.GAME?.maxPlayers ?? 8)
   return { min: Math.min(max, binding.GAME?.minPlayers ?? 2), max }

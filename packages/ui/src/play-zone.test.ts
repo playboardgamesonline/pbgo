@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { GAME_SLOT_BASE, gameSlotsFor, layoutRow, PLAY_ZONE_LABELS, PLAY_ZONE_MODES, placesFor, searchModeOf, SLOT_BASE, SLOT_COLUMNS } from "./play-zone"
+import { GAME_SLOT_BASE, gameSlotsFor, layoutRow, PLAY_ZONE_LABELS, PLAY_ZONE_MODES, placesFor, searchModeOf, SLOT_BASE, SLOT_COLUMNS, SLOT_LINE_NARROW, SLOT_LINE_WIDE, slotColumns } from "./play-zone"
 import { QUEUE_MODE_LABELS } from "./queue"
 import { MAX_SEATS } from "./tables"
 
@@ -24,9 +24,9 @@ describe("the modes of the play zone", () => {
 })
 
 describe("the row of places", () => {
-  it("has at most a place for each seat of the largest table, so that a whole group is on one line", () => {
+  it("has at most a place for each seat of the largest table, so that a whole group has a place", () => {
     expect(SLOT_COLUMNS).toBe(MAX_SEATS)
-    expect(SLOT_COLUMNS).toBe(9)
+    expect(SLOT_COLUMNS).toBe(12)
   })
 
   it("holds the visitor in the first place, then the others in the order they are given, then the free places", () => {
@@ -34,29 +34,59 @@ describe("the row of places", () => {
     expect(people(layoutRow(["you"], 3))).toEqual(["you", null, null])
   })
 
-  it("has exactly the places it is asked for, from one to nine", () => {
-    for (const size of [1, 2, 3, 5, 6, 9]) expect(layoutRow(["you"], size)).toHaveLength(size)
+  it("has exactly the places it is asked for, from one to twelve", () => {
+    for (const size of [1, 2, 3, 5, 6, 9, 12]) expect(layoutRow(["you"], size)).toHaveLength(size)
   })
 
-  it("holds all nine places on one row, whatever the game is", () => {
+  it("holds all twelve places, whatever the game is", () => {
     const cells = layoutRow(["you"], SLOT_COLUMNS)
-    expect(cells).toHaveLength(9)
-    expect(cells.filter((cell) => cell.person === null)).toHaveLength(8)
+    expect(cells).toHaveLength(12)
+    expect(cells.filter((cell) => cell.person === null)).toHaveLength(11)
   })
 
   it("is never smaller than the people in it, never larger than a table, and always has the visitor's place", () => {
     expect(layoutRow(["a", "b", "c"], 1)).toHaveLength(3)
-    expect(layoutRow(["you"], 40)).toHaveLength(9)
+    expect(layoutRow(["you"], 40)).toHaveLength(12)
     expect(layoutRow([], 0)).toHaveLength(1)
     expect(layoutRow([], Number.NaN)).toHaveLength(1)
   })
 
-  it("leaves out a person beyond the ninth", () => {
-    const names = Array.from({ length: 12 }, (_, index) => `p${index}`)
-    const cells = layoutRow(names, 12)
-    expect(cells).toHaveLength(9)
+  it("leaves out a person beyond the twelfth", () => {
+    const names = Array.from({ length: 15 }, (_, index) => `p${index}`)
+    const cells = layoutRow(names, 15)
+    expect(cells).toHaveLength(12)
     expect(cells[0]).toEqual({ person: "p0" })
-    expect(cells[8]).toEqual({ person: "p8" })
+    expect(cells[11]).toEqual({ person: "p11" })
+  })
+})
+
+describe("the lines of the row of places", () => {
+  it("keeps up to nine places on one line of a wide column", () => {
+    for (let places = 1; places <= SLOT_LINE_WIDE; places++) expect(slotColumns(places, SLOT_LINE_WIDE)).toBe(places)
+  })
+
+  it("breaks more than nine into lines of the same length: two of five, two of six", () => {
+    expect(slotColumns(10, SLOT_LINE_WIDE)).toBe(5)
+    expect(slotColumns(11, SLOT_LINE_WIDE)).toBe(6)
+    expect(slotColumns(12, SLOT_LINE_WIDE)).toBe(6)
+  })
+
+  it("has lines of five at the most in a narrow column, as even as they can be: twelve are three lines of four", () => {
+    expect(slotColumns(5, SLOT_LINE_NARROW)).toBe(5)
+    expect(slotColumns(6, SLOT_LINE_NARROW)).toBe(3)
+    expect(slotColumns(8, SLOT_LINE_NARROW)).toBe(4)
+    expect(slotColumns(12, SLOT_LINE_NARROW)).toBe(4)
+  })
+
+  it("never leaves a last line shorter than the others by more than one place", () => {
+    for (const most of [SLOT_LINE_NARROW, SLOT_LINE_WIDE]) {
+      for (let places = 1; places <= MAX_SEATS; places++) {
+        const columns = slotColumns(places, most)
+        const lines = Math.ceil(places / columns)
+        expect(columns).toBeLessThanOrEqual(most)
+        expect(lines * columns - places).toBeLessThan(lines)
+      }
+    }
   })
 })
 
@@ -71,11 +101,12 @@ describe("how many places the row of a group has", () => {
     expect(placesFor(6)).toBe(7)
     expect(placesFor(7)).toBe(8)
     expect(placesFor(8)).toBe(9)
+    expect(placesFor(11)).toBe(12)
   })
 
   it("never has more places than a table holds, so a full group has no free place", () => {
-    expect(placesFor(9)).toBe(9)
-    expect(placesFor(40)).toBe(9)
+    expect(placesFor(12)).toBe(12)
+    expect(placesFor(40)).toBe(12)
   })
 
   it("keeps a free place while there is room, and the visitor in the first place as it grows", () => {

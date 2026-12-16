@@ -581,6 +581,28 @@ describe("SEAT_ARCS", () => {
   it("seats a table of eight a full turn's eighth apart, the viewer's seat included", () => {
     expect(circle(8)).toEqual([-45, 0, 45, 90, 135, 180, 225])
   })
+
+  it("seats a table of nine to twelve a full turn's share apart, the gaps all equal, the viewer's seat included", () => {
+    for (const count of [9, 10, 11, 12]) {
+      const angles = [-90, ...circle(count), 270]
+      const gaps = angles.slice(1).map((angle, index) => angle - angles[index]!)
+      for (const gap of gaps) expect(Math.abs(gap - 360 / count)).toBeLessThanOrEqual(1)
+    }
+    expect(circle(12)).toEqual([-60, -30, 0, 30, 60, 90, 120, 150, 180, 210, 240])
+  })
+
+  it("gives a table of more than the ring is tuned for a larger ring, each seat keeping the room it has at the most", () => {
+    const ring = { radiusX: 7, radiusZ: 5, first: SEAT_ARCS, players: [2, 8] as const }
+    const gap = (count: number) => {
+      const table = seats(count, { ...ring, me: 0 })
+      return Math.min(...table.map((seat, index) => Math.hypot(seat.x - table[(index + 1) % count]!.x, seat.z - table[(index + 1) % count]!.z)))
+    }
+    expect(gap(12)).toBeGreaterThan(gap(8) * 0.9)
+    expect(Math.max(...seats(12, { ...ring, me: 0 }).map((seat) => Math.abs(seat.x)))).toBeCloseTo(7 * 1.5, 6)
+    // The viewer's own seat, nearer the middle than the ring, moves out with it
+    expect(seats(12, { ...ring, me: 0, viewerZ: 4 })[0]!.z).toBeCloseTo(6, 6)
+    expect(seats(8, { ...ring, me: 0, viewerZ: 4 })[0]!.z).toBe(4)
+  })
 })
 
 describe("sortHand", () => {
