@@ -5,7 +5,7 @@ import loopsAssets from "./loops-assets.json"
 // text in the secondary grey, a white button with black letters (the platform's primary), and a quiet foot. No shadow, no picture but the logo, tables for the clients that read no CSS layout.
 
 /** The templates of the site's e-mails, as Loops holds them (`mail-templates.ts`). */
-export type MailTemplateName = "account-closed" | "email-code" | "game-launch" | "feedback-fixed" | "confirm-signup" | "change-email"
+export type MailTemplateName = "account-closed" | "email-code" | "game-launch" | "feedback-fixed" | "friend-request" | "confirm-signup" | "change-email"
 
 /**
  * An e-mail, ready to be sent: the template Loops sends and the values of its variables (`variables`), and the same e-mail written out here (`subject`, `text`, `html`), which the tests read and a development server with no key prints. Loops

@@ -6,7 +6,10 @@ import { NO_SOCIAL, handleOfBody, requestSourceOf, type FriendAction, type Frien
 import { trackAnonymously } from "../../../../server/analytics"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../server/api"
 import { answerFriendRequest, blockMember, friendsNotApplied, readSocial, removeFriend, sendFriendRequest, stateOf, unblockMember } from "../../../../server/friends"
+import { mailFriendRequestLater, type FriendRequestComposer } from "../../../../server/friend-request-mail"
 import { rateLimit } from "../../../../server/rate-limit"
+
+export type { FriendRequestComposer }
 
 /** What the app gives the friends' routes, which core cannot read: the name the hub gives each game (the catalog's), so that a friend's game is told by name. */
 export type FriendsDeps = {
@@ -39,11 +42,15 @@ const DEMO_RESULTS: Record<FriendAction, FriendResult> = { request: "sent", acce
 type Signed = Parameters<typeof sendFriendRequest>[0]
 
 /** The work of each action, which says what it did (`FriendResult`) or refuses with the code of what it could not do, and counts what changed. */
-async function act(action: FriendAction, account: Signed, target: Handle, source: FriendRequestSource): Promise<FriendResult> {
+async function act(action: FriendAction, account: Signed, target: Handle, source: FriendRequestSource, mail?: FriendRequestComposer): Promise<FriendResult> {
   switch (action) {
     case "request": {
       const outcome = await sendFriendRequest(account, target)
-      if (outcome === "sent") trackAnonymously("friend_request_sent", { source })
+      if (outcome === "sent") {
+        trackAnonymously("friend_request_sent", { source })
+        // The other member is e-mailed when the request really waits for them and they take such e-mails (`server/friend-request-mail.ts`), after the answer
+        if (mail) mailFriendRequestLater(account.id, target, mail)
+      }
       if (outcome === "accepted") trackAnonymously("friend_request_answered", { answer: "accepted" })
       if (outcome === "sent" || outcome === "accepted" || outcome === "friends") return outcome
       if (outcome === "missing") throw new ApiError("FRIEND_NOT_FOUND", 404)
@@ -99,9 +106,9 @@ async function act(action: FriendAction, account: Signed, target: Handle, source
  * It answers `{ "ok": true, "result": … }` (`FriendResult`). The request must come from this site (403 `CROSS_ORIGIN`), 401 `NOT_SIGNED_IN`, 400 `FRIEND_INVALID` for a handle that cannot be anybody's, 429 over the limits (`friendRequest`, `friendAction`), and the refusals
  * of each action in `CORE_ERROR_MESSAGES`: 404 `FRIEND_NOT_FOUND`, 400 `FRIEND_SELF`, 409 `FRIEND_BLOCKED` (the member sending blocked them), `FRIEND_LIMIT`, `FRIEND_REQUESTS_LIMIT`, `FRIEND_REQUEST_UNAVAILABLE`, `FRIEND_BLOCK_LIMIT`, 404 `FRIEND_REQUEST_GONE` (accepting a request that is not
  * there), 503 `FRIENDS_UNAVAILABLE` where migration 0017 is not applied. A member who blocked the sender is never told: their request answers `sent` and nothing is written. Declining, cancelling, removing and unblocking what is not there are done, as far as the member can tell.
- * The demo account of development is told it is done and nothing is written.
+ * The demo account of development is told it is done and nothing is written. A request that waits e-mails the other member when the app gives `mail` (the composer of `friend-request`) and they did not switch it off.
  */
-export const postFriend = (action: FriendAction) =>
+export const postFriend = (action: FriendAction, mail?: FriendRequestComposer) =>
   handle(async (request: Request) => {
     assertSameOrigin(request)
     await rateLimit(null, request, action === "request" ? "friendRequest" : "friendAction")
@@ -113,7 +120,7 @@ export const postFriend = (action: FriendAction) =>
     if (!target) throw new ApiError("FRIEND_INVALID")
     if (isDemoAccount(account)) return { ok: true, result: DEMO_RESULTS[action] }
     try {
-      return { ok: true, result: await act(action, account, target, requestSourceOf(body.source)) }
+      return { ok: true, result: await act(action, account, target, requestSourceOf(body.source), mail) }
     } catch (error) {
       // A database that has not got the friends yet cannot keep them: the member is told it is not available, not that something broke
       if (friendsNotApplied(error)) throw new ApiError("FRIENDS_UNAVAILABLE", 503)

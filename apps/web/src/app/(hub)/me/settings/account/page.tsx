@@ -73,7 +73,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
         </SettingsGroup>
       )}
       <SettingsGroup title={t.account.delete}>
-        <DeleteAccountRow email={account.email} demo={demo} available={mailAvailable()} />
+        <DeleteAccountRow email={account.email} demo={demo} available={mailAvailable(undefined, undefined, ["account-closed"])} />
       </SettingsGroup>
     </SettingsPage>
   )

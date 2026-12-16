@@ -2,6 +2,7 @@ import { SUPABASE_CHANGE_EMAIL, SUPABASE_CONFIRM_SIGNUP, changeEmailParts, confi
 import { deletionMailParts } from "./deletion-mail"
 import { emailCodeMailParts } from "./email-code-mail"
 import { feedbackFixedMailParts } from "./feedback-fixed-mail"
+import { friendRequestMailParts } from "./friend-request-mail"
 import { launchMailParts } from "./launch-mail"
 import { mailLmx, type MailFrame, type MailSite, type MailTemplateName } from "./mail-layout"
 import ids from "./mail-template-ids.json"
@@ -49,6 +50,7 @@ export const loopsTemplates = (site: TemplateSite): LoopsTemplate[] => [
   template("email-code", "Code to add an address", "site", site, ["greeting", "code"], (vars) => emailCodeMailParts(site, vars as never)),
   template("game-launch", "Game is live", "site", site, ["greeting", "game", "link"], (vars) => launchMailParts(site, vars as never)),
   template("feedback-fixed", "Reported bug fixed", "site", site, ["greeting", "game", "report", "link"], (vars) => feedbackFixedMailParts(site, vars as never)),
+  template("friend-request", "Friend request", "site", site, ["greeting", "friend", "link"], (vars) => friendRequestMailParts(site, vars as never)),
   template("confirm-signup", "Confirm signup", "supabase", site, ["code", "link"], (vars) => confirmSignupParts(site, vars as never)),
   template("change-email", "Change email address", "supabase", site, ["email", "newEmail", "link"], (vars) => changeEmailParts(site, vars as never)),
 ]

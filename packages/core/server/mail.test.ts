@@ -13,7 +13,7 @@ const message: MailMessage = {
   text: "Open https://playboardgamesonline.app/auth/reopen-account?u=1&t=2",
   html: "<p>Open</p>",
 }
-const ids = { "account-closed": "cm_closed", "email-code": "cm_code", "game-launch": "cm_launch", "feedback-fixed": "cm_fixed", "confirm-signup": "cm_signup", "change-email": "cm_change" }
+const ids = { "account-closed": "cm_closed", "email-code": "cm_code", "game-launch": "cm_launch", "feedback-fixed": "cm_fixed", "friend-request": "cm_friend", "confirm-signup": "cm_signup", "change-email": "cm_change" }
 const logger = () => ({ info: vi.fn(), error: vi.fn() })
 
 describe("sendMail", () => {
@@ -85,5 +85,8 @@ describe("mailAvailable", () => {
     expect(mailAvailable({ NODE_ENV: "production" }, ids)).toBe(false)
     expect(mailAvailable({ NODE_ENV: "production", LOOPS_API_KEY: "  " }, ids)).toBe(false)
     expect(mailAvailable({ NODE_ENV: "production", LOOPS_API_KEY: "k" }, { ...ids, "email-code": "" })).toBe(false)
+    // a route asks for the templates it sends: one that is not pushed yet stops nothing else
+    expect(mailAvailable({ NODE_ENV: "production", LOOPS_API_KEY: "k" }, { ...ids, "friend-request": "" }, ["account-closed"])).toBe(true)
+    expect(mailAvailable({ NODE_ENV: "production", LOOPS_API_KEY: "k" }, { ...ids, "friend-request": "" }, ["friend-request"])).toBe(false)
   })
 })

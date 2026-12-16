@@ -24,6 +24,8 @@ export const PREFERENCE_KEYS = {
   notifyInvites: "pbgo_notify_invites",
   /** A notice on the pages of the hub when a game goes live (`NewGameNotice`), which they can close. */
   notifyNewGames: "pbgo_notify_new_games",
+  /** An e-mail when another member asks to be their friend (`friend-request`, sent by `/api/hub/friends/request`). On until they switch it off: it is about their account, not marketing. */
+  emailFriendRequests: "pbgo_email_friend_requests",
   /** Their game history is hidden from the other players: it is public by default (PLT-16). */
   hideHistory: "pbgo_hide_history",
   /** How the times on their pages are written: 12-hour, 24-hour, or as the page's language does. */
@@ -40,6 +42,7 @@ export type Preferences = {
   notifyTurn: boolean
   notifyInvites: boolean
   notifyNewGames: boolean
+  emailFriendRequests: boolean
   hideHistory: boolean
   timeFormat: TimeFormat
   reduceMotion: ReduceChoice
@@ -50,7 +53,7 @@ export type Preferences = {
 export type SwitchPreferenceName = { [Name in PreferenceName]: Preferences[Name] extends boolean ? Name : never }[PreferenceName]
 
 /** What a preference is until the member sets it. */
-export const DEFAULT_PREFERENCES: Preferences = { notifyTurn: true, notifyInvites: true, notifyNewGames: true, hideHistory: false, timeFormat: "auto", reduceMotion: "auto", reduceTransparency: "auto" }
+export const DEFAULT_PREFERENCES: Preferences = { notifyTurn: true, notifyInvites: true, notifyNewGames: true, emailFriendRequests: true, hideHistory: false, timeFormat: "auto", reduceMotion: "auto", reduceTransparency: "auto" }
 
 /** The `hourCycle` option of an `Intl.DateTimeFormat` that a choice sets: the clock of 12 hours or of 24, and nothing for Automatic, which leaves it to the language the formatter writes in. */
 export function hourCycleOf(format: TimeFormat): "h12" | "h23" | undefined {
@@ -80,6 +83,7 @@ export function preferencesOf(user: WithMetadata): Preferences {
     notifyTurn: flag("notifyTurn"),
     notifyInvites: flag("notifyInvites"),
     notifyNewGames: flag("notifyNewGames"),
+    emailFriendRequests: flag("emailFriendRequests"),
     hideHistory: flag("hideHistory"),
     timeFormat: isTimeFormat(timeFormat) ? timeFormat : DEFAULT_PREFERENCES.timeFormat,
     reduceMotion: isReduceChoice(reduceMotion) ? reduceMotion : DEFAULT_PREFERENCES.reduceMotion,
