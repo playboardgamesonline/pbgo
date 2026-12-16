@@ -2,7 +2,7 @@ import { studioTypes } from "@pbgo/content-kit/form-rules"
 import { MAX_EXPANSION_SLUG_LENGTH, MAX_SLUG_LENGTH } from "@pbgo/games/slug"
 import { describe, expect, it } from "vitest"
 import studio from "../sanity.config"
-import { ANNOUNCEMENT_TONES, CHANGELOG_KINDS, CREATOR_ROLES, GAME_KINDS, roleTitle, TRANSLATED_FIELDS } from "./constants"
+import { ANNOUNCEMENT_TONES, CREATOR_ROLES, GAME_KINDS, roleTitle, TRANSLATED_FIELDS } from "./constants"
 
 // The model of the platform's Sanity project as it was agreed (PLT-19): these tests pin its shape, so that a type or a field cannot
 // change without somebody noticing that the hub (PLT-90) and the seed read it.
@@ -235,7 +235,7 @@ describe("the translated fields (PLT-104)", () => {
   })
 
   it("are of the kind TRANSLATED_FIELDS says", () => {
-    const kinds = { string: "internationalizedArrayString", url: "internationalizedArrayUrl", image: "internationalizedArrayImage", description: "internationalizedArrayDescription", localizedName: "internationalizedArrayLocalizedName" }
+    const kinds = { string: "internationalizedArrayString", url: "internationalizedArrayUrl", image: "internationalizedArrayImage", description: "internationalizedArrayDescription", localizedName: "internationalizedArrayLocalizedName", paragraph: "internationalizedArrayParagraph" }
     for (const [type, fields] of Object.entries(TRANSLATED_FIELDS)) {
       for (const [name, kind] of Object.entries(fields)) expect([type, name, fieldOf(type, name).type]).toEqual([type, name, kinds[kind as keyof typeof kinds]])
     }
@@ -282,7 +282,7 @@ describe("the translated fields (PLT-104)", () => {
 describe("the editorial documents", () => {
   it.each([
     ["article", ["title", "slug", "excerpt", "body", "cover", "publishedAt", "author", "games"]],
-    ["changelogEntry", ["title", "date", "kind", "body", "image", "games"]],
+    ["changelogEntry", ["date", "hello", "text", "bye"]],
     ["announcement", ["title", "message", "tone", "startsAt", "endsAt", "link", "dismissible", "game"]],
   ])("an %s has %j", (name, fields) => {
     expect(fieldNames(name)).toEqual(fields)
@@ -290,7 +290,13 @@ describe("the editorial documents", () => {
 
   it("write their body as rich text, a list that more kinds of block can join", () => {
     expect(fieldOf("article", "body").of?.map((member) => member.type)).toEqual(["block"])
-    expect(fieldOf("changelogEntry", "body").of?.map((member) => member.type)).toEqual(["block"])
+  })
+
+  it("write a changelog entry as one paragraph in every language, a greeting, what changed and a sign-off, with no title, list or picture", () => {
+    expect(fieldOf("changelogEntry", "hello").type).toBe("internationalizedArrayString")
+    expect(fieldOf("changelogEntry", "text").type).toBe("internationalizedArrayParagraph")
+    expect(fieldOf("changelogEntry", "bye").type).toBe("internationalizedArrayString")
+    expect(rulesOf(fieldOf("changelogEntry", "date"))).toContain("required")
   })
 })
 
@@ -312,7 +318,6 @@ describe("the lists", () => {
   it("feed the fields that list them", () => {
     expect(fieldOf("game", "kind").options?.list).toEqual([...GAME_KINDS])
     expect(fieldOf("gameCreator", "roles").options?.list).toEqual([...CREATOR_ROLES])
-    expect(fieldOf("changelogEntry", "kind").options?.list).toEqual([...CHANGELOG_KINDS])
     expect(fieldOf("announcement", "tone").options?.list).toEqual([...ANNOUNCEMENT_TONES])
   })
 })

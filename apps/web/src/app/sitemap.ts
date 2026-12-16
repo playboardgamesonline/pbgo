@@ -2,8 +2,7 @@ import type { MetadataRoute } from "next"
 import { indexEntry } from "@pbgo/catalog/filter"
 import { sitemapItems } from "@pbgo/catalog/seo"
 import { shelvesWithPages } from "@pbgo/catalog/shelves"
-import { getArticles, getCatalog } from "@pbgo/catalog/server"
-import { CHANGELOG } from "@/lib/i18n/changelog"
+import { getArticles, getCatalog, getChangelog } from "@pbgo/catalog/server"
 import { localizedPath, PREFIXED_LOCALES, SITE_LOCALES, type SiteLocale } from "@/lib/i18n/locales"
 import { SITE_URL } from "@/site"
 
@@ -19,13 +18,13 @@ export const revalidate = 600
  * page, the list of games and the pages of the shelves, whose English address `sitemapItems` already lists.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ entries }, articles] = await Promise.all([getCatalog(), getArticles()])
+  const [{ entries }, articles, changelog] = await Promise.all([getCatalog(), getArticles(), getChangelog()])
   return [
     ...sitemapItems(SITE_URL, entries),
     ...(articles.length ? [{ url: `${SITE_URL}/news`, lastModified: articles[0]!.publishedAt, changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     ...articles.map((a) => ({ url: `${SITE_URL}/news/${a.slug}`, lastModified: a.publishedAt, changeFrequency: "monthly" as const, priority: 0.5 })),
     ...localizedItems("/about", { changeFrequency: "monthly", priority: 0.5 }),
-    ...localizedItems("/changelog", { changeFrequency: "weekly", priority: 0.5, lastModified: CHANGELOG[0]?.date }),
+    ...localizedItems("/changelog", { changeFrequency: "weekly", priority: 0.5, lastModified: changelog[0]?.date }),
     ...localizedItems("/", { changeFrequency: "weekly", priority: 0.9 }, PREFIXED_LOCALES),
     ...localizedItems("/games", { changeFrequency: "weekly", priority: 0.8 }, PREFIXED_LOCALES),
     ...shelvesWithPages(entries.map(indexEntry)).flatMap((shelf) => localizedItems(`/games/${shelf.slug}`, { changeFrequency: "weekly", priority: 0.7 }, PREFIXED_LOCALES)),
