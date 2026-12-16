@@ -62,6 +62,21 @@ export async function loadLiveVisitors(): Promise<number> {
 /** A page of a board, whose visitors are at a table: `/<slug>/game/:code` */
 const AT_A_BOARD = "event = '$pageview' and match(properties.$pathname, '^/[^/]+/game/')"
 
+/** The people on the site now in one country (`$geoip_country_code`, null when PostHog could not place them), and how many of them are on a board. */
+export type LiveCountry = { country: string | null; people: number; atBoard: number }
+
+/**
+ * The people with an event in the last five minutes, by the country PostHog reads from their address, the busiest first: members and
+ * guests alike, whether or not they sit at a table. A board's address is `/<slug>/game/:code`.
+ */
+export async function loadLiveCountries(): Promise<LiveCountry[]> {
+  const rows = await hogql(
+    "select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, match(properties.$pathname, '^/[^/]+/game/')) from events where timestamp > now() - interval 5 minute and {filters} group by 1 order by 2 desc limit 50",
+    30_000,
+  )
+  return rows.map(([country, people, atBoard]) => ({ country: str(country), people: num(people), atBoard: num(atBoard) }))
+}
+
 /**
  * The people at a board in each hour of the last 30 days, by the time zone and the country PostHog reads from their address: the
  * dashboard turns them into each player's own local hours (`lib/local-hours.ts`). The board's views are the browser's own, so they carry
