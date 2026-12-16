@@ -1,0 +1,181 @@
+{{ $lang := `en` }}{{ with .Data }}{{ with index . `pbgo_locale` }}{{ $lang = . }}{{ end }}{{ end }}{{ if eq (print $lang) `fr` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Confirme ta nouvelle adresse Play Board Games Online",
+    "preheader": "Un clic et ton compte l'utilise.",
+    "title": "Confirme ta nouvelle adresse",
+    "lead": "Tu as demandé à changer l'adresse e-mail de ton compte de {{ .Email }} pour {{ .NewEmail }}. Confirme-la ici, dans le navigateur d'où tu l'as demandé.",
+    "button": "Confirmer ma nouvelle adresse",
+    "notYou": "Ce n'était pas toi ? Ignore cet e-mail et change ton mot de passe : l'adresse reste la même.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "Une question ? Écris à"
+  }
+}
+{{ else if eq (print $lang) `es` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Confirma tu nueva dirección de Play Board Games Online",
+    "preheader": "Un clic y tu cuenta la usará.",
+    "title": "Confirma tu nueva dirección",
+    "lead": "Pediste cambiar la dirección de correo de tu cuenta de {{ .Email }} a {{ .NewEmail }}. Confírmala aquí, en el navegador desde el que lo pediste.",
+    "button": "Confirmar mi nueva dirección",
+    "notYou": "¿No has sido tú? Ignora este correo y cambia tu contraseña: la dirección se queda como está.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "¿Alguna pregunta? Escribe a"
+  }
+}
+{{ else if eq (print $lang) `de` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Bestätige deine neue Play Board Games Online-Adresse",
+    "preheader": "Ein Klick und dein Konto nutzt sie.",
+    "title": "Bestätige deine neue Adresse",
+    "lead": "Du möchtest die E-Mail-Adresse deines Kontos von {{ .Email }} zu {{ .NewEmail }} ändern. Bestätige sie hier, in dem Browser, in dem du es angefragt hast.",
+    "button": "Neue Adresse bestätigen",
+    "notYou": "Das warst nicht du? Ignoriere diese E-Mail und ändere dein Passwort: Die Adresse bleibt, wie sie ist.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "Fragen? Schreib an"
+  }
+}
+{{ else if eq (print $lang) `zh` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "确认你的新 Play Board Games Online 邮箱地址",
+    "preheader": "点击一下，账户就会使用新地址。",
+    "title": "确认你的新地址",
+    "lead": "你申请将账户的邮箱地址从 {{ .Email }} 改为 {{ .NewEmail }}。请在你提出申请的浏览器中点击这里确认。",
+    "button": "确认我的新地址",
+    "notYou": "不是你本人操作？请忽略这封邮件并修改密码：邮箱地址不会改变。",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "有问题？请写信至"
+  }
+}
+{{ else if eq (print $lang) `ja` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Play Board Games Online の新しいメールアドレスを確認してください",
+    "preheader": "クリックするとアカウントに反映されます。",
+    "title": "新しいメールアドレスの確認",
+    "lead": "アカウントのメールアドレスを {{ .Email }} から {{ .NewEmail }} に変更するよう依頼がありました。依頼したブラウザで、こちらから確認してください。",
+    "button": "新しいアドレスを確認する",
+    "notYou": "心当たりがない場合は、このメールを無視してパスワードを変更してください。アドレスは変わりません。",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "ご質問はこちらまで："
+  }
+}
+{{ else if eq (print $lang) `ru` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Подтверди новый адрес на Play Board Games Online",
+    "preheader": "Одно нажатие, и аккаунт будет использовать его.",
+    "title": "Подтверди новый адрес",
+    "lead": "Ты попросил(а) сменить адрес почты аккаунта с {{ .Email }} на {{ .NewEmail }}. Подтверди его здесь, в том браузере, из которого отправил(а) запрос.",
+    "button": "Подтвердить новый адрес",
+    "notYou": "Это был(а) не ты? Проигнорируй это письмо и смени пароль: адрес останется прежним.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "Есть вопросы? Пиши на"
+  }
+}
+{{ else if eq (print $lang) `ar` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "أكّد عنوانك الجديد على Play Board Games Online",
+    "preheader": "نقرة واحدة ويستخدمه حسابك.",
+    "title": "أكّد عنوانك الجديد",
+    "lead": "طلبت تغيير عنوان البريد الإلكتروني لحسابك من {{ .Email }} إلى {{ .NewEmail }}. أكّده من هنا، في المتصفح الذي أرسلت منه الطلب.",
+    "button": "تأكيد عنواني الجديد",
+    "notYou": "لست أنت؟ تجاهل هذه الرسالة وغيّر كلمة المرور: يبقى العنوان كما هو.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "لديك سؤال؟ راسلنا على"
+  }
+}
+{{ else if eq (print $lang) `bn` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "তোমার নতুন Play Board Games Online ঠিকানা নিশ্চিত করো",
+    "preheader": "এক ক্লিকেই তোমার অ্যাকাউন্ট এটি ব্যবহার করবে।",
+    "title": "তোমার নতুন ঠিকানা নিশ্চিত করো",
+    "lead": "তুমি অ্যাকাউন্টের ই-মেইল ঠিকানা {{ .Email }} থেকে বদলে {{ .NewEmail }} করতে চেয়েছ। যে ব্রাউজার থেকে চেয়েছিলে, সেখানে এখানে নিশ্চিত করো।",
+    "button": "নতুন ঠিকানা নিশ্চিত করো",
+    "notYou": "তুমি করোনি? এই ই-মেইলটি উপেক্ষা করো আর পাসওয়ার্ড বদলে নাও: ঠিকানা যেমন আছে তেমনই থাকবে।",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "কোনো প্রশ্ন? লেখো"
+  }
+}
+{{ else if eq (print $lang) `hi` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "अपना नया Play Board Games Online पता पक्का करो",
+    "preheader": "एक क्लिक और तुम्हारा अकाउंट इसे इस्तेमाल करेगा।",
+    "title": "अपना नया पता पक्का करो",
+    "lead": "तुमने अपने अकाउंट का ई-मेल पता {{ .Email }} से बदलकर {{ .NewEmail }} करने को कहा है। इसे यहाँ पक्का करो, उसी ब्राउज़र में जहाँ से तुमने माँगा था।",
+    "button": "मेरा नया पता पक्का करो",
+    "notYou": "यह तुमने नहीं किया? इस ई-मेल को अनदेखा करो और पासवर्ड बदल दो: पता वैसा ही रहेगा।",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "कोई सवाल? लिखो"
+  }
+}
+{{ else if eq (print $lang) `pt` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Confirme seu novo endereço no Play Board Games Online",
+    "preheader": "Um clique e sua conta passa a usá-lo.",
+    "title": "Confirme seu novo endereço",
+    "lead": "Você pediu para mudar o endereço de e-mail da sua conta de {{ .Email }} para {{ .NewEmail }}. Confirme aqui, no navegador em que fez o pedido.",
+    "button": "Confirmar meu novo endereço",
+    "notYou": "Não foi você? Ignore este e-mail e troque sua senha: o endereço continua o mesmo.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "Dúvidas? Escreva para"
+  }
+}
+{{ else if eq (print $lang) `ko` }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Play Board Games Online 새 이메일 주소를 확인해 주세요",
+    "preheader": "클릭 한 번이면 계정에 적용돼요.",
+    "title": "새 주소를 확인해 주세요",
+    "lead": "계정 이메일 주소를 {{ .Email }}에서 {{ .NewEmail }}(으)로 바꾸도록 요청하셨어요. 요청하신 브라우저에서 여기를 눌러 확인해 주세요.",
+    "button": "새 주소 확인하기",
+    "notYou": "본인이 아니신가요? 이 이메일은 무시하고 비밀번호를 바꿔 주세요. 주소는 그대로 유지돼요.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "문의는 다음 주소로 보내 주세요:"
+  }
+}
+{{ else }}
+{
+  "transactionalId": "cmxl9a8g60msq0k0o4mcxkbm8",
+  "email": "{{ .Email }}",
+  "dataVariables": {
+    "subject": "Confirm your new Play Board Games Online address",
+    "preheader": "One click and your account uses it.",
+    "title": "Confirm your new address",
+    "lead": "You asked to change the e-mail address of your account from {{ .Email }} to {{ .NewEmail }}. Confirm it here, in the browser you asked from.",
+    "button": "Confirm my new address",
+    "notYou": "Not you? Ignore this e-mail and change your password: the address stays as it is.",
+    "link": "{{ .ConfirmationURL }}",
+    "questions": "Questions? Write to"
+  }
+}
+{{ end }}

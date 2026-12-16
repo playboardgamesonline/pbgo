@@ -1,5 +1,5 @@
 import "server-only"
-import { accountOf } from "@pbgo/accounts"
+import { accountOf, languageOf, type PlatformLanguage } from "@pbgo/accounts"
 import type { GameAlert, GameAlertSource } from "../lib/game-alerts"
 import { supabaseAdmin } from "./supabase"
 
@@ -50,7 +50,7 @@ export async function launchMailCounts(game: string): Promise<{ waiting: number;
 }
 
 /** What a member is written to: their address and how they are greeted. Null for an account that cannot be: deleted, closed (banned until it is reopened or deleted), or with no confirmed address (Steam's). */
-export type LaunchRecipient = { email: string; name: string }
+export type LaunchRecipient = { email: string; name: string; language: PlatformLanguage | null }
 
 /** What came of the sending: how many e-mails left, how many requests were skipped (an account that cannot be written to: its request is closed all the same) and how many failed (they wait for the next press). */
 export type LaunchMailReport = { sent: number; skipped: number; failed: number }
@@ -97,5 +97,5 @@ export async function launchRecipient(userId: string): Promise<LaunchRecipient |
   if (!user.email || !user.email_confirmed_at) return null
   const banned = (user as { banned_until?: string | null }).banned_until
   if (banned && Date.parse(banned) > Date.now()) return null
-  return { email: user.email, name: accountOf(user).nickname }
+  return { email: user.email, name: accountOf(user).nickname, language: languageOf(user) }
 }

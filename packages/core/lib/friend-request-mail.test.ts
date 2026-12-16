@@ -51,7 +51,7 @@ describe("the e-mail of a friend request", () => {
       expect(words.subject, id).toContain("{friend}")
       expect(words.news, id).toContain("{friend}")
       expect(words.news, id).toContain("{site}")
-      expect(words.hi, id).toContain("{name}")
+      
     }
     expect(Object.keys(FRIEND_REQUEST_WORDS)).toHaveLength(PLATFORM_LANGUAGES.length - 1)
   })

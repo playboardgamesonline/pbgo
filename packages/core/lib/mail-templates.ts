@@ -1,9 +1,9 @@
-import { SUPABASE_CHANGE_EMAIL, SUPABASE_CONFIRM_SIGNUP, changeEmailParts, confirmSignupParts } from "./auth-mail-templates"
-import { deletionMailParts } from "./deletion-mail"
-import { emailCodeMailParts } from "./email-code-mail"
-import { feedbackFixedMailParts } from "./feedback-fixed-mail"
+import { CHANGE_EMAIL_VARIABLES, CONFIRM_SIGNUP_VARIABLES, changeEmailParts, confirmSignupParts, supabaseBody, supabaseChangeEmail, supabaseConfirmSignup } from "./auth-mail-templates"
+import { DELETION_VARIABLES, deletionMailParts } from "./deletion-mail"
+import { EMAIL_CODE_VARIABLES, emailCodeMailParts } from "./email-code-mail"
+import { FEEDBACK_FIXED_VARIABLES, feedbackFixedMailParts } from "./feedback-fixed-mail"
 import { FRIEND_REQUEST_VARIABLES, friendRequestMailParts } from "./friend-request-mail"
-import { launchMailParts } from "./launch-mail"
+import { LAUNCH_VARIABLES, launchMailParts } from "./launch-mail"
 import { mailLmx, type MailFrame, type MailSite, type MailTemplateName } from "./mail-layout"
 import ids from "./mail-template-ids.json"
 
@@ -46,32 +46,31 @@ const template = (name: MailTemplateName, title: string, sentBy: LoopsTemplate["
 
 /** The templates, as Loops holds them. */
 export const loopsTemplates = (site: TemplateSite): LoopsTemplate[] => [
-  template("account-closed", "Account closed", "site", site, ["greeting", "link", "until"], (vars) => deletionMailParts(site, vars as never)),
-  template("email-code", "Code to add an address", "site", site, ["greeting", "code"], (vars) => emailCodeMailParts(site, vars as never)),
-  template("game-launch", "Game is live", "site", site, ["greeting", "game", "link"], (vars) => launchMailParts(site, vars as never)),
-  template("feedback-fixed", "Reported bug fixed", "site", site, ["greeting", "game", "report", "link"], (vars) => feedbackFixedMailParts(site, vars as never)),
+  template("account-closed", "Account closed", "site", site, DELETION_VARIABLES, (vars) => deletionMailParts(site, vars as never)),
+  template("email-code", "Code to add an address", "site", site, EMAIL_CODE_VARIABLES, (vars) => emailCodeMailParts(site, vars as never)),
+  template("game-launch", "Game is live", "site", site, LAUNCH_VARIABLES, (vars) => launchMailParts(site, vars as never)),
+  template("feedback-fixed", "Reported bug fixed", "site", site, FEEDBACK_FIXED_VARIABLES, (vars) => feedbackFixedMailParts(site, vars as never)),
   template("friend-request", "Friend request", "site", site, FRIEND_REQUEST_VARIABLES, (vars) => friendRequestMailParts(site, vars as never)),
-  template("confirm-signup", "Confirm signup", "supabase", site, ["code", "link"], (vars) => confirmSignupParts(site, vars as never)),
-  template("change-email", "Change email address", "supabase", site, ["email", "newEmail", "link"], (vars) => changeEmailParts(site, vars as never)),
+  template("confirm-signup", "Confirm signup", "supabase", site, CONFIRM_SIGNUP_VARIABLES, (vars) => confirmSignupParts(site, vars as never)),
+  template("change-email", "Change email address", "supabase", site, CHANGE_EMAIL_VARIABLES, (vars) => changeEmailParts(site, vars as never)),
 ]
 
-export type SupabasePayload = { file: string; supabaseTemplate: string; json: string }
+export type SupabasePayload = { file: string; supabaseTemplate: string; body: string }
 
-const payload = (file: string, supabaseTemplate: string, name: MailTemplateName, dataVariables: Record<string, string>): SupabasePayload => ({
-  file,
-  supabaseTemplate,
-  json: JSON.stringify({ transactionalId: MAIL_TEMPLATE_IDS[name] || `<id of the "${name}" template in Loops>`, email: "{{ .Email }}", dataVariables }, null, 2) + "\n",
-})
+const id = (name: MailTemplateName) => MAIL_TEMPLATE_IDS[name] || `<id of the "${name}" template in Loops>`
 
 /**
- * The body of each template of Supabase Auth: the JSON that Loops' SMTP reads. Loops asks for Magic Link too, which Supabase sends to an address that is not confirmed yet in place of Confirm signup: it is the same e-mail, the same template.
- * The subject that Supabase holds is not used (Loops' template has its own).
+ * The body of each template of Supabase Auth: what Loops' SMTP reads, the JSON of the template and its values once per language, Supabase picking the account's (`supabaseBody`). Loops asks for Magic Link too, which Supabase sends to an
+ * address that is not confirmed yet in place of Confirm signup: it is the same e-mail, the same template. The subject that Supabase holds is not used (Loops' template has its own).
  */
-export const supabasePayloads = (): SupabasePayload[] => [
-  payload("confirm-signup.json", "Confirm signup", "confirm-signup", { ...SUPABASE_CONFIRM_SIGNUP }),
-  payload("magic-link.json", "Magic Link", "confirm-signup", { ...SUPABASE_CONFIRM_SIGNUP }),
-  payload("change-email.json", "Change Email Address", "change-email", { ...SUPABASE_CHANGE_EMAIL }),
-]
+export const supabasePayloads = (site: Pick<MailSite, "siteName">): SupabasePayload[] => {
+  const signup = supabaseBody(id("confirm-signup"), (language) => supabaseConfirmSignup(site, language))
+  return [
+    { file: "confirm-signup.tmpl", supabaseTemplate: "Confirm signup", body: signup },
+    { file: "magic-link.tmpl", supabaseTemplate: "Magic Link", body: signup },
+    { file: "change-email.tmpl", supabaseTemplate: "Change Email Address", body: supabaseBody(id("change-email"), (language) => supabaseChangeEmail(site, language)) },
+  ]
+}
 
 /** `emails/loops/templates.json`: what `pnpm mail:push` sends to Loops for each template. */
 export const loopsTemplatesJson = (site: TemplateSite & Pick<MailSite, "from">): string => {
@@ -107,9 +106,9 @@ export function mailTemplatesReadme(site: TemplateSite & Pick<MailSite, "from">)
     "",
     "## The templates of Supabase Auth (`supabase/`)",
     "",
-    "In each Supabase project (`pbgo-preview`, then production): Authentication › Emails › SMTP Settings on Loops (host `smtp.loops.so`, port 587, user `loops`, password a key of Loops), then each file below pasted as the body of its template. Its subject is not used.",
+    "In each Supabase project (`pbgo-preview`, then production): Authentication › Emails › SMTP Settings on Loops (host `smtp.loops.so`, port 587, user `loops`, password a key of Loops), then each file below pasted whole as the body of its template (one JSON per language: Supabase picks the account's). Its subject is not used.",
     "",
-    ...supabasePayloads().map((p) => `- ${p.supabaseTemplate}: \`supabase/${p.file}\``),
+    ...supabasePayloads(site).map((p) => `- ${p.supabaseTemplate}: \`supabase/${p.file}\``),
     "",
   ].join("\n")
 }
