@@ -8,6 +8,7 @@
     "./friends": "./src/friends.ts",
     "./game/*": "./src/game/*.tsx",
     "./groups": "./src/groups.ts",
+    "./loose-text": "./src/loose-text.tsx",
     "./leaderboard": "./src/leaderboard.ts",
     "./match-options": "./src/match-options.ts",
     "./motion": "./src/motion.ts",
