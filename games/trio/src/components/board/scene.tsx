@@ -8,11 +8,11 @@ import {
   CARD_MOTION,
   CardLook,
   effectiveState,
-  frameBoxOfPoses,
   HandShadow,
   HELD_FAN_FIELDS,
   Hotspot,
   hotspotOf,
+  padBox,
   inFrame,
   joinBoxes,
   NO_TOUCH,
@@ -22,6 +22,7 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  useSeenBox,
   Table,
   type TableBox,
   type Touch,
@@ -57,7 +58,6 @@ import {
   plateSettingsOf,
   shownPoses,
   trioPoses,
-  VIEW_TILT,
 } from "./layout"
 import { dealSeconds, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
@@ -287,16 +287,15 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
   const [held, setHeld] = useState(NO_FAN)
   const now = fanKeysFor(held, hand, returning.names)
   if (now !== held) setHeld(now)
-  // What the visitor does to each end of the hand: the area over its half of the fan (`Hotspot`, which takes the press, so that the far end of a hand seen from the side is reached), the end card under the pointer, and the word over it. The end touched lights
-  // and its word shows
+  // What the visitor does to each end of the hand: the area over its half of the fan (`Hotspot`, which takes the press, so that the far end of a hand seen from the side is reached; the cards of the fan let the pointer by to it, so that the whole half, its
+  // cards included, lights the end and shows the hand cursor) and the word over it. The end touched lights and its word shows
   const [areas, setAreas] = useState<Record<End, Touch>>({ lowest: NO_TOUCH, highest: NO_TOUCH })
-  const [cardOver, setCardOver] = useState<End | null>(null)
   const [labelTouch, setLabelTouch] = useState<Touch>(NO_TOUCH)
   const [labelEnd, setLabelEnd] = useState<End | null>(null)
   const touchOf = (end: End): Touch => {
     const area = areas[end]
     const word = labelEnd === end ? labelTouch : NO_TOUCH
-    return { hovered: area.hovered || word.hovered || cardOver === end, focused: area.focused || word.focused, pressed: area.pressed || word.pressed }
+    return { hovered: area.hovered || word.hovered, focused: area.focused || word.focused, pressed: area.pressed || word.pressed }
   }
   const touched = (end: End) => {
     const touch = touchOf(end)
@@ -318,11 +317,13 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
     const card: ZoneCard = { key, ...(key.startsWith("card-") ? { id: key } : {}), front: face ? faces.face(face.number) : faces.back, back: faces.back, ...(enter ? { from: { ...enter.from, delay: enter.delay + slot * PACE_SETTINGS.deal * 2 } } : {}) }
     const end: End | null = !pressable ? null : count === 1 || slot === ends.lowest ? "lowest" : slot === ends.highest ? "highest" : null
     if (!end) return card
-    // lit while it can be revealed, brighter while its end is touched; the press is the area's, behind it, which a card that cannot be pressed lets through
-    return { ...card, state: effectiveState("interactive", touchOf(end)), onHover: (hovering: boolean) => setCardOver((current) => (hovering ? end : current === end ? null : current)) }
+    // lit while it can be revealed, brighter while its end is touched; the pointer and the press are the area's, behind it, which a card that cannot be pressed and asks nothing of the pointer lets through (`keepsPointer` of the kit)
+    return { ...card, state: effectiveState("interactive", touchOf(end)) }
   })
-  // the areas that take the press: the half of the fan on the side of each end, as the camera sees the cards that stand (the whole fan for a hand of one card, which is both ends)
-  const box = count > 0 ? frameBoxOfPoses(slots, CARD, line.seat, { tilt: VIEW_TILT }) : null
+  // the areas that take the press: the half of the fan on the side of each end, where the camera sees the cards that stand, followed from its eye onto the plane of the areas (the whole fan for a hand of one card, which is both ends), grown a little all round
+  // so that the pointer needs no aim (the owner, 2026-12-16: the lowest and the highest card were hard to hit)
+  const seen = useSeenBox(slots, CARD, line.seat, AREA_Y)
+  const box = seen && padBox(seen, AREA_PAD)
   const halves: [End, TableBox][] = !pressable || !box ? [] : count === 1 ? [["lowest", box]] : (["lowest", "highest"] as End[]).map((end) => {
     const middle = (box.minX + box.maxX) / 2
     const first = ends[end] === 0
@@ -353,8 +354,10 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
   )
 }
 
-/** The height of the plane that takes the press of an end of a hand: on the table, where the box of the cards that stand is taken as the camera sees them (`frameBoxOfPoses` with the tilt), so that the area is where the cards are seen */
+/** The height of the plane that takes the press of an end of a hand: on the table, where the cards that stand are seen from the eye of the camera (`useSeenBox`), so that the area is under the pointer wherever the cards are seen */
 const AREA_Y = 0.02
+/** How far the area of each end reaches past what the camera sees of the fan, in world units, on its four sides (left, right, toward the middle, away from it) */
+const AREA_PAD = [0.25, 0.25, 0.15, 0.25] as const
 
 export function Scene(props: SceneProps) {
   const players = props.view.players.length

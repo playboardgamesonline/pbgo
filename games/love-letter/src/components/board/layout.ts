@@ -1,4 +1,4 @@
-import { boxAbove, boxOfRect, byPlayers, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, joinBoxes, onAxis, onTable, padBox, type Plate, plateAbove, plateBoxOf, type Pose, row, SCREEN_HAND_SETTINGS, seats as ringOf, shifted, type Spot, type TableBox } from "@pbgo/table"
+import { boxAbove, HOTSPOT_HIT_Y, seenBoxOfPoses, seenRoom, boxOfRect, byPlayers, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, joinBoxes, onAxis, onTable, padBox, type Plate, plateAbove, plateBoxOf, type Pose, row, SCREEN_HAND_SETTINGS, seats as ringOf, shifted, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
@@ -33,7 +33,7 @@ export const LAYOUT_SETTINGS = {
   first3: 154,
   first4: 90,
   first5: 86,
-  first6: 80,
+  first6: 84,
   /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
   viewerZ: 4.2,
   /**
@@ -158,11 +158,10 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 }
 
 /**
- * The viewer's hand, held at the bottom left of the screen as Courtisans holds its own (`ScreenHand`): the kit's numbers, but for the room it may take, which stops short of the viewer's play area in front of the middle of the table, so that a hand of three cards (a
- * Chancellor's) packs its cards closer instead of covering what the player laid down
+ * The viewer's hand, held on the screen (`ScreenHand`) a little left of the middle, under the viewer's plate (the owner's, 2026-12-16: "centré, mais un peu à gauche") and, 2026-12-16 19:52, "plus vers le centre": its middle stands halfway between the
+ * left edge's hand and the middle (`anchor`), and the viewer's name and play area stay on the axis of their seat, in the middle (19:01: the whole zone of the player centred; the hand may cover a little of the cards they laid down). Three quarters of each card's height stay above the bottom edge, the end cards of a fan included (`y` 0.44), with cards a little smaller than the kit's (`size` 0.6)
  */
-// The hand stands a little lower than the kit's three quarters (`y` 0.22): higher, it would cover an opponent's plate at some tables
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, inset: 0, room: 0.28, y: 0.22 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.28, y: 0.44, size: 0.6, anchor: -0.24 }
 
 /** The slots of a hand laid face up once a round that ended on a comparison has revealed it, in the frame of its seat: a row of faces where the hand stood, the size of the cards of the table */
 export function revealedPoses(n: number, line: Line): Pose[] {
@@ -215,6 +214,14 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const plateBox = plateCover(plate)
   const press = padBox(joinBoxes([cards, plateBox])!, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
   return { seat, viewer, area, hand, play, cards, plate, plateBox, press }
+}
+
+/**
+ * Where the camera's `eye` sees the hand of `count` cards that stands at a player's seat, on the plane of the `Hotspot`, with room round (`seenBoxOfPoses`, `seenRoom` of the kit), in the frame of their seat: the area that chooses the player takes it too, beside
+ * their cards (`cards` of the line), since a hand at a seat at the side of the table is seen leaning outward, past the box its poses make on the table. Nothing for the viewer, with no card or without an eye
+ */
+export function seenHand(line: Line, count: number, chairs: number, eye: { x: number; y: number; z: number } | null): TableBox | null {
+  return eye && count > 0 && !line.viewer ? seenRoom(seenBoxOfPoses(heldLayout(count, line.seat, chairs), CARD, line.seat, eye, HOTSPOT_HIT_Y)) : null
 }
 
 /** The line of every player, by id, for the seats of `seats` */

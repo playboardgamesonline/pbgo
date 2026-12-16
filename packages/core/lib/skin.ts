@@ -16,6 +16,8 @@ export type DecorImage = { url: string; srcSet?: string; ratio: number | null }
 export type Skin = {
   /** Language in which this skin (texts) was resolved */
   locale: Locale
+  /** The platform's language its own words are in, when the games do not have it (`inPlatformLanguage`): the game's words stay in `locale`, English */
+  language?: string
   decor: {
     background: string | null
     pattern: string | null
@@ -64,7 +66,7 @@ export const DEFAULT_SKIN: Skin = {
   decor: { background: null, pattern: null, top: null, bottom: null, hero: null },
   hostIcon: null,
   playerColors: DEFAULT_PLAYER_COLORS,
-  desktopOnly: true,
+  desktopOnly: false,
   victoryPhrases: [missing("victoryPhrases")],
   texts: DEFAULT_TEXTS,
   errors: {},

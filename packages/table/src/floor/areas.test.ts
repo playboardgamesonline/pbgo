@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { cornersOfBox, polygonsOverlap, type TableBox } from "../box"
-import { type AreaSeed, cornersOfArea, growAreas, growBox, hotspotOf, padBox } from "./areas"
+import { type AreaSeed, cornersOfArea, growAreas, growBox, hotspotOf, padBox, SEEN_PADDING, seenRoom } from "./areas"
 
 const FRAME = { x: 0, z: 0, yaw: 0 }
 const CORE: TableBox = { minX: -1, maxX: 1, minZ: -1, maxZ: 1 }
@@ -35,6 +35,25 @@ describe("hotspotOf", () => {
 describe("padBox", () => {
   it("grows each side by its own amount: left, right, toward the middle of the table, away from it", () => {
     expect(padBox(CORE, [1, 2, 3, 4])).toEqual({ minX: -2, maxX: 3, minZ: -4, maxZ: 5 })
+  })
+})
+
+describe("seenRoom", () => {
+  it("is nothing when nothing is seen", () => {
+    expect(seenRoom(null)).toBeNull()
+  })
+  it("is what the camera sees, grown on every side", () => {
+    const seen: TableBox = { minX: 0.5, maxX: 2, minZ: -0.2, maxZ: 1 }
+    expect(seenRoom(seen)).toEqual(padBox(seen, [SEEN_PADDING, SEEN_PADDING, SEEN_PADDING, SEEN_PADDING]))
+    expect(seenRoom(seen, 0)).toEqual(seen)
+  })
+})
+
+describe("hotspotOf with more planes", () => {
+  it("places each other box from the centre of the area, in its frame, and leaves out what is not there", () => {
+    const place = hotspotOf({ frame: { x: 3, z: 1, yaw: 1 }, box: { minX: -1, maxX: 1, minZ: -1, maxZ: 1 } }, [{ minX: 0, maxX: 2, minZ: 1, maxZ: 4 }, null])
+    expect(place.more).toEqual([{ x: 1, z: 2.5, width: 2, depth: 3 }])
+    expect(hotspotOf({ frame: { x: 0, z: 0 }, box: { minX: -1, maxX: 1, minZ: -1, maxZ: 1 } }, [null]).more).toBeUndefined()
   })
 })
 

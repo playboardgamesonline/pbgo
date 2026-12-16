@@ -21,12 +21,13 @@ export const fitFor = (players: number, viewport: Viewport, base: CameraSettings
   fitCamera(viewport, base, { seen: seenQuads(players, seated), avoid: seated ? [handBox(viewport)] : [], nearest: NEAREST, ...nearFit(viewport) })
 
 /**
- * What the viewer's hand on the screen covers of the window, with Rotate at its right, for the camera to keep the table clear of: the bottom left of the window, as high as the top two thirds of a card of `HAND_SETTINGS` (its size is a share of the
+ * What the viewer's hand on the screen covers of the window, with Rotate at its right, for the camera to keep the table clear of: the bottom of the window round the middle of the hand (`anchor`, a little left of the middle of the window), as high as the top two thirds of a card of `HAND_SETTINGS` (its size is a share of the
  * half height of the picture) and a little more for a card under the pointer, and as wide as the hand may grow (`room`, a share of the width) and the button beside it
  */
 export function handBox({ width, height }: Viewport): Rect {
   const card = (HAND_SETTINGS.size * height) / 2
-  return { left: 0, top: height - card * (HAND_SETTINGS.y + 0.5 + 0.08), right: width * (HAND_SETTINGS.room + 0.18), bottom: height }
+  const middle = (width * (1 + (HAND_SETTINGS.anchor ?? -1))) / 2
+  return { left: Math.max(0, middle - (width * HAND_SETTINGS.room) / 2), top: height - card * (HAND_SETTINGS.y + 0.5 + 0.08), right: middle + width * (HAND_SETTINGS.room / 2 + 0.18), bottom: height }
 }
 
 /** The camera of `fitFor`, for the board */

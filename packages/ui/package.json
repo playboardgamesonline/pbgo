@@ -8,6 +8,7 @@
     "./friends": "./src/friends.ts",
     "./game/*": "./src/game/*.tsx",
     "./groups": "./src/groups.ts",
+    "./loose-text": "./src/loose-text.tsx",
     "./leaderboard": "./src/leaderboard.ts",
     "./match-options": "./src/match-options.ts",
     "./motion": "./src/motion.ts",
@@ -22,6 +23,7 @@
     "./tables": "./src/tables.ts",
     "./theme": "./src/theme.ts",
     "./toasts": "./src/toasts.ts",
+    "./turned": "./src/turned.ts",
     "./utils": "./src/utils.ts",
     "./words": "./src/words.ts"
   },

@@ -1,4 +1,4 @@
-import { centreOf, cornersOfBox, type Place, pointInFrame, polygonsOverlap, type TableBox } from "../box"
+import { centreOf, cornersOfBox, type Place, pointInFrame, polygonsOverlap, type SeenCard, type TableBox } from "../box"
 import type { Spot } from "../layout"
 
 /**
@@ -7,9 +7,33 @@ import type { Spot } from "../layout"
  */
 export type Area = { frame: Spot; box: TableBox }
 
-/** Where a `Hotspot` stands for an area: the middle of its box on the table, the way its frame faces, and its size. `<Hotspot {...hotspotOf(area)} … />` */
-export function hotspotOf({ frame, box }: Area): { at: { x: number; z: number; yaw: number }; width: number; depth: number } {
-  return { at: { ...pointInFrame(frame, centreOf(box)), yaw: frame.yaw ?? 0 }, width: box.maxX - box.minX, depth: box.maxZ - box.minZ }
+/** One more plane of a `Hotspot`, beside its own: its centre in the frame of the area (from the area's centre, along the area's own x and z), its size, and how it is turned from the area's x axis (`rotation-y`, none by default) */
+export type HotspotPlane = { x: number; z: number; width: number; depth: number; yaw?: number }
+
+/**
+ * Where a `Hotspot` stands for an area: the middle of its box on the table, the way its frame faces, and its size. `<Hotspot {...hotspotOf(area)} … />`. `more` are other boxes of the same frame that take the press too, as planes of their own (`more` of the
+ * `Hotspot`): what the camera sees of cards that stand past the box (`seenRoom`, or card by card `seenCardsOfPoses`), without stretching the box itself toward the seats round it
+ */
+export function hotspotOf({ frame, box }: Area, more: readonly (TableBox | SeenCard | null)[] = []): { at: { x: number; z: number; yaw: number }; width: number; depth: number; more?: HotspotPlane[] } {
+  const centre = centreOf(box)
+  const planes = more.flatMap((other): HotspotPlane[] => {
+    if (!other) return []
+    if ("yaw" in other) return [{ x: other.x - centre.x, z: other.z - centre.z, width: other.width, depth: other.depth, yaw: other.yaw }]
+    const middle = centreOf(other)
+    return [{ x: middle.x - centre.x, z: middle.z - centre.z, width: other.maxX - other.minX, depth: other.maxZ - other.minZ }]
+  })
+  return { at: { ...pointInFrame(frame, centre), yaw: frame.yaw ?? 0 }, width: box.maxX - box.minX, depth: box.maxZ - box.minZ, ...(planes.length > 0 ? { more: planes } : {}) }
+}
+
+/** How far the area of a press reaches past what the camera sees of cards that stand, on each side, in world units: the pointer needs no aim at the edge of a fan */
+export const SEEN_PADDING = 0.15
+
+/**
+ * The room of a press round cards that stand, from where the camera sees them (`seen`, from `useSeenBox` or `seenBoxOfPoses` on the plane of the `Hotspot`), grown by `padding` on every side: a fan at a seat at the side of the table is seen leaning outward,
+ * past the box its poses make on the table, and the press must still find it there. Given to `hotspotOf` as one of its `more`. `null` when nothing is seen (no card, or no camera)
+ */
+export function seenRoom(seen: TableBox | null, padding: number = SEEN_PADDING): TableBox | null {
+  return seen && padBox(seen, [padding, padding, padding, padding])
 }
 
 /** A box grown by a padding on each of its four sides, in the frame of its seat: to the left, to the right, toward the middle of the table (the least z) and away from it */

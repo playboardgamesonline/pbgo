@@ -4,7 +4,6 @@ import { LOCALE_NAMES, LOCALES } from "../../../lib/i18n"
 import { LinkSquare02Icon, Pdf02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { OptionDefinition, OptionValue } from "@pbgo/engine-kit"
-import { Badge } from "@pbgo/ui/platform/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { Field, FieldGroup, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
@@ -212,12 +211,11 @@ export function MechanicsPage({
         <Card>
           <CardHeader>
             <CardTitle>Desktop only</CardTitle>
-            <CardDescription>Below 900 px wide, players see a message asking them to use a computer.</CardDescription>
+            <CardDescription>On: below 900 px wide, players see a message asking them to use a computer. Off (the default): phones play the game sideways.</CardDescription>
           </CardHeader>
           <CardContent className="flex items-center gap-3">
             <Switch id="desktopOnly" checked={draft.desktopOnly} onCheckedChange={(v) => set("desktopOnly", v)} disabled={disabled} />
             <Label htmlFor="desktopOnly">{draft.desktopOnly ? "Computers only" : "All screens"}</Label>
-            {draft.desktopOnly && <Badge variant="outline">Recommended for now</Badge>}
           </CardContent>
         </Card>
         <Card>

@@ -2,28 +2,42 @@
   {
     "name": "account-closed",
     "title": "Account closed",
-    "subject": "Your Play Board Games Online account is closed",
-    "previewText": "You have 7 days to reopen it, until {data.until}.",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
+      "subject",
+      "preheader",
+      "title",
       "greeting",
-      "link",
-      "until"
+      "closed",
+      "chance",
+      "button",
+      "after",
+      "notYou",
+      "questions",
+      "link"
     ],
     "lmx": "account-closed.lmx"
   },
   {
     "name": "email-code",
     "title": "Code to add an address",
-    "subject": "{data.code} is your Play Board Games Online code",
-    "previewText": "It works for 10 minutes.",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
+      "subject",
+      "preheader",
+      "title",
       "greeting",
+      "lead",
+      "notYou",
+      "questions",
       "code"
     ],
     "lmx": "email-code.lmx"
@@ -31,14 +45,21 @@
   {
     "name": "game-launch",
     "title": "Game is live",
-    "subject": "{data.game} is live on Play Board Games Online",
-    "previewText": "You can play {data.game} online now.",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
+      "subject",
+      "preheader",
+      "title",
       "greeting",
-      "game",
+      "news",
+      "button",
+      "why",
+      "others",
+      "questions",
       "link"
     ],
     "lmx": "game-launch.lmx"
@@ -46,45 +67,85 @@
   {
     "name": "feedback-fixed",
     "title": "Reported bug fixed",
-    "subject": "The bug you reported in {data.game} is fixed",
-    "previewText": "Thanks for telling us. You can play {data.game} again.",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
+      "subject",
+      "preheader",
+      "title",
       "greeting",
-      "game",
-      "report",
+      "news",
+      "quote",
+      "button",
+      "why",
+      "questions",
       "link"
     ],
     "lmx": "feedback-fixed.lmx"
   },
   {
-    "name": "confirm-signup",
-    "title": "Confirm signup",
-    "subject": "{data.code} is your Play Board Games Online code",
-    "previewText": "Type it on the page you signed up on.",
+    "name": "friend-request",
+    "title": "Friend request",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
-      "code",
+      "subject",
+      "preheader",
+      "title",
+      "greeting",
+      "news",
+      "button",
+      "why",
+      "questions",
       "link"
+    ],
+    "lmx": "friend-request.lmx"
+  },
+  {
+    "name": "confirm-signup",
+    "title": "Confirm signup",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "subject",
+      "preheader",
+      "title",
+      "lead",
+      "code",
+      "orClick",
+      "button",
+      "link",
+      "notYou",
+      "questions"
     ],
     "lmx": "confirm-signup.lmx"
   },
   {
     "name": "change-email",
     "title": "Change email address",
-    "subject": "Confirm your new Play Board Games Online address",
-    "previewText": "One click and your account uses it.",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
     "fromName": "Play Board Games Online",
     "fromEmail": "no-reply",
     "replyToEmail": "hey@playboardgamesonline.app",
     "variables": [
-      "email",
-      "newEmail",
-      "link"
+      "subject",
+      "preheader",
+      "title",
+      "lead",
+      "button",
+      "link",
+      "notYou",
+      "questions"
     ],
     "lmx": "change-email.lmx"
   }

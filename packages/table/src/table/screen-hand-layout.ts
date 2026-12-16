@@ -26,14 +26,16 @@ export const SCREEN_HAND_SETTINGS = {
   step: 0.9,
   /** How far the middle of the hand lies from the left edge, as a share of the picture's half width (0: the first card is flush with the edge) */
   x: 0,
+  /** Where the middle of the hand stands, as a share of the picture's half width from its middle (-1 the left edge, 0 the middle), whatever the number of cards: the hand opens on both sides of it. Null (the default) holds the hand at the left edge with `x` and `inset` */
+  anchor: null as number | null,
   /** The gap kept between the left edge of the screen and the first card, as a share of the picture's half height, the same on every screen shape (the owner's, 2026-12-14: a hand is never flush with the edge; Courtisans' is, at 0) */
-  inset: 0.05,
+  inset: 0.1,
   /** How high the middle of a card stands above the bottom edge of the picture, as a share of the card's height: under 0.5 the bottom of the cards is cut off by the edge. 0.25 shows the top three quarters of a card, the owner's rule for a hand held on the screen (2026-12-02) */
   y: 0.25,
-  /** How the block of cards is turned, in radians: pitch, yaw and roll. A hand drawn square to the screen is flat; this leans it a little toward the middle of the table */
-  rotation: { x: -0.11, y: 0.15, z: -0.1 },
-  /** How much each card turns about its own axis per card from the middle of the hand, in radians: the cards open as a fan */
-  fan: 0.09,
+  /** How the block of cards is turned, in radians: pitch, yaw and roll. Only the pitch leans it back a little: no yaw and no roll, so that the fan is centred (the owner's, 2026-12-16): a card alone stands straight, two lean apart by the same angle on each side of the middle */
+  rotation: { x: -0.11, y: 0, z: 0 },
+  /** How much each card turns about its own axis per card from the middle of the hand, in radians: the cards open as a fan, gently */
+  fan: 0.06,
   /** How far each card sinks per card from the middle, as a share of its height: the ends hang lower */
   curve: 0.045,
   /** How far a card advances toward the camera while the pointer is on it, as a share of its height, so that it lies over the cards beside it */
@@ -41,7 +43,7 @@ export const SCREEN_HAND_SETTINGS = {
   /** How far a card that is picked rises, as a share of its height, so that its whole face, the text at its foot included, is read above the bottom edge (`picked` of `screenHandLayout`), and how far it moves to the right, as a share of its width, so that the first card is clear of the left edge */
   lift: 0.1,
   liftRight: 0.04,
-  /** The most of the picture's width the hand takes, as a share of it (a hand that is wider packs its cards closer, then shrinks them) */
+  /** The most of the picture's width the hand takes, the gap at the left edge included, as a share of it (a hand that is wider packs its cards closer, then shrinks them) */
   room: 0.5,
   /** The closest the cards pack, as a share of a card's width, before the hand shrinks to fit the room */
   packed: 0.3,
@@ -76,7 +78,8 @@ const pivot = new Vector3()
 export function screenHandFit(count: number, view: ScreenView, card: CardSize, S: ScreenHandSettings = SCREEN_HAND_SETTINGS): { scale: number; step: number } {
   const wanted = (view.halfHeight * S.size) / card.height
   const width = card.width * wanted
-  const room = S.room * 2 * view.halfWidth
+  // The room is counted from the left edge of the picture, so the gap kept there (`inset`) is taken out of it
+  const room = S.room * 2 * view.halfWidth - (S.inset ?? 0) * view.halfHeight
   if (count <= 1) return { scale: wanted, step: width * S.step }
   const step = width * S.step
   if ((count - 1) * step + width <= room) return { scale: wanted, step }
@@ -99,7 +102,8 @@ export function screenHandLayout(count: number, view: ScreenView, card: CardSize
   const width = card.width * scale
   block.setFromEuler(euler.set(S.rotation.x, S.rotation.y, S.rotation.z))
   // The middle of the hand: the first card's middle is half a card (less a hair that hangs past the edge) in from the left edge
-  pivot.set(-view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth + (S.inset ?? 0) * view.halfHeight, -view.halfHeight + height * S.y, -view.distance)
+  const anchored = S.anchor ?? null
+  pivot.set(anchored !== null ? anchored * view.halfWidth : -view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth + (S.inset ?? 0) * view.halfHeight, -view.halfHeight + height * S.y, -view.distance)
   return Array.from({ length: count }, (_, i) => {
     const t = i - (count - 1) / 2
     const rise = picked.includes(i) ? height * S.lift : 0

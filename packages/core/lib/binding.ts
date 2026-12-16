@@ -37,6 +37,8 @@ export type GameEntry = {
   live: boolean
   /** Listed in the sitemap and without `noindex` */
   indexable: boolean
+  /** A live game still being polished: it wears a small "Beta" badge on its card in the hub's lists, in the head of its page and in the search's suggestions (`isBetaGame` of `@pbgo/games/registry`). Absent: out of the beta. */
+  beta?: boolean
   /** The day it went live in production (`YYYY-MM-DD`), written by the pull request that puts it online (`game-go-live`): for a few days the pages of the hub tell every visitor it is new (`recentLaunches`, `NewGameNotice`). Absent for the games that went live before the notice existed. */
   launchedAt?: string
   /**

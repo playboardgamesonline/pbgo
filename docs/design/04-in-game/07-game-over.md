@@ -29,10 +29,11 @@ game-over
 ## The views
 
 - The card has one to three views, and dots under them when it has more than one (`ViewDots`): one dot per view, the open one a longer bar, each named for a screen reader and on hover.
-- **Result** is always there and open to begin with: the other places.
-- **Scores** exists for a game that counts points: every player with the lines of their score.
-- **History** exists for a game that gives its history.
-- The card never changes size when a view is picked: the result gives it its height, and the scores and the history fill that room and scroll inside it.
+- A view is a whole page: its own head, which says who won in its words, and what it lists. Picking another view changes the head as well as the list; only the name of the game, the share, the cross and the foot stay.
+- **Result** is always there and open to begin with: the head of the visitor (The head, above), the other places and the rewards.
+- **Scores** exists for a game that counts points. Its head: the winners' pictures (3rem) under the crown, the winning score as its title, in the accent ("9 pts"), and by how much it won (`winnersLine`, `winningMargin`): "Ann wins by 3 pts", "You win by 3 pts". Under it every player with the lines of their score.
+- **History** exists for a game that gives its history. Its head: the same pictures under the crown, how many turns the game had as its title ("14 turns"), and who won it, in the past: "Ann won", "Won together", "Lost together". Under it the game turn by turn.
+- The card never changes size when a view is picked: the result's page gives it its height and stays in its place, unseen, while the scores or the history fill that room and scroll inside it. A card with views is at least 19rem tall in that room (15rem on a short screen), so that the head of a view always leaves its list room.
 - There are no statistics. A game that counts no points and gives no history has no dots at all.
 - The dots are a tab list: the arrow keys, Home and End move between the views, and only the open one is in the tab order.
 
@@ -48,7 +49,7 @@ game-over
 
 ## The rewards
 
-- What the game gave the visitor is apart, under the views, after a thin line with no label, each in a box of its own: a round mark and the value in the title font, which counts up from zero (+1, +2, … +18) in about a second, at once under reduced motion.
+- What the game gave the visitor is on the result's page, under its places, after a thin line with no label, each in a box of its own: a round mark and the value in the title font, which counts up from zero (+1, +2, … +18) in about a second, at once under reduced motion.
 - The experience comes first, "+31 XP", in the accent, with nothing under it: the value says what it is. A member earns it in any mode.
 - The rank points follow for a game that counted for the rank: "+18" in the accent, "−11" in a quieter ink, with the emblem of the rank the member has now in place of the round mark and the name of that rank under the points ("Gold II"). The emblem is the platform's picture of the tier (`RankEmblem`), the same on every screen. "Ranked" alone when the game counted and gave this player nothing.
 - A guest earns neither and has no such row. A member has it once the game is written down, a moment after the card is on the screen: the row opens, so that the card grows without a jump.

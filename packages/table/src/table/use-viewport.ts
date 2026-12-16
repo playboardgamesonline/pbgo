@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import { isTurned, turnSize } from "@pbgo/core/lib/phone-turn"
 import type { Viewport } from "./fit"
 
 /** What a window is taken to be before there is one: a laptop */
@@ -15,7 +16,8 @@ const subscribe = (notify: () => void) => {
 
 /** The size of the window as a value that only changes when the size does (`useSyncExternalStore` asks for the same object while nothing moved) */
 function snapshot(): Viewport {
-  const { innerWidth: width, innerHeight: height } = window
+  // a phone held upright draws the board turned (`lib/phone-turn` of core): the board's window is the window turned
+  const { width, height } = turnSize({ width: window.innerWidth, height: window.innerHeight }, isTurned())
   if (width !== last.width || height !== last.height) last = { width, height }
   return last
 }

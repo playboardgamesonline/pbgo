@@ -2,14 +2,16 @@
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { SESSION_RATING, SURVEY_COMMENT_MAX, type SessionRatingContext } from "@pbgo/analytics"
+import { SURVEY_COMMENT_MAX, type SessionRatingContext } from "@pbgo/analytics"
 import { trackSurvey, useReporting } from "@pbgo/analytics/client"
 import { cn } from "@pbgo/ui/utils"
 import { AnimatePresence, motion as animated } from "motion/react"
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react"
 import { EASE_STANDARD, fade, travel, type Motion } from "../../lib/motion-preference"
+import { countPlatformGame, platformSurveyRecent, readPlatformSurveyMemory } from "../../lib/platform-survey"
 import { ratingAnswered, ratingShown, readRatingMemory, shouldAskRating, writeRatingMemory } from "../../lib/session-rating"
 import { gameOverStyle, type GameOverTheme } from "../../lib/ui-theme"
+import { useText } from "../skin-provider"
 
 /** How long after the result card the question comes: the result is read first. */
 const ASK_DELAY = 1600
@@ -48,6 +50,7 @@ export function SessionRatingCard({
   onClose: () => void
   className?: string
 }) {
+  const t = useText()
   const [comment, setComment] = useState("")
   const title = useId()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -67,15 +70,15 @@ export function SessionRatingCard({
     >
       {step === "thanks" ? (
         <p id={title} role="status" className="py-1 text-center text-sm font-semibold">
-          Thanks!
+          {t("ratingThanks")}
         </p>
       ) : (
         <>
           <div className="flex items-start gap-3">
             <h2 id={title} className="min-w-0 flex-1 pt-1.5 text-sm leading-snug font-semibold text-balance">
-              {SESSION_RATING.rating.question}
+              {t("ratingQuestion")}
             </h2>
-            <button type="button" aria-label="Close" title="Close" onClick={onClose} className={cn(SMALL_BUTTON, "size-8 rounded-full")}>
+            <button type="button" aria-label={t("close")} title={t("close")} onClick={onClose} className={cn(SMALL_BUTTON, "size-8 rounded-full")}>
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
             </button>
           </div>
@@ -97,8 +100,8 @@ export function SessionRatingCard({
             })}
           </div>
           <div aria-hidden className="mt-1.5 flex justify-between text-xs opacity-55">
-            <span>{SESSION_RATING_LABELS.low}</span>
-            <span>{SESSION_RATING_LABELS.high}</span>
+            <span>{t("ratingLow")}</span>
+            <span>{t("ratingHigh")}</span>
           </div>
           {step === "comment" && (
             <form
@@ -114,8 +117,8 @@ export function SessionRatingCard({
                 onChange={(event) => setComment(event.target.value)}
                 maxLength={SURVEY_COMMENT_MAX}
                 rows={3}
-                aria-label={SESSION_RATING.comment.question}
-                placeholder={SESSION_RATING.comment.question}
+                aria-label={t("ratingComment")}
+                placeholder={t("ratingComment")}
                 onKeyDown={(event) => {
                   // Enter sends, as in the chat; Shift+Enter goes to the line
                   if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -129,7 +132,7 @@ export function SessionRatingCard({
                 type="submit"
                 className="h-9 cursor-pointer self-end rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition-[filter] hover:brightness-110 motion-reduce:transition-none"
               >
-                Send
+                {t("feedbackSend")}
               </button>
             </form>
           )}
@@ -147,7 +150,7 @@ export const SESSION_RATING_LABELS = { low: "Not at all", high: "Loved it" } as 
  * unanswered), and only on the pages that report, with the visitor's consent as every event has it (`trackSurvey`). A spectator is never asked. The answer goes to the PostHog survey "End of game: session rating": the mark as soon
  * as it is pressed, then the answer once more, with the word if one was written, when it is sent or the corner is closed.
  */
-export function SessionRating({ game, code, players, ranked, member, theme, motion, enabled = true }: { game: string; code: string; players: number; ranked: boolean; member: boolean; theme: GameOverTheme; motion: Motion; enabled?: boolean }) {
+export function SessionRating({ game, code, players, ranked, member, theme, motion, enabled = true, tucked = false }: { game: string; code: string; players: number; ranked: boolean; member: boolean; theme: GameOverTheme; motion: Motion; enabled?: boolean; tucked?: boolean }) {
   const reporting = useReporting()
   const [step, setStep] = useState<RatingStep | null>(null)
   const [mark, setMark] = useState<Mark | null>(null)
@@ -158,7 +161,12 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
   useEffect(() => {
     live.current = { players, ranked, member }
   }, [players, ranked, member])
-  const context = (): SessionRatingContext => ({ game, ...live.current, first_time: firstTime.current })
+  const context = (): SessionRatingContext => ({ survey: "session-rating", game, ...live.current, first_time: firstTime.current })
+
+  // A game finished at a seat counts toward the use of the site that the platform's survey waits for (`platform-survey.ts`), whether this one asks or not
+  useEffect(() => {
+    if (enabled) countPlatformGame(code)
+  }, [enabled, code])
 
   useEffect(() => {
     if (!enabled || !reporting) return
@@ -166,6 +174,8 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
       const now = Date.now()
       const memory = readRatingMemory()
       if (!shouldAskRating(memory, game, now)) return
+      // Never right after the platform's survey: one question at a time, a few days apart
+      if (platformSurveyRecent(readPlatformSurveyMemory(), now)) return
       firstTime.current = !memory.games[game]
       writeRatingMemory(ratingShown(memory, game, now))
       setStep("mark")
@@ -195,8 +205,9 @@ export function SessionRating({ game, code, players, ranked, member, theme, moti
     trackSurvey("survey sent", { ...context(), rating: mark, ...(comment ? { comment } : {}), submission: submission.current, completed: true })
   }
 
+  // On a short screen (a phone sideways, or turned) the card of the result fills the screen: the rating waits while it is open (`tucked`), then shows at the top left, over the log of the turns, clear of the results button and the chat
   return (
-    <div className="pointer-events-none fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 short:right-[max(1rem,env(safe-area-inset-right))] short:bottom-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className={cn("pointer-events-none fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 short:top-[max(0.75rem,env(safe-area-inset-top))] short:right-auto short:bottom-auto short:left-[max(1rem,env(safe-area-inset-left))]", tucked && "short:hidden")}>
       <AnimatePresence>
         {step && (
           <SessionRatingCard

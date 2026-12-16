@@ -52,6 +52,8 @@ const DEV_KEYS = [
   /^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY$/,
   /^SUPABASE_SECRET_KEY$/,
   /^LOOPS_PREVIEW_API_KEY$/,
+  // The secret of the preview Supabase project's Send Email hook (its deployments are the previews)
+  /^SUPABASE_PREVIEW_AUTH_HOOK_SECRET$/,
   /^GEOAPIFY_API_KEY$/,
   /^BGG_API_TOKEN$/,
   /^STEAM_WEB_API_KEY$/,

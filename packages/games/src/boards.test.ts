@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
@@ -76,5 +76,24 @@ describe("the boards of the games", () => {
   it("keep the lists of exceptions true: a game that is not there, or a piece that is not one of the list, has no entry", () => {
     for (const slug of [...Object.keys(OWN_DRAWING), ...Object.keys(WITHOUT)]) expect(slugs, `${slug} has an exception and no board`).toContain(slug)
     for (const [slug, pieces] of Object.entries(WITHOUT)) for (const piece of pieces) expect(EVERY_BOARD, `${slug} does without ${piece}, which is not in the list`).toContain(piece)
+  })
+})
+
+describe("the viewer's hand held on the screen", () => {
+  // The owner's, 2026-12-16: in every game the hand is centred, a card alone straight and the cards of a hand leaning apart by the same angle on each side of its middle, so
+  // the block of cards is never turned sideways (no yaw, no roll): a game may lean it back (the pitch) and open its fan, nothing else (`SCREEN_HAND_SETTINGS.rotation`)
+  it("is never turned sideways by a game's settings", () => {
+    const turned: string[] = []
+    for (const slug of [...readdirSync(join(REPO, "games")), "template"]) {
+      const dir = slug === "template" ? join(REPO, "template") : join(REPO, "games", slug)
+      if (!existsSync(join(dir, BOARD_DIR))) continue
+      for (const file of readdirSync(join(dir, BOARD_DIR), { recursive: true }).map(String).filter((name) => /\.tsx?$/.test(name) && !name.includes(".test."))) {
+        const source = readFileSync(join(dir, BOARD_DIR, file), "utf8")
+        for (const line of source.split("\n").filter((text) => text.includes("SCREEN_HAND_SETTINGS") && text.includes("rotation:"))) {
+          if (!/rotation: \{ x: -?[\d.]+, y: 0, z: 0 \}/.test(line)) turned.push(`${slug}/${file}`)
+        }
+      }
+    }
+    expect(turned).toEqual([])
   })
 })

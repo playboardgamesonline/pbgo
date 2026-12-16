@@ -18,8 +18,8 @@ import { isAdmin } from "../../server/admin"
 import { newFeedbackCount } from "../../server/dashboard"
 import { type LiveOverview, type LiveSeat, type LiveTable, loadLiveOverview } from "../../server/live"
 import { switcherGames } from "./games"
-import { loadSeatPlaces, posthogConfigured } from "../../server/posthog"
-import { type PlayingNow, playingNowOf } from "../../lib/local-hours"
+import { type LiveCountry, loadLiveCountries, loadSeatPlaces, posthogConfigured } from "../../server/posthog"
+import { countryName, type PlayingNow, playingNowOf } from "../../lib/local-hours"
 import { Fill, Rise } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 
@@ -28,6 +28,7 @@ const STATUS: Record<LiveTable["status"], { label: string; variant: "default" | 
   playing: { label: "Playing", variant: "default" },
   starting: { label: "Starting", variant: "secondary" },
   lobby: { label: "Lobby", variant: "outline" },
+  over: { label: "Finished", variant: "outline" },
 }
 
 /** "4 min", "1 h 12", "2 d": how long ago, short enough for a cell. */
@@ -71,16 +72,33 @@ function Kind({ table }: { table: LiveTable }) {
   return <span className="text-muted-foreground">{parts.join(" · ")}</span>
 }
 
-function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<string, string>; now: number }) {
+function TablesCard({
+  tables,
+  names,
+  now,
+  title,
+  description,
+  empty,
+  dimIdle = false,
+}: {
+  tables: LiveTable[]
+  names: Map<string, string>
+  now: number
+  title: string
+  description: string
+  empty: string
+  /** Fade the tables nobody sits at now (the live list) */
+  dimIdle?: boolean
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Tables</CardTitle>
-        <CardDescription>Open in the last 6 hours · a green dot is a player here now</CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        {live.tables.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No table is open right now.</p>
+        {tables.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{empty}</p>
         ) : (
           <Table>
             <TableHeader>
@@ -96,24 +114,35 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
               </TableRow>
             </TableHeader>
             <TableBody>
-              {live.tables.map((t) => {
+              {tables.map((t) => {
                 const seated = t.players.filter((p) => !p.left).length
-                const href = t.status === "lobby" ? `/game/${t.game}/${t.code}` : `${GAMEMASTER_PATH}/${t.game}/watch/${t.code}`
+                const watchable = t.status === "starting" || t.status === "playing"
+                const href = t.status === "lobby" ? `/game/${t.game}/${t.code}` : watchable ? `${GAMEMASTER_PATH}/${t.game}/watch/${t.code}` : null
+                const mark = (
+                  <>
+                    <GameMark game={{ name: names.get(t.game) ?? t.game, slug: t.game }} />
+                    <span className="flex flex-col">
+                      <span>{names.get(t.game) ?? t.game}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{t.code}</span>
+                    </span>
+                  </>
+                )
                 return (
-                  <TableRow key={`${t.game}/${t.code}`} className={cn("align-top", !t.active && "opacity-50")}>
+                  <TableRow key={`${t.game}/${t.code}`} className={cn("align-top", dimIdle && !t.active && "opacity-50")}>
                     <TableCell>
-                      <a href={href} className="flex items-center gap-2.5 underline-offset-4 hover:underline">
-                        <GameMark game={{ name: names.get(t.game) ?? t.game, slug: t.game }} />
-                        <span className="flex flex-col">
-                          <span>{names.get(t.game) ?? t.game}</span>
-                          <span className="font-mono text-xs text-muted-foreground">{t.code}</span>
-                        </span>
-                      </a>
+                      {href ? (
+                        <a href={href} className="flex items-center gap-2.5 underline-offset-4 hover:underline">
+                          {mark}
+                        </a>
+                      ) : (
+                        <span className="flex items-center gap-2.5">{mark}</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">
                         <Badge variant={STATUS[t.status].variant}>{STATUS[t.status].label}</Badge>
                         <Kind table={t} />
+                        {t.finished > 0 && <span className="text-xs text-muted-foreground">{plural(t.finished, "game")} finished</span>}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -131,7 +160,7 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{since(t.updatedAt, now)}</TableCell>
                     <TableCell className="text-right">
-                      {t.status !== "lobby" && (
+                      {watchable && (
                         <Button asChild size="sm" variant="outline">
                           <a href={`${GAMEMASTER_PATH}/${t.game}/watch/${t.code}`}>
                             <HugeiconsIcon icon={ViewIcon} strokeWidth={2} data-icon="inline-start" />
@@ -145,6 +174,45 @@ function TablesCard({ live, names, now }: { live: LiveOverview; names: Map<strin
               })}
             </TableBody>
           </Table>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** The people on the site in the last five minutes, members and guests, by the country they connect from. */
+function CountriesCard({ countries }: { countries: LiveCountry[] }) {
+  const total = countries.reduce((n, c) => n + c.people, 0)
+  const atBoard = countries.reduce((n, c) => n + c.atBoard, 0)
+  const max = Math.max(1, ...countries.map((c) => c.people))
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Visitors now</CardTitle>
+        <CardDescription>
+          {total === 0 ? "Last 5 minutes, by country" : `${plural(total, "visitor")} in the last 5 minutes · ${NUM.format(atBoard)} on a board`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {countries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody in the last 5 minutes.</p>
+        ) : (
+          <ul className="flex flex-col gap-3 text-sm">
+            {countries.map((c) => (
+              <li key={c.country ?? ""} className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate">{countryName(c.country)}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {c.atBoard > 0 && <span className="mr-3 text-muted-foreground">{NUM.format(c.atBoard)} on a board</span>}
+                    {NUM.format(c.people)}
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <Fill className="h-full rounded-full bg-primary" percent={(c.people / max) * 100} />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </CardContent>
     </Card>
@@ -244,7 +312,10 @@ export async function LivePage({ games }: { games: readonly GameEntry[] }) {
   const [live, feedback] = await Promise.all([loadLiveOverview().catch((e: Error) => ({ error: e.message })), newFeedbackCount().catch(() => null)])
   // Where the players at a table now connect from, for the time it is for them (PostHog; nothing when it is not connected or fails)
   const seated = "error" in live ? [] : live.tables.filter((t) => t.active).flatMap((t) => t.players.filter((p) => p.present && !p.left).map((p) => p.id))
-  const places = posthogConfigured() && seated.length ? await loadSeatPlaces(seated).catch(() => null) : null
+  const [places, countries] = await Promise.all([
+    posthogConfigured() && seated.length ? loadSeatPlaces(seated).catch(() => null) : null,
+    posthogConfigured() ? loadLiveCountries().catch(() => null) : null,
+  ])
   const local = places && !("error" in live) ? playingNowOf(localRowsOf(seated, places), Date.parse(live.at)) : null
   const names = new Map(games.map((g) => [g.slug, g.name]))
   return (
@@ -256,13 +327,13 @@ export async function LivePage({ games }: { games: readonly GameEntry[] }) {
           <AlertDescription>{live.error}</AlertDescription>
         </Alert>
       ) : (
-        <LiveBody live={live} names={names} local={local} />
+        <LiveBody live={live} names={names} local={local} countries={countries} />
       )}
     </AdminShell>
   )
 }
 
-function LiveBody({ live, names, local }: { live: LiveOverview; names: Map<string, string>; local: PlayingNow[] | null }) {
+function LiveBody({ live, names, local, countries }: { live: LiveOverview; names: Map<string, string>; local: PlayingNow[] | null; countries: LiveCountry[] | null }) {
   const now = Date.parse(live.at)
   const active = live.tables.filter((t) => t.active)
   const playing = active.filter((t) => t.status !== "lobby").length
@@ -272,12 +343,31 @@ function LiveBody({ live, names, local }: { live: LiveOverview; names: Map<strin
       <Rise className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile live label="Players online" value={live.online} hint={`${plural(live.membersOnSite, "member")} on the site · ${plural(live.seatedNow, "seat")} at a table`} />
         <StatTile label="Games in progress" value={playing} hint={plural(lobbies, "lobby", "lobbies") + " waiting"} />
-        <StatTile label="Games today" value={live.today.started} hint={`${NUM.format(live.today.finished)} finished · ${plural(live.today.players, "player")}`} />
+        <StatTile label="Games today" value={live.today.played} hint={`${NUM.format(live.today.finished)} finished · ${NUM.format(live.today.inProgress)} in progress · ${plural(live.today.players, "player")}`} />
         <StatTile label="Members" value={live.members} hint="Accounts in total" />
       </Rise>
       <Rise order={1} className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
-        <TablesCard live={live} names={names} now={now} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <TablesCard
+            tables={live.tables}
+            names={names}
+            now={now}
+            dimIdle
+            title="Tables"
+            description="Open in the last 6 hours · a green dot is a player here now"
+            empty="No table is open right now."
+          />
+          <TablesCard
+            tables={live.recent}
+            names={names}
+            now={now}
+            title="Recent tables"
+            description="Finished, given up or left open in the last 24 hours, the latest first"
+            empty="No other table in the last 24 hours."
+          />
+        </div>
         <div className="flex flex-col gap-4">
+          {countries && <CountriesCard countries={countries} />}
           <ByGameCard live={live} names={names} />
           {local && local.length > 0 && <LocalTimeCard local={local} />}
         </div>

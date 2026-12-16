@@ -76,7 +76,7 @@ describe("what the checks expect", () => {
     const head = source("apps/web/src/components/game-head.tsx")
     // the words are the page's texts in each language (`GAME_PAGE_TEXTS`), the English ones being what production says at `/game/<slug>`
     const words = source("apps/web/src/lib/i18n/game-page.ts")
-    // the Back link, the badge of a game that is not live, the Create a table link, the Play button and the button that a game that is not live disables
+    // the Back link, the badge of a game that is not live, the Create a table link and the Play button, which a game that is not live does not draw (its head asks to be told when it is live)
     expect(words).toContain('back: "Back"')
     expect(words).toContain('comingSoon: "Coming soon"')
     expect(words).toContain('create: "Create"')
@@ -85,7 +85,8 @@ describe("what the checks expect", () => {
     expect(head).toContain('<Badge variant="outline">{t.comingSoon}</Badge>')
     expect(head).toContain('{t.create}\n                  <span className="sr-only">{t.createRest}</span>')
     expect(head).toContain('data-cta="create_table"')
-    expect(head).toContain("disabled={!live}")
+    expect(head).toMatch(/\{live \? \(\s*<div[^>]*>\s*<PlayButton/)
+    expect(head).toContain("<GameAlertButton")
     expect(head).toContain("label={t.play}")
     expect(words).toContain(tablesComingText("${name}"))
   })

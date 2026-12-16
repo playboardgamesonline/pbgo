@@ -9,7 +9,9 @@ import { initials } from "@pbgo/ui/friends"
 import { Avatar, AvatarFallback } from "@pbgo/ui/platform/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
 import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
+import { enterFullscreen } from "../../lib/fullscreen"
 import { useBinding } from "../../lib/binding-context"
+import { useFullscreenOffer } from "../desktop-only"
 import { LOCALE_NAMES, LOCALES } from "../../lib/i18n"
 import { useSiteSettings } from "../settings-provider"
 import { useSkin, useText } from "../skin-provider"
@@ -19,7 +21,7 @@ import { useGame } from "./context"
 import { FeedbackWindow, LanguageWindow, SetupWindow, SoundWindow, TextWindow } from "./game-windows"
 import { HudBar, type HudMenu } from "./hud-dock"
 
-type Shown = "sound" | "language" | "setup" | "aids" | "cookies" | "legal" | "feedback"
+type Shown = "sound" | "language" | "setup" | "aids" | "cookies" | "legal" | "feedback" | "install"
 
 /** What a row is set to, at its end. */
 function Value({ children }: { children: ReactNode }) {
@@ -42,6 +44,8 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
   const soundOn = useSoundEnabled()
   const [shown, setShown] = useState<Shown | null>(null)
   const aids = useGameAids()
+  // On a phone that is not full screen yet, the way to it, which the pill at the top of the board only offers for a few seconds
+  const fullscreen = useFullscreenOffer()
   const hasSounds = Object.keys(sounds.effects).length > 0 || !!sounds.music || !!sounds.ambience
   // rules: link to the PDF in the player's language, else the English one, then the first available
   const rulesUrl = [locale, "en" as const, ...LOCALES].map((l) => rulesPdf[l]).find((u): u is string => !!u) ?? null
@@ -58,6 +62,8 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
           <Value>{soundOn ? t("gameSettingsOn") : t("gameSettingsOff")}</Value>
         </DropdownMenuItem>
       )}
+      {fullscreen === "fullscreen" && <DropdownMenuItem onSelect={() => void enterFullscreen()}>{t("fullscreenOffer")}</DropdownMenuItem>}
+      {fullscreen === "install" && <DropdownMenuItem onSelect={() => setShown("install")}>{t("fullscreenOffer")}</DropdownMenuItem>}
       <DropdownMenuItem onSelect={() => setShown("setup")}>{t("gameSettingsMenu")}</DropdownMenuItem>
       {aids.length > 0 && <DropdownMenuItem onSelect={() => setShown("aids")}>{t("aidsMenu")}</DropdownMenuItem>}
       {rulesUrl && (
@@ -92,6 +98,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
       {aids.length > 0 && <AidsWindow {...windowOf("aids")} options={options} />}
       <TextWindow {...windowOf("cookies")} title={t("cookiesMenu")} text={t("cookiesBody")} />
       <TextWindow {...windowOf("legal")} title={t("legalMenu")} text={legalText} />
+      {fullscreen === "install" && <TextWindow {...windowOf("install")} title={t("fullscreenOffer")} text={t("installAppHint")} />}
       <FeedbackWindow {...windowOf("feedback")} gameCode={gameCode} />
     </>
   )

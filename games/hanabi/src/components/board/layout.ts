@@ -1,4 +1,4 @@
-import { boxOfRect, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, HOTSPOT_HIT_Y, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -33,7 +33,7 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
   radiusX2: 6,
-  radiusX5: 7,
+  radiusX5: 8,
   radiusZ2: 7.4,
   radiusZ5: 8.9,
   /** The ellipse of a table of three, which sits the two others on either side of the middle, near it (the owner, 2026-12-08: too much room at three; 2026-12-16: the two others too far from the table) */
@@ -212,13 +212,27 @@ function standFoot(chairs: number, seat: Spot, own = true): TableBox {
   return joinBoxes([stand, frameBoxOfPoses(handPoses(HAND_MAX, chairs, [], seat, own), CARD, seat)])!
 }
 
+/** A hand at its biggest, in the frame of its seat, its notes above it: five cards every one shifted, and five cards level. What a player's line holds room for, and what the area that chooses them takes where the camera sees it (`seenHand`) */
+function fullHands(chairs: number, seat: Spot, own = false): [Pose[], Pose[]] {
+  return [notesUp(handPoses(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), seat, own)), notesUp(handPoses(HAND_MAX, chairs, [], seat, own))]
+}
+
+/**
+ * Where the camera's `eye` sees each card of a teammate's hand at its biggest stand, shifted or level, on the plane of the `Hotspot`, with room round (`seenCardsOfPoses` of the kit), in the frame of their seat: the area that chooses them takes them too, beside
+ * `press` of their line, since a hand at a seat at the side of the table is seen leaning outward, past the box its poses make on the table. Card by card, each turned with the card: one box for a hand turned on the table is loose, and would reach over the hand
+ * of the seat beside it. Half the kit's room round each card: on the widest windows the two hands across the table stand a hair apart. Nothing for the viewer or without an eye
+ */
+export function seenHand(line: Line, chairs: number, eye: { x: number; y: number; z: number } | null): SeenCard[] {
+  if (!eye || line.viewer) return []
+  return fullHands(chairs, line.seat).flatMap((poses) => seenCardsOfPoses(poses, WITH_NOTES, line.seat, eye, HOTSPOT_HIT_Y, SEEN_PADDING / 2))
+}
+
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const R = LAYOUT_SETTINGS
   // the hand as the camera sees it, its notes above it: a card standing up shows farther up the screen than its foot, so its box is what it covers seen from the camera (`tilt`)
-  const biggest = handPoses(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), seat, viewer)
-  const level = handPoses(HAND_MAX, chairs, [], seat, viewer)
-  const hand = joinBoxes([frameBoxOfPoses(notesUp(biggest), WITH_NOTES, seat, { tilt: VIEW_TILT }), frameBoxOfPoses(notesUp(level), WITH_NOTES, seat, { tilt: VIEW_TILT })])!
+  const [biggest, level] = fullHands(chairs, seat, viewer)
+  const hand = joinBoxes([frameBoxOfPoses(biggest, WITH_NOTES, seat, { tilt: VIEW_TILT }), frameBoxOfPoses(level, WITH_NOTES, seat, { tilt: VIEW_TILT })])!
   // the viewer's plate stands at the foot of their stand, on their side (the standing cards would hide it beyond), near them (the owner, 2026-12-16). Another's stands on the middle's side of their hand, in the slant of their seat and never upside down (`platePlace` of
   // the kit, the owner's rule of 2026-12-16)
   const over = onAxis(viewer ? standFoot(chairs, seat, viewer) : hand)

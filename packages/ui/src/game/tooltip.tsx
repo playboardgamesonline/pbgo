@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "../utils"
+import { turnedPopper, useScreenTurned } from "../turned"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
 function TooltipProvider({
@@ -32,14 +33,24 @@ function TooltipTrigger({
 function TooltipContent({
   className,
   sideOffset = 0,
+  side = "top",
+  align = "center",
+  style,
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+  // On a game's screen turned for a phone held upright, the tooltip is placed on the glass and turned with the screen (`turned.ts`)
+  const turned = useScreenTurned()
+  const place = turned ? turnedPopper(side, align) : null
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
+        side={place?.side ?? side}
+        align={place?.align ?? align}
+        avoidCollisions={place ? false : props.avoidCollisions}
+        style={place ? { ...style, ...place.style } : style}
         className={cn(
           "z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md bg-foreground px-3 py-1.5 text-xs text-balance text-background fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className

@@ -13,6 +13,7 @@ import { useBinding } from "../../lib/binding-context"
 import { type Opening, openingOf } from "../../lib/opening"
 import type { LoadingRow } from "../../lib/ready-curtain"
 import { useSiteSettings } from "../settings-provider"
+import { useText } from "../skin-provider"
 
 /**
  * The screen between the platform and a game (PLT-107): a table has been started and its boards load, or a player comes back to a game under way. It is the platform's, not the game's: the one screen of a game's page that the platform draws (the
@@ -47,25 +48,26 @@ export function StartScreen({
   /** The screen's own black (default true). The start screen of a table draws its black as a layer of its own, which opens onto the board (`OPENING`) */
   backdrop?: boolean
 }) {
+  const t = useText()
   // Read as the screen is drawn: what the debug panel moved applies to the next opening
   const { words: WORDS_OUT, mark: MARK_OUT } = outOf(openingOf())
   return (
     <div className={cn("platform flex h-dvh flex-col overflow-y-auto font-sans text-foreground", backdrop && "bg-background")}>
-      <motion.header className="px-gutter pt-6" variants={WORDS_OUT}>
+      <motion.header className="px-gutter pt-6 short:pt-3" variants={WORDS_OUT}>
         <PlatformLogo className="h-7" />
       </motion.header>
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-gutter py-10">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-gutter py-10 short:gap-3 short:py-2">
         <motion.div variants={MARK_OUT}>
           <GameMark />
         </motion.div>
         <motion.div role="status" aria-live="polite" className="flex flex-col items-center gap-2 text-center" variants={WORDS_OUT}>
           {busy && <Spinner className="size-6" />}
-          <h1 className="text-2xl sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl sm:text-3xl short:text-xl">{title}</h1>
           {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
         </motion.div>
         {children && <motion.div variants={WORDS_OUT}>{children}</motion.div>}
         {progress !== null && (
-          <motion.section aria-label="Loading" className="flex w-full flex-col gap-3" variants={WORDS_OUT}>
+          <motion.section aria-label={t("loading")} className="flex w-full flex-col gap-3" variants={WORDS_OUT}>
             <Progress value={Math.round(progress * 100)} />
             <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground tabular-nums">
               <span>{caption}</span>
@@ -88,12 +90,12 @@ export function StartScreen({
                     <ItemTitle>
                       {/* a nickname is typed by its player: session recordings show it masked */}
                       <span className="ph-mask truncate">{row.name}</span>
-                      {row.me && <span className="text-muted-foreground">You</span>}
+                      {row.me && <span className="text-muted-foreground">{t("youName")}</span>}
                     </ItemTitle>
                   </ItemContent>
                   <ItemActions>
                     {row.ready ? (
-                      <Badge variant="success">Ready</Badge>
+                      <Badge variant="success">{t("seatDone")}</Badge>
                     ) : (
                       <span className="text-sm text-muted-foreground tabular-nums">{Math.round(row.progress * 100)}%</span>
                     )}
@@ -123,5 +125,5 @@ function outOf(o: Opening): { words: Variants; mark: Variants } {
 function GameMark() {
   const { title, logo } = useSiteSettings()
   const { Logo } = useBinding()
-  return logo ? <Logo src={logo} alt={title} className="h-20 w-auto max-w-full object-contain" /> : <p className="text-lg text-muted-foreground">{title}</p>
+  return logo ? <Logo src={logo} alt={title} className="h-20 w-auto short:h-12 max-w-full object-contain" /> : <p className="text-lg text-muted-foreground">{title}</p>
 }

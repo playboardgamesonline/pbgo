@@ -61,6 +61,14 @@ The one place where a player's own words reach PostHog, on purpose and only when
 - The comment is trimmed, cut at 500 characters, and a table code or a profile's handle in it is replaced by a placeholder (`cleanComment`). No name is added to it; a player may still write one, which is why the Privacy Policy says so.
 - Where to read it: PostHog › Surveys › "End of game: session rating" (the spread of the marks, the comments, a filter on `game`). A dashboard or an alert on a low mark is made there, by hand.
 
+## How members like the platform
+The second survey, about the platform itself and not a game: `PlatformSurvey` of the web app (`apps/web/src/components/platform-survey.tsx`, the card `SatisfactionSurvey` of `@pbgo/ui`, `docs/design/03-components/03-overlays/07-satisfaction-survey.md`). A PostHog survey of type "API", "Platform: member satisfaction (CSAT)", id `01a27ed9-95fb-0000-e50a-66721ebdc76f`, made and launched on 2026-12-16 with partial responses on: a rating from 1 to 5 shown as five faces ("How do you like Play Board Games Online so far?") and an optional open text ("What would make it better?"). Its ids are `PLATFORM_SURVEY` of `survey.ts`.
+
+- A CSAT, not an NPS: with a few dozen members, the 0 to 10 of an NPS swings by many points for one person, and five faces are answered in one press. Read it as the share of 4 and 5, and the comments.
+- Same events and same channel as the rating of a game (`trackSurvey`), told apart by `survey: "platform"` (the rating's say `survey: "session-rating"`). Each carries `locale` (the language of the question: the words are translated, the question kept in PostHog is the English one), `games` (games this device finished at a seat), `active_days` (days it opened the hub signed in) and `first_time`.
+- When (`PLATFORM_SURVEY_RULES` of `core/lib/platform-survey.ts`, kept in `pbgo:platform-survey`): a signed-in member, on the hub only (never a game's screen: never during a game, never to a spectator), not on the sign-in, legal, docs or settings pages, nor on the home on a phone (it would cover the Play button), 20 s into a page, once the cookie banner is answered and while no search runs; only once this device finished 2 games at a seat and opened the hub on 2 different days; then 90 days after an answer, 30 after a question left unanswered, never again after 2 left unanswered in a row; never within 2 days of the rating of a game, which waits 2 days after it too.
+- Where to read it: PostHog › Surveys › "Platform: member satisfaction (CSAT)", with a filter on `locale` or `games`.
+
 ## Check once the site's project is connected
 Do it on a preview, then on production. Filter on `env`.
 1. Open the home and `/games`, answer the banner. Expect `$pageview`, then `cookie_consent`. Before the answer nothing is stored on the device (local storage and cookies are empty); after "Accept all" the `ph_` key is.

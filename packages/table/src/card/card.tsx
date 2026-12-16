@@ -23,7 +23,7 @@ import { applyFold, foldable } from "./fold"
 import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
 import { springStep, useCardLook } from "./look"
 import { CARD_SETTINGS } from "./settings"
-import { restingPlace } from "./press"
+import { keepsPointer, restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
 import { sinceMissedPress } from "./missed-press"
 import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, landFlare, type Lived, missFlare, stateLook } from "./states"
@@ -310,6 +310,12 @@ export function Card({
     const g = ref.current
     if (!g) return
     // The card that left the table under this id a moment ago. It is taken out of the memory even when `from` wins, so no old sighting is left to mislead a later card
+    // React runs this again on the same card when a Suspense boundary above it hides and shows the table once more (a texture of the next round loading): the card starts over from a clean slate, shown, and looks again on its
+    // next frame whether a round that ends makes it wait, or it would stay unseen for good
+    fresh.current = true
+    unseen.current = false
+    waitsHere.current = 0
+    g.visible = !looks.current.hidden
     const left = memory && id !== undefined ? memory.recall(id, g, target) : null
     const p = from ?? left ?? target
     recalled.current = !from && !!left
@@ -510,7 +516,8 @@ export function Card({
       onPointerUp={pressable ? () => setTouched(false) : undefined}
       onClick={drag.bind.onClick}
       onPointerOver={(e) => {
-        e.stopPropagation()
+        // a card that is no control lets the pointer by to what lies behind it, as it lets a click by (`keepsPointer`)
+        if (keepsPointer({ pressable, draggable, hears: !!onHover })) e.stopPropagation()
         setHovered(true)
         onHover?.(true)
         if (DEBUG_VIEW.inspector) inspector.enter(inspectKey, reading)

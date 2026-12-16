@@ -9,6 +9,7 @@ The palette has these colours and no other:
 - `--verified`, the blue check of what is confirmed: a service linked to the account;
 - `--presence-online|playing|inactive|dnd`, worn by a friend's presence dot only;
 - `--brand-twitch`, `--brand-discord` and `--brand-steam`, worn by their sign-in button, and, for Twitch and Discord, by their mark where it stands by itself in a list (`BrandMark`: Google keeps its four colours, and Steam's mark is the colour of the text, since its near-black cannot be seen on a dark card);
+- `--mood-1` to `--mood-5`, red to green, worn by the five faces of the satisfaction survey only;
 - `--piece-red|gold|navy|ivory|ink`, worn by the pieces of the home's title only;
 - `--crest-*`, worn by the rank crests only.
 

@@ -1,7 +1,9 @@
+import { PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { boxAbove, boxesOverlap, boxOfPoses, boxOfRect, centreOf, cornersOfBox, frameBoxOfPoses, joinBoxes, onAxis, type Place, pointInFrame, polygonsOverlap, type TableBox } from "./box"
-import { fan, inFrame, row } from "./layout"
-import { onTable } from "./pose"
+import { boxAbove, boxesOverlap, boxOfPoses, boxOfRect, centreOf, cornersOfBox, frameBoxOfPoses, joinBoxes, onAxis, type Place, pointInFrame, polygonsOverlap, cornersOfSeenCard, seenBoxOfPoses, seenCardsOfPoses, type TableBox } from "./box"
+import { fan, inFrame, row, type Spot } from "./layout"
+import { onTable, type Pose } from "./pose"
+import { aspectScale, type CameraSettings, eyeOf, placeCamera } from "./table/camera"
 
 const SIZE = { width: 1.2, height: 1.8 }
 
@@ -263,5 +265,89 @@ describe("polygonsOverlap", () => {
     const a = square(0, 0, 2, 0.3)
     const b = square(1.4, 0.2, 1.2, -0.5)
     expect(polygonsOverlap(a, b)).toBe(polygonsOverlap(b, a))
+  })
+})
+
+describe("seenBoxOfPoses", () => {
+  /** A fan of five cards that stand, square to the seat, a little apart, as an opponent holds them */
+  const held: Pose[] = Array.from({ length: 5 }, (_, i) => ({ position: new Vector3((i - 2) * 0.3, 0.7, 0), quaternion: new Quaternion(), scale: 1 }))
+  const size = { width: 1, height: 1.56 }
+  const settings: CameraSettings = { tilt: 40, yaw: 0, distance: 22, fov: 34, targetX: 0, targetZ: 0.6 }
+  const aspect = 1440 / 900
+  const camera = new PerspectiveCamera(settings.fov, aspect, 0.1, 200)
+  placeCamera(camera, settings, { distanceScale: aspectScale(aspect) })
+  camera.updateMatrixWorld(true)
+  /** Where the line from the eye through a point of a card meets the table at `y`, in the frame of the seat: where a pointer over that point of the card is on the table */
+  const throughCard = (frame: Spot, local: Vector3, y: number) => {
+    const world = new Vector3(frame.x + local.x * Math.cos(frame.yaw!) + local.z * Math.sin(frame.yaw!), local.y, frame.z - local.x * Math.sin(frame.yaw!) + local.z * Math.cos(frame.yaw!))
+    const ray = new Raycaster()
+    ray.setFromCamera(new Vector2().copy(world.clone().project(camera)), camera)
+    const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -y), new Vector3())!
+    const [dx, dz] = [hit.x - frame.x, hit.z - frame.z]
+    return { x: dx * Math.cos(frame.yaw!) - dz * Math.sin(frame.yaw!), z: dx * Math.sin(frame.yaw!) + dz * Math.cos(frame.yaw!) }
+  }
+  const inside = (box: TableBox, p: { x: number; z: number }) => p.x >= box.minX - 1e-6 && p.x <= box.maxX + 1e-6 && p.z >= box.minZ - 1e-6 && p.z <= box.maxZ + 1e-6
+  /** Points spread over every card of the fan */
+  const points = held.flatMap((pose) => [-0.45, 0, 0.45].flatMap((u) => [-0.75, 0, 0.75].map((v) => new Vector3(u, v, 0).add(pose.position))))
+  const seats: [string, Spot][] = [
+    ["across the table", { x: 0, z: -5, yaw: Math.PI }],
+    ["at the viewer's left", { x: -6, z: 0, yaw: -Math.PI / 2 }],
+    ["at the viewer's right", { x: 6, z: 0.5, yaw: Math.PI / 2 }],
+    ["at the far left", { x: -4.5, z: -3.5, yaw: (-3 * Math.PI) / 4 }],
+  ]
+
+  it("holds every point of the table that a pointer over the cards falls on, for a seat anywhere round the table", () => {
+    for (const [label, frame] of seats) {
+      const box = seenBoxOfPoses(held, size, frame, eyeOf(settings, aspect), 0.02)!
+      for (const point of points) expect(inside(box, throughCard(frame, point, 0.02)), label).toBe(true)
+    }
+  })
+
+  it("is what the box of the tilt alone missed at the side of the table (the opponents' hands of Trio)", () => {
+    const frame = seats[1]![1]
+    const tilted = frameBoxOfPoses(held, size, frame, { tilt: settings.tilt })!
+    expect(points.some((point) => !inside(tilted, throughCard(frame, point, 0.02)))).toBe(true)
+  })
+
+  it("is null for no card", () => {
+    expect(seenBoxOfPoses([], size, { x: 0, z: 0, yaw: 0 }, eyeOf(settings, aspect))).toBeNull()
+  })
+
+  it("card by card (`seenCardsOfPoses`), holds every point that a pointer over a card falls on in that card's own rectangle, which lies inside the box of the hand", () => {
+    const turned: Pose[] = held.map((pose, i) => ({ ...pose, quaternion: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (i - 2) * 0.12) }))
+    for (const [label, frame] of seats) {
+      const eye = eyeOf(settings, aspect)
+      const cards = seenCardsOfPoses(turned, size, frame, eye, 0.02)
+      expect(cards, label).toHaveLength(turned.length)
+      const box = seenBoxOfPoses(turned, size, frame, eye, 0.02)!
+      for (const [i, pose] of turned.entries()) {
+        const world = cornersOfSeenCard(cards[i]!, frame)
+        // a point of the card, through the eye onto the table, in the world, is inside the card's rectangle there
+        for (const u of [-0.45, 0, 0.45]) {
+          for (const v of [-0.75, 0, 0.75]) {
+            const local = new Vector3(u, v, 0).applyQuaternion(pose.quaternion).add(pose.position)
+            const point = pointInFrame(frame, throughCard(frame, local, 0.02))
+            const dot = { x: point.x + 1e-4, z: point.z + 1e-4 }
+            expect(polygonsOverlap(world, [point, { x: dot.x, z: point.z }, dot, { x: point.x, z: dot.z }]), `${label}, card ${i}`).toBe(true)
+          }
+        }
+        for (const corner of world.map((p) => {
+          const [dx, dz] = [p.x - frame.x, p.z - frame.z]
+          return { x: dx * Math.cos(frame.yaw!) - dz * Math.sin(frame.yaw!), z: dx * Math.sin(frame.yaw!) + dz * Math.cos(frame.yaw!) }
+        }))
+          expect(inside({ minX: box.minX - 0.6, maxX: box.maxX + 0.6, minZ: box.minZ - 0.6, maxZ: box.maxZ + 0.6 }, corner), `${label}, card ${i} near the hand`).toBe(true)
+      }
+    }
+  })
+
+  it("grows each card's rectangle by the padding asked, on every side", () => {
+    const frame = seats[1]![1]
+    const eye = eyeOf(settings, aspect)
+    const [bare] = seenCardsOfPoses(held.slice(0, 1), size, frame, eye, 0.02)
+    const [padded] = seenCardsOfPoses(held.slice(0, 1), size, frame, eye, 0.02, 0.1)
+    expect(padded!.width).toBeCloseTo(bare!.width + 0.2)
+    expect(padded!.depth).toBeCloseTo(bare!.depth + 0.2)
+    expect(padded!.x).toBeCloseTo(bare!.x)
+    expect(padded!.yaw).toBeCloseTo(bare!.yaw)
   })
 })

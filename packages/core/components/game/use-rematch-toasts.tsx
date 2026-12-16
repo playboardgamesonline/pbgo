@@ -9,6 +9,7 @@ import { rematchToastId, watchRematch, type RematchWatch } from "../../lib/remat
 import type { SeatAvatar } from "../../lib/seat-avatar"
 import { GAME_OVER_FONTS } from "./game-over-parts"
 import { SeatAvatarMark } from "./seat-label"
+import { useText } from "../skin-provider"
 
 /** How long a request for a rematch stays up, in milliseconds: long enough to reach its button. */
 const REQUEST_MS = 12_000
@@ -17,11 +18,16 @@ const REQUEST_MS = 12_000
  * The request of another player, in the shape of the table's other pills (the stalled turn's): a rounded pill in the card's own surface (the middle of the table made darker) with their picture, their name and the round button that agrees, which closes it. `faceOf` gives the picture of a player. Set in the end screen's font. Pure presentation.
  */
 export function RematchRequest({ avatar, nickname, onAgree }: { avatar: SeatAvatar; nickname: string; onAgree: () => void }) {
+  const t = useText()
+  // The sentence of the language with the name in it, set apart: "{name} wants a rematch"
+  const [before = "", after = ""] = t("rematchAsks").split("{name}")
   return (
     <div role="status" className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full border border-foreground/15 bg-[color-mix(in_oklab,var(--surface)_62%,black)] p-2 text-sm text-foreground shadow-[0_6px_18px_rgb(0_0_0/35%)]" style={GAME_OVER_FONTS}>
       <SeatAvatarMark avatar={avatar} size="sm" className="size-8 shrink-0 text-xs" />
       <span className="min-w-0 truncate pr-1">
-        <span className="ph-mask font-semibold">{nickname}</span> wants a rematch
+        {before}
+        <span className="ph-mask font-semibold">{nickname}</span>
+        {after}
       </span>
       <button
         type="button"
@@ -29,7 +35,7 @@ export function RematchRequest({ avatar, nickname, onAgree }: { avatar: SeatAvat
         className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-foreground px-3.5 font-semibold text-background transition-opacity hover:opacity-85 motion-reduce:transition-none"
       >
         <HugeiconsIcon icon={RepeatIcon} strokeWidth={2} className="size-3.5" />
-        Rematch
+        {t("rematch")}
       </button>
     </div>
   )

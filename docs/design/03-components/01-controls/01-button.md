@@ -43,3 +43,7 @@ A disabled button fades and ignores the pointer. `asChild` gives the button look
 ```specimen
 button-states-and-as-a-link
 ```
+
+## Its words
+
+The button puts its loose text in a `<span>` of its own (`wrapLooseText` of `@pbgo/ui/loose-text`; the game's button does the same). A browser's page translator swaps the text of a page for elements of its own, and React, which still holds the old text, would crash the next time a spinner or an icon comes or goes beside it (`{busy && <Spinner />}{label}`). Write the label as plain text beside the icon; nothing else is needed. With `asChild` the element passed is left as it is.

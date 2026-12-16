@@ -293,8 +293,8 @@ describe("the views", () => {
     expect(tabs(markup({ history: HISTORY, summary: { title: "You won", outcome: "win", place: 1, of: 3, points: null } }))).toHaveLength(2)
   })
 
-  it("open the view they are told to over the result, which keeps its room unseen so that the card keeps its size", () => {
-    const hidden = /<div aria-hidden="true" inert="" class="invisible">.*aria-label="Other places"/s
+  it("open the view they are told to over the result, whose whole page, head included, keeps its room unseen so that the card keeps its size", () => {
+    const hidden = /<div aria-hidden="true" inert="" class="[^"]*\binvisible\b[^"]*"[^>]*><header.*?<h2[^>]*>You won<\/h2>.*aria-label="Other places"/s
     const scores = markup({ defaultView: "scores" })
     expect(scores).toContain('aria-label="Final ranking"')
     expect(scores).toMatch(hidden)
@@ -304,9 +304,29 @@ describe("the views", () => {
     expect(markup()).not.toMatch(hidden)
   })
 
+  it("each have their own head, which says who won in its own words", () => {
+    const head = (html: string, label: string) => new RegExp(`aria-label="${label}"(.*?)</header>`, "s").exec(html)?.[1] ?? ""
+    // The scores: the winning score, big, and by how much it won
+    const scores = head(markup({ defaultView: "scores" }), "Winning score")
+    expect(scores).toMatch(/<h2[^>]*>9 pts<\/h2>/)
+    expect(scores).toContain("You win by 3 pts")
+    expect(scores).toContain('aria-label="Winner"')
+    expect(head(markup({ defaultView: "scores", meId: "b", summary: { title: "3rd place", outcome: "loss", place: 3, of: 3, points: 4 } }), "Winning score")).toContain("Ann wins by 3 pts")
+    // The history: how long the game was, and who won it
+    const history = head(markup({ history: HISTORY, defaultView: "history", meId: "b", summary: { title: "3rd place", outcome: "loss", place: 3, of: 3, points: 4 } }), "How the game went")
+    expect(history).toMatch(/<h2[^>]*>4 turns<\/h2>/)
+    expect(history).toContain("Ann won")
+  })
+
+  it("keep the rewards on the result, the visitor's own page", () => {
+    const rank: GameOverCardProps["rank"] = { ranked: false, recorded: true, points: null, xp: 31 }
+    expect(markup({ rank })).toMatch(/aria-label="Rewards"/)
+    expect(markup({ rank, defaultView: "scores" })).toMatch(/<div aria-hidden="true" inert=""[^>]*>(?:(?!role="tabpanel").)*aria-label="Rewards"/s)
+  })
+
   it("fall back to the result when the view asked for is not there", () => {
-    expect(markup({ defaultView: "history" })).not.toContain('class="invisible"')
-    expect(markup({ history: [], defaultView: "history" })).not.toContain('class="invisible"')
+    expect(markup({ defaultView: "history" })).not.toContain(' invisible"')
+    expect(markup({ history: [], defaultView: "history" })).not.toContain(' invisible"')
   })
 
   it("point the open view at its panel, and the panel back at the view", () => {

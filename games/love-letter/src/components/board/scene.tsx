@@ -50,13 +50,14 @@ import {
   CardFocus,
   useUnplayable,
   type TableCelebration,
+  useEye,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { matOf } from "./mat"
-import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses } from "./layout"
+import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses, seenHand } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
 import { type Holds, RevealView } from "./sequence"
@@ -127,6 +128,8 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
   // The lettering on the table is the kit's (`useLettering`): the fonts the game uploaded to its Sanity project, as the publisher's cards set them: the accent font (Enchanted Land) for the names on the faces, the body font (Minion Pro) for
   // the card texts, and the display font (EB Garamond, bold) for the names of the players, the buttons and the counts; else the kit's own
   const lettering = useLettering()
+  // Where the eye of the table's camera stands: the areas that choose a player take their hand where the camera sees it
+  const eye = useEye()
   const faces = useFaces(catalog, { nameFont: lettering.accent, textFont: lettering.body, ink: theme.surfaceDark })
   const { words, names } = catalog
   // the value medallions of the faces, cut out of the pictures, for a Guard's guess and its question
@@ -293,11 +296,14 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
       }
     })
 
-  /** The area that a press counts in to choose a player: their cards (their hand and what lies in front of them), not their plate nor the room around, in the frame of their seat (the owner's call, 2026-12-05: a player is chosen by their card) */
-  const hotspot = (id: string, line: Line) => (
+  /**
+   * The area that a press counts in to choose a player: their cards (their hand and what lies in front of them), not their plate nor the room around, in the frame of their seat (the owner's call, 2026-12-05: a player is chosen by their card). The hand that stands
+   * is taken where the camera sees it too (`seenHand`, from the table's eye), so that a fan at a seat at the side of the table, seen leaning outward, is under the pointer wherever it shows
+   */
+  const hotspot = (id: string, line: Line, cards: number) => (
     <Hotspot
       key={`press-${id}`}
-      {...hotspotOf({ frame: line.seat, box: line.cards })}
+      {...hotspotOf({ frame: line.seat, box: line.cards }, [seenHand(line, cards, chairs, eye)])}
       ariaLabel={fill(words.targetPlayer, { target: nickname(id) })}
       {...(step.kind === "target" ? { onPress: () => apply(pressPlayer(step, id)) } : step.kind === "name" ? { onPress: () => apply(pickPlayer(step, id)) } : {})}
       onTouch={(touch) => setTouches((now) => ({ ...now, [id]: touch }))}
@@ -388,7 +394,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
             )}
             {/* A player that the card picked can choose is ringed by a clean light round their cards, as bright as the pointer on them says: a protected player is not choosable, so has none */}
             {lit && <ZoneGlow {...glowOf(line)} state={lit} />}
-            {choosable.includes(player.id) && hotspot(player.id, line)}
+            {choosable.includes(player.id) && hotspot(player.id, line, viewer ? 0 : player.cards)}
           </group>
         )
       })}

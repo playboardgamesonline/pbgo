@@ -172,3 +172,86 @@ export function polygonsOverlap(a: readonly Place[], b: readonly Place[], by = 0
 export function boxesOverlap(a: TableBox, b: TableBox, by = 0): boolean {
   return a.minX < b.maxX + by && b.minX < a.maxX + by && a.minZ < b.maxZ + by && b.minZ < a.maxZ + by
 }
+
+const seenCorner = new Vector3()
+
+/**
+ * The box of the table that the cards laid in `poses` cover as a camera whose eye stands at `eye` sees them, in the frame of a seat (as `frameBoxOfPoses`): each corner of each card is followed along the line from the eye onto the plane of the table at the height
+ * `y`, so that an area lying on the table there (a `Hotspot`) is under the pointer wherever the card is seen. It is the exact form of `frameBoxOfPoses` with a `tilt`, which takes the camera's slant toward the far side of the table alone and not its
+ * perspective: a card that stands on a seat at the side of the table is seen leaning outward, and the box of the tilt alone missed most of it (the opponents' hands of Trio, whose ends the pointer only found beside the fan). `null` for no card.
+ */
+export function seenBoxOfPoses(poses: readonly Pose[], size: CardSize, frame: Spot, eye: { x: number; y: number; z: number }, y = 0): TableBox | null {
+  let box: TableBox | null = null
+  for (const pose of poses) {
+    for (const { x, z } of seenCornersOf(pose, size, frame, eye, y)) {
+      box = box ? { minX: Math.min(box.minX, x), maxX: Math.max(box.maxX, x), minZ: Math.min(box.minZ, z), maxZ: Math.max(box.maxZ, z) } : { minX: x, maxX: x, minZ: z, maxZ: z }
+    }
+  }
+  return box
+}
+
+/** The corners of a card laid in `pose` as a camera whose eye stands at `eye` sees them on the plane of the table at height `y`, in the frame of a seat, in the order of `CORNERS`; a corner as high as the eye or higher, which is never seen on the plane, is left out */
+function seenCornersOf(pose: Pose, size: CardSize, frame: Spot, eye: { x: number; y: number; z: number }, y: number): { x: number; z: number }[] {
+  const yaw = frame.yaw ?? 0
+  const sin = Math.sin(yaw)
+  const cos = Math.cos(yaw)
+  const out: { x: number; z: number }[] = []
+  for (const [sx, sy] of CORNERS) {
+    seenCorner
+      .set((sx * size.width) / 2, (sy * size.height) / 2, 0)
+      .multiplyScalar(pose.scale)
+      .applyQuaternion(pose.quaternion)
+      .add(pose.position)
+    // the corner in the world (the frame turns, then moves), then along the line from the eye down to the plane
+    const wx = frame.x + seenCorner.x * cos + seenCorner.z * sin
+    const wz = frame.z - seenCorner.x * sin + seenCorner.z * cos
+    const drop = eye.y - seenCorner.y
+    if (drop <= 1e-6) continue
+    const t = (eye.y - y) / drop
+    const hx = eye.x + (wx - eye.x) * t - frame.x
+    const hz = eye.z + (wz - eye.z) * t - frame.z
+    // back into the frame of the seat
+    out.push({ x: hx * cos - hz * sin, z: hx * sin + hz * cos })
+  }
+  return out
+}
+
+/**
+ * Where one card is seen on the plane of the table, in the frame of a seat: the rectangle that holds it, turned with the card (`yaw`, from the seat's x axis, as a `rotation-y`), its centre and its size along its own axes. Tighter than a box of the frame
+ * for a card turned on the table: the cards of two hands side by side keep apart where their boxes would meet
+ */
+export type SeenCard = { x: number; z: number; width: number; depth: number; yaw: number }
+
+/**
+ * Each card laid in `poses` as a camera whose eye stands at `eye` sees it on the plane of the table at height `y`, in the frame of a seat (`seenBoxOfPoses`, card by card), each the rectangle turned with the foot of the card that holds what is seen of it, grown
+ * by `padding` on every side: a `Hotspot` takes them as planes of their own (`more` of `hotspotOf`), so that the press finds a hand that stands wherever it is seen, and only there
+ */
+export function seenCardsOfPoses(poses: readonly Pose[], size: CardSize, frame: Spot, eye: { x: number; y: number; z: number }, y = 0, padding = 0): SeenCard[] {
+  return poses.flatMap((pose): SeenCard[] => {
+    const corners = seenCornersOf(pose, size, frame, eye, y)
+    if (corners.length < 4) return []
+    // along the foot of the card, from its left corner to its right one, and across it
+    const [left, right] = [corners[0]!, corners[1]!]
+    const length = Math.hypot(right.x - left.x, right.z - left.z)
+    if (length < 1e-9) return []
+    const u = { x: (right.x - left.x) / length, z: (right.z - left.z) / length }
+    const v = { x: -u.z, z: u.x }
+    const along = corners.map((c) => c.x * u.x + c.z * u.z)
+    const across = corners.map((c) => c.x * v.x + c.z * v.z)
+    const a = (Math.min(...along) + Math.max(...along)) / 2
+    const b = (Math.min(...across) + Math.max(...across)) / 2
+    return [{ x: a * u.x + b * v.x, z: a * u.z + b * v.z, width: Math.max(...along) - Math.min(...along) + 2 * padding, depth: Math.max(...across) - Math.min(...across) + 2 * padding, yaw: Math.atan2(-u.z, u.x) }]
+  })
+}
+
+/** The four corners of a `SeenCard` on the table, in the world, going round: what it covers, for the tests that keep the areas of two seats apart */
+export function cornersOfSeenCard(card: SeenCard, frame: Spot): Place[] {
+  const u = { x: Math.cos(card.yaw), z: -Math.sin(card.yaw) }
+  const v = { x: -u.z, z: u.x }
+  return [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([a, b]) => pointInFrame(frame, { x: card.x + (a! * card.width * u.x) / 2 + (b! * card.depth * v.x) / 2, z: card.z + (a! * card.width * u.z) / 2 + (b! * card.depth * v.z) / 2 }))
+}

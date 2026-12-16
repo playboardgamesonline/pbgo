@@ -39,6 +39,7 @@ import {
   Zone,
   type ZoneCard,
   useUnplayable,
+  sortHand,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -85,10 +86,12 @@ export type SceneProps = {
 
 /** The viewer's hand as they hold it: by colour, in the order of the colours, and the highest number first in a colour, as a set of one colour reads. The engine keeps a hand in the order it was dealt; the board sorts it as it likes */
 export function sortedHand(hand: readonly Face[]): Face[] {
-  return [...hand].sort((a, b) => {
-    const [x, y] = [CARDS[a.type], CARDS[b.type]]
-    return COLORS.indexOf(x.color) - COLORS.indexOf(y.color) || y.number - x.number
-  })
+  // The kit's rule of a sorted hand (`sortHand`): by the keys, then by id, the same on every render
+  return sortHand(
+    hand,
+    (face) => COLORS.indexOf(CARDS[face.type].color),
+    (face) => -CARDS[face.type].number,
+  )
 }
 
 /** The hand before was just counted: the break between two deals runs, or the next hand was dealt and nobody has played from it yet */

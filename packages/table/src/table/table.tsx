@@ -15,6 +15,7 @@ import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
 import { Lights, type LightsProps } from "./lights"
+import { CameraSettingsContext } from "./eye"
 import { createPoseMemory } from "./memory"
 import { PoseMemoryContext } from "./memory-context"
 import { Sweep } from "./sweep"
@@ -141,7 +142,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const [live] = useState(() => ({ current: { ...camera } }))
 
   const canvas = (
-    <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} camera={{ fov: camera.fov, near, far }}>
+    <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
@@ -154,7 +155,9 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
               {lights && <Lights {...(lights === true ? {} : lights)} />}
               {photo && <SharePhoto settings={photo} />}
               <OpeningProvider held={held}>
-                <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+                <CameraSettingsContext.Provider value={camera}>
+                  <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+                </CameraSettingsContext.Provider>
               </OpeningProvider>
               <Sweep to={sweepTo} round={round} />
               {debugging && (
