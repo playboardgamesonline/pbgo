@@ -42,7 +42,7 @@ import {
   type ZoneCard,
   plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration } from "@pbgo/table"
 import { Fragment, useDeferredValue, useMemo, useState } from "react"
-import type { Texture } from "three"
+import { Quaternion, type Texture, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -222,7 +222,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   }
 
   /** A card of the viewer's hand: the back (the face once the game is over), the notes across its upper part, picked or pointed at, lit on the viewer's turn, and picked by a press at any moment of a game that runs, to be moved, shifted, played or discarded */
-  const ownCard = (card: HandCard, seat: number, index: number): ZoneCard => {
+  const ownCard = (card: HandCard, seat: number, index: number, spot: SeatSpot): ZoneCard => {
     const notes = art.notes(notesPlan(notesOn ? card.notes : null))
     const from = entranceOf(card.id, seat, index)
     const base: ZoneCard = {
@@ -242,7 +242,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       ariaLabel: fill(words.yourCard, { number: index + 1 }),
       ...drag({
         key: card.id,
-        local: toFrame,
+        // the hand stands in the frame of the viewer's seat: a pose of the table is brought into it
+        local: (pose) => outOfFrame(spot, pose),
         scale: MIDDLE.cardScale,
         dropOn: drops,
         onDragStart: () => picked !== card.id && onPick({ kind: "card", card: card.id }),
@@ -343,7 +344,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
           return (
             <group>
               {catalog.holder && <HandHolder url={catalog.holder} chairs={chairs} cards={handSize(ids.length)} seat={line.seat} own />}
-              <Zone frame={line.seat} layout={handPoses(cards.length, chairs, cards.map((card) => card.shifted), line.seat, true)} size={CARD_SIZE} cards={cards.map((card, index) => ownCard(card, seat, index))} />
+              <Zone frame={line.seat} layout={handPoses(cards.length, chairs, cards.map((card) => card.shifted), line.seat, true)} size={CARD_SIZE} cards={cards.map((card, index) => ownCard(card, seat, index, line.seat))} />
             </group>
           )
         })()}
@@ -463,6 +464,17 @@ export function Scene(props: SceneProps) {
       </CardLook>
     </Table>
   )
+}
+
+/** A pose of the table brought into the frame of a seat: the inverse of the kit's `inFrame` */
+function outOfFrame(spot: SeatSpot, pose: Pose): Pose {
+  const back = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -spot.yaw)
+  const position = pose.position.clone()
+  position.x -= spot.x
+  position.z -= spot.z
+  const local: Pose = { position: position.applyQuaternion(back), quaternion: back.multiply(pose.quaternion), scale: pose.scale }
+  if (pose.delay !== undefined) local.delay = pose.delay
+  return local
 }
 
 /** The colour of the stands: the model's black lost in the night blue of the table, so a slate that reads on it, lit by the table's lights (the owner, 2026-12-14: the stand is not seen) */
