@@ -34,15 +34,17 @@ export function countryName(code: string, locale = "en"): string {
   return display.of(code) ?? code
 }
 
-let options: { code: string; name: string }[] | undefined
+const options = new Map<string, { code: string; name: string }[]>()
 
-/** Every country and region with its English name, by name: what the form's select lists, made once. The names are the runtime's, so a page draws them on the server and hands them to the browser, which would otherwise draw its own. */
-export function countryOptions(): readonly { code: string; name: string }[] {
-  if (options === undefined) {
-    const collator = new Intl.Collator("en")
-    options = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) => collator.compare(a.name, b.name))
+/** Every country and region with its name in a language (English by default), by name: what the form's select lists, made once per language. The names are the runtime's, so a page draws them on the server and hands them to the browser, which would otherwise draw its own. */
+export function countryOptions(locale = "en"): readonly { code: string; name: string }[] {
+  let list = options.get(locale)
+  if (list === undefined) {
+    const collator = new Intl.Collator(locale)
+    list = COUNTRY_CODES.map((code) => ({ code, name: countryName(code, locale) })).sort((a, b) => collator.compare(a.name, b.name))
+    options.set(locale, list)
   }
-  return options
+  return list
 }
 
 /** The part of an account that holds the free object `user_metadata`: a user of Supabase Auth, or what the tests make of one. */

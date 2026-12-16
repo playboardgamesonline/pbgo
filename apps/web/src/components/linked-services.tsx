@@ -24,13 +24,16 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { changing, failureOf } from "@/lib/settings-change"
+import { ACCOUNT_SETTINGS_TEXTS } from "@/lib/i18n/account-settings"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** The name of a service and, when the account holds it, the blue check right beside it: the one place that says a service is linked, for every row of the lists. */
 export function ServiceName({ name, linked }: { name: string; linked: boolean }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   return (
     <span className="flex items-center gap-1">
       {name}
-      {linked && <HugeiconsIcon icon={CheckmarkBadge01Icon} strokeWidth={2} role="img" aria-label="Linked" className="size-4 shrink-0 text-verified" />}
+      {linked && <HugeiconsIcon icon={CheckmarkBadge01Icon} strokeWidth={2} role="img" aria-label={a.linked} className="size-4 shrink-0 text-verified" />}
     </span>
   )
 }
@@ -40,6 +43,7 @@ export function ServiceName({ name, linked }: { name: string; linked: boolean })
  * takes the service off at once (`unlinkProvider`, `unlinkExternal`) and the page is drawn again. The demo account holds no session, so its changes are shown as done and nothing is asked. `error` is what the member was last told.
  */
 function useServiceToggle(demo: boolean, told: string | null) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const router = useRouter()
   const [pending, setPending] = useState<AnyProvider | null>(null)
   const [error, setError] = useState<string | null>(told)
@@ -59,7 +63,7 @@ function useServiceToggle(demo: boolean, told: string | null) {
     }
     // Linking leaves for the service: the page is gone before it gets here. Unlinking is done, and the page has to draw the list again
     if (isLinked) {
-      toast.success(`${PROVIDER_NAMES[provider]} unlinked`)
+      toast.success(a.unlinked(PROVIDER_NAMES[provider]))
       router.refresh()
     }
   }
@@ -81,6 +85,7 @@ function ServiceRow({
   leavable: boolean
   onToggle: (provider: AnyProvider, isLinked: boolean) => void
 }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const isLinked = service !== undefined
   return (
     <Item>
@@ -91,17 +96,17 @@ function ServiceRow({
         <ItemTitle>
           <ServiceName name={PROVIDER_NAMES[provider]} linked={isLinked} />
         </ItemTitle>
-        <ItemDescription className="ph-mask">{isLinked ? (service.detail ?? "Linked") : "Not linked"}</ItemDescription>
+        <ItemDescription className="ph-mask">{isLinked ? (service.detail ?? a.linked) : a.notLinked}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <Button
           variant="outline"
           disabled={pending !== null || (isLinked && !leavable)}
-          title={isLinked && !leavable ? "You need at least one way to sign in" : undefined}
+          title={isLinked && !leavable ? a.lastWayIn : undefined}
           onClick={() => onToggle(provider, isLinked)}
         >
           {pending === provider && <Spinner />}
-          {isLinked ? "Unlink" : "Link"}
+          {isLinked ? a.unlink : a.link}
         </Button>
       </ItemActions>
     </Item>
@@ -127,6 +132,7 @@ export function SignInMethods({
   demo: boolean
   notice?: string | null
 }) {
+  const a = ACCOUNT_SETTINGS_TEXTS[useSiteLocale()]
   const told = linkNoticeOf(notice)
   const { pending, error, toggle } = useServiceToggle(demo, told && !told.done ? told.message : null)
   const email = linked.find((service) => service.provider === "email")
@@ -140,9 +146,9 @@ export function SignInMethods({
     const said = linkNoticeOf(notice)
     if (!said || announced.current) return
     announced.current = true
-    if (said.done) toast.success("Steam linked")
+    if (said.done) toast.success(a.steamLinked)
     window.history.replaceState(null, "", window.location.pathname)
-  }, [notice])
+  }, [notice, a.steamLinked])
 
   return (
     <>
@@ -158,7 +164,7 @@ export function SignInMethods({
           </ItemMedia>
           <ItemContent>
             <ItemTitle>
-              <ServiceName name="E-mail and password" linked />
+              <ServiceName name={a.emailPassword} linked />
             </ItemTitle>
             {email.detail && <ItemDescription className="ph-mask">{email.detail}</ItemDescription>}
           </ItemContent>

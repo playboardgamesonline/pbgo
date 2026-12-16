@@ -17,6 +17,7 @@ const fr: UiWords = {
   playingFor: (time) => `En cours depuis ${time}`,
   and: "et",
   deletedPlayer: "Joueur supprimé",
+  close: "Fermer",
   record: (wins, played) => `${wins} ${wins > 1 ? "victoires" : "victoire"} en ${played} ${played > 1 ? "parties" : "partie"}`,
   settings: {
     speed: "Vitesse",
@@ -163,6 +164,7 @@ const es: UiWords = {
   playingFor: (time) => `En juego desde hace ${time}`,
   and: "y",
   deletedPlayer: "Jugador eliminado",
+  close: "Cerrar",
   record: (wins, played) => `${wins} ${wins === 1 ? "victoria" : "victorias"} en ${played} ${played === 1 ? "partida" : "partidas"}`,
   settings: {
     speed: "Velocidad",
@@ -309,6 +311,7 @@ const de: UiWords = {
   playingFor: (time) => `Läuft seit ${time}`,
   and: "und",
   deletedPlayer: "Gelöschter Spieler",
+  close: "Schließen",
   record: (wins, played) => `${wins} ${wins === 1 ? "Sieg" : "Siege"} in ${played} ${played === 1 ? "Partie" : "Partien"}`,
   settings: {
     speed: "Tempo",
@@ -455,6 +458,7 @@ const zh: UiWords = {
   playingFor: (time) => `已进行 ${time}`,
   and: "和",
   deletedPlayer: "已删除的玩家",
+  close: "关闭",
   record: (wins, played) => `${played} 局中胜 ${wins} 局`,
   settings: {
     speed: "速度",
@@ -601,6 +605,7 @@ const ja: UiWords = {
   playingFor: (time) => `${time}プレイ中`,
   and: "と",
   deletedPlayer: "削除されたプレイヤー",
+  close: "閉じる",
   record: (wins, played) => `${played}戦${wins}勝`,
   settings: {
     speed: "スピード",
@@ -747,6 +752,7 @@ const ru: UiWords = {
   playingFor: (time) => `Идёт ${time}`,
   and: "и",
   deletedPlayer: "Удалённый игрок",
+  close: "Закрыть",
   record: (wins, played) =>
     `${wins} ${plural("ru", wins, { one: "победа", few: "победы", many: "побед", other: "победы" })} из ${played} ${plural("ru", played, { one: "партии", few: "партий", many: "партий", other: "партии" })}`,
   settings: {
@@ -894,6 +900,7 @@ const ar: UiWords = {
   playingFor: (time) => `جارية منذ ${time}`,
   and: "و",
   deletedPlayer: "لاعب محذوف",
+  close: "إغلاق",
   record: (wins, played) => `${wins} فوز من ${played} مباراة`,
   settings: {
     speed: "السرعة",
@@ -1040,6 +1047,7 @@ const bn: UiWords = {
   playingFor: (time) => `${time} ধরে চলছে`,
   and: "এবং",
   deletedPlayer: "মুছে ফেলা খেলোয়াড়",
+  close: "বন্ধ করো",
   record: (wins, played) => `${played}টি খেলায় ${wins}টি জয়`,
   settings: {
     speed: "গতি",
@@ -1186,6 +1194,7 @@ const hi: UiWords = {
   playingFor: (time) => `${time} से चल रहा है`,
   and: "और",
   deletedPlayer: "हटाया गया खिलाड़ी",
+  close: "बंद करें",
   record: (wins, played) => `${played} खेलों में ${wins} जीत`,
   settings: {
     speed: "गति",
@@ -1332,6 +1341,7 @@ const pt: UiWords = {
   playingFor: (time) => `Em jogo há ${time}`,
   and: "e",
   deletedPlayer: "Jogador excluído",
+  close: "Fechar",
   record: (wins, played) => `${wins} ${wins === 1 ? "vitória" : "vitórias"} em ${played} ${played === 1 ? "partida" : "partidas"}`,
   settings: {
     speed: "Velocidade",
@@ -1478,6 +1488,7 @@ const ko: UiWords = {
   playingFor: (time) => `${time}째 진행 중`,
   and: "및",
   deletedPlayer: "삭제된 플레이어",
+  close: "닫기",
   record: (wins, played) => `${played}게임 중 ${wins}승`,
   settings: {
     speed: "속도",

@@ -22,6 +22,8 @@ export type UiWords = {
   /** A list in a sentence: "A, B and C". */
   and: string
   deletedPlayer: string
+  /** The close button of a window, for a screen reader. */
+  close: string
   /** "14 wins in 24 games". */
   record: (wins: number, played: number) => string
   settings: {
@@ -175,6 +177,7 @@ export const UI_WORDS: UiWords = {
   playingFor: (time) => `Playing for ${time}`,
   and: "and",
   deletedPlayer: "Deleted player",
+  close: "Close",
   record: (wins, played) => `${wins} ${wins === 1 ? "win" : "wins"} in ${played} ${played === 1 ? "game" : "games"}`,
   settings: {
     speed: "Speed",

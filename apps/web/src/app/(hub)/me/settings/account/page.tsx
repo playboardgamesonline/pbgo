@@ -61,7 +61,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
         <AccountStatusRow />
       </SettingsGroup>
       <SettingsGroup title={t.account.personal}>
-        <CountryRow country={account.country} options={countryOptions()} demo={demo} />
+        <CountryRow country={account.country} options={countryOptions(await memberLocale())} demo={demo} />
         <BirthdateRow birthdate={birthdate} />
       </SettingsGroup>
       <SettingsGroup title={t.account.signIn}>
