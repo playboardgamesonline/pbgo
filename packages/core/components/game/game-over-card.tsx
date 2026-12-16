@@ -63,6 +63,7 @@ import {
   type ResultDetailRenderer,
 } from "./game-over-parts";
 import type { HistoryTurn } from "./ticker";
+import { useText, useWords } from "../skin-provider";
 
 export type { GameOverView } from "./game-over-panels";
 export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts";
@@ -70,13 +71,14 @@ export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts";
 // The end screen, in the game's look: a card centered on the screen, over a light veil (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface, line, corners and ink
 // of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's art at its head, its crown and the platform's Geist. From the top: the winner on the game's art, how the game ended for the visitor and who
 // won; a switch to the scores and the history; the other places in rows and what the game gave the visitor, counting up; for a guest, the invitation to make an account; on the foot, half on and half off, the share, "Rematch" and "Continue". Pure presentation,
-// no game context: the connected `GameOver` feeds it from the game, the design docs with samples. The names and the score lines are what the players and the game wrote; every other word is English until the language pass.
+// no game context: the connected `GameOver` feeds it from the game, the design docs with samples. The names and the score lines are what the players and the game wrote; every other word is the platform's, in the visitor's language (`useText`, `useWords`).
 
 /** The small mark after the visitor's name. */
 function You() {
+  const t = useText();
   return (
     <span className="ml-1.5 inline-block rounded-full bg-current/15 px-1.5 py-0.5 align-middle font-sans text-[0.6875rem] leading-none font-semibold">
-      You
+      {t("youName")}
     </span>
   );
 }
@@ -93,6 +95,7 @@ export function PointsBadge({
   points: number;
   className?: string;
 }) {
+  const t = useText();
   const tone = pointsTone(points);
   const tint =
     tone === "success" || tone === "destructive"
@@ -100,7 +103,7 @@ export function PointsBadge({
       : undefined;
   return (
     <span
-      aria-label={`${pointsLabel(points)} rank points`}
+      aria-label={t("rankPointsOf", { points: pointsLabel(points) })}
       className={cn(
         "inline-flex h-6 shrink-0 items-center rounded-md px-1.5 font-display text-xs font-semibold tabular-nums",
         !tint && "bg-current/10 opacity-70",
@@ -145,6 +148,7 @@ function Row({
   seat: SeatTheme;
   pointsOf?: Readonly<Record<string, number>>;
 }) {
+  const words = useWords();
   const points = placePoints(place, pointsOf);
   const { entries } = place;
   // The second and the third places keep their medal: silver and bronze, the same in every game
@@ -177,13 +181,13 @@ function Row({
       </span>
       <Faces entries={entries} seat={seat} className="size-7 text-xs" />
       <span className="ph-mask min-w-0 flex-1 truncate text-sm font-semibold">
-        {place.label ?? namesOf(entries, null)}
+        {place.label ?? namesOf(entries, null, words)}
         {mine && <You />}
       </span>
       {points !== undefined && <PointsBadge points={points} />}
       {scored && entries[0] && (
         <span className="shrink-0 font-display text-base font-semibold tabular-nums">
-          {scoreText(entries[0].result.total)}
+          {scoreText(entries[0].result.total, words)}
         </span>
       )}
     </li>
@@ -289,6 +293,7 @@ function Rewards({
   emblem?: (rank: Rank) => ReactNode;
   motion: Motion;
 }) {
+  const t = useText();
   const ranked = !!rank?.ranked;
   const points = ranked && rank.points !== null ? rank.points : null;
   const xp = rank?.recorded && rank.xp && rank.xp > 0 ? rank.xp : null;
@@ -303,7 +308,7 @@ function Rewards({
         >
           {/* Apart from the places, under a thin line */}
           <div className="flex flex-col border-t border-current/10 pt-4">
-            <div aria-label="Rewards" role="group" className="flex gap-3">
+            <div aria-label={t("rewards")} role="group" className="flex gap-3">
               {xp !== null && (
                 <Reward
                   icon={SparklesIcon}
@@ -329,7 +334,7 @@ function Rewards({
                   mark={rank.rank && emblem ? emblem(rank.rank) : undefined}
                   value={
                     points === null ? (
-                      "Ranked"
+                      t("rankedTag")
                     ) : (
                       <CountUp
                         to={points}
@@ -346,10 +351,10 @@ function Rewards({
                   }
                   label={
                     points === null
-                      ? "Ranked game"
+                      ? t("rankedGame")
                       : rank.rank
                         ? rankLabel(rank.rank)
-                        : "Rank points"
+                        : t("rankPoints")
                   }
                   accent={tone === "success"}
                   muted={tone === "destructive"}
@@ -397,6 +402,7 @@ export function ResultsButton({
   onOpen?: () => void;
   className?: string;
 }) {
+  const t = useText();
   return (
     <span className="contents">
       <PrimaryButton
@@ -412,7 +418,7 @@ export function ResultsButton({
             strokeWidth={2}
             className="size-5"
           />
-          Results
+          {t("results")}
         </span>
       </PrimaryButton>
     </span>
@@ -485,6 +491,7 @@ const BUTTON =
  * another root layout.
  */
 export function SignUpInvite({ href }: { href: string }) {
+  const t = useText();
   return (
     <div className="flex items-center gap-3 rounded-xl bg-current/[0.07] py-2.5 pr-2.5 pl-3.5">
       <span
@@ -499,17 +506,17 @@ export function SignUpInvite({ href }: { href: string }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-sm leading-tight font-semibold">
-          Sign up to track your progress
+          {t("signUpProgress")}
         </span>
         <span className="text-xs leading-tight opacity-60">
-          Your ranks, history and achievements.
+          {t("signUpPerks")}
         </span>
       </span>
       <a
         href={href}
         className="inline-flex h-9 shrink-0 items-center rounded-lg bg-current/15 px-3.5 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
       >
-        Sign up
+        {t("signUp")}
       </a>
     </div>
   );
@@ -530,29 +537,31 @@ function Champion({
   seat,
   crown,
   pointsOf,
-  label = "First place",
+  own = false,
 }: {
   place: PodiumPlace;
-  /** What the head is: the winners, or the visitor's own place when they did not win */
-  label?: string;
+  /** What the head is: the winners (default), or the visitor's own place when they did not win */
+  own?: boolean;
   crowned: boolean;
   meId: string | null;
   seat: SeatTheme;
   crown: CrownMark;
   pointsOf?: Readonly<Record<string, number>>;
 }) {
+  const t = useText();
+  const words = useWords();
   const { entries } = place;
   const points = placePoints(place, pointsOf);
   return (
     <div
       role="group"
-      aria-label={label}
+      aria-label={own ? t("yourPlace") : t("firstPlace")}
       className="flex flex-col items-center gap-1.5"
     >
       <div className="flex flex-col items-center gap-1" style={ACCENT}>
         {crowned ? (
           <Crowned crown={crown} size="size-7" />
-        ) : label === "First place" ? (
+        ) : !own ? (
           <span aria-hidden className="h-7" />
         ) : null}
         <Faces
@@ -569,7 +578,7 @@ function Champion({
       </div>
       {place.label && (
         <p className="ph-mask line-clamp-2 text-center text-sm leading-snug font-semibold text-balance opacity-80">
-          {namesOf(entries, meId)}
+          {namesOf(entries, meId, words)}
         </p>
       )}
       {points !== undefined && <PointsBadge points={points} />}
@@ -596,9 +605,10 @@ function Standings({
   crown?: CrownMark;
   winners?: readonly string[];
 }) {
+  const t = useText();
   if (places.length === 0) return null;
   return (
-    <ol aria-label="Other places" className="flex flex-col gap-1.5">
+    <ol aria-label={t("otherPlaces")} className="flex flex-col gap-1.5">
       {places.map((place) => (
         <Row
           key={place.rank}
@@ -681,11 +691,12 @@ function SharePicture({
   src?: string | null;
   onShare?: () => void;
 }) {
+  const t = useText();
   return (
     <button
       type="button"
-      aria-label="Share the result"
-      title="Share the result"
+      aria-label={t("shareResult")}
+      title={t("shareResult")}
       disabled={!onShare}
       onClick={onShare}
       className="group absolute top-4 left-4 z-10 h-[4.5rem] w-24 -rotate-3 cursor-pointer overflow-hidden rounded-lg border-2 border-white/80 bg-black/30 shadow-[0_4px_12px_rgb(0_0_0/40%)] transition-transform hover:rotate-0 disabled:cursor-wait motion-reduce:transition-none"
@@ -759,9 +770,11 @@ export function GameOverCard({
   className,
 }: GameOverCardProps) {
   const base = useId();
+  const t = useText();
+  const words = useWords();
   const [chosen, setChosen] = useState<GameOverView>(defaultView);
   const scored = summary.points !== null;
-  const line = rematchLine(rematch);
+  const line = rematchLine(rematch, words);
   const here = rematch.agreed.length + rematch.waiting.length;
   // The count of the players who agreed means something while another game can still be played
   const asked = rematch.agreed.length > 0 && rematch.enough;
@@ -776,7 +789,7 @@ export function GameOverCard({
   // A picture of a player is always round, whatever shape the game gives the seats on its table; the ring and the colour of the names stay the theme's
   const faces: SeatTheme = { ...seat, shape: "disc" };
   const won = summary.outcome === "win";
-  const sub = resultLine(summary, places, winners, meId);
+  const sub = resultLine(summary, places, winners, meId, words);
   // The card speaks of the visitor first: one who did not win stands at the head with their place, and the winners lead the rows under it with their crown
   const mine = (place: PodiumPlace) =>
     place.entries.some((entry) => entry.result.playerId === meId);
@@ -821,13 +834,13 @@ export function GameOverCard({
     view === "history" && history ? (
       <>
         <ViewHead
-          label="How the game went"
+          label={t("howItWent")}
           entries={lead}
           crowned={leadCrowned}
           crown={crown}
           seat={faces}
-          title={`${turns} ${turns === 1 ? "turn" : "turns"}`}
-          line={winnersLine(places, winners, meId, "past", together)}
+          title={t(turns === 1 ? "turnsOne" : "turnsMany", { count: turns })}
+          line={winnersLine(places, winners, meId, "past", together, words)}
         />
         <div className="min-h-0 flex-1">
           <HistoryPanel
@@ -842,14 +855,17 @@ export function GameOverCard({
     ) : view === "scores" ? (
       <>
         <ViewHead
-          label="Winning score"
+          label={t("winningScore")}
           entries={lead}
           crowned={leadCrowned}
           crown={crown}
           seat={faces}
-          title={lead[0] ? scoreText(lead[0].result.total) : ""}
+          title={lead[0] ? scoreText(lead[0].result.total, words) : ""}
           accent={leadCrowned}
-          line={`${winnersLine(places, winners, meId, "present", together)}${margin ? ` by ${scoreText(margin)}` : ""}`}
+          line={(() => {
+            const who = winnersLine(places, winners, meId, "present", together, words);
+            return margin ? t("byMargin", { line: who, score: scoreText(margin, words) }) : who;
+          })()}
         />
         <div className="min-h-0 flex-1">
           <ScoresPanel
@@ -869,7 +885,7 @@ export function GameOverCard({
   const open = view === "result";
   return (
     <animated.section
-      aria-label="Game result"
+      aria-label={t("resultAlt")}
       {...sectionMotion(motion)}
       className={cn(
         "pointer-events-auto relative mb-8 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
@@ -907,8 +923,8 @@ export function GameOverCard({
       {onClose && (
         <button
           type="button"
-          aria-label="Close the result"
-          title="Close"
+          aria-label={t("closeResult")}
+          title={t("close")}
           onClick={onClose}
           className={cn(
             ICON_BUTTON,
@@ -964,7 +980,7 @@ export function GameOverCard({
                   seat={faces}
                   crown={crown}
                   pointsOf={pointsOf}
-                  label={myPlace ? "Your place" : "First place"}
+                  own={!!myPlace}
                 />
               )}
               <h2
@@ -1005,9 +1021,9 @@ export function GameOverCard({
             onChange={setChosen}
             base={base}
             labels={{
-              result: "Result",
-              scores: "Scores",
-              history: "History",
+              result: t("viewResult"),
+              scores: t("viewScores"),
+              history: t("history"),
             }}
             motion={motion}
             className="-mt-2"
@@ -1049,7 +1065,7 @@ export function GameOverCard({
               className="size-5"
             />
             {/* Trimmed to its capitals, so that the word sits in the middle of the button whatever the metrics of the game's font */}
-            <span className="[text-box:trim-both_cap_alphabetic]">Rematch</span>
+            <span className="[text-box:trim-both_cap_alphabetic]">{t("rematch")}</span>
             {asked && (
               <span className="tabular-nums opacity-60 [text-box:trim-both_cap_alphabetic]">
                 {rematch.agreed.length}/{here}
@@ -1066,8 +1082,8 @@ export function GameOverCard({
           )}
         >
           <span
-            aria-label="Continue"
-            title="Continue"
+            aria-label={t("continue")}
+            title={t("continue")}
             className="grid place-items-center"
           >
             <HugeiconsIcon

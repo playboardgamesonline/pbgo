@@ -14,6 +14,7 @@ import { openingLength, openingOf } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
 import { StartScreen } from "./start-screen"
+import { useText, useWords } from "../skin-provider"
 
 /** Tries to say "I'm ready" this many times before leaving it to the next change of the table */
 const READY_ATTEMPTS = 3
@@ -43,6 +44,7 @@ export function BoardEntry({
   onLeave: () => void
 }) {
   const { Game, SLUG } = useBinding()
+  const t = useText()
   const api = useApi()
   const starting = game.status === "starting"
   const meId = game.meId
@@ -158,9 +160,9 @@ export function BoardEntry({
               />
               <div className="relative">
                 {starting ? (
-                  <CheckScreen state={state} onConfirm={() => setConfirmed(true)} progress={collectiveProgress(rows)} caption={`${ready} of ${rows.length} players ready`} seconds={left} rows={rows} />
+                  <CheckScreen state={state} onConfirm={() => setConfirmed(true)} progress={collectiveProgress(rows)} caption={t("readyCount", { ready, count: rows.length })} seconds={left} rows={rows} />
                 ) : (
-                  <StartScreen title="Loading the table" progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
+                  <StartScreen title={t("loadingTable")} progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
                 )}
               </div>
             </motion.div>
@@ -190,7 +192,7 @@ function CheckScreen({
   seconds: number | null
   rows: readonly LoadingRow[]
 }) {
-  const words = checkWords(state)
+  const words = checkWords(state, useWords())
   const pressed = state !== "confirm"
   return (
     <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows} backdrop={false}>

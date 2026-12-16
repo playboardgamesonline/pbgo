@@ -3,6 +3,7 @@ import type { CoreView } from "./binding"
 import type { PublicGame } from "./game-types"
 import { EASE_STANDARD, fade, travel, type Motion } from "./motion-preference"
 import { DEFAULT_SKIN, fill } from "./skin"
+import { ENGLISH_WORDS, nameList, ordinalIn, type Words } from "./words"
 
 /**
  * What the end screen (`components/game/game-over.tsx`) reads from the results, apart from the DOM: how the game ended for the visitor, who comes where and how a score is written. Pure, so the screen and the specimens of the
@@ -48,10 +49,7 @@ export function placesOf(results: Results): Place[] {
 }
 
 /** A place in words: "1st", "2nd", "3rd", "4th", "11th", "22nd". */
-export function ordinal(n: number): string {
-  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`
-  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`
-}
+export const ordinal = (n: number): string => ordinalIn(n, "en")
 
 /** Whether the game counts points: some player has a score or a line of detail. A game won by an event, with nothing to add up, has none to show. */
 export const scoredOf = (results: Results): boolean => results.players.some((player) => player.total !== 0 || player.detail.length > 0)
@@ -91,25 +89,26 @@ export type Summary = {
   points: number | null
 }
 
-/** How the game ended for `playerId`. A visitor the results do not name (they are not one of the players) is told only that it is over. */
-export function summaryOf(results: Results, playerId: string | null): Summary {
+/** How the game ended for `playerId`, in `words` (default English). A visitor the results do not name (they are not one of the players) is told only that it is over. */
+export function summaryOf(results: Results, playerId: string | null, words: Words = ENGLISH_WORDS): Summary {
+  const { t } = words
   const of = results.players.length
   const mine = results.players.find((player) => player.playerId === playerId)
-  if (!mine) return { title: "Game over", outcome: "draw", place: null, of, points: null }
+  if (!mine) return { title: t("gameOver"), outcome: "draw", place: null, of, points: null }
   const points = scoredOf(results) ? mine.total : null
   const outcome = outcomesOf(results).find((entry) => entry.playerId === mine.playerId)?.outcome
   switch (outcome) {
     case "coop_win":
-      return { title: "Victory", outcome: "win", place: null, of, points }
+      return { title: t("victoryTitle"), outcome: "win", place: null, of, points }
     case "coop_loss":
-      return { title: "Defeat", outcome: "loss", place: null, of, points }
+      return { title: t("defeatTitle"), outcome: "loss", place: null, of, points }
     case "win":
-      return { title: "You won", outcome: "win", place: mine.rank, of, points }
+      return { title: t("youWon"), outcome: "win", place: mine.rank, of, points }
     case "draw":
-      return { title: "Draw", outcome: "draw", place: mine.rank, of, points }
+      return { title: t("drawTitle"), outcome: "draw", place: mine.rank, of, points }
     default:
       // a place at a table of more than two, but for a game whose losers all lost together, with no points to rank them (a team): they lost
-      return { title: of > 2 && !twoSided(results) ? `${ordinal(mine.rank)} place` : "You lost", outcome: "loss", place: mine.rank, of, points }
+      return { title: of > 2 && !twoSided(results) ? t("placeTitle", { place: ordinalIn(mine.rank, words.locale) }) : t("youLost"), outcome: "loss", place: mine.rank, of, points }
   }
 }
 
@@ -149,32 +148,46 @@ type NamedPlace = { entries: readonly { nickname: string; result: PlayerResult }
  * The line under the title of the end screen: who won, since the title says only how it ended for the visitor. "Ana wins with 9 pts", "Ana and Ben win", "Red team wins" (the name a game gives a place); for the visitor who won alone, where that puts
  * them, "First of 4 with 9 pts"; nothing for a table that plays together (the title says it all), for a draw between everybody and for a table of two with no points, where the title has said who won.
  */
-export function resultLine(summary: Summary, places: readonly NamedPlace[], winners: readonly string[], meId: string | null): string | null {
+export function resultLine(summary: Summary, places: readonly NamedPlace[], winners: readonly string[], meId: string | null, words: Words = ENGLISH_WORDS): string | null {
+  const { t } = words
   const first = places[0]
   if (!first || winners.length === 0 || summary.place === null) return null
-  const score = summary.points !== null && first.entries[0] ? ` with ${scoreText(first.entries[0].result.total)}` : ""
-  if (first.label) return `${first.label} wins${score}`
+  const score = summary.points !== null && first.entries[0] ? scoreText(first.entries[0].result.total, words) : null
+  const withScore = (line: string) => (score ? t("withScore", { line, score }) : line)
+  if (first.label) return withScore(t("winsOne", { names: first.label }))
   const won = first.entries.filter((entry) => winners.includes(entry.result.playerId))
-  if (won.length === 1 && won[0]!.result.playerId === meId) return summary.of > 2 ? `First of ${summary.of}${score}` : score ? scoreText(won[0]!.result.total) : null
+  if (won.length === 1 && won[0]!.result.playerId === meId) return summary.of > 2 ? withScore(t("firstOf", { count: summary.of })) : score
   if (won.length === 0 || won.length === summary.of) return null
   if (summary.of === 2 && !score) return null
-  const names = won.map((entry) => (entry.result.playerId === meId ? "You" : entry.nickname))
-  const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-  return `${list} ${won.length === 1 && names[0] !== "You" ? "wins" : "win"}${score}`
+  return withScore(winsSentence(won.map((entry) => entry.result.playerId === meId), won.map((entry) => entry.nickname), "present", words))
+}
+
+/** "Ann wins", "Ann and Bob win", "You win", "You and Bob win", or in the past "Ann won": the verb agrees with the winners, the visitor among them is "You". `mine` says, name by name, which is the visitor. */
+function winsSentence(mine: readonly boolean[], names: readonly string[], tense: "present" | "past", words: Words): string {
+  const { t } = words
+  const you = mine.some(Boolean)
+  const list = nameList(names.map((name, index) => (mine[index] ? t("youName") : name)), words)
+  if (you && names.length === 1) return tense === "past" ? t("youWon") : t("youWin")
+  if (you) return t(tense === "past" ? "wonWithYou" : "winsWithYou", { names: list })
+  if (names.length === 1) return t(tense === "past" ? "wonOne" : "winsOne", { names: list })
+  return t(tense === "past" ? "wonMany" : "winsMany", { names: list })
 }
 
 /**
  * Who won, for the head of the views of the end screen that are not the result (the scores, the history), which tell the winner again in their own words: "Ann wins", "You and Bob win", "Red team wins" (`tense: "present"`), or "Ann won" (`"past"`, the
  * history, told once the game is played). A table that plays together "won together" or "lost together"; nobody won (a draw between everybody): "Draw".
  */
-export function winnersLine(places: readonly NamedPlace[], winners: readonly string[], meId: string | null, tense: "present" | "past", together?: "won" | "lost"): string {
-  if (together) return together === "won" ? "Won together" : "Lost together"
+export function winnersLine(places: readonly NamedPlace[], winners: readonly string[], meId: string | null, tense: "present" | "past", together?: "won" | "lost", words: Words = ENGLISH_WORDS): string {
+  const { t } = words
+  if (together) return together === "won" ? t("wonTogether") : t("lostTogether")
   const won = places.filter((place) => place.entries.some((entry) => winners.includes(entry.result.playerId)))
-  if (won.length === 0) return "Draw"
-  const names = won.flatMap((place) => (place.label ? [place.label] : place.entries.filter((entry) => winners.includes(entry.result.playerId)).map((entry) => (entry.result.playerId === meId ? "You" : entry.nickname))))
-  const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-  const one = names.length === 1 && names[0] !== "You"
-  return `${list} ${tense === "past" ? "won" : one ? "wins" : "win"}`
+  if (won.length === 0) return t("drawTitle")
+  const named = won.flatMap((place) =>
+    place.label
+      ? [{ name: place.label, mine: false }]
+      : place.entries.filter((entry) => winners.includes(entry.result.playerId)).map((entry) => ({ name: entry.nickname, mine: entry.result.playerId === meId })),
+  )
+  return winsSentence(named.map((entry) => entry.mine), named.map((entry) => entry.name), tense, words)
 }
 
 /** How far the winners stand from the best of the others, in points, for a game that counts them: the score of the first place against the next one's, whichever way the game counts. Null with no other place or no winner. */
@@ -187,7 +200,7 @@ export function winningMargin(places: readonly NamedPlace[], winners: readonly s
 }
 
 /** A score as the end screen writes it: "1 pt", "9 pts", "-3 pts". */
-export const scoreText = (points: number): string => `${points} ${Math.abs(points) === 1 ? "pt" : "pts"}`
+export const scoreText = (points: number, words: Words = ENGLISH_WORDS): string => words.t(Math.abs(points) === 1 ? "pointShort" : "pointsShort", { points })
 
 /** A player's points with a "+" in front of a gain: "+10 pts", "0 pts", "-3 pts". `format` writes the points in the visitor's language. */
 export const pointsLine = (points: number, format: (points: number) => string) => `${points > 0 ? "+" : ""}${format(points)}`

@@ -535,6 +535,27 @@ describe("the viewer's hand on the screen", () => {
     expect(HAND_SETTINGS.room).toBeLessThanOrEqual(SCREEN_HAND_SETTINGS.room)
   })
 
+  it("shows at least three quarters of every card's height above the bottom edge, fanned and tilted, in every window (the owner's, 2026-12-16)", () => {
+    // the share of a card's middle line, from its foot to its top, that projects above the bottom edge of the picture
+    const shown = (camera: PerspectiveCamera, pose: Pose) => {
+      let above = 0
+      for (let k = 0; k <= 200; k++) {
+        const point = new Vector3(0, ((-1 + k / 100) * CARD.height) / 2, 0).multiplyScalar(pose.scale).applyQuaternion(pose.quaternion).add(pose.position)
+        if (onScreen(camera, camera.localToWorld(point)).y >= -1) above++
+      }
+      return above / 201
+    }
+    for (const { count } of TABLES.filter((table) => table.seated)) {
+      for (const aspect of [0.75, 1, ...ASPECTS]) {
+        const camera = cameraOf(count, aspect, true)
+        const view = screenViewOf({ m00: camera.projectionMatrix.elements[0]!, m11: camera.projectionMatrix.elements[5]! }, HAND_SETTINGS.distance)
+        for (let n = 1; n <= HAND_MAX; n++) {
+          screenHandLayout(n, view, CARD, HAND_SETTINGS).forEach((pose, i) => expect(shown(camera, pose), `card ${i} of a hand of ${n}, ${count} players, aspect ${aspect}`).toBeGreaterThanOrEqual(0.75))
+        }
+      }
+    }
+  })
+
   it("never covers the viewer's play area, nor their plate, in any window, a hand of two cards or of three", () => {
     const over: string[] = []
     for (const { count } of TABLES.filter((table) => table.seated)) {

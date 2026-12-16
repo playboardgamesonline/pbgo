@@ -71,13 +71,13 @@ export function GameClient({ code, data }: { code: string; data?: unknown }) {
     if (waiting) router.replace(tablePath(SLUG, code))
   }, [fellThrough, waiting, backTo, router, SLUG, code])
 
-  if (left) return <StartScreen title="Leaving the table" busy />
+  if (left) return <StartScreen title={t("leavingTable")} busy />
 
   // Before the board: a check that fell through leaves nothing to play, whatever the page was last shown (a table that is gone is read as an error, and the game it held is still in hand)
   if (fellThrough)
     return (
-      <StartScreen title="The game did not start" subtitle={gone ? "Nobody was ready in time. Back to the game in a moment." : "Not everyone was ready in time. Back to the table in a moment."}>
-        <Button onClick={() => router.replace(backTo)}>{gone ? "Back to the game" : "Back to the table"}</Button>
+      <StartScreen title={t("notStartedTitle")} subtitle={gone ? t("notStartedNobody") : t("notStartedSome")}>
+        <Button onClick={() => router.replace(backTo)}>{gone ? t("backToGame") : t("backToTable")}</Button>
       </StartScreen>
     )
 
@@ -114,13 +114,13 @@ export function GameClient({ code, data }: { code: string; data?: unknown }) {
   // A game that ended a while ago has no board: the table lets go of its state a day after its last write (`FINISHED_STATE_RETENTION_HOURS`), and what the game was stays as a result
   if (game?.status === "over" && !game.view)
     return (
-      <StartScreen title="This game is over" subtitle="The table is closed.">
-        <Button onClick={() => router.replace(gamePath(SLUG))}>Back to the game</Button>
+      <StartScreen title={t("tableClosedTitle")} subtitle={t("tableClosedText")}>
+        <Button onClick={() => router.replace(gamePath(SLUG))}>{t("backToGame")}</Button>
       </StartScreen>
     )
 
   // The table is being read, it is on its way to the platform's page, or the visitor sits at it and its board is about to be drawn: the platform's screen, which the start screen goes on with
-  if (!game || waiting || game.meId) return <StartScreen title="Loading the table" busy />
+  if (!game || waiting || game.meId) return <StartScreen title={t("loadingTable")} busy />
 
   return (
     <Screen cta={backButton}>

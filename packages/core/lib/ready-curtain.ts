@@ -1,5 +1,6 @@
 import type { PlayerInfo } from "@pbgo/engine-kit"
 import type { GameStatus } from "./game-types"
+import { ENGLISH_WORDS, type Words } from "./words"
 
 /**
  * The start screen (PLT-107) is the platform's, over the board of a table: the board is drawn behind it and loads, each player confirms that they are there with a button, a player is ready when they have and their board is loaded, and the screen
@@ -41,16 +42,17 @@ export type CheckWords = {
   button: string
 }
 
-/** The words of the start screen for a table in its ready check, for each state the player can be in. Platform texts, English until the language pass (PLT-32). */
-export function checkWords(state: Exclude<CurtainState, "lifted">): CheckWords {
-  const subtitle = "The game starts when every player has confirmed."
+/** The words of the start screen for a table in its ready check, for each state the player can be in, in `words` (default English). */
+export function checkWords(state: Exclude<CurtainState, "lifted">, words: Words = ENGLISH_WORDS): CheckWords {
+  const { t } = words
+  const subtitle = t("readySubtitle")
   switch (state) {
     case "confirm":
-      return { title: "Are you there?", subtitle, button: "I'm here" }
+      return { title: t("readyAskTitle"), subtitle, button: t("readyAskButton") }
     case "loading":
-      return { title: "Setting up the table", subtitle, button: "Waiting for the others" }
+      return { title: t("readySettingUp"), subtitle, button: t("readyWaitingButton") }
     case "waiting":
-      return { title: "Waiting for the other players", subtitle, button: "Waiting for the others" }
+      return { title: t("readyWaitingTitle"), subtitle, button: t("readyWaitingButton") }
   }
 }
 

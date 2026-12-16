@@ -5,22 +5,16 @@ import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import type { UiTextKey } from "@pbgo/studio-kit/constants"
+import { useText } from "../skin-provider"
 
 /** What the player leaves: a game in progress, or a table in its ready check (the only two places a table that has begun can be left from; a lobby is left from the platform's page, and a game that is over has nothing to leave). */
 export type LeavePhase = "starting" | "playing"
 
-const WORDS: Record<LeavePhase, { title: string; description: string; confirm: string }> = {
-  playing: {
-    title: "Leave this game?",
-    description: "The others carry on without you and you cannot come back to this game. You can open or join another one right away.",
-    confirm: "Leave game",
-  },
-  starting: {
-    title: "Leave this table?",
-    description: "The start is cancelled for everyone: the table goes back to the lobby without you.",
-    confirm: "Leave table",
-  },
-}
+const WORDS = {
+  playing: { title: "leaveGameTitle", description: "leaveGameText", confirm: "leaveGameConfirm" },
+  starting: { title: "leaveTableTitle", description: "leaveTableText", confirm: "leaveTableConfirm" },
+} as const satisfies Record<LeavePhase, Record<"title" | "description" | "confirm", UiTextKey>>
 
 /**
  * The window that asks a player to confirm that they leave their table, from the "Leave" row of the menu of the game (PLT-120). Leaving a game in progress cannot be undone, so it is asked; `onConfirm` does it (the leave route) and throws when
@@ -29,7 +23,9 @@ const WORDS: Record<LeavePhase, { title: string; description: string; confirm: s
 export function LeaveDialog({ open, phase, onOpenChange, onConfirm }: { open: boolean; phase: LeavePhase; onOpenChange: (open: boolean) => void; onConfirm: () => Promise<void> }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const words = WORDS[phase]
+  const t = useText()
+  const keys = WORDS[phase]
+  const words = { title: t(keys.title), description: t(keys.description), confirm: t(keys.confirm) }
 
   function toggle(next: boolean) {
     if (pending) return
@@ -44,7 +40,7 @@ export function LeaveDialog({ open, phase, onOpenChange, onConfirm }: { open: bo
       await onConfirm()
     } catch (failure) {
       setPending(false)
-      setError(failure instanceof Error && failure.message ? failure.message : "Something went wrong.")
+      setError(failure instanceof Error && failure.message ? failure.message : t("somethingWrong"))
     }
   }
 
@@ -62,7 +58,7 @@ export function LeaveDialog({ open, phase, onOpenChange, onConfirm }: { open: bo
         )}
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={pending} onClick={() => toggle(false)}>
-            Stay
+            {t("stay")}
           </Button>
           <Button type="button" variant="destructive" disabled={pending} onClick={confirm}>
             {pending && <Spinner data-icon="inline-start" />}

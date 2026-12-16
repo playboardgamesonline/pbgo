@@ -12,6 +12,7 @@ import { cn } from "@pbgo/ui/utils"
 import { ApiClientError } from "../../lib/api"
 import { type Asking, answersOf, type ChoiceField, closePrompt, currentPrompt, type Draft, type NumberField, initialDraft, subscribePrompt, type TextField } from "./prompt"
 import { SeatLabel } from "./seat-label"
+import { useText } from "../skin-provider"
 
 /**
  * The window of `ask`, `askText`, `askNumber`, `askChoice` and `askChoices`, in the platform's look: a field for each thing asked, an error under the one that is not right, and the two buttons. Mount it once, anywhere in the page, as
@@ -29,6 +30,7 @@ export function PromptHost() {
 const ERRORS = { text: "INVALID_TEXT", number: "INVALID_NUMBER", choice: "INVALID_CHOICE" } as const
 
 function Window({ asking, open }: { asking: Asking | null; open: boolean }) {
+  const t = useText()
   const prompt = asking?.prompt
   const fields = prompt?.fields ?? []
   const [draft, setDraft] = useState<Draft>(() => initialDraft(fields))
@@ -87,7 +89,7 @@ function Window({ asking, open }: { asking: Asking | null; open: boolean }) {
           {prompt?.instant ? null : (
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => closePrompt(null)}>
-                {prompt?.cancel ?? "Cancel"}
+                {prompt?.cancel ?? t("cancel")}
               </Button>
               <Button type="submit">{prompt?.confirm ?? "OK"}</Button>
             </DialogFooter>

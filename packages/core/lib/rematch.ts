@@ -1,4 +1,5 @@
 import type { PublicPlayer } from "./game-types"
+import { ENGLISH_WORDS, nameList, type Words } from "./words"
 
 /**
  * Where the vote for another game stands at a table that is over, as the end screen draws it (`POST …/replay`: every player who is still there has to agree, and the game begins with the last word). A player who left the table is no
@@ -29,22 +30,21 @@ export function rematchOf(players: readonly PublicPlayer[], replay: readonly str
 }
 
 /** Names in a sentence: "Ann", "Ann and Bob", "Ann, Bob and Cy". */
-export function nameList(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? ""
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-}
+export { nameList }
 
 /**
  * What the end screen says of the vote, under its buttons: who asked for another game when the visitor has not, whom the table waits for once they have, and who left. Null when there is nothing to say (nobody voted, or everybody did and
  * the game is about to begin).
  */
-export function rematchLine({ agreed, waiting, left, mine, enough }: Rematch): string | null {
+export function rematchLine({ agreed, waiting, left, mine, enough }: Rematch, words: Words = ENGLISH_WORDS): string | null {
+  const { t } = words
+  const names = (players: readonly PublicPlayer[]) => nameList(players.map((player) => player.nickname), words)
   const lines: string[] = []
-  if (!enough) lines.push("Not enough players are left for another game.")
+  if (!enough) lines.push(t("rematchNotEnough"))
   else if (mine) {
-    if (waiting.length > 0) lines.push(`Waiting for ${nameList(waiting.map((player) => player.nickname))}.`)
-  } else if (agreed.length > 0) lines.push(`${nameList(agreed.map((player) => player.nickname))} ${agreed.length === 1 ? "wants" : "want"} a rematch.`)
-  if (left.length > 0) lines.push(`${nameList(left.map((player) => player.nickname))} left the table.`)
+    if (waiting.length > 0) lines.push(t("rematchWaitingFor", { names: names(waiting) }))
+  } else if (agreed.length > 0) lines.push(t(agreed.length === 1 ? "rematchWantsOne" : "rematchWantsMany", { names: names(agreed) }))
+  if (left.length > 0) lines.push(t(left.length === 1 ? "leftTableOne" : "leftTableMany", { names: names(left) }))
   return lines.length > 0 ? lines.join(" ") : null
 }
 
