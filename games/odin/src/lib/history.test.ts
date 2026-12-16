@@ -21,13 +21,16 @@ const words: Vocabulary = {
 }
 const colors = { black: "Black", blue: "Blue", green: "Green", orange: "Orange", pink: "Pink", red: "Red" }
 const names: Record<string, string> = { ana: "Ana", ben: "Ben", cleo: "Cleo" }
-const context = { words, colors, nickname: (id: string) => names[id] ?? id, seats: ["ana", "ben", "cleo"] }
+const specials = { "card-thor": "Thor’s Hammer", "card-goat": "Grumpy Goat" }
+const context = { words, colors, specials, nickname: (id: string) => names[id] ?? id, seats: ["ana", "ben", "cleo"] }
 const face = (id: number, type: string): Face => ({ id, type: type as Face["type"] })
 
 describe("the sentences of the history", () => {
   it("say every event in the game's words, the cards by their colour and their number", () => {
     const say = (event: OdinEvent) => sentenceOf(event, context)
     expect(say({ kind: "out", colors: ["red", "pink"] })).toBe("Two colours out: Red, Pink")
+    expect(say({ kind: "lead", by: "ana", cards: [face(4, "card-goat")], value: 0 })).toBe("Leads Grumpy Goat (0)")
+    expect(say({ kind: "play", by: "ana", cards: [face(5, "card-thor")], value: 10, over: 99, picked: "card-red-9" })).toBe("Plays Thor’s Hammer (10) on 99, takes back Red 9")
     expect(say({ kind: "deal", number: 2, starter: "ben", aside: 9 })).toBe("Deals hand 2")
     expect(say({ kind: "lead", by: "ana", cards: [face(1, "card-red-8")], value: 8 })).toBe("Leads Red 8 (8)")
     expect(say({ kind: "play", by: "ben", cards: [face(2, "card-blue-9"), face(3, "card-blue-3")], value: 93, over: 82, picked: "card-red-2" })).toBe("Plays Blue 9, Blue 3 (93) on 82, takes back Red 2")

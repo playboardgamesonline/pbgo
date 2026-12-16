@@ -65,7 +65,7 @@ const docOf = (id: string): Doc => {
 
 /** The kinds of document the seed writes, and the ones whose fields the Odin Studio defines itself (the others are shared with every game). */
 const SEED_TYPES = [...new Set(seedDocs().map((doc) => doc._type))]
-const OWN_TYPES = ["color", "card", "game"]
+const OWN_TYPES = ["color", "card", "specialCard", "game"]
 /** The image fields of the shared types that an art slot fills: the logo and the favicon are the same fields in every game. */
 const SHARED_IMAGE_FIELDS = ["settings.favicon", "settings.logo"]
 /** What the seed leaves empty on purpose: the Spanish and the German of the six colour names, which have no source. */
@@ -87,11 +87,12 @@ describe("the Studio", () => {
     expect((typeOf("card").fields ?? []).map((field) => field.name)).not.toContain("kind")
   })
 
-  it("lists the colours first, then the cards, under their own headings", () => {
+  it("lists the colours first, then the cards, then the cards of the expansions, under their own headings", () => {
     const source = readFileSync(join(GAME_DIR, "apps/studio/sanity.config.ts"), "utf8")
     expect([...source.matchAll(/\{ type: "(\w+)", title: "([^"]+)" \}/g)].map(([, type, title]) => [type, title])).toEqual([
       ["color", "Colors"],
       ["card", "Cards"],
+      ["specialCard", "Expansion cards"],
     ])
   })
 
@@ -116,7 +117,8 @@ describe("the seed documents", () => {
     const empty = seedDocs()
       .filter((doc) => doc._type === type)
       .flatMap((doc) => emptyFields(doc, typeOf(type), doc._id, types))
-    expect([...empty].sort()).toEqual(type === "color" ? [...GAPS].sort() : [])
+    const gaps = type === "color" ? [...GAPS] : type === "specialCard" ? ["card-goat.name.es", "card-thor.name.es"] : []
+    expect([...empty].sort()).toEqual(gaps.sort())
   })
 
   it("leave 12 gaps on purpose: the Spanish and the German of the six colour names", () => {
@@ -263,10 +265,10 @@ describe("the art slots, against the Studio", () => {
     for (const field of SHARED_IMAGE_FIELDS) expect(imageFields(field.split(".")[0] as string, types), field).toContain(field)
   })
 
-  it("each fill a place of their own: 54 faces, the back, the mat, the logo and the favicon", () => {
+  it("each fill a place of their own: 54 faces, the two faces of the expansions, the back, the mat, the logo and the favicon", () => {
     const places = filled().flatMap((doc) => imagesOf(doc).map(({ path }) => `${doc._id}${path}`))
     expect(places).toHaveLength(ART_SLOTS.length)
-    expect(ART_SLOTS).toHaveLength(58)
+    expect(ART_SLOTS).toHaveLength(60)
     expect(new Set(places).size).toBe(ART_SLOTS.length)
   })
 

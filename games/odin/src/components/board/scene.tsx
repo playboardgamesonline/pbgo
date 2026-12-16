@@ -89,7 +89,11 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   // The kit's rule of a sorted hand (`sortHand`): by the keys, then by id, the same on every render
   return sortHand(
     hand,
-    (face) => COLORS.indexOf(CARDS[face.type].color),
+    // the card of an expansion has no colour: it is held after the colours
+    (face) => {
+      const { color } = CARDS[face.type]
+      return color === null ? COLORS.length : COLORS.indexOf(color)
+    },
     (face) => -CARDS[face.type].number,
   )
 }
@@ -169,7 +173,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
     if (press.kind === "choose") onChoice(press.choice)
     else onAction(press.action)
   }
-  const named = (face: Face) => cardName(face, words, catalog.colors)
+  const named = (face: Face) => cardName(face, words, catalog.colors, catalog.specials)
 
   // The card under the pointer is brought forward in the hand, over its neighbours
   const [hovered, setHovered] = useState<number | null>(null)

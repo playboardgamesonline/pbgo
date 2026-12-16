@@ -190,7 +190,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const history = useMemo(() => {
     const events = log.map((line) => line.event)
     const actors = actorsOf(events)
-    const context = { words: catalog.words, colors: catalog.colors, nickname, seats: view.players.map((player) => player.id) }
+    const context = { words: catalog.words, colors: catalog.colors, specials: catalog.specials, nickname, seats: view.players.map((player) => player.id) }
     return groupTurns(
       events.map((event, i) => ({ event, actor: actors[i] ?? null })),
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },

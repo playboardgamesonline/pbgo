@@ -1,8 +1,8 @@
 import { type PlayerInfo, type Rng, createRng, keyOfId, seatOf } from "@pbgo/engine-kit"
 import { step } from "./actions"
-import { CARDS, CATALOGUE, COLORS, type CardKey, type ColorKey, HAND_SIZE } from "./catalogue"
+import { CARDS, CATALOGUE, type CardKey, type ColorKey, type ExpansionKey, GOAT, HAND_SIZE, SPECIAL_POINTS, THOR, chosenSpecials } from "./catalogue"
 import { GAME } from "./game"
-import { legalPlays } from "./sets"
+import { isSet, legalPlays, readingOrder } from "./sets"
 import { setupGame } from "./setup"
 import type { Action, OdinLogEntry, OdinStep, State } from "./types"
 import { playerView } from "./view"
@@ -18,8 +18,13 @@ import { playerView } from "./view"
 /** The letter of each colour in a short name: k for black, b for blue, g green, o orange, p pink, r red. */
 const LETTERS: Record<string, ColorKey> = { k: "black", b: "blue", g: "green", o: "orange", p: "pink", r: "red" }
 
-/** The key of a card by its short name: `r3` is `card-red-3`, `k9` is `card-black-9`. */
+/** The short names of the cards of the expansions: Thor's Hammer and the Grumpy Goat. */
+const SPECIAL_NAMES: Record<string, CardKey> = { thor: THOR, goat: GOAT }
+
+/** The key of a card by its short name: `r3` is `card-red-3`, `k9` is `card-black-9`, `thor` and `goat` the cards of the expansions. */
 export function c(short: string): CardKey {
+  const special = SPECIAL_NAMES[short]
+  if (special !== undefined) return special
   const color = LETTERS[short[0] ?? ""]
   const key = `card-${color}-${short.slice(1)}`
   if (color === undefined || !CATALOGUE.includes(key as CardKey)) throw new Error(`"${short}" names no card`)
@@ -34,6 +39,7 @@ export function cards(shorts: string): CardKey[] {
 /** The short name of a card: `card-red-3` is `r3`. */
 export function short(key: CardKey): string {
   const { color, number } = CARDS[key]
+  if (color === null) return Object.keys(SPECIAL_NAMES).find((name) => SPECIAL_NAMES[name] === key)!
   return `${Object.keys(LETTERS).find((letter) => LETTERS[letter] === color)}${number}`
 }
 
@@ -118,6 +124,8 @@ export type Layout = {
   scores?: number[][]
   /** At two players, the colours out of the game. Orange and pink when missing. */
   out?: readonly ColorKey[]
+  /** The expansions the table chose: their cards are in play. None when missing. */
+  extensions?: readonly ExpansionKey[]
   seed?: number
 }
 
@@ -127,9 +135,11 @@ export type Layout = {
  */
 export function layout(spec: Layout = {}): State {
   const seated = typeof spec.players === "number" ? PLAYER_IDS.slice(0, spec.players) : (spec.players ?? PLAYER_IDS.slice(0, 3))
-  const base = setupGame({ players: seated.map((id) => ({ id, nickname: id.toUpperCase() })), seed: spec.seed ?? seedOf(0) })
+  const options = Object.fromEntries((spec.extensions ?? []).map((key) => [key, true]))
+  const base = setupGame({ players: seated.map((id) => ({ id, nickname: id.toUpperCase() })), options, seed: spec.seed ?? seedOf(0) })
   const out = seated.length === 2 ? (spec.out ?? ["orange", "pink"]) : []
-  const inPlay = CATALOGUE.filter((key) => !out.includes(CARDS[key].color))
+  const chosen = new Set(base.aside.concat(...base.hands).map((id) => CATALOGUE[base.ids.indexOf(id)]!))
+  const inPlay = CATALOGUE.filter((key) => (CARDS[key].color === null ? chosen.has(key) : !out.includes(CARDS[key].color!)))
   const taken = new Set<CardKey>()
   const take = (names: string): number[] =>
     cards(names).map((key) => {
@@ -153,10 +163,8 @@ export function layout(spec: Layout = {}): State {
     return take(rest().slice(0, spec.size ?? 3).map(short).join(" "))
   })
   const turn = seat(spec.turn ?? seated[0]!)
-  const sorted = [...middle].sort((a, b) => {
-    const [x, y] = [CARDS[CATALOGUE[base.ids.indexOf(a)]!], CARDS[CATALOGUE[base.ids.indexOf(b)]!]]
-    return y.number - x.number || COLORS.indexOf(x.color) - COLORS.indexOf(y.color)
-  })
+  const keyAt = (id: number) => CATALOGUE[base.ids.indexOf(id)]!
+  const sorted = readingOrder(middle.map(keyAt)).map((key) => base.ids[CATALOGUE.indexOf(key)]!)
   return {
     ...base,
     starter: seat(spec.starter ?? seated[turn]!),
@@ -217,28 +225,32 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
   const n = state.seats.length
   const keyOf = (id: number) => keyOfId(state.ids, CATALOGUE, id)
 
-  // every card in play is in exactly one place, and the cards in play are four colours at two players, the six otherwise
-  if (state.ids.length !== 54 || new Set(state.ids).size !== 54) found.push("the ids are not 54 different numbers")
+  // every card in play is in exactly one place, and the cards in play are four colours at two players, the six otherwise, with the card of each expansion chosen
+  const size = CATALOGUE.length
+  if (state.ids.length !== size || new Set(state.ids).size !== size) found.push(`the ids are not ${size} different numbers`)
   const placed = [...state.hands.flat(), ...state.middle, ...state.discard, ...state.aside]
   if (new Set(placed).size !== placed.length) found.push("a card is in two places")
-  if (placed.some((id) => !state.ids.includes(id))) found.push("a card that is not one of the 54 is in play")
-  const colors = new Set(placed.map((id) => CARDS[keyOf(id)].color))
+  if (placed.some((id) => !state.ids.includes(id))) found.push("a card that is not one of the catalogue is in play")
+  const colors = new Set(placed.map((id) => CARDS[keyOf(id)].color).filter((color) => color !== null))
   if (colors.size !== (n === 2 ? 4 : 6)) found.push(`${colors.size} colours are in play at ${n} players`)
-  if (placed.length !== colors.size * 9) found.push(`${placed.length} cards are in play for ${colors.size} colours`)
+  const specials = placed.map(keyOf).filter((key) => CARDS[key].color === null)
+  const chosen = chosenSpecials(state.options)
+  if (specials.length !== chosen.length || chosen.some((key) => !specials.includes(key))) found.push(`the cards of the expansions in play are not the ones chosen`)
+  if (placed.length !== colors.size * 9 + chosen.length) found.push(`${placed.length} cards are in play for ${colors.size} colours and ${chosen.length} expansions`)
 
   // one entry per seat
   if (state.hands.length !== n) found.push(`${state.hands.length} hands for ${n} seats`)
   if (n < 2 || n > 6) found.push(`${n} seats are not a table of 2 to 6`)
   for (const [name, seat] of Object.entries({ turn: state.turn, starter: state.starter })) if (!Number.isInteger(seat) || seat < 0 || seat >= n) found.push(`the ${name} is not a seat`)
   for (const [deal, row] of state.scores.entries()) {
-    if (row.length !== n || row.some((points) => !Number.isInteger(points) || points < 0 || points > HAND_SIZE)) found.push(`the points of deal ${deal + 1} are not a count of cards for each seat`)
+    if (row.length !== n || row.some((points) => !Number.isInteger(points) || points < 0 || points > HAND_SIZE + (SPECIAL_POINTS - 1) * chosen.length)) found.push(`the points of deal ${deal + 1} are not a count of cards for each seat`)
     if (row.filter((points) => points === 0).length !== 1) found.push(`deal ${deal + 1} has not one player who emptied their hand`)
   }
 
   // the set in the middle is a set, kept highest number first
   const middle = state.middle.map(keyOf)
   const numbers = middle.map((key) => CARDS[key].number)
-  if (middle.length > 1 && new Set(numbers).size > 1 && new Set(middle.map((key) => CARDS[key].color)).size > 1) found.push("the middle is not a set")
+  if (middle.length > 0 && !isSet(middle)) found.push("the middle is not a set")
   if (numbers.some((number, i) => i > 0 && number > numbers[i - 1]!)) found.push("the middle is not kept highest number first")
 
   const empty = state.hands.filter((hand) => hand.length === 0).length
@@ -250,7 +262,7 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
     if (!Number.isInteger(state.passes) || state.passes < 0 || state.passes > n - 2) found.push(`${state.passes} passes in a row at ${n} players`)
     if (state.middle.length === 0 && state.passes !== 0) found.push("passes are counted with no set in the middle")
     if (over) found.push("a deal is played while a total has reached 15")
-    const setAside = colors.size * 9 - HAND_SIZE * n
+    const setAside = colors.size * 9 + chosen.length - HAND_SIZE * n
     if (!options.rigged && state.aside.length !== setAside) found.push(`${state.aside.length} cards are set aside, ${setAside} expected`)
   } else {
     // between two deals: the next starter is the left of the last one

@@ -21,13 +21,13 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes the six colours, the 54 cards, the game, the settings and the texts, each with an id of its own", () => {
+  it("writes the six colours, the 54 cards, the card of each expansion, the game, the settings and the texts, each with an id of its own", () => {
     const docs = buildSeedDocs()
-    expect(docs).toHaveLength(6 + 54 + 3)
+    expect(docs).toHaveLength(6 + 54 + 2 + 3)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
     for (const doc of docs) assertSeedId(doc._id)
     const count = (type: string) => docs.filter((doc) => doc._type === type).length
-    expect({ color: count("color"), card: count("card"), game: count("game"), settings: count("settings"), texts: count("texts") }).toEqual({ color: 6, card: 54, game: 1, settings: 1, texts: 1 })
+    expect({ color: count("color"), card: count("card"), game: count("game"), settings: count("settings"), texts: count("texts"), specialCard: count("specialCard") }).toEqual({ color: 6, card: 54, game: 1, settings: 1, texts: 1, specialCard: 2 })
   })
 
   it("keeps the three singletons under the name of their type, which is how the Studio addresses them", () => {
@@ -170,20 +170,20 @@ describe("the credits", () => {
 })
 
 describe("the art slots", () => {
-  it("are the 54 faces, the back of the cards, the mat, the logo and the favicon", () => {
-    expect(ART_SLOTS.map((slot) => slot.name)).toEqual([...CARD_LIST.map((card) => card.id), "card-back", "mat", "logo", "favicon"])
-    expect(ART_SLOTS).toHaveLength(58)
+  it("are the 54 faces, the faces of the two cards of the expansions, the back of the cards, the mat, the logo and the favicon", () => {
+    expect(ART_SLOTS.map((slot) => slot.name)).toEqual([...CARD_LIST.map((card) => card.id), "card-thor", "card-goat", "card-back", "mat", "logo", "favicon"])
+    expect(ART_SLOTS).toHaveLength(60)
   })
 
   it("give the faces and the back the proportions of the owner's card files, 338 by 676", () => {
     const cards = ART_SLOTS.filter((slot) => slot.name.startsWith("card-"))
-    expect(cards).toHaveLength(55)
+    expect(cards).toHaveLength(57)
     for (const slot of cards) expect(slot.ratio, slot.name).toEqual([338, 676])
   })
 
   it("answer to the names of the owner's files, as they are", () => {
-    const files = [...COLOR_KEYS.flatMap((color) => NUMBERS.map((number) => `CARD_${color.toUpperCase()}_${number}`)), "CARD_BACK", "LOGO_ODIN", "FAVICON_ODIN"].map((name) => name.toLowerCase().replaceAll("_", "-"))
-    expect(files).toHaveLength(57)
+    const files = [...COLOR_KEYS.flatMap((color) => NUMBERS.map((number) => `CARD_${color.toUpperCase()}_${number}`)), "CARD_THOR_10", "CARD_GOAT", "CARD_BACK", "LOGO_ODIN", "FAVICON_ODIN"].map((name) => name.toLowerCase().replaceAll("_", "-"))
+    expect(files).toHaveLength(59)
     for (const name of files) expect(ART_SLOTS.filter((slot) => slot.name === name || slot.aliases?.includes(name)), name).toHaveLength(1)
   })
 
@@ -221,16 +221,20 @@ describe("the texts", () => {
     }
   })
 
-  it("name the two lines of the score once each: the hands played and the hands finished first", () => {
-    expect(ENGINE_TEXTS.map(({ key }) => key)).toEqual(["score.hands", "score.ended"])
-    expect((texts().engineTexts as { _type: string; key: string }[]).map((item) => [item._type, item.key])).toEqual([
-      ["engineText", "score.hands"],
-      ["engineText", "score.ended"],
-    ])
+  it("name each expansion and say what it does, then the two lines of the score once each: the hands played and the hands finished first", () => {
+    const keys = ["option.odin-thors-hammer.label", "option.odin-thors-hammer.help", "option.odin-grumpy-goat.label", "option.odin-grumpy-goat.help", "score.hands", "score.ended"]
+    expect(ENGINE_TEXTS.map(({ key }) => key)).toEqual(keys)
+    expect((texts().engineTexts as { _type: string; key: string }[]).map((item) => [item._type, item.key])).toEqual(keys.map((key) => ["engineText", key]))
+  })
+
+  it("name the expansions as their rules sheets do", () => {
+    const said = (key: string) => ENGINE_TEXTS.find((text) => text.key === key)
+    expect(said("option.odin-thors-hammer.label")).toMatchObject({ en: "Thor’s Hammer", fr: "Le Marteau de Thor" })
+    expect(said("option.odin-grumpy-goat.label")).toMatchObject({ en: "Grumpy Goat", fr: "La chèvre ronchon" })
   })
 
   it("use the words of each rulebook: a hand in English, une manche in French", () => {
-    for (const { key, en, fr } of ENGINE_TEXTS) {
+    for (const { key, en, fr } of ENGINE_TEXTS.filter((text) => text.key.startsWith("score."))) {
       expect(en, key).toMatch(/^Hands /)
       expect(fr, key).toMatch(/^Manches /)
     }
@@ -240,12 +244,12 @@ describe("the texts", () => {
     for (const item of texts().engineTexts as { key: string; text: object }[]) expect(Object.keys(item.text).sort(), item.key).toEqual(["_type", "en", "fr"])
   })
 
-  it("follow the typography of the other texts: trimmed, one line, one space at a time, no straight apostrophe, no marker, short enough for a chip of the end screen", () => {
+  it("follow the typography of the other texts: trimmed, one line, one space at a time, no straight apostrophe, no marker, a label short enough for a chip of the end screen", () => {
     for (const { key, ...said } of ENGINE_TEXTS) {
       for (const [language, text] of Object.entries(said)) {
         expect(text, `${key}.${language}`).toBe(text.trim())
         expect(text.length, `${key}.${language}`).toBeGreaterThan(0)
-        expect(text.length, `${key}.${language}`).toBeLessThanOrEqual(32)
+        expect(text.length, `${key}.${language}`).toBeLessThanOrEqual(key.endsWith(".help") ? 200 : 32)
         expect(text, `${key}.${language}`).not.toMatch(/ {2}|\t|[\r\n]|'/)
         expect(text, `${key}.${language}`).not.toMatch(/\bTODO\b|\b(tbd|fixme|lorem|ipsum|placeholder|xxx)\b|\?\?|<\/?[a-z]|https?:\/\/|[{}]/i)
       }

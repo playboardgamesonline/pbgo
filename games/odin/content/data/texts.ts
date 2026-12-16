@@ -18,6 +18,18 @@ const engineTextKey = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_")
  * Spanish and German have no source and stay empty.
  */
 export const ENGINE_TEXTS: (Said & { key: string })[] = [
+  { key: "option.odin-thors-hammer.label", fr: "Le Marteau de Thor", en: "Thor’s Hammer" },
+  {
+    key: "option.odin-thors-hammer.help",
+    fr: "Une carte en plus, jouée seule, qui bat n’importe quelle combinaison et reste au centre comme un 10 : seule une combinaison d’exactement 2 cartes la bat. Elle vaut 5 points si elle reste en main.",
+    en: "One more card, played alone, that beats any set and stays in the middle as a 10: only a set of exactly 2 cards beats it. It is worth 5 points if it stays in your hand.",
+  },
+  { key: "option.odin-grumpy-goat.label", fr: "La chèvre ronchon", en: "Grumpy Goat" },
+  {
+    key: "option.odin-grumpy-goat.help",
+    fr: "Une carte en plus, joker de n’importe quelle couleur avec une valeur de 0, toujours placée en dernière position. Elle vaut 5 points si elle reste en main.",
+    en: "One more card, a joker of any colour worth 0, always in last position in a set. It is worth 5 points if it stays in your hand.",
+  },
   { key: "score.hands", fr: "Manches jouées", en: "Hands played" },
   { key: "score.ended", fr: "Manches terminées en premier", en: "Hands finished first" },
 ]

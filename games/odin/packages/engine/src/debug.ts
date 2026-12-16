@@ -1,5 +1,5 @@
 import { autoPlayFor } from "./autoplay"
-import { CARDS } from "./catalogue"
+import { CARDS, GOAT } from "./catalogue"
 import { type Ctx, type Phase, close, handOf, isOver, keyOf, open, phaseOf, waitingFor } from "./machine"
 import type { State } from "./types"
 
@@ -58,11 +58,14 @@ function oneColorHand(ctx: Ctx, seat: number): void {
   const hand = handOf(s, seat)
   const [first] = hand
   if (first === undefined) return
-  const color = CARDS[keyOf(s, first)].color
+  // the colour of its first numbered card: the Goat is of any colour and stays, Thor is of none and is swapped like a card of another colour
+  const color = hand.map((id) => CARDS[keyOf(s, id)].color).find((c) => c !== null)
+  if (color === undefined) return
   const ofColor = (id: number) => CARDS[keyOf(s, id)].color === color
+  const fits = (id: number) => ofColor(id) || keyOf(s, id) === GOAT
   const piles = [...s.hands.filter((_, other) => other !== seat), s.aside, s.discard]
   for (const [index, id] of hand.entries()) {
-    if (ofColor(id)) continue
+    if (fits(id)) continue
     const pile = piles.find((cards) => cards.some(ofColor))
     if (pile === undefined) return
     const at = pile.findIndex(ofColor)

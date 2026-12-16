@@ -69,8 +69,8 @@ const sources = (dir: string): string[] =>
 /** The words the board and its screen read: every `words.<name>` of the code that draws, announces or tells the history. */
 const used = () => {
   const found = new Set<string>()
-  const history = join(import.meta.dirname, "../../src/lib/history.ts")
-  for (const file of [...sources(join(import.meta.dirname, "../../src/components")), ...(existsSync(history) ? [history] : [])]) {
+  const lib = ["history.ts", "card-name.ts"].map((name) => join(import.meta.dirname, "../../src/lib", name)).filter((file) => existsSync(file))
+  for (const file of [...sources(join(import.meta.dirname, "../../src/components")), ...lib]) {
     for (const match of readFileSync(file, "utf8").matchAll(/\bwords\.(\w+)/g)) found.add(match[1]!)
   }
   return found

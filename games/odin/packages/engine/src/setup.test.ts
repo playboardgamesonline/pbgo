@@ -1,6 +1,6 @@
 import { keyOfId } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { CARDS, CATALOGUE, COLORS } from "./catalogue"
+import { CARDS, CATALOGUE, COLORS, NUMBER_CARDS } from "./catalogue"
 import { GAME } from "./game"
 import { colorsOut } from "./machine"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
@@ -37,7 +37,7 @@ describe("setting a game up, at every table size", () => {
       const state = newState(n, seedOf(n + 20))
       const placed = [...state.hands.flat(), ...state.aside]
       expect(new Set(placed).size, `${n} players`).toBe(54)
-      expect(placed.map((id) => keyOfId(state.ids, CATALOGUE, id)).sort()).toEqual([...CATALOGUE].sort())
+      expect(placed.map((id) => keyOfId(state.ids, CATALOGUE, id)).sort()).toEqual([...NUMBER_CARDS].sort())
       expect(colorsOut(state)).toEqual([])
     }
   })
@@ -89,7 +89,7 @@ describe("setting a game up, at every table size", () => {
 
   it("gives the cards opaque ids that do not depend on the shuffle: another seed, other ids", () => {
     expect(newState(3, seedOf(1)).ids).not.toEqual(newState(3, seedOf(2)).ids)
-    expect(new Set(newState(3, seedOf(1)).ids).size).toBe(54)
+    expect(new Set(newState(3, seedOf(1)).ids).size).toBe(CATALOGUE.length)
   })
 
   it("does not read Math.random once it has a seed", () => {

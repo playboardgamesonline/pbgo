@@ -1,5 +1,5 @@
 import { type PlayerInfo, assertPlayers, createRng, createSaveableRng, issueIds, noteEvent, normalizeOptions, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
-import { CARDS, CATALOGUE, COLORS, COLORS_OUT_AT_TWO, type ColorKey } from "./catalogue"
+import { CARDS, CATALOGUE, COLORS, COLORS_OUT_AT_TWO, type ColorKey, chosenSpecials } from "./catalogue"
 import { startDeal } from "./deal"
 import { close, open } from "./machine"
 import { OPTIONS } from "./options"
@@ -14,7 +14,8 @@ const IDS_STREAM = 1
 
 /**
  * A new game, and what happened while it was set up (p. 1): a first player is drawn at random, at two players two colours are drawn and taken out of the game (the 2
- * player variant, which the owner chose to follow: their 18 cards are used in no deal), and the first deal is dealt. Everything comes from `seed` (drawn when
+ * player variant, which the owner chose to follow: their 18 cards are used in no deal), the card of each expansion the table chose is shuffled into the deck (their
+ * rules sheets: the others are used in no deal), and the first deal is dealt. Everything comes from `seed` (drawn when
  * missing): the same seed deals the same game. A table of the wrong size, an empty id or the same id twice is refused with `INVALID_PLAYERS`.
  */
 export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): OdinStep {
@@ -29,6 +30,12 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
   const first = Math.floor(rng() * n)
   const drawn: readonly ColorKey[] = n === 2 ? shuffle(COLORS, rng).slice(0, COLORS_OUT_AT_TWO) : []
   const out = COLORS.filter((color) => drawn.includes(color))
+  const specials = chosenSpecials(options)
+  const inPlay = (card: number) => {
+    const key = CATALOGUE[card]!
+    const { color } = CARDS[key]
+    return color === null ? (specials as readonly string[]).includes(key) : !out.includes(color)
+  }
 
   const state: State = {
     options,
@@ -43,7 +50,7 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
     passes: 0,
     discard: [],
     // the cards in play wait here, set aside, until the first deal gathers them
-    aside: ids.filter((_, card) => !out.includes(CARDS[CATALOGUE[card]!].color)),
+    aside: ids.filter((_, card) => inPlay(card)),
     scores: [],
   }
   const ctx = open(state)

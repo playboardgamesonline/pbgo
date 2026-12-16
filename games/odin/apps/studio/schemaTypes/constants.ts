@@ -23,3 +23,16 @@ export const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export type CardNumber = (typeof NUMBERS)[number]
 
 export const titleOf = (choices: { title: string; value: string }[], value: unknown) => choices.find((choice) => choice.value === value)?.title
+
+/**
+ * The cards of the expansions, each the only card its expansion adds to the deck (its own rules sheet): Thor's Hammer (`odin-thors-hammer`) and the Grumpy Goat (`odin-grumpy-goat`). The key is the `_id` of the card's document and the engine's
+ * key of the card (`SPECIALS` of `@odin/engine`); append only, never rename.
+ */
+export const SPECIAL_KEYS = ["card-thor", "card-goat"] as const
+export type SpecialKey = (typeof SPECIAL_KEYS)[number]
+
+/** What the Studio lists a card of an expansion under: its English name, the one of its rules sheet. */
+export const SPECIALS: { title: string; value: SpecialKey }[] = [
+  { title: "Thor's Hammer", value: "card-thor" },
+  { title: "Grumpy Goat", value: "card-goat" },
+]

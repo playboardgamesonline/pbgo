@@ -1,6 +1,6 @@
-import { type CardKey, CARDS, type ColorKey, type Face, legalPlays, type PlayerView, type PlayRefusal, playRefusal, setValue } from "@odin/engine"
+import { type CardKey, type Face, legalPlays, type PlayerView, type PlayRefusal, playRefusal, setValue } from "@odin/engine"
 import type { CardState } from "@pbgo/table"
-import { fill, type Vocabulary } from "../../lib/words"
+import type { Vocabulary } from "../../lib/words"
 
 /**
  * What the viewer does with the mouse, as plain data, so that the rules of it are tested without a browser. The engine decides and the board offers: `legalPlays` and `playRefusal` of the engine say which cards may be played together, and the board never sends a
@@ -131,8 +131,4 @@ export function promptOf(step: Step, words: Vocabulary): string | null {
   }
 }
 
-/** The name of a card, spoken: its colour (the name of its `color` document) and its number, in the game's words */
-export function cardName(face: Face, words: Vocabulary, colors: Record<ColorKey, string>): string {
-  const { color, number } = CARDS[face.type]
-  return fill(words.cardName, { color: colors[color], number })
-}
+export { cardName } from "../../lib/card-name"
