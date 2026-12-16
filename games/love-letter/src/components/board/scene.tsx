@@ -338,6 +338,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
         const viewer = player.id === meId
         const lit = dropLit(dragState, playerDrop(player.id), stateOf(player.id))
         const areaZ = (line.play.minZ + line.play.maxZ) / 2
+        const areaX = (line.play.minX + line.play.maxX) / 2
         // what stays in front of the player: a Spy, a Handmaid that protects; everything else they played is in the middle
         const inFront = front.get(player.id) ?? []
         // the hand of an opponent: a few backs, only counted, or their cards face up once a round that ended on a comparison laid them down
@@ -351,7 +352,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
             <PlayerSeat
               id={player.id}
               frame={line.seat}
-              above={line.cards}
+              above={viewer ? line.play : line.cards}
               status={statusOf(player, view, words, still)}
               {...(holds.crown !== null ? { active: player.id === holds.crown } : {})}
               font={lettering.display}
@@ -362,7 +363,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
             {/* What stays in front of the player, face up, in a row on the axis of their seat: the Spies they played, the Handmaid that protects them. The other cards they played are in the middle */}
             <Zone
               frame={line.seat}
-              layout={areaPoses(inFront.length, line.area, areaZ)}
+              layout={areaPoses(inFront.length, line.area, areaZ, areaX)}
               size={CARD_SIZE}
               cards={inFront.map((face) => cardOf(face, lit ? { state: lit } : {}))}
             />

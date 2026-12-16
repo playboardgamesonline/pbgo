@@ -46,6 +46,8 @@ export const LAYOUT_SETTINGS = {
   areaWidth2: 2.6,
   areaWidth6: 2.0,
   viewerAreaWidth: 2.6,
+  /** How far the viewer's play area, and their plate with it, stand to the right of the axis of their seat, in world units: the hand held on the screen stands a little left of the middle (`HAND_SETTINGS.anchor`), so the cards they laid down lie at its right, in sight */
+  viewerAreaShift: 1.9,
   /** The clear space between the play area and the hand of a line, in world units. The plate stands `plateGap` of the kit beyond the two */
   blockGap: 0.12,
   /** The widest a gap between two cards of a play area may be, as a share of the width of a card, and the closest two may come: the medallion with the value is the left third of a face, so a card lies about a third over the one before it at the most */
@@ -78,6 +80,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   areaWidth2: ["opponent area width · 2", 1, 12, 0.1],
   areaWidth6: ["opponent area width · 6", 1, 12, 0.1],
   viewerAreaWidth: ["viewer area width", 2, 20, 0.1],
+  viewerAreaShift: ["viewer area shift right", 0, 4, 0.05],
   blockGap: ["gap between area and hand", 0, 1, 0.01],
   gap: ["gap (cards)", 0.8, 1.4, 0.01],
   closest: ["closest (cards)", 0.05, 0.6, 0.01],
@@ -128,8 +131,8 @@ export function areaGap(n: number, { scale, width }: Area): number {
 }
 
 /** The slots of an area of `n` cards, in the frame of the seat, on its axis and in `playBox` (`z` is the middle of that box): a row, the first (the oldest) on the left, each card a hair higher than the one before so that the ones that overlap never fight for a pixel */
-export function areaPoses(n: number, area: Area, z: number): Pose[] {
-  return row(n, { gap: areaGap(n, area), rise: 0.012, scale: area.scale }).map((pose) => shifted(pose, { z }))
+export function areaPoses(n: number, area: Area, z: number, x = 0): Pose[] {
+  return row(n, { gap: areaGap(n, area), rise: 0.012, scale: area.scale }).map((pose) => shifted(pose, { x, z }))
 }
 
 /**
@@ -158,10 +161,10 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 }
 
 /**
- * The viewer's hand, held on the screen (`ScreenHand`) a little left of the middle, under the viewer's plate (the owner's, 2026-12-16: "centré, mais un peu à gauche"): its right end stops just short of the viewer's play area in front of the middle of the table (`anchor`), and
- * it grows to the left from there, so that a hand of three cards (a Chancellor's) never covers what the player laid down. Three quarters of each card's height stay above the bottom edge, the end cards of a fan included (`y` 0.44), with cards a little smaller than the kit's (`size` 0.6)
+ * The viewer's hand, held on the screen (`ScreenHand`) a little left of the middle, under the viewer's plate (the owner's, 2026-12-16: "centré, mais un peu à gauche") and, 2026-12-16 19:52, "plus vers le centre": its middle stands halfway between the
+ * left edge's hand and the middle (`anchor`), and the viewer's play area and plate stand to its right (`viewerAreaShift`), so that a hand of three cards (a Chancellor's) never covers what the player laid down. Three quarters of each card's height stay above the bottom edge, the end cards of a fan included (`y` 0.44), with cards a little smaller than the kit's (`size` 0.6)
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.28, y: 0.44, size: 0.6, anchor: -0.28 }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.28, y: 0.44, size: 0.6, anchor: -0.24 }
 
 /** The slots of a hand laid face up once a round that ended on a comparison has revealed it, in the frame of its seat: a row of faces where the hand stood, the size of the cards of the table */
 export function revealedPoses(n: number, line: Line): Pose[] {
@@ -208,9 +211,10 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const R = LAYOUT_SETTINGS
   const area = areaOf(chairs, viewer)
   const hand = viewer ? VIEWER_HAND : onAxis(joinBoxes(Array.from({ length: HAND_MAX }, (_, i) => frameBoxOfPoses(heldLayout(i + 1, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!)
-  const play = boxAbove(hand, { width: area.width, depth: CARD.height * area.scale }, R.blockGap, 0)
+  const play = boxAbove(hand, { width: area.width, depth: CARD.height * area.scale }, R.blockGap, viewer ? R.viewerAreaShift : 0)
   const cards = onAxis(joinBoxes([hand, play])!)
-  const plate = plateAbove(cards)
+  // the viewer's name stands over the cards they laid down, right of the hand held on the screen
+  const plate = plateAbove(viewer ? play : cards)
   const plateBox = plateCover(plate)
   const press = padBox(joinBoxes([cards, plateBox])!, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
   return { seat, viewer, area, hand, play, cards, plate, plateBox, press }

@@ -96,10 +96,10 @@ describe("the line of a seat", () => {
         // in the frame of the seat the least z is toward the middle
         expect(line.plateBox.maxZ, label).toBeLessThanOrEqual(line.play.minZ - SEAT_SETTINGS.plateGap + 1e-9)
         expect(line.play.maxZ, label).toBeLessThanOrEqual(line.hand.minZ - LAYOUT_SETTINGS.blockGap + 1e-9)
-        // all on the same axis: the play area and the hand are centred on it, and so is the name (the favor tokens hang off its right)
-        expect((line.play.minX + line.play.maxX) / 2, label).toBeCloseTo(0, 9)
+        // all on the same axis: the play area and the hand are centred on it, and so is the name (the favor tokens hang off its right); the viewer's play area stands right of it, clear of the hand held on the screen a little left of the middle
+        expect((line.play.minX + line.play.maxX) / 2, label).toBeCloseTo(line.viewer ? LAYOUT_SETTINGS.viewerAreaShift : 0, 9)
         expect((line.hand.minX + line.hand.maxX) / 2, label).toBeCloseTo(0, 9)
-        expect(line.plate.x, label).toBeCloseTo(0, 9)
+        expect(line.plate.x, label).toBeCloseTo(line.viewer ? LAYOUT_SETTINGS.viewerAreaShift : 0, 9)
         expect(boxesOverlap(line.plateBox, line.play), label).toBe(false)
         expect(boxesOverlap(line.play, line.hand), label).toBe(false)
       }
@@ -526,7 +526,7 @@ describe("the viewer's hand on the screen", () => {
         for (const pose of screenHandLayout(n, view, CARD, HAND_SETTINGS)) {
           for (const corner of cardOnScreen(camera, pose, true)) {
             expect(corner.x, `a hand of ${n} at ${aspect}`).toBeGreaterThanOrEqual(-1.1)
-            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(HAND_SETTINGS.anchor! + 0.02)
+            expect(corner.x, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(HAND_SETTINGS.anchor! + 0.3)
             expect(corner.y, `a hand of ${n} at ${aspect}`).toBeLessThanOrEqual(-0.2)
           }
         }
