@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { composeAuthMails, emailChangeLink, signupLink, type AuthHookPayload } from "./auth-mail-templates"
+import { composeAuthMails, emailChangeLink, linkOrigin, signupLink, type AuthHookPayload } from "./auth-mail-templates"
 import { loopsTemplates } from "./mail-templates"
 
 const SITE = { siteName: "Play Board Games Online", contact: "hey@playboardgamesonline.app", origin: "https://playboardgamesonline.app", from: "PBGO <no-reply@mail.playboardgamesonline.app>", supabaseUrl: "https://ref.supabase.co" }
@@ -7,7 +7,7 @@ const variablesOf = (name: string) => [...loopsTemplates(SITE).find((t) => t.nam
 
 const payload = (action: string, extra: Partial<AuthHookPayload["email_data"]> = {}, user: Partial<AuthHookPayload["user"]> = {}): AuthHookPayload => ({
   user: { email: "alex+1@example.com", user_metadata: { pbgo_locale: "fr" }, ...user },
-  email_data: { token: "123456", token_hash: "hash", redirect_to: "https://playboardgamesonline.app/game/skyjo?x=1&y=2", email_action_type: action, site_url: "https://playboardgamesonline.app/", ...extra },
+  email_data: { token: "123456", token_hash: "hash", redirect_to: "https://playboardgamesonline.app/game/skyjo?x=1&y=2", email_action_type: action, site_url: "https://ref.supabase.co/auth/v1", ...extra },
 })
 
 describe("the e-mails of Supabase Auth's hook", () => {
@@ -53,5 +53,14 @@ describe("the e-mails of Supabase Auth's hook", () => {
   it("write the links without a double slash and without a next when there is none", () => {
     expect(signupLink("https://x.app/", "h", undefined)).toBe("https://x.app/auth/confirm?token_hash=h&type=email")
     expect(emailChangeLink("https://ref.supabase.co/", "h", "")).toBe("https://ref.supabase.co/auth/v1/verify?token=h&type=email_change")
+  })
+
+  it("lead the sign-up's link to the site the visitor came from, never to Supabase's Auth server", () => {
+    const [preview] = composeAuthMails(SITE, payload("signup", { redirect_to: "http://localhost:3100/" }))
+    expect(preview!.variables.link).toBe("http://localhost:3100/auth/confirm?token_hash=hash&type=email&next=http%3A%2F%2Flocalhost%3A3100%2F")
+    const [none] = composeAuthMails(SITE, payload("signup", { redirect_to: undefined }))
+    expect(none!.variables.link).toBe("https://playboardgamesonline.app/auth/confirm?token_hash=hash&type=email")
+    expect(linkOrigin("javascript:alert(1)", "https://x.app")).toBe("https://x.app")
+    expect(linkOrigin("not a url", "https://x.app")).toBe("https://x.app")
   })
 })
