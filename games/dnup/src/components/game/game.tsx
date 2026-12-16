@@ -11,6 +11,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -220,6 +221,17 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
   }, [log, catalog, view.areas])
 
+  // What another player did to the set in front of the viewer, said on their screen alone (the kit's moments of information): a card added to it, or the set taken
+  const moments = useInfoMoments<DnupEvent>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) => {
+      if ((event.kind !== "add" && event.kind !== "take") || event.target !== meId || event.by === meId) return null
+      return { by: event.by, text: event.kind === "add" ? words.momentAdd : words.momentTake }
+    },
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -237,6 +249,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

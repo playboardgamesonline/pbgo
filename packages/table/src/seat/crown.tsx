@@ -67,6 +67,7 @@ export function TurnCrown({
   size = 0.9,
   reach = 0,
   yaw = 0,
+  along = false,
   marker,
 }: {
   show: boolean
@@ -74,6 +75,8 @@ export function TurnCrown({
   size?: number
   reach?: number
   yaw?: number
+  /** The crown stands at the top of the avatar in its own frame (its least z), not at its top on the screen: for a plate that keeps the slant of its seat, whose name runs up the screen from the avatar at a side of the table (`upright` of `Seat`) */
+  along?: boolean
   marker?: TurnMarker | null
 }) {
   const anchor = useRef<Group>(null)
@@ -87,13 +90,16 @@ export function TurnCrown({
     easing.damp(g.scale, "x", show ? size : 0.0001, 0.25, dt)
     g.scale.y = g.scale.z = g.scale.x
     // the crown's middle goes `reach` and half its own radius from the avatar's centre, straight away from the camera along the table: just behind the top of the avatar on the screen
-    a.getWorldPosition(CENTRE)
-    AWAY.set(CENTRE.x - camera.position.x, 0, CENTRE.z - camera.position.z)
-    if (AWAY.lengthSq() < 1e-9) AWAY.set(0, 0, -1)
-    AWAY.normalize()
-      .multiplyScalar(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x)
-      .add(CENTRE)
-    a.worldToLocal(AWAY)
+    if (along) AWAY.set(0, 0, -(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x))
+    else {
+      a.getWorldPosition(CENTRE)
+      AWAY.set(CENTRE.x - camera.position.x, 0, CENTRE.z - camera.position.z)
+      if (AWAY.lengthSq() < 1e-9) AWAY.set(0, 0, -1)
+      AWAY.normalize()
+        .multiplyScalar(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x)
+        .add(CENTRE)
+      a.worldToLocal(AWAY)
+    }
     g.position.set(AWAY.x, 0.05 + (show ? (0.5 + 0.5 * Math.sin(clock.elapsedTime * 2)) * 0.06 : 0), AWAY.z)
     if (!marker) {
       spin.current?.rotateY(dt * SPIN)

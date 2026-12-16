@@ -164,6 +164,7 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "endFireworks", fr: "Les cinq feux d’artifice sont complets", en: "The five fireworks are complete", es: "Los cinco fuegos artificiales están completos", de: "Alle fünf Feuerwerke sind vollständig" },
   { key: "endLastRound", fr: "Le dernier tour est joué", en: "The last round is played", es: "Se ha jugado la última ronda", de: "Die letzte Runde ist gespielt" },
   { key: "eventScore", fr: "{score} points : {rating}", en: "{score} points: {rating}", es: "{score} puntos: {rating}", de: "{score} Punkte: {rating}" },
+  { key: "momentClue", fr: "{player} t’a indiqué", en: "{player} told you", es: "{player} te indicó", de: "{player} hat dir gezeigt" },
 ]
 
 /** A `localeString` of the four languages from one of the lists above (the key, or the code, left out) */

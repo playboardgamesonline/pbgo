@@ -1,4 +1,4 @@
-import type { TableBox } from "../box"
+import { cornersOfBox, type TableBox } from "../box"
 import type { Spot } from "../layout"
 
 /**
@@ -109,6 +109,25 @@ export type Plate = {
 const topOf = (S: SeatSettings) => Math.max(S.nameLift + S.nameHeight / 2, S.avatarSize / 2)
 const footOf = (S: SeatSettings) => Math.max(S.lineDrop + S.lineHeight / 2, S.avatarSize / 2)
 
+/**
+ * How far a plate reaches from its middle once it is turned to face the viewer in a seat turned by `yaw` (`upright` of `Seat`): toward the least z of the frame (`top`), the most (`foot`), and to each side (`left`, `right`), from its box of `width` by its top and
+ * foot turned about its middle. At yaw 0 it is the plate's own box
+ */
+export function plateReach(settings: SeatSettings = SEAT_SETTINGS, yaw = 0, width: number = plateWidth(settings)): { top: number; foot: number; left: number; right: number } {
+  const cos = Math.cos(yaw)
+  const sin = Math.sin(yaw)
+  const xs: number[] = []
+  const zs: number[] = []
+  for (const x of [-width / 2, width / 2]) {
+    for (const z of [-topOf(settings), footOf(settings)]) {
+      // the plate is turned by -yaw in the frame of its seat: the world's own way, the camera's
+      xs.push(x * cos - z * sin)
+      zs.push(x * sin + z * cos)
+    }
+  }
+  return { top: -Math.min(...zs), foot: Math.max(...zs), left: -Math.min(...xs), right: Math.max(...xs) }
+}
+
 /** The plate whose centre stands at (`x`, `z`) */
 function plateAround(x: number, z: number, S: SeatSettings): Plate {
   return { x, z, nameZ: z - S.nameLift, lineZ: z + S.lineDrop }
@@ -124,9 +143,40 @@ export function plateOf(spot: Spot, viewer: boolean, settings: SeatSettings = SE
  * The plate that stands on the middle's side of `cards`, the box of all of a player's cards (their hand, their grid, their play area) in the frame of their seat: centred on it, the foot of the plate (the bottom of its info line) `plateGap` beyond its edge of the least z.
  * The frame of a seat has its top, its least z, toward the middle of the table (`seats`), so the plate is above the cards for the player who sits there, at the viewer's seat and at every other, and it is drawn in the same frame, turned with the seat.
  */
-export function plateAbove(cards: TableBox, settings: SeatSettings = SEAT_SETTINGS): Plate {
+export function plateAbove(cards: TableBox, settings: SeatSettings = SEAT_SETTINGS, yaw = 0, width: number = plateWidth(settings)): Plate {
   const S = settings
-  return plateAround((cards.minX + cards.maxX) / 2, cards.minZ - S.plateGap - footOf(S), S)
+  return plateAround((cards.minX + cards.maxX) / 2, cards.minZ - S.plateGap - plateReach(S, yaw, width).foot, S)
+}
+
+/**
+ * The plate that stands under the cards (`cards`, a box in the frame of the seat), on their side nearest the player who sits there: for a hand held upright in front of the viewer, whose cards stand between the camera and the table beyond them, so that the
+ * name lies at the foot of the stand, near the player, and is never hidden by the cards (the owner, 2026-12-16: the viewer's name far from them)
+ */
+export function plateBelow(cards: TableBox, settings: SeatSettings = SEAT_SETTINGS, yaw = 0, width: number = plateWidth(settings)): Plate {
+  const S = settings
+  return plateAround((cards.minX + cards.maxX) / 2, cards.maxZ + S.plateGap + plateReach(S, yaw, width).top, S)
+}
+
+/**
+ * How much a plate is turned in the frame of its seat so that its name is read from the camera (`upright` of `Seat`): a half turn at every seat but the viewer's own side of the table, so that the foot of the plate faces the middle: a player at the left of the table has their
+ * avatar at the bottom and the name going up the screen, a player at the right the avatar on top and the name going down, the player across the avatar on the left and the name on the right (the owner, 2026-12-16). A seat that faces the viewer's way (the viewer's, and
+ * the seats beside them past `NEAR_SEAT`) keeps its frame's own way
+ */
+export function readableTurn(yaw = 0): number {
+  return Math.cos(yaw) < NEAR_SEAT ? Math.PI : 0
+}
+
+/** How near to the viewer's own way a seat faces (the cosine of its yaw) past which its plate keeps the way of its frame (`readableTurn`): the viewer's seat, and only the seats almost beside them */
+export const NEAR_SEAT = 0.8
+
+/** Where the plate of a seat stands by the box of the cards of its player (`above` of `Seat`): on the middle's side of the cards, in the frame of the seat, turned to be read from the camera (`readableTurn`). What `Seat` draws, and what a layout leaves room for */
+export function platePlace(cards: TableBox, frame: Spot, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): Plate {
+  return plateAbove(cards, settings, readableTurn(frame.yaw), width)
+}
+
+/** The corners on the table of the plate of a seat, turned to be read from the camera (`readableTurn`), going round: what the tests lay over the other shapes of the table, and what the camera is given to see */
+export function plateQuad(plate: Plate, frame: Spot, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): { x: number; z: number }[] {
+  return cornersOfBox(plateBoxOf(plate, settings, width, readableTurn(frame.yaw)), frame)
 }
 
 /** How many letters of a name a plate is taken to hold when a layout leaves room for it; a name is cut to 12 and a crowded table has no room for that, so a longer one sticks out of the room rather than into its neighbour's */
@@ -136,9 +186,9 @@ export const PLATE_LETTERS = 6
 export const plateWidth = (settings: SeatSettings = SEAT_SETTINGS) => settings.avatarGap + settings.avatarSize + PLATE_LETTERS * 0.5 * settings.nameHeight
 
 /** What a plate covers of the table: its width, from the top of the name or the avatar to the foot of the info line or the avatar. The crown stands up from the table and is not in it */
-export function plateBoxOf(plate: Plate, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings)): TableBox {
-  const S = settings
-  return { minX: plate.x - width / 2, maxX: plate.x + width / 2, minZ: plate.z - topOf(S), maxZ: plate.z + footOf(S) }
+export function plateBoxOf(plate: Plate, settings: SeatSettings = SEAT_SETTINGS, width: number = plateWidth(settings), yaw = 0): TableBox {
+  const reach = plateReach(settings, yaw, width)
+  return { minX: plate.x - reach.left, maxX: plate.x + reach.right, minZ: plate.z - reach.top, maxZ: plate.z + reach.foot }
 }
 
 /** How wide the lettering of a plate is, in world units: the name, and the info line under it, or `null` when there is none (a plate with nothing to say under the name) */

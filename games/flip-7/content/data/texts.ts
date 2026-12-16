@@ -115,6 +115,7 @@ export const BOARD_WORDS = [
   { key: "eventFlip7", fr: "réussit un Flip 7 !", en: "makes a Flip 7!", es: "¡logra un Flip 7!", de: "schafft ein Flip 7!" },
   { key: "eventEnd", fr: "termine la manche", en: "ends the round", es: "termina la ronda", de: "beendet die Runde" },
   { key: "eventOver", fr: "termine la partie", en: "ends the game", es: "termina la partida", de: "beendet das Spiel" },
+  { key: "momentPlay", fr: "{player} te donne {card}", en: "{player} gives you {card}", es: "{player} te da {card}", de: "{player} gibt dir {card}" },
 ]
 
 /**

@@ -50,6 +50,11 @@ export const texts = createTexts(
     word("eventSpy", "History · the Spy's token ({player})"),
     word("eventOver", "History · the game is won ({winners})"),
     word("outOfRound", "Ticker · the viewer is out of the round"),
+    word("momentGuess", "Moment · on the viewer's screen: a Guard asks them for a character ({player}, {card})"),
+    word("momentLook", "Moment · on the viewer's screen: a Priest looks at their hand ({player})"),
+    word("momentCompare", "Moment · on the viewer's screen: a Baron compares hands with them ({player})"),
+    word("momentSwap", "Moment · on the viewer's screen: a King trades hands with them ({player})"),
+    word("momentDiscard", "Moment · on the viewer's screen: a Prince makes them discard their card ({player}, {card})"),
   ],
   [{ name: "board", title: "Board" }],
 )

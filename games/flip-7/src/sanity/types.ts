@@ -144,6 +144,7 @@ export type Texts = {
     feedbackTypeOther?: LocaleString;
     feedbackPlaceholder?: LocaleString;
     feedbackEmail?: LocaleString;
+    feedbackNotifyFixed?: LocaleString;
     feedbackScreenshotAdd?: LocaleString;
     feedbackScreenshotRemove?: LocaleString;
     feedbackSend?: LocaleString;
@@ -175,6 +176,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -296,6 +311,7 @@ export type Texts = {
   eventFlip7?: LocaleString;
   eventEnd?: LocaleString;
   eventOver?: LocaleString;
+  momentPlay?: LocaleString;
 };
 
 export type LocaleStringList = {
@@ -715,7 +731,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver  },  "numbers": *[_type == "numberCard"]{ key, image },  "actions": *[_type == "actionCard"]{ key, name, effect, image },  "modifiers": *[_type == "modifierCard"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay  },  "numbers": *[_type == "numberCard"]{ key, image },  "actions": *[_type == "actionCard"]{ key, name, effect, image },  "modifiers": *[_type == "modifierCard"]{ key, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -777,6 +793,7 @@ export type CATALOG_QUERY_RESULT = {
         eventFlip7: null;
         eventEnd: null;
         eventOver: null;
+        momentPlay: null;
       }
     | {
         hit: LocaleString | null;
@@ -807,6 +824,7 @@ export type CATALOG_QUERY_RESULT = {
         eventFlip7: LocaleString | null;
         eventEnd: LocaleString | null;
         eventOver: LocaleString | null;
+        momentPlay: LocaleString | null;
       }
     | null;
   numbers: Array<{
@@ -861,7 +879,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver\n  },\n  "numbers": *[_type == "numberCard"]{ key, image },\n  "actions": *[_type == "actionCard"]{ key, name, effect, image },\n  "modifiers": *[_type == "modifierCard"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, deal, targetFreeze, targetFlipThree, targetSecondChance, targetPlayer, round, firstTo, busted, frozen, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventStay, eventBust, eventSaved, eventPlay, eventKeep,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay\n  },\n  "numbers": *[_type == "numberCard"]{ key, image },\n  "actions": *[_type == "actionCard"]{ key, name, effect, image },\n  "modifiers": *[_type == "modifierCard"]{ key, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

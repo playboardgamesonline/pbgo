@@ -64,6 +64,7 @@ export const texts = createTexts(
     word("endFireworks", "History · the five fireworks complete"),
     word("endLastRound", "History · the last round played"),
     word("eventScore", "History · the score and its rating ({score}, {rating})"),
+    word("momentClue", "Moment · on the viewer's screen: a teammate told them a colour or a value; how many of their cards it points at and the colour or value follow it, drawn ({player})"),
   ],
   [
     { name: "ratings", title: "Score ratings" },

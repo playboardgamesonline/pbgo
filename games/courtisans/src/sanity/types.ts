@@ -199,6 +199,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -321,6 +335,8 @@ export type Texts = {
   missionsSucceeded?: LocaleString;
   noAssassination?: LocaleString;
   skip?: LocaleString;
+  momentEliminated?: LocaleString;
+  momentPlaced?: LocaleString;
 };
 
 export type LocaleStringList = {
@@ -750,7 +766,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },  "texts": *[_id == "texts"][0]{    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,    zoneTable, zoneYours, zoneTheirs, zoneOther,    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,    promptMany, promptOne, promptDomain, promptTable, promptOpponent, promptAnd,    gameOverLog, missionsSucceeded, noAssassination, skip  },  "families": *[_type == "family"]{ _id, name, key, color, pictogram },  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },  "missions": *[_type == "mission"]{ _id, text, card }}
+// Query: {  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },  "texts": *[_id == "texts"][0]{    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,    zoneTable, zoneYours, zoneTheirs, zoneOther,    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,    promptMany, promptOne, promptDomain, promptTable, promptOpponent, promptAnd,    gameOverLog, missionsSucceeded, noAssassination, skip, momentEliminated, momentPlaced  },  "families": *[_type == "family"]{ _id, name, key, color, pictogram },  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },  "missions": *[_type == "mission"]{ _id, text, card }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -845,6 +861,8 @@ export type CATALOG_QUERY_RESULT = {
         missionsSucceeded: null;
         noAssassination: null;
         skip: null;
+        momentEliminated: null;
+        momentPlaced: null;
       }
     | {
         missionsButton: LocaleString | null;
@@ -876,6 +894,8 @@ export type CATALOG_QUERY_RESULT = {
         missionsSucceeded: LocaleString | null;
         noAssassination: LocaleString | null;
         skip: LocaleString | null;
+        momentEliminated: LocaleString | null;
+        momentPlaced: LocaleString | null;
       }
     | null;
   families: Array<{
@@ -936,7 +956,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },\n  "texts": *[_id == "texts"][0]{\n    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,\n    zoneTable, zoneYours, zoneTheirs, zoneOther,\n    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,\n    promptMany, promptOne, promptDomain, promptTable, promptOpponent, promptAnd,\n    gameOverLog, missionsSucceeded, noAssassination, skip\n  },\n  "families": *[_type == "family"]{ _id, name, key, color, pictogram },\n  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },\n  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },\n  "missions": *[_type == "mission"]{ _id, text, card }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ mat, matTexture, courtierBack, whiteMissionBack, blueMissionBack, arrowUp, arrowDown },\n  "texts": *[_id == "texts"][0]{\n    missionsButton, banquetStarts, homeHeading, genres, courtier, statusLight, statusDisgrace,\n    zoneTable, zoneYours, zoneTheirs, zoneOther,\n    youPlay, youEliminate, youDrawOne, youDrawMany, theyPlay, theyEliminate, theyDrawOne, theyDrawMany,\n    promptMany, promptOne, promptDomain, promptTable, promptOpponent, promptAnd,\n    gameOverLog, missionsSucceeded, noAssassination, skip, momentEliminated, momentPlaced\n  },\n  "families": *[_type == "family"]{ _id, name, key, color, pictogram },\n  "roles": *[_type == "role"]{ _id, name, key, countPerFamily, pictogram, effect, "lettering": lettering.asset->url },\n  "courtiers": *[_type == "courtier"]{ _id, quantity, card, "family": family->key, "role": role->key },\n  "missions": *[_type == "mission"]{ _id, text, card }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

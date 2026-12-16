@@ -31,6 +31,8 @@ export const WORD_FIELDS = [
   "goalTrios",
   "goalConnected",
   "goalSevens",
+  "momentLowest",
+  "momentHighest",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

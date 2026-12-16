@@ -202,3 +202,48 @@ export function fitCamera(
 
 /** How far the camera really stands for a window: the `distance` of its settings, backed off by the rig on a narrow window */
 export const standingDistance = (camera: CameraSettings, { width, height }: Viewport) => camera.distance * aspectScale(width / height)
+
+/** The corners of a shape lying on the table as the window shows them, in pixels, for a camera worked out by `fitCamera` */
+export function screenQuad(quad: Quad, camera: CameraSettings, viewport: Viewport): [number, number][] {
+  const d = standingDistance(camera, viewport)
+  return quad.map((corner) => screenOf(corner, d, camera.targetX, camera.targetZ, camera, viewport))
+}
+
+const segmentDistance = ([px, py]: [number, number], [ax, ay]: [number, number], [bx, by]: [number, number]) => {
+  const [dx, dy] = [bx - ax, by - ay]
+  const t = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+}
+
+const inside = ([px, py]: [number, number], polygon: readonly [number, number][]) => {
+  let odd = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i]!
+    const [xj, yj] = polygon[j]!
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) odd = !odd
+  }
+  return odd
+}
+
+/** The empty room between two shapes in the window, in pixels: 0 when they touch or overlap */
+function polygonGap(a: readonly [number, number][], b: readonly [number, number][]): number {
+  if (a.some((point) => inside(point, b)) || b.some((point) => inside(point, a))) return 0
+  let least = Infinity
+  for (const [p, q] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    for (const point of p) for (let i = 0; i < q.length; i++) least = Math.min(least, segmentDistance(point, q[i]!, q[(i + 1) % q.length]!))
+  }
+  return least
+}
+
+/**
+ * The empty room on the screen between two groups of shapes lying on the table (a player's cards and plate, the middle of the table), in pixels, for a camera worked out by `fitCamera`: the nearest two of their shapes come. What a board measures to keep
+ * the room between the viewer and the middle and between the middle and every other player even on the screen, where the perspective makes the far side smaller (the owner, 2026-12-16: no odd gaps round the middle)
+ */
+export function screenGap(a: readonly Quad[], b: readonly Quad[], camera: CameraSettings, viewport: Viewport): number {
+  const sa = a.map((quad) => screenQuad(quad, camera, viewport))
+  const sb = b.map((quad) => screenQuad(quad, camera, viewport))
+  return Math.min(...sa.flatMap((p) => sb.map((q) => polygonGap(p, q))))
+}

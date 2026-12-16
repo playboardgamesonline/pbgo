@@ -11,6 +11,7 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
@@ -25,7 +26,7 @@ import { actorsOf, sentenceOf } from "../../lib/history"
 import { cuesOf } from "../../lib/sounds"
 import { fill } from "../../lib/words"
 import { type Arrival, type Reveal, timelineOf } from "../board/pacing"
-import { useHolds, useReveal } from "../board/sequence"
+import { ON_SCREEN, useHolds, useReveal } from "../board/sequence"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, type Step, stepOf, validChoice } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -223,6 +224,31 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const out = view.me !== null && view.phase.kind !== "between" && view.phase.kind !== "over" && view.players.some((player) => player.id === view.me?.id && player.out)
   const prompt = sending ? null : out ? words.outOfRound : promptOf(step, words)
 
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information), over what the table shows of it: a Guard's question, a Priest's look, a Baron's comparison, a King's trade, a Prince's discard
+  const moments = useInfoMoments<LoveLetterEvent>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) => {
+      if (!meId) return null
+      switch (event.kind) {
+        case "guess":
+          // said just above the medallion that the screen shows, the two together in the middle of the screen
+          return event.target === meId ? { by: event.by, text: fill(words.momentGuess, { card: catalog.names[event.guess] }), place: ON_SCREEN.moment } : null
+        case "look":
+          return event.target === meId ? { by: event.by, text: words.momentLook } : null
+        case "compare":
+          return event.target === meId ? { by: event.by, text: words.momentCompare } : null
+        case "swap":
+          return event.target === meId ? { by: event.by, text: words.momentSwap } : null
+        case "discard":
+          return event.player === meId && event.by !== meId ? { by: event.by, text: fill(words.momentDiscard, { card: catalog.names[event.card.type] }), picture: catalog.faces[event.card.type] } : null
+        default:
+          return null
+      }
+    },
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -240,6 +266,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
