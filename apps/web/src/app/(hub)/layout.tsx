@@ -15,13 +15,18 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
 
 // The hub's icon, `public/favicon.ico`, named in the head of every hub page: a search engine looks for it there. Google keeps an icon under its address and reads a changed file again only after days or weeks, so a replaced file gets a new `v`, which is a new address (and only then: Google asks for an address that stays).
 const SITE_ICON = "/favicon.ico?v=3"
+const APP_ICON = "/api/hub/app-icon/180"
+const APP_MANIFEST = "/api/hub/app-manifest"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: `${SITE_NAME} · Your favorite board games in your browser, free, no download`, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  icons: { icon: SITE_ICON },
+  icons: { icon: SITE_ICON, apple: [{ url: APP_ICON, sizes: "180x180", type: "image/png" }] },
+  // The platform's web app, the one a phone installs from any page (`/api/hub/app-manifest`)
+  manifest: APP_MANIFEST,
+  appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent" },
   // The picture a link to the site unfurls with (`@/lib/share-image`), large: a page that has a picture of its own (a game's) names it instead
   openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL, images: [SHARE_IMAGE] },
   twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },

@@ -13,6 +13,7 @@ import { gameReactions, playReaction, prepareSoundboard, reactionLabel, type Rea
 import { useMotion } from "../../lib/use-motion"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
+import { ReactionWheelButton } from "./reaction-wheel"
 
 const VISIBLE_MS = 9000
 const KEEP = 40
@@ -44,7 +45,8 @@ function burst(emoji: string): Particle[] {
  * A reaction is a message made of its emoji (and its sound). Lively games (`UI_THEME.motion`) also let the emojis float up the
  * screen; a calm game, or a visitor who prefers reduced motion, only gets the message.
  *
- * On a short viewport (a phone held sideways) the input is folded behind a round button; the messages still show up above it.
+ * On a short viewport (a phone held sideways) the chat is two round buttons in the corner, for a thumb: the big one of the messages, which unfolds the field to its left, and over it the one of the reactions, which opens their wheel
+ * (held, the finger slides to a reaction and lets go; tapped, the wheel stays to be tapped: `ReactionWheelButton`). The messages still show up above them.
  */
 export function Chat({ className }: { className?: string }) {
   const t = useText()
@@ -167,7 +169,8 @@ export function Chat({ className }: { className?: string }) {
       // what players write is theirs: the recordings and the autocapture leave the whole chat out (`ph-no-capture`)
       className={cn(
         "ph-no-capture pointer-events-none fixed font-sans text-foreground right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex w-[min(22rem,calc(100vw-2.5rem))] flex-col gap-2 transition-[right] duration-slow ease-standard motion-reduce:transition-none",
-        "short:right-[max(1rem,env(safe-area-inset-right))] short:bottom-[max(0.75rem,env(safe-area-inset-bottom))] short:w-72",
+        "short:right-[max(1rem,env(safe-area-inset-right))] short:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
+        open ? "short:w-[min(26rem,calc(100vw-2rem))]" : "short:w-72",
         // The dock of the social panel opens over this corner (20rem wide, 1.5rem from the edge): the chat steps aside to its left
         "group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[22.5rem]",
         className,
@@ -220,13 +223,13 @@ export function Chat({ className }: { className?: string }) {
         })}
       </ul>
       </div>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-end justify-end gap-2">
         <form
           id={formId}
           onSubmit={send}
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           className={cn(
-            "platform pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border glass py-1 pr-1 pl-4 opacity-60 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none",
+            "platform pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border glass py-1 pr-1 pl-4 short:mb-1.5 short:py-2 short:opacity-100 opacity-60 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none",
             !open && "short:hidden",
           )}
         >
@@ -242,7 +245,7 @@ export function Chat({ className }: { className?: string }) {
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <div ref={boardRef} className="relative">
+          <div ref={boardRef} className="relative short:hidden">
             <AnimatePresence>
               {board && (
                 <motion.div
@@ -268,18 +271,21 @@ export function Chat({ className }: { className?: string }) {
             <HugeiconsIcon icon={Sent02Icon} strokeWidth={1.8} className="size-4.5" />
           </button>
         </form>
-        <button
-          type="button"
-          data-hud="chat-toggle"
-          aria-label={t("chat")}
-          aria-expanded={open}
-          aria-controls={formId}
-          title={t("chat")}
-          onClick={() => setOpen((o) => !o)}
-          className="platform pointer-events-auto hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border glass text-foreground transition-colors hover:bg-muted motion-reduce:transition-none short:flex"
-        >
-          {open ? <XIcon className="size-4.5" strokeWidth={1.8} /> : <MessageCircleIcon className="size-4.5" strokeWidth={1.8} />}
-        </button>
+        <div className="hidden shrink-0 flex-col items-center gap-2.5 short:flex">
+          <ReactionWheelButton reactions={reactions} onReact={react} />
+          <button
+            type="button"
+            data-hud="chat-toggle"
+            aria-label={t("chat")}
+            aria-expanded={open}
+            aria-controls={formId}
+            title={t("chat")}
+            onClick={() => setOpen((o) => !o)}
+            className="platform pointer-events-auto flex size-14 shrink-0 cursor-pointer items-center justify-center rounded-full border glass text-foreground shadow-float transition-colors hover:bg-muted motion-reduce:transition-none"
+          >
+            {open ? <XIcon className="size-6" strokeWidth={1.8} /> : <MessageCircleIcon className="size-6" strokeWidth={1.8} />}
+          </button>
+        </div>
       </div>
     </div>
   )

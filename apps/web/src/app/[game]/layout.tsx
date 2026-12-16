@@ -47,9 +47,11 @@ export async function generateMetadata({ params }: LayoutProps<"/[game]">): Prom
     verification: GOOGLE_SITE_VERIFICATION ? { google: GOOGLE_SITE_VERIFICATION } : undefined,
     icons: {
       icon: [{ url: `/${game.slug}/icons/favicon`, type: "image/png", sizes: "64x64" }],
-      apple: [{ url: `/${game.slug}/icons/apple`, type: "image/png", sizes: "180x180" }],
+      apple: [{ url: "/api/hub/app-icon/180", type: "image/png", sizes: "180x180" }],
     },
-    manifest: `/${game.slug}/manifest.webmanifest`,
+    // The platform's one web app, as on the hub: a phone that installs it from a board gets the whole platform, not one game (the game's own manifest, `/<slug>/manifest.webmanifest`, is still served)
+    manifest: "/api/hub/app-manifest",
+    appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent" },
   }
 }
 
