@@ -42,7 +42,7 @@ function easedFade(direction: "to right" | "to top", strength: number, reach: nu
 const FADE_FROM_LEFT = easedFade("to right", 0.35, 0.65)
 const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 
-export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg"> & {
+export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
   ageRefusal?: AgeRefusal | null
   /** Whether the visitor is signed in: a member asks for the e-mail of a game to come at once, a guest leaves an address. */
@@ -51,7 +51,7 @@ export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "descripti
   locale?: PageLocale
 }
 
-export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, ageRefusal = null, signedIn = false, locale = "en" }: GameHeadProps) {
+export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, shop, ageRefusal = null, signedIn = false, locale = "en" }: GameHeadProps) {
   const figures = [
     { icon: UserMultipleIcon, text: players },
     { icon: HourglassIcon, text: duration },
@@ -163,7 +163,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
             </GameAlertButton>
           )}
 
-          <GameCredits slug={slug} facts={facts} bgg={bgg} label={t.credits} className="mt-6" />
+          <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} label={t.credits} buy={t.buy} className="mt-6" />
         </div>
       </div>
     </div>
