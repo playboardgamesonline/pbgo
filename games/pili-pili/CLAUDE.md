@@ -4,10 +4,11 @@ Pili Pili, served by `apps/web` at `/pili-pili` (not live: playable outside prod
 
 ## Status
 - Rules spec: `docs/games/pili-pili/rules.md` (draft; its open points are still marked "to validate" there)
-- Engine (`engine-rules`): **written**, see "Engine" below. The owner asked for an autonomous run on 2026-12-16: the plan was written here and coded at once, with the reading the spec proposes for each open point. `pnpm check:game pili-pili --stage engine` passes every engine check; the scaffold stage fails only on the Sanity project, which `game-new` (`pnpm go-live`) has not made yet
+- Engine (`engine-rules`): **written**, see "Engine" below. The owner asked for an autonomous run on 2026-12-16: the plan was written here and coded at once, with the reading the spec proposes for each open point. `pnpm check:game pili-pili --stage engine` passes every engine check
 - Binding: `GAME` and `ERROR_CODES` are wired and the three tests of `src` pass (conformance, takeover, error codes)
-- Board (`engine-board`): **written** on the kit (2026-12-17), see "Board" below. `pnpm check:game pili-pili --stage board` passes every check but the Sanity project
-- Next: the Sanity project and its content (`game-new`'s `pnpm go-live`, then `game-sanity-create`, which seeds the words listed under "Words" below and `WORD_FIELDS`, in the shapes of "What the board reads from Sanity")
+- Board (`engine-board`): **written** on the kit (2026-12-17), see "Board" below
+- Sanity: project `psdhn66g`, Studio at https://pili-pili.sanity.studio (`pnpm go-live`). Content (`game-sanity-create`, `game-assets`, 2026-12-17): the Studio's lists and `content/`, seeded as **drafts** with the owner's art (95 documents, 95 pictures), see "Content" below. Nothing is published: the owner publishes in the Studio. `pnpm check:game pili-pili --stage board` and `--only content` pass
+- Next: the owner reads the translations and publishes the drafts; then `game-go-live`
 
 ## Structure
 - `package.json` — `@pbgo-game/pili-pili`, the binding package that `@pbgo/games` loads on demand
@@ -19,7 +20,8 @@ Pili Pili, served by `apps/web` at `/pili-pili` (not live: playable outside prod
   - `src/components/board/` — the board on `@pbgo/table`: `scene.tsx`, `layout.ts`, `camera.ts`, `textures.ts`, `turn.ts` (the presses, tested in `turn.test.ts`), `pacing.ts`
   - `src/lib/words.ts`, `src/lib/catalog.ts`, `src/lib/history.ts`, `src/sanity/` — the board's words, the catalog that `loadGameData` (`src/server.ts`) reads from Sanity, and the sentences of the history
 - `packages/engine` — `@pili-pili/engine`, the engine (pure TypeScript on `@pbgo/engine-kit`, Vitest): `catalogue.ts` (the 56 cards), `missions.ts` (the 36 Mission cards), `options.ts`, `types.ts`, `machine.ts` (`open` / `close`, the mission's rules, the bets allowed, the trick's winner, what a hand may play, the tricks and Pilis, `waitingFor`, `progress`), `round.ts` (the deal, what a mission does after the bets, the passes, a card placed, a trick taken, the swap, the score), `actions.ts` (one function per action, `step`), `autoplay.ts`, `view.ts`, `results.ts`, `setup.ts`, `debug.ts`, `game.ts`, `index.ts`, and a test file for each layer (`test-utils.ts` rigs a table from the names of the cards: `layout`, and holds the model of the booklet). `pnpm --filter @pili-pili/engine test` and `typecheck`
-- `apps/studio` — `pili-pili-studio`, the template's Studio, not yet given a project
+- `apps/studio` — `pili-pili-studio`, the game's Studio: `schemaTypes/` (`constants.ts` shared with the seed, `card.ts`, `mission.ts`, `game.ts`, `texts.ts`), `studio-forms.test.ts`, `board-words.test.ts`
+- `content/` — the game's Sanity content as code (`docs/content-pipeline.md`): `config.ts`, `seed.ts` (`pnpm --filter @pbgo-game/pili-pili content:seed`), `data/` (cards, missions, game, settings, texts, art slots, and their tests), `parity/engine.test.ts` (the Studio and the seed against the engine)
 
 ## Glossary (booklet → code)
 pli → `trick` · pari / annonce → `bet` · Pili (carte piment) → `pili` (a penalty point) · Mission → `mission` · Mission Expert → `expert` · Joker → `joker` · donneur → `dealer` · manche → `round` · défausse (cartes mises de côté) → `deck` · partenaire → `partner` · échange → `swap` · passer des cartes → `pass` · numéros chauds → `hot` · regard (les secondes pour voir sa main) → `look`
@@ -113,7 +115,7 @@ No bots: autoplay only plays the seat of a player the takeover or the clock play
 | error `BET_FORBIDDEN` | La mission interdit ce pari. | The mission forbids that bet. |
 | error `BET_COPY` | Vous ne pouvez pas parier comme le joueur précédent. | You can't bet the same as the player before you. |
 | error `HIGHEST_OR_LOWEST` | Jouez la carte la plus haute ou la plus basse de votre main. | Play the highest or the lowest card of your hand. |
-The content folder (`content/data/texts.ts` and its parity test against `engineTextKeys(GAME)` and `ERROR_CODES`) does not exist yet: the template has none, and `game-sanity-create` makes it.
+They are seeded by `content/data/texts.ts`, with Spanish and German, and `content/parity/engine.test.ts` keeps them equal to `engineTextKeys(GAME)` and `ERROR_CODES`.
 
 ### Friction (for the engine lane)
 - `trickWinner` wants a suit: a suitless game passes `suitOf: () => "number"` and needs `beats` to say that a later numbered card wins a tie with a Joker (the kit keeps the first card of a tie).
@@ -134,13 +136,17 @@ None blocking. The board will need a way to show the look's hourglass from `view
 - Moments of information: cards passed to the viewer, picked to swap, the card a swap gave, picked as a partner.
 - Card faces: `card` documents keyed `n-1`…`n-55` and `joker`, else the kit's stand-in with the number in its corners (the kit's new `corner`).
 
-### What the board reads from Sanity (assumed, for `game-sanity-create`)
-`*[_type == "card"]{ "key": _id, image }`, `*[_type == "mission"]{ "key": _id, name, effect, image }` (keys of `MISSION_KEYS`), `game{ cardBack, missionBack }`, `texts{ <WORD_FIELDS> }` (`src/lib/words.ts`, the list and what each says; `src/sanity/queries.ts` is the query).
+### What the board reads from Sanity
+`*[_type == "card"]{ key, image }` (the game key, `n-1`…`n-55`, `joker`), `*[_type == "mission"]{ key, name, effect, image }` (keys of `MISSION_KEYS`), `game{ cardBack, missionBack }`, `texts{ <WORD_FIELDS> }` (`src/lib/words.ts`; `src/sanity/queries.ts` is the query). The `game` document also holds the Pili counter (`piliCounter`), which the board does not draw yet: the plates write the Pilis.
 
 ### Doubtful
 - A card played blind is sent with the Joker's strongest value (56, 0 with Reversed): the player cannot see whether it is the Joker.
-- The Sanity shapes above are the board's guess until `game-sanity-create` makes the model.
 - At 8 players the trick packs its cards tightly; no `check-board.config.mjs` yet.
+
+## Content
+- **Lists** (Studio sidebar after the shared singletons): Cards (`card`: Game key, Visual; 56 documents `card-n-1`…`card-n-55`, `card-joker`; no name: the Joker's is the `joker` word of the board), Mission cards (`mission`: Game key, Name, Effect, Visual; 36 documents `mission-<key>`). `game` in two tabs: Card backs (`cardBack`, `missionBack`, the default tab) and Pilis (`piliCounter`). `texts` replaces the shared one with a Board tab of the 44 `WORD_FIELDS`.
+- **Seed** (`content/data/`): every text in the four languages: the 44 words of the board, the 8 words of the engine (`engineTextKeys(GAME)`), the 4 messages of `ERROR_CODES`, one victory phrase per language, the 36 Mission names and effects, the settings (the catalog's English description and a translation of it, credits "Ben, Martin & JB", publisher ATM Gaming). English and French of the engine's words are the plan's (below); everything else, and all of Spanish and German, is the content agent's, for the owner to read. The Mission effects are our own short words from the booklet's effects (pp. 14–19), each language from its own page.
+- **Art**: the owner's cut cards (150 × 233, unretouched) from `pipeline-assets/pili-pili/art/` (`cards/`, `missions/`, `pili-counter.png`), copied flat for the seed (the backs as `card-back.png` and `mission-back.png`; a file also answers to the engine's key alone, `n-17.png`). 95 slots, all filled.
 
 ## Commits
 Gitmoji format: `<emoji>(pili-pili): <description>`
