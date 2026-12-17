@@ -15,17 +15,15 @@ Look before asking: `pnpm check:game <slug>`.
 - `binding` fails: start at step 3. `binding` passes and `board` fails: start at step 4.
 - Read the game's `CLAUDE.md` (the plan: the blocks table, the glossary) and `games/flip-7` or `template/` for a model; a board's files are **copies** of the template's, so a later change to the template does not reach a board that exists.
 
-## 2. Ask first, draw nothing
+## 2. The brief, then the plan: draw nothing before the owner's yes
 
-One batch, each question with a recommended default so that "ok" is enough, in the language the owner writes in.
+A new game joins a family: it looks and plays like the live games, not like the demo. [What every game does](../../../docs/engine/04-build-a-game/11-what-every-game-does.md) is what they share and the owner's rules behind it; read it whole before asking anything.
 
-1. **Art.** What pictures and sounds the game's Sanity already holds (read a whole document of the type and list the assets before saying that one is missing). Default: use what is there. **Never make an image, an SVG, an animation or a sound**: the owner hands every asset over. Until they do, a plain placeholder from the page's tokens, and the plan says where the real one goes.
-2. **Colours.** Default: the game's `settings.theme`, `skin.playerColors` and fonts, set in `/gamemaster/<slug>`, and no hex in the board, so that the owner can change them without code.
-3. **What the table shows.** First the step of `docs/engine/04-build-a-game/04-before-the-board.md`: photos of the game on a real table, the list of its elements, a sketch, shown to the owner in one message, and no scene code before their yes (no mat unless the box has one or they ask). Then, from the plan's blocks table: where each zone lies (hands, piles, markets, tracks, the middle), how many seats, which camera. Default: the layout of the template, moved to the game's own zones.
-4. **What is written.** Words and the sentences of the history come from the game's Sanity (`texts`), by key, in English first. Default: the keys the engine's events name, one line each.
-5. **Aids and sounds.** Default: none, until the game is playable and the owner asks.
+1. **The brief.** Ask its twelve questions in **one batch**, each with the default the page gives so that "ok" is enough, in the language the owner writes in: the closest live game (the model of the board), the players, what a player holds, what lies in the middle, what a player does and how each action is pressed, what a player is told, the powers, the rounds, the look (box colour, the art the motif is cut from, the fabric, the official fonts, the player colours), the celebration, the expansions and modes, the aids. Answer what you can before asking, from the rules spec, the game's Sanity (read a whole document of each type and list its assets before saying one is missing) and the official files (`pdffonts` on the rulebook for the fonts, the box front in the platform's Sanity for the colour): a question you can answer from the files is a default to confirm, not a question. Write the answers in the game's `CLAUDE.md`, under "Brief".
+2. **The real table.** The step of [Before the board](../../../docs/engine/04-build-a-game/04-before-the-board.md): photos of the game on a real table, the list of its elements, a sketch, in one message, and no scene code before the owner's yes (no mat unless the box has one or they ask).
+3. **The plan of the board**, as a table (zone, block of the kit, what a player can press there), laid out like the model game's board and moved to this game's zones. Wait for the ok.
 
-Give the owner the plan of the board as a table (zone, block, what a player can press there) and wait for the ok.
+Never make an image, an SVG, an animation or a sound: the owner hands every asset over, and until they do a stand-in names the missing picture. Words and the sentences of the history come from the game's Sanity (`texts`), by key, in English first.
 
 ## 3. The binding
 
@@ -37,15 +35,15 @@ One pull request, before any board. In `games/<slug>/`:
 - **`vitest.config.ts` must include `src/**/*.test.ts`** (and `content/**/*.test.ts` where the game has a seed). The older games ran only `content/**`, so tests added to `src` would have passed by never running; `check:game` fails on it.
 - The three binding tests, copied from the template and adapted: `src/conformance.test.ts` (with the game's `secretsFor`; if the engine step ran the suite from the engine package, **move** it here: it plays whole games and takes 15 s a time, so two copies cost twice for nothing), `src/takeover.test.ts` (only its `humanMove` knows the game: give the game the shortest length its option allows so that it ends fast, and assert what holds for every seed, the game ends, each absent player was played for, everybody has a result, rather than counts of moves) and `src/error-codes.test.ts`. All three green: `pnpm --filter @pbgo-game/<slug> test`.
 - In the Studio, the guard of the forms: `apps/studio/studio-forms.test.ts` with the `test` script, the `vitest` and `@pbgo/content-kit` dev dependencies and `allowImportingTsExtensions` in the tsconfig, all of them the template's: a guard with no `test` script never runs (`check:game` fails on it).
-- Not in this pull request: `DEFAULT_SKIN` and `UI_THEME`. The look is the board's, where the owner is asked for the colours (step 2); the shared in-game UI keeps the platform's own look until then.
+- Not in this pull request: the game's colours. `UI_THEME` stays the template's (round avatars, every value a token of the theme), and `SETTINGS_DEFAULTS` of `src/index.ts` and `DEFAULT_SKIN` keep the template's placeholders, marked `template-look`, until the board's slice 1 replaces them with the colours of the brief: `check:game --stage board` fails while the mark is there.
 - Until the board exists `src/ui.tsx` exports `Logo` alone. **A binding that exports `GAME` and has no `Game` is playable outside production up to a table that never loads** ([How an engine is wired in](../../../docs/engine/04-build-a-game/06-wiring-it-in.md#exporting-game)): the page of a started table reads "Loading the table" for as long as it stays open after a debug start, and after a normal start nobody can press "I'm here" without a board, so the check gives up after a minute and takes everybody back to the game's page. Only previews and local development see it, since in production a game that is not `live` stays "coming soon". The pull request says so, and the board follows before anyone is asked to try a preview.
 - Check it for real before the pull request, through the API as step 6 says: create, join, start with the debug route, one legal move, one refused with `NOT_YOUR_TURN`, `over` to see the results. It proves that the registry loads the binding and that the routes accept the game's actions.
 
 ## 4. The board
 
-Start from `template/src/components/board/` (`scene.tsx`, `layout.ts`, `camera.ts`, `textures.ts`, `layout.test.ts`) and replace what is the demo's. Slices, each a pull request:
+Start from the board of the model game the brief named (`games/<model>/src/components/board/`) and from `template/src/components/board/` (`scene.tsx`, `layout.ts`, `camera.ts`, `pacing.ts`, `textures.ts`), which keeps the same shape on the demo: replace what is the demo's, keep the family's way of doing things ([What every game does](../../../docs/engine/04-build-a-game/11-what-every-game-does.md)). Slices, each a pull request:
 
-1. **The table with what is static.** The seats, the zones, the cards or pieces in place, from a view.
+1. **The table with what is static, in the game's look.** The colours of the brief in `SETTINGS_DEFAULTS` and `DEFAULT_SKIN` (the `template-look` marks gone), the table (`gameCloth` with the game's motif and fabric, `TABLE_VIGNETTE`), the faces and backs from Sanity, the seats, the zones, the cards or pieces in place, from a view.
 2. **What a player can do.** Each press calls a handler and `onUpdate` posts the action; the board holds no rule and sends intents.
 3. **What happens to others.** The events of the log turned into motion and into sentences.
 4. **The edges.** Game over, an absent player, a reload in the middle of a game.

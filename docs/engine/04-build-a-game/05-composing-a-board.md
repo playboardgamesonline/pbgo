@@ -20,13 +20,13 @@ src/components/board/
 
 | What | Where in the template | Page |
 | --- | --- | --- |
-| The camera and the photo camera | `camera.ts`: `CAMERA`, `PHOTO` | [Camera](../02-components/02-camera.md), [Share photo](../02-components/01-table.md#share-photo) |
-| The table's colour, picture and light | The `surface` prop of `Table` in `scene.tsx`, fed by `MAT_COLOR`, `MAT_LAYERS` and `MAT_LIGHT` of `textures.ts` | [Surface](../02-components/01-table.md#surface) |
+| The camera and the photo camera | `camera.ts`: `CAMERA`, `PHOTO`, `cameraFor` (`fitCamera` with `nearFit`) | [Camera](../02-components/02-camera.md), [Share photo](../02-components/01-table.md#share-photo) |
+| The table's colour, picture and light | The `surface` and `vignette` props of `Table` in `scene.tsx`: `gameCloth` of the theme's `surface` colour (a game adds the motif cut from its own art and its fabric) and `TABLE_VIGNETTE` | [Surface](../02-components/01-table.md#surface) |
 | The size of a card, its faces and its back | `textures.ts`: `CARD_SIZE`, `faceTexture`, `backTexture` | [Faces and textures](../02-components/04-cards.md#faces-and-textures) |
 | Where cards and seats go | `layout.ts` | [Layout helpers](../02-components/08-layout-helpers.md), [Seats](../02-components/03-seats.md) |
-| The pieces of a seat | `crown.tsx`, `seat-avatar-mesh.tsx`, `table-text.tsx` | [Seats](../02-components/03-seats.md) |
+| The pieces of a seat | `PlayerSeat` of `@pbgo/table` in `scene.tsx`, with the game's lettering (`useLettering`) and its status line | [Seats](../02-components/03-seats.md) |
 | The knobs of the layout | `LAYOUT_SETTINGS` in `layout.ts`, bound in `scene.tsx` with `useSettings` of `@pbgo/table` (the camera, the cards, the seats and the rest have theirs from the `Table`) | [Tuning](08-tuning.md) |
-| The action a click sends | `game.tsx`: the handler passed down as `onPlay` | [Clicks and hover](../01-the-game/05-actions.md#clicks-and-hover) |
+| The action a click sends | `game.tsx`: the handler passed down as `onAction` | [Clicks and hover](../01-the-game/05-actions.md#clicks-and-hover) |
 | The hold of the start screen | `game.tsx`: `held` and `onLoaded`, handed to `Scene` and on to `Table` | [Table](../02-components/01-table.md), [Opening and ending](../01-the-game/06-victory.md#opening-and-ending) |
 
 The shared tools supply the rest: the canvas, the camera and its entrance, the endless table and the lights, the card and all it does, the zones, the pose memory and the share photo. A game does not copy them.

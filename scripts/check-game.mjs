@@ -212,6 +212,23 @@ const CHECKS = [
   ],
   [
     "board",
+    "house look",
+    (g) => {
+      // The template ships the look of the family (round plates, the platform's type, a cloth of the table) with stand-in colours marked `template-look`: the first slice of the board replaces them with the box's (the skill `engine-board`)
+      const marked = sources(join(g.dir, "src")).filter((file) => read(g.dir, join("src", file)).includes("template-look"))
+      if (g.entry?.model) return ["ok", "the model: its colours are stand-ins marked `template-look`, which a game replaces with its box's"]
+      if (marked.length) return ["fail", `still the template's stand-in colours (\`template-look\` in ${list(marked)}): the table, the theme and the players take the box's colours (docs/engine/04-build-a-game/11-what-every-game-does.md, "The look")`]
+      const odd = []
+      if (/shape:\s*"square"/.test(read(g.dir, "src/lib/ui-theme.ts"))) odd.push("square plates (every game has round ones: `seat.shape: \"disc\"`)")
+      if (/font-family|@font-face/.test(read(g.dir, "src/styles.css"))) odd.push("fonts in src/styles.css (a game's type is its Sanity settings' font files)")
+      const scene = BOARD_DIRS.flatMap((dir) => sources(join(g.dir, dir)).map((file) => read(g.dir, join(dir, file)))).join("\n")
+      const missing = ["gameCloth", "TABLE_VIGNETTE", "useLettering"].filter((name) => g.board && !scene.includes(name))
+      if (missing.length) odd.push(`no ${list(missing)} in the board (the cloth of the table, its vignette, the game's lettering on the plates)`)
+      return odd.length ? ["warn", `apart from the look of the family (fine when the game chose it with the owner): ${odd.join("; ")}`] : ["ok", "the look of the family: round plates, the game's own cloth, vignette and lettering"]
+    },
+  ],
+  [
+    "board",
     "own drawing",
     (g) => {
       if (!g.board) return ["warn", "no board to read"]
