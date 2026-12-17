@@ -200,6 +200,14 @@ export const GAMES = [
     live: false,
     indexable: false,
   },
+  {
+    slug: "the-werewolves-of-millers-hollow",
+    name: "The Werewolves of Miller's Hollow",
+    tagline: "The Werewolves of Miller's Hollow, online with friends.",
+    sanityProjectId: "__SANITY_PROJECT_ID__",
+    live: false,
+    indexable: false,
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
