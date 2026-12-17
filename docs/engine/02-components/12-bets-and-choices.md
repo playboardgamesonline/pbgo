@@ -86,9 +86,9 @@ The engine keeps the bids in a `Submissions<number>` and the view says who has b
 ))}
 ```
 
-This is the bid of the template (`template/src/components/board/bids.tsx`), which has the whole of it: the cards of the game's own look, the cards that go when the bids are in, and a test that the row, the bids and the clock never lie on one another at a table of two to six players. The same cards and the same moves serve a vote, a pick of a card that is revealed together, a secret choice of any kind: a card face down is an answer that is given and not yet known.
+This is the pattern of the specimen. The template keeps a lighter one (`template/src/components/board/bids.tsx`): the row alone, the card pressed lit a moment before the row leaves, and the bids told by the status line of the plates. The same cards and the same moves serve a vote, a pick of a card that is revealed together, a secret choice of any kind: a card face down is an answer that is given and not yet known.
 
-The click is the pointer's way, and a pointer is not everybody's. A bid that is only asked on the table cannot be reached with the keyboard or a screen reader, so the board keeps a way beside it: the buttons of the window, `askNumber` or `askChoice`, drawn out of sight until they are reached with the Tab key (the template does it with its `BidPanel`), and the specimen's own controls.
+The click is the pointer's way, and a pointer is not everybody's. A bid that is only asked on the table cannot be reached with the keyboard or a screen reader, so the board keeps a way beside it: the buttons of the window, `askNumber` or `askChoice`, drawn out of sight until they are reached with the Tab key (a card of the kit that can be pressed has its own hidden keyboard button, so a row of `Zone` cards needs nothing more), and the specimen's own controls.
 
 ### Numbers and choices on the table
 

@@ -252,7 +252,7 @@ function AgeFilter({ current, onPick }: { current: number | null; onPick: (next:
  * own), each in a place of its own with no background: the number of players, as a stepper that starts on "Any" and whose first press picks 4; the duration, as a slider with one
  * thumb that starts on 1h+; the complexity, as bars that fill and start all filled; and the age of the youngest player, from a menu that starts on "All ages". None asks for
  * anything where it starts, so every game is listed; a pick filters the list at once and goes into the address. The rules are `@pbgo/catalog/filter`'s. See docs/catalog.md.
- * `inline`, in the second line of a `box` bar, it is one line whatever its width: the filters that do not fit, the last first, go into the panel of a "Filters" button at the end of the row (`SearchBarOverflowFilters`).
+ * `inline`, in the second line of a `box` bar, it is one line whatever its width: the complexity and the age are always in the panel of a "+ Filters" button at the end of the row, and the other filters that do not fit, the last first, go into it too (`SearchBarOverflowFilters`).
  */
 export function MoreFilters({
   filter,
@@ -302,10 +302,11 @@ export function MoreFilters({
     {
       key: "complexity",
       label: t.complexity,
+      folded: inline,
       active: filter.complexity !== null,
       node: <ComplexityFilter current={filter.complexity} onPick={(complexity) => onFilterChange({ ...filter, complexity })} />,
     },
-    { key: "age", label: t.age, active: filter.age !== null, node: <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} /> },
+    { key: "age", label: t.age, folded: inline, active: filter.age !== null, node: <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} /> },
   ]
   const label = before ? t.filters : t.moreFilters
   if (inline) return <SearchBarOverflowFilters aria-label={label} moreLabel={t.filters} items={items} className={className} />

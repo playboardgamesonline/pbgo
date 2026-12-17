@@ -30,6 +30,7 @@ const TABS = [
   { id: "tournaments", href: "/tournaments", group: "play" },
   { id: "profile", href: "/me/profile", group: "member" },
   { id: "career", href: "/me/career", group: "member" },
+  { id: "whatsNew", href: "/changelog", group: "about" },
   { id: "about", href: "/about", group: "about" },
   { id: "pricing", href: "/pricing", group: "about" },
 ] as const
@@ -39,8 +40,8 @@ const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
 const TAB_ROOM = { play: undefined, about: "max-lg:hidden", member: "max-xl:hidden" } as const
 
-/** What the bar marks as current: a tab, or the logo (`home`, the front page, which no tab leads to), or nothing (`account`, `player`, `docs`, `changelog`: pages that have the bar and no tab). */
-type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" | "docs" | "changelog" | "legal"
+/** What the bar marks as current: a tab, or the logo (`home`, the front page, which no tab leads to), or nothing (`account`, `player`, `docs`, `legal`: pages that have the bar and no tab). */
+type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" | "docs" | "legal"
 
 /**
  * The address the bar reads. Once Vercel has regenerated the front page in the background, the server renders it at `/index` (the route in the page's flight data
@@ -55,9 +56,12 @@ const addressOf = (pathname: string) => (pathname === "/index" ? "/" : pathname)
 /** Whether the address is a game's page on the hub: `/game/<slug>`, or `/<slug>`, the game's own address, which shows the same page (a rewrite, PLT-106). */
 const isGamePage = (pathname: string) => pathname.startsWith("/game/") || findGame(pathname.replace(/^\/|\/$/g, "")) !== null
 
+/** Whether the address is the page of a shelf of games, `/games/party`: under the Games tab, with the way back to the games like a game's page. */
+const isShelfPage = (pathname: string) => pathname.startsWith("/games/")
+
 /**
  * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/me/career`), Games on a
- * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`), the changelog (`/changelog`, in every language) and the legal pages (`/privacy`, `/terms` and `/legal`, in the languages they are written in), which have the bar and no tab. `null` on a
+ * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`) and the legal pages (`/privacy`, `/terms` and `/legal`, in the languages they are written in), which have the bar and no tab; the changelog (`/changelog`, in every language) is the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
  * page that has no bar (the sign-in and the sign-up, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the 404).
  */
 function currentOf(pathname: string): SiteCurrent | null {
@@ -65,9 +69,8 @@ function currentOf(pathname: string): SiteCurrent | null {
   if (pathname === "/me" || pathname.startsWith("/me/")) return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? "account"
   if (pathname.startsWith("/player/")) return "player"
   if (pathname === "/docs") return "docs"
-  if (pathname === "/changelog") return "changelog"
   if (pathname === "/legal" || pathname === "/privacy" || pathname === "/terms") return "legal"
-  if (isGamePage(pathname)) return "games"
+  if (isGamePage(pathname) || isShelfPage(pathname)) return "games"
   return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? null
 }
 
@@ -101,8 +104,8 @@ export function SiteHeader() {
   const hidden = account.status === "loading" ? "invisible" : undefined
   // The tabs the visitor has: the member's own are for a signed-in visitor alone
   const tabs = SITE_TABS.filter((tab) => tab.group !== "member" || account.status === "signed-in")
-  // A game's page has the way back to the games in an island of its own, at the left of the first one, from `sm`: on a phone the bar has no room for it next to the dock, and the head of the page has the way back itself
-  const back = isGamePage(pathname)
+  // A game's page and a shelf's have the way back to the games in an island of its own, at the left of the first one, from `sm`: on a phone the bar has no room for it next to the dock, and the head of the page has the way back itself
+  const back = isGamePage(pathname) || isShelfPage(pathname)
 
   return (
     <>

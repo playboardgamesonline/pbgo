@@ -5,6 +5,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from "@/site"
 // The web app of the whole platform (its PWA): what a phone installs when a visitor adds the site to their home screen, from any page, the hub's or a game's. One app for every game, so that a player who installed it moves from
 // the hub to a table and back in the same window with no bar of the browser (on an iPhone, the only way to play with no bar at all: Safari has no full screen for a page). `start_url` is the front page: a signed-in member is sent on
 // to their home by the proxy. The orientation is left free: the hub reads in portrait, a board asks to be turned sideways itself (`DesktopOnly`).
+// No service worker: Chrome and Edge no longer ask for one to install a site, and one would only risk serving an old page or an old table. The footer and the account menu offer the install (`@/components/install-app`).
 export const dynamic = "force-static"
 
 export function GET() {
@@ -13,6 +14,9 @@ export function GET() {
     name: SITE_NAME,
     short_name: "PBGO",
     description: SITE_DESCRIPTION,
+    lang: "en",
+    dir: "ltr",
+    categories: ["games", "entertainment"],
     start_url: "/",
     scope: "/",
     display: "standalone",
@@ -22,6 +26,11 @@ export function GET() {
       { src: "/api/hub/app-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/api/hub/app-icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/api/hub/app-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    // What a long press on the app's icon (Android) or a right click on it (Windows, macOS from Chrome) opens
+    shortcuts: [
+      { name: "Games", url: "/games", icons: [{ src: "/api/hub/app-icon/192", sizes: "192x192", type: "image/png" }] },
+      { name: "Tables", url: "/tables", icons: [{ src: "/api/hub/app-icon/192", sizes: "192x192", type: "image/png" }] },
     ],
   }
   return Response.json(manifest, { headers: { "Content-Type": "application/manifest+json" } })
