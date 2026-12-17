@@ -10,7 +10,7 @@ import type { NewsWords } from "@/lib/i18n/news"
 type State = "idle" | "sending" | "sent" | "failed" | "tooMany" | "badEmail"
 
 /**
- * The contact of a news (`newsContact`): a button under its text, "Write a message", that opens a window with the form, an address and a message
+ * The contact of a news (`newsContact`): a card beside its text, a question and a "Write a message" button that opens a window with the form, an address and a message
  * sent to `POST /api/hub/contact`, which keeps them with the feedback for the gamemaster. A field no person sees (`website`) catches the robots.
  * Its words are the page's (`NEWS_TEXTS`).
  */
@@ -18,11 +18,12 @@ export function NewsContact({ words }: { words: NewsWords["contact"] }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="lg" className="self-start">
-          {words.open}
-        </Button>
-      </DialogTrigger>
+      <div className="flex w-full flex-col items-start gap-6 rounded-3xl bg-card p-8 ring-1 ring-border">
+        <p className="font-heading text-2xl text-balance text-foreground">{words.lead}</p>
+        <DialogTrigger asChild>
+          <Button size="lg">{words.open}</Button>
+        </DialogTrigger>
+      </div>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{words.title}</DialogTitle>

@@ -150,23 +150,21 @@ function Media({ section, locale, inline = false }: { section: MediaSection; loc
 
 type TextSection = Extract<NewsSection, { kind: "text" }>
 type MediaSection = Extract<NewsSection, { kind: "media" }>
-type Visual = MediaSection | Extract<NewsSection, { kind: "games" }>
-type Part = { kind: "split"; text: TextSection; contact: boolean; visuals: Visual[]; side: "left" | "right" } | { kind: "one"; section: NewsSection }
+type Visual = MediaSection | Extract<NewsSection, { kind: "games" }> | Extract<NewsSection, { kind: "contact" }>
+type Part = { kind: "split"; text: TextSection; visuals: Visual[]; side: "left" | "right" } | { kind: "one"; section: NewsSection }
 
-const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || (section?.kind === "media" && section.frame !== "phone")
+const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || section?.kind === "contact" || (section?.kind === "media" && section.frame !== "phone")
 
-/** The sections of a news as the page lays them out: a text followed by its pictures (not phones) or its rows of games is one section, the text beside them from `lg`, on the left the first time, then on the right, in turn (a contact just after the text is its button, under it); the rest stays on its own, at the left of the page. */
+/** The sections of a news as the page lays them out: a text followed by its pictures (not phones) or its rows of games is one section, the text beside them from `lg`, on the left the first time, then on the right, in turn; the rest stays on its own, at the left of the page. */
 export function partsOf(sections: readonly NewsSection[]): Part[] {
   const parts: Part[] = []
   let splits = 0
   for (let i = 0; i < sections.length; i++) {
     const section = sections[i]!
-    const contact = section.kind === "text" && sections[i + 1]?.kind === "contact"
-    if (section.kind === "text" && isVisual(sections[i + (contact ? 2 : 1)])) {
-      if (contact) i++
+    if (section.kind === "text" && isVisual(sections[i + 1])) {
       const visuals: Visual[] = []
       while (isVisual(sections[i + 1])) visuals.push(sections[++i] as Visual)
-      parts.push({ kind: "split", text: section, contact, visuals, side: splits++ % 2 === 0 ? "left" : "right" })
+      parts.push({ kind: "split", text: section, visuals, side: splits++ % 2 === 0 ? "left" : "right" })
     } else parts.push({ kind: "one", section })
   }
   return parts
@@ -195,7 +193,7 @@ function Text({ section, locale, className }: { section: TextSection; locale: Si
   return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-base sm:text-lg [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
 }
 
-/** `/news/<slug>` in a language: a wide head (the day and the time of a read, the title, large, and the summary, at the left of the page, then the cover across the page under them), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
+/** `/news/<slug>` in a language: a wide head (the day and the time of a read, the title, large, and the summary, at the left of the page, then the cover across the page and a short thick line under it), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
 export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const excerpt = inLanguage(article.excerpt, locale)
@@ -220,12 +218,13 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
               <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl lg:text-[4.25rem]">{inLanguage(article.title, locale)}</h1>
-              {excerpt && <p className="max-w-3xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
+              {excerpt && <p className="max-w-5xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
           </div>
-          {/* The cover, under the head, runs a little wider than the text */}
-          <div className="mx-auto w-full max-w-7xl px-gutter pb-8">
+          {/* The cover, under the head, a little wider than the text, then a short thick line that sets it apart from the body */}
+          <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-12 px-gutter pb-8">
             <Cover article={article} locale={locale} width={2400} className="rounded-3xl ring-1 ring-border" />
+            <span aria-hidden="true" className="h-1.5 w-16 rounded-full bg-border" />
           </div>
           {parts.map((part, i) =>
             part.kind === "split" ? (
@@ -236,14 +235,13 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                   isWide(part) ? (part.side === "right" ? "lg:grid-cols-[3fr_2fr]" : "lg:grid-cols-[2fr_3fr]") : part.side === "right" ? "lg:grid-cols-[5fr_6fr]" : "lg:grid-cols-[6fr_5fr]",
                 )}
               >
-                <div className={cn("flex flex-col gap-6", part.side === "right" && "lg:order-last")}>
-                  <Text section={part.text} locale={locale} className="lg:[&_h2]:text-4xl" />
-                  {part.contact && <NewsContact words={t.contact} />}
-                </div>
+                <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
                 <div className="flex flex-col gap-6">
                   {part.visuals.map((v) =>
                     v.kind === "media" ? (
                       <Media key={v.key} section={v} locale={locale} inline />
+                    ) : v.kind === "contact" ? (
+                      <NewsContact key={v.key} words={t.contact} />
                     ) : (
                       <GamesRow key={v.key} games={v.games} locale={locale} shape={v.games.length > 6 ? "tile-then-block" : "tile"} />
                     ),
