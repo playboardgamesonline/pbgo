@@ -109,7 +109,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         {/* Under the head, in this order: the visitor's cards, then the tables and the space to play (the head's "Create a table" leads to the space), then the tournaments and the leaderboard side by side. A game that is not live has the space and the tournaments: there is nothing to play, so no cards and no board. The credits are in the head */}
         <div className="flex flex-col gap-section">
           {live && stats && <GamePlayerBar slug={game.slug} stats={stats} recent={history} expansions={expansions} timeFormat={timeFormat} locale={locale} />}
-          <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} signedIn={account !== null} viewer={viewer} anchored locale={locale} />
+          <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} modes={game.modes} signedIn={account !== null} viewer={viewer} anchored locale={locale} />
           {/* The public tables come and go as hosts open them and people sit down: the page asks for them again now and then, while it is in view */}
           {live && <LiveRefresh />}
           {live ? (

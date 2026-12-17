@@ -200,6 +200,7 @@ describe("a published game", () => {
       pictures: { logo: cdn("logo-1600x476.webp"), icon: null, background: cdn("background-2400x1200.svg"), cover: cdn("cover-640x480.webp") },
       gallery: [],
       helpers: [],
+      modes: [],
       related: ["the-mind"],
       order: 30,
       updatedAt: "2026-10-30T12:00:00Z",
@@ -226,6 +227,7 @@ describe("a published game", () => {
       pictures: { logo: null, icon: null, background: null, cover: null },
       gallery: [],
       helpers: [],
+      modes: [],
       related: [],
       order: null,
       updatedAt: "2026-10-30T10:00:00Z",
@@ -614,6 +616,14 @@ describe("its helpers", () => {
     expect((await one({ helpers: many })).helpers.map((helper) => helper.key)).toEqual(many.slice(0, HELPERS_MAX).map((helper) => helper.key))
     const [long] = (await one({ helpers: [{ key: "long", title: "t".repeat(120) }] })).helpers
     expect(long?.title).toHaveLength(80)
+  })
+})
+
+describe("the modes of a game", () => {
+  it("are read as the helpers are: the key of the engine's option and the name the lobby says, a bad one left out", async () => {
+    const game = await one({ modes: [{ key: "spicy", title: "Spicy mode" }, { key: "Bad Key", title: "Left out" }] })
+    expect(game.modes).toEqual([{ key: "spicy", title: "Spicy mode" }])
+    expect((await one({})).modes).toEqual([])
   })
 })
 

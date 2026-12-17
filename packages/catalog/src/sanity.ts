@@ -58,7 +58,8 @@ export const CATALOG_QUERY = `{
     "cover": coalesce(cover[language == $language][0].value.asset->url, cover[language == "en"][0].value.asset->url, cover.asset->url),
     "icon": icon.asset->url, "background": background.asset->url,
     "gallery": gallery[]{ caption, "image": asset->url, "video": video.asset->url, "poster": poster.asset->url },
-    "helpers": helpers[]{ key, title }
+    "helpers": helpers[]{ key, title },
+    "modes": modes[]{ key, title }
   },
   "expansions": *[_type == "expansion" && defined(slug.current)] | order(_createdAt asc) {
     _id, name, "slug": slug.current,
@@ -360,6 +361,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
         pictures,
         gallery: galleryOf(raw.gallery, projectId, dataset),
         helpers: helpersOf(raw.helpers),
+        modes: helpersOf(raw.modes),
         // Settled below, once every game is known: a link is the slug of a game the reader kept
         related: [],
         order: wholeOf(raw.order, 0),

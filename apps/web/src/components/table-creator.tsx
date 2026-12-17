@@ -32,6 +32,7 @@ export function TableCreator({
   range,
   expansions,
   helpers,
+  modes = [],
   languages,
   signedIn,
   flat = false,
@@ -43,6 +44,8 @@ export function TableCreator({
   range: { min: number; max: number }
   expansions: readonly ExpansionOption[]
   helpers: readonly HelperOption[]
+  /** The modes of the game, rules a table is played with or without: kept with the expansions as the engine's options. */
+  modes?: readonly HelperOption[]
   languages: readonly LanguageOption[]
   /** Whether the visitor is signed in: the server sits them down as their account, and no nickname is asked. */
   signedIn: boolean
@@ -69,7 +72,7 @@ export function TableCreator({
       // A game for adults asks for the date of birth when it is missing (PLT-125): the visitor gives it, and the call goes on
       const table = await guard(() => api.create(who, creationSettings(access, settings?.pace ?? "normal", seats, range)))
       // What the lobby was set to before it existed: the engine keeps its own options (sent right after the table exists); who may join, the speed and the seats went with the table
-      const options = settings ? engineOptionsOf(settings, { expansions: expansions.map(({ id }) => id), helpers: helpers.map(({ id }) => id) }, Object.keys(table.options)) : {}
+      const options = settings ? engineOptionsOf(settings, { expansions: [...expansions.map(({ id }) => id), ...modes.map(({ id }) => id)], helpers: helpers.map(({ id }) => id) }, Object.keys(table.options)) : {}
       if (Object.keys(options).length > 0) await guard(() => api.options(table.code, options)).catch(fail)
       router.refresh()
     } catch (error) {
@@ -96,7 +99,7 @@ export function TableCreator({
       <CardContent className="flex flex-col">
         <div className="flex flex-col gap-6 border-t pt-6">
           <LobbyPlayers range={range} defaultCount={defaultSeats(range.min, range.max)} onCountChange={setSeats} />
-          <LobbySettings expansions={expansions} helpers={helpers} pace="normal" editable onChange={setSettings} onLockedPick={(_id, locked) => void demand(ageRefusalOf(locked.kind))} />
+          <LobbySettings expansions={expansions} helpers={helpers} modes={modes} pace="normal" editable onChange={setSettings} onLockedPick={(_id, locked) => void demand(ageRefusalOf(locked.kind))} />
         </div>
       </CardContent>
       <CardFooter>
