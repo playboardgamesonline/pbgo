@@ -1,5 +1,5 @@
 import type { TableSettingsInput } from "@pbgo/core/lib/table-settings"
-import type { HelperOption } from "@pbgo/ui/platform/lobby-settings"
+import type { HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { playerRange } from "@pbgo/ui/tables"
 import type { Expansion, ViewerTable } from "@/lib/game-activity"
 import { expansionOption, languageOptions, tableDetailProps } from "@/lib/game-activity-props"
@@ -28,7 +28,7 @@ export function ownTableDetail(
   maxPlayers: number | null = null,
   helpers: readonly HelperOption[] = [],
   locale: SiteLocale = "en",
-  modes: readonly HelperOption[] = [],
+  modes: readonly ModeOption[] = [],
 ) {
   const waiting = table.status === "lobby"
   // The one who opened a lobby sets it and starts it, unless it is a ranked one: nothing in it is changed, and it begins when it is full
@@ -64,7 +64,7 @@ export function GameLobby({
   /** The aids that a player may have while they play, which the game offers: a row each in the settings. */
   helpers?: readonly HelperOption[]
   /** The modes of the game, rules a table is played with or without: a row each in the settings, kept with the expansions as the engine's options. */
-  modes?: readonly HelperOption[]
+  modes?: readonly ModeOption[]
   signedIn?: boolean
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean

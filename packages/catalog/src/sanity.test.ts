@@ -622,8 +622,33 @@ describe("its helpers", () => {
 describe("the modes of a game", () => {
   it("are read as the helpers are: the key of the engine's option and the name the lobby says, a bad one left out", async () => {
     const game = await one({ modes: [{ key: "spicy", title: "Spicy mode" }, { key: "Bad Key", title: "Left out" }] })
-    expect(game.modes).toEqual([{ key: "spicy", title: "Spicy mode" }])
+    expect(game.modes).toEqual([{ key: "spicy", title: "Spicy mode", names: {}, descriptions: {}, picture: null, icon: null }])
     expect((await one({})).modes).toEqual([])
+  })
+
+  it("have their name and what they change in each language of the games, their picture and the mark after their name", async () => {
+    const game = await one({
+      modes: [
+        {
+          key: "spicy",
+          title: "Spicy mode",
+          names: [{ language: "en" }, { language: "fr", value: " Mode  picante " }, { language: "it", value: "Modalità piccante" }],
+          descriptions: [{ language: "en", value: " Win with 2 linked trios. " }, { language: "de", value: "Gewinne mit 2 verbundenen Trios." }],
+          picture: cdn("spicy-600x500.png"),
+          icon: cdn("chili-200x90.png"),
+        },
+      ],
+    })
+    expect(game.modes).toEqual([
+      {
+        key: "spicy",
+        title: "Spicy mode",
+        names: { fr: "Mode picante" },
+        descriptions: { en: "Win with 2 linked trios.", de: "Gewinne mit 2 verbundenen Trios." },
+        picture: cdn("spicy-600x500.png"),
+        icon: cdn("chili-200x90.png"),
+      },
+    ])
   })
 })
 
@@ -631,7 +656,7 @@ describe("an expansion", () => {
   it("is no game of the hub, so it has no page: it is read apart, for the lobby of its base game to offer", async () => {
     const reading = await read([sanityGame("flip-7", { name: "Flip 7", kind: "game" }), sanityExpansion("flip-7-more", { name: "Flip 7: More", baseGame: "flip-7" })])
     expect(reading.games.map((game) => game.slug)).toEqual(["flip-7"])
-    expect(reading.expansions).toEqual([{ slug: "flip-7-more", name: "Flip 7: More", base: "flip-7", descriptions: {}, playersMin: null, playersMax: null, duration: null, age: null, complexity: null, categories: [], pictures: { cover: null, boxFront: null } }])
+    expect(reading.expansions).toEqual([{ slug: "flip-7-more", name: "Flip 7: More", base: "flip-7", names: {}, descriptions: {}, playersMin: null, playersMax: null, duration: null, age: null, complexity: null, categories: [], pictures: { cover: null, boxFront: null } }])
     expect(reading.skipped).toEqual([])
     expect(reading.warnings).toEqual([])
   })
@@ -652,6 +677,7 @@ describe("an expansion", () => {
         slug: "courtisans-diplomats-confidants",
         name: "Courtisans: Diplomates & Confidants",
         base: "courtisans",
+        names: {},
         descriptions: {},
         playersMin: null,
         playersMax: null,
@@ -662,6 +688,20 @@ describe("an expansion", () => {
         pictures: { cover: cdn("cover-1600x900.jpg"), boxFront: cdn("box-800x800.png") },
       },
     ])
+  })
+
+  it("has its name and its description in each language of the games the Studio has them in, never the English text under another language", async () => {
+    const reading = await read([
+      sanityGame("odin", { name: "Odin" }),
+      sanityExpansion("odin-thors-hammer", {
+        name: "Thor's Hammer",
+        baseGame: "odin",
+        description: "It beats any combination.",
+        nameRows: [{ language: "en" }, { language: "fr", value: "Le Marteau de Thor" }],
+        descriptionRows: [{ language: "en", value: "It beats any combination." }, { language: "fr", value: "Elle bat n'importe quelle combinaison." }, { language: "es" }],
+      }),
+    ])
+    expect(reading.expansions[0]).toMatchObject({ names: { fr: "Le Marteau de Thor" }, descriptions: { en: "It beats any combination.", fr: "Elle bat n'importe quelle combinaison." } })
   })
 
   it("has its description, its figures and its categories as the Studio gives them: the figures that it changes, and none of the base game's", async () => {

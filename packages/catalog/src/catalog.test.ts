@@ -319,7 +319,7 @@ describe("releaseYear", () => {
 })
 
 describe("expansionsOf", () => {
-  const expansion = (slug: string, base: string, name: string) => ({ slug, name, base, descriptions: {}, playersMin: null, playersMax: null, duration: null, age: null, complexity: null, categories: [], pictures: { cover: null, boxFront: null } })
+  const expansion = (slug: string, base: string, name: string) => ({ slug, name, base, names: {}, descriptions: {}, playersMin: null, playersMax: null, duration: null, age: null, complexity: null, categories: [], pictures: { cover: null, boxFront: null } })
 
   it("picks the expansions whose base game it is, by name: an expansion has no order in the Studio", () => {
     const all = [expansion("b-more", "courtisans", "B"), expansion("flip-more", "flip-7", "More"), expansion("c-more", "courtisans", "C"), expansion("a-more", "courtisans", "A")]
@@ -339,7 +339,7 @@ describe("expansionsOf", () => {
 })
 
 describe("ageRulesFor", () => {
-  const expansion = (slug: string, base: string, age: number | null) => ({ slug, name: slug, base, descriptions: {}, playersMin: null, playersMax: null, duration: null, age, complexity: null, categories: [], pictures: { cover: null, boxFront: null } })
+  const expansion = (slug: string, base: string, age: number | null) => ({ slug, name: slug, base, names: {}, descriptions: {}, playersMin: null, playersMax: null, duration: null, age, complexity: null, categories: [], pictures: { cover: null, boxFront: null } })
   const entries = [catalogEntry("smile-life", { live: true, game: { age: 8 } }), catalogEntry("top-ten", { live: true, game: { age: null } }), catalogEntry("adults-only", { game: { age: 18 } })]
 
   it("is the minimum age of the game and, for each of its expansions that has an age of its own, that age under the expansion's slug", () => {

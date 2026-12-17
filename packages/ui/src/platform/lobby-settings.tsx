@@ -12,6 +12,7 @@ import { Button } from "./button"
 import { Checkbox } from "./checkbox"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible"
 import { Label } from "./label"
+import { RadioGroup, RadioGroupItem } from "./radio-group"
 import { Switch } from "./switch"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
 import { useUiWords } from "./ui-words"
@@ -27,6 +28,12 @@ type SettingOption = { id: string; label: string }
 
 /** A helper of a game, an aid that a player may have while they play: a setting of the lobby with a row of its own. */
 type HelperOption = SettingOption
+
+/**
+ * A mode of a game, a rule a table is played with or without (Trio's Spicy mode): drawn as the card of an expansion, with its name (`label`), what it changes (`description`, in the language it was found in) and its picture, the cards it is played with, in the
+ * shape of its source (`coverUrl`, `coverRatio`; the initials of its name when it has none).
+ */
+type ModeOption = SettingOption & { description?: { text: string; language: string } | null; coverUrl?: string | null; coverRatio?: number | null; iconUrl?: string | null }
 
 /** A figure that an expansion changes, with the icon that the head of the game's page gives that figure ("2–6 players", "Ages 10+"). */
 type ExpansionFact = { icon: IconSvgElement; text: string }
@@ -50,6 +57,8 @@ type ExpansionOption = {
   coverRatio?: number | null
   boxUrl?: string | null
   boxRatio?: number | null
+  /** A small mark drawn after its name, white like the name, from the shape of a picture (a mode's chilis): its alpha is the mark. */
+  iconUrl?: string | null
   /** The visitor cannot choose it, and why: the card says the reason in a few words (`reason`) in place of letting its box be ticked, and a press on it is handed to the page (`onLockedPick`, with `kind`, the page's own word for the reason). Leaving it off, once it is chosen, is never locked. */
   locked?: ExpansionLock
 }
@@ -72,10 +81,10 @@ type LobbySettingsProps = Omit<React.ComponentProps<"div">, "onChange"> & {
   /** The helpers the lobby has on, by id: every one the game offers when it is not said. */
   chosenHelpers?: readonly string[]
   /**
-   * The modes of the game, a rule a table is played with or without (Trio's Spicy mode): a row and a switch each for a lobby that is set, and the ones on, by name, for a table that is read. A mode is on when its id is in `chosen` and a switch puts it in, or
-   * takes it out of, `expansions` of the value, since a table keeps both as its engine's options. A game that has none has no group for them.
+   * The modes of the game, one choice among them (Trio: Simple or Spicy): a card each, like an expansion's, with a radio for a lobby that is set, and the card of the one picked for a table that is read. The first is the game as it comes and is picked by default; any
+   * other is picked when its id is in `chosen`, and picking it puts it in `expansions` of the value (and takes the others out), since a table keeps both as its engine's options. A game that has none has no group for them.
    */
-  modes?: readonly SettingOption[]
+  modes?: readonly ModeOption[]
   /** Whether the visitor sets them (the lobby is theirs) or reads them (a table of the list). */
   editable?: boolean
   /** Whether the speed is set here (it is, unless the page says it is not): the settings of a ranked search leave the slider out, since a ranked table is played at the usual speed. */
@@ -157,9 +166,12 @@ function ExpansionCard({
   onLockedPick,
   settingsOn = [],
   onSettingChange,
+  radio = false,
 }: {
   expansion: ExpansionOption
   chosen: boolean
+  /** One choice among several (a mode of the game): a radio of the `RadioGroup` round the cards, whose value is the id, in place of the box. */
+  radio?: boolean
   onChosenChange?: (chosen: boolean) => void
   /** A press on the box of an expansion that is locked and not chosen. */
   onLockedPick?: () => void
@@ -180,6 +192,11 @@ function ExpansionCard({
       <span className="flex min-w-0 flex-1 flex-col gap-3 pt-1.5">
         <span id={`${id}-name`} className={cn("text-base leading-snug", TRIM)}>
           {name}
+          {expansion.iconUrl && (
+            // The mark of the rulebook is black: made white like the name, which the platform's dark panel always is (a mask would need the CDN to allow this origin)
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={expansion.iconUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="ml-2 inline-block h-[1em] w-auto align-[-0.1em] brightness-0 invert" />
+          )}
         </span>
         {description && (
           <span id={`${id}-description`} lang={description.language} title={description.text} className={cn("line-clamp-2 text-sm text-muted-foreground", TRIM)}>
@@ -233,14 +250,18 @@ function ExpansionCard({
       <div className="flex items-start gap-3">
         {editable ? (
           <>
-            <Checkbox
-              id={`${id}-choice`}
-              checked={chosen}
-              onCheckedChange={(next) => (shut && next === true ? onLockedPick?.() : onChosenChange(next === true))}
-              aria-labelledby={`${id}-name`}
-              aria-describedby={described || undefined}
-              className="mt-1 shrink-0"
-            />
+            {radio ? (
+              <RadioGroupItem id={`${id}-choice`} value={expansion.id} aria-labelledby={`${id}-name`} aria-describedby={described || undefined} className="mt-1 shrink-0" />
+            ) : (
+              <Checkbox
+                id={`${id}-choice`}
+                checked={chosen}
+                onCheckedChange={(next) => (shut && next === true ? onLockedPick?.() : onChosenChange(next === true))}
+                aria-labelledby={`${id}-name`}
+                aria-describedby={described || undefined}
+                className="mt-1 shrink-0"
+              />
+            )}
             <label htmlFor={`${id}-choice`} className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
               {body}
             </label>
@@ -269,6 +290,9 @@ function ExpansionCard({
   )
 }
 
+/** A mode as the card of an expansion draws it. */
+const modeCard = ({ id, label, description, coverUrl, coverRatio, iconUrl }: ModeOption): ExpansionOption => ({ id, name: label, description: description ?? null, coverUrl: coverUrl ?? null, coverRatio: coverRatio ?? null, iconUrl: iconUrl ?? null })
+
 /** A setting as a row, small: its name, in one line of text, and at the right the switch that has it on or off. A helper of the game is one, and so is a setting of an expansion. */
 function SwitchRow({ option, on, onChange }: { option: SettingOption; on: boolean; onChange: (on: boolean) => void }) {
   const id = React.useId()
@@ -296,6 +320,10 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
     onChange?.(next)
   }
   const shown = editable ? expansions : expansions.filter((expansion) => value.expansions.includes(expansion.id))
+  // The modes are one choice: the first is the game as it comes, which no option of the engine says, and any other is on when its id is among the options of the table
+  const mode = modes.find((option) => value.expansions.includes(option.id)) ?? modes[0]
+  const modeIds = modes.map((option) => option.id)
+  const pickMode = (id: string) => change({ ...set, expansions: [...set.expansions.filter((chosenId) => !modeIds.includes(chosenId)), ...(id === modes[0]?.id ? [] : [id])] })
   return (
     <div data-slot="lobby-settings" data-editable={editable ? "" : undefined} className={cn("@container flex flex-col gap-5", className)} {...props}>
       {beforeSpeed}
@@ -356,27 +384,17 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
           </ul>
         </Group>
       )}
-      {editable && modes.length > 0 && (
+      {modes.length > 0 && (
         <Group title={words.settings.modes}>
-          <ul className="flex flex-col gap-4">
-            {modes.map((mode) => (
-              <SwitchRow
-                key={mode.id}
-                option={mode}
-                on={set.expansions.includes(mode.id)}
-                onChange={(on) => change({ ...set, expansions: on ? [...set.expansions, mode.id] : set.expansions.filter((id) => id !== mode.id) })}
-              />
-            ))}
-          </ul>
-        </Group>
-      )}
-      {!editable && modes.some((mode) => value.expansions.includes(mode.id)) && (
-        <Group title={words.settings.modes}>
-          <ul className="flex flex-col gap-2 text-sm">
-            {modes.filter((mode) => value.expansions.includes(mode.id)).map((mode) => (
-              <li key={mode.id}>{mode.label}</li>
-            ))}
-          </ul>
+          {editable ? (
+            <RadioGroup value={mode?.id ?? ""} onValueChange={pickMode} className="flex flex-col gap-2">
+              {modes.map((option) => (
+                <ExpansionCard key={option.id} expansion={modeCard(option)} chosen={option.id === mode?.id} onChosenChange={(on) => on && pickMode(option.id)} radio />
+              ))}
+            </RadioGroup>
+          ) : (
+            mode && <ExpansionCard expansion={modeCard(mode)} chosen />
+          )}
         </Group>
       )}
       {editable && helpers.length > 0 && (
@@ -448,4 +466,4 @@ function LobbyPlayerCount({ range, count, onCountChange, disabled = false, title
 }
 
 export { Group as SettingsGroup, LobbyPlayerCount, LobbySettings }
-export type { ExpansionFact, ExpansionLock, ExpansionOption, ExpansionTag, HelperOption, LobbyPlayerCountProps, LobbySettingsProps, LobbySettingsValue, SettingOption }
+export type { ExpansionFact, ExpansionLock, ExpansionOption, ExpansionTag, HelperOption, LobbyPlayerCountProps, LobbySettingsProps, LobbySettingsValue, ModeOption, SettingOption }
