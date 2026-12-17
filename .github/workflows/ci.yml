@@ -20,6 +20,8 @@ jobs:
   # The gates run as jobs side by side, each on its own runner, so that a run lasts as long as the longest of them and not
   # as their sum: the checks (catalog, public, types, lint), the tests in four shards and the build. `gates`, the check that
   # `main` requires, is green when all of them are (a matrix's result is a success only when every shard is).
+  # On a pull request the types and the tests cover only the packages the change can reach (scripts/ci/affected.mjs); a
+  # change to a file outside the packages, and every run on main, cover them all, which catches what a selection missed.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -29,6 +31,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, so that a pull request can be compared with its base (scripts/ci/affected.mjs).
+          fetch-depth: 0
 
       # No `version`: pnpm is the one of `packageManager` in the root package.json.
       - name: Set up pnpm
@@ -67,8 +71,17 @@ jobs:
         if: ${{ !cancelled() }}
       - run: pnpm check:public
         if: ${{ !cancelled() }}
-      - run: pnpm typecheck
+      # The same selection as the tests on a pull request (the packages the change reaches, with their dependents).
+      - name: Run pnpm typecheck
         if: ${{ !cancelled() }}
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
+        run: |
+          scope=$([ -n "$BASE_REF" ] && node scripts/ci/affected.mjs "origin/$BASE_REF" || echo "*")
+          if [ "$scope" = "*" ]; then pnpm typecheck
+          elif [ -z "$scope" ]; then echo "The change reaches no package."
+          else pnpm --no-sort $(printf -- '--filter=./%s ' $scope) typecheck
+          fi
       - run: pnpm lint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
         if: ${{ !cancelled() }}
 
@@ -104,6 +117,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, so that a pull request can be compared with its base (scripts/ci/affected.mjs).
+          fetch-depth: 0
 
       # No `version`: pnpm is the one of `packageManager` in the root package.json.
       - name: Set up pnpm
@@ -118,8 +133,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # On a pull request, only the packages the change can reach (scripts/ci/affected.mjs: the packages it touches and
+      # those that depend on them, or every package when it touches a file outside the packages); on main, every package.
       - name: Run the tests of shard ${{ matrix.shard }}/4
-        run: pnpm $(node scripts/ci/test-shard.mjs ${{ matrix.shard }} 4) test
+        env:
+          SHARD: ${{ matrix.shard }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
+        run: |
+          filters=$(node scripts/ci/test-shard.mjs "$SHARD" 4 ${BASE_REF:+--since "origin/$BASE_REF"})
+          if [ -z "$filters" ]; then echo "The change reaches no package of this shard."; exit 0; fi
+          pnpm $filters test
 
   build:
     runs-on: ubuntu-latest
