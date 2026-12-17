@@ -16,8 +16,6 @@ export const WORD_FIELDS = [
   "roundPilis",
   "joker",
   "bet",
-  "betTitle",
-  "betDescription",
   "jokerTitle",
   "jokerDescription",
   "play",

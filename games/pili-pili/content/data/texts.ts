@@ -80,8 +80,6 @@ export const BOARD_WORDS: (Word & { key: string })[] = [
   { key: "roundPilis", en: "{count} Pilis this round", fr: "{count} Pilis cette manche", es: "{count} Pilis esta ronda", de: "{count} Pilis diese Runde" },
   { key: "joker", en: "the Joker", fr: "le Joker", es: "el comodín", de: "Joker" },
   { key: "bet", en: "Bet", fr: "Parier", es: "Apostar", de: "Vorhersagen" },
-  { key: "betTitle", en: "Your bet", fr: "Ton pari", es: "Tu apuesta", de: "Deine Vorhersage" },
-  { key: "betDescription", en: "How many of the {count} tricks will you win?", fr: "Combien des {count} plis vas-tu remporter ?", es: "¿Cuántas de las {count} bazas vas a ganar?", de: "Wie viele der {count} Stiche machst du?" },
   { key: "jokerTitle", en: "The Joker’s value", fr: "Valeur du Joker", es: "Valor del comodín", de: "Wert des Jokers" },
   { key: "jokerDescription", en: "Give it any value from 0 to 56.", fr: "Donne-lui une valeur de 0 à 56.", es: "Dale un valor de 0 a 56.", de: "Gib ihm einen Wert von 0 bis 56." },
   { key: "play", en: "Play", fr: "Jouer", es: "Jugar", de: "Spielen" },

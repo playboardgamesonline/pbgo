@@ -13,7 +13,6 @@ import {
   dropLit,
   effectiveState,
   gameCloth,
-  HandAction,
   HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
   HeldHand,
@@ -161,12 +160,6 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   const playJoker = async (card: number) => {
     const value = await askNumber({ title: words.jokerTitle, description: words.jokerDescription, confirm: words.play, min: 0, max: 56 })
     if (value !== null) send({ type: "play", card, value })
-  }
-  /** The window of a bet, with the bets the rules leave the viewer */
-  const askBet = async () => {
-    if (step.kind !== "bet") return
-    const amount = await askNumber({ title: words.betTitle, description: fill(words.betDescription, { count: step.tricks }), confirm: words.bet, min: 0, max: step.tricks, allowed: step.allowed })
-    if (amount !== null) send({ type: "bet", amount })
   }
   /** What the viewer pressed: a pick changed, a move sent, or the Joker's window. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
@@ -317,15 +310,10 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
         )
       })}
 
-      {/* The viewer's hand, held on the screen; the button of a bet just right of it, the one action with no object */}
+      {/* The viewer's hand, held on the screen; the bet is not here: it is a moment at the top of the screen (`BetMoment`, drawn by the game's screen) */}
       {meId && (
         <ScreenHand settings={HAND_SETTINGS}>
-          {(screen) => (
-            <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((card) => handCard(card, screen))} />
-              {step.kind === "bet" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="primary" label={words.bet} disabled={sending} onPress={() => void askBet()} />}
-            </>
-          )}
+          {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((card) => handCard(card, screen))} />}
         </ScreenHand>
       )}
 

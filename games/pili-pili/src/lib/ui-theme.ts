@@ -1,12 +1,10 @@
 import type { UiTheme } from "@pbgo/core/lib/binding"
 
 /**
- * Look of the shared in-game UI for the template: paper & ink. A printed card on a dark table: warm paper for the letters and the
- * end-of-game panel, ink for the lines and the text on paper, one vermilion for the accents. Square stamps for the seats, serif
- * type from the skin (`styles.css`), calm motion (fades and short slides, no confetti).
- *
- * It is the second universe next to Courtisans' banquet (`games/courtisans/src/lib/ui-theme.ts`): same components and logic, other
- * values. A new game copies this file and changes the values. The table itself (colors and fonts) is the skin, `skin.ts`.
+ * Look of the shared in-game UI for Pili Pili: paper & ink. A printed card on a dark table: warm paper for the letters and the
+ * end-of-game panel, ink for the lines and the text on paper, one vermilion for the accents. Round avatars, as every other live
+ * game has them (the template's square stamps read as letter tiles, the owner's word on 2026-12-17), serif type from the skin
+ * (`styles.css`), calm motion (fades and short slides, no confetti). The table itself (colors and fonts) is the skin, `skin.ts`.
  */
 const PAPER = "#f3ead7"
 const INK = "#17140f"
@@ -26,7 +24,7 @@ export const UI_THEME: UiTheme = {
     confetti: null,
   },
   seat: {
-    shape: "square",
+    shape: "disc",
     ring: "rgb(243 234 215 / 0.6)",
     font: "var(--font-title)",
     name: "ink",

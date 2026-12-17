@@ -131,10 +131,10 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 }
 
 /**
- * The viewer's hand, held on the screen near its middle (`anchor`, as Love Letter, Odin and dnup hold theirs): the top three quarters of each card above the bottom edge (`y` 0.25, the kit's), the kit's inset and a
+ * The viewer's hand, held on the screen a little left of its middle (`anchor` -0.24, as Odin and dnup hold theirs: nothing stands beside it, the bet is a moment at the top of the screen): the top three quarters of each card above the bottom edge (`y` 0.25, the kit's), the kit's inset and a
  * centred fan; a hand holds seven cards at the most, so the cards are big, packed until each shows the number of its top left corner
  */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: -0.2, size: 0.5, step: 0.62, room: 0.5, packed: 0.34, fan: 0.035, curve: 0.012, raise: 0.04, rotation: { x: -0.08, y: 0, z: 0 } }
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: -0.24, size: 0.5, step: 0.62, room: 0.5, packed: 0.34, fan: 0.035, curve: 0.012, raise: 0.04, rotation: { x: -0.08, y: 0, z: 0 } }
 
 /** What the viewer's hand takes of the line of their seat: it is held on the screen, so the foot of the line keeps a band for it, which the camera is given to see */
 const VIEWER_ROOM = 0.6

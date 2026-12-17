@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
+import { BetMoment, betValues } from "@pbgo/core/components/game/bet-moment"
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
@@ -259,6 +260,8 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          {/* The bet is a moment: on the viewer's turn to bet the numbers slide in at the top of the screen, a press bets at once; the ones the rules forbid stay in their place, off */}
+          <BetMoment open={step.kind === "bet" && !held} values={step.kind === "bet" ? betValues(0, step.tricks) : []} {...(step.kind === "bet" ? { allowed: step.allowed } : {})} disabled={sending} label={words.bet} onPick={(amount) => void send({ type: "bet", amount })} />
           {moments}
           {partnerMoments}
           <StalledTurn onUpdate={onUpdate} />
