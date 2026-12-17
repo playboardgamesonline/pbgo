@@ -1,3 +1,5 @@
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { Wordmark } from "@pbgo/ui/platform/wordmark"
 import { cn } from "@pbgo/ui/utils"
@@ -17,12 +19,13 @@ import { AUTHOR, COPYRIGHT_YEAR, SITE_NAME } from "@/site"
  * apart from the letters (`mt-3`), with the language of the site at the right of that last row (`LanguageLinks`, an outlined button whose edge lines up with the right of the legal links' text). Each text has 4px of padding of its own (`p-1`) and the row 20px (`p-5`), so the texts are 24px from the edges of the window, like the
  * navbar's, and no more.
  * `locale` is the page's language (`/fr/about`…): the footer's words follow it, and its legal links lead to the page in that language where it is written (`hrefIn`), else to the English one.
- * The legal links are pills, fully rounded with an outline (`FOOTER_LINK`), and who built the site is an underlined link (`AUTHOR_LINK`).
+ * The legal links are plain words that a fully rounded light fill marks under the pointer (`FOOTER_LINK`), and who built the site is the one underlined link,
+ * which opens in a new tab and shows a small arrow under the pointer (`AUTHOR_LINK`).
  */
-/** A legal link of the footer: a pill with an outline, a light fill under the pointer and on the keyboard's focus. */
-export const FOOTER_LINK = "rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none"
-/** Who built the site: an underlined link. */
-const AUTHOR_LINK = "text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+/** A legal link of the footer: no outline, a fully rounded light fill under the pointer and on the keyboard's focus. */
+export const FOOTER_LINK = "rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none"
+/** Who built the site: an underlined link to another site, with an arrow that shows under the pointer. */
+const AUTHOR_LINK = "group inline-flex items-center gap-0.5 text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
 
 export function SiteFooter({ className, locale = "en" }: { className?: string; locale?: SiteLocale }) {
   const t = CHROME_TEXTS[locale]
@@ -33,9 +36,10 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
           © {COPYRIGHT_YEAR} {SITE_NAME} <span aria-hidden="true">·</span> {t.builtBy}{" "}
           <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer" className={AUTHOR_LINK}>
             {AUTHOR.name}
+            <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} aria-hidden="true" className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
           </a>
         </p>
-        <nav aria-label={t.legal.label} className="flex flex-wrap items-center gap-2">
+        <nav aria-label={t.legal.label} className="-mr-2 flex flex-wrap items-center">
           {LEGAL_PAGES.map((page) => (
             <Link key={page.href} href={hrefIn(page.href, locale)} className={FOOTER_LINK}>
               {t.legal[page.id]}

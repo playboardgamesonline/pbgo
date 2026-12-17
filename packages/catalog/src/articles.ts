@@ -1,7 +1,7 @@
 // The news of the platform: the `article` documents of its Sanity project (`platform/apps/studio/schemaTypes/article.ts`), written in its Studio and shown by the hub
 // (`/news`, `/news/<slug>`, the latest three on About, the latest on the signed-in home), in every language of the platform. Like `changelog.ts` it reads the public API
 // through its CDN, with no token, every language in one read: the page picks its own (`inLanguage`). A news is a cover (a picture, and a clip over it when there is one),
-// its sections in order (a text, a picture or a clip with its caption, a row of games) and the games it speaks of. What a document says is cleaned before the hub uses it,
+// its sections in order (a text, a picture or a clip with its caption, a row of games, a contact form) and the games it speaks of. What a document says is cleaned before the hub uses it,
 // and a news that cannot be used (no slug, no day, no English title, no cover) is left out: the news never break a page. Pure, but for the read.
 
 import { type Block, markdownToBlocks } from "@pbgo/core/lib/article-body"
@@ -17,6 +17,7 @@ export type NewsSection =
   | { kind: "text"; key: string; text: Texts }
   | { kind: "media"; key: string; image: Texts; video: string | null; caption: Texts; frame: "wide" | "phone" | "free" }
   | { kind: "games"; key: string; games: NewsGame[] }
+  | { kind: "contact"; key: string }
 
 export type Article = {
   id: string
@@ -103,6 +104,7 @@ function sectionOf(raw: unknown, index: number, projectId: string, dataset: stri
     const games = gamesOf(raw.games, projectId, dataset)
     return games.length ? { kind: "games", key, games } : null
   }
+  if (raw._type === "newsContact") return { kind: "contact", key }
   return null
 }
 

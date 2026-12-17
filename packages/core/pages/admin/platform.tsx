@@ -323,9 +323,13 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
                       {data.feedback.map((f) => (
                         <TableRow key={f.id} className="align-top">
                           <TableCell>
-                            <Link href={adminHref(f.game, "tasks/feedback")} prefetch={false} className="underline-offset-4 hover:underline">
-                              <GameName slug={f.game} names={names} />
-                            </Link>
+                            {f.game === "platform" ? (
+                              <span>Platform</span>
+                            ) : (
+                              <Link href={adminHref(f.game, "tasks/feedback")} prefetch={false} className="underline-offset-4 hover:underline">
+                                <GameName slug={f.game} names={names} />
+                              </Link>
+                            )}
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col items-start gap-1">
@@ -337,7 +341,14 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
                             <p className="line-clamp-3">{f.message}</p>
                             {f.page && <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{f.page}</p>}
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{f.nickname ?? "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {f.nickname ?? (f.email ? "" : "—")}
+                            {f.email && (
+                              <a href={`mailto:${f.email}`} className="block truncate underline-offset-4 hover:underline">
+                                {f.email}
+                              </a>
+                            )}
+                          </TableCell>
                           <TableCell className="text-right whitespace-nowrap text-muted-foreground">{DATE_TIME.format(new Date(f.created_at))}</TableCell>
                         </TableRow>
                       ))}

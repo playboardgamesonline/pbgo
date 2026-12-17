@@ -36,7 +36,7 @@ export const article = defineType({
       name: "sections",
       title: "Sections",
       type: "array",
-      of: [defineArrayMember({ type: "newsText" }), defineArrayMember({ type: "newsMedia" }), defineArrayMember({ type: "newsGames" })],
+      of: [defineArrayMember({ type: "newsText" }), defineArrayMember({ type: "newsMedia" }), defineArrayMember({ type: "newsGames" }), defineArrayMember({ type: "newsContact" })],
     }),
     defineField({
       name: "games",
@@ -100,4 +100,13 @@ export const newsGames = defineType({
     }),
   ],
   preview: { select: { count: "games.length" }, prepare: ({ count }: { count?: number }) => ({ title: `${count ?? 0} games`, subtitle: "Games" }) },
+})
+
+/** A contact form in a news (an address and a message), sent to the platform: it reaches the gamemaster's feedback. */
+export const newsContact = defineType({
+  name: "newsContact",
+  title: "Contact form",
+  type: "object",
+  fields: [defineField({ name: "label", title: "Internal note (not shown)", type: "string" })],
+  preview: { prepare: () => ({ title: "Contact form", subtitle: "An address and a message, sent to the platform" }) },
 })

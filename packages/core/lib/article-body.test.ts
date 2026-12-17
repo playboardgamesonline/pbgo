@@ -8,4 +8,9 @@ describe("markdownToBlocks", () => {
     )
     expect(block.markDefs.map((d) => d.href)).toEqual(["https://example.com", "/game/skyjo", "mailto:hey@playboardgamesonline.app"])
   })
+
+  it("goes on with a heading on the line right under it", () => {
+    const blocks = markdownToBlocks("## Nine games\nout of the box\n\nText")
+    expect(blocks.map((b) => [b.style, b.children.map((c) => c.text).join("")])).toEqual([["h2", "Nine games\nout of the box"], ["normal", "Text"]])
+  })
 })

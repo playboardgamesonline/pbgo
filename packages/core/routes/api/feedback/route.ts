@@ -59,7 +59,14 @@ async function cleanScreenshot(file: File): Promise<Buffer> {
  * Player feedback (feedback button): type, message, optional e-mail, optional screenshot. Limits: 30 s per player,
  * 1 send / 10 s and 5 / hour per IP (across every game), 300 / hour per game.
  */
-export const POST = handle(async (request: Request, { game }: GameRouteContext) => {
+export const POST = handle(async (request: Request, { game }: GameRouteContext) => receiveFeedback(request, game.slug))
+
+/** The `game` of a message sent from the platform itself (the contact form of a news), not from a game: the gamemaster lists it with the others. */
+export const PLATFORM_FEEDBACK = "platform"
+
+/** A feedback form sent for a game, or for the platform (`PLATFORM_FEEDBACK`): checked, limited, cleaned and kept. */
+export async function receiveFeedback(request: Request, slug: string): Promise<{ ok: true }> {
+  const game = { slug }
   assertSameOrigin(request)
   // Cheap in-memory gate (shared helper, per server instance) before parsing the body; the durable limits are counted in the database below
   await rateLimit(game.slug, request, "feedback", { code: "TOO_MANY_REQUESTS" })
@@ -138,4 +145,4 @@ export const POST = handle(async (request: Request, { game }: GameRouteContext) 
   // The type and whether it came with a screenshot and an address, never the text: nobody is behind the count
   trackAnonymously("feedback_sent", { game: game.slug, type, with_screenshot: screenshot !== null, with_email: emailRaw !== "" })
   return { ok: true }
-})
+}

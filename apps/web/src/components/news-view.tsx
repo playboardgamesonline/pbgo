@@ -6,6 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platf
 import { cn } from "@pbgo/ui/utils"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
+import { NewsContact } from "@/components/news-contact"
 import { directionOf, hrefIn, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { NEWS_TEXTS, newsDay } from "@/lib/i18n/news"
 
@@ -149,10 +150,10 @@ function Media({ section, locale, inline = false }: { section: MediaSection; loc
 
 type TextSection = Extract<NewsSection, { kind: "text" }>
 type MediaSection = Extract<NewsSection, { kind: "media" }>
-type Visual = MediaSection | Extract<NewsSection, { kind: "games" }>
+type Visual = MediaSection | Extract<NewsSection, { kind: "games" }> | Extract<NewsSection, { kind: "contact" }>
 type Part = { kind: "split"; text: TextSection; visuals: Visual[]; side: "left" | "right" } | { kind: "one"; section: NewsSection }
 
-const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || (section?.kind === "media" && section.frame !== "phone")
+const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || section?.kind === "contact" || (section?.kind === "media" && section.frame !== "phone")
 
 /** The sections of a news as the page lays them out: a text followed by its pictures (not phones) or its rows of games is one section, the text beside them from `lg`, on the left the first time, then on the right, in turn; the rest stays on its own, at the left of the page. */
 export function partsOf(sections: readonly NewsSection[]): Part[] {
@@ -236,7 +237,15 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               >
                 <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
                 <div className="flex flex-col gap-6">
-                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} shape={v.games.length > 6 ? "tile-then-block" : "tile"} />))}
+                  {part.visuals.map((v) =>
+                    v.kind === "media" ? (
+                      <Media key={v.key} section={v} locale={locale} inline />
+                    ) : v.kind === "contact" ? (
+                      <NewsContact key={v.key} words={t.contact} />
+                    ) : (
+                      <GamesRow key={v.key} games={v.games} locale={locale} shape={v.games.length > 6 ? "tile-then-block" : "tile"} />
+                    ),
+                  )}
                 </div>
               </section>
             ) : (
@@ -246,6 +255,8 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                     <Text section={part.section} locale={locale} />
                   ) : part.section.kind === "media" ? (
                     <Media section={part.section} locale={locale} inline />
+                  ) : part.section.kind === "contact" ? (
+                    <NewsContact words={t.contact} />
                   ) : (
                     <GamesRow games={part.section.games} locale={locale} />
                   )}
@@ -262,6 +273,8 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                   <div key={section.key || i} className="w-full max-w-lg">
                     <Media section={section} locale={locale} inline />
                   </div>
+                ) : section.kind === "contact" ? (
+                  <NewsContact key={section.key || i} words={t.contact} />
                 ) : (
                   <GamesRow key={section.key || i} games={section.games} locale={locale} className="w-full" />
                 ),

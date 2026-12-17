@@ -59,15 +59,19 @@ export const readingMinutes = (blocks: readonly Block[]): number => Math.max(1, 
 
 /**
  * A body written as plain text into blocks: a blank line between paragraphs, `## ` and `### ` for headings, `- ` (or `* `) and `1. ` for
- * the items of a list, `**bold**`, `*italic*` and `[words](https://…)` inside a line. Keys are made from the place of each piece, so that
+ * the items of a list, `**bold**`, `*italic*` and `[words](https://…)` inside a line. A line right under a heading, with no blank line
+ * between them, goes on with the heading on a line of its own (a title on two lines). Keys are made from the place of each piece, so that
  * the same text gives the same blocks.
  */
 export function markdownToBlocks(text: string): Block[] {
   const blocks: Block[] = []
   let paragraph: string[] = []
+  let title: { lines: string[]; style: "h2" | "h3" } | null = null
   const flush = () => {
+    if (title) blocks.push(blockOf(title.lines.join("\n"), title.style, undefined, blocks.length))
     if (paragraph.length) blocks.push(blockOf(paragraph.join(" "), "normal", undefined, blocks.length))
     paragraph = []
+    title = null
   }
   for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
     const line = raw.trim()
@@ -80,7 +84,9 @@ export function markdownToBlocks(text: string): Block[] {
     const numbered = /^\d+[.)]\s+(.*)$/.exec(line)
     if (heading) {
       flush()
-      blocks.push(blockOf(heading[2]!, heading[1]!.length === 2 ? "h2" : "h3", undefined, blocks.length))
+      title = { lines: [heading[2]!], style: heading[1]!.length === 2 ? "h2" : "h3" }
+    } else if (title && !bullet && !numbered) {
+      title.lines.push(line)
     } else if (bullet) {
       flush()
       blocks.push(blockOf(bullet[1]!, "normal", "bullet", blocks.length))

@@ -29,13 +29,13 @@ export function ArticleBody({ blocks, className }: { blocks: readonly Block[]; c
     }
     if (b.style === "h2")
       out.push(
-        <h2 key={b._key || i} className="pt-4 text-2xl text-foreground">
+        <h2 key={b._key || i} className="pt-4 text-2xl whitespace-pre-line text-foreground">
           <Spans block={b} />
         </h2>,
       )
     else if (b.style === "h3")
       out.push(
-        <h3 key={b._key || i} className="pt-2 text-lg text-foreground">
+        <h3 key={b._key || i} className="pt-2 text-lg whitespace-pre-line text-foreground">
           <Spans block={b} />
         </h3>,
       )
