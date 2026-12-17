@@ -22,6 +22,8 @@ export const PACE_SETTINGS = {
   /** The last card drawn, and the end of the game */
   lastRound: PACE.quiet,
   end: PACE.over,
+  /** A bonus tile of 5 Flamboyants turned over, so that its picture is read */
+  tile: PACE.card + 0.3,
   /** How long a card needs to land once it has set out: a move is over when the last card has landed */
   landing: PACE.landing,
 }
@@ -36,6 +38,7 @@ export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
   draw: ["card drawn (s)", 0, 2, 0.01],
   lastRound: ["last round (s)", 0, 2, 0.01],
   end: ["end of the game (s)", 0, 2, 0.01],
+  tile: ["bonus tile turned (s)", 0, 3, 0.01],
   landing: ["a card lands in (s)", 0.2, 2, 0.01],
 }
 
@@ -61,6 +64,12 @@ function beatOf(event: HanabiEvent): number {
       return P.lastRound
     case "end":
       return P.end
+    case "tile":
+      return P.tile
+    case "recycle":
+      return P.discard
+    case "replay":
+      return P.play
   }
 }
 

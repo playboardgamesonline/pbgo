@@ -1,4 +1,4 @@
-import { COLORS, type Color, type Face, FACES, RATING_KEYS, type RatingKey } from "@hanabi/engine"
+import { BONUS_TILES, type BonusTile, COLORS, type Color, type Face, FACES, RATING_KEYS, type RatingKey } from "@hanabi/engine"
 import { missing } from "@pbgo/core/lib/missing"
 import { type Vocabulary, WORD_FIELDS } from "./words"
 
@@ -17,6 +17,9 @@ export type SuitArt = {
   firework: string | null
 }
 
+/** A bonus tile of 5 Flamboyants, from its `bonusTile` document: its name, in the language asked, and its picture, `null` while Sanity has none */
+export type TileArt = { name: string; icon: string | null }
+
 /** The words of a rating of the score, from the Score ratings tab of `texts`: its name and its sentence */
 export type RatingWords = { label: string; line: string }
 
@@ -25,7 +28,7 @@ export type RatingWords = { label: string; line: string }
  * being covered by a copy kept here. The game reads the published documents only: until the owner publishes the drafts of the seed, every picture is a stand-in and every word a marker.
  */
 export type ClientCatalog = {
-  /** The picture of each face, by its key in the engine (`red-3`): the `card` image of the Studio's `card-red-3`, `null` while it has none */
+  /** The picture of each face, by its key in the engine (`red-3`, `black-5`): the `card` image of the Studio's `card-red-3`, `null` while it has none */
   faces: Record<Face, string | null>
   /** The back of every card: `cardBack` of the `game` document */
   back: string | null
@@ -37,9 +40,11 @@ export type ClientCatalog = {
   holder: string | null
   /** The three Error tiles in their four states, from 0 to 3 mistakes, stacked from top to bottom: `mistakes` of the `game` document */
   mistakes: string | null
-  /** Each colour of the base game, by its key */
+  /** Each colour, the base game's and the expansions', by its key */
   suits: Record<Color, SuitArt>
-  /** The words of the six ratings of the base game, by their key */
+  /** The six bonus tiles of 5 Flamboyants, by their key */
+  tiles: Record<BonusTile, TileArt>
+  /** The words of the seven ratings, by their key */
   ratings: Record<RatingKey, RatingWords>
   /** The words of the board (`WORD_FIELDS`), in the language asked */
   words: Vocabulary
@@ -54,6 +59,7 @@ export const MISSING_CATALOG: ClientCatalog = {
   holder: null,
   mistakes: null,
   suits: byKey(COLORS, (key) => ({ name: missing(`suits.${key}.name`), color: null, pictogram: null, firework: null })),
+  tiles: byKey(BONUS_TILES, (key) => ({ name: missing(`tiles.${key}.name`), icon: null })),
   ratings: byKey(RATING_KEYS, (key) => ({ label: missing(`ratings.${key}.label`), line: missing(`ratings.${key}.line`) })),
   words: Object.fromEntries(WORD_FIELDS.map((field) => [field, missing(field)])) as Vocabulary,
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { COLORS, type Color, type Face, FACES, type Notes, partsOf } from "@hanabi/engine"
+import { BONUS_TILES, type BonusTile, COLORS, type Color, type Face, FACES, type Notes, partsOf } from "@hanabi/engine"
 import { missing } from "@pbgo/core/lib/missing"
 import { type CardSize, paintFace, standIn } from "@pbgo/table"
 import { use } from "react"
@@ -47,23 +47,25 @@ type Images = {
   mistakes: HTMLImageElement | null
   pictograms: Record<Color, HTMLImageElement | null>
   bursts: Record<Color, HTMLImageElement | null>
+  tiles: Record<BonusTile, HTMLImageElement | null>
 }
 
 const loading = new Map<string, Promise<Images>>()
 
 /** The pictures of a catalog, decoded once for the page: the same catalog asked for again gets the promise it had. */
 function load(catalog: ClientCatalog): Promise<Images> {
-  const id = hashOf(JSON.stringify([catalog.faces, catalog.back, catalog.clueToken, catalog.mistakes, COLORS.map((color) => [catalog.suits[color].pictogram, catalog.suits[color].firework])]))
+  const id = hashOf(JSON.stringify([catalog.faces, catalog.back, catalog.clueToken, catalog.mistakes, COLORS.map((color) => [catalog.suits[color].pictogram, catalog.suits[color].firework]), BONUS_TILES.map((tile) => catalog.tiles[tile].icon)]))
   let promise = loading.get(id)
   if (!promise) {
     promise = (async () => {
-      const [faces, back, clueToken, mistakes, pictograms, bursts] = await Promise.all([
+      const [faces, back, clueToken, mistakes, pictograms, bursts, tiles] = await Promise.all([
         Promise.all(FACES.map(async (face) => [face, await decode(catalog.faces[face])] as const)),
         decode(catalog.back),
         decode(catalog.clueToken),
         decode(catalog.mistakes),
         Promise.all(COLORS.map(async (color) => [color, await decode(catalog.suits[color].pictogram)] as const)),
         Promise.all(COLORS.map(async (color) => [color, await decode(catalog.suits[color].firework)] as const)),
+        Promise.all(BONUS_TILES.map(async (tile) => [tile, await decode(catalog.tiles[tile].icon)] as const)),
       ])
       return {
         faces: Object.fromEntries(faces) as Images["faces"],
@@ -72,6 +74,7 @@ function load(catalog: ClientCatalog): Promise<Images> {
         mistakes,
         pictograms: Object.fromEntries(pictograms) as Images["pictograms"],
         bursts: Object.fromEntries(bursts) as Images["bursts"],
+        tiles: Object.fromEntries(tiles) as Images["tiles"],
       }
     })()
     loading.set(id, promise)
@@ -112,6 +115,8 @@ export type Art = {
   mistakes: (mistakes: number) => Texture | null
   /** The burst of a colour, laid above its firework when it is complete; `null` while Sanity has none */
   burst: (color: Color) => Texture | null
+  /** The picture of a bonus tile of 5 Flamboyants, face up; `null` while Sanity has none */
+  tile: (tile: BonusTile) => Texture | null
   /** The notes of a card painted, with the width and the height they take on a card of the kit, or `null` when nothing was told about it */
   notes: (plan: NotesPlan | null) => { texture: Texture; height: number } | null
 }
@@ -216,6 +221,10 @@ export function useArt(catalog: ClientCatalog, style: NoteStyle): Art {
     burst: (color) => {
       const image = images.bursts[color]
       return image ? painted(`burst:${image.src}`, sizeOf(image.naturalWidth / image.naturalHeight), image, 256) : null
+    },
+    tile: (tile) => {
+      const image = images.tiles[tile]
+      return image ? painted(`tile:${image.src}`, sizeOf(1), image, 256) : null
     },
     notes: (plan) => (plan ? { texture: paintNotes(plan, images, catalog, style), height: notesHeight() } : null),
   }

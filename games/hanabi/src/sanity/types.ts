@@ -167,6 +167,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -206,6 +220,9 @@ export type Texts = {
     scoreboard?: LocaleString;
     shareResult?: LocaleString;
     desktopOnly?: LocaleString;
+    fullscreenOffer?: LocaleString;
+    installAppHint?: LocaleString;
+    fullscreenLater?: LocaleString;
     chat?: LocaleString;
     chatPlaceholder?: LocaleString;
     chatSend?: LocaleString;
@@ -247,6 +264,90 @@ export type Texts = {
     reportPlayer?: LocaleString;
     viewProfile?: LocaleString;
     guest?: LocaleString;
+    readyAskTitle?: LocaleString;
+    readyAskButton?: LocaleString;
+    readySettingUp?: LocaleString;
+    readyWaitingTitle?: LocaleString;
+    readyWaitingButton?: LocaleString;
+    readySubtitle?: LocaleString;
+    readyCount?: LocaleString;
+    loadingTable?: LocaleString;
+    loading?: LocaleString;
+    leavingTable?: LocaleString;
+    notStartedTitle?: LocaleString;
+    notStartedNobody?: LocaleString;
+    notStartedSome?: LocaleString;
+    backToGame?: LocaleString;
+    backToTable?: LocaleString;
+    tableClosedTitle?: LocaleString;
+    tableClosedText?: LocaleString;
+    youName?: LocaleString;
+    leaveGameTitle?: LocaleString;
+    leaveGameText?: LocaleString;
+    leaveGameConfirm?: LocaleString;
+    leaveTableTitle?: LocaleString;
+    leaveTableText?: LocaleString;
+    leaveTableConfirm?: LocaleString;
+    stay?: LocaleString;
+    somethingWrong?: LocaleString;
+    cancel?: LocaleString;
+    close?: LocaleString;
+    ratingQuestion?: LocaleString;
+    ratingComment?: LocaleString;
+    ratingLow?: LocaleString;
+    ratingHigh?: LocaleString;
+    ratingThanks?: LocaleString;
+    rematch?: LocaleString;
+    rematchAsks?: LocaleString;
+    rematchNotEnough?: LocaleString;
+    rematchWaitingFor?: LocaleString;
+    rematchWantsOne?: LocaleString;
+    rematchWantsMany?: LocaleString;
+    leftTableOne?: LocaleString;
+    leftTableMany?: LocaleString;
+    nameListLast?: LocaleString;
+    victoryTitle?: LocaleString;
+    youWon?: LocaleString;
+    youLost?: LocaleString;
+    drawTitle?: LocaleString;
+    placeTitle?: LocaleString;
+    firstOf?: LocaleString;
+    winsOne?: LocaleString;
+    winsMany?: LocaleString;
+    winsWithYou?: LocaleString;
+    youWin?: LocaleString;
+    wonOne?: LocaleString;
+    wonMany?: LocaleString;
+    wonWithYou?: LocaleString;
+    withScore?: LocaleString;
+    byMargin?: LocaleString;
+    wonTogether?: LocaleString;
+    lostTogether?: LocaleString;
+    pointShort?: LocaleString;
+    turnsOne?: LocaleString;
+    turnsMany?: LocaleString;
+    rankedTag?: LocaleString;
+    rankedGame?: LocaleString;
+    rankPoints?: LocaleString;
+    rankPointsOf?: LocaleString;
+    rewards?: LocaleString;
+    results?: LocaleString;
+    signUpProgress?: LocaleString;
+    signUpPerks?: LocaleString;
+    signUp?: LocaleString;
+    firstPlace?: LocaleString;
+    yourPlace?: LocaleString;
+    closeResult?: LocaleString;
+    howItWent?: LocaleString;
+    winningScore?: LocaleString;
+    viewResult?: LocaleString;
+    viewScores?: LocaleString;
+    resultViews?: LocaleString;
+    finalRanking?: LocaleString;
+    gameHistory?: LocaleString;
+    winner?: LocaleString;
+    continue?: LocaleString;
+    otherPlaces?: LocaleString;
   };
   errorMessages?: Array<{
     code?: string;
@@ -321,6 +422,11 @@ export type Texts = {
   endFireworks?: LocaleString;
   endLastRound?: LocaleString;
   eventScore?: LocaleString;
+  bonusTile?: LocaleString;
+  eventTile?: LocaleString;
+  eventTileLost?: LocaleString;
+  eventRecycle?: LocaleString;
+  eventReplay?: LocaleString;
 };
 
 export type LocaleText = {
@@ -627,6 +733,44 @@ export type Settings = {
   publisherUrl?: string;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -746,6 +890,8 @@ export type AllSanitySchemaTypes =
   | Audio
   | Interface
   | Settings
+  | SanityReleaseMetadata
+  | SystemRelease
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
@@ -758,7 +904,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary },  "suits": *[_type == "suit" && extension == "base"]{ key, name, color, pictogram, firework },  "cards": *[_type == "card" && suit in ["white", "red", "blue", "yellow", "green"]]{ suit, rank, card }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine },  "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },  "cards": *[_type == "card"]{ suit, rank, card },  "tiles": *[_type == "bonusTile"]{ key, name, icon }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -835,12 +981,18 @@ export type CATALOG_QUERY_RESULT = {
         endFireworks: null;
         endLastRound: null;
         eventScore: null;
+        bonusTile: null;
+        eventTile: null;
+        eventTileLost: null;
+        eventRecycle: null;
+        eventReplay: null;
         ratingRisible: null;
         ratingMediocre: null;
         ratingHonorable: null;
         ratingExcellent: null;
         ratingExtraordinary: null;
         ratingLegendary: null;
+        ratingDivine: null;
       }
     | {
         yourMove: LocaleString | null;
@@ -876,6 +1028,11 @@ export type CATALOG_QUERY_RESULT = {
         endFireworks: LocaleString | null;
         endLastRound: LocaleString | null;
         eventScore: LocaleString | null;
+        bonusTile: LocaleString | null;
+        eventTile: LocaleString | null;
+        eventTileLost: LocaleString | null;
+        eventRecycle: LocaleString | null;
+        eventReplay: LocaleString | null;
         ratingRisible: {
           label?: LocaleString;
           line?: LocaleString;
@@ -897,6 +1054,10 @@ export type CATALOG_QUERY_RESULT = {
           line?: LocaleString;
         } | null;
         ratingLegendary: {
+          label?: LocaleString;
+          line?: LocaleString;
+        } | null;
+        ratingDivine: {
           label?: LocaleString;
           line?: LocaleString;
         } | null;
@@ -934,12 +1095,30 @@ export type CATALOG_QUERY_RESULT = {
       _type: "image";
     } | null;
   }>;
+  tiles: Array<{
+    key:
+      | "colorClue"
+      | "extraClue"
+      | "numberClue"
+      | "recycle"
+      | "repair"
+      | "secondChance"
+      | null;
+    name: LocaleString | null;
+    icon: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
 };
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },\n  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary },\n  "suits": *[_type == "suit" && extension == "base"]{ key, name, color, pictogram, firework },\n  "cards": *[_type == "card" && suit in ["white", "red", "blue", "yellow", "green"]]{ suit, rank, card }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },\n  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine },\n  "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },\n  "cards": *[_type == "card"]{ suit, rank, card },\n  "tiles": *[_type == "bonusTile"]{ key, name, icon }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

@@ -61,13 +61,41 @@ describe("what the board offers the viewer", () => {
     const target = otherThan(state, me)
     const picked = pressTeammate(NO_PICK, target)
     const view = viewOf(state, me)
-    expect(offerOf(view, picked).clue).toEqual({ player: target, told: null })
+    expect(offerOf(view, picked).clue).toEqual({ player: target, told: null, free: false, only: null })
     expect(promptOf(view, offerOf(view, picked), words, nickname)).toBe(words.tellTeammate)
     const told = chooseTold(picked, { color: "red" })
-    expect(offerOf(view, told).clue).toEqual({ player: target, told: { color: "red" } })
+    expect(offerOf(view, told).clue).toEqual({ player: target, told: { color: "red" }, free: false, only: null })
     // chosen again, it is put back
     expect(chooseTold(told, { color: "red" })).toEqual(picked)
     expect(clueAction(target, { value: 3 })).toEqual({ type: "clue", target, value: 3 })
+  })
+
+  it("a bonus tile of information turned (5 Flamboyants): a teammate to tell, for free and only that kind, and no card to play or discard meanwhile", () => {
+    const state = fresh()
+    const me = turnOf(state)
+    const target = otherThan(state, me)
+    const view: PlayerView = { ...viewOf(state, me), can: { clue: false, discard: false }, bonus: { player: me, tile: "numberClue", cards: [] } }
+    const offer = offerOf(view, NO_PICK)
+    expect(offer.bonus).toEqual({ tile: "numberClue", cards: [] })
+    expect(offer.teammates.sort()).toEqual(state.seats.filter((id) => id !== me).sort())
+    expect(promptOf(view, offer, words, nickname, (tile) => `<${tile}>`)).toBe(words.bonusTile)
+    const card = handOfViewer(view)[0]!.id
+    expect(offerOf(view, pressOwnCard(NO_PICK, card))).toMatchObject({ play: false, discard: false, move: { card } })
+    // a colour chosen is not what the tile gives: nothing is told yet
+    const picked = { kind: "teammate" as const, player: target, told: { color: "red" as const } }
+    expect(validPick(view, picked)).toBe(picked)
+    expect(offerOf(view, picked).clue).toEqual({ player: target, told: null, free: true, only: "value" })
+    expect(offerOf(view, { ...picked, told: { value: 2 } }).clue).toMatchObject({ told: { value: 2 }, free: true })
+    expect(clueAction(target, { value: 2 }, true)).toEqual({ type: "bonus", target, value: 2 })
+  })
+
+  it("a bonus tile that takes a card of the discard pile: the cards it may take, and no teammate to tell", () => {
+    const state = fresh()
+    const me = turnOf(state)
+    const view: PlayerView = { ...viewOf(state, me), can: { clue: false, discard: false }, bonus: { player: me, tile: "recycle", cards: [3, 7] } }
+    expect(offerOf(view, NO_PICK)).toMatchObject({ teammates: [], bonus: { tile: "recycle", cards: [3, 7] } })
+    // another player sees nothing to do
+    expect(offerOf({ ...view, me: otherThan(state, me) }, NO_PICK).bonus).toBeNull()
   })
 
   it("offers nothing to a spectator, while a move is on its way, or once the game is over", () => {
@@ -107,6 +135,14 @@ describe("the cards a piece of information points at", () => {
     const { color, value } = partsOf(hand[0]!.face!)
     expect(pointedBy(hand, { color })).toEqual(hand.filter((card) => partsOf(card.face!).color === color).map((card) => card.id))
     expect(pointedBy(hand, { value })).toEqual(hand.filter((card) => partsOf(card.face!).value === value).map((card) => card.id))
+  })
+
+  it("count a multicolor card in every colour, and a black card in none (Avalanche of Colors, Black Powder)", () => {
+    const card = (id: number, face: string) => ({ id, face, notes: null, shifted: false }) as PlayerView["hands"][number]["cards"][number]
+    const hand = [card(1, "multi-2"), card(2, "black-2"), card(3, "red-2")]
+    expect(pointedBy(hand, { color: "red" })).toEqual([1, 3])
+    expect(pointedBy(hand, { color: "blue" })).toEqual([1])
+    expect(pointedBy(hand, { value: 2 })).toEqual([1, 2, 3])
   })
 })
 

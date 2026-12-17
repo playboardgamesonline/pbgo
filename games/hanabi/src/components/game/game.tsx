@@ -20,9 +20,10 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
+import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
 import { type ClientAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
-import { HandBar } from "./bars"
+import { DiscardChoice, HandBar } from "./bars"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
@@ -41,6 +42,7 @@ const RIGS: [command: string, label: string][] = [
   ["fiveToPlay", "One play from 25"],
   ["perfect", "Won at 25"],
   ["rearranged", "A hand rearranged"],
+  ["tileToTurn", "A bonus tile to turn (5 Flamboyants)"],
 ]
 
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
@@ -186,7 +188,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const history = useMemo(() => {
     const events = log.map((line) => line.event)
     const actors = actorsOf(events)
-    const context = { words: catalog.words, suits: catalog.suits, ratings: catalog.ratings, nickname }
+    const context = { words: catalog.words, suits: catalog.suits, tiles: catalog.tiles, ratings: catalog.ratings, nickname }
     return groupTurns(
       events.map((event, i) => ({ event, actor: actors[i] ?? null })),
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
@@ -195,7 +197,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   }, [log, catalog])
 
   // What the viewer has to do is said by the ticker; the table writes no sentence. Nothing while a move is on its way
-  const prompt = sending ? null : promptOf(view, offer, words, nickname)
+  const prompt = sending ? null : promptOf(view, offer, words, nickname, (tile) => catalog.tiles[tile].name)
   const pickedCard = pick.kind === "card" ? handOfViewer(view).find((card) => card.id === pick.card) : undefined
 
   return (
@@ -205,7 +207,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       overlay={
         <>
           {announcement}
-          {offer.move && pickedCard && (
+          {offer.move && pickedCard && !offer.bonus?.cards.length && (
             <HandBar
               catalog={catalog}
               left={offer.move.left}
@@ -217,6 +219,15 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
                 if (action) void send(action)
               }}
               onShift={() => void send({ type: "shift", card: pickedCard.id, shifted: !pickedCard.shifted })}
+            />
+          )}
+          {offer.bonus && offer.bonus.cards.length > 0 && (
+            <DiscardChoice
+              catalog={catalog}
+              label={fill(words.bonusTile, { tile: catalog.tiles[offer.bonus.tile].name })}
+              cards={view.discard.filter((face) => offer.bonus?.cards.includes(face.id))}
+              disabled={sending}
+              onTake={(card) => void send({ type: "bonus", card })}
             />
           )}
           <StalledTurn onUpdate={onUpdate} />

@@ -39,6 +39,11 @@ export const WORD_FIELDS = [
   "endFireworks",
   "endLastRound",
   "eventScore",
+  "bonusTile",
+  "eventTile",
+  "eventTileLost",
+  "eventRecycle",
+  "eventReplay",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]
