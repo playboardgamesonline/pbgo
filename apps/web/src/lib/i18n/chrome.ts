@@ -5,7 +5,7 @@ import type { SiteLocale } from "./locales"
 // other language yet (the games, the tables, the legal pages): only the words change.
 
 export type ChromeTexts = {
-  tabs: { games: string; tables: string; tournaments: string; profile: string; career: string; about: string; pricing: string }
+  tabs: { games: string; tables: string; tournaments: string; profile: string; career: string; whatsNew: string; about: string; pricing: string }
   signIn: string
   letsPlay: string
   backToGames: string
@@ -19,7 +19,7 @@ export type ChromeTexts = {
 
 export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   en: {
-    tabs: { games: "Games", tables: "Tables", tournaments: "Tournaments", profile: "Profile", career: "Career", about: "About", pricing: "Pricing" },
+    tabs: { games: "Games", tables: "Tables", tournaments: "Tournaments", profile: "Profile", career: "Career", whatsNew: "What's new", about: "About", pricing: "Pricing" },
     signIn: "Sign in",
     letsPlay: "Let's play",
     backToGames: "Back to all games",
@@ -29,7 +29,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "Unofficial, online adaptation of board games. All rights belong to their authors and the publisher.",
   },
   fr: {
-    tabs: { games: "Jeux", tables: "Tables", tournaments: "Tournois", profile: "Profil", career: "Carrière", about: "À propos", pricing: "Tarifs" },
+    tabs: { games: "Jeux", tables: "Tables", tournaments: "Tournois", profile: "Profil", career: "Carrière", whatsNew: "Nouveautés", about: "À propos", pricing: "Tarifs" },
     signIn: "Se connecter",
     letsPlay: "C'est parti",
     backToGames: "Retour à tous les jeux",
@@ -39,7 +39,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "Adaptation en ligne non officielle de jeux de société. Tous les droits appartiennent à leurs auteurs et à l'éditeur.",
   },
   es: {
-    tabs: { games: "Juegos", tables: "Mesas", tournaments: "Torneos", profile: "Perfil", career: "Trayectoria", about: "Acerca de", pricing: "Precios" },
+    tabs: { games: "Juegos", tables: "Mesas", tournaments: "Torneos", profile: "Perfil", career: "Trayectoria", whatsNew: "Novedades", about: "Acerca de", pricing: "Precios" },
     signIn: "Iniciar sesión",
     letsPlay: "¡A jugar!",
     backToGames: "Volver a todos los juegos",
@@ -49,7 +49,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "Adaptación en línea no oficial de juegos de mesa. Todos los derechos pertenecen a sus autores y a la editorial.",
   },
   de: {
-    tabs: { games: "Spiele", tables: "Tische", tournaments: "Turniere", profile: "Profil", career: "Karriere", about: "Über uns", pricing: "Preise" },
+    tabs: { games: "Spiele", tables: "Tische", tournaments: "Turniere", profile: "Profil", career: "Karriere", whatsNew: "Neuigkeiten", about: "Über uns", pricing: "Preise" },
     signIn: "Anmelden",
     letsPlay: "Los geht's",
     backToGames: "Zurück zu allen Spielen",
@@ -59,7 +59,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "Inoffizielle Online-Umsetzung von Brettspielen. Alle Rechte liegen bei ihren Autorinnen und Autoren und beim Verlag.",
   },
   zh: {
-    tabs: { games: "游戏", tables: "牌桌", tournaments: "锦标赛", profile: "个人资料", career: "生涯", about: "关于", pricing: "价格" },
+    tabs: { games: "游戏", tables: "牌桌", tournaments: "锦标赛", profile: "个人资料", career: "生涯", whatsNew: "新内容", about: "关于", pricing: "价格" },
     signIn: "登录",
     letsPlay: "开始游戏",
     backToGames: "返回全部游戏",
@@ -69,7 +69,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "桌游的非官方在线改编。所有权利归其作者和出版商所有。",
   },
   ja: {
-    tabs: { games: "ゲーム", tables: "テーブル", tournaments: "トーナメント", profile: "プロフィール", career: "キャリア", about: "このサイトについて", pricing: "料金" },
+    tabs: { games: "ゲーム", tables: "テーブル", tournaments: "トーナメント", profile: "プロフィール", career: "キャリア", whatsNew: "新機能", about: "このサイトについて", pricing: "料金" },
     signIn: "ログイン",
     letsPlay: "遊ぼう",
     backToGames: "すべてのゲームに戻る",
@@ -79,7 +79,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "ボードゲームの非公式オンライン版です。すべての権利は作者および出版社に帰属します。",
   },
   ru: {
-    tabs: { games: "Игры", tables: "Столы", tournaments: "Турниры", profile: "Профиль", career: "Карьера", about: "О проекте", pricing: "Цены" },
+    tabs: { games: "Игры", tables: "Столы", tournaments: "Турниры", profile: "Профиль", career: "Карьера", whatsNew: "Что нового", about: "О проекте", pricing: "Цены" },
     signIn: "Войти",
     letsPlay: "Играть",
     backToGames: "Ко всем играм",
@@ -89,7 +89,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "Неофициальная онлайн-адаптация настольных игр. Все права принадлежат их авторам и издателю.",
   },
   ar: {
-    tabs: { games: "الألعاب", tables: "الطاولات", tournaments: "البطولات", profile: "الملف الشخصي", career: "المسيرة", about: "من نحن", pricing: "الأسعار" },
+    tabs: { games: "الألعاب", tables: "الطاولات", tournaments: "البطولات", profile: "الملف الشخصي", career: "المسيرة", whatsNew: "الجديد", about: "من نحن", pricing: "الأسعار" },
     signIn: "تسجيل الدخول",
     letsPlay: "هيا نلعب",
     backToGames: "العودة إلى كل الألعاب",
@@ -99,7 +99,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "اقتباس غير رسمي لألعاب الطاولة على الإنترنت. جميع الحقوق محفوظة لمؤلفيها وللناشر.",
   },
   bn: {
-    tabs: { games: "গেম", tables: "টেবিল", tournaments: "টুর্নামেন্ট", profile: "প্রোফাইল", career: "ক্যারিয়ার", about: "পরিচিতি", pricing: "মূল্য" },
+    tabs: { games: "গেম", tables: "টেবিল", tournaments: "টুর্নামেন্ট", profile: "প্রোফাইল", career: "ক্যারিয়ার", whatsNew: "নতুন কী", about: "পরিচিতি", pricing: "মূল্য" },
     signIn: "সাইন ইন",
     letsPlay: "চলো খেলি",
     backToGames: "সব গেমে ফিরে যাও",
@@ -109,7 +109,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "বোর্ড গেমের অনানুষ্ঠানিক অনলাইন রূপান্তর। সব স্বত্ব তাদের লেখক ও প্রকাশকের।",
   },
   hi: {
-    tabs: { games: "गेम", tables: "टेबल", tournaments: "टूर्नामेंट", profile: "प्रोफ़ाइल", career: "करियर", about: "परिचय", pricing: "कीमतें" },
+    tabs: { games: "गेम", tables: "टेबल", tournaments: "टूर्नामेंट", profile: "प्रोफ़ाइल", career: "करियर", whatsNew: "नया क्या है", about: "परिचय", pricing: "कीमतें" },
     signIn: "साइन इन",
     letsPlay: "चलो खेलें",
     backToGames: "सभी गेम पर वापस जाएँ",
@@ -119,7 +119,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "बोर्ड गेम का अनौपचारिक ऑनलाइन रूपांतरण। सभी अधिकार उनके लेखकों और प्रकाशक के पास हैं।",
   },
   pt: {
-    tabs: { games: "Jogos", tables: "Mesas", tournaments: "Torneios", profile: "Perfil", career: "Carreira", about: "Sobre", pricing: "Preços" },
+    tabs: { games: "Jogos", tables: "Mesas", tournaments: "Torneios", profile: "Perfil", career: "Carreira", whatsNew: "Novidades", about: "Sobre", pricing: "Preços" },
     signIn: "Entrar",
     letsPlay: "Bora jogar",
     backToGames: "Voltar a todos os jogos",
@@ -129,7 +129,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     finePrint: "Adaptação online não oficial de jogos de tabuleiro. Todos os direitos pertencem aos seus autores e à editora.",
   },
   ko: {
-    tabs: { games: "게임", tables: "테이블", tournaments: "토너먼트", profile: "프로필", career: "커리어", about: "소개", pricing: "요금" },
+    tabs: { games: "게임", tables: "테이블", tournaments: "토너먼트", profile: "프로필", career: "커리어", whatsNew: "새 소식", about: "소개", pricing: "요금" },
     signIn: "로그인",
     letsPlay: "게임 시작",
     backToGames: "모든 게임으로 돌아가기",

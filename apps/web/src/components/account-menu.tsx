@@ -1,6 +1,6 @@
 "use client"
 
-import { SquareArrowUpRight02Icon } from "@hugeicons/core-free-icons"
+import { Award01Icon, Download04Icon, Logout03Icon, Settings02Icon, SparklesIcon, SquareArrowUpRight02Icon, UserIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -17,10 +17,15 @@ import {
 import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
 import { InstallAppDialog, useInstallApp } from "@/components/install-app"
 import { OwnName } from "@/components/own-name"
+import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
+import { hrefIn } from "@/lib/i18n/locales"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
 import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
+
+/** The icon at the start of a row of the menu */
+const RowIcon = ({ icon }: { icon: typeof UserIcon }) => <HugeiconsIcon icon={icon} strokeWidth={2} aria-hidden="true" className="size-4 shrink-0" />
 
 type Place = { side: "bottom" | "left"; align: "start" | "end"; sideOffset: number; alignOffset: number }
 
@@ -29,7 +34,7 @@ const UNDER: Place = { side: "bottom", align: "end", sideOffset: 4, alignOffset:
 
 /**
  * The menu of the account, which opens from its trigger (`children`: a button, the visitor's picture): at the top, their picture, big, with the dot of their presence, their name with its tag (`OwnName`) and the
- * word that says it, then the pages of their account (and the row that installs the web app, where the browser can: `useInstallApp`) and Sign out. Sign out is a form that posts to `/logout`, never a link: nothing but a click may end a session. It opens under the picture, to its
+ * word that says it, then, each with its icon, the pages of their account, a section of the site (What's new, the changelog, and the row that installs the web app, where the browser can: `useInstallApp`) and Sign out. Sign out is a form that posts to `/logout`, never a link: nothing but a click may end a session. It opens under the picture, to its
  * end, in the bar of the navbar; and, where the picture is the head of a side panel that is open (`beside`: what the panel is, a selector the trigger is inside of), it opens beside the panel instead, to
  * its left, overlapping it by 16px (the edge of what the panel holds) and 12px under its top, as the Riot Client's does. Where it goes is read as it opens: the panel is where it is then.
  *
@@ -87,24 +92,43 @@ export function AccountMenu({ account, beside, game, children }: { account: Acco
           )}
           <DropdownMenuItem asChild>
             <Link href="/me/profile" {...away}>
+              <RowIcon icon={UserIcon} />
               {t.menu.profile}
               {arrow}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/me/career" {...away}>
+              <RowIcon icon={Award01Icon} />
               {t.menu.career}
               {arrow}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href={`${game ? GAME_SETTINGS_PATH : SETTINGS_PATH}/account`}>{t.settings}</Link>
+            <Link href={`${game ? GAME_SETTINGS_PATH : SETTINGS_PATH}/account`}>
+              <RowIcon icon={Settings02Icon} />
+              {t.settings}
+            </Link>
           </DropdownMenuItem>
-          {installable && <DropdownMenuItem onSelect={async () => (await install()) || setInstallHelp(true)}>{INSTALL_TEXTS[locale].action}</DropdownMenuItem>}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href={hrefIn("/changelog", locale)} {...away}>
+              <RowIcon icon={SparklesIcon} />
+              {CHROME_TEXTS[locale].tabs.whatsNew}
+              {arrow}
+            </Link>
+          </DropdownMenuItem>
+          {installable && (
+            <DropdownMenuItem onSelect={async () => (await install()) || setInstallHelp(true)}>
+              <RowIcon icon={Download04Icon} />
+              {INSTALL_TEXTS[locale].action}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <form action="/logout" method="post">
             <DropdownMenuItem asChild>
               <button type="submit" className="w-full">
+                <RowIcon icon={Logout03Icon} />
                 {t.signOut}
               </button>
             </DropdownMenuItem>
