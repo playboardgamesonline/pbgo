@@ -14,6 +14,6 @@ export function articleMetadata(article: Article, locale: SiteLocale): Metadata 
     title,
     description,
     alternates: { canonical: localizedPath(path, locale), languages },
-    openGraph: { type: "article", siteName: SITE_NAME, title, description, url: localizedPath(path, locale), locale, publishedTime: article.publishedAt, images: [`${article.cover}?w=1200&h=630&fit=crop&auto=format`] },
+    openGraph: { type: "article", siteName: SITE_NAME, title, description, url: localizedPath(path, locale), locale, publishedTime: article.publishedAt, images: [`${inLanguage(article.cover, locale)}?w=1200&h=630&fit=crop&auto=format`] },
   }
 }

@@ -29,7 +29,8 @@ export const article = defineType({
     }),
     translatedField({ name: "excerpt", title: "Summary (one or two sentences: the cards and the search engines)", kind: "paragraph" }),
     defineField({ name: "publishedAt", title: "Day of the news", type: "datetime", validation: (rule) => rule.required() }),
-    defineField({ name: "cover", title: "Cover (16:9)", type: "image", options: { hotspot: true }, validation: (rule) => rule.required() }),
+    // The cover and the pictures can differ by language (a capture of the site in that language); a language left empty shows the English one
+    translatedField({ name: "cover", title: "Cover (16:9, a crafted picture, never a raw capture of a game)", kind: "image", options: { hotspot: true } }),
     defineField({ name: "coverVideo", title: "Cover clip (MP4 or WebM, a few seconds, no sound: plays over the cover)", type: "file", options: { accept: "video/mp4,video/webm" } }),
     defineField({
       name: "sections",
@@ -46,7 +47,7 @@ export const article = defineType({
     }),
   ],
   preview: {
-    select: { title: "title", subtitle: "publishedAt", media: "cover" },
+    select: { title: "title", subtitle: "publishedAt", media: "cover.0.value" },
     prepare: ({ title, subtitle, media }: { title?: unknown; subtitle?: string; media?: never }) => ({ title: englishOf(title) ?? "Untitled", subtitle, media }),
   },
   orderings: [{ title: "Newest first", name: "newest", by: [{ field: "publishedAt", direction: "desc" }] }],
@@ -67,7 +68,7 @@ export const newsMedia = defineType({
   title: "Picture or clip",
   type: "object",
   fields: [
-    defineField({ name: "image", title: "Picture (or the poster of the clip)", type: "image", options: { hotspot: true }, validation: (rule) => rule.required() }),
+    translatedField({ name: "image", title: "Picture (or the poster of the clip), a capture in each language", kind: "image", options: { hotspot: true } }),
     defineField({ name: "video", title: "Clip (MP4 or WebM, a few seconds, no sound: loops in place of the picture)", type: "file", options: { accept: "video/mp4,video/webm" } }),
     translatedField({ name: "caption", title: "Caption", kind: "string" }),
     defineField({
@@ -79,7 +80,7 @@ export const newsMedia = defineType({
     }),
   ],
   preview: {
-    select: { caption: "caption", media: "image", video: "video.asset.originalFilename" },
+    select: { caption: "caption", media: "image.0.value", video: "video.asset.originalFilename" },
     prepare: ({ caption, media, video }: { caption?: unknown; media?: never; video?: string }) => ({ title: englishOf(caption) ?? "Picture", subtitle: video ? "Clip" : "Picture", media }),
   },
 })

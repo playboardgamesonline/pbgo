@@ -19,8 +19,8 @@ const sized = (url: string, width: number, crop = false) => `${url}?w=${width}${
 const inPageLanguage = (blocks: Block[], locale: SiteLocale): Block[] => blocks.map((b) => ({ ...b, markDefs: b.markDefs.map((d) => ({ ...d, href: hrefIn(d.href, locale) })) }))
 
 /** A cover, or a clip over it that plays by itself, muted and looping, when the news has one. */
-function Cover({ article, width, className }: { article: Article; width: number; className?: string }) {
-  const poster = sized(article.cover, width, true)
+function Cover({ article, locale, width, className }: { article: Article; locale: SiteLocale; width: number; className?: string }) {
+  const poster = sized(inLanguage(article.cover, locale), width, true)
   return article.coverVideo ? (
     <video src={article.coverVideo} poster={poster} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" className={cn("aspect-video w-full object-cover", className)} />
   ) : (
@@ -37,7 +37,7 @@ export function NewsCard({ article, locale, large = false, headingLevel = "h3" }
       href={localizedPath(`/news/${article.slug}`, locale)}
       className={cn("group overflow-hidden rounded-4xl bg-card ring-1 ring-border transition-colors hover:ring-foreground/30", large ? "grid md:grid-cols-[3fr_2fr]" : "flex flex-col")}
     >
-      <Cover article={article} width={large ? 1200 : 640} className={large ? "md:h-full" : undefined} />
+      <Cover article={article} locale={locale} width={large ? 1200 : 640} className={large ? "md:h-full" : undefined} />
       <div className={cn("flex flex-col gap-2", large ? "justify-center gap-3 p-8" : "p-5")}>
         <time dateTime={article.publishedAt} className="text-sm text-muted-foreground">
           {newsDay(article.publishedAt, locale)}
@@ -118,7 +118,7 @@ function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; lo
 function Media({ section, locale }: { section: Extract<NewsSection, { kind: "media" }>; locale: SiteLocale }) {
   const caption = inLanguage(section.caption, locale)
   const phone = section.frame === "phone"
-  const picture = sized(section.image, phone ? 720 : 1800)
+  const picture = sized(inLanguage(section.image, locale), phone ? 720 : 1800)
   const className = cn("w-full bg-muted object-cover", phone ? "rounded-4xl ring-4 ring-border" : "rounded-3xl ring-1 ring-border")
   return (
     <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : "md:-mx-16")}>
@@ -148,7 +148,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
           <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
             ← {t.back}
           </Link>
-          <Cover article={article} width={1800} className="rounded-3xl ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
+          <Cover article={article} locale={locale} width={1800} className="rounded-3xl ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
           <header className="flex flex-col gap-4">
             <span className="text-sm text-muted-foreground">
               <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}

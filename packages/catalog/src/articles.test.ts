@@ -47,11 +47,11 @@ describe("articleOf", () => {
     title: rows("Hello", "Bonjour"),
     excerpt: rows("Hi"),
     publishedAt: "2026-12-14T08:00:00Z",
-    cover: img("cover"),
+    cover: rows(img("cover"), img("cover-fr")),
     coverVideo: `https://cdn.sanity.io/files/${PLATFORM_PROJECT_ID}/production/clip.mp4`,
     sections: [
       { _key: "t", _type: "newsText", text: rows("Play [Skyjo](/game/skyjo) **now**.", "Joue à [Skyjo](/game/skyjo).") },
-      { _key: "m", _type: "newsMedia", image: img("shot"), caption: rows("A table"), frame: "phone" },
+      { _key: "m", _type: "newsMedia", image: rows(img("shot")), caption: rows("A table"), frame: "phone" },
       { _key: "g", _type: "newsGames", games: [skyjo, null, skyjo] },
       { _key: "x", _type: "block" },
     ],
@@ -59,7 +59,9 @@ describe("articleOf", () => {
   }
   it("takes a published news with its sections, every language, and its games once each", () => {
     const article = articleOf(raw)!
-    expect(article).toMatchObject({ id: "a1", slug: "hello", cover: raw.cover, coverVideo: raw.coverVideo })
+    expect(article).toMatchObject({ id: "a1", slug: "hello", cover: { en: img("cover"), fr: img("cover-fr") }, coverVideo: raw.coverVideo })
+    expect(inLanguage(article.cover, "ja")).toBe(img("cover"))
+    expect(article.sections[1]).toMatchObject({ image: { en: img("shot") } })
     expect(inLanguage(article.title, "fr")).toBe("Bonjour")
     expect(inLanguage(article.title, "ja")).toBe("Hello")
     expect(article.sections.map((s) => s.kind)).toEqual(["text", "media", "games"])
@@ -74,7 +76,8 @@ describe("articleOf", () => {
     expect(articleOf({ ...raw, publishedAt: null })).toBeNull()
     expect(articleOf({ ...raw, slug: "Bad Slug" })).toBeNull()
     expect(articleOf({ ...raw, title: [{ language: "fr", value: "Bonjour" }] })).toBeNull()
-    expect(articleOf({ ...raw, cover: "https://evil.example/x.png" })).toBeNull()
+    expect(articleOf({ ...raw, cover: rows("https://evil.example/x.png") })).toBeNull()
+    expect(articleOf({ ...raw, cover: [{ language: "fr", value: img("cover-fr") }] })).toBeNull()
   })
   it("drops what the hub cannot draw", () => {
     expect(blocksOf([{ _type: "image" }, ...markdownToBlocks("ok")])).toHaveLength(1)

@@ -36,9 +36,9 @@ export const TRANSLATED_FIELDS = {
   expansion: { names: "localizedName", description: "description", rules: "url", cover: "image", boxFront: "image" },
   category: { names: "localizedName" },
   changelogEntry: { hello: "string", text: "paragraph", bye: "string" },
-  article: { title: "string", excerpt: "paragraph" },
+  article: { title: "string", excerpt: "paragraph", cover: "image" },
   newsText: { text: "paragraph" },
-  newsMedia: { caption: "string" },
+  newsMedia: { image: "image", caption: "string" },
 } as const satisfies Record<string, Record<string, TranslatedKind>>
 
 export type TranslatedDocumentType = keyof typeof TRANSLATED_FIELDS

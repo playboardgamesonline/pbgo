@@ -15,7 +15,7 @@ export type NewsGame = { slug: string; name: string; names: Texts; cover: string
 
 export type NewsSection =
   | { kind: "text"; key: string; text: Texts }
-  | { kind: "media"; key: string; image: string; video: string | null; caption: Texts; frame: "wide" | "phone" }
+  | { kind: "media"; key: string; image: Texts; video: string | null; caption: Texts; frame: "wide" | "phone" }
   | { kind: "games"; key: string; games: NewsGame[] }
 
 export type Article = {
@@ -24,7 +24,7 @@ export type Article = {
   title: Texts
   excerpt: Texts
   publishedAt: string
-  cover: string
+  cover: Texts
   coverVideo: string | null
   sections: NewsSection[]
   games: NewsGame[]
@@ -36,8 +36,8 @@ const GAME = `{ "slug": slug.current, name, "names": names[]{ language, value },
 export const ARTICLES_QUERY = `*[_type == "article" && defined(slug.current) && defined(publishedAt)] | order(publishedAt desc)[0...50]{
   _id, "slug": slug.current, publishedAt,
   "title": title[]{ language, value }, "excerpt": excerpt[]{ language, value },
-  "cover": cover.asset->url, "coverVideo": coverVideo.asset->url,
-  "sections": sections[]{ _key, _type, "text": text[]{ language, value }, "image": image.asset->url, "video": video.asset->url, "caption": caption[]{ language, value }, frame, "games": games[]->${GAME} },
+  "cover": cover[]{ language, "value": value.asset->url }, "coverVideo": coverVideo.asset->url,
+  "sections": sections[]{ _key, _type, "text": text[]{ language, value }, "image": image[]{ language, "value": value.asset->url }, "video": video.asset->url, "caption": caption[]{ language, value }, frame, "games": games[]->${GAME} },
   "games": games[]->${GAME}
 }`
 
@@ -83,8 +83,8 @@ function sectionOf(raw: unknown, index: number, projectId: string, dataset: stri
     return text.en ? { kind: "text", key, text } : null
   }
   if (raw._type === "newsMedia") {
-    const image = pictureOf(raw.image, projectId, dataset)
-    return image ? { kind: "media", key, image, video: clipOf(raw.video, projectId, dataset), caption: textsOf(raw.caption, nameOf), frame: raw.frame === "phone" ? "phone" : "wide" } : null
+    const image = textsOf(raw.image, (v) => pictureOf(v, projectId, dataset) ?? "")
+    return image.en ? { kind: "media", key, image, video: clipOf(raw.video, projectId, dataset), caption: textsOf(raw.caption, nameOf), frame: raw.frame === "phone" ? "phone" : "wide" } : null
   }
   if (raw._type === "newsGames") {
     const games = gamesOf(raw.games, projectId, dataset)
@@ -98,8 +98,8 @@ export function articleOf(raw: unknown, projectId = PLATFORM_PROJECT_ID, dataset
   const slug = typeof raw.slug === "string" && /^[a-z0-9-]+$/.test(raw.slug) ? raw.slug : null
   const title = textsOf(raw.title, nameOf)
   const publishedAt = instantOf(raw.publishedAt)
-  const cover = pictureOf(raw.cover, projectId, dataset)
-  if (!slug || !title.en || !publishedAt || !cover) return null
+  const cover = textsOf(raw.cover, (v) => pictureOf(v, projectId, dataset) ?? "")
+  if (!slug || !title.en || !publishedAt || !cover.en) return null
   const sections = (Array.isArray(raw.sections) ? raw.sections : []).map((s, i) => sectionOf(s, i, projectId, dataset)).filter((s): s is NewsSection => s !== null)
   return {
     id: raw._id,

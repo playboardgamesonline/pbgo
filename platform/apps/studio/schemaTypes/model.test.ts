@@ -300,7 +300,8 @@ describe("the editorial documents", () => {
   it("make a news of sections in order: a text, a picture or a clip, a row of games", () => {
     expect(fieldOf("article", "sections").of?.map((member) => member.type)).toEqual(["newsText", "newsMedia", "newsGames"])
     expect(fieldOf("article", "title").type).toBe("internationalizedArrayString")
-    expect(rulesOf(fieldOf("article", "cover"))).toContain("required")
+    expect(fieldOf("article", "cover").type).toBe("internationalizedArrayImage")
+    expect(fieldOf("newsMedia", "image").type).toBe("internationalizedArrayImage")
   })
 
   it("write a changelog entry as one paragraph in every language, a greeting, what changed and a sign-off, with no title, list or picture", () => {

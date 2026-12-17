@@ -72,7 +72,7 @@ export default async function MemberHome() {
   const locale = await memberLocale()
   const latest = (await getArticles())[0]
   const article = latest
-    ? { id: latest.id, title: inLanguage(latest.title, locale), summary: summaryOfArticle(latest, locale), date: latest.publishedAt.slice(0, 10), picture: `${latest.cover}?w=640&h=360&fit=crop&auto=format`, href: hrefIn(`/news/${latest.slug}`, locale) }
+    ? { id: latest.id, title: inLanguage(latest.title, locale), summary: summaryOfArticle(latest, locale), date: latest.publishedAt.slice(0, 10), picture: `${inLanguage(latest.cover, locale)}?w=640&h=360&fit=crop&auto=format`, href: hrefIn(`/news/${latest.slug}`, locale) }
     : demo
       ? DEMO_ARTICLE
       : null
