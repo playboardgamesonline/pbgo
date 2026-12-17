@@ -19,11 +19,14 @@ The news is that, said warmly, with what a player needs to enjoy it. Not the his
 ## 2. The structure
 
 - **Cover** (on top of the page, above the title): see 3.
-- **Title**: what happened, plainly, the big news first ("Play Board Games Online ouvre ses portes"); the details (nine games) go in the summary under it.
-- **Excerpt**: one or two sentences, the angle and the gladness. It is the card's text on About and the home.
+- **Title**: what happened, the big news first, with a wink at board games: a pun of the table, the dice, the turn ("Play Board Games Online" on a line, then "Les dés sont jetés !"; a line break in the title is kept on the page). The details (the 9 games) go in the sections.
+- **Excerpt**: a short preview of the whole news under the title, general, one or two sentences, the angle and the gladness. It is the card's text on About and the home.
 - **Sections** (`newsText`, `newsMedia`, `newsGames`), in reading order: a greeting and the angle first, then one picture per idea, right after the paragraph it shows, the games as buttons where they are named, a sign-off last.
 - **Games** (the foot of the page): every game the news is about, for the buttons at the end.
-- A news that lists several features gives each one its section: a text that opens with a heading (`## Ton compte`, then the paragraph), followed by its picture. The page sets the text beside the picture, on the left the first time, then on the right, in turn (a text and the picture that follows it, unless the picture is a phone). The greeting, the games and the sign-off stay in the column of the text.
+- Numbers are written in digits ("9 jeux", "3 façons de jouer"), never in words.
+- Pictures have no caption.
+- Nothing is centred: the page is as wide as its head, each section a text beside its visuals.
+- A news that lists several features gives each one its section: a text that opens with a heading (`## Ton compte`, then the paragraph), followed by its picture. The page sets the text beside the picture, on the left the first time, then on the right, in turn (a text and the picture that follows it, unless the picture is a phone). The games named go beside the text that names them, as tiles; the sign-off stays alone at the left.
 
 ## 3. The cover
 

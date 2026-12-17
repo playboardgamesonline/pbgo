@@ -84,10 +84,25 @@ export function NewsListView({ locale, articles }: { locale: SiteLocale; article
   )
 }
 
-/** A game a news names: its cover, its name and a button to its page on the hub, in the page's language. */
-function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
+/** A game a news names: its cover, its name and a button to its page on the hub, in the page's language. A small block, the cover at the left of the name, or a tile, the cover above it (`tile`, beside a text, where a block would be too narrow). */
+function GameButton({ game, locale, tile = false }: { game: NewsGame; locale: SiteLocale; tile?: boolean }) {
   const t = NEWS_TEXTS[locale]
   const name = inLanguage(game.names, locale) || game.name
+  if (tile)
+    return (
+      <Link href={hrefIn(`/game/${game.slug}`, locale)} className="group nest-2xl/2 flex flex-col gap-2 bg-card ring-1 ring-border transition-colors hover:ring-foreground/30">
+        {game.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
+          <img src={`${game.cover}?w=480&h=360&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-4/3 w-full rounded-nested object-cover" />
+        ) : (
+          <div className="aspect-4/3 w-full rounded-nested bg-muted" />
+        )}
+        <div className="flex flex-col gap-0.5 px-1.5 pb-1">
+          <span className="truncate text-sm text-foreground">{name}</span>
+          <span className="text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
+        </div>
+      </Link>
+    )
   return (
     <Link
       href={hrefIn(`/game/${game.slug}`, locale)}
@@ -107,11 +122,11 @@ function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
   )
 }
 
-function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; locale: SiteLocale; className?: string }) {
+function GamesRow({ games, locale, tiles = false, className }: { games: readonly NewsGame[]; locale: SiteLocale; tiles?: boolean; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3", className)}>
+    <div className={cn("grid gap-2 sm:gap-3", tiles ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3", className)}>
       {games.map((game) => (
-        <GameButton key={game.slug} game={game} locale={locale} />
+        <GameButton key={game.slug} game={game} locale={locale} tile={tiles} />
       ))}
     </div>
   )
@@ -139,18 +154,21 @@ function Media({ section, locale, inline = false }: { section: MediaSection; loc
 
 type TextSection = Extract<NewsSection, { kind: "text" }>
 type MediaSection = Extract<NewsSection, { kind: "media" }>
-type Part = { kind: "split"; text: TextSection; media: MediaSection; side: "left" | "right" } | { kind: "one"; section: NewsSection }
+type Visual = MediaSection | Extract<NewsSection, { kind: "games" }>
+type Part = { kind: "split"; text: TextSection; visuals: Visual[]; side: "left" | "right" } | { kind: "one"; section: NewsSection }
 
-/** The sections of a news as the page lays them out: a text followed by a picture that is not a phone is one section, the text beside the picture from `lg`, on the left the first time, then on the right, in turn; the rest stays in the column of the text. */
+const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || (section?.kind === "media" && section.frame !== "phone")
+
+/** The sections of a news as the page lays them out: a text followed by its pictures (not phones) or its rows of games is one section, the text beside them from `lg`, on the left the first time, then on the right, in turn; the rest stays on its own, at the left of the page. */
 export function partsOf(sections: readonly NewsSection[]): Part[] {
   const parts: Part[] = []
   let splits = 0
   for (let i = 0; i < sections.length; i++) {
     const section = sections[i]!
-    const next = sections[i + 1]
-    if (section.kind === "text" && next?.kind === "media" && next.frame !== "phone") {
-      parts.push({ kind: "split", text: section, media: next, side: splits++ % 2 === 0 ? "left" : "right" })
-      i++
+    if (section.kind === "text" && isVisual(sections[i + 1])) {
+      const visuals: Visual[] = []
+      while (isVisual(sections[i + 1])) visuals.push(sections[++i] as Visual)
+      parts.push({ kind: "split", text: section, visuals, side: splits++ % 2 === 0 ? "left" : "right" })
     } else parts.push({ kind: "one", section })
   }
   return parts
@@ -161,7 +179,7 @@ function Text({ section, locale, className }: { section: TextSection; locale: Si
   return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-xl [&_h2]:pt-0 [&_h2]:text-3xl", className)} />
 }
 
-/** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order (`partsOf`: a text and its picture side by side, the side changing from one to the next; the rest in a narrower column, the pictures a little wider than the text), and the games it names. */
+/** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
 export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const excerpt = inLanguage(article.excerpt, locale)
@@ -183,7 +201,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               <span className="text-sm text-muted-foreground">
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
-              <h1 className="font-heading text-4xl leading-[1.05] tracking-tight text-balance md:text-6xl">{inLanguage(article.title, locale)}</h1>
+              <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl">{inLanguage(article.title, locale)}</h1>
               {excerpt && <p className="max-w-3xl text-xl text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
           </div>
@@ -191,21 +209,25 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
             part.kind === "split" ? (
               <section key={part.text.key} className="mx-auto grid w-full max-w-6xl items-center gap-8 px-gutter lg:grid-cols-2 lg:gap-16">
                 <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
-                <Media section={part.media} locale={locale} inline />
+                <div className="flex flex-col gap-6">
+                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} tiles />))}
+                </div>
               </section>
             ) : (
-              <div key={part.section.key || i} className="mx-auto w-full max-w-3xl px-gutter">
-                {part.section.kind === "text" ? (
-                  <Text section={part.section} locale={locale} />
-                ) : part.section.kind === "media" ? (
-                  <Media section={part.section} locale={locale} />
-                ) : (
-                  <GamesRow games={part.section.games} locale={locale} />
-                )}
+              <div key={part.section.key || i} className="mx-auto w-full max-w-6xl px-gutter">
+                <div className="max-w-3xl">
+                  {part.section.kind === "text" ? (
+                    <Text section={part.section} locale={locale} />
+                  ) : part.section.kind === "media" ? (
+                    <Media section={part.section} locale={locale} inline />
+                  ) : (
+                    <GamesRow games={part.section.games} locale={locale} />
+                  )}
+                </div>
               </div>
             ),
           )}
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-gutter">
             {rest.length > 0 && (
               <section aria-labelledby="news-games" className="flex flex-col gap-4 border-t border-border pt-8">
                 <h2 id="news-games" className="text-lg text-foreground">
@@ -214,7 +236,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                 <GamesRow games={rest} locale={locale} />
               </section>
             )}
-            <div className="flex justify-center pt-4">
+            <div className="pt-4">
               <Button asChild variant="outline">
                 <Link href={localizedPath("/news", locale)}>{t.all}</Link>
               </Button>
