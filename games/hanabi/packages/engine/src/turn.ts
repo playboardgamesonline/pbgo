@@ -1,6 +1,7 @@
 import { noteEvent, playerAt } from "@pbgo/engine-kit"
 import { ratingOf } from "./catalogue"
 import { type Ctx, endingOf, faceOf, handOf, isOver, newHeld, othersThan, scoreOf } from "./machine"
+import { playsAvalanche } from "./options"
 
 /**
  * What ends every turn: the draw that follows a discard or a play, the last round, the end of the game and the turn passing on. The actions call them
@@ -37,7 +38,7 @@ export function endTurn(ctx: Ctx, seat: number): void {
   const ending = endingOf(s)
   if (ending !== null) {
     const score = scoreOf(s)
-    noteEvent(ctx, { kind: "end", ending, score, rating: ending === "mistakes" ? null : ratingOf(score) })
+    noteEvent(ctx, { kind: "end", ending, score, rating: ending === "mistakes" ? null : ratingOf(score, playsAvalanche(s.options)) })
     return
   }
   s.turn = (seat + 1) % s.seats.length

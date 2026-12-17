@@ -1,8 +1,10 @@
 import { type PlayerInfo, type Rng, keyOfId, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
-import { CATALOGUE, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, faceKey, partsOf } from "./catalogue"
+import type { OptionValues } from "@pbgo/engine-kit"
+import { pendingTile, step } from "./actions"
+import { CLUE_COLORS, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, faceKey, partsOf } from "./catalogue"
 import { GAME } from "./game"
-import { handSize, newHeld } from "./machine"
+import { handSize, newHeld, tableCatalogue } from "./machine"
+import { colorsInPlay } from "./options"
 import { setupGame } from "./setup"
 import type { Action, HanabiLogEntry, HanabiStep, HeldCard, State } from "./types"
 import { playerView } from "./view"
@@ -31,9 +33,17 @@ export function players(n: number): PlayerInfo[] {
 }
 
 /** A real game, set up and dealt. */
-export function newState(n: number, seed: number = seedOf(0)): State {
-  return setupGame({ players: players(n), seed })
+export function newState(n: number, seed: number = seedOf(0), options?: OptionValues): State {
+  return setupGame({ players: players(n), seed, options })
 }
+
+/** The values of a firework in the order it is built: from 1 up, the black one from 5 down (Grands Feux, p. 10). */
+export function buildOrder(color: Color): Value[] {
+  return color === "black" ? [...VALUES].reverse() : [...VALUES]
+}
+
+/** The three expansions, all on: a table that plays every card and every tile. */
+export const ALL_EXPANSIONS: OptionValues = { "hanabi-avalanche-of-colors": true, "hanabi-black-powder": true, "hanabi-5-flamboyants": true }
 
 // --- Reading a state by faces
 
@@ -46,7 +56,7 @@ export function seatIn(state: State, playerId: string): number {
 
 /** The faces of a list of ids, in the same order. */
 export function names(state: State, ids: readonly number[]): Face[] {
-  return ids.map((id) => keyOfId(state.ids, CATALOGUE, id))
+  return ids.map((id) => keyOfId(state.ids, tableCatalogue(state), id))
 }
 
 /** The row of a player's hand, from its left end. */
@@ -74,7 +84,7 @@ export function deckNames(state: State): Face[] {
 
 /** The heights of the fireworks, by colour. */
 export function heightsOf(state: State): Record<Color, number> {
-  return Object.fromEntries(COLORS.map((color, i) => [color, state.fireworks[i]!.length])) as Record<Color, number>
+  return Object.fromEntries(colorsInPlay(state.options).map((color) => [color, state.fireworks[COLORS.indexOf(color)]?.length ?? 0])) as Record<Color, number>
 }
 
 /** Who the game waits for. */
@@ -93,7 +103,7 @@ export function viewOf(state: State, viewer: string | null) {
 
 /** The id of the first card of `face` in a player's hand. */
 export function cardIn(state: State, playerId: string, face: Face): number {
-  const card = handOf(state, playerId).find((held) => keyOfId(state.ids, CATALOGUE, held.id) === face)
+  const card = handOf(state, playerId).find((held) => keyOfId(state.ids, tableCatalogue(state), held.id) === face)
   if (card === undefined) throw new Error(`${playerId} holds no ${face}`)
   return card.id
 }
@@ -122,6 +132,8 @@ export type Layout = {
   /** The turns of the last round still to be played. */
   turnsLeft?: number | null
   seed?: number
+  /** The options of the table: the expansions it plays. */
+  options?: OptionValues
 }
 
 /**
@@ -130,15 +142,16 @@ export type Layout = {
  */
 export function layout(spec: Layout = {}): State {
   const seated = typeof spec.players === "number" ? PLAYER_IDS.slice(0, spec.players) : (spec.players ?? PLAYER_IDS.slice(0, 3))
-  const base = setupGame({ players: seated.map((id) => ({ id, nickname: id.toUpperCase() })), seed: spec.seed ?? seedOf(0) })
+  const base = setupGame({ players: seated.map((id) => ({ id, nickname: id.toUpperCase() })), seed: spec.seed ?? seedOf(0), options: spec.options })
+  const catalogue = tableCatalogue(base)
   const taken = new Set<number>()
   const take = (face: Face): number => {
-    const index = CATALOGUE.findIndex((card, i) => card === face && !taken.has(i))
+    const index = catalogue.findIndex((card, i) => card === face && !taken.has(i))
     if (index < 0) throw new Error(`The box holds no more "${face}"`)
     taken.add(index)
     return base.ids[index]!
   }
-  const fireworks = COLORS.map((color) => VALUES.slice(0, spec.fireworks?.[color] ?? 0).map((value) => take(faceKey(color, value))))
+  const fireworks = COLORS.map((color) => buildOrder(color).slice(0, spec.fireworks?.[color] ?? 0).map((value) => take(faceKey(color, value))))
   const named = {
     hands: seated.map((id) => spec.hands?.[id]?.map(take)),
     discard: (spec.discard ?? []).map(take),
@@ -146,7 +159,7 @@ export function layout(spec: Layout = {}): State {
   }
   // the cards a hand gets when the test does not name them: the last cards of the box that are left, so that the draw pile keeps its 1s on top
   const spare = (): number => {
-    for (let i = CATALOGUE.length - 1; i >= 0; i--) {
+    for (let i = catalogue.length - 1; i >= 0; i--) {
       if (!taken.has(i)) {
         taken.add(i)
         return base.ids[i]!
@@ -232,9 +245,10 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
   // every card is in exactly one place
   const held = state.hands.flat()
   const placed = [...state.deck, ...held.map((card) => card.id), ...state.fireworks.flat(), ...state.discard]
-  if (ids.length !== CATALOGUE.length || new Set(ids).size !== ids.length) found.push("the ids are not 50 different numbers")
+  const catalogue = tableCatalogue(state)
+  if (ids.length !== catalogue.length || new Set(ids).size !== ids.length) found.push(`the ids are not ${catalogue.length} different numbers`)
   if (new Set(placed).size !== placed.length) found.push("a card is in two places")
-  if (placed.some((id) => !ids.includes(id))) found.push("a card that is not one of the 50 is in play")
+  if (placed.some((id) => !ids.includes(id))) found.push("a card that is not one of the table is in play")
   if (!options.rigged && placed.length !== ids.length) found.push(`the cards are not each in one place (${placed.length} placed of ${ids.length})`)
 
   // the table
@@ -247,25 +261,30 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
   if (state.turnsLeft !== null && (!Number.isInteger(state.turnsLeft) || state.turnsLeft < 0 || state.turnsLeft > n)) found.push(`${state.turnsLeft} turns left in the last round`)
   if (state.turnsLeft !== null && state.deck.length > 0) found.push("the last round runs while the draw pile still has cards")
 
-  // the fireworks: the cards of their colour, from 1 up, one of each value
+  // the fireworks: the cards of their colour, from 1 up (the black one from 5 down), one of each value; none for a colour the table does not play
   state.fireworks.forEach((cards, i) => {
-    const expected = VALUES.slice(0, cards.length).map((value) => faceKey(COLORS[i]!, value))
-    if (cards.length > TOP_VALUE || names(state, cards).join() !== expected.join()) found.push(`the ${COLORS[i]} firework is not its cards from 1 up`)
+    const color = COLORS[i]!
+    const expected = buildOrder(color).slice(0, cards.length).map((value) => faceKey(color, value))
+    if (cards.length > TOP_VALUE || names(state, cards).join() !== expected.join()) found.push(`the ${color} firework is not its cards in order`)
+    if (cards.length > 0 && !colorsInPlay(state.options).includes(color)) found.push(`a ${color} firework at a table that does not play it`)
   })
+  if ((state.tiles?.length ?? 0) + (state.spentTiles?.length ?? 0) !== (state.tiles === undefined ? 0 : 6)) found.push("the bonus tiles are not six")
 
   // the hands: their size while the draw pile has cards; one card fewer once their holder has played or discarded in the last round, or played the card
   // that ended the game
   const size = handSize(n)
+  // that ended the game, or played the card that turned a bonus tile they still apply (they draw once it is applied)
   const strict = state.turnsLeft === null && !GAME.isOver(state) && !options.rigged
   state.hands.forEach((hand, seat) => {
-    if (hand.length > size || hand.length < size - 1 || (strict && hand.length !== size)) found.push(`${state.seats[seat]} holds ${hand.length} cards`)
+    const waits = pendingTile(state) !== null && seat === state.turn
+    if (hand.length > size || hand.length < size - 1 || (strict && !waits && hand.length !== size)) found.push(`${state.seats[seat]} holds ${hand.length} cards`)
   })
 
   // the notes are true: a card pointed out for a colour or a value has it, a colour or a value it was told it is not, it has not
   for (const card of held) {
     if (!ids.includes(card.id)) continue
-    const { color, value } = partsOf(keyOfId(ids, CATALOGUE, card.id))
-    if (card.color !== null && card.color !== color) found.push(`a ${color} card is noted ${card.color}`)
+    const { color, value } = partsOf(keyOfId(ids, tableCatalogue(state), card.id))
+    if (card.color !== null && card.color !== color && color !== "multi") found.push(`a ${color} card is noted ${card.color}`)
     if (card.value !== null && card.value !== value) found.push(`a ${value} is noted ${card.value}`)
     if (card.notColors.includes(color)) found.push(`a ${color} card is noted as not ${color}`)
     if (card.notValues.includes(value)) found.push(`a ${value} is noted as not ${value}`)
@@ -282,13 +301,28 @@ export function problems(state: State, options: { rigged?: boolean } = {}): stri
 function randomClue(state: State, playerId: string, rng: Rng): Action {
   const others = state.seats.filter((id) => id !== playerId)
   const target = others[Math.floor(rng() * others.length)]!
-  return rng() < 0.5 ? { type: "clue", playerId, target, color: COLORS[Math.floor(rng() * COLORS.length)]! } : { type: "clue", playerId, target, value: VALUES[Math.floor(rng() * VALUES.length)]! }
+  return rng() < 0.5 ? { type: "clue", playerId, target, color: CLUE_COLORS[Math.floor(rng() * CLUE_COLORS.length)]! } : { type: "clue", playerId, target, value: VALUES[Math.floor(rng() * VALUES.length)]! }
+}
+
+/** The bonus tile the player of the turn applies, at random among what it may take (5 Flamboyants). */
+function randomBonus(state: State, playerId: string, rng: Rng): Action | null {
+  const tile = pendingTile(state)
+  if (tile === null) return null
+  if (tile === "colorClue" || tile === "numberClue") {
+    const clue = randomClue(state, playerId, rng) as Extract<Action, { type: "clue" }>
+    const { target } = clue
+    return tile === "colorClue" ? { type: "bonus", playerId, target, color: CLUE_COLORS[Math.floor(rng() * CLUE_COLORS.length)]! } : { type: "bonus", playerId, target, value: VALUES[Math.floor(rng() * VALUES.length)]! }
+  }
+  const cards = playerView(state, playerId).bonus!.cards
+  return { type: "bonus", playerId, card: cards[Math.floor(rng() * cards.length)]! }
 }
 
 /** A legal action of a turn for the player the game waits for, at random: the choices a table makes. */
 export function randomAction(state: State, rng: Rng): Action {
   const [playerId] = waiting(state)
   if (playerId === undefined) throw new Error("The game waits for nobody")
+  const bonus = randomBonus(state, playerId, rng)
+  if (bonus !== null) return bonus
   const hand = handOf(state, playerId)
   const card = hand[Math.floor(rng() * hand.length)]!.id
   const roll = rng()
@@ -297,16 +331,16 @@ export function randomAction(state: State, rng: Rng): Action {
   return { type: "play", playerId, card }
 }
 
-/** Whether a card of the state fits its firework now, read from its face: written again from p. 5. */
+/** Whether a card of the state fits its firework now, read from its face: written again from p. 5 (the black one built downwards, Grands Feux, p. 10). */
 function fitsNow(state: State, id: number): boolean {
-  const { color, value } = partsOf(keyOfId(state.ids, CATALOGUE, id))
-  return state.fireworks[COLORS.indexOf(color)]!.length === value - 1
+  const { color, value } = partsOf(keyOfId(state.ids, tableCatalogue(state), id))
+  return buildOrder(color)[state.fireworks[COLORS.indexOf(color)]?.length ?? 0] === value
 }
 
 /** Whether a card of the state is of no more use, read from its face: its firework already holds its value. */
 function deadNow(state: State, id: number): boolean {
-  const { color, value } = partsOf(keyOfId(state.ids, CATALOGUE, id))
-  return state.fireworks[COLORS.indexOf(color)]!.length >= value
+  const { color, value } = partsOf(keyOfId(state.ids, tableCatalogue(state), id))
+  return buildOrder(color).slice(0, state.fireworks[COLORS.indexOf(color)]?.length ?? 0).includes(value)
 }
 
 /**
@@ -317,12 +351,14 @@ function deadNow(state: State, id: number): boolean {
 export function knowingAction(state: State, rng: Rng): Action {
   const [playerId] = waiting(state)
   if (playerId === undefined) throw new Error("The game waits for nobody")
+  const bonus = randomBonus(state, playerId, rng)
+  if (bonus !== null) return bonus
   const hand = handOf(state, playerId).map((card) => card.id)
   const fitting = hand.filter((id) => fitsNow(state, id))
   if (fitting.length > 0 && rng() < 0.95) return { type: "play", playerId, card: fitting[Math.floor(rng() * fitting.length)]! }
   if (state.clues === CLUE_TOKENS || (state.clues > 0 && rng() < 0.25)) return randomClue(state, playerId, rng)
   const dead = hand.filter((id) => deadNow(state, id))
-  const spare = hand.filter((id) => partsOf(keyOfId(state.ids, CATALOGUE, id)).value !== TOP_VALUE)
+  const spare = hand.filter((id) => partsOf(keyOfId(state.ids, tableCatalogue(state), id)).value !== (partsOf(keyOfId(state.ids, tableCatalogue(state), id)).color === "black" ? 1 : TOP_VALUE))
   const pool = dead.length > 0 ? dead : spare.length > 0 ? spare : hand
   return { type: "discard", playerId, card: pool[Math.floor(rng() * pool.length)]! }
 }

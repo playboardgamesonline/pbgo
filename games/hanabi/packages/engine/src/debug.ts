@@ -1,8 +1,9 @@
 import { playerAt } from "@pbgo/engine-kit"
 import { clue, discard, move, play, shift } from "./actions"
 import { autoPlayFor } from "./autoplay"
-import { COLORS, type Color, type Face, TOP_VALUE, type Value, faceKey } from "./catalogue"
-import { type Ctx, canClue, close, colorOf, faceOf, fits, handOf, heightOf, isOver, isTouched, newHeld, open, valueOf, waitingFor } from "./machine"
+import { CLUE_COLORS, type Color, type Face, TOP_VALUE, type Value, faceKey } from "./catalogue"
+import { type Ctx, canClue, close, colorOf, faceOf, fireworkOf, fits, handOf, heightOf, isOver, isTouched, newHeld, open, valueOf, waitingFor } from "./machine"
+import { colorsInPlay } from "./options"
 import type { State } from "./types"
 
 /**
@@ -61,15 +62,21 @@ function takeFace(s: State, face: Face): number | null {
   return null
 }
 
-/** Lays the cards that the fireworks lack up to `heights` (by colour), from 1 up. False when one of them cannot be taken, or a firework is already higher. */
-function layUpTo(s: State, heights: readonly number[]): boolean {
-  return COLORS.every((color, i) => {
-    const target = heights[i]!
+/** The values of a firework in the order it is built: from 1 up, the black one from 5 down (Grands Feux, p. 10). */
+const buildOrder = (color: Color): Value[] => (color === "black" ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5])
+
+/** The card that completes the firework of a colour: its 5, the black 1. */
+const lastOf = (color: Color): Face => faceKey(color, buildOrder(color)[TOP_VALUE - 1]!)
+
+/** Lays the cards that the fireworks of the table lack up to `heights` (by colour), in the order they are built. False when one of them cannot be taken, or a firework is already higher. */
+function layUpTo(s: State, heights: (color: Color) => number): boolean {
+  return colorsInPlay(s.options).every((color) => {
+    const target = heights(color)
     if (heightOf(s, color) > target) return false
-    for (let value = heightOf(s, color) + 1; value <= target; value++) {
-      const id = takeFace(s, faceKey(color, value as Value))
+    for (let height = heightOf(s, color); height < target; height++) {
+      const id = takeFace(s, faceKey(color, buildOrder(color)[height]!))
       if (id === null) return false
-      s.fireworks[i]!.push(id)
+      fireworkOf(s, color).push(id)
     }
     return true
   })
@@ -100,15 +107,27 @@ function holdFace(s: State, seat: number, face: Face): boolean {
   return false
 }
 
-/** Four fireworks complete and the fifth up to its 4, the 5 that completes it in the hand of the player of the turn. Gives the fifth colour, or `null`. */
+/** Every firework complete but one, up to its 4 (the black one to its 2), the card that completes it in the hand of the player of the turn. Gives that colour, or `null`. */
 function fiveToPlay(ctx: Ctx): Color | null {
   // the last colour whose firework is not complete yet; a card that was discarded (a 5, both 4s) leaves no way, and nothing changes
-  for (const fifth of [...COLORS].reverse()) {
+  for (const last of [...colorsInPlay(ctx.s.options)].reverse()) {
     const trial = structuredClone(ctx.s)
-    if (!layUpTo(trial, COLORS.map((color) => (color === fifth ? TOP_VALUE - 1 : TOP_VALUE)))) continue
-    if (!holdFace(trial, trial.turn, faceKey(fifth, TOP_VALUE))) continue
+    if (!layUpTo(trial, (color) => (color === last ? TOP_VALUE - 1 : TOP_VALUE))) continue
+    if (!holdFace(trial, trial.turn, lastOf(last))) continue
     ctx.s = trial
-    return fifth
+    return last
+  }
+  return null
+}
+
+/** One firework up to its 4 (the black one to its 2), the card that completes it in the hand of the player of the turn: at a table that plays 5 Flamboyants, it turns a bonus tile. */
+function tileToTurn(ctx: Ctx): Color | null {
+  for (const color of colorsInPlay(ctx.s.options)) {
+    const trial = structuredClone(ctx.s)
+    if (!layUpTo(trial, (each) => (each === color ? TOP_VALUE - 1 : heightOf(trial, each)))) continue
+    if (!holdFace(trial, trial.turn, lastOf(color))) continue
+    ctx.s = trial
+    return color
   }
   return null
 }
@@ -137,7 +156,9 @@ export const debugCommands: Record<string, (state: State) => State> = {
         // the first hand after the player's that holds no card pointed out; when only theirs is left, the next player, who will tell them in turn
         const target = s.seats.map((_, k) => (seat + 1 + k) % s.seats.length).find((other) => other !== seat && !handOf(s, other).some(isTouched)) ?? next
         const hand = handOf(s, target)
-        clue(ctx, by, { target: playerAt(s.seats, target), ...(byColor ? { color: colorOf(s, hand[0]!.id) } : { value: valueOf(s, hand.at(-1)!.id) }) })
+        const color = colorOf(s, hand[0]!.id)
+        const named = CLUE_COLORS.includes(color) ? color : CLUE_COLORS[0]!
+        clue(ctx, by, { target: playerAt(s.seats, target), ...(byColor ? { color: named } : { value: valueOf(s, hand.at(-1)!.id) }) })
         byColor = !byColor
       }
       return told()
@@ -187,15 +208,17 @@ export const debugCommands: Record<string, (state: State) => State> = {
       ctx.s.turnsLeft = ctx.s.seats.length
       return true
     }),
-  /** Four fireworks complete and the fifth up to its 4, its 5 in the hand of the player of the turn: one play wins the game at 25. */
+  /** Every firework complete but one, up to its 4, its last card in the hand of the player of the turn: one play wins the game at its best score. */
   fiveToPlay: (state) => edit(state, (ctx) => fiveToPlay(ctx) !== null),
-  /** The five fireworks completed, the last 5 played by the rules: the end of a game won at 25, a resounding victory. */
+  /** One firework one card from complete, that card in the hand of the player of the turn: at a table that plays 5 Flamboyants, playing it turns a bonus tile. */
+  tileToTurn: (state) => edit(state, (ctx) => tileToTurn(ctx) !== null),
+  /** Every firework completed, the last card played by the rules: the end of a game won at its best score, a resounding victory. */
   perfect: (state) =>
     edit(state, (ctx) => {
       const fifth = fiveToPlay(ctx)
       if (fifth === null) return false
       const { seat, by } = turnOf(ctx)
-      const five = handOf(ctx.s, seat).find((card) => faceOf(ctx.s, card.id) === faceKey(fifth, TOP_VALUE))!
+      const five = handOf(ctx.s, seat).find((card) => faceOf(ctx.s, card.id) === lastOf(fifth))!
       play(ctx, by, { card: five.id })
       return isOver(ctx.s)
     }),

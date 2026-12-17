@@ -32,6 +32,7 @@ export function GamePlay({
   linked = null,
   expansions = [],
   helpers = [],
+  modes = [],
   signedIn = false,
   viewer = null,
   now,
@@ -50,6 +51,8 @@ export function GamePlay({
   expansions?: readonly Expansion[]
   /** The aids that a player may have while they play, which the game offers: the settings of the lobby give each a row. */
   helpers?: readonly HelperOption[]
+  /** The modes of the game, rules a table is played with or without (Trio's Spicy mode). */
+  modes?: readonly HelperOption[]
   /** Whether the visitor has an account: the server sits them down as it, and no nickname is asked. */
   signedIn?: boolean
   /** Who the visitor is for what a public table asks (their tier in the game, their language): a table they do not meet has no way in, and says what it asks. None: nothing is asked of them (the specimens). */
@@ -62,7 +65,7 @@ export function GamePlay({
 }) {
   const t = GAME_PAGE_TEXTS[locale]
   // The panel stands inside the container of the open tables, and draws no surface of its own
-  const lobby = <GameLobby slug={slug} live={live} minPlayers={minPlayers} maxPlayers={maxPlayers} viewerTable={viewerTable} expansions={expansions} helpers={helpers} signedIn={signedIn} flat locale={locale} />
+  const lobby = <GameLobby slug={slug} live={live} minPlayers={minPlayers} maxPlayers={maxPlayers} viewerTable={viewerTable} expansions={expansions} helpers={helpers} modes={modes} signedIn={signedIn} flat locale={locale} />
 
   // The visitor's own table, which is theirs whatever its state, then what they can still sit at: the tables that wait for players. A free seat of their own invites, and its details are their lobby's. A game that is not live has no table, whoever asks
   const own = live && viewerTable
@@ -72,7 +75,7 @@ export function GamePlay({
           code: viewerTable.code,
           own: true,
           entry: { ...tableEntryProps(viewerTable, slug, now, expansions, true, null, locale), hostedByYou: viewerTable.viewerIsHost },
-          detail: ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers, locale),
+          detail: ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers, locale, modes),
         },
       ]
     : []
@@ -88,7 +91,7 @@ export function GamePlay({
       code: table.code,
       joinable: !unmet && joinable(table),
       entry: tableEntryProps(table, slug, now, expansions, false, unmet, locale),
-      detail: tableDetailProps(table, slug, false, expansions, false, undefined, undefined, unmet, locale),
+      detail: tableDetailProps(table, slug, false, expansions, false, undefined, undefined, unmet, locale, modes),
     }
   }
   // The invited table is one of the open ones when it is public: it is listed once, and it is the one that is picked

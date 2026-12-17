@@ -1,6 +1,6 @@
 "use client"
 
-import { CLUE_NOTES, type Color, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { type BonusTile, CLUE_NOTES, type Color, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
@@ -29,6 +29,7 @@ import {
   PieceSlot,
   PlayerSeat,
   type Pose,
+  Stack,
   Stamp,
   Table,
   type TableBox,
@@ -52,6 +53,7 @@ import {
   CARD,
   chairsOf,
   dealtFrom,
+  bonusPlace,
   deckPlace,
   discardBox,
   discardPoses,
@@ -159,7 +161,9 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   // The opening deal: the cards come in from the draw pile one after the other, one to each player in turn, once the start screen has gone; none lies on the table while it is up
   const dealing = playing && timeline.opening && !onStartScreen
   const size = view.hands[0]?.cards.length ?? 0
-  const dealt = dealtFrom()
+  // A column of the middle for each firework of the table: five, six or seven with the expansions of Grands Feux, the middle centred on them
+  const columns = view.fireworks.length
+  const dealt = dealtFrom(columns)
   /** Where a card of a hand comes in from, and when: the opening deal (round after round, a card to each player in turn: the first card dealt ends at the right of a hand) or a card drawn with the last move. Nothing for a card that was already there */
   const entranceOf = (card: number, seat: number, index: number): Pose | undefined => {
     if (dealing) return { ...dealt, delay: ((size - 1 - index) * ids.length + seat) * PACE_SETTINGS.deal }
@@ -185,8 +189,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   // On the viewer's turn a card of their hand can also be dragged onto the fireworks to play it, or onto the discard pile: it is picked as it is picked up, so the two places light up as after a pick, and fully under the pointer
   const drag = useHandDrag()
   const dragState = useDragState()
-  const playArea = fireworksBox()
-  const discardArea = discardBox()
+  const playArea = fireworksBox(columns)
+  const discardArea = discardBox(columns)
   const shapeOf = (box: TableBox) => rectShape((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2, box.maxX - box.minX, box.maxZ - box.minZ)
   const drops = offer.myTurn ? [PLAY_DROP, ...(view.can.discard ? [DISCARD_DROP] : [])] : []
   useDropZones(drops.map((id) => ({ id, shape: shapeOf(id === PLAY_DROP ? playArea : discardArea) })))
@@ -261,7 +265,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const fireworkCards: ZoneCard[] = []
   const fireworkSlots: Pose[] = []
   view.fireworks.forEach((firework, column) => {
-    const slots = fireworkPoses(column, firework.cards.length)
+    const slots = fireworkPoses(column, firework.cards.length, columns)
     firework.cards.forEach((face, i) => {
       fireworkSlots.push(slots[i]!)
       // the card on top of its firework is the one that is seen, and the one a click zooms: the cards under it lie hidden
@@ -320,11 +324,13 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
                 <ClueBar
                   catalog={catalog}
                   player={nickname(hand.playerId)}
+                  colors={view.clueColors}
+                  only={offer.clue.only}
                   told={offer.clue.told}
                   onTell={(told) => onPick(chooseTold(pick, told))}
                   onGive={() => {
                     if (!offer.clue?.told) return
-                    onAction(clueAction(hand.playerId, offer.clue.told))
+                    onAction(clueAction(hand.playerId, offer.clue.told, offer.clue.free))
                     onPick(NO_PICK)
                   }}
                 />
@@ -354,7 +360,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       <Zone layout={fireworkSlots} size={CARD_SIZE} cards={fireworkCards} />
       {playLit &&
         view.fireworks.map((firework, column) =>
-          firework.cards.length === 0 ? <LightPool key={`pool-${firework.color}`} size={{ width: middle.width, height: middle.height }} state={playLit} position={[fireworkPoses(column, 1)[0]!.position.x, 0.04, fireworkPoses(column, 1)[0]!.position.z]} /> : null,
+          firework.cards.length === 0 ? <LightPool key={`pool-${firework.color}`} size={{ width: middle.width, height: middle.height }} state={playLit} position={[fireworkPoses(column, 1, columns)[0]!.position.x, 0.04, fireworkPoses(column, 1, columns)[0]!.position.z]} /> : null,
         )}
       {offer.play && (
         <>
@@ -364,10 +370,10 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       )}
 
       {/* The burst of each firework that holds its 5, laid above its column: thumped down when the last move completed it */}
-      {view.fireworks.map((firework) => {
+      {view.fireworks.map((firework, column) => {
         const texture = art.burst(firework.color)
         if (firework.cards.length < TOP_VALUE || !texture) return null
-        const place = burstPlace(COLORS.indexOf(firework.color))
+        const place = burstPlace(column, columns)
         const at = playing ? timeline.bursts.get(firework.color) : undefined
         return (
           <group key={`burst-${firework.color}`} position={[place.x, 0.03, place.z]}>
@@ -379,7 +385,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       })}
 
       {/* The discard pile */}
-      <Zone layout={discardPoses(discarded.length)} size={CARD_SIZE} cards={discardCards} />
+      <Zone layout={discardPoses(discarded.length, columns)} size={CARD_SIZE} cards={discardCards} />
       <DiscardPeek at={centreOf(discardArea)} open={peek.open} cards={peekCards} />
       {discardLit && discarded.length === 0 && <LightPool size={{ width: middle.width, height: middle.height }} state={discardLit} position={[centreOf(discardArea).x, 0.04, centreOf(discardArea).z]} />}
       {offer.discard && (
@@ -390,7 +396,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       )}
 
       {/* The draw pile: only its size is known, so it is a count, face down, which the pile writes under itself */}
-      <Pile frame={deckPlace()} count={view.deck} size={CARD_SIZE} back={art.back} scale={MIDDLE.cardScale} limit={14} />
+      <Pile frame={deckPlace(columns)} count={view.deck} size={CARD_SIZE} back={art.back} scale={MIDDLE.cardScale} limit={14} />
 
       {/* The eight blue tokens in a row under the piles, each on its slot: a token given leaves its slot empty, the last of the row first, and comes back to it when a token is won back */}
       {Array.from({ length: 8 }, (_, i) => {
@@ -404,6 +410,9 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
           </Fragment>
         )
       })}
+
+      {/* The bonus tiles of 5 Flamboyants: the ones left face down in a stack, the ones turned face up in a row beside it, the last on the right */}
+      {view.tiles && <BonusTiles art={art} tiles={view.tiles} place={bonusPlace(columns)} color={HOLDER_COLOR} />}
 
       {/* The Error tiles, in the state of the mistakes made: a mistake of the last move turns them once its card has gone to the discard pile */}
       <MistakeTiles art={art} mistakes={view.mistakes} turning={turning} at={timeline.mistakeAt ?? 0} place={mistakes} />
@@ -427,6 +436,24 @@ function clueOverlay(line: Line): { at: { x: number; z: number; y: number }; anc
 function TeammateArea({ line, chairs, label, onPress, onTouch }: { line: Line; chairs: number; label: string; onPress: () => void; onTouch: (touch: Touch) => void }) {
   const eye = useEye()
   return <Hotspot {...hotspotOf({ frame: line.seat, box: line.press }, seenHand(line, chairs, eye))} ariaLabel={label} onPress={onPress} onTouch={onTouch} />
+}
+
+/** The side of a bonus tile on the table, square: a little more than half a card of the middle wide */
+const TILE_SHARE = 0.6
+
+/** The bonus tiles of 5 Flamboyants: the stack of the tiles left, face down, and each tile turned, face up beside it in the order they were turned, its picture from Sanity (the tile's colour alone while Sanity has none) */
+function BonusTiles({ art, tiles, place, color }: { art: Art; tiles: { left: number; spent: readonly BonusTile[] }; place: { x: number; z: number }; color: string }) {
+  const size = middleCard().width * TILE_SHARE
+  const gap = size * 0.15
+  return (
+    <>
+      <Stack id="bonus-tiles" count={tiles.left} model="square" size={size} at={{ x: place.x, z: place.z }} color={color} shadow={false} />
+      {tiles.spent.map((tile, i) => {
+        const face = art.tile(tile)
+        return <Piece key={`tile-${i}`} id={`bonus-tiles:${tiles.left + tiles.spent.length - 1 - i}`} model="square" size={size} at={{ x: place.x + (i + 1) * (size + gap), z: place.z }} color={color} shadow={false} {...(face ? { faces: { top: face } } : {})} />
+      })}
+    </>
+  )
 }
 
 /** The Error tiles as a picture lying on the table: the band of the owner's picture for the mistakes made; a mistake of the last move lands the new band on the old one with a thump */
@@ -453,9 +480,10 @@ export function Scene(props: SceneProps) {
   // this object: it is made again when the window or the number of players changes
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
-  const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  const columns = props.view.fireworks.length
+  const camera = useMemo(() => cameraFor(players, viewport, seated, columns), [players, viewport, seated, columns])
   // A plate has on the screen the size it has at a table of five, the fullest: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
-  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
+  const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated, columns)), [camera, players, viewport, seated, columns])
   // A card or a teammate picked is let go by a press on the empty table
   const letGo = props.pick.kind !== "none" ? () => props.onPick(NO_PICK) : undefined
   // The table: a night blue, with a burst of the game strewn at random sizes, faint

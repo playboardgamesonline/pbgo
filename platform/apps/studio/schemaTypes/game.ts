@@ -122,6 +122,15 @@ export const game = defineType({
       group: "rules",
       validation: (rule) => rule.max(HELPERS_MAX).custom(checkHelpersOnce),
     }),
+    // The modes of the game, rules a table is played with or without (Trio's Spicy mode), which the lobby offers one by one under "Game modes". The key is the engine's option; the same in every language, like the helpers
+    defineField({
+      name: "modes",
+      title: `Modes (rules a table is played with or without, offered one by one in the lobby: up to ${HELPERS_MAX})`,
+      type: "array",
+      of: [defineArrayMember({ type: "gameMode" })],
+      group: "rules",
+      validation: (rule) => rule.max(HELPERS_MAX).custom(checkHelpersOnce),
+    }),
 
     // Visuals: the cover, the logo and the front of the box can differ by language (a title written in it); the icon and the background do not
     translatedField({ name: "cover", title: "Cover", kind: "image", options: { hotspot: true }, group: "visuals" }),

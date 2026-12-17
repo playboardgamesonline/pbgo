@@ -74,6 +74,8 @@ export type CatalogGame = {
   gallery: GalleryItem[]
   /** The helpers the game's lobby offers, in the order the Studio lists them, `HELPERS_MAX` at most. Empty: the lobby has none. */
   helpers: GameHelper[]
+  /** The modes the game's lobby offers, rules a table is played with or without (Trio's Spicy mode), with the key of the engine's option and what the lobby says, in the order the Studio lists them, `HELPERS_MAX` at most. Empty: the lobby has none. */
+  modes: GameHelper[]
   /**
    * The slugs of the games it is related to, in the order the Studio lists them, never its own slug, and only games the reader kept:
    * its related games, then its base game. One side of the link as far as the Studio goes: `buildCatalog` makes it go both ways
@@ -346,6 +348,7 @@ export function registryRow(game: GameEntry): CatalogGame {
     pictures: { logo: null, icon: null, background: null, cover: null },
     gallery: [],
     helpers: [],
+    modes: [],
     related: [],
     order: null,
     updatedAt: "",

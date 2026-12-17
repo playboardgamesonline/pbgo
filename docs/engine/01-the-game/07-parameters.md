@@ -8,7 +8,7 @@ The settings of a table are declared by the engine, the platform or core, narrow
 | --- | --- | --- | --- |
 | Number of players | `minPlayers` and `maxPlayers` of the definition ([The contract](11-the-contract.md#the-contract)) | The gamemaster, within the engine's bounds (`clampPlayers`) and never above nine (`MAX_SEATS`: the platform opens no lobby of more than nine, `playerBounds`) | As `players` in `setup`, in the order they sat down; the routes hold a table to the bounds ([Players](02-players.md)) |
 | Engine options | `options` of the definition | The gamemaster sets each default and can hide an option; the host sets the options that an expansion or a helper carries | As `options` in `setup`, normalized for the players seated |
-| Expansions and helpers | The platform's Sanity project, not the engine | The host, in the settings of the lobby | Only as the option whose key is their id |
+| Expansions, modes and helpers | The platform's Sanity project, not the engine (a mode is a row of the game's `modes`: a rule a table is played with or without, such as Trio's Spicy mode, keyed by a boolean option of the engine) | The host, in the settings of the lobby | Only as the option whose key is their id |
 | Speed | The platform's lobby (`PACES`) | The host, in the settings of the lobby, kept with the table (`games.settings`) | Not at all: it is shown and kept, and sets no clock yet |
 | Delay for an absent player | Core (`TURN_TIMEOUT_BOUNDS`) | The gamemaster, `turnTimeout` of the game | Not at all: core measures it for the takeover vote ([Absent players](03-turns.md#absent-players-in-core)) |
 
@@ -69,7 +69,7 @@ The platform's page of a game does not draw the engine's options. It offers the 
 | Drawn as | A card with a checkbox, a picture, a name and a description | A row with a switch and one line of text |
 | Shown to | The host sees all of them; everyone else sees the ones chosen | The host only |
 
-- A change of the settings is a `LobbySettingsValue`: the chosen expansions, the pace, the helpers that are on and the switches of each expansion. `engineOptionsOf` reads the expansions and the helpers and nothing else.
+- A change of the settings is a `LobbySettingsValue`: the chosen expansions, the pace, the helpers that are on and the switches of each expansion. `engineOptionsOf` reads the expansions and the helpers and nothing else. A mode's switch puts its id in, or takes it out of, the expansions of the value, and the page offers the ids of the modes with the expansions', so that both reach the engine the same way.
 - Before the table exists (`TableCreator`), the choices are kept in the page: the table is created with the defaults, then they are sent. In the host's lobby (`OwnLobby`), each change is sent at once.
 - They go to `POST /api/<slug>/games/<code>/options` (`api.options`). Only the host may send them (`HOST_ONLY`), and not once the table is starting or playing (`GAME_IN_PROGRESS`).
 - The route merges them over the options of the table and runs `gameOptions`, which normalizes them for the players seated and puts a hidden option back to the gamemaster's default. `newGame` normalizes the options again when the game starts or is replayed, for the players seated then, and gives the result to `setup`.

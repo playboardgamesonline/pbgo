@@ -23,10 +23,10 @@ export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, 
  * The camera for a table of `players` players in a window, from `fitCamera` of the table kit: the middle of what is seen (the plates, the hands, the middle of the table) is the middle of the window, and the camera is as near as it can be with the zones that
  * are pressed in the window too and, while it can, clear of what the platform draws over the board, with some air at the top and the foot of the window so that the notes over the cards across the table are never cut (the owner, 2026-12-09). A spectator has no seat in front.
  */
-export function fitFor(players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit {
+export function fitFor(players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true, columns = 5): Fit {
   // the viewer's own hand stands on the table in front of them (the owner, 2026-12-16), so what is seen is the whole table, the middle of the window
-  return fitCamera(viewport, base, { seen: seenQuads(players, seated), nearest: NEAREST, ...nearFit(viewport) })
+  return fitCamera(viewport, base, { seen: seenQuads(players, seated, columns), nearest: NEAREST, ...nearFit(viewport) })
 }
 
 /** The camera of `fitFor`, for the board */
-export const cameraFor = (n: number, viewport: Viewport, seated = true): CameraSettings => fitFor(n, viewport, CAMERA, seated).camera
+export const cameraFor = (n: number, viewport: Viewport, seated = true, columns = 5): CameraSettings => fitFor(n, viewport, CAMERA, seated, columns).camera

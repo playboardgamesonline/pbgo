@@ -71,6 +71,11 @@ type LobbySettingsProps = Omit<React.ComponentProps<"div">, "onChange"> & {
   helpers?: readonly HelperOption[]
   /** The helpers the lobby has on, by id: every one the game offers when it is not said. */
   chosenHelpers?: readonly string[]
+  /**
+   * The modes of the game, a rule a table is played with or without (Trio's Spicy mode): a row and a switch each for a lobby that is set, and the ones on, by name, for a table that is read. A mode is on when its id is in `chosen` and a switch puts it in, or
+   * takes it out of, `expansions` of the value, since a table keeps both as its engine's options. A game that has none has no group for them.
+   */
+  modes?: readonly SettingOption[]
   /** Whether the visitor sets them (the lobby is theirs) or reads them (a table of the list). */
   editable?: boolean
   /** Whether the speed is set here (it is, unless the page says it is not): the settings of a ranked search leave the slider out, since a ranked table is played at the usual speed. */
@@ -281,7 +286,7 @@ function SwitchRow({ option, on, onChange }: { option: SettingOption; on: boolea
  * The settings of a lobby: the speed, then the expansions of the game as cards (a visitor who sets the lobby ticks one to choose it; one who reads a table sees only the ones it is played with), then, for a visitor who sets the lobby, the helpers that the game
  * offers, a small row and a switch each. Each group has its small title. The container decides the width of the picture of an expansion and whether the names of the speeds fit (`@container`).
  */
-function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chosenHelpers, editable = false, speed = true, beforeSpeed, afterSpeed, onChange, onLockedPick, className, ...props }: LobbySettingsProps) {
+function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chosenHelpers, modes = [], editable = false, speed = true, beforeSpeed, afterSpeed, onChange, onLockedPick, className, ...props }: LobbySettingsProps) {
   const words = useUiWords()
   const [set, setSet] = React.useState<LobbySettingsValue>({ expansions: [...chosen], pace, helpers: chosenHelpers ? [...chosenHelpers] : helpers.map((helper) => helper.id), expansionSettings: {} })
   // What is read comes from the table that is given, so that the panel follows the row that is picked; what is set is the visitor's own
@@ -348,6 +353,29 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
                 </li>
               )
             })}
+          </ul>
+        </Group>
+      )}
+      {editable && modes.length > 0 && (
+        <Group title={words.settings.modes}>
+          <ul className="flex flex-col gap-4">
+            {modes.map((mode) => (
+              <SwitchRow
+                key={mode.id}
+                option={mode}
+                on={set.expansions.includes(mode.id)}
+                onChange={(on) => change({ ...set, expansions: on ? [...set.expansions, mode.id] : set.expansions.filter((id) => id !== mode.id) })}
+              />
+            ))}
+          </ul>
+        </Group>
+      )}
+      {!editable && modes.some((mode) => value.expansions.includes(mode.id)) && (
+        <Group title={words.settings.modes}>
+          <ul className="flex flex-col gap-2 text-sm">
+            {modes.filter((mode) => value.expansions.includes(mode.id)).map((mode) => (
+              <li key={mode.id}>{mode.label}</li>
+            ))}
           </ul>
         </Group>
       )}

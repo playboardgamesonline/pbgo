@@ -8,22 +8,28 @@ import { CLIENT_ACTIONS, HANABI_ERROR_CODES } from "./types"
 import { layout, newState, seedOf, turnOf } from "./test-utils"
 
 describe("the definition", () => {
-  it("is Hanabi, for 2 to 5 players, with one option: the notes of the cards in view, on by default (the reading validated for p. 3)", () => {
+  it("is Hanabi, for 2 to 5 players, with the notes of the cards in view, on by default (the reading validated for p. 3), and the three expansions of Grands Feux, off", () => {
     expect([GAME.id, GAME.name, GAME.minPlayers, GAME.maxPlayers]).toEqual(["hanabi", "Hanabi", 2, 5])
-    expect(GAME.options).toEqual({ "clue-notes": { type: "boolean", defaultValue: true } })
-    expect(defaultOptions(GAME.options)).toEqual({ "clue-notes": true })
+    expect(GAME.options).toEqual({
+      "clue-notes": { type: "boolean", defaultValue: true },
+      "hanabi-avalanche-of-colors": { type: "boolean", group: "extension", defaultValue: false },
+      "hanabi-black-powder": { type: "boolean", group: "extension", defaultValue: false },
+      "hanabi-5-flamboyants": { type: "boolean", group: "extension", defaultValue: false },
+    })
+    expect(defaultOptions(GAME.options)).toEqual({ "clue-notes": true, "hanabi-avalanche-of-colors": false, "hanabi-black-powder": false, "hanabi-5-flamboyants": false })
     // a helper of the lobby carries an option only under a key of lowercase words joined by dashes
     expect(Object.keys(GAME.options).every((key) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key))).toBe(true)
   })
 
-  it("lets a client send the actions of a turn and the two moves of a hand, typed against the union", () => {
+  it("lets a client send the actions of a turn, the two moves of a hand and the choice of a bonus tile, typed against the union", () => {
     expect([...GAME.clientActions]).toEqual([...CLIENT_ACTIONS])
-    expect(GAME.clientActions).toEqual(["clue", "discard", "play", "move", "shift"])
+    expect(GAME.clientActions).toEqual(["clue", "discard", "play", "move", "shift", "bonus"])
   })
 
   it("names no word of its own: the option and a line of score for each firework are keys, their words the game's in its Sanity", () => {
     expect(GAME.scoreLines).toEqual([...COLORS])
-    expect(engineTextKeys(GAME)).toEqual({ required: ["option.clue-notes.label", ...COLORS.map((color) => `score.${color}`)], optional: ["option.clue-notes.help"] })
+    const options = ["clue-notes", "hanabi-avalanche-of-colors", "hanabi-black-powder", "hanabi-5-flamboyants"]
+    expect(engineTextKeys(GAME)).toEqual({ required: [...options.map((key) => `option.${key}.label`), ...COLORS.map((color) => `score.${color}`)], optional: options.map((key) => `option.${key}.help`) })
   })
 
   it("refuses with the shared codes and with two of its own, the empty lid and the full lid, each listed once", () => {

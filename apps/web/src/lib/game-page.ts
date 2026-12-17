@@ -56,6 +56,8 @@ export type GamePage = {
   hero: { logo?: string; background?: string }
   /** The aids that a player may have while they play, in the order the Studio lists them: a row each in the settings of a lobby. Empty: the settings have no helpers. */
   helpers: HelperOption[]
+  /** The modes of the game, rules a table is played with or without (Trio's Spicy mode), in the order the Studio lists them: a row each in the settings of a lobby, keyed by the engine's option. Empty: the settings have no modes. */
+  modes: HelperOption[]
   /** The games the catalog recommends with this one (docs/catalog.md), the most relevant first (its family, then the games that look like it), each as the props of its card. Empty: the page has no such section. */
   related: { slug: string; card: GameCardProps }[]
   /** What the page tells search engines and social networks: its metadata, its JSON-LD, and whether it may be indexed (`@pbgo/catalog/seo`). */
@@ -113,6 +115,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     shop: game.buyUrl,
     hero: heroPicture(game),
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
+    modes: game.modes.map(({ key, title }) => ({ id: key, label: title })),
     related: entry.related.flatMap((slug) => {
       const related = entries.find((candidate) => candidate.slug === slug)
       return related ? [{ slug, card: catalogCardProps(related, page) }] : []

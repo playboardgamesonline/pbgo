@@ -211,6 +211,7 @@ export function tableDetailProps(
   helpers: readonly HelperOption[] = [],
   unmet: Unmet | null = null,
   locale: SiteLocale = "en",
+  modes: readonly HelperOption[] = [],
 ): Omit<LobbyDetailProps, "onClose"> {
   const words = uiWordsOf(locale)
   const state: TableState = table.status === "lobby" ? "waiting" : "playing"
@@ -229,6 +230,8 @@ export function tableDetailProps(
       expansions: expansions.map((expansion) => expansionOption(expansion, locale)),
       chosen: table.expansions,
       pace: table.turnTimer,
+      // The modes of the game: switches for the lobby the visitor sets, and the ones on, by name, for a table that is read
+      ...(modes.length > 0 ? { modes } : {}),
       // The helpers are for the lobby the visitor sets: a table of the list says none
       ...(editable ? { editable: true, helpers } : {}),
     },

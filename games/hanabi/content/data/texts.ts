@@ -85,7 +85,7 @@ export const RATING_WORDS: Record<RatingKey, RatingWords> = {
 const engineTextKey = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_")
 
 /**
- * The words the engine names by key instead of carrying them (docs/engine/01-the-game/07-parameters.md, "The words of options and scores"): the label and the help of the one aid, the notes of the cards (`option.clue-notes.*`), and the lines of the
+ * The words the engine names by key instead of carrying them (docs/engine/01-the-game/07-parameters.md, "The words of options and scores"): the label and the help of the aid, the notes of the cards (`option.clue-notes.*`), and of the three expansions of Grands Feux (`option.<catalog slug>.*`), and the lines of the
  * score of a table that won, one for each firework (`scoreLines` of `GAME`: `score.<colour>`). `parity/engine.test.ts` keeps this list equal to what `engineTextKeys` asks of the engine. PBGO's own words, in the four languages, for the owner to read.
  */
 export const ENGINE_TEXTS: (Localized & { key: string })[] = [
@@ -97,11 +97,37 @@ export const ENGINE_TEXTS: (Localized & { key: string })[] = [
     es: "Cada carta de una mano muestra lo que las informaciones dadas dijeron de ella.",
     de: "Jede Karte einer Hand zeigt, was die gegebenen Hinweise über sie gesagt haben.",
   },
+  { key: "option.hanabi-avalanche-of-colors.label", fr: "Avalanche de couleurs", en: "Avalanche of Colors", es: "Avalancha de colores", de: "Farbenlawine" },
+  {
+    key: "option.hanabi-avalanche-of-colors.help",
+    fr: "Un sixième feu d’artifice, multicolore : ses cartes répondent à chaque information de couleur et ne sont jamais nommées.",
+    en: "A sixth, multicolor firework: its cards answer every color clue and are never named.",
+    es: "Un sexto fuego artificial, multicolor: sus cartas responden a cada información de color y nunca se nombran.",
+    de: "Ein sechstes, mehrfarbiges Feuerwerk: Seine Karten antworten auf jeden Farbhinweis und werden nie genannt.",
+  },
+  { key: "option.hanabi-black-powder.label", fr: "Poudre noire", en: "Black Powder", es: "Pólvora negra", de: "Schwarzpulver" },
+  {
+    key: "option.hanabi-black-powder.help",
+    fr: "Un feu d’artifice noir, construit du 5 au 1 : chaque carte qui lui manque à la fin coûte un point.",
+    en: "A black firework, built from 5 down to 1: each card it lacks at the end costs a point.",
+    es: "Un fuego artificial negro, construido del 5 al 1: cada carta que le falte al final cuesta un punto.",
+    de: "Ein schwarzes Feuerwerk, von 5 bis 1 gebaut: Jede Karte, die ihm am Ende fehlt, kostet einen Punkt.",
+  },
+  { key: "option.hanabi-5-flamboyants.label", fr: "5 Flamboyants", en: "5 Flamboyants", es: "5 Flamboyants", de: "5 Flamboyants" },
+  {
+    key: "option.hanabi-5-flamboyants.help",
+    fr: "Chaque feu d’artifice complet retourne une tuile bonus au lieu de rendre un jeton bleu.",
+    en: "Each firework completed turns a bonus tile instead of bringing a blue token back.",
+    es: "Cada fuego artificial completo da la vuelta a una loseta de bonificación en vez de devolver una ficha azul.",
+    de: "Jedes vollständige Feuerwerk deckt ein Bonusplättchen auf, statt einen blauen Chip zurückzubringen.",
+  },
   { key: "score.white", fr: "Feu d’artifice blanc", en: "White firework", es: "Fuego artificial blanco", de: "Weißes Feuerwerk" },
   { key: "score.red", fr: "Feu d’artifice rouge", en: "Red firework", es: "Fuego artificial rojo", de: "Rotes Feuerwerk" },
   { key: "score.blue", fr: "Feu d’artifice bleu", en: "Blue firework", es: "Fuego artificial azul", de: "Blaues Feuerwerk" },
   { key: "score.yellow", fr: "Feu d’artifice jaune", en: "Yellow firework", es: "Fuego artificial amarillo", de: "Gelbes Feuerwerk" },
   { key: "score.green", fr: "Feu d’artifice vert", en: "Green firework", es: "Fuego artificial verde", de: "Grünes Feuerwerk" },
+  { key: "score.multi", fr: "Feu d’artifice multicolore", en: "Multicolor firework", es: "Fuego artificial multicolor", de: "Mehrfarbiges Feuerwerk" },
+  { key: "score.black", fr: "Feu d’artifice noir", en: "Black firework", es: "Fuego artificial negro", de: "Schwarzes Feuerwerk" },
 ]
 
 /**
@@ -128,7 +154,7 @@ export const ERROR_MESSAGES: (Localized & { code: string })[] = [
 /**
  * The words of the board: the fields of the "Board" tab of `texts` (`WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list and to the Studio). The `{placeholders}` are filled in by the board: `{player}` and `{target}`
  * are the names of players, `{told}` a colour's name or a value, `{card}` a card (its colour's name and its value), `{color}` a colour's name, `{count}` a number of cards or of turns, `{number}` a place in the viewer's hand, `{score}` the points of the
- * table and `{rating}` the name of its rating. The board speaks to a player as "tu", like the prompts of the other games. PBGO's own words, in the four languages, for the owner to read.
+ * table, `{rating}` the name of its rating and `{tile}` the name of a bonus tile of 5 Flamboyants. The board speaks to a player as "tu", like the prompts of the other games. PBGO's own words, in the four languages, for the owner to read.
  */
 export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "yourMove", fr: "Donne une information, ou choisis une carte de ta main", en: "Give information, or pick a card of your hand", es: "Da una información o elige una carta de tu mano", de: "Gib einen Hinweis oder wähle eine Karte deiner Hand" },
@@ -164,6 +190,11 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "endFireworks", fr: "Les cinq feux d’artifice sont complets", en: "The five fireworks are complete", es: "Los cinco fuegos artificiales están completos", de: "Alle fünf Feuerwerke sind vollständig" },
   { key: "endLastRound", fr: "Le dernier tour est joué", en: "The last round is played", es: "Se ha jugado la última ronda", de: "Die letzte Runde ist gespielt" },
   { key: "eventScore", fr: "{score} points : {rating}", en: "{score} points: {rating}", es: "{score} puntos: {rating}", de: "{score} Punkte: {rating}" },
+  { key: "bonusTile", fr: "Tuile bonus : {tile}", en: "Bonus tile: {tile}", es: "Loseta de bonificación: {tile}", de: "Bonusplättchen: {tile}" },
+  { key: "eventTile", fr: "Retourne la tuile {tile}", en: "Turns the {tile} tile", es: "Da la vuelta a la loseta {tile}", de: "Deckt das Plättchen {tile} auf" },
+  { key: "eventTileLost", fr: "Retourne la tuile {tile} : sans effet", en: "Turns the {tile} tile: no effect", es: "Da la vuelta a la loseta {tile}: sin efecto", de: "Deckt das Plättchen {tile} auf: ohne Wirkung" },
+  { key: "eventRecycle", fr: "Remet {card} dans la pioche", en: "Shuffles {card} back into the draw pile", es: "Devuelve {card} al mazo", de: "Mischt {card} zurück in den Nachziehstapel" },
+  { key: "eventReplay", fr: "Rejoue {card} depuis la défausse", en: "Plays {card} from the discard pile", es: "Juega {card} desde el descarte", de: "Spielt {card} aus dem Ablagestapel" },
   { key: "momentClue", fr: "{player} t’a indiqué", en: "{player} told you", es: "{player} te indicó", de: "{player} hat dir gezeigt" },
 ]
 

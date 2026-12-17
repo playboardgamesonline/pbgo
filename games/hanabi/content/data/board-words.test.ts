@@ -24,8 +24,8 @@ describe("the seed's words of the board", () => {
     }
   })
 
-  it("only name what the board fills in: the names of players, what was told, a card, a colour, a count, a place in the hand, the score and its rating", () => {
-    const known = ["card", "color", "count", "number", "player", "rating", "score", "target", "told"]
+  it("only name what the board fills in: the names of players, what was told, a card, a colour, a count, a place in the hand, the score and its rating, a bonus tile", () => {
+    const known = ["card", "color", "count", "number", "player", "rating", "score", "target", "tile", "told"]
     for (const word of BOARD_WORDS) for (const name of placeholders(word.en)) expect(known, `${word.key} {${name}}`).toContain(name)
   })
 

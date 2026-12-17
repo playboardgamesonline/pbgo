@@ -48,7 +48,7 @@ const rulesOf = (field: FieldDef): string[] => {
 
 describe("the types", () => {
   it("are the catalog and the editorial ones, and nothing of a game's Studio", () => {
-    expect([...types.keys()]).toEqual(["game", "expansion", "gameCreator", "galleryClip", "gameHelper", "creator", "publisher", "category", "article", "changelogEntry", "announcement"])
+    expect([...types.keys()]).toEqual(["game", "expansion", "gameCreator", "galleryClip", "gameHelper", "gameMode", "creator", "publisher", "category", "article", "changelogEntry", "announcement"])
     for (const shared of ["settings", "interface", "audio", "texts", "localeString", "localeText", "localeStringList"]) expect(types.has(shared)).toBe(false)
   })
 
@@ -69,7 +69,7 @@ describe("a game", () => {
       facts: ["playersMin", "playersMax", "duration", "minAge", "complexity", "releaseDate", "categories"],
       credits: ["creators", "publishers", "buyUrl"],
       texts: ["tagline", "description"],
-      rules: ["rules", "helpers"],
+      rules: ["rules", "helpers", "modes"],
       visuals: ["cover", "logo", "icon", "background", "boxFront", "gallery"],
       related: ["related"],
     })
@@ -117,6 +117,15 @@ describe("a game", () => {
     expect(fieldNames("gameHelper")).toEqual(["title", "key"])
     expect(rulesOf(fieldOf("gameHelper", "title"))).toContain("required")
     expect(rulesOf(fieldOf("gameHelper", "key"))).toEqual(expect.arrayContaining(["required", "custom"]))
+  })
+
+  it("has modes, the rules a table is played with or without: a list like the helpers, each with a name and the key of the engine's option", () => {
+    const modes = fieldOf("game", "modes")
+    expect(modes.of?.map((member) => member.type)).toEqual(["gameMode"])
+    expect(rulesOf(modes)).toEqual(expect.arrayContaining(["max", "custom"]))
+    expect(Object.keys(TRANSLATED_FIELDS.game)).not.toContain("modes")
+    expect(fieldNames("gameMode")).toEqual(["title", "key"])
+    expect(rulesOf(fieldOf("gameMode", "key"))).toEqual(expect.arrayContaining(["required", "custom"]))
   })
 
   it("is related to other games by weak references, which the others are not: two games that name each other cannot be published otherwise", () => {

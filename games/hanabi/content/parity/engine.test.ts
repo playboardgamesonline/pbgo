@@ -1,4 +1,4 @@
-import { CATALOGUE, CLUE_NOTES, COLORS, engineTextKeys, FACES, GAME, isSharedErrorCode, OPTIONS, RATINGS, VALUES, copiesOf, partsOf } from "@hanabi/engine"
+import { AVALANCHE, AVALANCHE_RATINGS, BASE_COLORS, BLACK_POWDER, BONUS_TILES, CATALOGUE, CLUE_NOTES, COLORS, engineTextKeys, FACES, FLAMBOYANTS, GAME, isSharedErrorCode, OPTIONS, RATINGS, VALUES, copiesOf, partsOf } from "@hanabi/engine"
 import type { Color as EngineColor, RatingKey as EngineRatingKey } from "@hanabi/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import { RANKS, RATINGS as STUDIO_RATINGS, SUIT_EXTENSION, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
@@ -7,10 +7,9 @@ import { ERROR_CODES } from "../../src/lib/site.ts"
 import { cardId } from "../data/cards.ts"
 import { seedDocs } from "../data/test-fixtures.ts"
 
-// The Studio and the seed against the engine, read from the engine itself rather than copied: the five colours of the base game, their keys and their order,
-// the values, the copies of each card and the points of the ratings are a contract between the three ("append only, never rename", says the engine's catalogue).
-// The Studio holds more (the two colours, the bonus tiles and the Divine rating of the expansions of Grands Feux), which the engine does not play: each is
-// marked with its box, and only the base game is compared.
+// The Studio and the seed against the engine, read from the engine itself rather than copied: the seven colours (the five of the base game, then the two of the
+// expansions of Grands Feux), their keys and their order, the values, the copies of each card, the six bonus tiles and the points of the ratings are a contract
+// between the three ("append only, never rename", says the engine's catalogue).
 //
 // This folder has its own tsconfig. The engine is a dev dependency that only Vitest reads: the seed runs directly with Node and never imports it. The engine
 // loads `@pbgo/engine-kit`, whose `EngineError` has a parameter property: not the erasable syntax the rest of `content/` keeps for Node.
@@ -19,8 +18,14 @@ const BASE = SUIT_KEYS.filter((key) => SUIT_EXTENSION[key] === "base")
 const docsById = () => new Map(seedDocs().map((doc) => [doc._id, doc]))
 
 describe("the Studio and the seed against the engine", () => {
-  it("list the colours of the engine as the base game of the Studio: every key once, in the order of the engine", () => {
-    expect([...BASE]).toEqual([...COLORS])
+  it("list the colours of the engine as the Studio does: every key once, in the order of the engine, the base game first", () => {
+    expect([...SUIT_KEYS]).toEqual([...COLORS])
+    expect([...BASE]).toEqual([...BASE_COLORS])
+  })
+
+  it("number the bonus tiles of 5 Flamboyants in the order of the engine", () => {
+    const tiles = seedDocs().filter((doc) => doc._type === "bonusTile").sort((a, b) => (a.number as number) - (b.number as number))
+    expect(tiles.map((doc) => doc.key)).toEqual([...BONUS_TILES])
   })
 
   it("agree at compile time on the keys: a colour or a rating added on one side only is a type error here (`pnpm typecheck`)", () => {
@@ -32,14 +37,14 @@ describe("the Studio and the seed against the engine", () => {
     expect([...RANKS]).toEqual([...VALUES])
   })
 
-  it("seed one face of each colour and value of the base game with the copies of the engine's box", () => {
+  it("seed one face of each colour and value with the copies of the engine's box", () => {
     const byId = docsById()
     for (const face of FACES) {
       const { color, value } = partsOf(face)
       const doc = byId.get(cardId(color, value))
       expect(doc, face).toBeDefined()
-      expect([doc?.suit, doc?.rank, doc?.quantity], face).toEqual([color, value, copiesOf(value)])
-      expect(CATALOGUE.filter((card) => card === face), face).toHaveLength(doc?.quantity as number)
+      expect([doc?.suit, doc?.rank, doc?.quantity], face).toEqual([color, value, copiesOf(value, color)])
+      if (SUIT_EXTENSION[color] === "base") expect(CATALOGUE.filter((card) => card === face), face).toHaveLength(doc?.quantity as number)
     }
   })
 
@@ -53,12 +58,23 @@ describe("the Studio and the seed against the engine", () => {
     const studio = STUDIO_RATINGS.filter((rating) => rating.extension === undefined).map(({ value, from, to }) => ({ key: value, from, to }))
     expect(studio).toEqual(RATINGS.map(({ key, from, to }) => ({ key, from, to })))
   })
+
+  it("rate a score of Avalanche of Colors with the Divine rating of the Studio, on the same points", () => {
+    const divine = STUDIO_RATINGS.find((rating) => rating.value === "divine")
+    const engine = AVALANCHE_RATINGS.find((rating) => rating.key === "divine")
+    expect([divine?.from, divine?.to]).toEqual([engine?.from, engine?.to])
+  })
 })
 
 describe("the options", () => {
-  it("are one aid, the notes of the cards in view, on by default: a helper of the lobby carries it under the same key", () => {
-    expect(OPTIONS).toEqual({ [CLUE_NOTES]: { type: "boolean", defaultValue: true } })
-    expect(CLUE_NOTES).toBe("clue-notes")
+  it("are one aid, the notes of the cards in view, on by default, and the three expansions of Grands Feux, off, under the slugs of their entries in the platform's catalog", () => {
+    expect(OPTIONS).toEqual({
+      [CLUE_NOTES]: { type: "boolean", defaultValue: true },
+      [AVALANCHE]: { type: "boolean", group: "extension", defaultValue: false },
+      [BLACK_POWDER]: { type: "boolean", group: "extension", defaultValue: false },
+      [FLAMBOYANTS]: { type: "boolean", group: "extension", defaultValue: false },
+    })
+    expect([CLUE_NOTES, AVALANCHE, BLACK_POWDER, FLAMBOYANTS]).toEqual(["clue-notes", "hanabi-avalanche-of-colors", "hanabi-black-powder", "hanabi-5-flamboyants"])
   })
 })
 
@@ -71,9 +87,10 @@ describe("the seed's words of the engine", () => {
     expect([...keysInSeed()].sort()).toEqual([...required, ...optional].sort())
   })
 
-  it("are the label and the help of the aid, then the lines of the score the engine lists, one for each firework, in its order", () => {
+  it("are the label and the help of each option, then the lines of the score the engine lists, one for each firework, in its order", () => {
     expect(GAME.scoreLines).toEqual([...COLORS])
-    expect(keysInSeed()).toEqual([`option.${CLUE_NOTES}.label`, `option.${CLUE_NOTES}.help`, ...COLORS.map((color) => `score.${color}`)])
+    const options = [CLUE_NOTES, AVALANCHE, BLACK_POWDER, FLAMBOYANTS].flatMap((key) => [`option.${key}.label`, `option.${key}.help`])
+    expect(keysInSeed()).toEqual([...options, ...COLORS.map((color) => `score.${color}`)])
   })
 
   it("name each text once, keyed as the Copy page of the gamemaster keys them, so that a text edited there is not added a second time", () => {

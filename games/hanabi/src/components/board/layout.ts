@@ -260,51 +260,54 @@ export function tableLines(n: number, seated = true): Line[] {
 /** The width and the depth of a card of the middle */
 export const middleCard = () => ({ width: CARD.width * MIDDLE.cardScale, height: CARD.height * MIDDLE.cardScale })
 
-/** The x of the middle of the column of firework `column` (0 to 4, in the order of the colours) */
-export const fireworkX = (column: number) => MIDDLE.x + (column - 2) * middleCard().width * MIDDLE.fireworks.pitch
+/** The fireworks of a table: five, six or seven columns, one for each of its colours (the base game's five, and the multicolor and black ones of the expansions it plays) */
+export const BASE_COLUMNS = 5
+
+/** The x of the middle of the column of firework `column` (0 to `columns` - 1, in the order of the table's colours): the columns are centred on the middle of the table, whatever their number */
+export const fireworkX = (column: number, columns: number = BASE_COLUMNS) => MIDDLE.x + (column - (columns - 1) / 2) * middleCard().width * MIDDLE.fireworks.pitch
 
 /** The z of the foot of the fireworks at their fullest: five cards, each a hair lower than the one before */
 const fireworksFoot = () => MIDDLE.fireworks.top + middleCard().height * (1 + 4 * MIDDLE.fireworks.step)
 
 /** The slots of a firework of `count` cards, in the column of its colour: the 1 at the top, each card a hair lower and higher than the one before, so that the pile reads as cards laid on one another */
-export function fireworkPoses(column: number, count: number): Pose[] {
+export function fireworkPoses(column: number, count: number, columns: number = BASE_COLUMNS): Pose[] {
   const { height } = middleCard()
   const F = MIDDLE.fireworks
-  return Array.from({ length: count }, (_, i) => onTable(fireworkX(column), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `firework:${column}:${i}`, leanAmplitude: 0.02 }))
+  return Array.from({ length: count }, (_, i) => onTable(fireworkX(column, columns), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `firework:${column}:${i}`, leanAmplitude: 0.02 }))
 }
 
 /** Where the burst of a complete firework lies: above its column */
-export const burstPlace = (column: number): Place & { width: number } => ({ x: fireworkX(column), z: MIDDLE.fireworks.top - MIDDLE.burst.above, width: MIDDLE.burst.width })
+export const burstPlace = (column: number, columns: number = BASE_COLUMNS): Place & { width: number } => ({ x: fireworkX(column, columns), z: MIDDLE.fireworks.top - MIDDLE.burst.above, width: MIDDLE.burst.width })
 
-/** The box of the five fireworks at their fullest, with the bursts above them: what a press counts in to play a card */
-export function fireworksBox(): TableBox {
+/** The box of the fireworks at their fullest, with the bursts above them: what a press counts in to play a card */
+export function fireworksBox(columns: number = BASE_COLUMNS): TableBox {
   const { width } = middleCard()
   const F = MIDDLE.fireworks
-  return { minX: fireworkX(0) - width / 2, maxX: fireworkX(4) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
+  return { minX: fireworkX(0, columns) - width / 2, maxX: fireworkX(columns - 1, columns) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
 }
 
 /** Where the discard pile lies: on the left of the fireworks, its top edge level with theirs (the owner, 2026-12-09) */
-export const discardPlace = (): Place => {
+export const discardPlace = (columns: number = BASE_COLUMNS): Place => {
   const { width, height } = middleCard()
-  return { x: fireworkX(0) - width - MIDDLE.piles.before, z: MIDDLE.fireworks.top + height / 2 }
+  return { x: fireworkX(0, columns) - width - MIDDLE.piles.before, z: MIDDLE.fireworks.top + height / 2 }
 }
 
 /** Where the draw pile lies: just on the left of the discard pile */
-export const deckPlace = (): Place => ({ x: discardPlace().x - middleCard().width - MIDDLE.piles.gap, z: discardPlace().z })
+export const deckPlace = (columns: number = BASE_COLUMNS): Place => ({ x: discardPlace(columns).x - middleCard().width - MIDDLE.piles.gap, z: discardPlace(columns).z })
 
-/** Where the pile of the tiles of the 5 Flamboyants lies, under the draw pile and the discard pile, past the count of the draw pile: a place kept for the day the engine plays the expansion and the Studio has the tiles' pictures (nothing lies there yet) */
-export const bonusPlace = (): Place => ({ x: (deckPlace().x + discardPlace().x) / 2, z: MIDDLE.fireworks.top + middleCard().height * 1.5 + MIDDLE.piles.under })
+/** Where the pile of the tiles of the 5 Flamboyants lies, under the draw pile and the discard pile, past the count of the draw pile; the tiles turned lie beside it, on its right */
+export const bonusPlace = (columns: number = BASE_COLUMNS): Place => ({ x: (deckPlace(columns).x + discardPlace(columns).x) / 2, z: MIDDLE.fireworks.top + middleCard().height * 1.5 + MIDDLE.piles.under })
 
 /** The slots of the discard pile, `count` cards stacked on one another, the oldest at the bottom, each a hair askew, the last one discarded on top and face up */
-export function discardPoses(count: number): Pose[] {
-  const at = discardPlace()
+export function discardPoses(count: number, columns: number = BASE_COLUMNS): Pose[] {
+  const at = discardPlace(columns)
   return Array.from({ length: count }, (_, i) => onTable(at.x, at.z, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `discard:${i}`, leanAmplitude: 0.05 }))
 }
 
 /** The box of the discard pile: what a press counts in to discard a card */
-export function discardBox(): TableBox {
+export function discardBox(columns: number = BASE_COLUMNS): TableBox {
   const { width, height } = middleCard()
-  const at = discardPlace()
+  const at = discardPlace(columns)
   return boxOfRect({ x: at.x, z: at.z, width: width + 0.1, depth: height + 0.1 })
 }
 
@@ -343,22 +346,22 @@ export const mistakesPlace = (): Place & { width: number; depth: number } => {
 }
 
 /** Where the cards are dealt from and drawn from: above the draw pile, face down */
-export function dealtFrom(): Pose {
-  const deck = deckPlace()
+export function dealtFrom(columns: number = BASE_COLUMNS): Pose {
+  const deck = deckPlace(columns)
   return onTable(deck.x, deck.z, { y: 1.2, face: "down", scale: MIDDLE.cardScale })
 }
 
 /** The boxes of the middle of the table, in the world: the fireworks with their bursts, the discard pile, the Error tiles, the draw pile with its count under it, the tokens and the place of the 5 Flamboyants */
-export function middleBoxes(): TableBox[] {
+export function middleBoxes(columns: number = BASE_COLUMNS): TableBox[] {
   const { width, height } = middleCard()
-  const deck = deckPlace()
+  const deck = deckPlace(columns)
   const first = tokenSlot(0)
   const last = tokenSlot(7)
   const half = MIDDLE.lower.token / 2
-  const bonus = bonusPlace()
+  const bonus = bonusPlace(columns)
   return [
-    fireworksBox(),
-    discardBox(),
+    fireworksBox(columns),
+    discardBox(columns),
     boxOfRect(mistakesPlace()),
     boxOfRect({ x: deck.x, z: deck.z + 0.3, width, depth: height + 0.6 }),
     { minX: first.x - half, maxX: last.x + half, minZ: first.z - half - 0.1, maxZ: last.z + half },
@@ -379,8 +382,8 @@ const worldQuad = (box: TableBox): Place[] => cornersOfBox(box, { x: 0, z: 0, ya
 const mirrorPoints = (shapes: readonly (readonly Place[])[]): Place[][] => shapes.flatMap((quad) => quad.map(({ x, z }) => [{ x: -x, z }]))
 
 /** What the camera centres the window on (`fitCamera`): the plate and the hand of every seat, the middle of the table, and the mirror image of the corners of all of it */
-export function seenQuads(n: number, seated = true): Place[][] {
-  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateQuad, quadOf(line.hand, line.seat)]), ...middleBoxes().map(worldQuad)]
+export function seenQuads(n: number, seated = true, columns: number = BASE_COLUMNS): Place[][] {
+  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateQuad, quadOf(line.hand, line.seat)]), ...middleBoxes(columns).map(worldQuad)]
   return [...shapes, ...mirrorPoints(shapes)]
 }
 

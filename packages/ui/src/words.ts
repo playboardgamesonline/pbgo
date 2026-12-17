@@ -32,6 +32,7 @@ export type UiWords = {
     expansions: string
     playedWith: string
     helpers: string
+    modes: string
     settingsOf: (name: string) => string
     players: string
     numberOfPlayers: string
@@ -293,6 +294,7 @@ export const UI_WORDS: UiWords = {
     expansions: "Expansions",
     playedWith: "Played with",
     helpers: "Helpers",
+    modes: "Game modes",
     settingsOf: (name) => `Settings of ${name}`,
     players: "Players",
     numberOfPlayers: "Number of players",

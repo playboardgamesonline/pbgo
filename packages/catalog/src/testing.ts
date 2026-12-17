@@ -179,6 +179,7 @@ export const catalogGame = (slug: string, overrides: Partial<CatalogGame> = {}):
   pictures: { logo: null, icon: null, background: null, cover: null },
   gallery: [],
   helpers: [],
+  modes: [],
   related: [],
   order: null,
   updatedAt: "",

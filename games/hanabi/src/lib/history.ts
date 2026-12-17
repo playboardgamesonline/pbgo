@@ -3,7 +3,7 @@ import { type ClientCatalog, cardName } from "./catalog"
 import { fill } from "./words"
 
 /** What the sentences of the history are written with: the words and the colours of the catalog, and the nickname of a player */
-export type HistoryContext = Pick<ClientCatalog, "words" | "suits" | "ratings"> & { nickname: (id: string) => string }
+export type HistoryContext = Pick<ClientCatalog, "words" | "suits" | "ratings"> & Partial<Pick<ClientCatalog, "tiles">> & { nickname: (id: string) => string }
 
 /**
  * Whose line of the history each event is: the player it names (`by`, or `first` for the start), and for an event that names nobody (a firework complete, the end of the game) the player of the event before it, whose move it ended. The history of the ticker
@@ -19,7 +19,7 @@ export function actorsOf(events: readonly HanabiEvent[]): (string | null)[] {
 }
 
 /** The sentence of an event, in the game's words (`eventStart`…): what a player did, as the history of the ticker tells it under their name. Every event has one */
-export function sentenceOf(event: HanabiEvent, { words, suits, ratings, nickname }: HistoryContext): string {
+export function sentenceOf(event: HanabiEvent, { words, suits, ratings, tiles, nickname }: HistoryContext): string {
   const card = (face: Parameters<typeof partsOf>[0]) => {
     const { color, value } = partsOf(face)
     return cardName({ suits }, color, value)
@@ -46,6 +46,14 @@ export function sentenceOf(event: HanabiEvent, { words, suits, ratings, nickname
       return words.eventDraw
     case "lastRound":
       return words.eventLastRound
+    case "tile": {
+      const tile = tiles?.[event.tile].name ?? event.tile
+      return fill(event.lost ? words.eventTileLost : words.eventTile, { tile })
+    }
+    case "recycle":
+      return fill(words.eventRecycle, { card: card(event.card.type) })
+    case "replay":
+      return fill(words.eventReplay, { card: card(event.card.type) })
     case "end": {
       if (event.ending === "mistakes") return words.endMistakes
       const how = event.ending === "fireworks" ? words.endFireworks : words.endLastRound

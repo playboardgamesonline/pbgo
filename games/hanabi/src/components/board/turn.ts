@@ -1,4 +1,4 @@
-import { type Color, type HandCard, partsOf, type PlayerView, type Value } from "@hanabi/engine"
+import { type BonusTile, type Color, type HandCard, partsOf, type PendingBonus, type PlayerView, type Value } from "@hanabi/engine"
 import { fill, type Vocabulary } from "../../lib/words"
 
 /**
@@ -22,7 +22,8 @@ export const NO_PICK: Pick = { kind: "none" }
  * - `teammates`: the players whose cards can be pressed to give them a piece of information: every other player on the viewer's turn while a blue token is in the lid, nobody else.
  * - `play`, `discard`: a card is picked on the viewer's turn: the fireworks take it, and the discard pile too while the lid has room.
  * - `move`: a card is picked: the buttons that move it one place to the left or to the right, and shift it out of line or back; `left` and `right` say whether there is a place that way.
- * - `clue`: a teammate is picked on the viewer's turn: what they can be told, and what is told so far.
+ * - `clue`: a teammate is picked on the viewer's turn: what they can be told, and what is told so far. `free` when a bonus tile of 5 Flamboyants gives it (no blue token), and `only` the one kind of information the tile gives.
+ * - `bonus`: the bonus tile the viewer turned and still applies (5 Flamboyants), with the cards of the discard pile it may take (none for a tile of information, whose teammates and clue say the rest).
  */
 export type Offer = {
   myTurn: boolean
@@ -31,10 +32,17 @@ export type Offer = {
   play: boolean
   discard: boolean
   move: { card: number; left: boolean; right: boolean; shifted: boolean } | null
-  clue: { player: string; told: Told | null } | null
+  clue: { player: string; told: Told | null; free: boolean; only: "color" | "value" | null } | null
+  bonus: { tile: BonusTile; cards: number[] } | null
 }
 
-const NOTHING: Offer = { myTurn: false, hand: false, teammates: [], play: false, discard: false, move: null, clue: null }
+const NOTHING: Offer = { myTurn: false, hand: false, teammates: [], play: false, discard: false, move: null, clue: null, bonus: null }
+
+/** The bonus tile the viewer turned and still applies, or none */
+export const ownBonus = (view: PlayerView): PendingBonus | null => (view.bonus && view.me !== null && view.bonus.player === view.me ? view.bonus : null)
+
+/** The one kind of information a bonus tile gives, or none for a tile that gives none */
+const freeClueOf = (tile: BonusTile | undefined): "color" | "value" | null => (tile === "colorClue" ? "color" : tile === "numberClue" ? "value" : null)
 
 /** The viewer's own hand in the view, or none */
 export const handOfViewer = (view: PlayerView): HandCard[] => (view.me ? (view.hands.find((hand) => hand.playerId === view.me)?.cards ?? []) : [])
@@ -46,7 +54,8 @@ export function validPick(view: PlayerView, pick: Pick): Pick {
   if (!view.me || over) return NO_PICK
   if (pick.kind === "card") return handOfViewer(view).some((card) => card.id === pick.card) ? pick : NO_PICK
   const myTurn = view.turn === view.me
-  if (!myTurn || !view.can.clue || pick.player === view.me || !view.hands.some((hand) => hand.playerId === pick.player)) return NO_PICK
+  const canTell = view.can.clue || freeClueOf(ownBonus(view)?.tile) !== null
+  if (!myTurn || !canTell || pick.player === view.me || !view.hands.some((hand) => hand.playerId === pick.player)) return NO_PICK
   return pick
 }
 
@@ -57,25 +66,28 @@ export function offerOf(view: PlayerView, pick: Pick, busy = false): Offer {
   const myTurn = view.turn === me
   const hand = handOfViewer(view)
   const picked = validPick(view, pick)
-  const teammates = myTurn && view.can.clue ? view.hands.map((h) => h.playerId).filter((id) => id !== me) : []
-  const offer: Offer = { myTurn, hand: hand.length > 0, teammates, play: false, discard: false, move: null, clue: null }
+  // a bonus tile turned holds the turn until it is applied: no card is played or discarded meanwhile, and a tile of information is given as a piece of information is, for free
+  const bonus = ownBonus(view)
+  const only = freeClueOf(bonus?.tile)
+  const teammates = myTurn && (bonus ? only !== null : view.can.clue) ? view.hands.map((h) => h.playerId).filter((id) => id !== me) : []
+  const offer: Offer = { myTurn, hand: hand.length > 0, teammates, play: false, discard: false, move: null, clue: null, bonus: bonus ? { tile: bonus.tile, cards: bonus.cards } : null }
   if (picked.kind === "card") {
     const at = hand.findIndex((card) => card.id === picked.card)
     offer.move = { card: picked.card, left: at > 0, right: at < hand.length - 1, shifted: hand[at]!.shifted }
-    offer.play = myTurn
-    offer.discard = myTurn && view.can.discard
+    offer.play = myTurn && !bonus
+    offer.discard = myTurn && !bonus && view.can.discard
   }
-  if (picked.kind === "teammate") offer.clue = { player: picked.player, told: picked.told }
+  if (picked.kind === "teammate") offer.clue = { player: picked.player, told: only && picked.told && !(only in picked.told) ? null : picked.told, free: bonus !== null, only }
   return offer
 }
 
-/** The cards of `cards` that a piece of information would point at: every card of that colour, or of that value */
+/** The cards of `cards` that a piece of information would point at: every card of that colour, or of that value. A multicolor card answers every colour (Avalanche of Colors), a black card none (Black Powder) */
 export function pointedBy(cards: readonly HandCard[], told: Told): number[] {
   return cards
     .filter((card) => {
       if (!card.face) return false
       const { color, value } = partsOf(card.face)
-      return "color" in told ? color === told.color : value === told.value
+      return "color" in told ? color === told.color || color === "multi" : value === told.value
     })
     .map((card) => card.id)
 }
@@ -91,9 +103,15 @@ export type ClientAction =
   | { type: "discard"; card: number }
   | { type: "move"; card: number; position: number }
   | { type: "shift"; card: number; shifted: boolean }
+  | { type: "bonus"; target: string; color: Color }
+  | { type: "bonus"; target: string; value: Value }
+  | { type: "bonus"; card: number }
 
-/** The action of a piece of information */
-export const clueAction = (target: string, told: Told): ClientAction => ("color" in told ? { type: "clue", target, color: told.color } : { type: "clue", target, value: told.value })
+/** The action of a piece of information: a blue token's, or the one a bonus tile gives for free (`free`) */
+export const clueAction = (target: string, told: Told, free = false): ClientAction => {
+  if (free) return "color" in told ? { type: "bonus", target, color: told.color } : { type: "bonus", target, value: told.value }
+  return "color" in told ? { type: "clue", target, color: told.color } : { type: "clue", target, value: told.value }
+}
 
 /** The action that moves the card picked one place to the left (-1) or to the right (+1) of the viewer's hand */
 export function moveAction(view: PlayerView, card: number, by: -1 | 1): ClientAction | null {
@@ -114,7 +132,8 @@ export const pressTeammate = (pick: Pick, player: string): Pick => (pick.kind ==
 export const chooseTold = (pick: Pick, told: Told): Pick => (pick.kind === "teammate" ? { ...pick, told: sameTold(pick.told, told) ? null : told } : pick)
 
 /** What the ticker says the viewer has to do, in the game's words: nothing when they have nothing to do */
-export function promptOf(view: PlayerView, offer: Offer, words: Vocabulary, nickname: (id: string) => string): string | null {
+export function promptOf(view: PlayerView, offer: Offer, words: Vocabulary, nickname: (id: string) => string, tileName: (tile: BonusTile) => string = (tile) => tile): string | null {
+  if (offer.bonus && !offer.clue) return fill(words.bonusTile, { tile: tileName(offer.bonus.tile) })
   if (offer.clue) return fill(words.tellTeammate, { player: nickname(offer.clue.player) })
   if (offer.move && offer.myTurn) return offer.discard ? words.playOrDiscard : words.playOnly
   if (offer.move) return words.moveOwnCard

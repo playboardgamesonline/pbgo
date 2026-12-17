@@ -28,12 +28,13 @@ export function ownTableDetail(
   maxPlayers: number | null = null,
   helpers: readonly HelperOption[] = [],
   locale: SiteLocale = "en",
+  modes: readonly HelperOption[] = [],
 ) {
   const waiting = table.status === "lobby"
   // The one who opened a lobby sets it and starts it, unless it is a ranked one: nothing in it is changed, and it begins when it is full
   const host = waiting && table.viewerIsHost && !table.ranked
   return {
-    ...tableDetailProps(table, slug, true, expansions, host, { min: minPlayers, max: maxPlayers }, helpers, null, locale),
+    ...tableDetailProps(table, slug, true, expansions, host, { min: minPlayers, max: maxPlayers }, helpers, null, locale, modes),
     start: host ? <StartGameButton slug={slug} code={table.code} joined={table.players.length} needed={minPlayers} /> : undefined,
     leave: waiting ? <LeaveLobbyButton slug={slug} code={table.code} /> : undefined,
   }
@@ -48,6 +49,7 @@ export function GameLobby({
   viewerTable,
   expansions = [],
   helpers = [],
+  modes = [],
   signedIn = false,
   flat = false,
   className,
@@ -61,6 +63,8 @@ export function GameLobby({
   expansions?: readonly Expansion[]
   /** The aids that a player may have while they play, which the game offers: a row each in the settings. */
   helpers?: readonly HelperOption[]
+  /** The modes of the game, rules a table is played with or without: a row each in the settings, kept with the expansions as the engine's options. */
+  modes?: readonly HelperOption[]
   signedIn?: boolean
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean
@@ -69,8 +73,8 @@ export function GameLobby({
 }) {
   // A game that is live has tables, and the visitor may sit at one: it is their lobby. A game that is not has none
   if (live && viewerTable) {
-    const detail = ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers, locale)
-    const offered = { expansions: expansions.map(({ id }) => id), helpers: helpers.map(({ id }) => id) }
+    const detail = ownTableDetail(viewerTable, slug, expansions, minPlayers, maxPlayers, helpers, locale, modes)
+    const offered = { expansions: [...expansions.map(({ id }) => id), ...modes.map(({ id }) => id)], helpers: helpers.map(({ id }) => id) }
     // What the table is set to, as the panel starts from it: the speed is one the lobby offers, and the seats are the table's
     const table: TableSettingsInput = {
       visibility: viewerTable.visibility,
@@ -88,6 +92,7 @@ export function GameLobby({
       range={playerRange(minPlayers, maxPlayers)}
       expansions={expansions.map((expansion) => expansionOption(expansion, locale))}
       helpers={helpers}
+      modes={modes}
       languages={languageOptions(locale)}
       signedIn={signedIn}
       flat={flat}
