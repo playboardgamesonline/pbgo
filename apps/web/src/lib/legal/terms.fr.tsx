@@ -10,7 +10,7 @@ export const TERMS_FR: LegalDoc = {
   draft: true,
   intro: (
     <P>
-      Ces conditions sont les règles pour utiliser {SITE_NAME}, en invité ou avec un compte. En utilisant le site, tu les acceptes ; sinon, merci de ne pas l&apos;utiliser. Ce qu&apos;on fait de tes
+      Ces conditions sont les règles pour utiliser {SITE_NAME}, en invité ou avec un compte. En utilisant le site, vous les acceptez ; sinon, merci de ne pas l&apos;utiliser. Ce que nous faisons de vos
       données est dans la{" "}
       <DocLink to="privacy" locale="fr">
         politique de confidentialité
@@ -20,9 +20,9 @@ export const TERMS_FR: LegalDoc = {
   ),
   summary: [
     { title: "Gratuit, dès 13 ans", text: "Le site est gratuit et ouvert à toute personne de 13 ans ou plus." },
-    { title: "Joue fair-play", text: "Sois respectueux, ne triche pas et n'essaie pas de voir ce qui t'est caché." },
+    { title: "Jouez fair-play", text: "Soyez respectueux, ne trichez pas et n'essayez pas de voir ce qui vous est caché." },
     { title: "Les jeux sont à leurs auteurs", text: "Ce sont des adaptations non officielles ; leurs noms et leurs illustrations appartiennent à leurs propriétaires." },
-    { title: "Tu pars quand tu veux", text: "Supprime ton compte depuis tes paramètres à tout moment." },
+    { title: "Vous partez quand vous voulez", text: "Supprimez votre compte depuis vos paramètres à tout moment." },
   ],
   sections: [
     {
@@ -31,10 +31,10 @@ export const TERMS_FR: LegalDoc = {
       body: (
         <>
           <P>
-            {SITE_NAME} est un site gratuit où tu joues dans ton navigateur à des adaptations en ligne de jeux de société et de cartes, entre amis ou avec d&apos;autres joueurs. Il est édité par{" "}
+            {SITE_NAME} est un site gratuit où vous jouez dans votre navigateur à des adaptations en ligne de jeux de société et de cartes, entre amis ou avec d&apos;autres joueurs. Il est édité par{" "}
             <Out href={PUBLISHER.url}>{PUBLISHER.name}</Out>. Contact : <Mail />.
           </P>
-          <P>Certains jeux et fonctions sont indiqués comme à venir. On peut changer, ajouter ou retirer des jeux et des fonctions, ou arrêter le site, à tout moment.</P>
+          <P>Certains jeux et fonctions sont indiqués comme à venir. Nous pouvons changer, ajouter ou retirer des jeux et des fonctions, ou arrêter le site, à tout moment.</P>
         </>
       ),
     },
@@ -43,10 +43,10 @@ export const TERMS_FR: LegalDoc = {
       title: "Qui peut utiliser le site",
       body: (
         <>
-          <P>Tu dois avoir au moins 13 ans pour utiliser le site.</P>
+          <P>Vous devez avoir au moins 13 ans pour utiliser le site.</P>
           <P>
-            Certains jeux et extensions sont réservés à un âge plus élevé et le disent sur leur page. Pour y jouer, tu dois être connecté et donner ta date de naissance. Tu la donnes une fois et elle ne
-            peut pas être changée (écris à <Mail /> si elle est fausse). On te croit sur parole, alors donne ta vraie date de naissance.
+            Certains jeux et extensions sont réservés à un âge plus élevé et le disent sur leur page. Pour y jouer, vous devez être connecté et donner votre date de naissance. Vous la donnez une fois et elle ne
+            peut pas être changée (écrivez à <Mail /> si elle est fausse). Nous vous croyons sur parole, alors donnez votre vraie date de naissance.
           </P>
         </>
       ),
@@ -57,12 +57,12 @@ export const TERMS_FR: LegalDoc = {
       body: (
         <>
           <P>
-            Pas besoin de compte pour jouer : un invité choisit un pseudo. Un compte se crée avec Google, Discord, Steam, ou une adresse e-mail et un mot de passe. Tu es responsable de ce qui se passe
-            sous ton compte : garde ton accès en sécurité, et préviens-nous si quelqu&apos;un d&apos;autre l&apos;utilise.
+            Pas besoin de compte pour jouer : un invité choisit un pseudo. Un compte se crée avec Google, Discord, Steam, ou une adresse e-mail et un mot de passe. Vous êtes responsable de ce qui se passe
+            sous votre compte : gardez votre accès en sécurité, et prévenez-nous si quelqu&apos;un d&apos;autre l&apos;utilise.
           </P>
           <P>
-            Ton nom et ta photo sont vus à ta table, et ton profil par tous les visiteurs. N&apos;utilise pas le nom de quelqu&apos;un d&apos;autre, ni un nom, une photo ou une bio offensants, haineux
-            ou illégaux. On peut changer un pseudo, vider une bio ou refuser une photo qui enfreint cette règle.
+            Votre nom et votre photo sont vus à votre table, et votre profil par tous les visiteurs. N&apos;utilisez pas le nom de quelqu&apos;un d&apos;autre, ni un nom, une photo ou une bio offensants, haineux
+            ou illégaux. Nous pouvons changer un pseudo, vider une bio ou refuser une photo qui enfreint cette règle.
           </P>
         </>
       ),
@@ -72,20 +72,20 @@ export const TERMS_FR: LegalDoc = {
       title: "Jouer fair-play",
       body: (
         <>
-          <P>Joue de bonne foi et avec respect. Tu ne dois pas :</P>
+          <P>Jouez de bonne foi et avec respect. Vous ne devez pas :</P>
           <Bullets
             items={[
               "harceler, menacer ou insulter d'autres joueurs, ni publier de contenu haineux, sexuel, violent ou illégal dans un nom, une bio, le chat, un message ou un retour ;",
               "tricher, avec des scripts, des bots ou un bug utilisé exprès ;",
-              "essayer de voir ce qui t'est caché, contourner les limites du site, le perturber ou le surcharger, ou accéder à des comptes, des tables ou des données qui ne sont pas les tiens ;",
-              "te faire passer pour quelqu'un d'autre ou parler au nom du site ;",
+              "essayer de voir ce qui vous est caché, contourner les limites du site, le perturber ou le surcharger, ou accéder à des comptes, des tables ou des données qui ne sont pas les vôtres ;",
+              "vous faire passer pour quelqu'un d'autre ou parler au nom du site ;",
               "donner une date de naissance qui n'est pas la tienne ;",
               "collecter en masse des données du site.",
             ]}
           />
           <P>
-            Si quelqu&apos;un se comporte mal, quitte la table ou bloque-le, et préviens-nous à <Mail />. Si tu enfreins ces règles ou la loi, on peut t&apos;avertir, te retirer d&apos;une table,
-            bloquer ton accès ou supprimer ton compte.
+            Si quelqu&apos;un se comporte mal, quittez la table ou bloquez-le, et prévenez-nous à <Mail />. Si vous enfreignez ces règles ou la loi, nous pouvons vous avertir, vous retirer d&apos;une table,
+            bloquer votre accès ou supprimer votre compte.
           </P>
         </>
       ),
@@ -99,7 +99,7 @@ export const TERMS_FR: LegalDoc = {
             Les jeux du site sont des adaptations en ligne gratuites et non officielles de jeux créés par leurs auteurs et éditeurs. Leurs noms, marques, règles, illustrations et univers appartiennent à
             leurs propriétaires. {SITE_NAME} n&apos;est pas affilié à eux et ils ne le cautionnent pas.
           </P>
-          <P>Si tu as des droits sur un jeu ou une image du site et veux qu&apos;on change ou retire quelque chose, écris à <Mail />. On étudiera ta demande et on te répondra.</P>
+          <P>Si vous avez des droits sur un jeu ou une image du site et voulez que nous changions ou retirions quelque chose, écrivez à <Mail />. Nous étudierons votre demande et nous vous répondrons.</P>
         </>
       ),
     },
@@ -109,12 +109,12 @@ export const TERMS_FR: LegalDoc = {
       body: (
         <>
           <P>
-            Le site, son design, son code et ses textes appartiennent à {PUBLISHER.name} ou à ceux qui en ont permis l&apos;usage. Tu as un droit personnel et gratuit d&apos;utiliser le site comme le
+            Le site, son design, son code et ses textes appartiennent à {PUBLISHER.name} ou à ceux qui en ont permis l&apos;usage. Vous avez un droit personnel et gratuit d&apos;utiliser le site comme le
             disent ces conditions, pas de le copier, le vendre ou le republier, ni ses jeux.
           </P>
           <P>
-            Ce que tu écris (un nom, une bio, un message, un retour) reste à toi. En l&apos;envoyant, tu nous permets de le montrer aux personnes à qui il est destiné et, pour un retour, de
-            l&apos;utiliser pour améliorer le site, sans te payer.
+            Ce que vous écrivez (un nom, une bio, un message, un retour) vous appartient. En l&apos;envoyant, vous nous permettez de le montrer aux personnes à qui il est destiné et, pour un retour, de
+            l&apos;utiliser pour améliorer le site, sans vous payer.
           </P>
           <P>
             Les villes du profil sont trouvées avec <Out href="https://www.geoapify.com/">Geoapify</Out>, à partir des données des{" "}
@@ -134,10 +134,10 @@ export const TERMS_FR: LegalDoc = {
       body: (
         <>
           <P>
-            On fait de notre mieux pour que le site tourne, mais on ne peut pas promettre qu&apos;il sera toujours disponible ni sans erreur, et une partie en cours peut être perdue. Le site est fourni tel
-            quel. Dans la mesure permise par la loi, on n&apos;est pas responsable des pertes indirectes ni de ce que disent ou font les autres joueurs.
+            Nous faisons de notre mieux pour que le site tourne, mais nous ne pouvons pas promettre qu&apos;il sera toujours disponible ni sans erreur, et une partie en cours peut être perdue. Le site est fourni tel
+            quel. Dans la mesure permise par la loi, nous ne sommes pas responsables des pertes indirectes ni de ce que disent ou font les autres joueurs.
           </P>
-          <P>Rien de tout cela ne limite les droits que la loi te donne, notamment en tant que consommateur, ni notre responsabilité quand la loi ne permet pas de la limiter.</P>
+          <P>Rien de tout cela ne limite les droits que la loi vous donne, notamment en tant que consommateur, ni notre responsabilité quand la loi ne permet pas de la limiter.</P>
         </>
       ),
     },
@@ -146,16 +146,16 @@ export const TERMS_FR: LegalDoc = {
       title: "Fin",
       body: (
         <P>
-          Tu peux arrêter d&apos;utiliser le site à tout moment et supprimer ton compte dans tes paramètres. Il est fermé tout de suite, et tu as {ACCOUNT_DELETION_GRACE_DAYS} jours pour le rouvrir avec
-          le lien qu&apos;on t&apos;envoie par e-mail. Si tu ne peux pas, écris à <Mail />. On peut suspendre ou arrêter ton accès si tu enfreins ces conditions ou la loi, ou si on arrête le service, et
-          quand on le peut, on te dit pourquoi.
+          Vous pouvez arrêter d&apos;utiliser le site à tout moment et supprimer votre compte dans vos paramètres. Il est fermé tout de suite, et vous avez {ACCOUNT_DELETION_GRACE_DAYS} jours pour le rouvrir avec
+          le lien que nous vous envoyons par e-mail. Si vous ne pouvez pas, écrivez à <Mail />. Nous pouvons suspendre ou arrêter votre accès si vous enfreignez ces conditions ou la loi, ou si nous arrêtons le service, et
+          quand nous le pouvons, nous vous disons pourquoi.
         </P>
       ),
     },
     {
       id: "changes",
       title: "Modifications",
-      body: <P>On peut mettre à jour ces conditions quand le site évolue. Si un changement te concerne, on le dit sur le site avant qu&apos;il s&apos;applique. Si tu continues à utiliser le site ensuite, tu acceptes les nouvelles conditions.</P>,
+      body: <P>Nous pouvons mettre à jour ces conditions quand le site évolue. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique. Si vous continuez à utiliser le site ensuite, vous acceptez les nouvelles conditions.</P>,
     },
   ],
 }
