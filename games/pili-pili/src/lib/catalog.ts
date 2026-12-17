@@ -13,11 +13,11 @@ const byMission = <T>(make: (key: MissionKey) => T) => Object.fromEntries(MISSIO
  * the card in its corners), so what is missing stays in sight instead of being covered by a copy kept here.
  */
 export type ClientCatalog = {
-  /** The face of each card, by its key in the engine's catalogue: the `image` of its `card` document in Sanity (whose id is the key), `null` while it has none */
+  /** The face of each card, by its key in the engine's catalogue: the `image` of the `card` document in Sanity whose game key it is, `null` while it has none */
   faces: Record<CardKey, string | null>
   /** The back of the 56 cards: `cardBack` of the `game` document */
   backUrl: string | null
-  /** Each Mission card, by its key in the engine: its face (the `image` of its `mission` document, whose id is the key), its name and what it does, in the language asked */
+  /** Each Mission card, by its key in the engine: its face (the `image` of the `mission` document whose game key it is), its name and what it does, in the language asked */
   missions: Record<MissionKey, { face: string | null; name: string; effect: string }>
   /** The back of the Mission cards: `missionBack` of the `game` document */
   missionBackUrl: string | null

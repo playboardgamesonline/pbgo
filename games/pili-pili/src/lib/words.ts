@@ -1,5 +1,5 @@
-// The words of Pili Pili's board, plain data and the Studio kit's `fill` (a module with no import, which Node resolves as the browser does): read by the board (through the catalog), and by the seed and the Studio of
-// the `texts` document once `game-sanity-create` makes them (the parity test goes with them).
+// The words of Pili Pili's board, plain data and the Studio kit's `fill` (a module with no import, which Node resolves as the browser does): read by the board (through the catalog), by the seed of the `texts`
+// document (`content/data/texts.ts`) and by the Studio's Board tab (`apps/studio/schemaTypes/texts.ts`), which `board-words.test.ts` of each keeps equal to this list.
 
 /**
  * The fields of the "Board" tab of the `texts` document in Sanity, under the same names: the start of the game, the round and the Pilis that end the game for the ticker, a player's Pilis and bet on their plate and
