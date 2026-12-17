@@ -180,32 +180,21 @@ export const PRIVACY_EN: LegalDoc = {
           <Sub>What the site needs</Sub>
           <P>These make the site work, so they need no consent.</P>
           <LegalTable
-            mono
-            head={["Name", "What it is for", "How long"]}
+            head={["What it is for", "How long"]}
             rows={[
-              ["<game>_player", "Recognises you at your table.", "30 days"],
-              ["sb-…", "Keeps you signed in.", "While you stay signed in"],
-              ["pbgo-steam-state, pbgo_email_code", "Complete a sign-in with Steam or the check of an e-mail address.", "10 minutes"],
-              ["pbgo-consent", "Your answer to the cookie banner.", "13 months"],
-              ["pbgo:queue", "Your search for a table.", "Until you close the tab"],
-              ["gamemaster_session", "Opens the back office, for the person who runs the site.", "7 days"],
+              ["Recognising you at your table", "30 days"],
+              ["Keeping you signed in", "While you stay signed in"],
+              ["Completing a sign-in with Steam or the check of an e-mail address", "10 minutes"],
+              ["Remembering your answer to the cookie banner", "13 months"],
+              ["Keeping your search for a table", "Until you close the tab"],
             ]}
           />
           <Sub>Your choices on this device</Sub>
-          <P>These remember your preferences: your language, your display settings, your sound and the notices you closed.</P>
-          <LegalTable
-            mono
-            head={["Name", "How long"]}
-            rows={[
-              ["pbgo-locale, pbgo-motion, pbgo-transparency", "1 year"],
-              ["<game>:profile, :sound, :music, :volumes, pbgo:aids-off, pbgo:folded-games, pbgo:closed-launches, pbgo:session-rating, pbgo:platform-survey", "Until you clear your browser"],
-            ]}
-          />
+          <P>These remember your preferences (your language, your display settings, your sound, the notices you closed) for a year, or until you clear your browser.</P>
           <Sub>Statistics</Sub>
           {ANALYTICS_ENABLED ? (
             <P>
-              Whatever you choose, we count visits and what happens at tables, without anything that follows you on your device. Only if you accept do we keep an identifier on your device (names that
-              start with <span className="font-mono text-sm">ph_</span>) and record some visits, with what you type masked. If you refuse, nothing is stored.
+              Whatever you choose, we count visits and what happens at tables, without anything that follows you on your device. Only if you accept do we keep an identifier on your device and record some visits, with what you type masked. If you refuse, nothing is stored.
             </P>
           ) : (
             <P>The game boards count visits anonymously, with no cookie.</P>

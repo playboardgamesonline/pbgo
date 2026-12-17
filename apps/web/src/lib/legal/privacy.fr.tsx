@@ -177,32 +177,22 @@ export const PRIVACY_FR: LegalDoc = {
           <Sub>Ce dont le site a besoin</Sub>
           <P>Ils font marcher le site, ils ne demandent donc pas d&apos;accord.</P>
           <LegalTable
-            mono
-            head={["Nom", "À quoi il sert", "Durée"]}
+            head={["À quoi il sert", "Durée"]}
             rows={[
-              ["<game>_player", "Vous reconnaît à votre table.", "30 jours"],
-              ["sb-…", "Vous garde connecté.", "Tant que vous restez connecté"],
-              ["pbgo-steam-state, pbgo_email_code", "Terminent une connexion avec Steam ou la vérification d'une adresse e-mail.", "10 minutes"],
-              ["pbgo-consent", "Votre réponse au bandeau des cookies.", "13 mois"],
-              ["pbgo:queue", "Votre recherche de table.", "Jusqu'à la fermeture de l'onglet"],
-              ["gamemaster_session", "Ouvre l'administration, pour la personne qui fait tourner le site.", "7 jours"],
+              ["Vous reconnaître à votre table", "30 jours"],
+              ["Vous garder connecté", "Tant que vous restez connecté"],
+              ["Terminer une connexion avec Steam ou la vérification d'une adresse e-mail", "10 minutes"],
+              ["Retenir votre réponse au bandeau des cookies", "13 mois"],
+              ["Garder votre recherche de table", "Jusqu'à la fermeture de l'onglet"],
             ]}
           />
           <Sub>Vos choix sur cet appareil</Sub>
-          <P>Ils retiennent vos préférences : votre langue, vos réglages d&apos;affichage, votre son et les annonces que vous avez fermées.</P>
-          <LegalTable
-            mono
-            head={["Nom", "Durée"]}
-            rows={[
-              ["pbgo-locale, pbgo-motion, pbgo-transparency", "1 an"],
-              ["<game>:profile, :sound, :music, :volumes, pbgo:aids-off, pbgo:folded-games, pbgo:closed-launches, pbgo:session-rating, pbgo:platform-survey", "Jusqu'à ce que vous vidiez votre navigateur"],
-            ]}
-          />
+          <P>Ils retiennent vos préférences (votre langue, vos réglages d&apos;affichage, votre son, les annonces que vous avez fermées) pendant un an, ou jusqu&apos;à ce que vous vidiez votre navigateur.</P>
           <Sub>Statistiques</Sub>
           {ANALYTICS_ENABLED ? (
             <P>
               Quoi que vous choisissiez, nous comptons les visites et ce qui se passe aux tables, sans rien garder sur votre appareil qui vous suive. Seulement si vous acceptez, nous gardons un identifiant
-              sur votre appareil (des noms qui commencent par <span className="font-mono text-sm">ph_</span>) et enregistrons certaines visites, avec ce que vous tapez masqué. Si vous refusez, rien
+              sur votre appareil et enregistrons certaines visites, avec ce que vous tapez masqué. Si vous refusez, rien
               n&apos;est gardé.
             </P>
           ) : (
