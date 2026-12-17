@@ -1,0 +1,31 @@
+// How a visitor can install the platform's web app (`/api/hub/app-manifest`) from the browser they are in, read from what the browser can do. Pure, so that the choice is tested: `useInstallApp` reads the
+// browser and the footer's link and the account menu's row draw the answer.
+// - `prompt`: Chrome, Edge and the other Chromium browsers, on a computer and on Android, have said the site can be installed (`beforeinstallprompt`): a press opens their own window that installs it.
+// - `ios`: an iPhone's or an iPad's browser (Safari, and the others since iOS 16.4), which installs a site from its Share menu only: a window says how.
+// - `mac-safari`: Safari on a Mac (17 and later), which adds a site to the Dock from its File menu only: a window says how.
+// - `null`: nothing to offer (the web app already open, the site installed, or a browser that installs no site, such as Firefox on a computer).
+
+export type InstallWay = "prompt" | "ios" | "mac-safari" | null
+
+export type InstallCaps = {
+  /** The page is open in the installed app (`(display-mode: standalone)`, or `navigator.standalone` on an iPhone) */
+  standalone: boolean
+  /** The browser has offered to install the site (`beforeinstallprompt`), and the offer was not spent */
+  promptable: boolean
+  /** `navigator.userAgent` */
+  userAgent: string
+  /** `navigator.maxTouchPoints`: an iPad says it is a Mac, and only its touch screen tells them apart */
+  maxTouchPoints: number
+}
+
+export function installWay(caps: InstallCaps): InstallWay {
+  if (caps.standalone) return null
+  if (caps.promptable) return "prompt"
+  const ua = caps.userAgent
+  const appleMobile = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && caps.maxTouchPoints > 1)
+  if (appleMobile) return "ios"
+  const safari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|CriOS\/|FxiOS\/|Edg\/|OPR\//.test(ua)
+  const version = Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 0)
+  if (/Macintosh/.test(ua) && safari && version >= 17) return "mac-safari"
+  return null
+}

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Wordmark } from "@pbgo/ui/platform/wordmark"
 import { cn } from "@pbgo/ui/utils"
+import { InstallAppLink } from "@/components/install-app"
 import { LanguageLinks } from "@/components/language-links"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import type { SiteLocale } from "@/lib/i18n/locales"
@@ -9,7 +10,7 @@ import { AUTHOR, COPYRIGHT_YEAR, SITE_NAME } from "@/site"
 
 /**
  * The footer of the hub's own pages (the home, the list of games, a game's page and the pages of the other tabs), as wide as the site, with no
- * margin of its own and no maximum width (a page that wants room above it gives it a `className`, as a game's page does under its last line). From the top: one row with the copyright and who built the site on the left and the legal pages on the right (the
+ * margin of its own and no maximum width (a page that wants room above it gives it a `className`, as a game's page does under its last line). From the top: one row with the copyright and who built the site on the left and the legal pages on the right (the offer to install the web app, where the browser can: `InstallAppLink`, then the
  * pages of `LEGAL_PAGES`: Privacy Policy, Cookie Policy and Terms of Use, each a page of its own under `/legal`; the choice of the cookie
  * banner is reopened from the Cookie Policy and from a game's settings menu, the footer has no link of its own for it), then the name of the brand as big letters (`Wordmark`, in the faces of the logo, fading
  * out, from edge to edge of the window) and, alone under them and centred, what the site is not: the finest print of the page (`fine-print`), a little
@@ -32,13 +33,16 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
             {AUTHOR.name}
           </a>
         </p>
-        <nav aria-label={t.legal.label} className="flex flex-wrap items-center gap-x-3">
-          {LEGAL_PAGES.map((page) => (
-            <Link key={page.href} href={page.href} className={link}>
-              {legalTitle[page.href]}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex flex-wrap items-center gap-x-3">
+          <InstallAppLink locale={locale} className={cn(link, "cursor-pointer")} />
+          <nav aria-label={t.legal.label} className="flex flex-wrap items-center gap-x-3">
+            {LEGAL_PAGES.map((page) => (
+              <Link key={page.href} href={page.href} className={link}>
+                {legalTitle[page.href]}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
       <Wordmark />
       <p className="mx-5 mt-3 p-1 text-center fine-print">
