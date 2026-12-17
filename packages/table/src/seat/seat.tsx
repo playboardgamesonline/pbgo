@@ -3,6 +3,7 @@
 import { useSeatPlace } from "../transitions/moments"
 import { OpeningEmerge } from "../transitions/opening-clock"
 import type { ReactNode } from "react"
+import type { Texture } from "three"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { signed } from "@pbgo/core/lib/game-over"
@@ -12,6 +13,8 @@ import type { TableBox } from "../box"
 import { SeatGizmo } from "../debug/gizmos"
 import { useSettingsVersion } from "../debug/settings"
 import { DEBUG_VIEW } from "../debug/view"
+import { Picture } from "../floor/picture"
+import { pictureAspect } from "../floor/picture-look"
 import type { Spot } from "../layout"
 import { TurnCrown, type TurnMarker } from "./crown"
 import { usePlateScale } from "./plate-scale"
@@ -32,6 +35,22 @@ export const PLATE_WEIGHT = 600
 
 /** How much bigger than the info line the points of a round are written on it, in a break */
 export const ROUND_POINTS_SCALE = 1.3
+
+/** How tall the pictures of a `tally` are, in heights of the info line's lettering, and the gap between two of them, in heights of a picture */
+export const TALLY = { height: 1.15, gap: 0.12 }
+
+/**
+ * A row of small pictures on the info line: one for each thing of a kind the player holds (Pili Pili's chilis, its penalty cards), `cap` of them at the most and the number of the others after them, written like the line ("+2"). Opt-in: a game that gives
+ * none has the plate it had
+ */
+export type SeatTally = {
+  /** The picture, one per thing held; null while it is not loaded or the game has none: the row is not drawn */
+  texture: Texture | null
+  /** How many the player holds; 0 draws no picture, and the plate keeps its info line all the same, so that it does not jump when the first one comes */
+  count: number
+  /** The most pictures in the row; more are written as a number after it. Default: no cap */
+  cap?: number
+}
 
 export type SeatProps = {
   nickname: string
@@ -78,6 +97,8 @@ export type SeatProps = {
   roundPoints?: number | null
   /** The points of the round as the game writes them, in its own words and the visitor's language ("+18", "+18 this hand"): written in place of the signed number. Read only with `roundPoints` */
   roundPointsText?: string
+  /** A row of small pictures at the start of the info line, before the score and the status (after the points of a round, in a break): one per thing the player holds (`SeatTally`) */
+  tally?: SeatTally
   /** What stands to the right of the plate, in a frame whose origin is the right edge of its lettering, level with the middle of the avatar (`0.2` is just right of the longer line): tokens, a count, an icon. For a game whose players hold things (Love Letter's affection tokens) */
   trailing?: ReactNode
   /** The widest the name, and the info line, may be, in world units: a longer one shrinks to it, with its proportions. `SEAT_SETTINGS.nameRoom` by default, which only a name of wide capitals goes beyond */
@@ -119,6 +140,7 @@ export function Seat({
   status,
   roundPoints,
   roundPointsText,
+  tally,
   trailing,
   room,
   settings,
@@ -144,12 +166,29 @@ export function Seat({
   const points = roundPoints === undefined || roundPoints === null ? "" : roundPointsText || signed(roundPoints)
   const pointsHeight = S.lineHeight * ROUND_POINTS_SCALE
   const pointsWidth = useTextWidth(points, lineStyleOf, pointsHeight, font, roomOf)
-  const pointsGap = points !== "" && info !== "" ? S.lineHeight * 0.6 : 0
+  // the row of the tally: its pictures, then the number of those past the cap
+  const tallyHeight = S.lineHeight * TALLY.height
+  const tallyWide = tally?.texture ? tallyHeight * pictureAspect(tally.texture) : 0
+  const tallyCount = tally?.texture ? Math.max(0, Math.floor(tally.count)) : 0
+  const tallyShown = Math.min(tallyCount, tally?.cap ?? tallyCount)
+  const tallyMore = tallyCount > tallyShown ? `+${tallyCount - tallyShown}` : ""
+  const tallyStep = tallyWide + tallyHeight * TALLY.gap
+  const tallyMoreWidth = useTextWidth(tallyMore, lineStyleOf, S.lineHeight, font, roomOf)
+  const tallyPictures = tallyShown === 0 ? 0 : tallyShown * tallyStep - tallyHeight * TALLY.gap
+  const tallyMoreGap = tallyMore !== "" && tallyPictures > 0 ? S.lineHeight * 0.3 : 0
+  const tallyWidth = tallyPictures + tallyMoreGap + tallyMoreWidth
+  // the parts of the info line, left to right, a gap between two that are not empty
+  const lineGap = S.lineHeight * 0.6
+  const pointsGap = points !== "" && (tallyWidth > 0 || info !== "") ? lineGap : 0
+  const tallyX = pointsWidth + pointsGap
+  const tallyGap = tallyWidth > 0 && info !== "" ? lineGap : 0
+  const infoX = tallyX + tallyWidth + tallyGap
   const nameWidth = useTextWidth(nameText, name, S.nameHeight, font, roomOf)
-  const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap))
-  const lineWidth = pointsWidth + pointsGap + infoWidth
-  const text = { name: nameWidth, info: lineWidth === 0 ? null : lineWidth }
-    const yaw = frame.yaw ?? 0
+  const infoRoom = Math.max(S.lineHeight, roomOf - infoX)
+  const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, infoRoom)
+  const lineWidth = infoX + infoWidth
+  const text = { name: nameWidth, info: lineWidth === 0 && !tally ? null : lineWidth }
+  const yaw = frame.yaw ?? 0
   const turned = upright ? readableTurn(yaw) : 0
   const width = avatarOf(text, S) + S.avatarGap + Math.max(text.name, text.info ?? 0)
   const plate = placed ? placed : above ? plateAbove(above, S, turned, width) : below ? plateBelow(below, S, turned, width) : plateOf(spot, viewer, S)
@@ -172,13 +211,36 @@ export function Seat({
               {points !== "" && (
                 <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
               )}
+              {tally?.texture &&
+                Array.from({ length: tallyShown }, (_, index) => (
+                  <Picture
+                    key={index}
+                    texture={tally.texture!}
+                    width={tallyWide}
+                    at={{ x: row.textX + tallyX + index * tallyStep + tallyWide / 2, z: plate.lineZ }}
+                    lift={TEXT_Y}
+                    opacity={opacity * (points !== "" ? 0.6 : 1)}
+                  />
+                ))}
+              {tallyMore !== "" && (
+                <TableText
+                  text={tallyMore}
+                  style={lineStyleOf}
+                  height={S.lineHeight}
+                  maxWidth={roomOf}
+                  position={[row.textX + tallyX + tallyPictures + tallyMoreGap + tallyMoreWidth / 2, TEXT_Y, plate.lineZ]}
+                  font={font}
+                  opacity={opacity * (points !== "" ? 0.6 : 1)}
+                  capsCentred
+                />
+              )}
               {info !== "" && (
                 <TableText
                   text={info}
                   style={lineStyleOf}
                   height={S.lineHeight}
-                  maxWidth={Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap)}
-                  position={[row.textX + pointsWidth + pointsGap + infoWidth / 2, TEXT_Y, plate.lineZ]}
+                  maxWidth={infoRoom}
+                  position={[row.textX + infoX + infoWidth / 2, TEXT_Y, plate.lineZ]}
                   font={font}
                   opacity={opacity * (points !== "" ? 0.6 : 1)}
                   capsCentred
