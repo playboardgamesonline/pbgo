@@ -154,3 +154,14 @@ describe("the tabs and the sign-in in every language", () => {
     for (const page of ["tables", "tournaments", "login", "signup"]) expect(existsSync(join(__dirname, "../../app/(hub)", INTL_FOLDER, "[lang]", page, "page.tsx")), page).toBe(true)
   })
 })
+
+describe("the legal pages in other languages", () => {
+  it("are translated in the languages their texts are written in, and only those", async () => {
+    const { LEGAL_LOCALES } = await import("@/lib/legal-pages")
+    const { LEGAL_PAGE_LOCALES, translatedPath } = await import("./locales")
+    expect([...LEGAL_PAGE_LOCALES]).toEqual([...LEGAL_LOCALES])
+    expect(translatedPath("/legal/privacy", "fr")).toBe("/fr/legal/privacy")
+    expect(translatedPath("/legal/cookies", "ja")).toBeNull()
+    expect(translatedPath("/legal", "fr")).toBeNull()
+  })
+})

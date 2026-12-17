@@ -1,86 +1,160 @@
 import type { ReactNode } from "react"
+import type { Metadata } from "next"
 import Link from "next/link"
-import { Separator } from "@pbgo/ui/platform/separator"
-import { LEGAL_PAGES, type LegalHref } from "@/lib/legal-pages"
-import { SITE_NAME } from "@/site"
-
-/** A link inside the text of a legal page. */
-export const LEGAL_LINK = "text-foreground underline underline-offset-4"
-
-/** The words of a paragraph that carry its point, in the full text colour (the rest of the text is `muted-foreground`). */
-export const LEGAL_LEAD = "text-foreground"
-
-/**
- * The frame of a page of the legal section (the notice, the privacy policy, the cookie policy, the terms of use): a link back to the
- * home, the title, the text, and the other legal pages under it, so the pages lead to one another. The pages have no navbar and no footer
- * (`currentOf` of the header, `docs/routing.md`); the cookie banner floats over the page.
- */
-export function LegalPage({ title, href, children }: { title: string; href: LegalHref; children: ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-svh w-full max-w-reading flex-col gap-8 px-gutter py-section">
-      <div className="flex flex-col gap-2">
-        <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          {SITE_NAME}
-        </Link>
-        <h1 className="font-heading text-3xl">{title}</h1>
-      </div>
-      {children}
-      <nav aria-label="Legal" className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        {LEGAL_PAGES.filter((page) => page.href !== href).map((page) => (
-          <Link key={page.href} href={page.href} className="underline-offset-4 hover:text-foreground hover:underline">
-            {page.title}
-          </Link>
-        ))}
-      </nav>
-    </main>
-  )
-}
-
-/** A section of a legal page: a title and its paragraphs, a line above it unless it is the first. `id` is the anchor other pages link to. */
-export function LegalSection({ id, title, first = false, children }: { id?: string; title: string; first?: boolean; children: ReactNode }) {
-  return (
-    <section id={id} className="flex scroll-mt-8 flex-col gap-3">
-      {!first && <Separator className="mb-5" />}
-      <h2 className="font-heading text-lg">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-/** A paragraph of a legal page. */
-export function LegalText({ children }: { children: ReactNode }) {
-  return <p className="text-muted-foreground">{children}</p>
-}
-
-/** A bulleted list of a legal page, for the things a rule forbids or allows one after the other. */
-export function LegalList({ items }: { items: ReactNode[] }) {
-  return (
-    <ul className="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
-      {items.map((item, index) => (
-        <li key={index}>{item}</li>
-      ))}
-    </ul>
-  )
-}
+import { cn } from "@pbgo/ui/utils"
+import { SiteFooter } from "@/components/site-footer"
+import type { LegalPoint, LegalSectionText } from "@/components/legal-text"
+import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { LEGAL_WORDS, legalDate } from "@/lib/i18n/legal"
+import { localizedPath } from "@/lib/i18n/locales"
+import { LEGAL_TEXTS } from "@/lib/legal"
+import { LEGAL_LOCALES, LEGAL_PAGES, type LegalDocId, type LegalHref, type LegalLocale } from "@/lib/legal-pages"
 
 /**
- * Named entries of a legal page, one under the other: a cookie or a storage key (`mono`, in the mono face), a kind of data, a recipient. The name is in the full text colour and what it is
- * in the muted one, the way a paragraph of the page is.
+ * The frame of a page of the legal section (the privacy policy, the cookie policy, the terms of use, and the notice), in the way of the legal pages of Notion and Arc: the hub's navbar over it
+ * (no tab marked) and its footer under it, and between them a side menu stuck under the bar, from `lg`, with the three pages (the current one marked) and the sections of this one, then the page:
+ * its title, the day its text last changed, what it is for, the few points that say the essentials (`summary`, as Arc's privacy policy opens on its promises), and its sections, numbered, each with
+ * an anchor. On a phone the three pages are a row of links above the title. The text is at a reading measure; the pieces it is written with are `legal-text.tsx`, and the texts `lib/legal/`.
  */
-export function LegalEntries({ items, mono = false }: { items: { name: string; text: ReactNode }[]; mono?: boolean }) {
+export function LegalFrame({
+  locale,
+  current,
+  title,
+  updated,
+  draft = false,
+  intro,
+  summary,
+  sections,
+}: {
+  locale: LegalLocale
+  current: LegalHref
+  title: string
+  updated?: string
+  draft?: boolean
+  intro?: ReactNode
+  summary?: readonly LegalPoint[]
+  sections: readonly LegalSectionText[]
+}) {
+  const words = LEGAL_WORDS[locale]
+  const names = CHROME_TEXTS[locale].legal
+  const pages = LEGAL_PAGES.map((page) => ({ ...page, title: names[page.id], href: localizedPath(page.href, locale), current: page.href === current }))
   return (
-    <dl className="flex flex-col gap-4">
-      {items.map((item) => (
-        <div key={item.name} className="flex flex-col gap-1">
-          <dt className={mono ? "font-mono text-sm text-foreground" : "text-foreground"}>{item.name}</dt>
-          <dd className="text-muted-foreground">{item.text}</dd>
+    <div className="flex min-h-svh flex-col">
+      <main className="flex-1 pt-navbar">
+        <div className="mx-auto grid w-full max-w-page gap-x-16 px-gutter pt-12 pb-section lg:grid-cols-[13rem_minmax(0,1fr)] lg:pt-section">
+          <aside className="hidden lg:block">
+            <div className="sticky top-navbar flex max-h-[calc(100svh-var(--spacing-navbar))] flex-col gap-8 overflow-y-auto pb-8 text-sm">
+              <nav aria-label={words.legal} className="flex flex-col gap-1">
+                <p className="pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{words.legal}</p>
+                {pages.map((page) => (
+                  <Link
+                    key={page.id}
+                    href={page.href}
+                    aria-current={page.current ? "page" : undefined}
+                    className={cn("rounded-md py-1 transition-colors", page.current ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                  >
+                    {page.title}
+                  </Link>
+                ))}
+              </nav>
+              {sections.length > 1 && (
+                <nav aria-label={words.onThisPage} className="flex flex-col gap-1">
+                  <p className="pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{words.onThisPage}</p>
+                  {sections.map((section) => (
+                    <a key={section.id} href={`#${section.id}`} className="py-1 text-muted-foreground transition-colors hover:text-foreground">
+                      {section.title}
+                    </a>
+                  ))}
+                </nav>
+              )}
+            </div>
+          </aside>
+
+          <article className="flex max-w-2xl min-w-0 flex-col gap-12">
+            <nav aria-label={words.legal} className="flex flex-wrap gap-x-4 gap-y-1 text-sm lg:hidden">
+              {pages.map((page) => (
+                <Link key={page.id} href={page.href} aria-current={page.current ? "page" : undefined} className={page.current ? "text-foreground" : "text-muted-foreground hover:text-foreground"}>
+                  {page.title}
+                </Link>
+              ))}
+            </nav>
+
+            <header className="flex flex-col gap-5">
+              <h1 className="font-heading text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
+              {(updated || draft) && (
+                <p className="text-sm text-muted-foreground">
+                  {updated && (
+                    <>
+                      {words.updated} {legalDate(updated, locale)}
+                    </>
+                  )}
+                  {updated && draft && <span aria-hidden="true"> · </span>}
+                  {draft && words.draft}
+                </p>
+              )}
+              {intro && <div className="text-lg text-muted-foreground">{intro}</div>}
+            </header>
+
+            {summary && summary.length > 0 && (
+              <section aria-label={words.inShort} className="grid gap-x-8 gap-y-6 border-y py-8 sm:grid-cols-2">
+                {summary.map((point) => (
+                  <div key={point.title} className="flex flex-col gap-1.5">
+                    <h2 className="font-heading text-base">{point.title}</h2>
+                    <p className="text-sm text-muted-foreground">{point.text}</p>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <div className="flex flex-col gap-12">
+              {sections.map((section, index) => (
+                <section key={section.id} id={section.id} className="flex scroll-mt-navbar flex-col gap-4">
+                  <h2 className="font-heading text-xl">
+                    {sections.length > 1 && <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>}
+                    {section.title}
+                  </h2>
+                  <div className="flex flex-col gap-4 leading-relaxed text-muted-foreground">{section.body}</div>
+                </section>
+              ))}
+            </div>
+          </article>
         </div>
-      ))}
-    </dl>
+      </main>
+      <SiteFooter locale={locale} />
+    </div>
   )
 }
 
-/** The line that ends a legal page: the day its text last changed. */
-export function LegalUpdated({ on }: { on: string }) {
-  return <p className="text-sm text-muted-foreground">Last updated {on}.</p>
+/** One of the three legal pages in a language, its text from `lib/legal/`. */
+export function LegalView({ doc, locale }: { doc: LegalDocId; locale: LegalLocale }) {
+  const text = LEGAL_TEXTS[doc][locale]
+  return (
+    <LegalFrame
+      locale={locale}
+      current={`/legal/${doc}`}
+      title={text.title}
+      updated={text.updated}
+      draft={text.draft}
+      intro={text.intro}
+      summary={text.summary}
+      sections={text.sections}
+    />
+  )
+}
+
+/**
+ * The metadata of a legal page in a language: its title and description, its own address as canonical and the other languages it is written in as `hreflang` alternates. A draft stays out of the
+ * search engines until the owner (or a lawyer) has read it (PLT-110).
+ */
+export function legalMetadata(doc: LegalDocId, locale: LegalLocale): Metadata {
+  const text = LEGAL_TEXTS[doc][locale]
+  const path = `/legal/${doc}`
+  const languages: Record<string, string> = Object.fromEntries(LEGAL_LOCALES.map((other) => [other, localizedPath(path, other)]))
+  languages["x-default"] = path
+  return {
+    title: text.title,
+    description: text.description,
+    alternates: { canonical: localizedPath(path, locale), languages },
+    ...(text.draft ? { robots: { index: false } } : {}),
+  }
 }

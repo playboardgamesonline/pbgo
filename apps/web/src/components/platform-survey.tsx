@@ -15,6 +15,7 @@ import {
 } from "@pbgo/core/lib/platform-survey"
 import { readRatingMemory } from "@pbgo/core/lib/session-rating"
 import { SatisfactionSurvey, type SatisfactionMark, type SatisfactionStep } from "@pbgo/ui/platform/satisfaction-survey"
+import { localeOfPath } from "@/lib/i18n/locales"
 import { useCookieLocale } from "@/lib/i18n/site-locale"
 import { SURVEY_TEXTS } from "@/lib/i18n/survey"
 import { useQueue } from "@/lib/matchmaking"
@@ -58,7 +59,7 @@ export function PlatformSurvey() {
     if (member) writePlatformSurveyMemory(platformDayActive(readPlatformSurveyMemory(), Date.now()))
   }, [member])
 
-    const ready = !!member && reporting && settled && !searching && !quietPage(pathname) && !asked
+    const ready = !!member && reporting && settled && !searching && !quietPage(localeOfPath(pathname).path) && !asked
   useEffect(() => {
     if (!ready) return
     const timer = setTimeout(() => {
