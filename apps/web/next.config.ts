@@ -64,9 +64,10 @@ const nextConfig: NextConfig = {
       { source: `/:game(${SLUGS})/admin/:path+`, destination: "/gamemaster/:game/:path+", permanent: true },
       // What's New was a page of the navbar and is now a section of About
       { source: "/whats-new", destination: "/changelog", permanent: true },
-      // The privacy policy and the terms of use moved under /legal, next to the legal notice and the cookie policy
-      { source: "/privacy", destination: "/legal/privacy", permanent: true },
-      { source: "/terms", destination: "/legal/terms", permanent: true },
+      // The privacy policy and the terms are at /privacy and /terms (2026-12-17), and the cookie policy is a section of the privacy policy: their addresses under /legal lead there
+      { source: "/legal/privacy", destination: "/privacy", permanent: false },
+      { source: "/legal/terms", destination: "/terms", permanent: false },
+      { source: "/legal/cookies", destination: "/privacy#cookies", permanent: false },
       // The settings open on their first section, and the Profile section was folded into Account. These are redirects of the server and not of a page: the settings are a window, which a page that redirects while it is drawn would leave open under the next one
       { source: "/me/settings", destination: "/me/settings/account", permanent: false },
       { source: "/me/settings/profile", destination: "/me/settings/account", permanent: true },

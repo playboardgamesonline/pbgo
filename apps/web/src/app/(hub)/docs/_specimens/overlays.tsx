@@ -208,7 +208,7 @@ useLayoutEffect(() => reserveSpace(banner.current, document.body), [])
 <CookieBanner
   ref={banner}
   texts={BANNER_TEXTS[locale]}
-  moreHref="/legal/cookies"
+  moreHref="/privacy#cookies"
   onAccept={() => consentStore.choose("accepted")}
   onRefuse={() => consentStore.choose("refused")}
   onSave={consentStore.choose}
@@ -223,7 +223,7 @@ function CookieBannerCustomize() {
     <Frame code={`// the same card, opened on its choices: a visitor gets there with Customize
 <CookieBanner
   texts={BANNER_TEXTS[locale]}
-  moreHref="/legal/cookies"
+  moreHref="/privacy#cookies"
   preferences={{ analytics: false, marketing: false }} // what the visitor answered before, else off
   defaultView="preferences"
   onAccept={…}
@@ -239,7 +239,7 @@ function CookieBannerReopened() {
   return (
     <Frame code={`<CookieBanner
   texts={BANNER_TEXTS[locale]}
-  moreHref="/legal/cookies"
+  moreHref="/privacy#cookies"
   preferences={answerOf(consent)}
   onAccept={…}
   onRefuse={…}
