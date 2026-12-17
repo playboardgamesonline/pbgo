@@ -68,7 +68,7 @@ const notes = art.notes(notesPlan(notesOn ? card.notes : null))
 
 ## A new aid
 
-An entry of `AIDS` (a concept: words that fit any game, `option: true` when it is also a table option), its two UI texts (`packages/studio-kit/src/constants.ts` and `translations.ts`), `useAid` where it is drawn (the kit, or the board), and its id in the `aids` of each game that draws it. A table option keeps the aid's id as its key, with its lobby helper of the same key in the platform's Sanity project.
+An entry of `AIDS` (a concept: words that fit any game, `option: true` when it is also a table option), its two UI texts (`packages/studio-kit/src/constants.ts` and `translations.ts`), `useAid` where it is drawn (the kit, or the board), and its id in the `aids` of each game that draws it. A table option keeps the aid's id as its key, with its lobby helper of the same key in the platform's Sanity project. The lobby draws no switch for it (the owner, 2026-12-17: an aid is each player's choice): a table that is not ranked keeps every helper on, and each player turns an aid off for themselves.
 
 ## Where it is used
 

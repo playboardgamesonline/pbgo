@@ -12,7 +12,7 @@ import { CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardT
 import { LobbyAccess, type LanguageOption } from "@pbgo/ui/platform/lobby-access"
 import { LobbyPanel } from "@pbgo/ui/platform/lobby-panel"
 import { LobbyPlayers } from "@pbgo/ui/platform/lobby-players"
-import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySettingsValue } from "@pbgo/ui/platform/lobby-settings"
+import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySettingsValue, type ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { defaultSeats } from "@pbgo/ui/tables"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { useAgeGate } from "./age-gate"
@@ -45,7 +45,7 @@ export function TableCreator({
   expansions: readonly ExpansionOption[]
   helpers: readonly HelperOption[]
   /** The modes of the game, rules a table is played with or without: kept with the expansions as the engine's options. */
-  modes?: readonly HelperOption[]
+  modes?: readonly ModeOption[]
   languages: readonly LanguageOption[]
   /** Whether the visitor is signed in: the server sits them down as their account, and no nickname is asked. */
   signedIn: boolean

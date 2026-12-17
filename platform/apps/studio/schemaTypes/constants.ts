@@ -39,6 +39,8 @@ export const TRANSLATED_FIELDS = {
   article: { title: "string", excerpt: "paragraph", cover: "image" },
   newsText: { text: "paragraph" },
   newsMedia: { image: "image", caption: "string" },
+  // An item of a game's `modes`, not a document: the seed and the migration, which go by the type of a document, never meet it
+  gameMode: { names: "localizedName", description: "description" },
 } as const satisfies Record<string, Record<string, TranslatedKind>>
 
 export type TranslatedDocumentType = keyof typeof TRANSLATED_FIELDS

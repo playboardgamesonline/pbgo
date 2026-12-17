@@ -122,7 +122,7 @@ describe("the dataset", () => {
       ["expansion-courtisans-diplomats-confidants", "published"],
       ["drafts.expansion-courtisans-diplomats-confidants", "draft"],
     ])
-    expect(plan.found).toEqual({ game: { published: 2, drafts: 0 }, expansion: { published: 1, drafts: 1 }, category: { published: 1, drafts: 0 }, changelogEntry: { published: 0, drafts: 0 }, article: { published: 0, drafts: 0 }, newsText: { published: 0, drafts: 0 }, newsMedia: { published: 0, drafts: 0 } })
+    expect(plan.found).toEqual({ game: { published: 2, drafts: 0 }, expansion: { published: 1, drafts: 1 }, category: { published: 1, drafts: 0 }, changelogEntry: { published: 0, drafts: 0 }, gameMode: { published: 0, drafts: 0 }, article: { published: 0, drafts: 0 }, newsText: { published: 0, drafts: 0 }, newsMedia: { published: 0, drafts: 0 } })
   })
 
   it("converts a draft as it does a published document, with the name the owner is editing", () => {
