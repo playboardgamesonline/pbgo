@@ -89,7 +89,8 @@ describe("the Pili Pili seed", () => {
         "mission-hot-3-8.png": await imageOf("#e0a020", CARD),
         "card-back.png": await imageOf("#111111", CARD),
         "mission-back.png": await imageOf("#a01010", CARD),
-        "pili-counter.png": await imageOf("#d02020", { width: 400, height: 400 }),
+        "pili.png": await imageOf("#d02020", { width: 70, height: 109 }),
+        "favicon.png": await imageOf("#d02020", { width: 70, height: 109 }),
         "back.png": await imageOf("#111111", CARD),
       })
       const store = new MemoryStore()
@@ -103,8 +104,9 @@ describe("the Pili Pili seed", () => {
       isImage(draft(GAME_ID)?.cardBack)
       isImage(draft(GAME_ID)?.missionBack)
       isImage(draft(GAME_ID)?.piliCounter)
+      isImage(draft(SETTINGS_ID)?.favicon)
       expect(result.art?.loaded.scan.unmatched).toEqual(["back.png"])
-      expect(result.art?.loaded.scan.missing).toHaveLength(ART_SLOTS.length - 7)
+      expect(result.art?.loaded.scan.missing).toHaveLength(ART_SLOTS.length - 8)
       expect(draft(cardId("n-18"))?.image).toBeUndefined()
     })
 

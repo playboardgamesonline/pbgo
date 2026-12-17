@@ -4,9 +4,10 @@ import { CARD_KEYS, CARDS, MISSION_KEYS, MISSIONS, titleOf } from "../../apps/st
 import { cardId } from "./cards.ts"
 import { GAME_ID } from "./game.ts"
 import { missionId } from "./missions.ts"
+import { SETTINGS_ID } from "./settings.ts"
 
 // Every image the Pili Pili content needs, and where it goes. A file that fills a slot is named after the slot (`card-n-17.png`, `mission-forehead-2.png`, `card-back.png`, `mission-back.png`,
-// `pili-counter.png`) or after the engine's key alone (`n-17.png`, `joker.png`, `forehead-2.png`), case and underscores aside. The owner's cut cards keep the engine's keys in two folders, `cards/` and
+// `pili.png`, `favicon.png`) or after the engine's key alone (`n-17.png`, `joker.png`, `forehead-2.png`), case and underscores aside. The owner's cut cards keep the engine's keys in two folders, `cards/` and
 // `missions/`, each with a `back.png`: the seed reads the top level of one folder only, so they are copied into one folder, the backs as `card-back.png` and `mission-back.png`. The art folder is outside the
 // repo and is passed with an absolute `--art-dir`. See docs/content-pipeline.md.
 
@@ -38,7 +39,11 @@ const missionSlots: ArtSlot[] = MISSION_KEYS.map((key) => ({
 const gameSlots: ArtSlot[] = [
   { name: "card-back", label: "Back of the cards", ratio: CARD_RATIO, maxSize: 1400, docId: GAME_ID, place: setField("cardBack") },
   { name: "mission-back", label: "Back of the Mission cards", ratio: CARD_RATIO, maxSize: 1400, docId: GAME_ID, place: setField("missionBack") },
-  { name: "pili-counter", label: "Pili counter", maxSize: 1400, docId: GAME_ID, place: setField("piliCounter") },
+  // one chili, cut unchanged from the owner's sheet (`pili.png`): the board draws it once per Pili a player holds, in a row under their name
+  { name: "pili", label: "Pili (one chili)", maxSize: 1400, docId: GAME_ID, place: setField("piliCounter") },
 ]
 
-export const ART_SLOTS: ArtSlot[] = [...cardSlots, ...missionSlots, ...gameSlots]
+/** The shared `settings.favicon`, the same field as every other game: the same chili, a copy of `pili.png` named `favicon.png` (one file fills one slot). No logo yet: the owner will hand one over */
+const settingsSlots: ArtSlot[] = [{ name: "favicon", label: "Favicon", maxSize: 512, docId: SETTINGS_ID, place: setField("favicon") }]
+
+export const ART_SLOTS: ArtSlot[] = [...cardSlots, ...missionSlots, ...gameSlots, ...settingsSlots]

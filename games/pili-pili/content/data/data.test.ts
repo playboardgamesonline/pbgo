@@ -91,9 +91,9 @@ describe("the Mission cards", () => {
     expect(missionEffectOf(MISSION_CARDS["pass-hand-ccw-3"]).fr).toContain("à sa droite")
   })
 
-  it("have a face each, and a slot for each back and for the Pili counter", () => {
+  it("have a face each, and a slot for each back, for the Pili and for the favicon", () => {
     expect(ART_SLOTS.map((slot) => slot.name).filter((name) => name.startsWith("mission-"))).toHaveLength(MISSION_KEYS.length + 1)
-    expect(ART_SLOTS.map((slot) => slot.name)).toEqual(expect.arrayContaining(["card-back", "mission-back", "pili-counter", "card-joker"]))
+    expect(ART_SLOTS.map((slot) => slot.name)).toEqual(expect.arrayContaining(["card-back", "mission-back", "pili", "favicon", "card-joker"]))
   })
 })
 

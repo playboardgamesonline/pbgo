@@ -21,6 +21,8 @@ export type ClientCatalog = {
   missions: Record<MissionKey, { face: string | null; name: string; effect: string }>
   /** The back of the Mission cards: `missionBack` of the `game` document */
   missionBackUrl: string | null
+  /** One Pili, a chili: `piliCounter` of the `game` document, drawn once per Pili under each player's name (`null` while it has none: the plates write the count) */
+  piliUrl: string | null
   /** The words of the board (`WORD_FIELDS`), in the language asked */
   words: Vocabulary
 }
@@ -31,5 +33,6 @@ export const MISSING_CATALOG: ClientCatalog = {
   backUrl: null,
   missions: byMission((key) => ({ face: null, name: missing(`missions.${key}.name`), effect: missing(`missions.${key}.effect`) })),
   missionBackUrl: null,
+  piliUrl: null,
   words: Object.fromEntries(WORD_FIELDS.map((field) => [field, missing(field)])) as Vocabulary,
 }

@@ -127,7 +127,7 @@ They are seeded by `content/data/texts.ts`, with Spanish and German, and `conten
 None blocking. The board will need a way to show the look's hourglass from `view.look` and `deadlineInMs` (the kit's `Timer` does).
 
 ## Board
-- Table: the kit's `Table`, the cloth in the game's `surface` colour, no motif; seats from `SEAT_ARCS` (2 to 8); each opponent a plate (Pilis as its line, the bet and tricks won as its status, minus the round's Pilis between rounds) and a `HeldHand`; the camera fitted by `fitCamera`.
+- Table: the kit's `Table`, the cloth in the game's `surface` colour, no motif; seats from `SEAT_ARCS` (2 to 8); each player a plate (under the name a row of chilis, one per Pili, through the kit's `tally`: six at the most, the others written after them, "+2", a count that only the last round can reach; the count in words while Sanity has no chili; then the bet and tricks won as its status, minus the round's Pilis between rounds) and, for an opponent, a `HeldHand`; the camera fitted by `fitCamera`.
 - The viewer's hand: a `ScreenHand`, centred, cards sorted as the engine sends them; a press only picks a card (it rises), the place it goes to is pressed or the card is dragged there (`useHandDrag`).
 - Bet: the Bet button beside the hand (`HandAction`) opens `askNumber` with only the allowed bets (the kit's new `allowed`). Play: a picked card, then the lit trick (`ZoneGlow`, `Hotspot`); the Joker asks its value 0 to 56 (`askNumber`); a hidden card (Blind) is played with the Joker's strongest value should it be the Joker.
 - Pass / Swap give: pick the cards, then the haloed neighbour; Partner and Swap pick: press a haloed player. Together uses the same trick and may be chosen again.
@@ -137,7 +137,7 @@ None blocking. The board will need a way to show the look's hourglass from `view
 - Card faces: `card` documents keyed `n-1`…`n-55` and `joker`, else the kit's stand-in with the number in its corners (the kit's new `corner`).
 
 ### What the board reads from Sanity
-`*[_type == "card"]{ key, image }` (the game key, `n-1`…`n-55`, `joker`), `*[_type == "mission"]{ key, name, effect, image }` (keys of `MISSION_KEYS`), `game{ cardBack, missionBack }`, `texts{ <WORD_FIELDS> }` (`src/lib/words.ts`; `src/sanity/queries.ts` is the query). The `game` document also holds the Pili counter (`piliCounter`), which the board does not draw yet: the plates write the Pilis.
+`*[_type == "card"]{ key, image }` (the game key, `n-1`…`n-55`, `joker`), `*[_type == "mission"]{ key, name, effect, image }` (keys of `MISSION_KEYS`), `game{ cardBack, missionBack, piliCounter }`, `texts{ <WORD_FIELDS> }` (`src/lib/words.ts`; `src/sanity/queries.ts` is the query). `piliCounter` is one chili (`pili.png`), drawn once per Pili under each name. The favicon is the same chili, in the shared `settings.favicon` (the icon routes `/pili-pili/icons/favicon|apple` fit it in a square); no logo yet.
 
 ### Doubtful
 - A card played blind is sent with the Joker's strongest value (56, 0 with Reversed): the player cannot see whether it is the Joker.
@@ -146,7 +146,7 @@ None blocking. The board will need a way to show the look's hourglass from `view
 ## Content
 - **Lists** (Studio sidebar after the shared singletons): Cards (`card`: Game key, Visual; 56 documents `card-n-1`…`card-n-55`, `card-joker`; no name: the Joker's is the `joker` word of the board), Mission cards (`mission`: Game key, Name, Effect, Visual; 36 documents `mission-<key>`). `game` in two tabs: Card backs (`cardBack`, `missionBack`, the default tab) and Pilis (`piliCounter`). `texts` replaces the shared one with a Board tab of the 44 `WORD_FIELDS`.
 - **Seed** (`content/data/`): every text in the four languages: the 44 words of the board, the 8 words of the engine (`engineTextKeys(GAME)`), the 4 messages of `ERROR_CODES`, one victory phrase per language, the 36 Mission names and effects, the settings (the catalog's English description and a translation of it, credits "Ben, Martin & JB", publisher ATM Gaming). English and French of the engine's words are the plan's (below); everything else, and all of Spanish and German, is the content agent's, for the owner to read. The Mission effects are our own short words from the booklet's effects (pp. 14–19), each language from its own page.
-- **Art**: the owner's cut cards (150 × 233, unretouched) from `pipeline-assets/pili-pili/art/` (`cards/`, `missions/`, `pili-counter.png`), copied flat for the seed (the backs as `card-back.png` and `mission-back.png`; a file also answers to the engine's key alone, `n-17.png`). 95 slots, all filled.
+- **Art**: the owner's cut cards (150 × 233, unretouched) from `pipeline-assets/pili-pili/art/` (`cards/`, `missions/`, `pili.png` and its copy `favicon.png`; `pili-counter.png`, the old two-chili sheet, fills no slot), copied flat for the seed (the backs as `card-back.png` and `mission-back.png`; a file also answers to the engine's key alone, `n-17.png`). 96 slots: the 95 pictures of the seed's documents and the favicon of `settings`.
 
 ## Commits
 Gitmoji format: `<emoji>(pili-pili): <description>`
