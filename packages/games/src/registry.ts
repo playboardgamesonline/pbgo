@@ -7,7 +7,7 @@ import type { GameEntry } from "@pbgo/core/lib/binding"
  *
  * `live`: playable in production (else its home page says "coming soon"; every game stays playable outside production).
  * `indexable`: listed in the sitemap and without `noindex`. Set both when the game goes live.
- * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner, 2026-12-16: Skull King and Flip 7: With a Vengeance only).
+ * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner: Skull King, Flip 7: With a Vengeance and Pili Pili).
  */
 export const GAMES = [
   {
@@ -197,8 +197,10 @@ export const GAMES = [
     tagline: "Pili Pili, online with friends.",
     sanityProjectId: "psdhn66g",
     aids: ["card-powers", "unplayable-cards"],
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
+    beta: true,
+    launchedAt: "2026-12-17",
   },
 ] as const satisfies readonly GameEntry[]
 

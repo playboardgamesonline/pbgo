@@ -1,14 +1,14 @@
 # Pili Pili · Play Board Games Online
 
-Pili Pili, served by `apps/web` at `/pili-pili` (not live: playable outside production only). Created from `template/` by `pnpm new-game` (GAM-162). 2 to 8 players, ATM Gaming's multilingual edition (2025). The rules spec is `docs/games/pili-pili/rules.md`: the base game with its 36 Mission cards, and the booklet's first game (no mission, five cards) as a table option.
+Pili Pili, served by `apps/web` at `/pili-pili` (live and indexable in beta since 2026-12-17, with the "Beta" badge). Created from `template/` by `pnpm new-game` (GAM-162). 2 to 8 players, ATM Gaming's multilingual edition (2025). The rules spec is `docs/games/pili-pili/rules.md`: the base game with its 36 Mission cards, and the booklet's first game (no mission, five cards) as a table option.
 
 ## Status
 - Rules spec: `docs/games/pili-pili/rules.md` (draft; its open points are still marked "to validate" there)
 - Engine (`engine-rules`): **written**, see "Engine" below. The owner asked for an autonomous run on 2026-12-16: the plan was written here and coded at once, with the reading the spec proposes for each open point. `pnpm check:game pili-pili --stage engine` passes every engine check
 - Binding: `GAME` and `ERROR_CODES` are wired and the three tests of `src` pass (conformance, takeover, error codes)
 - Board (`engine-board`): **written** on the kit (2026-12-17), see "Board" below
-- Sanity: project `psdhn66g`, Studio at https://pili-pili.sanity.studio (`pnpm go-live`). Content (`game-sanity-create`, `game-assets`, 2026-12-17): the Studio's lists and `content/`, seeded as **drafts** with the owner's art (95 documents, 95 pictures), see "Content" below. Nothing is published: the owner publishes in the Studio. `pnpm check:game pili-pili --stage board` and `--only content` pass
-- Next: the owner reads the translations and publishes the drafts; then `game-go-live`
+- Sanity: project `psdhn66g`, Studio at https://pili-pili.sanity.studio (`pnpm go-live`). Content (`game-sanity-create`, `game-assets`, 2026-12-17): the Studio's lists and `content/`, seeded with the owner's art (95 documents, 95 pictures) and published (2026-12-17); mission texts and words in the official wording of ATM Gaming's six-language booklet, rules PDFs in settings (EN/ES/DE the six-language booklet, FR the French one), see "Content" below. `pnpm check:game pili-pili --stage board` and `--only content` pass
+- Still missing: the logo (game settings and platform catalog) and the catalog icon; the rules spec's open points are the proposed readings, not yet validated by the owner
 
 ## Structure
 - `package.json` — `@pbgo-game/pili-pili`, the binding package that `@pbgo/games` loads on demand
