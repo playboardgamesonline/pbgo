@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: process.env.SANITY_STUDIO_HOST ?? "pili-pili",
   deployment: {
+    appId: "r5rbhja2922tzqyjrvwm2fcj",
     autoUpdates: true,
   },
   typegen: {
