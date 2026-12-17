@@ -24,9 +24,9 @@ describe("installWay", () => {
     expect(installWay(caps({ promptable: true, userAgent: UA.edgeWin }))).toBe("prompt")
   })
 
-  it("offers nothing in a Chromium browser that has not offered, nor in Firefox on a computer", () => {
-    expect(installWay(caps({}))).toBeNull()
-    expect(installWay(caps({ userAgent: UA.firefoxMac }))).toBeNull()
+  it("says where the menus are in a Chromium browser that has not offered, and in Firefox on a computer", () => {
+    expect(installWay(caps({}))).toBe("other")
+    expect(installWay(caps({ userAgent: UA.firefoxMac }))).toBe("other")
   })
 
   it("tells an iPhone, in any of its browsers, and an iPad, which says it is a Mac, to use the Share menu", () => {
@@ -35,8 +35,8 @@ describe("installWay", () => {
     expect(installWay(caps({ userAgent: UA.safariMac, maxTouchPoints: 5 }))).toBe("ios")
   })
 
-  it("tells Safari 17 and later on a Mac to use Add to Dock, and offers nothing to an older one", () => {
+  it("tells Safari 17 and later on a Mac to use Add to Dock, and an older one where the menus are", () => {
     expect(installWay(caps({ userAgent: UA.safariMac }))).toBe("mac-safari")
-    expect(installWay(caps({ userAgent: UA.oldSafariMac }))).toBeNull()
+    expect(installWay(caps({ userAgent: UA.oldSafariMac }))).toBe("other")
   })
 })

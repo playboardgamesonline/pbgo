@@ -3,9 +3,10 @@
 // - `prompt`: Chrome, Edge and the other Chromium browsers, on a computer and on Android, have said the site can be installed (`beforeinstallprompt`): a press opens their own window that installs it.
 // - `ios`: an iPhone's or an iPad's browser (Safari, and the others since iOS 16.4), which installs a site from its Share menu only: a window says how.
 // - `mac-safari`: Safari on a Mac (17 and later), which adds a site to the Dock from its File menu only: a window says how.
-// - `null`: nothing to offer (the web app already open, the site installed, or a browser that installs no site, such as Firefox on a computer).
+// - `other`: any other browser (a Chromium browser that has not offered its window, as when the site is installed already, or Firefox): a window says where the browsers' menus are.
+// - `null`: nothing to offer, the page is open in the installed app.
 
-export type InstallWay = "prompt" | "ios" | "mac-safari" | null
+export type InstallWay = "prompt" | "ios" | "mac-safari" | "other" | null
 
 export type InstallCaps = {
   /** The page is open in the installed app (`(display-mode: standalone)`, or `navigator.standalone` on an iPhone) */
@@ -27,5 +28,5 @@ export function installWay(caps: InstallCaps): InstallWay {
   const safari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|CriOS\/|FxiOS\/|Edg\/|OPR\//.test(ua)
   const version = Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 0)
   if (/Macintosh/.test(ua) && safari && version >= 17) return "mac-safari"
-  return null
+  return "other"
 }

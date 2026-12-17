@@ -13,10 +13,9 @@ import { AUTHOR, COPYRIGHT_YEAR, SITE_NAME } from "@/site"
  * margin of its own and no maximum width (a page that wants room above it gives it a `className`, as a game's page does under its last line). From the top: one row with the copyright and who built the site on the left and the legal pages on the right (the
  * pages of `LEGAL_PAGES`: Privacy Policy, Cookie Policy and Terms of Use, each a page of its own under `/legal`; the choice of the cookie
  * banner is reopened from the Cookie Policy and from a game's settings menu, the footer has no link of its own for it), then the name of the brand as big letters (`Wordmark`, in the faces of the logo, fading
- * out, from edge to edge of the window) with, at their middle, the call to install the app or to make an account (`FooterCall`) and, alone under them and centred, what the site is not: the finest print of the page (`fine-print`), a little
- * apart from the letters (`mt-3`). Each text has 4px of padding of its own (`p-1`) and the row 20px (`p-5`), so the texts are 24px from the edges of the window, like the
+ * out, from edge to edge of the window) with, at their middle, the call to install the app (`FooterCall`: the app's icon, a sentence and a big button) and, alone under them and centred, what the site is not: the finest print of the page (`fine-print`), a little
+ * apart from the letters (`mt-3`), with the language of the site at the right of that last row (`LanguageLinks`, an outlined button whose edge lines up with the right of the legal links' text). Each text has 4px of padding of its own (`p-1`) and the row 20px (`p-5`), so the texts are 24px from the edges of the window, like the
  * navbar's, and no more.
- * Above all of it, the languages of the site (`LanguageLinks`), on every page that has the footer.
  * `locale` is the page's language (`/fr/about`…): the footer's words follow it, its links still lead to the English legal pages, which have no other language yet.
  */
 export function SiteFooter({ className, locale = "en" }: { className?: string; locale?: SiteLocale }) {
@@ -25,7 +24,6 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
   const link = "p-1 underline-offset-4 hover:text-foreground hover:underline"
   return (
     <footer className={cn("w-full pb-5", className)}>
-      <LanguageLinks />
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 p-5 text-sm text-muted-foreground">
         <p className="p-1">
           © {COPYRIGHT_YEAR} {SITE_NAME} <span aria-hidden="true">·</span> {t.builtBy}{" "}
@@ -42,15 +40,19 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
         </nav>
       </div>
       <div className="relative">
-        <Wordmark />
-        {/* The call of the footer, at the middle of the letters: install the app, or make an account */}
-        <div className="absolute inset-0 flex items-center justify-center">
+        {/* The call of the footer, at the middle of the letters (above them on a phone, where they are too small to hold it): install the app */}
+        <div className="flex justify-center px-5 pb-8 sm:absolute sm:inset-0 sm:items-center sm:pb-0">
           <FooterCall locale={locale} />
         </div>
+        <Wordmark />
       </div>
-      <p className="mx-5 mt-3 p-1 text-center fine-print">
-        {t.finePrint}
-      </p>
+      {/* The last row: what the site is not, centred, and the language at the right, its edge on the right edge of the legal links' text */}
+      <div className="mt-3 flex flex-col items-center gap-3 px-6 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+        <p className="p-1 text-center fine-print sm:col-start-2">
+          {t.finePrint}
+        </p>
+        <LanguageLinks className="self-end sm:justify-self-end" />
+      </div>
     </footer>
   )
 }

@@ -1,21 +1,19 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import Link from "next/link"
 import { Download04Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useAccount } from "@pbgo/accounts/client"
 import { Button } from "@pbgo/ui/platform/button"
+import { Logo } from "@pbgo/ui/platform/logo"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
-import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
-import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
+import type { SiteLocale } from "@/lib/i18n/locales"
 import { installWay, type InstallWay } from "@/lib/install-app"
 
 // The offer to install the platform's web app (`/api/hub/app-manifest`, one app for the hub and every game), at the middle of the footer of the hub's pages (`FooterCall`) and in the account menu. A Chromium browser that can install the
 // site says so once with `beforeinstallprompt`, which is kept here from the moment this file loads (the navbar and the footer load it with the page) and spent by a press: the browser opens its own window.
-// Safari, on an iPhone, an iPad or a Mac, has no such window: a press opens ours, which says which menu to use. Nothing is drawn inside the installed app or in a browser that installs no site
-// (`installWay`). Nothing is recorded: the browser alone knows whether the app was installed.
+// Safari, on an iPhone, an iPad or a Mac, has no such window, and nor has a Chromium browser that has not offered it (the site may be installed already) or Firefox: a press opens ours, which says which menu to use.
+// Nothing is drawn inside the installed app (`installWay`). Nothing is recorded: the browser alone knows whether the app was installed.
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
@@ -72,7 +70,7 @@ export function useInstallApp(): { way: InstallWay; install: () => Promise<boole
   return { way, install }
 }
 
-/** The window that says how to install the app where the browser has none of its own (Safari): the steps of `way` */
+/** The window that says how to install the app where the browser has none of its own: the steps of `way` */
 export function InstallAppDialog({ way, open, onOpenChange, locale }: { way: InstallWay; open: boolean; onOpenChange: (open: boolean) => void; locale: SiteLocale }) {
   const t = INSTALL_TEXTS[locale]
   return (
@@ -82,7 +80,7 @@ export function InstallAppDialog({ way, open, onOpenChange, locale }: { way: Ins
           <DialogTitle>{t.title}</DialogTitle>
           <DialogDescription>{t.what}</DialogDescription>
         </DialogHeader>
-        <p className="text-foreground">{way === "mac-safari" ? t.macSafari : t.ios}</p>
+        <p className="text-foreground">{way === "mac-safari" ? t.macSafari : way === "ios" ? t.ios : t.other}</p>
         <DialogFooter>
           <Button type="button" onClick={() => onOpenChange(false)}>
             {t.close}
@@ -94,28 +92,26 @@ export function InstallAppDialog({ way, open, onOpenChange, locale }: { way: Ins
 }
 
 /**
- * The call at the middle of the footer, over the big letters PBGO: "Install the app" where the browser can install the site; elsewhere, for a visitor who is not signed in, the way to an account (the navbar's "Let's play", to the sign-up);
- * else nothing. The server and the first paint draw nothing, so a static page stays the same for everybody until the browser has read what it can do.
+ * The call at the middle of the footer, over the big letters PBGO, for every visitor, signed in or not: the app's icon (the mark on a tile, as a phone shows it), a sentence and a big
+ * "Install the app" button, which opens the browser's own window where it has one, else ours with the steps. Inside the installed app, nothing. The server and the first paint draw nothing,
+ * so a static page stays the same for everybody until the browser has read what it can do.
  */
 export function FooterCall({ locale }: { locale: SiteLocale }) {
   const { way, install } = useInstallApp()
-  const account = useAccount()
   const [open, setOpen] = useState(false)
-  if (way) {
-    return (
-      <>
-        <Button type="button" size="lg" onClick={async () => (await install()) || setOpen(true)}>
-          <HugeiconsIcon icon={Download04Icon} strokeWidth={2} aria-hidden="true" />
-          {INSTALL_TEXTS[locale].action}
-        </Button>
-        <InstallAppDialog way={way} open={open} onOpenChange={setOpen} locale={locale} />
-      </>
-    )
-  }
-  if (account.status !== "signed-out") return null
+  if (!way) return null
+  const t = INSTALL_TEXTS[locale]
   return (
-    <Button size="lg" asChild>
-      <Link href={`${hrefIn("/signup", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{CHROME_TEXTS[locale].letsPlay}</Link>
-    </Button>
+    <div className="flex flex-col items-center gap-5 text-center">
+      <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-tile border border-border bg-background shadow-surface">
+        <Logo className="h-11" />
+      </span>
+      <p className="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t.headline}</p>
+      <Button type="button" size="2xl" onClick={async () => (await install()) || setOpen(true)}>
+        <HugeiconsIcon icon={Download04Icon} strokeWidth={2} aria-hidden="true" />
+        {t.action}
+      </Button>
+      <InstallAppDialog way={way} open={open} onOpenChange={setOpen} locale={locale} />
+    </div>
   )
 }

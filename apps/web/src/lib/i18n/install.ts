@@ -3,8 +3,10 @@ import type { SiteLocale } from "./locales"
 // The words of the offer to install the platform's web app (`@/components/install-app`): the footer's link, the account menu's row and the window that says how where the browser has no window of its own.
 
 export type InstallTexts = {
-  /** The footer's link and the account menu's row */
+  /** The footer's button and the account menu's row */
   action: string
+  /** The sentence over the footer's button */
+  headline: string
   title: string
   /** What the app is, the first line of the window */
   what: string
@@ -12,104 +14,130 @@ export type InstallTexts = {
   ios: string
   /** The steps in Safari on a Mac */
   macSafari: string
+  /** The steps anywhere else: a Chromium browser that has not offered its window (or installed it already), Firefox */
+  other: string
   close: string
 }
 
 export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   en: {
     action: "Install the app",
+    headline: "Your game table, one click away.",
     title: "Install the app",
     what: "Play Board Games Online opens in its own window, like an app, with no browser bar.",
     ios: "Tap Share, then “Add to Home Screen”.",
     macSafari: "In the menu bar, choose File, then “Add to Dock”.",
+    other: "In Chrome or Edge, open the browser's menu and choose “Install Play Board Games Online”. In Safari on a Mac, choose File, then “Add to Dock”.",
     close: "Got it",
   },
   fr: {
     action: "Installer l'application",
+    headline: "Ta table de jeu, à un clic.",
     title: "Installer l'application",
     what: "Play Board Games Online s'ouvre dans sa propre fenêtre, comme une application, sans barre de navigateur.",
     ios: "Touche Partager, puis « Sur l'écran d'accueil ».",
     macSafari: "Dans la barre des menus, choisis Fichier, puis « Ajouter au Dock ».",
+    other: "Dans Chrome ou Edge, ouvre le menu du navigateur et choisis « Installer Play Board Games Online ». Dans Safari sur Mac, choisis Fichier, puis « Ajouter au Dock ».",
     close: "Compris",
   },
   es: {
     action: "Instalar la aplicación",
+    headline: "Tu mesa de juego, a un clic.",
     title: "Instalar la aplicación",
     what: "Play Board Games Online se abre en su propia ventana, como una aplicación, sin la barra del navegador.",
     ios: "Toca Compartir y luego «Añadir a pantalla de inicio».",
     macSafari: "En la barra de menús, elige Archivo y luego «Añadir al Dock».",
+    other: "En Chrome o Edge, abre el menú del navegador y elige «Instalar Play Board Games Online». En Safari en un Mac, elige Archivo y luego «Añadir al Dock».",
     close: "Entendido",
   },
   de: {
     action: "App installieren",
+    headline: "Dein Spieltisch, nur einen Klick entfernt.",
     title: "App installieren",
     what: "Play Board Games Online öffnet sich wie eine App in einem eigenen Fenster, ohne Browserleiste.",
     ios: "Tippe auf Teilen, dann auf „Zum Home-Bildschirm“.",
     macSafari: "Wähle in der Menüleiste Ablage, dann „Zum Dock hinzufügen“.",
+    other: "Öffne in Chrome oder Edge das Browsermenü und wähle „Play Board Games Online installieren“. Wähle in Safari auf dem Mac Ablage, dann „Zum Dock hinzufügen“.",
     close: "Verstanden",
   },
   zh: {
     action: "安装应用",
+    headline: "你的游戏桌，一键即达。",
     title: "安装应用",
     what: "Play Board Games Online 会像应用一样在独立窗口中打开，没有浏览器地址栏。",
     ios: "轻点“共享”，然后选择“添加到主屏幕”。",
     macSafari: "在菜单栏中选择“文件”，然后选择“添加到程序坞”。",
+    other: "在 Chrome 或 Edge 中，打开浏览器菜单并选择“安装 Play Board Games Online”。在 Mac 上的 Safari 中，选择“文件”，然后选择“添加到程序坞”。",
     close: "知道了",
   },
   ja: {
     action: "アプリをインストール",
+    headline: "あなたのゲームテーブルを、ワンクリックで。",
     title: "アプリをインストール",
     what: "Play Board Games Online がアプリのように、ブラウザのバーなしの専用ウインドウで開きます。",
     ios: "共有をタップし、「ホーム画面に追加」を選んでください。",
     macSafari: "メニューバーで「ファイル」を選び、「Dock に追加」を選んでください。",
+    other: "Chrome または Edge では、ブラウザのメニューを開いて「Play Board Games Online をインストール」を選んでください。Mac の Safari では「ファイル」から「Dock に追加」を選んでください。",
     close: "OK",
   },
   ru: {
     action: "Установить приложение",
+    headline: "Ваш игровой стол — в один клик.",
     title: "Установить приложение",
     what: "Play Board Games Online открывается в отдельном окне, как приложение, без панели браузера.",
     ios: "Нажмите «Поделиться», затем «На экран „Домой“».",
     macSafari: "В строке меню выберите «Файл», затем «Добавить в Dock».",
+    other: "В Chrome или Edge откройте меню браузера и выберите «Установить Play Board Games Online». В Safari на Mac выберите «Файл», затем «Добавить в Dock».",
     close: "Понятно",
   },
   ar: {
     action: "تثبيت التطبيق",
+    headline: "طاولة لعبك، بنقرة واحدة.",
     title: "تثبيت التطبيق",
     what: "يفتح Play Board Games Online في نافذته الخاصة، مثل التطبيق، دون شريط المتصفح.",
     ios: "اضغط على مشاركة، ثم «إضافة إلى الشاشة الرئيسية».",
     macSafari: "من شريط القوائم، اختر ملف، ثم «إضافة إلى Dock».",
+    other: "في Chrome أو Edge، افتح قائمة المتصفح واختر «تثبيت Play Board Games Online». في Safari على Mac، اختر ملف، ثم «إضافة إلى Dock».",
     close: "حسنًا",
   },
   bn: {
     action: "অ্যাপ ইনস্টল করুন",
+    headline: "আপনার খেলার টেবিল, এক ক্লিকে।",
     title: "অ্যাপ ইনস্টল করুন",
     what: "Play Board Games Online একটি অ্যাপের মতো নিজস্ব উইন্ডোতে খোলে, ব্রাউজারের বার ছাড়াই।",
     ios: "শেয়ার চাপুন, তারপর “হোম স্ক্রিনে যোগ করুন”।",
     macSafari: "মেনু বারে ফাইল বেছে নিন, তারপর “Dock-এ যোগ করুন”।",
+    other: "Chrome বা Edge-এ ব্রাউজারের মেনু খুলে «Play Board Games Online ইনস্টল করুন» বেছে নিন। Mac-এ Safari-তে ফাইল, তারপর «Dock-এ যোগ করুন» বেছে নিন।",
     close: "বুঝেছি",
   },
   hi: {
     action: "ऐप इंस्टॉल करें",
+    headline: "आपकी गेम टेबल, बस एक क्लिक दूर।",
     title: "ऐप इंस्टॉल करें",
     what: "Play Board Games Online एक ऐप की तरह अपनी अलग विंडो में खुलता है, ब्राउज़र बार के बिना।",
     ios: "शेयर पर टैप करें, फिर “होम स्क्रीन में जोड़ें” चुनें।",
     macSafari: "मेनू बार में फ़ाइल चुनें, फिर “Dock में जोड़ें”।",
+    other: "Chrome या Edge में ब्राउज़र का मेनू खोलें और «Play Board Games Online इंस्टॉल करें» चुनें। Mac पर Safari में फ़ाइल, फिर «Dock में जोड़ें» चुनें।",
     close: "समझ गया",
   },
   pt: {
     action: "Instalar o app",
+    headline: "Sua mesa de jogo, a um clique.",
     title: "Instalar o app",
     what: "O Play Board Games Online abre em uma janela própria, como um app, sem a barra do navegador.",
     ios: "Toque em Compartilhar e depois em “Adicionar à Tela de Início”.",
     macSafari: "Na barra de menus, escolha Arquivo e depois “Adicionar ao Dock”.",
+    other: "No Chrome ou no Edge, abra o menu do navegador e escolha “Instalar Play Board Games Online”. No Safari em um Mac, escolha Arquivo e depois “Adicionar ao Dock”.",
     close: "Entendi",
   },
   ko: {
     action: "앱 설치",
+    headline: "당신의 게임 테이블, 클릭 한 번이면.",
     title: "앱 설치",
     what: "Play Board Games Online이 앱처럼 브라우저 막대 없이 별도의 창에서 열립니다.",
     ios: "공유를 탭한 다음 ‘홈 화면에 추가’를 선택하세요.",
     macSafari: "메뉴 막대에서 파일을 선택한 다음 ‘Dock에 추가’를 선택하세요.",
+    other: "Chrome이나 Edge에서 브라우저 메뉴를 열고 “Play Board Games Online 설치”를 선택하세요. Mac의 Safari에서는 파일을 선택한 다음 “Dock에 추가”를 선택하세요.",
     close: "확인",
   },
 }
