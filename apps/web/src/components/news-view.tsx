@@ -174,11 +174,17 @@ export function partsOf(sections: readonly NewsSection[]): Part[] {
   return parts
 }
 
-/** Where the close of a news starts: its last text with a heading and what follows it (its picture, the sign-off), drawn centred and narrow, the same at the end of every news. A news with no heading, or only one, has no close. */
+const isPlain = (section: NewsSection | undefined, locale: SiteLocale) => section?.kind === "text" && !inLanguage(section.text, locale).trimStart().startsWith("## ")
+
+/** Where the close of a news starts: its last text with a heading, the plain texts just before it, and what follows it (its picture, the sign-off), drawn centred and narrow, the same at the end of every news. A news with no heading, or only one, has no close. */
 export function closeStart(sections: readonly NewsSection[], locale: SiteLocale): number {
   for (let i = sections.length - 1; i > 0; i--) {
     const section = sections[i]!
-    if (section.kind === "text" && inLanguage(section.text, locale).trimStart().startsWith("## ")) return i
+    if (section.kind !== "text" || !inLanguage(section.text, locale).trimStart().startsWith("## ")) continue
+    // The plain words just before it (a text with no heading) are part of the close
+    let start = i
+    while (start > 1 && isPlain(sections[start - 1], locale)) start--
+    return start
   }
   return sections.length
 }
