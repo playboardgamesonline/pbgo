@@ -38,13 +38,35 @@ export type StandIn = {
   color?: string
   /** Written across the middle. Pass the key of the missing picture, `[missing: key]`, so the gap shows */
   label?: string
+  /** Written large in the top left corner, and upside down in the bottom right one, as a card prints its value: what a stand-in of a hand shows of itself where the cards overlap (a number, a name) */
+  corner?: string
 }
 
 /** What a card shows while its picture is missing: a plain face, still a texture on the card */
-export function standIn(key: string, size: CardSize, { color = "#d8d2c2", label }: StandIn = {}) {
-  return paintFace(`stand-in:${key}:${color}:${label ?? ""}`, size, (g, width, height) => {
+export function standIn(key: string, size: CardSize, { color = "#d8d2c2", label, corner }: StandIn = {}) {
+  return paintFace(`stand-in:${key}:${color}:${label ?? ""}${corner ? `:${corner}` : ""}`, size, (g, width, height) => {
     g.fillStyle = color
     g.fillRect(0, 0, width, height)
+    if (corner) {
+      // the value of the card in its corners, as big as a fifth of its width allows for a short one, smaller for a long one
+      let cornerFont = width / 5
+      g.font = `700 ${cornerFont}px system-ui, sans-serif`
+      const fit = (width * 0.42) / g.measureText(corner).width
+      if (fit < 1) {
+        cornerFont *= fit
+        g.font = `700 ${cornerFont}px system-ui, sans-serif`
+      }
+      g.fillStyle = "rgba(0,0,0,0.7)"
+      g.textAlign = "left"
+      g.textBaseline = "top"
+      const inset = width * 0.07
+      g.fillText(corner, inset, inset)
+      g.save()
+      g.translate(width - inset, height - inset)
+      g.rotate(Math.PI)
+      g.fillText(corner, 0, 0)
+      g.restore()
+    }
     if (!label) return
     let font = width / 10
     g.font = `700 ${font}px system-ui, sans-serif`

@@ -133,22 +133,34 @@ function TextView({ field, name, value, wrong, first, onChange, onConfirm }: { f
   )
 }
 
-/** The least and the most are the field's, and the number moves by its step, snapped to the steps counted from the least */
+/** The least and the most are the field's, and the number moves by its step, snapped to the steps counted from the least; with `allowed`, to the next allowed number that way, or stays where it is when there is none */
 function nudged(field: NumberField, typed: string, direction: 1 | -1): string {
   const step = field.step ?? 1
   const current = typed.trim() === "" || !Number.isFinite(Number(typed)) ? field.min : Number(typed)
+  if (field.allowed) {
+    const ahead = field.allowed.filter((n) => n >= field.min && n <= field.max && (direction > 0 ? n > current : n < current))
+    if (ahead.length === 0) return typed
+    return String(direction > 0 ? Math.min(...ahead) : Math.max(...ahead))
+  }
   const next = Math.min(field.max, Math.max(field.min, field.min + Math.round((current + direction * step - field.min) / step) * step))
   return String(Number(next.toFixed(10)))
+}
+
+/** The least and the most a field can take: its range, or the ends of its `allowed` numbers in it */
+function endsOf(field: NumberField): { low: number; high: number } {
+  const allowed = field.allowed?.filter((n) => n >= field.min && n <= field.max)
+  return allowed && allowed.length > 0 ? { low: Math.min(...allowed), high: Math.max(...allowed) } : { low: field.min, high: field.max }
 }
 
 function NumberView({ field, name, value, wrong, first, onChange }: { field: NumberField; name: string; value: string; wrong: boolean; first: boolean; onChange: (value: string) => void }) {
   const typed = Number(value)
   const known = value.trim() !== "" && Number.isFinite(typed)
+  const { low, high } = endsOf(field)
   return (
     <>
       <div className="flex items-center justify-center gap-3">
         {/* The buttons are for the pointer: the field beside them is the control, and the arrow keys move it by a step */}
-        <Button type="button" variant="outline" size="icon-lg" tabIndex={-1} aria-hidden disabled={known && typed <= field.min} onClick={() => onChange(nudged(field, value, -1))}>
+        <Button type="button" variant="outline" size="icon-lg" tabIndex={-1} aria-hidden disabled={known && typed <= low} onClick={() => onChange(nudged(field, value, -1))}>
           <MinusIcon />
         </Button>
         <Input
@@ -165,12 +177,13 @@ function NumberView({ field, name, value, wrong, first, onChange }: { field: Num
           className="h-12 w-28 text-center text-2xl tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           onChange={(event) => onChange(event.target.value)}
         />
-        <Button type="button" variant="outline" size="icon-lg" tabIndex={-1} aria-hidden disabled={known && typed >= field.max} onClick={() => onChange(nudged(field, value, 1))}>
+        <Button type="button" variant="outline" size="icon-lg" tabIndex={-1} aria-hidden disabled={known && typed >= high} onClick={() => onChange(nudged(field, value, 1))}>
           <PlusIcon />
         </Button>
       </div>
       <span className="text-center text-sm text-muted-foreground tabular-nums">
-        {field.min}–{field.max}
+        {/* the numbers that can be chosen: the range, or each allowed number when a rule leaves gaps in it */}
+        {field.allowed ? field.allowed.filter((n) => n >= field.min && n <= field.max).join(" · ") : `${field.min}–${field.max}`}
       </span>
     </>
   )

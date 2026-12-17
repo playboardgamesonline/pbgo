@@ -1,6 +1,6 @@
 # Content pipeline
 
-How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter, TimeBomb, Odin (GAM-106), Flip 7: With a Vengeance, dnup, Trio (GAM-130) and Skull King (GAM-143); the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
+How a game's Sanity content (cards, credits, rulebook links, art) is created from code instead of typed by hand. The generic part is one shared package, `@pbgo/content-kit` (`packages/content-kit`, see its README); a game keeps only its data and its config in `games/<slug>/content`. First built for Hanabi (GAM-11), shared with Exploding Kittens (GAM-12), Flip 7, Skyjo, Love Letter, TimeBomb, Odin (GAM-106), Flip 7: With a Vengeance, dnup, Trio (GAM-130), Skull King (GAM-143) and Pili Pili (GAM-162); the next game starts from the same two pieces. Courtisans used it once, for its translations (GAM-20, GAM-22), and its seed was removed afterwards (GAM-23, see "Courtisans").
 
 The content is described in versioned TypeScript. A seed script writes it to the game's Sanity project as **drafts**. Running it again is safe: it never replaces what someone edited in the Studio, and nothing is published until a human publishes it there.
 
@@ -77,6 +77,7 @@ games/<slug>/content/
     cards.ts game.ts settings.ts texts.ts                                  dnup
     cards.ts game.ts settings.ts                                           Trio
     suits.ts suited-cards.ts special-cards.ts advanced-cards.ts names.ts game.ts settings.ts  Skull King
+    cards.ts missions.ts game.ts settings.ts texts.ts                      Pili Pili
     art-manifest.ts    every image the content needs, and where it goes
     *.test.ts          the documents, against the Studio's types, through the runner
 ```
@@ -322,6 +323,19 @@ One picture per face of the Studio, not per card of the box: the 74 cards of the
 
 A suited face prints its number in its corners in the colour of its suit (and a 14 its bonus), a special or an advanced face the badge of its role, and a character its name on a banner, so the board draws none of them. The slots of the three advanced cards are there for the day the advanced rules come: the engine does not read them for now. The logo is the gold lettering of `brand/LOGO_SKULL_KING.png` on a transparent ground, which the black start screen of a table shows as it is; the favicon is the crowned skull on its compass, `brand/FAVICON_SKULL_KING.png`. Not in this Studio yet, for the board to add a field for a picture it draws: the badges of the corners of the 70 faces and the pictograms of the characters (`pictograms/PICTOGRAM_BADGE_*`, `PICTOGRAM_PIRATE` …), the bids 0 to 10 and 20, the first player and the three gems (`pictograms/`), the decorations and the three backgrounds (the leather, the parchment, the banner); nor the box, the cover and the background of the brand (the catalog entry's pictures), the visuals of the press, or the Expansion Pack of `_EXPANSIONS/`, which the catalog does not list.
 
+### Pili Pili slots (95)
+
+One picture per card: the 55 numbered cards and the Joker (each the only one of its kind), the 36 Mission cards, the two backs and the Pili counter. The files are the owner's cut cards (`pipeline-assets/pili-pili/art/`), 150 by 233, in two folders that each hold a `back.png`: they are copied into one folder, the backs renamed. A card or a Mission also answers to the engine's key alone (`n-17.png`, `joker.png`, `forehead-2.png`).
+
+| File name (without extension) | Count | Placed in | Proportions | Longest side |
+| --- | --- | --- | --- | --- |
+| `card-n-1` … `card-n-55`, `card-joker` (`n-1` … `n-55`, `joker` also accepted) | 56 | `card-<key>` › `image` | 150:233 | 1400 |
+| `mission-<key>`, key in the engine's `MISSION_KEYS` (`<key>` also accepted) | 36 | `mission-<key>` › `image` | 150:233 | 1400 |
+| `card-back`, `mission-back` | 2 | `game` › `cardBack`, `missionBack` | 150:233 | 1400 |
+| `pili-counter` | 1 | `game` › `piliCounter` | any | 1400 |
+
+The board does not draw the Pili counter yet (the plates write the Pilis). No logo or favicon was handed over.
+
 ## What Hanabi gets
 
 51 documents. Ids are plain published ids; the writer adds `drafts.`. The base game of the rules spec is the five colours and their 25 faces (50 cards); the multicolor and black colours, their 10 faces, the 6 bonus tiles and the Divine rating are the expansions of Hanabi Grands Feux, kept and marked with their box, and not read by the engine for now (GAM-105).
@@ -480,6 +494,20 @@ Three of them are singletons: `game`, `settings` and `texts`. There is no catego
 | `texts` | `texts` | 1 | The shared Copy document with a Board tab of the game's own (`apps/studio/schemaTypes/texts.ts`): the three words of the engine (`score.bids`, `score.bonus`, `score.made`), the message of `MUST_FOLLOW_SUIT` (the booklet's sentence, p. 7), the victory phrase (the highest score wins, p. 11) and the 31 words of the board (`BOARD_WORDS` of `content/data/texts.ts`, the names of `WORD_FIELDS` of `src/lib/words.ts`: the announcements, the prompts of the ticker, the bid and the points of a round on a plate, the buttons of the Tigress, the spoken names, Graybeard's ghost and the sentences of the history), English from the booklet and a French draft for the owner to read, Spanish and German empty |
 
 Three of them are singletons: `game`, `settings` and `texts`. A suited card picks its suit from a dropdown of the English keys, never by reference (`schemaTypes/constants.ts`, as Hanabi's card picks its suit). There is no list for the player aid cards and the blank cards (no picture in the owner's folders, and no part in the game) and no `rules` document. Nothing is added to `audio`. The words of the engine came with the engine (GAM-145), the words of the board and the victory phrase with the board (GAM-146); `board-words.test.ts` of the seed and of the Studio keeps the three lists of the words of the board equal (the Studio's Board tab, `WORD_FIELDS` and the seed) and every word read by the board written in English.
+
+## What Pili Pili gets
+
+95 documents, for ATM Gaming's multilingual edition (2025, `docs/games/pili-pili/rules.md`; GAM-162).
+
+| Id | Type | Count | Holds |
+| --- | --- | --- | --- |
+| `card-<key>` | `card` | 56 | One per card of the deck, `card-n-1` … `card-n-55`, `card-joker`: the English game key (a dropdown, the engine's key) and, last, the visual. No name (a numbered card is named by its number, the Joker by the `joker` word of the board), no quantity, no effect |
+| `mission-<key>` | `mission` | 36 | One per Mission card, in the engine's order: the game key, the name (the rules spec's English, the content agent's French, Spanish and German), the effect (our own short words from the booklet's effects of pp. 14–19, each language from its own page) and, last, the visual |
+| `game` | `game` | 1 | Pictures only, in two tabs: Card backs (`cardBack`, `missionBack`) and Pilis (`piliCounter`) |
+| `settings` | `settings` | 1 | The catalog's English description word for word and the content agent's French, Spanish and German of it, the credits as the booklet signs them ("Ben, Martin & JB", p. 20) and the publisher, ATM Gaming |
+| `texts` | `texts` | 1 | The shared Copy document with a Board tab of the game's own: the 8 words of the engine (the Missions option and the three score lines), the messages of the four own codes, a victory phrase per language and the 44 words of the board, all in the four languages |
+
+No gap: every text is written in the four languages. English and French of the engine's words and messages are the engine's plan's (`games/pili-pili/CLAUDE.md`); the rest is the content agent's, for the owner to read.
 
 ## Courtisans
 

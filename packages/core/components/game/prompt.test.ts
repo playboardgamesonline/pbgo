@@ -115,6 +115,21 @@ describe("answersOf", () => {
     expect(only("abc")).toEqual({ ok: false, invalid: ["bet"] })
   })
 
+  it("keeps a number to the allowed ones when the field lists them: it starts on the first and refuses one the rule leaves out", () => {
+    const field: Field = { id: "bet", kind: "number", min: 0, max: 4, allowed: [0, 2, 3, 4] }
+    expect(initialDraft([{ ...field, allowed: [2, 3] }])).toEqual({ bet: "2" })
+    expect(initialDraft([field])).toEqual({ bet: "0" })
+    expect(answersOf([field], { bet: "1" })).toEqual({ ok: false, invalid: ["bet"] })
+    expect(answersOf([field], { bet: "2" })).toEqual({ ok: true, answers: { bet: 2 } })
+  })
+
+  it("asks for the allowed numbers in the window of a number", async () => {
+    const asked = askNumber({ title: "Bet", min: 0, max: 3, allowed: [0, 1, 3] })
+    expect(currentPrompt()?.prompt.fields[0]).toEqual({ id: "number", kind: "number", value: undefined, min: 0, max: 3, step: undefined, allowed: [0, 1, 3] })
+    closePrompt({ number: 3 })
+    expect(await asked).toBe(3)
+  })
+
   it("takes a number with decimals when the step has some", () => {
     const field: Field = { id: "n", kind: "number", min: 0, max: 2, step: 0.5 }
     expect(answersOf([field], { n: "1.5" })).toEqual({ ok: true, answers: { n: 1.5 } })
