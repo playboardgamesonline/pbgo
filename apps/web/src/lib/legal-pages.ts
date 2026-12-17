@@ -14,9 +14,9 @@ export type LegalDocId = (typeof LEGAL_PAGES)[number]["id"]
 export const COOKIES_HREF = "/privacy#cookies"
 
 /**
- * The languages the legal pages are written in, English first (at `/privacy`), each other one under its prefix (`/fr/privacy`). A legal text is translated only once the owner has read it in
- * French: the other languages of the hub keep the English page, and the language links of its footer stay on it.
+ * The languages the legal pages are written in, English first (at `/privacy`), each other one under its prefix (`/fr/privacy`): every language of the hub. English and French are
+ * written by hand (`privacy.*.tsx`, `terms.*.tsx`); the others are the same sections from their words (`words.<lang>.ts`, built by `build.tsx`), so a change of the English text changes them too.
  */
-export const LEGAL_LOCALES = ["en", "fr"] as const
+export const LEGAL_LOCALES = ["en", "fr", "es", "de", "zh", "ja", "ru", "ar", "bn", "hi", "pt", "ko"] as const
 export type LegalLocale = (typeof LEGAL_LOCALES)[number]
 export const isLegalLocale = (locale: string): locale is LegalLocale => (LEGAL_LOCALES as readonly string[]).includes(locale)

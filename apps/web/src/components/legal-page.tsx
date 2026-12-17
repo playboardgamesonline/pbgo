@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/site-footer"
 import type { LegalSectionText } from "@/components/legal-text"
 import { LegalToc } from "@/components/legal-toc"
 import { LEGAL_WORDS, legalDate } from "@/lib/i18n/legal"
-import { localizedPath } from "@/lib/i18n/locales"
+import { directionOf, localizedPath } from "@/lib/i18n/locales"
 import { LEGAL_TEXTS } from "@/lib/legal"
 import { LEGAL_LOCALES, type LegalDocId, type LegalLocale } from "@/lib/legal-pages"
 
@@ -31,7 +31,7 @@ export function LegalFrame({
   const words = LEGAL_WORDS[locale]
   return (
     <div className="flex min-h-svh flex-col">
-      <main className="flex-1 pt-navbar">
+      <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
         <div className="mx-auto grid w-full max-w-page gap-x-16 px-gutter pt-12 pb-section lg:grid-cols-[15rem_minmax(0,1fr)] lg:pt-section">
           <aside className="hidden lg:block">
             {sections.length > 1 && (

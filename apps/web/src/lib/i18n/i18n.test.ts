@@ -156,12 +156,13 @@ describe("the tabs and the sign-in in every language", () => {
 })
 
 describe("the legal pages in other languages", () => {
-  it("are translated in the languages their texts are written in, and only those", async () => {
+  it("are written in every language of the hub", async () => {
     const { LEGAL_LOCALES } = await import("@/lib/legal-pages")
-    const { LEGAL_PAGE_LOCALES, translatedPath } = await import("./locales")
+    const { LEGAL_PAGE_LOCALES, SITE_LOCALES, translatedPath } = await import("./locales")
     expect([...LEGAL_PAGE_LOCALES]).toEqual([...LEGAL_LOCALES])
     expect(translatedPath("/privacy", "fr")).toBe("/fr/privacy")
-    expect(translatedPath("/terms", "ja")).toBeNull()
+    expect(translatedPath("/terms", "ja")).toBe("/ja/terms")
+    expect([...LEGAL_LOCALES]).toEqual([...SITE_LOCALES])
     expect(translatedPath("/legal", "fr")).toBeNull()
   })
 })

@@ -57,7 +57,7 @@ const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0
 
 /** The legal pages, written in some languages only: the ones of `LEGAL_LOCALES` (`lib/legal-pages.ts`, which this pure file does not import, so the list is said again here and a test keeps the two in step). */
 const LEGAL_PAGE = /^\/(privacy|terms)$/
-export const LEGAL_PAGE_LOCALES: readonly SiteLocale[] = ["en", "fr"]
+export const LEGAL_PAGE_LOCALES: readonly SiteLocale[] = ["en", "fr", "es", "de", "zh", "ja", "ru", "ar", "bn", "hi", "pt", "ko"]
 
 /** Whether the English page `path` has a version in `locale`. */
 export const isTranslated = (path: string, locale: SiteLocale): boolean =>
