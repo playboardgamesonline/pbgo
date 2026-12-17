@@ -3,7 +3,7 @@
 // A date of birth is DECLARED by the member: nothing here, nor anywhere in the site, proves it. What the check does is keep the declaration where the member cannot rewrite it (a table only the server writes, locked once saved: `docs/accounts.md`,
 // "The age check") and judge it on the server, in whole years counted on the UTC calendar. Never trust a browser's clock or a browser's word for any of it.
 
-/** The youngest a member can be: the Terms of Use say 13 (`/terms`, "Who can use it?"). A date that makes the member younger is refused and not kept. */
+/** The youngest a member can be: the Terms of Use say 13 (`/terms`, "Who can use it"). A date that makes the member younger is refused and not kept. */
 export const SITE_MINIMUM_AGE = 13
 
 /** The oldest a date of birth can be: further back is a mistake in the year. */

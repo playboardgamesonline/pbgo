@@ -11,7 +11,7 @@ import { LEGAL_LOCALES, type LegalDocId, type LegalLocale } from "@/lib/legal-pa
 /**
  * The frame of a legal page (Privacy at `/privacy`, its cookies a section of it, Terms at `/terms`, and the notice at `/legal`), in the way of the legal pages of Notion and Arc: the hub's navbar
  * over it (no tab marked) and its footer under it, which links the two pages, and between them, from `lg`, the sections of the page in a side menu stuck under the bar, the one being read marked as
- * the page scrolls (`LegalToc`), then the page: its title, the day its text last changed, what it is for, and its sections, numbered, each with an anchor, its title a question (as Dia's) and, beside it
+ * the page scrolls (`LegalToc`), then the page: its title, the day its text last changed, what it is for, and its sections, numbered, each with an anchor, its title a short noun phrase and, beside it
  * from `xl` (above it below), what it means in one plain sentence (`tldr`, as PostHog's). The text is at a reading measure; the pieces it is written with are `legal-text.tsx`, and the texts `lib/legal/`.
  */
 export function LegalFrame({

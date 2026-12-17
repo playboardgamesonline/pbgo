@@ -37,7 +37,7 @@ export const PRIVACY_EN: LegalDoc = {
   sections: [
     {
       id: "who-we-are",
-      title: "Who are we?",
+      title: "Who we are",
       tldr: "We run the site and answer for what happens to your data.",
       body: (
         <P>
@@ -48,7 +48,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "what-we-collect",
-      title: "What do we collect?",
+      title: "What we collect",
       tldr: "What it takes to play: a name at a table, and a little more if you make an account.",
       body: (
         <>
@@ -155,7 +155,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "why",
-      title: "How do we use your data?",
+      title: "How we use your data",
       tldr: "To run the site and keep it safe. Statistics and e-mails only if you agree.",
       body: (
         <>
@@ -183,7 +183,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "who-sees-it",
-      title: "Who sees your data?",
+      title: "Who sees your data",
       tldr: "The players at your table, visitors of your public profile, and the few services that run the site. Nothing is sold.",
       body: (
         <>
@@ -223,7 +223,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "cookies",
-      title: "What about cookies?",
+      title: "Cookies",
       tldr: "Only what the site needs and the choices you make. Statistics cookies only if you accept.",
       body: (
         <>
@@ -294,7 +294,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "security",
-      title: "How do we protect your data?",
+      title: "Security",
       tldr: "The connection is encrypted and only our servers can read the database.",
       body: (
         <P>
@@ -305,7 +305,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "how-long",
-      title: "How long do we keep it?",
+      title: "How long we keep it",
       tldr: "Each kind of data has its own period, listed below. Your account stays until you delete it.",
       body: (
         <>
@@ -337,7 +337,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "deleting-your-account",
-      title: "How do you delete your account?",
+      title: "Deleting your account",
       tldr: `From your settings. You have ${ACCOUNT_DELETION_GRACE_DAYS} days to change your mind.`,
       body: (
         <>
@@ -355,7 +355,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "children",
-      title: "What about children?",
+      title: "Children",
       tldr: "The site is for people aged 13 and over.",
       body: (
         <P>
@@ -365,7 +365,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "your-rights",
-      title: "What are your rights?",
+      title: "Your rights",
       tldr: "You can see, correct, delete or take your data, and object to what we do with it.",
       body: (
         <>
@@ -390,7 +390,7 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "outside-the-eu",
-      title: "Does your data leave the EU?",
+      title: "Transfers outside the EU",
       tldr: "Some of it does, with the safeguards the law requires.",
       body: (
         <P>
@@ -402,13 +402,13 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "changes",
-      title: "What if this policy changes?",
+      title: "Changes to this policy",
       tldr: "We tell you on the site before a change that concerns you applies.",
       body: <P>We update this policy when the site changes what it does with your data. If a change matters to you, we say so on the site before it applies.</P>,
     },
     {
       id: "contact",
-      title: "How can you reach us?",
+      title: "Contact",
       tldr: "One address for every question.",
       body: <P>
           For any question about this policy or your data, write to <Mail />. We answer within a month.

@@ -24,7 +24,7 @@ export const TERMS_EN: LegalDoc = {
   sections: [
     {
       id: "the-service",
-      title: "What is the site?",
+      title: "The service",
       tldr: "A free site to play online adaptations of board games, with friends or with others.",
       body: (
         <>
@@ -38,7 +38,7 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "who-can-use-it",
-      title: "Who can use it?",
+      title: "Who can use it",
       tldr: "Anyone aged 13 or over. Some games ask for an older age.",
       body: (
         <>
@@ -52,7 +52,7 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "accounts",
-      title: "How do accounts work?",
+      title: "Accounts",
       tldr: "No account is needed to play. If you make one, keep it safe and pick a decent name.",
       body: (
         <>
@@ -69,7 +69,7 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "playing-fair",
-      title: "What are the rules?",
+      title: "Playing fair",
       tldr: "Be respectful and don't cheat. If you break the rules, we can remove you.",
       body: (
         <>
@@ -93,7 +93,7 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "the-games",
-      title: "Whose games are these?",
+      title: "The games",
       tldr: "They belong to their authors and publishers. Our adaptations are unofficial.",
       body: (
         <>
@@ -107,7 +107,7 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "what-belongs-to-whom",
-      title: "Who owns what?",
+      title: "What belongs to whom",
       tldr: "The site is ours. What you write stays yours.",
       body: (
         <>
@@ -128,13 +128,13 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "paid-plans",
-      title: "Is it free?",
+      title: "Price",
       tldr: "Yes. Nothing can be bought today.",
       body: <P>The site is free. Nothing can be bought and nothing is charged. Before a paid plan opens, its price, billing and cancellation will be published and these terms updated.</P>,
     },
     {
       id: "responsibility",
-      title: "What are we responsible for?",
+      title: "Responsibility",
       tldr: "We do our best, but the site can break or go down. Your rights as a consumer stay intact.",
       body: (
         <>
@@ -148,7 +148,7 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "ending",
-      title: "How do you leave?",
+      title: "Leaving",
       tldr: "Delete your account whenever you like. We can close it if you break these terms.",
       body: (
         <P>
@@ -159,13 +159,13 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "changes",
-      title: "What if these terms change?",
+      title: "Changes to these terms",
       tldr: "We tell you on the site before a change that concerns you applies.",
       body: <P>We may update these terms as the site evolves. If a change matters to you, we say so on the site before it applies. If you keep using the site after that, you accept the new terms.</P>,
     },
     {
       id: "contact",
-      title: "How can you reach us?",
+      title: "Contact",
       tldr: "One address for every question.",
       body: <P>For any question about these terms, write to <Mail />.</P>,
     },

@@ -32,7 +32,7 @@ export const PRIVACY_FR: LegalDoc = {
   sections: [
     {
       id: "who-we-are",
-      title: "Qui sommes-nous ?",
+      title: "Qui nous sommes",
       tldr: "Nous faisons tourner le site et répondons de ce qui arrive à vos données.",
       body: (
         <P>
@@ -43,7 +43,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "what-we-collect",
-      title: "Que collectons-nous ?",
+      title: "Données collectées",
       tldr: "Ce qu'il faut pour jouer : un nom à une table, et un peu plus si vous créez un compte.",
       body: (
         <>
@@ -153,7 +153,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "why",
-      title: "Comment utilisons-nous vos données ?",
+      title: "Utilisation de vos données",
       tldr: "Pour faire tourner le site et le protéger. Les statistiques et les e-mails, seulement avec votre accord.",
       body: (
         <>
@@ -182,7 +182,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "who-sees-it",
-      title: "Qui voit vos données ?",
+      title: "Destinataires",
       tldr: "Les joueurs de votre table, les visiteurs de votre profil public et les quelques services qui font tourner le site. Rien n'est vendu.",
       body: (
         <>
@@ -222,7 +222,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "cookies",
-      title: "Et les cookies ?",
+      title: "Cookies",
       tldr: "Seulement ce dont le site a besoin et les choix que vous faites. Les cookies de statistiques, seulement si vous acceptez.",
       body: (
         <>
@@ -295,7 +295,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "security",
-      title: "Comment protégeons-nous vos données ?",
+      title: "Sécurité",
       tldr: "La connexion est chiffrée et seuls nos serveurs peuvent lire la base de données.",
       body: (
         <P>
@@ -306,7 +306,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "how-long",
-      title: "Combien de temps les gardons-nous ?",
+      title: "Durée de conservation",
       tldr: "Chaque type de données a sa durée, listée ci-dessous. Votre compte reste jusqu'à ce que vous le supprimiez.",
       body: (
         <>
@@ -336,7 +336,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "deleting-your-account",
-      title: "Comment supprimer votre compte ?",
+      title: "Suppression du compte",
       tldr: `Depuis vos paramètres. Vous avez ${ACCOUNT_DELETION_GRACE_DAYS} jours pour changer d'avis.`,
       body: (
         <>
@@ -354,7 +354,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "children",
-      title: "Et les enfants ?",
+      title: "Enfants",
       tldr: "Le site est destiné aux personnes de 13 ans et plus.",
       body: (
         <P>
@@ -364,7 +364,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "your-rights",
-      title: "Quels sont vos droits ?",
+      title: "Vos droits",
       tldr: "Vous pouvez voir, corriger, supprimer ou récupérer vos données, et vous opposer à ce que nous en faisons.",
       body: (
         <>
@@ -390,7 +390,7 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "outside-the-eu",
-      title: "Vos données quittent-elles l'UE ?",
+      title: "Transferts hors de l'UE",
       tldr: "Une partie oui, avec les garanties que la loi demande.",
       body: (
         <P>
@@ -402,13 +402,13 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "changes",
-      title: "Et si cette politique change ?",
+      title: "Modifications",
       tldr: "Nous vous prévenons sur le site avant qu'un changement qui vous concerne s'applique.",
       body: <P>Nous mettons à jour cette politique quand le site change ce qu&apos;il fait de vos données. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique.</P>,
     },
     {
       id: "contact",
-      title: "Comment nous joindre ?",
+      title: "Contact",
       tldr: "Une seule adresse pour toutes vos questions.",
       body: <P>
           Pour toute question sur cette politique ou sur vos données, écrivez à <Mail />. Nous répondons sous un mois.
