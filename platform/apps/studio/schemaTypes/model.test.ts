@@ -48,7 +48,7 @@ const rulesOf = (field: FieldDef): string[] => {
 
 describe("the types", () => {
   it("are the catalog and the editorial ones, and nothing of a game's Studio", () => {
-    expect([...types.keys()]).toEqual(["game", "expansion", "gameCreator", "galleryClip", "gameHelper", "gameMode", "creator", "publisher", "category", "article", "changelogEntry", "announcement"])
+    expect([...types.keys()]).toEqual(["game", "expansion", "gameCreator", "galleryClip", "gameHelper", "gameMode", "creator", "publisher", "category", "article", "newsText", "newsMedia", "newsGames", "changelogEntry", "announcement"])
     for (const shared of ["settings", "interface", "audio", "texts", "localeString", "localeText", "localeStringList"]) expect(types.has(shared)).toBe(false)
   })
 
@@ -291,15 +291,18 @@ describe("the translated fields (PLT-104)", () => {
 
 describe("the editorial documents", () => {
   it.each([
-    ["article", ["title", "slug", "excerpt", "body", "cover", "publishedAt", "author", "games"]],
+    ["article", ["title", "slug", "excerpt", "publishedAt", "cover", "coverVideo", "sections", "games"]],
     ["changelogEntry", ["date", "hello", "text", "bye"]],
     ["announcement", ["title", "message", "tone", "startsAt", "endsAt", "link", "dismissible", "game"]],
   ])("an %s has %j", (name, fields) => {
     expect(fieldNames(name)).toEqual(fields)
   })
 
-  it("write their body as rich text, a list that more kinds of block can join", () => {
-    expect(fieldOf("article", "body").of?.map((member) => member.type)).toEqual(["block"])
+  it("make a news of sections in order: a text, a picture or a clip, a row of games", () => {
+    expect(fieldOf("article", "sections").of?.map((member) => member.type)).toEqual(["newsText", "newsMedia", "newsGames"])
+    expect(fieldOf("article", "title").type).toBe("internationalizedArrayString")
+    expect(fieldOf("article", "cover").type).toBe("internationalizedArrayImage")
+    expect(fieldOf("newsMedia", "image").type).toBe("internationalizedArrayImage")
   })
 
   it("write a changelog entry as one paragraph in every language, a greeting, what changed and a sign-off, with no title, list or picture", () => {

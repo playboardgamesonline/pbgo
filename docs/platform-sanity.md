@@ -33,7 +33,7 @@ The Studio's sidebar has three blocks: **Catalog**, **Editorial** and **Shop**. 
 
 | Type | Fields |
 | --- | --- |
-| `article` | `title`, `slug`, `excerpt`, `body` (rich text), `cover`, `publishedAt`, `author`, `games` |
+| `article` (the Studio's "News") | `title` and `excerpt` translated, `slug` (from the English title), `publishedAt` (the day of the news), `cover` (16:9, translated: a picture per language, English for the rest) and `coverVideo` (a short clip over it), `sections` (in order: `newsText`, a translated text with `**bold**` and `[words](/game/skyjo)`; `newsMedia`, a picture (translated, so a capture can be in each language) or a clip with a translated caption, `wide` or `phone`; `newsGames`, a row of games each with a button to its page) and `games` (the games it speaks of, which end the news). Read by `@pbgo/catalog/articles`: `/news`, `/news/<slug>` and their translations, the three latest on About, the latest on the signed-in home. Written as drafts and published in the Studio, on the owner's word |
 | `changelogEntry` | `date`, and in every language of the platform `hello` (the greeting), `text` (what changed, two or three sentences, the `paragraph` kind: a text with no limit) and `bye` (the sign-off): one day of the hub's changelog, which the pages run together in one paragraph |
 | `announcement` | `title`, `message`, `tone` (info · success · alert), `startsAt`, `endsAt`, `link` (address and label), `dismissible`, `game` |
 
