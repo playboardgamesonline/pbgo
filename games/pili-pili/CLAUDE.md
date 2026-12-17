@@ -5,8 +5,9 @@ Pili Pili, served by `apps/web` at `/pili-pili` (not live: playable outside prod
 ## Status
 - Rules spec: `docs/games/pili-pili/rules.md` (draft; its open points are still marked "to validate" there)
 - Engine (`engine-rules`): **written**, see "Engine" below. The owner asked for an autonomous run on 2026-12-16: the plan was written here and coded at once, with the reading the spec proposes for each open point. `pnpm check:game pili-pili --stage engine` passes every engine check; the scaffold stage fails only on the Sanity project, which `game-new` (`pnpm go-live`) has not made yet
-- Binding: `GAME` and `ERROR_CODES` are wired and the three tests of `src` pass (conformance, takeover, error codes). The template's demo board was removed: `src/components/game/game.tsx` is a placeholder (the screen around the table, no table), and `src/components/board` does not exist yet
-- Next: the board (`engine-board`), the Sanity project and its content (`game-new`'s `pnpm go-live`, then `game-sanity-create`, which seeds the words listed under "Words" below)
+- Binding: `GAME` and `ERROR_CODES` are wired and the three tests of `src` pass (conformance, takeover, error codes)
+- Board (`engine-board`): **written** on the kit (2026-12-17), see "Board" below. `pnpm check:game pili-pili --stage board` passes every check but the Sanity project
+- Next: the Sanity project and its content (`game-new`'s `pnpm go-live`, then `game-sanity-create`, which seeds the words listed under "Words" below and `WORD_FIELDS`, in the shapes of "What the board reads from Sanity")
 
 ## Structure
 - `package.json` — `@pbgo-game/pili-pili`, the binding package that `@pbgo/games` loads on demand
@@ -14,7 +15,9 @@ Pili Pili, served by `apps/web` at `/pili-pili` (not live: playable outside prod
   - `src/lib/site.ts` — `SLUG`, name, keywords, author, contact, `ERROR_CODES` (the four own codes: `BET_TOTAL`, `BET_FORBIDDEN`, `BET_COPY`, `HIGHEST_OR_LOWEST`)
   - `src/conformance.test.ts` (the contract of an engine, with `secretsFor` written again from the spec's "Who sees what") · `src/takeover.test.ts` (three players, two never come back, at four seeds) · `src/error-codes.test.ts`
   - `src/ui.tsx`, `src/runtime.tsx`, `src/server.ts` — as the template made them
-  - `src/components/game/game.tsx` — the placeholder of the board
+  - `src/components/game/game.tsx` — the screen around the table: ticker, announcements, moments of information, debug folders, the end screen
+  - `src/components/board/` — the board on `@pbgo/table`: `scene.tsx`, `layout.ts`, `camera.ts`, `textures.ts`, `turn.ts` (the presses, tested in `turn.test.ts`), `pacing.ts`
+  - `src/lib/words.ts`, `src/lib/catalog.ts`, `src/lib/history.ts`, `src/sanity/` — the board's words, the catalog that `loadGameData` (`src/server.ts`) reads from Sanity, and the sentences of the history
 - `packages/engine` — `@pili-pili/engine`, the engine (pure TypeScript on `@pbgo/engine-kit`, Vitest): `catalogue.ts` (the 56 cards), `missions.ts` (the 36 Mission cards), `options.ts`, `types.ts`, `machine.ts` (`open` / `close`, the mission's rules, the bets allowed, the trick's winner, what a hand may play, the tricks and Pilis, `waitingFor`, `progress`), `round.ts` (the deal, what a mission does after the bets, the passes, a card placed, a trick taken, the swap, the score), `actions.ts` (one function per action, `step`), `autoplay.ts`, `view.ts`, `results.ts`, `setup.ts`, `debug.ts`, `game.ts`, `index.ts`, and a test file for each layer (`test-utils.ts` rigs a table from the names of the cards: `layout`, and holds the model of the booklet). `pnpm --filter @pili-pili/engine test` and `typecheck`
 - `apps/studio` — `pili-pili-studio`, the template's Studio, not yet given a project
 
@@ -120,6 +123,24 @@ The content folder (`content/data/texts.ts` and its parity test against `engineT
 
 ### Gaps
 None blocking. The board will need a way to show the look's hourglass from `view.look` and `deadlineInMs` (the kit's `Timer` does).
+
+## Board
+- Table: the kit's `Table`, the cloth in the game's `surface` colour, no motif; seats from `SEAT_ARCS` (2 to 8); each opponent a plate (Pilis as its line, the bet and tricks won as its status, minus the round's Pilis between rounds) and a `HeldHand`; the camera fitted by `fitCamera`.
+- The viewer's hand: a `ScreenHand`, centred, cards sorted as the engine sends them; a press only picks a card (it rises), the place it goes to is pressed or the card is dragged there (`useHandDrag`).
+- Bet: the Bet button beside the hand (`HandAction`) opens `askNumber` with only the allowed bets (the kit's new `allowed`). Play: a picked card, then the lit trick (`ZoneGlow`, `Hotspot`); the Joker asks its value 0 to 56 (`askNumber`); a hidden card (Blind) is played with the Joker's strongest value should it be the Joker.
+- Pass / Swap give: pick the cards, then the haloed neighbour; Partner and Swap pick: press a haloed player. Together uses the same trick and may be chosen again.
+- Middle: the trick in a line, the last trick won lit until the next card, then gathered to its winner; the Mission card face up beyond it (hint with its name and effect, `CardFocus` on a press), the kit's `Timer` beside it while `look` runs.
+- Forehead and Cards face up: the opponents' hands turned face to the middle; the viewer's hidden cards (Three seconds, Blind, Forehead) are backs.
+- Moments of information: cards passed to the viewer, picked to swap, the card a swap gave, picked as a partner.
+- Card faces: `card` documents keyed `n-1`…`n-55` and `joker`, else the kit's stand-in with the number in its corners (the kit's new `corner`).
+
+### What the board reads from Sanity (assumed, for `game-sanity-create`)
+`*[_type == "card"]{ "key": _id, image }`, `*[_type == "mission"]{ "key": _id, name, effect, image }` (keys of `MISSION_KEYS`), `game{ cardBack, missionBack }`, `texts{ <WORD_FIELDS> }` (`src/lib/words.ts`, the list and what each says; `src/sanity/queries.ts` is the query).
+
+### Doubtful
+- A card played blind is sent with the Joker's strongest value (56, 0 with Reversed): the player cannot see whether it is the Joker.
+- The Sanity shapes above are the board's guess until `game-sanity-create` makes the model.
+- At 8 players the trick packs its cards tightly; no `check-board.config.mjs` yet.
 
 ## Commits
 Gitmoji format: `<emoji>(pili-pili): <description>`
