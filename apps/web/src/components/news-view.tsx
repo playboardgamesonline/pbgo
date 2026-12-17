@@ -192,11 +192,16 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
     <div className="flex min-h-svh flex-col">
       <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
         <article className="flex flex-col gap-8 pt-12 pb-section">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-gutter">
+          <div className="mx-auto w-full max-w-6xl px-gutter">
             <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
               ← {t.back}
             </Link>
+          </div>
+          {/* The cover runs a little wider than the text it heads */}
+          <div className="mx-auto w-full max-w-7xl px-gutter">
             <Cover article={article} locale={locale} width={2400} className="rounded-3xl ring-1 ring-border" />
+          </div>
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-gutter pb-8">
             <header className="flex max-w-4xl flex-col gap-4">
               <span className="text-sm text-muted-foreground">
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
@@ -204,6 +209,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl">{inLanguage(article.title, locale)}</h1>
               {excerpt && <p className="max-w-3xl text-xl text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
+            <hr className="border-border" />
           </div>
           {parts.map((part, i) =>
             part.kind === "split" ? (
@@ -236,7 +242,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                 <GamesRow games={rest} locale={locale} />
               </section>
             )}
-            <div className="pt-4">
+            <div className="flex justify-center pt-4">
               <Button asChild variant="outline">
                 <Link href={localizedPath("/news", locale)}>{t.all}</Link>
               </Button>
