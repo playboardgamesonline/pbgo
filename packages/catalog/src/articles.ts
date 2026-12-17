@@ -5,7 +5,7 @@
 // and a news that cannot be used (no slug, no day, no English title, no cover) is left out: the news never break a page. Pure, but for the read.
 
 import { type Block, markdownToBlocks } from "@pbgo/core/lib/article-body"
-import { PLATFORM_DATASET, PLATFORM_PROJECT_ID, SANITY_API_VERSION, SanityError, instantOf, isRecord, nameOf, pictureOf, textOf, type SanityReadOptions } from "./sanity"
+import { PLATFORM_DATASET, PLATFORM_PROJECT_ID, SANITY_API_VERSION, SanityError, instantOf, isRecord, nameOf, pictureOf, printable, textOf, type SanityReadOptions } from "./sanity"
 
 /** A text in each language it is written in, by the id of the language; English is always there where the text is. */
 export type Texts = Readonly<Record<string, string>>
@@ -59,17 +59,20 @@ function textsOf(raw: unknown, clean: (value: unknown) => string): Record<string
 /** A text in a language: its own, else English (a language the Studio left empty reads English), else nothing. */
 export const inLanguage = (texts: Texts, language: string): string => texts[language] ?? texts.en ?? ""
 
-/** A clip's file, only in the file CDN of the project and in a format a page plays. */
+/** A line of text, its white space made one space, but for the no-break spaces of French (before « : ; ! ? », after « « »), which keep a sign off the start of a line. */
+const oneLine = (text: string): string => text.replace(/[^\S\u00a0\u202f]+/g, " ").trim()
+
 /** A title as written, its lines kept (a title may break in two on purpose), each line cleaned like a name. */
 const titleOf = (raw: unknown): string =>
   typeof raw === "string"
     ? raw
         .split("\n")
-        .map(nameOf)
+        .map((line) => oneLine(printable(line)))
         .filter(Boolean)
         .join("\n")
     : ""
 
+/** A clip's file, only in the file CDN of the project and in a format a page plays. */
 const clipOf = (raw: unknown, projectId: string, dataset: string): string | null =>
   typeof raw === "string" && raw.startsWith(`https://cdn.sanity.io/files/${projectId}/${dataset}/`) && /\.(?:mp4|webm)$/i.test(raw) ? raw : null
 
@@ -115,7 +118,7 @@ export function articleOf(raw: unknown, projectId = PLATFORM_PROJECT_ID, dataset
     id: raw._id,
     slug,
     title,
-    excerpt: textsOf(raw.excerpt, (v) => textOf(v).replace(/\s+/g, " ")),
+    excerpt: textsOf(raw.excerpt, (v) => oneLine(textOf(v))),
     publishedAt,
     cover,
     coverVideo: clipOf(raw.coverVideo, projectId, dataset),

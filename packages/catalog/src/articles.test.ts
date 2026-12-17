@@ -76,6 +76,11 @@ describe("articleOf", () => {
     const article = articleOf({ ...raw, title: [{ language: "en", value: "Play Board Games Online\n  Let the games begin!  " }] })!
     expect(article.title.en).toBe("Play Board Games Online\nLet the games begin!")
   })
+  it("keeps the no-break spaces of French in a title and a summary", () => {
+    const article = articleOf({ ...raw, excerpt: [{ language: "en", value: "Install nothing\u00a0: send a link" }], title: [{ language: "en", value: "It begins\u00a0!" }] })!
+    expect(article.title.en).toBe("It begins\u00a0!")
+    expect(article.excerpt.en).toBe("Install nothing\u00a0: send a link")
+  })
   it("reads a link to a page of the site in a text", () => {
     const [block] = textBlocks((articleOf(raw)!.sections[0] as { text: Record<string, string> }).text, "en")
     expect(block!.markDefs[0]!.href).toBe("/game/skyjo")

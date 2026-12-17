@@ -215,11 +215,11 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
             <Cover article={article} locale={locale} width={2400} className="rounded-3xl ring-1 ring-border" />
           </div>
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-gutter pb-8">
-            <header className="flex max-w-4xl flex-col gap-4">
+            <header className="flex flex-col gap-4">
               <span className="text-sm text-muted-foreground">
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
-              <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl">{inLanguage(article.title, locale)}</h1>
+              <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl lg:text-[4.25rem]">{inLanguage(article.title, locale)}</h1>
               {excerpt && <p className="max-w-3xl text-xl text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
             <hr className="border-border" />
