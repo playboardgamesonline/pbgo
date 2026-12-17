@@ -106,7 +106,7 @@ function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
 
 function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; locale: SiteLocale; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", games.length > 3 && "lg:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-3 gap-2 sm:gap-3", className)}>
       {games.map((game) => (
         <GameButton key={game.slug} game={game} locale={locale} />
       ))}
