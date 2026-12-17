@@ -184,7 +184,7 @@ export function closeStart(sections: readonly NewsSection[], locale: SiteLocale)
   return sections.length
 }
 
-/** A long row of games (more than two rows of three) takes the larger share of its section, as small blocks, so that it stays low. */
+/** A long row of games (more than two rows of three) takes the larger share of its section, as small blocks, so that it stays low; else the text takes a little more room than its pictures. */
 const isWide = (part: Extract<Part, { kind: "split" }>) => part.visuals.some((v) => v.kind === "games" && v.games.length > 6)
 
 /** A text of a news, in the page's language, its links leading to the pages in that language. */
@@ -231,7 +231,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                 key={part.text.key}
                 className={cn(
                   "mx-auto grid w-full max-w-6xl items-center gap-8 px-gutter lg:gap-16",
-                  isWide(part) ? (part.side === "right" ? "lg:grid-cols-[3fr_2fr]" : "lg:grid-cols-[2fr_3fr]") : "lg:grid-cols-2",
+                  isWide(part) ? (part.side === "right" ? "lg:grid-cols-[3fr_2fr]" : "lg:grid-cols-[2fr_3fr]") : part.side === "right" ? "lg:grid-cols-[5fr_6fr]" : "lg:grid-cols-[6fr_5fr]",
                 )}
               >
                 <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
