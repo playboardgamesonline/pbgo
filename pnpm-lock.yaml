@@ -2052,6 +2052,9 @@ importers:
       '@pbgo/engine-kit':
         specifier: workspace:*
         version: link:../../packages/engine-kit
+      '@pbgo/studio-kit':
+        specifier: workspace:*
+        version: link:../../packages/studio-kit
       '@pbgo/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig

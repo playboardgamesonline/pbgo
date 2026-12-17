@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@pbgo/engine-kit": "workspace:*",
+    "@pbgo/studio-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
