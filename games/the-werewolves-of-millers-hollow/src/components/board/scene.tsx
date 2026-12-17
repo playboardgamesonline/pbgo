@@ -1,0 +1,80 @@
+"use client"
+
+import type { PlayerView } from "@the-werewolves-of-millers-hollow/engine"
+import { useMemo } from "react"
+import { PlayerSeat, Table, Timer, useSettings, Zone, type ZoneCard } from "@pbgo/table"
+import { ROLE_NAMES, WORDS } from "../../lib/words"
+import { CAMERA, PHOTO } from "./camera"
+import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
+import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, backTexture, faceTexture } from "./textures"
+
+/**
+ * The village round the table: each player's plate and their one character card, face up when the viewer may know it (their own, a Werewolf's
+ * to the other Werewolves, every card of the dead, every card to the dead and at the end), and the two cards of the middle to the Thief.
+ * A player who can be chosen now is pressed on their card (`onPick`); the panel of the game (`ActionPanel`) asks the same with buttons.
+ */
+function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
+  useSettings("Layout", LAYOUT_SETTINGS, {
+    radiusX: ["seat ring radius x", 4, 14, 0.1],
+    radiusZ: ["seat ring radius z", 2, 10, 0.1],
+    reachX: ["seat line reach x", 0.8, 1.6, 0.01],
+    reachZ: ["seat line reach z", 0.8, 1.6, 0.01],
+  }, { order: 1 })
+  const meId = view.me ? view.players[view.me.seat]!.id : null
+  const slots = useMemo(() => seats(view.players.map((p) => p.id), meId), [view.players, meId])
+  const back = useMemo(() => backTexture(), [])
+
+  const cards: ZoneCard[] = view.players.map((p) => {
+    const card = p.card
+    const canPick = pickable.includes(p.id)
+    return {
+      key: `seat:${p.id}`,
+      id: card?.id,
+      front: card ? faceTexture(card.type, ROLE_NAMES[card.type]) : back,
+      back,
+      state: !p.alive ? "out" : picked.includes(p.id) ? "selected" : canPick ? "interactive" : "base",
+      onPress: canPick ? () => onPick(p.id) : undefined,
+    }
+  })
+  const middle = view.me?.middle ?? []
+
+  return (
+    <>
+      {view.players.map((p) => {
+        const s = slots.get(p.id)!
+        const line = [p.sheriff ? WORDS.sheriff : null, p.alive ? null : WORDS.dead].filter(Boolean).join(" · ")
+        return <PlayerSeat key={p.id} id={p.id} frame={seatFrame(s)} above={seatBox(s)} line={line || undefined} />
+      })}
+      <Zone layout={view.players.map((p) => cardPose(slots.get(p.id)!, p.card !== null))} size={CARD_SIZE} enter={DECK_POSE} cards={cards} />
+      {middle.length > 0 && (
+        <Zone
+          layout={middle.map((_, i) => middlePose(i))}
+          size={CARD_SIZE}
+          cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: faceTexture(c.type, ROLE_NAMES[c.type]), back }))}
+        />
+      )}
+      {view.timer && <Timer endsAt={deadlineAt} seconds={view.timer.seconds} at={CLOCK.at} size={CLOCK.size} />}
+    </>
+  )
+}
+
+type SceneProps = {
+  view: PlayerView
+  /** The players the viewer may choose now */
+  pickable: string[]
+  /** The players the viewer has chosen in this step */
+  picked: string[]
+  onPick: (playerId: string) => void
+  /** Where the clock of the step ends, on the page's own clock, null when none runs */
+  deadlineAt: number | null
+  held?: boolean
+  onLoaded?: () => void
+}
+
+export function Scene(props: SceneProps) {
+  return (
+    <Table camera={CAMERA} photo={PHOTO} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
+      <World {...props} />
+    </Table>
+  )
+}
