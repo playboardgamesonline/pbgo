@@ -1,7 +1,7 @@
-import { CARDS, CATALOGUE, COLORS, engineTextKeys, GAME, isSharedErrorCode, NUMBERS, ODIN_ERROR_CODES, OPTIONS } from "@odin/engine"
+import { CARDS, CATALOGUE, COLORS, engineTextKeys, EXPANSIONS, GAME, isSharedErrorCode, NUMBER_CARDS, NUMBERS, ODIN_ERROR_CODES, OPTIONS, SPECIALS } from "@odin/engine"
 import type { CardNumber as EngineNumber, ColorKey as EngineColor } from "@odin/engine"
 import { describe, expect, expectTypeOf, it } from "vitest"
-import { COLOR_KEYS, NUMBERS as STUDIO_NUMBERS } from "../../apps/studio/schemaTypes/constants.ts"
+import { COLOR_KEYS, NUMBERS as STUDIO_NUMBERS, SPECIAL_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
 import type { CardNumber as StudioNumber, ColorKey as StudioColor } from "../../apps/studio/schemaTypes/constants.ts"
 import { ERROR_CODES } from "../../src/lib/site.ts"
 import { CARD_LIST } from "../data/cards.ts"
@@ -30,27 +30,31 @@ describe("the Studio and the seed against the engine", () => {
   })
 
   it("seed the cards of the engine catalogue: each under the key of the engine as its id, in the order of the engine", () => {
-    expect(CARD_LIST.map((card) => card.id)).toEqual([...CATALOGUE])
-    expect(seedDocs().filter((doc) => doc._type === "card").map((doc) => doc._id)).toEqual([...CATALOGUE])
+    expect(CARD_LIST.map((card) => card.id)).toEqual([...NUMBER_CARDS])
+    expect(seedDocs().filter((doc) => doc._type === "card").map((doc) => doc._id)).toEqual([...NUMBER_CARDS])
+    expect(seedDocs().filter((doc) => doc._type === "specialCard").map((doc) => doc._id)).toEqual([...SPECIALS])
+    expect([...SPECIAL_KEYS]).toEqual([...SPECIALS])
+    expect(seedDocs().filter((doc) => doc._type === "card" || doc._type === "specialCard").map((doc) => doc._id)).toEqual([...CATALOGUE])
   })
 
   it("give each card the colour and the number the engine gives it", () => {
     const byId = docsById()
-    for (const key of CATALOGUE) {
+    for (const key of NUMBER_CARDS) {
       const doc = byId.get(key)
       expect({ color: doc?.color, number: doc?.number }, key).toEqual(CARDS[key])
     }
   })
 
   it("hold the 54 cards of the box, one of each number in each colour (rulebook, p. 1)", () => {
-    expect(CATALOGUE).toHaveLength(54)
+    expect(NUMBER_CARDS).toHaveLength(54)
     expect(CARD_LIST).toHaveLength(54)
   })
 })
 
 describe("the options", () => {
-  it("are none: the 15 points that end a game are the rules', and no setting moves them", () => {
-    expect(OPTIONS).toEqual({})
+  it("are the two expansions, keyed by their slugs in the platform's catalog, each bringing its card of the Studio", () => {
+    expect(Object.keys(OPTIONS)).toEqual(Object.keys(EXPANSIONS))
+    expect(Object.values(EXPANSIONS)).toEqual([...SPECIAL_KEYS])
   })
 })
 
@@ -64,7 +68,7 @@ describe("the seed's words of the engine", () => {
 
   it("are the lines of the score the engine lists, in its order: the hands played and the hands finished first", () => {
     expect(GAME.scoreLines).toEqual(["hands", "ended"])
-    expect(items().map((item) => item.key)).toEqual(GAME.scoreLines!.map((line) => `score.${line}`))
+    expect(items().map((item) => item.key).filter((key) => key.startsWith("score."))).toEqual(GAME.scoreLines!.map((line) => `score.${line}`))
   })
 
   it("name each text once, with a key of its own to merge by", () => {
@@ -77,8 +81,8 @@ describe("the seed's words of the engine", () => {
     for (const item of items()) expect(item._key, item.key).toBe(item.key.replace(/[^A-Za-z0-9_-]/g, "_"))
   })
 
-  it("leave the engine with no word of its own: no option, and a line of the score is a key", () => {
-    expect(Object.keys(OPTIONS)).toEqual([])
+  it("leave the engine with no word of its own: an option and a line of the score are keys", () => {
+    for (const def of Object.values(OPTIONS)) expect(def).not.toHaveProperty("label")
     const finished = GAME.view(GAME.debug!.over!(GAME.setup({ players: [{ id: "a", nickname: "A" }, { id: "b", nickname: "B" }], options: {}, seed: 7 })), null)
     for (const line of finished.results!.players.flatMap((player) => player.detail)) expect(line).not.toHaveProperty("label")
   })

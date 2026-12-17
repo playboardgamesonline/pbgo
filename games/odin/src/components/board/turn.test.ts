@@ -167,6 +167,7 @@ describe("what the ticker says", () => {
   })
 
   it("names a card by its colour and its number, the colour being the name of its document", () => {
-    expect(cardName(face("r7"), { ...words, cardName: "{color} {number}" }, { ...MISSING_CATALOG.colors, red: "Red" })).toBe("Red 7")
+    expect(cardName(face("r7"), { ...words, cardName: "{color} {number}" }, { ...MISSING_CATALOG.colors, red: "Red" }, MISSING_CATALOG.specials)).toBe("Red 7")
+    expect(cardName({ id: 1, type: "card-thor" }, words, MISSING_CATALOG.colors, { ...MISSING_CATALOG.specials, "card-thor": "Thor’s Hammer" })).toBe("Thor’s Hammer")
   })
 })

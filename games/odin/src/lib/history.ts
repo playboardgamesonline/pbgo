@@ -1,15 +1,13 @@
-import { CARDS, type Face, type OdinEvent } from "@odin/engine"
+import type { Face, OdinEvent } from "@odin/engine"
+import { cardName } from "./card-name"
 import type { ClientCatalog } from "./catalog"
 import { fill } from "./words"
 
 /** What the history needs of the table: the words and the names of the colours of the catalog, a player's nickname, and the players in seat order (the points of a hand are by seat). */
-export type HistoryContext = Pick<ClientCatalog, "words" | "colors"> & { nickname: (playerId: string) => string; seats: readonly string[] }
+export type HistoryContext = Pick<ClientCatalog, "words" | "colors" | "specials"> & { nickname: (playerId: string) => string; seats: readonly string[] }
 
-/** A card named in a sentence: its colour (the name of its `color` document) and its number, in the game's words */
-const nameOf = (type: Face["type"], { words, colors }: Pick<HistoryContext, "words" | "colors">) => {
-  const { color, number } = CARDS[type]
-  return fill(words.cardName, { color: colors[color], number })
-}
+/** A card named in a sentence: its colour (the name of its `color` document) and its number, in the game's words, or the name of the card of an expansion */
+const nameOf = (type: Face["type"], { words, colors, specials }: Pick<HistoryContext, "words" | "colors" | "specials">) => cardName({ id: 0, type }, words, colors, specials)
 
 /** Cards named in a sentence, one after the other */
 const namesOf = (faces: readonly Face[], context: HistoryContext) => faces.map((face) => nameOf(face.type, context)).join(", ")

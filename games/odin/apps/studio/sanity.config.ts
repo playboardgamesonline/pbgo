@@ -9,5 +9,6 @@ export default createStudioConfig({
   collections: [
     { type: "color", title: "Colors" },
     { type: "card", title: "Cards" },
+    { type: "specialCard", title: "Expansion cards" },
   ],
 })

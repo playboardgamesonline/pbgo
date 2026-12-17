@@ -43,13 +43,13 @@ export function inReadingOrder(s: Pick<State, "ids">, ids: readonly number[]): n
   return order.map((key) => ids.find((id) => keyOf(s, id) === key)!)
 }
 
-/** Every card in play, in the order of the catalogue: those in a hand, in the middle, in the discard or set aside. At two players the colours out are in none. */
+/** Every card in play, in the order of the catalogue: those in a hand, in the middle, in the discard or set aside. At two players the colours out are in none, and so are the cards of the expansions the table did not choose. */
 export function cardsInPlay(s: State): number[] {
   const placed = new Set([...s.hands.flat(), ...s.middle, ...s.discard, ...s.aside])
   return s.ids.filter((id) => placed.has(id))
 }
 
-/** The colours out of the game: those none of whose cards is in play. Two at two players, none at a larger table (the 2 player variant, p. 1). */
+/** The colours out of the game: those none of whose cards is in play. Two at two players, none at a larger table (the 2 player variant, p. 1). The cards of the expansions have no colour and count for none. */
 export function colorsOut(s: State): ColorKey[] {
   const present = new Set(cardsInPlay(s).map((id) => CARDS[keyOf(s, id)].color))
   return COLORS.filter((color) => !present.has(color))

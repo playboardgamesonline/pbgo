@@ -3,6 +3,7 @@ import type { ArtSlot } from "@pbgo/content-kit"
 import { COLORS, titleOf } from "../../apps/studio/schemaTypes/constants.ts"
 import { CARD_LIST } from "./cards.ts"
 import { GAME_ID } from "./game.ts"
+import { SPECIAL_LIST } from "./specials.ts"
 import { SETTINGS_ID } from "./settings.ts"
 
 // Every image the Odin content needs, and where it goes. A file that fills a slot is named after the slot: `card-red-3.png`, `card-back.png`, `logo.png`… Case and `_` do not matter, so the names of the owner's files fill their
@@ -21,6 +22,17 @@ const faceSlots: ArtSlot[] = CARD_LIST.map(({ color, number, id }) => ({
   place: setField("image"),
 }))
 
+/** The face of the card of each expansion, the size of the others. The owner's files are `CARD_THOR_10.png` and `CARD_GOAT.png` (the aliases). */
+const specialSlots: ArtSlot[] = SPECIAL_LIST.map(({ id, en }) => ({
+  name: id,
+  ...(id === "card-thor" ? { aliases: ["card-thor-10"] } : {}),
+  label: `Face of ${en}`,
+  ratio: CARD_RATIO,
+  maxSize: 1400,
+  docId: id,
+  place: setField("image"),
+}))
+
 const gameSlots: ArtSlot[] = [
   { name: "card-back", aliases: ["back"], label: "Back of the cards", ratio: CARD_RATIO, maxSize: 1400, docId: GAME_ID, place: setField("cardBack") },
   { name: "mat", label: "Table mat (optional)", maxSize: 2400, docId: GAME_ID, place: setField("mat") },
@@ -32,4 +44,4 @@ const settingsSlots: ArtSlot[] = [
   { name: "favicon", aliases: ["favicon-odin"], label: "Favicon", ratio: [1, 1], maxSize: 512, docId: SETTINGS_ID, place: setField("favicon") },
 ]
 
-export const ART_SLOTS: ArtSlot[] = [...faceSlots, ...gameSlots, ...settingsSlots]
+export const ART_SLOTS: ArtSlot[] = [...faceSlots, ...specialSlots, ...gameSlots, ...settingsSlots]

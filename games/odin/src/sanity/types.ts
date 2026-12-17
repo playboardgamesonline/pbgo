@@ -22,14 +22,14 @@ export type SanityImageAssetReference = {
   [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
 };
 
-export type Card = {
+export type SpecialCard = {
   _id: string;
-  _type: "card";
+  _type: "specialCard";
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  number?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-  color?: "black" | "blue" | "green" | "orange" | "pink" | "red";
+  key?: "card-thor" | "card-goat";
+  name?: LocaleString;
   image?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -55,6 +55,31 @@ export type SanityImageHotspot = {
   width?: number;
 };
 
+export type LocaleString = {
+  _type: "localeString";
+  fr?: string;
+  en?: string;
+  es?: string;
+  de?: string;
+};
+
+export type Card = {
+  _id: string;
+  _type: "card";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  number?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  color?: "black" | "blue" | "green" | "orange" | "pink" | "red";
+  image?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+};
+
 export type Color = {
   _id: string;
   _type: "color";
@@ -63,14 +88,6 @@ export type Color = {
   _rev: string;
   key?: "black" | "blue" | "green" | "orange" | "pink" | "red";
   name?: LocaleString;
-};
-
-export type LocaleString = {
-  _type: "localeString";
-  fr?: string;
-  en?: string;
-  es?: string;
-  de?: string;
 };
 
 export type Texts = {
@@ -94,6 +111,7 @@ export type Texts = {
     feedbackTypeOther?: LocaleString;
     feedbackPlaceholder?: LocaleString;
     feedbackEmail?: LocaleString;
+    feedbackNotifyFixed?: LocaleString;
     feedbackScreenshotAdd?: LocaleString;
     feedbackScreenshotRemove?: LocaleString;
     feedbackSend?: LocaleString;
@@ -125,6 +143,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -151,6 +183,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -162,6 +196,9 @@ export type Texts = {
     scoreboard?: LocaleString;
     shareResult?: LocaleString;
     desktopOnly?: LocaleString;
+    fullscreenOffer?: LocaleString;
+    installAppHint?: LocaleString;
+    fullscreenLater?: LocaleString;
     chat?: LocaleString;
     chatPlaceholder?: LocaleString;
     chatSend?: LocaleString;
@@ -203,6 +240,90 @@ export type Texts = {
     reportPlayer?: LocaleString;
     viewProfile?: LocaleString;
     guest?: LocaleString;
+    readyAskTitle?: LocaleString;
+    readyAskButton?: LocaleString;
+    readySettingUp?: LocaleString;
+    readyWaitingTitle?: LocaleString;
+    readyWaitingButton?: LocaleString;
+    readySubtitle?: LocaleString;
+    readyCount?: LocaleString;
+    loadingTable?: LocaleString;
+    loading?: LocaleString;
+    leavingTable?: LocaleString;
+    notStartedTitle?: LocaleString;
+    notStartedNobody?: LocaleString;
+    notStartedSome?: LocaleString;
+    backToGame?: LocaleString;
+    backToTable?: LocaleString;
+    tableClosedTitle?: LocaleString;
+    tableClosedText?: LocaleString;
+    youName?: LocaleString;
+    leaveGameTitle?: LocaleString;
+    leaveGameText?: LocaleString;
+    leaveGameConfirm?: LocaleString;
+    leaveTableTitle?: LocaleString;
+    leaveTableText?: LocaleString;
+    leaveTableConfirm?: LocaleString;
+    stay?: LocaleString;
+    somethingWrong?: LocaleString;
+    cancel?: LocaleString;
+    close?: LocaleString;
+    ratingQuestion?: LocaleString;
+    ratingComment?: LocaleString;
+    ratingLow?: LocaleString;
+    ratingHigh?: LocaleString;
+    ratingThanks?: LocaleString;
+    rematch?: LocaleString;
+    rematchAsks?: LocaleString;
+    rematchNotEnough?: LocaleString;
+    rematchWaitingFor?: LocaleString;
+    rematchWantsOne?: LocaleString;
+    rematchWantsMany?: LocaleString;
+    leftTableOne?: LocaleString;
+    leftTableMany?: LocaleString;
+    nameListLast?: LocaleString;
+    victoryTitle?: LocaleString;
+    youWon?: LocaleString;
+    youLost?: LocaleString;
+    drawTitle?: LocaleString;
+    placeTitle?: LocaleString;
+    firstOf?: LocaleString;
+    winsOne?: LocaleString;
+    winsMany?: LocaleString;
+    winsWithYou?: LocaleString;
+    youWin?: LocaleString;
+    wonOne?: LocaleString;
+    wonMany?: LocaleString;
+    wonWithYou?: LocaleString;
+    withScore?: LocaleString;
+    byMargin?: LocaleString;
+    wonTogether?: LocaleString;
+    lostTogether?: LocaleString;
+    pointShort?: LocaleString;
+    turnsOne?: LocaleString;
+    turnsMany?: LocaleString;
+    rankedTag?: LocaleString;
+    rankedGame?: LocaleString;
+    rankPoints?: LocaleString;
+    rankPointsOf?: LocaleString;
+    rewards?: LocaleString;
+    results?: LocaleString;
+    signUpProgress?: LocaleString;
+    signUpPerks?: LocaleString;
+    signUp?: LocaleString;
+    firstPlace?: LocaleString;
+    yourPlace?: LocaleString;
+    closeResult?: LocaleString;
+    howItWent?: LocaleString;
+    winningScore?: LocaleString;
+    viewResult?: LocaleString;
+    viewScores?: LocaleString;
+    resultViews?: LocaleString;
+    finalRanking?: LocaleString;
+    gameHistory?: LocaleString;
+    winner?: LocaleString;
+    continue?: LocaleString;
+    otherPlaces?: LocaleString;
   };
   errorMessages?: Array<{
     code?: string;
@@ -516,6 +637,44 @@ export type Settings = {
   publisherUrl?: string;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -621,11 +780,12 @@ export type Slug = {
 
 export type AllSanitySchemaTypes =
   | SanityImageAssetReference
-  | Card
+  | SpecialCard
   | SanityImageCrop
   | SanityImageHotspot
-  | Color
   | LocaleString
+  | Card
+  | Color
   | Texts
   | LocaleText
   | LocaleStringList
@@ -634,6 +794,8 @@ export type AllSanitySchemaTypes =
   | Audio
   | Interface
   | Settings
+  | SanityReleaseMetadata
+  | SystemRelease
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
@@ -646,7 +808,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat },  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },  "colors": *[_type == "color"]{ key, name },  "cards": *[_type == "card"]{ "key": _id, image },  "specials": *[_type == "specialCard"]{ "key": _id, name, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -754,12 +916,23 @@ export type CATALOG_QUERY_RESULT = {
       _type: "image";
     } | null;
   }>;
+  specials: Array<{
+    key: string;
+    name: LocaleString | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+  }>;
 };
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat },\n  "texts": *[_id == "texts"][0]{ start, dealNumber, target, colorsOut, passed, dealPoints, dealEnded, pickLead, pickLeadWhole, leadWhole, playLead, pickFollow, cannotPlay, wrongCount, tooLow, takeOne, takeChoose, playLast, pass, cardName, pickCard, takeBack, playHere, eventOut, eventDeal, eventLead, eventPlay, eventPlayLast, eventPass, eventCleared, eventEnd, eventOver },\n  "colors": *[_type == "color"]{ key, name },\n  "cards": *[_type == "card"]{ "key": _id, image },\n  "specials": *[_type == "specialCard"]{ "key": _id, name, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

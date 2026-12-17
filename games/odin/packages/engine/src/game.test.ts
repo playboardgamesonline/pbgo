@@ -12,12 +12,12 @@ import { playerView } from "./view"
 // The game as the platform reads it: the `GameDefinition` of @pbgo/engine-kit.
 
 describe("the game definition", () => {
-  it("says who it is: Odin, 2 to 6 players, no option (p. 1)", () => {
+  it("says who it is: Odin, 2 to 6 players, its two expansions off by default (p. 1, the rules sheets)", () => {
     expect(GAME.id).toBe("odin")
     expect(GAME.name).toBe("Odin")
     expect([GAME.minPlayers, GAME.maxPlayers]).toEqual([2, 6])
-    expect(Object.keys(GAME.options)).toEqual([])
-    expect(defaultOptions(GAME.options)).toEqual({})
+    expect(Object.keys(GAME.options)).toEqual(["odin-thors-hammer", "odin-grumpy-goat"])
+    expect(defaultOptions(GAME.options)).toEqual({ "odin-thors-hammer": false, "odin-grumpy-goat": false })
     expect(GAME.options).toBe(OPTIONS)
   })
 
