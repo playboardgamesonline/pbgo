@@ -95,9 +95,9 @@ function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
     >
       {game.cover ? (
         // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
-        <img src={`${game.cover}?w=160&h=160&fit=crop&auto=format`} alt="" loading="lazy" className="size-14 shrink-0 rounded-nested object-cover" />
+        <img src={`${game.cover}?w=240&h=180&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-4/3 h-14 shrink-0 rounded-nested object-cover" />
       ) : (
-        <div className="size-14 shrink-0 rounded-nested bg-muted" />
+        <div className="aspect-4/3 h-14 shrink-0 rounded-nested bg-muted" />
       )}
       <div className="flex min-w-0 flex-col gap-0.5 pr-2">
         <span className="line-clamp-2 text-sm text-foreground">{name}</span>
@@ -117,14 +117,15 @@ function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; lo
   )
 }
 
-/** A picture or a clip of a news with its caption: wide, a little wider than the text, or a phone, upright and centred. */
+/** A picture or a clip of a news with its caption: wide, a little wider than the text, a phone, upright and centred, or a cut-out (a transparent picture of pieces laid over one another), as wide as a wide one with no frame. */
 function Media({ section, locale }: { section: Extract<NewsSection, { kind: "media" }>; locale: SiteLocale }) {
   const caption = inLanguage(section.caption, locale)
   const phone = section.frame === "phone"
   const picture = sized(inLanguage(section.image, locale), phone ? 720 : 1800)
-  const className = cn("w-full bg-muted object-cover", phone ? "rounded-4xl ring-4 ring-border" : "rounded-3xl ring-1 ring-border")
+  const free = section.frame === "free"
+  const className = free ? "w-full" : cn("w-full bg-muted object-cover", phone ? "rounded-4xl ring-4 ring-border" : "rounded-3xl ring-1 ring-border")
   return (
-    <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : "md:-mx-16")}>
+    <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : "md:-mx-10")}>
       {section.video ? (
         <video src={section.video} poster={picture} autoPlay muted loop playsInline preload="metadata" className={className} />
       ) : (
@@ -136,7 +137,7 @@ function Media({ section, locale }: { section: Extract<NewsSection, { kind: "med
   )
 }
 
-/** `/news/<slug>` in a language: the day and the time of a read, the title, the summary, the cover, the sections in order, and the games it names. */
+/** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order in a narrower column, the pictures a little wider than the text, and the games it names. */
 export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const excerpt = inLanguage(article.excerpt, locale)
@@ -147,39 +148,43 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
-        <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-12 pb-section">
-          <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
-            ← {t.back}
-          </Link>
-          <Cover article={article} locale={locale} width={1800} className="rounded-3xl ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
-          <header className="flex flex-col gap-4">
-            <span className="text-sm text-muted-foreground">
-              <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
-            </span>
-            <h1 className="font-heading text-4xl leading-tight text-balance md:text-5xl">{inLanguage(article.title, locale)}</h1>
-            {excerpt && <p className="text-xl text-pretty text-muted-foreground">{excerpt}</p>}
-          </header>
-          {article.sections.map((section) =>
-            section.kind === "text" ? (
-              <ArticleBody key={section.key} blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className="text-lg" />
-            ) : section.kind === "media" ? (
-              <Media key={section.key} section={section} locale={locale} />
-            ) : (
-              <GamesRow key={section.key} games={section.games} locale={locale} />
-            ),
-          )}
-          {rest.length > 0 && (
-            <section aria-labelledby="news-games" className="flex flex-col gap-4 border-t border-border pt-8">
-              <h2 id="news-games" className="text-lg text-foreground">
-                {t.games}
-              </h2>
-              <GamesRow games={rest} locale={locale} />
-            </section>
-          )}
-          <div className="flex justify-center pt-4">
-            <Button asChild variant="outline">
-              <Link href={localizedPath("/news", locale)}>{t.all}</Link>
-            </Button>
+        <article className="flex flex-col gap-8 pt-12 pb-section">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-gutter">
+            <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
+              ← {t.back}
+            </Link>
+            <Cover article={article} locale={locale} width={2400} className="rounded-3xl ring-1 ring-border" />
+            <header className="flex max-w-4xl flex-col gap-4">
+              <span className="text-sm text-muted-foreground">
+                <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
+              </span>
+              <h1 className="font-heading text-4xl leading-[1.05] tracking-tight text-balance md:text-6xl">{inLanguage(article.title, locale)}</h1>
+              {excerpt && <p className="max-w-3xl text-xl text-pretty text-muted-foreground">{excerpt}</p>}
+            </header>
+          </div>
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter">
+            {article.sections.map((section) =>
+              section.kind === "text" ? (
+                <ArticleBody key={section.key} blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className="text-lg" />
+              ) : section.kind === "media" ? (
+                <Media key={section.key} section={section} locale={locale} />
+              ) : (
+                <GamesRow key={section.key} games={section.games} locale={locale} />
+              ),
+            )}
+            {rest.length > 0 && (
+              <section aria-labelledby="news-games" className="flex flex-col gap-4 border-t border-border pt-8">
+                <h2 id="news-games" className="text-lg text-foreground">
+                  {t.games}
+                </h2>
+                <GamesRow games={rest} locale={locale} />
+              </section>
+            )}
+            <div className="flex justify-center pt-4">
+              <Button asChild variant="outline">
+                <Link href={localizedPath("/news", locale)}>{t.all}</Link>
+              </Button>
+            </div>
           </div>
         </article>
       </main>

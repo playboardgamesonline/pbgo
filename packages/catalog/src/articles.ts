@@ -15,7 +15,7 @@ export type NewsGame = { slug: string; name: string; names: Texts; cover: string
 
 export type NewsSection =
   | { kind: "text"; key: string; text: Texts }
-  | { kind: "media"; key: string; image: Texts; video: string | null; caption: Texts; frame: "wide" | "phone" }
+  | { kind: "media"; key: string; image: Texts; video: string | null; caption: Texts; frame: "wide" | "phone" | "free" }
   | { kind: "games"; key: string; games: NewsGame[] }
 
 export type Article = {
@@ -84,7 +84,7 @@ function sectionOf(raw: unknown, index: number, projectId: string, dataset: stri
   }
   if (raw._type === "newsMedia") {
     const image = textsOf(raw.image, (v) => pictureOf(v, projectId, dataset) ?? "")
-    return image.en ? { kind: "media", key, image, video: clipOf(raw.video, projectId, dataset), caption: textsOf(raw.caption, nameOf), frame: raw.frame === "phone" ? "phone" : "wide" } : null
+    return image.en ? { kind: "media", key, image, video: clipOf(raw.video, projectId, dataset), caption: textsOf(raw.caption, nameOf), frame: raw.frame === "phone" || raw.frame === "free" ? raw.frame : "wide" } : null
   }
   if (raw._type === "newsGames") {
     const games = gamesOf(raw.games, projectId, dataset)

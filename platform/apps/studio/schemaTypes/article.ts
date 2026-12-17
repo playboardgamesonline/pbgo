@@ -75,7 +75,7 @@ export const newsMedia = defineType({
       name: "frame",
       title: "Shape",
       type: "string",
-      options: { list: [{ title: "Wide (a screen)", value: "wide" }, { title: "Phone (upright, centred)", value: "phone" }], layout: "radio" },
+      options: { list: [{ title: "Wide (a screen)", value: "wide" }, { title: "Phone (upright, centred)", value: "phone" }, { title: "Cut-out (a transparent PNG, drawn as it is)", value: "free" }], layout: "radio" },
       initialValue: "wide",
     }),
   ],

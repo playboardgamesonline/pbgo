@@ -61,7 +61,7 @@ const isShelfPage = (pathname: string) => pathname.startsWith("/games/")
 
 /**
  * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/me/career`), Games on a
- * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`), which has the bar and no tab; the changelog (`/changelog`, in every language) is the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
+ * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`), which has the bar and no tab; the changelog (`/changelog`, in every language) and the news (`/news`, `/news/<slug>`) are the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
  * page that has no bar (the sign-in and the sign-up, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the legal pages, the 404).
  */
 function currentOf(pathname: string): SiteCurrent | null {
@@ -70,6 +70,7 @@ function currentOf(pathname: string): SiteCurrent | null {
   if (pathname.startsWith("/player/")) return "player"
   if (pathname === "/docs") return "docs"
   if (isGamePage(pathname) || isShelfPage(pathname)) return "games"
+  if (pathname === "/news" || pathname.startsWith("/news/")) return "whatsNew"
   return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? null
 }
 

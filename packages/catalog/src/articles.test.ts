@@ -68,6 +68,10 @@ describe("articleOf", () => {
     expect(article.sections[2]).toMatchObject({ games: [{ slug: "skyjo" }] })
     expect(gamesOfArticle(article).map((g) => g.slug)).toEqual(["skyjo", "odin"])
   })
+  it("keeps the shape of a picture: a phone, a cut-out, else wide", () => {
+    const shapeOf = (frame: unknown) => (articleOf({ ...raw, sections: [{ _key: "m", _type: "newsMedia", image: rows(img("shot")), frame }] })!.sections[0] as { frame: string }).frame
+    expect([shapeOf("phone"), shapeOf("free"), shapeOf("wide"), shapeOf("other"), shapeOf(undefined)]).toEqual(["phone", "free", "wide", "wide", "wide"])
+  })
   it("reads a link to a page of the site in a text", () => {
     const [block] = textBlocks((articleOf(raw)!.sections[0] as { text: Record<string, string> }).text, "en")
     expect(block!.markDefs[0]!.href).toBe("/game/skyjo")

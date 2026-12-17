@@ -19,7 +19,7 @@ The news is that, said warmly, with what a player needs to enjoy it. Not the his
 ## 2. The structure
 
 - **Cover** (on top of the page, above the title): see 3.
-- **Title**: what happened, plainly, with the number or the name that matters ("C'est ouvert : 9 jeux de société à jouer entre amis").
+- **Title**: what happened, plainly, the big news first ("Play Board Games Online ouvre ses portes"); the details (nine games) go in the summary under it.
 - **Excerpt**: one or two sentences, the angle and the gladness. It is the card's text on About and the home.
 - **Sections** (`newsText`, `newsMedia`, `newsGames`), in reading order: a greeting and the angle first, then one picture per idea, right after the paragraph it shows, the games as buttons where they are named, a sign-off last.
 - **Games** (the foot of the page): every game the news is about, for the buttons at the end.
@@ -37,13 +37,14 @@ The cover is the face of the news on About, the home and the share card. It is *
 
 A news is not illustrated with plain screenshots. Its pictures are made to be looked at, of two kinds:
 - **A shot of a game**: a real table, at a moment worth seeing (a full hand, a trick on the table, the chilis piling up: a `GAME.debug` scenario of `/<slug>/preview/play` picks it). It is the **whole screen of the game, never cut**: the board and the interface around it (the turn, the players, the chat) as a player sees them. Never crop into the interface to zoom on the table.
-- **A shot of the platform's interface**, when the news is about a feature: a clean, well-framed picture of the part that matters (a panel, a card, a page), large and sharp, its context readable, never a sliver of a page. Several panels of the same kind can sit side by side on the platform's black, each whole, with their own corners.
+- **The platform's interface, as a concept**: the interface will change, the idea stays, so a feature is never shown as its page, exactly. Take its blocks one by one, each whole with its own corners, with no background (an element screenshot with `omitBackground`, the page's and the card's background set transparent), and compose them as a **cut-out**: a transparent PNG of pieces that overlap, at different sizes (what matters larger), turned a few degrees, the whole lit just enough to stand off the site's black (a soft shadow under each piece, a faint light ring and glow). For a profile: the name, the bio, the favourite games, the figures, scattered and overlapping; for the history: two or three games and the ranks card; for the friends: the group and the top of the social panel (its three tabs, people, messages, requests) with a few friends; for the play modes: the switch large, with a few picked games and the Play button. `frame: "free"` draws it as it is. **Never** a background of our own behind them: no gradient, no colour wash, no blur.
+- **Several games' tables**: three or four whole screens with different tables (colours, felts), fanned and overlapping, as a cut-out too.
 
 And for both:
 - Take them on the real site (`pnpm dev`, Playwright, `deviceScaleFactor: 1.5` or more), with the cookie banner dismissed and the development badges hidden.
 - **Few pictures**: one per idea, and only the features the news is about. Do not pile up interface: the owner reviews which features a news shows, so ask before adding a feature they did not name.
 - One picture, one idea, with a short caption that says what to look at, not what the picture is ("Your games, your friends, one button.").
-- `frame: "phone"` for a portrait phone screen, `wide` for the rest.
+- `frame: "phone"` for a portrait phone screen, `free` for a cut-out (a transparent PNG with no frame), `wide` for the rest.
 - Pages of a member are shown with a made-up account (the demo account of development, `/auth/demo`, with a believable name, bio and friends; swap the demo texts in the page before the shot). Never a real member's name, picture or history.
 - Hide what would mislead: zero counters of a local database, features that do not exist yet (tournaments), a button greyed for a reason the picture does not explain.
 - **Localised**: a picture is taken in each language of the news, the site in that language (a hub page under its prefix, `/fr/…`; a member's page or a board with the `pbgo-locale` cookie set to the language), and placed in that language's row of the picture (`cover` and `newsMedia.image` are translated). A language with no picture of its own shows the English one, so English is always taken.
@@ -51,7 +52,7 @@ And for both:
 
 ## 5. The games of a news
 
-Every game named gets a button to its page (`newsGames`, and the foot of the page for the rest). The button is a small block: the game's cover at the left, its name at its right and "Discover" under the name. Three in a row from `sm`, one per row on a phone. Keep them small: they lead to the game, they are not pictures of the news.
+Every game named gets a button to its page (`newsGames`, and the foot of the page for the rest). The button is a small block: the game's cover at the left, in its own 4:3 shape, its name at its right and "Discover" under the name. Three in a row from `sm`, one per row on a phone. Keep them small: they lead to the game, they are not pictures of the news.
 
 ## 6. Writing it in Sanity
 
