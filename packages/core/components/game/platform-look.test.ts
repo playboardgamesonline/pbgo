@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest"
 const HERE = fileURLToPath(new URL(".", import.meta.url))
 
 /** Drawn in the game's look. */
-const IN_THE_GAMES_LOOK = ["ticker.tsx", "table-players.tsx", "game-over-card.tsx"]
+const IN_THE_GAMES_LOOK = ["ticker.tsx", "table-players.tsx", "game-over-card.tsx", "bet-moment.tsx"]
 
 /** The platform's look, by decision: the social dock and the menu of its picture (`hud.tsx` holds the corner that mounts them), the card of a player that opens on a row of the list (the social side of a seat), and the screens of a table that starts, which are the platform's own moment (PLT-107). */
 const THE_PLATFORMS = ["hud.tsx", "hud-dock.tsx", "game-menu.tsx", "player-card.tsx", "start-screen.tsx", "ready-screen.tsx"]
