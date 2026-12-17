@@ -20,7 +20,7 @@ The news is that, said warmly, with what a player needs to enjoy it. Not the his
 
 - **Cover** (on top of the page, above the title): see 3.
 - **Title**: what happened, the big news first, with a wink at board games: a pun of the table, the dice, the turn ("Play Board Games Online" on a line, then "Les dés sont jetés !"; a line break in the title is kept on the page). The details (the 9 games) go in the sections.
-- **Excerpt**: a short preview of the whole news under the title, general, one or two sentences, the angle and the gladness. It is the card's text on About and the home.
+- **Excerpt**: a short preview of the whole news under the title: it says hello and, for a first news, introduces who writes in one light phrase ("Hi there! I'm Auré, and this is…"), never giga-factual; then the angle and the gladness, with a pinch of fun. It is the card's text on About and the home.
 - **Sections** (`newsText`, `newsMedia`, `newsGames`), in reading order: a greeting and the angle first, then one picture per idea, right after the paragraph it shows, the games as buttons where they are named, a sign-off last.
 - **Games** (the foot of the page): every game the news is about, for the buttons at the end.
 - Numbers are written in digits ("9 jeux", "3 façons de jouer"), never in words.

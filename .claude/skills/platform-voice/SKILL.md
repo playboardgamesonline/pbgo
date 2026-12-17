@@ -11,8 +11,8 @@ Every text a player reads on the hub, in a news, the changelog or an e-mail spea
 
 Before a single sentence, answer these three questions in your head. A text that cannot answer them is not ready to be written.
 
-1. **Who are we?** Play Board Games Online: an unofficial side project, made by one person, oré, to play favourite board games with friends at a distance, with the rules handled for you (like Board Game Arena) and the feeling of a real table in 3D (like Tabletop Simulator). Free, in the browser, a link is enough.
-2. **Who reads?** A player. Someone who wants a good evening with friends, not a developer. They don't know, and don't care, how the site is built.
+1. **Who are we?** Play Board Games Online: a **platform**, never "just a site" (it is played on the web, in the browser, and that can be said), an unofficial side project, made by one person, oré, to play favourite board games with friends at a distance, with the rules handled for you (like Board Game Arena) and the feeling of a real table in 3D (like Tabletop Simulator). Free, in the browser, a link is enough.
+2. **Who reads?** A player. Someone who wants a good evening with friends, not a developer. They don't know, and don't care, how the platform is built.
 3. **What changes for them?** One sentence a friend would say out loud: "you can play on your phone now", "Pili Pili is out". Everything else serves that sentence or goes.
 
 Then, for each detail you were about to write, ask: **would a player care, or tell a friend?** If not, cut it. How the table turns, which component was rewritten, a setting's exact name, a fix of a fix: cut. Say what a player can now *do*, *feel* or *find*, never how it works.
@@ -20,6 +20,8 @@ Then, for each detail you were about to write, ask: **would a player care, or te
 ## Tone
 
 - Warm, simple, happy. A friend telling friends, in the spirit of Arc's release notes: a greeting, plain sentences, a sign-off.
+- Factual with a pinch of fun, never dry and never all jokes: a few exclamation marks, a playful turn here and there. News are fun to read, and it shows.
+- Say "the platform" (FR « la plateforme »), not "the site". "Play in your browser" / « sur navigateur » is fine for how it is played.
 - Short. Shorter than the first draft, always. One idea per paragraph, few paragraphs.
 - Concrete over grand. No "revolutionary", "seamless", "experience", no marketing superlatives.
 - French uses "tu". Other languages use their own informal address where it is natural.

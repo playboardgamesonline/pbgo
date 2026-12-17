@@ -17,10 +17,12 @@ import { AUTHOR, COPYRIGHT_YEAR, SITE_NAME } from "@/site"
  * apart from the letters (`mt-3`), with the language of the site at the right of that last row (`LanguageLinks`, an outlined button whose edge lines up with the right of the legal links' text). Each text has 4px of padding of its own (`p-1`) and the row 20px (`p-5`), so the texts are 24px from the edges of the window, like the
  * navbar's, and no more.
  * `locale` is the page's language (`/fr/about`…): the footer's words follow it, and its legal links lead to the page in that language where it is written (`hrefIn`), else to the English one.
- * A link of the footer is a word with no underline that takes a light fill under the pointer (`FOOTER_LINK`), as the menu of a legal page does.
+ * The legal links are pills, fully rounded with an outline (`FOOTER_LINK`), and who built the site is an underlined link (`AUTHOR_LINK`).
  */
-/** A link of the footer: no underline, a light fill under the pointer and on the keyboard's focus. */
-export const FOOTER_LINK = "rounded-lg px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none"
+/** A legal link of the footer: a pill with an outline, a light fill under the pointer and on the keyboard's focus. */
+export const FOOTER_LINK = "rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none"
+/** Who built the site: an underlined link. */
+const AUTHOR_LINK = "text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
 
 export function SiteFooter({ className, locale = "en" }: { className?: string; locale?: SiteLocale }) {
   const t = CHROME_TEXTS[locale]
@@ -29,11 +31,11 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 p-5 text-sm text-muted-foreground">
         <p className="py-1">
           © {COPYRIGHT_YEAR} {SITE_NAME} <span aria-hidden="true">·</span> {t.builtBy}{" "}
-          <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+          <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer" className={AUTHOR_LINK}>
             {AUTHOR.name}
           </a>
         </p>
-        <nav aria-label={t.legal.label} className="-mr-1 flex flex-wrap items-center gap-x-1">
+        <nav aria-label={t.legal.label} className="flex flex-wrap items-center gap-2">
           {LEGAL_PAGES.map((page) => (
             <Link key={page.href} href={hrefIn(page.href, locale)} className={FOOTER_LINK}>
               {t.legal[page.id]}
