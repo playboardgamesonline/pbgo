@@ -25,8 +25,8 @@ The news is that, said warmly, with what a player needs to enjoy it. Not the his
 - **Games** (the foot of the page): every game the news is about, for the buttons at the end.
 - Numbers are written in digits ("9 jeux", "3 façons de jouer"), never in words.
 - Pictures have no caption.
-- Nothing is centred: the page is as wide as its head, each section a text beside its visuals.
-- A news that lists several features gives each one its section: a text that opens with a heading (`## Ton compte`, then the paragraph), followed by its picture. The page sets the text beside the picture, on the left the first time, then on the right, in turn (a text and the picture that follows it, unless the picture is a phone). The games named go beside the text that names them, as tiles; the sign-off stays alone at the left.
+- Nothing is centred but the close: the page is as wide as its head, each section a text beside its visuals. Every news ends the same way, with no picture: a last short section (a `## heading` and two or three lines, such as what comes next) and the sign-off, which the page draws centred, narrow and plain.
+- A news that lists several features gives each one its section: a text that opens with a heading (`## Ton compte`, then the paragraph), followed by its picture. The page sets the text beside the picture, on the left the first time, then on the right, in turn (a text and the picture that follows it, unless the picture is a phone). The games named go beside the text that names them, as tiles (a long row of games, more than six, takes the wider share of its section, five to a line, so that it stays low). Headings are short, warm and a little playful ("9 jeux déjà sortis de la boîte", "Chaque partie laisse sa trace"), never a bare label.
 
 ## 3. The cover
 
