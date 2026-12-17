@@ -172,6 +172,8 @@ export const BOARD_WORDS: (Said & { key: string } & Source)[] = [
   { key: "eventRoundWon", page: 2, from: "composed", en: "wins the round", fr: "remporte la manche", es: "gana la ronda", de: "gewinnt die Runde" },
   { key: "eventEnd", page: 2, from: "verbatim", en: "the round ends", fr: "la manche s’achève", es: "la ronda termina", de: "die Runde endet" },
   { key: "eventOver", page: 2, from: "verbatim", en: "wins the game", fr: "gagne la partie", es: "gana la partida", de: "gewinnt das Spiel" },
+  { key: "momentAdd", page: 1, from: "composed", en: "{player} adds a card to your set", fr: "{player} ajoute une carte à ta série", es: "{player} añade una carta a tu set", de: "{player} legt eine Karte an dein Set an" },
+  { key: "momentTake", page: 1, from: "composed", en: "{player} takes your set", fr: "{player} prend ta série", es: "{player} toma tu set", de: "{player} nimmt dein Set" },
 ]
 
 /**

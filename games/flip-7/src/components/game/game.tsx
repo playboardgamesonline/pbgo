@@ -11,6 +11,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -23,6 +24,7 @@ import { timelineOf } from "../board/pacing"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { cuesOf, FLIP_7_SOUND } from "../../lib/sounds"
+import { cardName } from "../../lib/cards"
 import { fill, targetPromptOf } from "../../lib/words"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -204,6 +206,17 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
   }, [log, catalog])
 
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information): an action card given to them
+  const moments = useInfoMoments<Flip7Event>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) =>
+      event.kind === "play" && event.target === meId && event.by !== meId
+        ? { by: event.by, text: fill(words.momentPlay, { card: cardName(event.card.type, catalog.names) }), picture: catalog.faces[event.card.type] }
+        : null,
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -221,6 +234,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

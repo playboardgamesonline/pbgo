@@ -344,8 +344,8 @@ describe("the victory phrases", () => {
 describe("every text", () => {
   it("is in the four languages, for every localeString and localeText of every document", () => {
     const objects = allLocaleObjects()
-    // the names and the effects of the 3 action cards, the description and the credits, the 6 words of the engine, the message of the game's one error code and the 28 words of the board
-    expect(objects).toHaveLength(43)
+    // the names and the effects of the 3 action cards, the description and the credits, the 6 words of the engine, the message of the game's one error code and the 29 words of the board
+    expect(objects).toHaveLength(44)
     for (const { path, value } of objects) expect(Object.keys(value).sort(), path).toEqual(["_type", ...LANGUAGE_IDS].sort())
   })
 

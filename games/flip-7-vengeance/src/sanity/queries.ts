@@ -7,7 +7,7 @@ export const CATALOG_QUERY = defineQuery(`{
     hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,
     round, firstTo, busted, stayed, start, flip7,
     eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,
-    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver
+    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay, momentSteal, momentSwap, momentRemove
   },
   "numbers": *[_type == "numberCard"]{ key, image },
   "specials": *[_type == "specialCard"]{ key, name, effect, image },

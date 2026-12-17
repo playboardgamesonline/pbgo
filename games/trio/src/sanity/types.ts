@@ -76,6 +76,7 @@ export type Texts = {
     feedbackTypeOther?: LocaleString;
     feedbackPlaceholder?: LocaleString;
     feedbackEmail?: LocaleString;
+    feedbackNotifyFixed?: LocaleString;
     feedbackScreenshotAdd?: LocaleString;
     feedbackScreenshotRemove?: LocaleString;
     feedbackSend?: LocaleString;
@@ -107,6 +108,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -133,6 +148,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -223,6 +240,8 @@ export type Texts = {
   goalTrios?: LocaleString;
   goalConnected?: LocaleString;
   goalSevens?: LocaleString;
+  momentLowest?: LocaleString;
+  momentHighest?: LocaleString;
 };
 
 export type LocaleString = {
@@ -628,7 +647,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack },  "texts": *[_id == "texts"][0]{ start, modeSimple, modeSpicy, pickFirst, pickSecond, pickThird, lowest, highest, revealPlace, revealLowest, revealHighest, revealOwnLowest, revealOwnHighest, eventStart, eventMiddle, eventLowest, eventHighest, eventOwnLowest, eventOwnHighest, eventMiss, eventTrio, eventEnd, goalTrios, goalConnected, goalSevens },  "cards": *[_type == "card"]{ number, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack },  "texts": *[_id == "texts"][0]{ start, modeSimple, modeSpicy, pickFirst, pickSecond, pickThird, lowest, highest, revealPlace, revealLowest, revealHighest, revealOwnLowest, revealOwnHighest, eventStart, eventMiddle, eventLowest, eventHighest, eventOwnLowest, eventOwnHighest, eventMiss, eventTrio, eventEnd, goalTrios, goalConnected, goalSevens, momentLowest, momentHighest },  "cards": *[_type == "card"]{ number, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -671,6 +690,8 @@ export type CATALOG_QUERY_RESULT = {
         goalTrios: null;
         goalConnected: null;
         goalSevens: null;
+        momentLowest: null;
+        momentHighest: null;
       }
     | {
         start: LocaleString | null;
@@ -698,6 +719,8 @@ export type CATALOG_QUERY_RESULT = {
         goalTrios: LocaleString | null;
         goalConnected: LocaleString | null;
         goalSevens: LocaleString | null;
+        momentLowest: LocaleString | null;
+        momentHighest: LocaleString | null;
       }
     | null;
   cards: Array<{
@@ -715,7 +738,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "texts": *[_id == "texts"][0]{ start, modeSimple, modeSpicy, pickFirst, pickSecond, pickThird, lowest, highest, revealPlace, revealLowest, revealHighest, revealOwnLowest, revealOwnHighest, eventStart, eventMiddle, eventLowest, eventHighest, eventOwnLowest, eventOwnHighest, eventMiss, eventTrio, eventEnd, goalTrios, goalConnected, goalSevens },\n  "cards": *[_type == "card"]{ number, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "texts": *[_id == "texts"][0]{ start, modeSimple, modeSpicy, pickFirst, pickSecond, pickThird, lowest, highest, revealPlace, revealLowest, revealHighest, revealOwnLowest, revealOwnHighest, eventStart, eventMiddle, eventLowest, eventHighest, eventOwnLowest, eventOwnHighest, eventMiss, eventTrio, eventEnd, goalTrios, goalConnected, goalSevens, momentLowest, momentHighest },\n  "cards": *[_type == "card"]{ number, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

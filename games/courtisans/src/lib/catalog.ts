@@ -42,6 +42,8 @@ export const WORD_FIELDS = [
   "missionsSucceeded",
   "noAssassination",
   "skip",
+  "momentEliminated",
+  "momentPlaced",
 ] as const
 
 export type Vocabulary = Record<(typeof WORD_FIELDS)[number], string>

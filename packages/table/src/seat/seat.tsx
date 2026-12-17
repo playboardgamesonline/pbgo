@@ -15,7 +15,7 @@ import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import { TurnCrown, type TurnMarker } from "./crown"
 import { usePlateScale } from "./plate-scale"
-import { avatarOf, plateAbove, plateOf, plateRow, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
+import { avatarOf, type Plate, plateAbove, plateBelow, plateOf, plateRow, readableTurn, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
 import { TableText, type TextStyle, useTextWidth } from "./table-text"
@@ -51,6 +51,12 @@ export type SeatProps = {
    * seat is placed unless the game places it itself
    */
   above?: TableBox
+  /** The box of the player's cards that the plate stands under instead (`plateBelow`): on the side nearest the player, at the foot of a hand held upright in front of the viewer, which would hide a plate beyond it */
+  below?: TableBox
+  /** The plate kept in the slant of its seat but never read upside down from the camera: given a half turn about its middle where the seat faces the viewer (`readableTurn`; the default, the owner's rule of 2026-12-16). `false` keeps it in the frame of the seat whatever way it faces */
+  upright?: boolean
+  /** Where the plate stands, in the frame of the seat, when the board works it out itself (a board whose plates do not stand on one side of the cards): it wins over `above` and `below` */
+  plate?: Plate
   /** Where the plate stands when it has no `above`: the seat's spot on the ring (`seats()`), from which it stands out by `SEAT_SETTINGS`. Default: the middle of the frame, for a board that draws the seat in a group of its own */
   spot?: Spot
   /** The viewer's own seat, whose plate stands level with its spot instead of beyond it (only for a plate placed from its `spot`) */
@@ -101,6 +107,9 @@ export function Seat({
   theme,
   frame = ORIGIN,
   above,
+  below,
+  upright = true,
+  plate: placed,
   spot = ORIGIN,
   viewer = false,
   active = false,
@@ -124,7 +133,6 @@ export function Seat({
   const scale = usePlateScale()
   const given = settings ?? SEAT_SETTINGS
   const S = scale === 1 ? given : scaledSeat(scale, given)
-  const plate = above ? plateAbove(above, S) : plateOf(spot, viewer, S)
   const opacity = away ? S.awayOpacity : 1
   const name: TextStyle = { color, shadow: "rgba(0,0,0,0.6)|12|4", weight: PLATE_WEIGHT, ...nameStyle }
   const info = [line, status].filter((part): part is string => !!part).join("  ·  ")
@@ -141,6 +149,10 @@ export function Seat({
   const infoWidth = useTextWidth(info, lineStyleOf, S.lineHeight, font, Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap))
   const lineWidth = pointsWidth + pointsGap + infoWidth
   const text = { name: nameWidth, info: lineWidth === 0 ? null : lineWidth }
+    const yaw = frame.yaw ?? 0
+  const turned = upright ? readableTurn(yaw) : 0
+  const width = avatarOf(text, S) + S.avatarGap + Math.max(text.name, text.info ?? 0)
+  const plate = placed ? placed : above ? plateAbove(above, S, turned, width) : below ? plateBelow(below, S, turned, width) : plateOf(spot, viewer, S)
   const row = plateRow(plate, text, S)
   // a name alone has a smaller avatar beside it (`avatarAlone`), and the crown over it shrinks with it
   const avatar = avatarOf(text, S)
@@ -148,29 +160,34 @@ export function Seat({
   return (
     <group>
       <OpeningEmerge at={{ x: frame.x, z: frame.z }}>
-        <group position={[frame.x, 0, frame.z]} rotation-y={frame.yaw ?? 0}>
-          <group position={[row.avatarX, TEXT_Y, plate.z]}>
-            <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
-            <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={frame.yaw ?? 0} marker={turnMarker} />
+        <group position={[frame.x, 0, frame.z]} rotation-y={yaw}>
+          {/* the plate keeps the slant of its seat, its foot toward the middle of the table, and is turned about its middle where its seat faces the viewer, so that no name is read upside down (the owner, 2026-12-16: a rule for every game) */}
+          <group position={[plate.x, 0, plate.z]} rotation-y={turned}>
+            <group position={[-plate.x, 0, -plate.z]}>
+              <group position={[row.avatarX, TEXT_Y, plate.z]}>
+                <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
+                <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={upright ? 0 : yaw} along={upright} marker={turnMarker} />
+              </group>
+              <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
+              {points !== "" && (
+                <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
+              )}
+              {info !== "" && (
+                <TableText
+                  text={info}
+                  style={lineStyleOf}
+                  height={S.lineHeight}
+                  maxWidth={Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap)}
+                  position={[row.textX + pointsWidth + pointsGap + infoWidth / 2, TEXT_Y, plate.lineZ]}
+                  font={font}
+                  opacity={opacity * (points !== "" ? 0.6 : 1)}
+                  capsCentred
+                />
+              )}
+              {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
+            </group>
           </group>
-          <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
-          {points !== "" && (
-            <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
-          )}
-          {info !== "" && (
-            <TableText
-              text={info}
-              style={lineStyleOf}
-              height={S.lineHeight}
-              maxWidth={Math.max(S.lineHeight, roomOf - pointsWidth - pointsGap)}
-              position={[row.textX + pointsWidth + pointsGap + infoWidth / 2, TEXT_Y, plate.lineZ]}
-              font={font}
-              opacity={opacity * (points !== "" ? 0.6 : 1)}
-              capsCentred
-            />
-          )}
-          {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
-          {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above} />}
+          {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above ?? below} />}
         </group>
       </OpeningEmerge>
       {children}

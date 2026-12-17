@@ -82,6 +82,11 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "eventSpy", fr: "{player} gagne le pion de l’Espionne", en: "{player} earns the Spy’s token" },
   { key: "eventOver", fr: "Partie gagnée par {winners}", en: "Game won by {winners}" },
   { key: "outOfRound", fr: "Tu as quitté la manche", en: "You are out of the round" },
+  { key: "momentGuess", fr: "{player} te demande : {card} ?", en: "{player} asks you: {card}?" },
+  { key: "momentLook", fr: "{player} regarde ta main", en: "{player} looks at your hand" },
+  { key: "momentCompare", fr: "{player} compare sa main à la tienne", en: "{player} compares hands with you" },
+  { key: "momentSwap", fr: "{player} échange sa main avec toi", en: "{player} trades hands with you" },
+  { key: "momentDiscard", fr: "{player} te fait défausser {card}", en: "{player} makes you discard {card}" },
 ]
 
 /**

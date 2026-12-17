@@ -11,6 +11,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -23,6 +24,7 @@ import { timelineOf } from "../board/pacing"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { cuesOf, FLIP_7_SOUND } from "../../lib/sounds"
+import { cardName } from "../../lib/cards"
 import { fill } from "../../lib/words"
 import { promptOf, turnOf } from "./prompt"
 
@@ -222,6 +224,21 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
   }, [log, catalog])
 
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information): a card given to them, a card of their line stolen, swapped or discarded
+  const moments = useInfoMoments<VengeanceEvent>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) => {
+      const named = (card: { type: string }) => ({ card: cardName(card.type, catalog.names) })
+      if (event.kind === "play" && event.target === meId) return { by: event.by, text: fill(words.momentPlay, named(event.card)), picture: catalog.faces[event.card.type] }
+      if (event.kind === "steal" && event.from === meId) return { by: event.by, text: fill(words.momentSteal, named(event.card)), picture: catalog.faces[event.card.type] }
+      if (event.kind === "remove" && event.from === meId) return { by: event.by, text: fill(words.momentRemove, named(event.card)), picture: catalog.faces[event.card.type] }
+      if (event.kind === "swap" && meId && event.players.includes(meId)) return { by: event.by, text: words.momentSwap }
+      return null
+    },
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -239,6 +256,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
