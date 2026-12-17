@@ -22,7 +22,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "the-service",
       title: "Le service",
-      tldr: "Un site gratuit pour jouer en ligne à des adaptations de jeux de société, entre amis ou avec d'autres.",
       body: (
         <>
           <P>
@@ -36,7 +35,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "who-can-use-it",
       title: "Qui peut l'utiliser",
-      tldr: "Toute personne de 13 ans ou plus. Certains jeux demandent un âge plus élevé.",
       body: (
         <>
           <P>Vous devez avoir au moins 13 ans pour utiliser le site.</P>
@@ -50,7 +48,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "accounts",
       title: "Comptes",
-      tldr: "Pas besoin de compte pour jouer. Si vous en créez un, protégez-le et choisissez un nom correct.",
       body: (
         <>
           <P>
@@ -67,7 +64,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "playing-fair",
       title: "Règles du jeu",
-      tldr: "Soyez respectueux et ne trichez pas. Si vous enfreignez les règles, nous pouvons vous écarter.",
       body: (
         <>
           <P>Jouez de bonne foi et avec respect. Vous ne devez pas :</P>
@@ -77,7 +73,7 @@ export const TERMS_FR: LegalDoc = {
               "tricher, avec des scripts, des bots ou un bug utilisé exprès ;",
               "essayer de voir ce qui vous est caché, contourner les limites du site, le perturber ou le surcharger, ou accéder à des comptes, des tables ou des données qui ne sont pas les vôtres ;",
               "vous faire passer pour quelqu'un d'autre ou parler au nom du site ;",
-              "donner une date de naissance qui n'est pas la tienne ;",
+              "donner une date de naissance qui n'est pas la vôtre ;",
               "collecter en masse des données du site.",
             ]}
           />
@@ -91,7 +87,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "the-games",
       title: "Les jeux",
-      tldr: "Ils appartiennent à leurs auteurs et éditeurs. Nos adaptations ne sont pas officielles.",
       body: (
         <>
           <P>
@@ -105,7 +100,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "what-belongs-to-whom",
       title: "Propriété",
-      tldr: "Le site est à nous. Ce que vous écrivez reste à vous.",
       body: (
         <>
           <P>
@@ -126,13 +120,11 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "paid-plans",
       title: "Prix",
-      tldr: "Oui. Rien ne peut être acheté aujourd'hui.",
       body: <P>Le site est gratuit. Rien ne peut être acheté et rien n&apos;est facturé. Avant qu&apos;une offre payante ouvre, son prix, sa facturation et sa résiliation seront publiés et ces conditions mises à jour.</P>,
     },
     {
       id: "responsibility",
       title: "Responsabilité",
-      tldr: "Nous faisons de notre mieux, mais le site peut avoir des erreurs ou être indisponible. Vos droits de consommateur restent entiers.",
       body: (
         <>
           <P>
@@ -146,7 +138,6 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "ending",
       title: "Résiliation",
-      tldr: "Supprimez votre compte quand vous voulez. Nous pouvons le fermer si vous enfreignez ces conditions.",
       body: (
         <P>
           Vous pouvez arrêter d&apos;utiliser le site à tout moment et supprimer votre compte dans vos paramètres. Il est fermé tout de suite, et vous avez {ACCOUNT_DELETION_GRACE_DAYS} jours pour le rouvrir avec
@@ -158,13 +149,11 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "changes",
       title: "Modifications",
-      tldr: "Nous vous prévenons sur le site avant qu'un changement qui vous concerne s'applique.",
       body: <P>Nous pouvons mettre à jour ces conditions quand le site évolue. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique. Si vous continuez à utiliser le site ensuite, vous acceptez les nouvelles conditions.</P>,
     },
     {
       id: "contact",
       title: "Contact",
-      tldr: "Une seule adresse pour toutes vos questions.",
       body: <P>Pour toute question sur ces conditions, écrivez à <Mail />.</P>,
     },
   ],

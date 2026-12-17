@@ -1,9 +1,7 @@
 import { ANALYTICS_ENABLED } from "@pbgo/analytics/config"
 import {
-  ABANDONED_TABLE_HOURS,
   ACCOUNT_DELETION_GRACE_DAYS,
   FEEDBACK_RETENTION_MONTHS,
-  FINISHED_STATE_RETENTION_HOURS,
   FRIEND_REQUEST_RETENTION_DAYS,
   GROUP_IDLE_DAYS,
   INVITATION_RETENTION_DAYS,
@@ -38,7 +36,6 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "who-we-are",
       title: "Who we are",
-      tldr: "We run the site and answer for what happens to your data.",
       body: (
         <P>
           {SITE_NAME} is published by <Out href={PUBLISHER.url}>{PUBLISHER.name}</Out>, who decides why and how the data described here is used. For any question or request about your data, write
@@ -49,103 +46,55 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "what-we-collect",
       title: "What we collect",
-      tldr: "What it takes to play: a name at a table, and a little more if you make an account.",
       body: (
         <>
           <Sub>When you visit</Sub>
-          <P>
-            Like any website, our host receives your IP address, your browser and device type, the page you ask for and the time, to send you the page and block abuse. The pictures and videos of the
-            games are loaded from the service that stores them, which receives your IP address in the same way. Nothing is stored on your device when you arrive.
-          </P>
+          <P>Like any website, our servers receive your IP address, your browser and the page you ask for, to send it to you and to block abuse.</P>
 
           <Sub>When you play</Sub>
-          <Bullets
-            items={[
-              <>
-                <Lead>A player identifier.</Lead> A cookie holds a random secret for each game, for 30 days. What the tables use is a code made from it with a one-way hash: it recognises you at your
-                table so you can leave and come back, and it does not name you.
-              </>,
-              <>
-                <Lead>Your name at the table.</Lead> As a guest, the nickname you type (20 characters at most). With an account, your username, your tag (the four digits after it, as in Alex#0042)
-                and the address of your picture.
-              </>,
-              <>
-                <Lead>The table.</Lead> Its code, who sits at it, its options and settings, the state of the game (the cards, and in some games what players write or draw), the moves played, a log of
-                what happened and when each player was last seen.
-              </>,
-              <>
-                <Lead>The result of a game.</Lead> The game, when it ended, how long it lasted, its options, and for each seat the place, the score and how it ended, with the name and picture the
-                seat showed. A member&apos;s seat is linked to their account; a guest&apos;s seat is linked to no one.
-              </>,
-              <>
-                <Lead>The chat.</Lead> Messages and reactions go through our server to the players at the table. They are not stored.
-              </>,
-            ]}
-          />
+          <P>
+            The name and picture you play under, the tables you sit at and what happens there (moves, scores, results), and a cookie that recognises you at your table. The chat goes to the players at your
+            table and is not stored.
+          </P>
 
           <Sub>When you have an account</Sub>
           <Bullets
             items={[
               <>
-                <Lead>Sign-in.</Lead> With Google or Discord, they give us an identifier, your e-mail address, your name and your picture. With Steam, the number of your Steam account and the name and
-                picture of your profile (Steam gives no address, so we make up one that cannot receive e-mail). With an e-mail account, your address, a scrambled form of your password and a display
-                name if you give one. We never see your password at a provider. You can also link Twitch, which does not sign you in.
+                <Lead>Sign-in.</Lead> Your e-mail address, or what Google, Discord or Steam share with us (an identifier, your name and your picture). We never see your password.
               </>,
               <>
-                <Lead>Your profile.</Lead> A public page with your username and tag, your picture, the month you joined and your level, plus what you choose to add (pronouns, a location, up to five
-                favourite games, a short bio, the languages you speak). Unless you hide your game history, it also shows your ranks, your figures and your last ten games. Search engines are asked not
-                to list it. To find a city, our server sends the letters you type to a map service, which never learns who you are.
+                <Lead>Your profile.</Lead> Your username, picture and level, and what you choose to add. It is public; you can hide your game history.
               </>,
               <>
-                <Lead>Your settings.</Lead> Your language, your display and notification choices, the helpers you switched off and, if you give them, your country or region (private) and your date of
-                birth.
+                <Lead>Your games.</Lead> Your results, ranks and figures in each game.
               </>,
               <>
-                <Lead>Your date of birth.</Lead> Only asked for to play a game or an expansion that has an age limit. You give it once and we take your word for it. It is kept apart, read only by our
-                server, and never shown to other players. A date under 13 is refused.
+                <Lead>Your settings.</Lead> Your preferences and, if you give them, your country and your date of birth. Your date of birth is only asked for games with an age limit and is never shown to
+                other players.
               </>,
               <>
-                <Lead>Security.</Lead> Your sessions and a log of sign-ins with your IP address, kept by our sign-in service. If you turn on two-step sign-in, it keeps the secret of your authenticator
-                app; we never see its codes.
+                <Lead>Friends and messages.</Lead> Your friends, your groups and your messages. Only you and your friend see a message, but messages are not end-to-end encrypted.
               </>,
               <>
-                <Lead>Your games.</Lead> Your totals in each game (games, wins, time played), your experience and level, and for ranked games your rank points and a hidden rating that is never shown
-                or sent to your browser. The best players of a game are listed on its page.
+                <Lead>Security.</Lead> Your sessions and a log of your sign-ins, with your IP address.
               </>,
               <>
-                <Lead>Being online.</Lead> While a tab of the site is open and in view, the time you were last seen, so that the site can count the players online and show your friends that you are
-                there.
+                <Lead>Being online.</Lead> When you were last seen, to show your friends that you are there.
               </>,
             ]}
           />
 
-          <Sub>Friends, messages and groups</Sub>
-          <P>
-            We keep who your friends are and since when, the requests that wait, and the members you block. Your messages to a friend are stored with when they were written and read: only the two of
-            you see them, but they are not end-to-end encrypted, so our servers can read them to deliver them. We do not read them otherwise or use them for statistics. For a group, we keep who leads
-            it and who is in it, and for an invitation, who sent it to whom, for what and what became of it.
-          </P>
-
           <Sub>E-mails</Sub>
-          <P>
-            We e-mail you what your account needs: the code that confirms your address, the link that reopens a closed account, a friend request (you can turn these off) and, if you ask for it when you report a bug, one e-mail the day it is fixed. With your consent only: the
-            newsletter, and one e-mail when a game you asked for goes live. For these we keep when and where you agreed, and the words you agreed to. Without an account, you can leave your address for a
-            game to come: our e-mail provider keeps it, asks you to confirm it first, and every e-mail has a link to unsubscribe.
-          </P>
+          <P>What your account needs and, only if you agree, the newsletter or word that a game you are waiting for is out.</P>
 
-          <Sub>Feedback and surveys</Sub>
-          <P>
-            The feedback button sends us your message and, if you add them, an e-mail address and a screenshot, with the page you were on, your table, your nickname, your browser and a fingerprint of
-            your IP address that only limits how many messages one person can send. Now and then you may be asked to rate a game or how you like the site: your answer and comment go to our statistics
-            service.
-          </P>
+          <Sub>Feedback</Sub>
+          <P>What you send with the feedback button or a survey: your message and, if you add them, your e-mail address and a screenshot.</P>
 
           <Sub>Statistics</Sub>
           {ANALYTICS_ENABLED ? (
             <P>
-              To see how the site is used and fix what breaks, we count what happens at tables (with your player identifier and the name you play under), a few events with a one-time code, and the
-              pages you visit, clicks, loading times and errors, without any identifier and with IP addresses discarded. Only if you accept do we keep an identifier on your device and record visits,
-              with what you type masked. The details are under <Here to="cookies">Cookies</Here>.
+              How the site is used: pages, clicks, errors and what happens at tables. Anything that follows you from one visit to the next only if you accept. See <Here to="cookies">Cookies</Here>.
             </P>
           ) : (
             <P>The game boards count visits without a cookie and without keeping an identifier.</P>
@@ -156,7 +105,6 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "why",
       title: "How we use your data",
-      tldr: "To run the site and keep it safe. Statistics and e-mails only if you agree.",
       body: (
         <>
           <P>The law asks for a reason for each use of personal data. Ours are:</P>
@@ -184,7 +132,6 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "who-sees-it",
       title: "Who sees your data",
-      tldr: "The players at your table, visitors of your public profile, and the few services that run the site. Nothing is sold.",
       body: (
         <>
           <Bullets
@@ -224,12 +171,11 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "cookies",
       title: "Cookies",
-      tldr: "Only what the site needs and the choices you make. Statistics cookies only if you accept.",
       body: (
         <>
           <P>
-            A cookie is a small file that your browser keeps for a site. Local storage and session storage are similar spaces that only the site that wrote to them can read. We call all three
-            &ldquo;cookies&rdquo;. Nothing is written when you arrive: only when you do what needs it, or answer the cookie banner. No advertising cookie, no tracking from one site to another.
+            We use the word &ldquo;cookies&rdquo; for cookies and the similar storage of your browser. Nothing is stored when you arrive, only when you do something that needs it. No advertising, and no
+            tracking from one site to another.
           </P>
           <Sub>What the site needs</Sub>
           <P>These make the site work, so they need no consent.</P>
@@ -237,57 +183,40 @@ export const PRIVACY_EN: LegalDoc = {
             mono
             head={["Name", "What it is for", "How long"]}
             rows={[
-              ["<game>_player", "Recognises you at your table so you can leave and come back (one per game). Sent to this site only, unreadable by page scripts.", "30 days"],
-              ["sb-…", "Keeps you signed in, and holds a sign-in or sign-up while it is under way.", "While you stay signed in, 400 days at most"],
-              ["pbgo-steam-state", "Ties the way back from Steam to the browser that started the sign-in.", "10 minutes"],
-              ["pbgo_email_code", "Checks the code we e-mail when you add an address to a Steam account. Holds the address and a scrambled proof, never the code.", "10 minutes"],
-              ["pbgo-consent", "Your answer to the cookie banner and its date.", "13 months, then we ask again"],
-              ["pbgo:queue", "Your search for a table, so reloading the page does not lose it.", "Until you close the tab"],
-              ["gamemaster_session", "Opens the back office, for the person who runs the site. Visitors never get it.", "7 days"],
+              ["<game>_player", "Recognises you at your table.", "30 days"],
+              ["sb-…", "Keeps you signed in.", "While you stay signed in"],
+              ["pbgo-steam-state, pbgo_email_code", "Complete a sign-in with Steam or the check of an e-mail address.", "10 minutes"],
+              ["pbgo-consent", "Your answer to the cookie banner.", "13 months"],
+              ["pbgo:queue", "Your search for a table.", "Until you close the tab"],
+              ["gamemaster_session", "Opens the back office, for the person who runs the site.", "7 days"],
             ]}
           />
           <Sub>Your choices on this device</Sub>
-          <P>These remember what you chose, so the site looks and sounds the way you left it.</P>
+          <P>These remember your preferences: your language, your display settings, your sound and the notices you closed.</P>
           <LegalTable
             mono
-            head={["Name", "What it is for", "How long"]}
+            head={["Name", "How long"]}
             rows={[
-              ["pbgo-locale", "Your language.", "1 year"],
-              ["pbgo-motion, pbgo-transparency", "Whether the site reduces its animations and makes see-through surfaces solid (none with \"Match my device\").", "1 year"],
-              ["<game>:profile, :sound, :music, :volumes", "Your nickname and sound settings in a game.", "Until you clear your browser"],
-              ["pbgo:aids-off, pbgo:folded-games, pbgo:closed-launches", "The game helpers you switched off, the games you folded in your friends' list, the new-game notices you closed.", "Until you clear your browser"],
-              ["pbgo:session-rating, pbgo:platform-survey", "When this device was last asked to rate a game or the site, so the question stays rare. Never sent.", "Until you clear your browser"],
+              ["pbgo-locale, pbgo-motion, pbgo-transparency", "1 year"],
+              ["<game>:profile, :sound, :music, :volumes, pbgo:aids-off, pbgo:folded-games, pbgo:closed-launches, pbgo:session-rating, pbgo:platform-survey", "Until you clear your browser"],
             ]}
           />
           <Sub>Statistics</Sub>
           {ANALYTICS_ENABLED ? (
-            <Bullets
-              items={[
-                <>
-                  <Lead>Whatever you choose</Lead>, we count what happens at tables with a code made from your player cookie, never a nickname or a chat message; a few events such as a sign-in with a
-                  code used once; and the pages you visit, without any identifier on your device. Table codes and the names in profile addresses are removed.
-                </>,
-                <>
-                  <Lead>If you accept</Lead>, a random identifier is stored in a cookie and in local storage (names starting with <span className="font-mono text-sm">ph_</span>), to know when the same
-                  browser comes back, and your visits may be recorded to see where people get stuck. What you type, the chat and nicknames are masked, but a game board is recorded as it is drawn.
-                </>,
-                <>
-                  <Lead>If you refuse</Lead>, nothing is stored for statistics and nothing is recorded.
-                </>,
-              ]}
-            />
-          ) : null}
-          <P>
-            The game boards also measure their audience anonymously, with no cookie. The banner&apos;s marketing choice changes nothing yet: the site uses no marketing cookie, and we will ask again
-            before it does.
-          </P>
+            <P>
+              Whatever you choose, we count visits and what happens at tables, without anything that follows you on your device. Only if you accept do we keep an identifier on your device (names that
+              start with <span className="font-mono text-sm">ph_</span>) and record some visits, with what you type masked. If you refuse, nothing is stored.
+            </P>
+          ) : (
+            <P>The game boards count visits anonymously, with no cookie.</P>
+          )}
           <P>
             {ANALYTICS_ENABLED && (
               <>
-                Change your answer at any time with <Consent>this link</Consent> or from a game&apos;s settings menu.{" "}
+                Change your answer at any time with <Consent>this link</Consent>.{" "}
               </>
             )}
-            You can also delete cookies in your browser&apos;s settings; the site then forgets your choices on this device.
+            You can also delete cookies in your browser&apos;s settings.
           </P>
         </>
       ),
@@ -295,7 +224,6 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "security",
       title: "Security",
-      tldr: "The connection is encrypted and only our servers can read the database.",
       body: (
         <P>
           The connection to the site is encrypted. Your browser cannot read the database: only our servers can. Passwords are stored scrambled, screenshots in a private space, and the chat is not
@@ -306,57 +234,44 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "how-long",
       title: "How long we keep it",
-      tldr: "Each kind of data has its own period, listed below. Your account stays until you delete it.",
       body: (
         <>
           <LegalTable
             head={["Data", "Kept"]}
             rows={[
-              ["Your account, profile, settings, games, ranks, friends and blocks", `Until you delete your account, then ${days(ACCOUNT_DELETION_GRACE_DAYS)} in case you reopen it`],
-              [
-                "A table",
-                `Deleted when its last player leaves, else ${days(TABLE_RETENTION_DAYS)} after the last move (${ABANDONED_TABLE_HOURS} hours for a game nobody finished). The hidden cards and log of a finished game: ${FINISHED_STATE_RETENTION_HOURS} hours`,
-              ],
+              ["Your account and everything in it", `Until you delete it, then ${days(ACCOUNT_DELETION_GRACE_DAYS)} in case you change your mind`],
+              ["A table", `Until its last player leaves, ${days(TABLE_RETENTION_DAYS)} at most`],
               ["The chat", "Not stored"],
-              ["The seats of a game that did not count for the ranks", `${UNRANKED_SEAT_RETENTION_MONTHS} months, then only the totals remain`],
+              ["Unranked games", `${UNRANKED_SEAT_RETENTION_MONTHS} months, then only your totals remain`],
               ["Messages", `${days(MESSAGE_RETENTION_DAYS)}`],
               ["Friend requests nobody answers", `${days(FRIEND_REQUEST_RETENTION_DAYS)}`],
               ["Invitations", `${days(INVITATION_RETENTION_DAYS)}`],
-              ["A group", `Until it has fewer than two members, or nobody in it was seen for ${days(GROUP_IDLE_DAYS)}`],
+              ["Groups", `${days(GROUP_IDLE_DAYS)} without activity at most`],
               ["When you were last online", `${days(PRESENCE_RETENTION_DAYS)}`],
               ["Feedback and screenshots", `${FEEDBACK_RETENTION_MONTHS} months`],
               ...(ANALYTICS_ENABLED ? [["Statistics", "12 months; session replays 30 days"]] : []),
-              ["Sessions and the sign-in log", "Until you sign out; the log a short time"],
+              ["Sessions", "Until you sign out"],
             ]}
           />
-          <P>
-            A clean-up runs every night. The result of a finished game names no one and is kept; the seats of ranked games stay as long as the account.
-          </P>
         </>
       ),
     },
     {
       id: "deleting-your-account",
       title: "Deleting your account",
-      tldr: `From your settings. You have ${ACCOUNT_DELETION_GRACE_DAYS} days to change your mind.`,
       body: (
         <>
           <P>
             You delete your account yourself, in your settings. It is closed at once and we e-mail you a link that reopens it for {days(ACCOUNT_DELETION_GRACE_DAYS)}. After that it is deleted with
-            everything it holds, and your games stay as those of a deleted player, without your name or picture. An account made with Steam has no e-mail address: add one in your settings first, or
-            write to us.
+            everything it holds, and your past games no longer show your name or picture.
           </P>
-          <P>
-            A few things stay for the time they are kept elsewhere: the statistics, which carry a player identifier and never your account (write to us and we erase the name linked to it), the record
-            our e-mail provider keeps of what it sent, and our host&apos;s technical logs.
-          </P>
+          <P>Statistics, the record of e-mails sent and technical logs stay for the time they are kept. Write to us if you want them erased sooner.</P>
         </>
       ),
     },
     {
       id: "children",
       title: "Children",
-      tldr: "The site is for people aged 13 and over.",
       body: (
         <P>
           The site is for people aged 13 and over. If you think a child under 13 has given us data, write to <Mail /> and we delete it.
@@ -366,7 +281,6 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "your-rights",
       title: "Your rights",
-      tldr: "You can see, correct, delete or take your data, and object to what we do with it.",
       body: (
         <>
           <P>
@@ -391,7 +305,6 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "outside-the-eu",
       title: "Transfers outside the EU",
-      tldr: "Some of it does, with the safeguards the law requires.",
       body: (
         <P>
           Our servers and database are in France{ANALYTICS_ENABLED ? ", and PostHog's cloud is in the EU" : ""}. But several of the companies above are based in the United States or have a parent
@@ -403,13 +316,11 @@ export const PRIVACY_EN: LegalDoc = {
     {
       id: "changes",
       title: "Changes to this policy",
-      tldr: "We tell you on the site before a change that concerns you applies.",
       body: <P>We update this policy when the site changes what it does with your data. If a change matters to you, we say so on the site before it applies.</P>,
     },
     {
       id: "contact",
       title: "Contact",
-      tldr: "One address for every question.",
       body: <P>
           For any question about this policy or your data, write to <Mail />. We answer within a month.
         </P>,

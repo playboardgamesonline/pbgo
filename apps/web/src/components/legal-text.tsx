@@ -12,10 +12,9 @@ import { CONTACT } from "@/site"
 export const LEGAL_LINK = "text-foreground underline decoration-muted-foreground underline-offset-4 transition-colors hover:decoration-foreground"
 
 /**
- * A section of a legal page: its anchor (`#cookies`), its title (short, not a question: "What we collect"), what it means in one plain sentence (`tldr`, as PostHog sets one beside
- * each paragraph of its policy) and what it says. The frame numbers the sections and lists them in its side menu.
+ * A section of a legal page: its anchor (`#cookies`), its title (short, not a question: "What we collect") and what it says. The frame numbers the sections and lists them in its side menu.
  */
-export type LegalSectionText = { id: string; title: string; tldr?: string; body: ReactNode }
+export type LegalSectionText = { id: string; title: string; body: ReactNode }
 
 /** The text of a legal page in one language. */
 export type LegalDoc = {
