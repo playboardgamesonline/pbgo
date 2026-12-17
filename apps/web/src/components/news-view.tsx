@@ -124,7 +124,7 @@ function GameButton({ game, locale, tile = false }: { game: NewsGame; locale: Si
 
 function GamesRow({ games, locale, tiles = false, className }: { games: readonly NewsGame[]; locale: SiteLocale; tiles?: boolean; className?: string }) {
   return (
-    <div className={cn("grid gap-2 sm:gap-3", tiles ? (games.length > 6 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-3") : "grid-cols-1 sm:grid-cols-3", className)}>
+    <div className={cn("grid gap-2 sm:gap-3", tiles ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3", className)}>
       {games.map((game) => (
         <GameButton key={game.slug} game={game} locale={locale} tile={tiles} />
       ))}
@@ -174,18 +174,16 @@ export function partsOf(sections: readonly NewsSection[]): Part[] {
   return parts
 }
 
-/** Where the end of a news starts: the texts that no picture or game follows any more (the last word, the sign-off), drawn centred, smaller, as the close of every news. */
-export function outroStart(parts: readonly Part[]): number {
-  let start = parts.length
-  while (start > 0) {
-    const part = parts[start - 1]!
-    if (part.kind !== "one" || part.section.kind !== "text") break
-    start--
+/** Where the close of a news starts: its last text with a heading and what follows it (its picture, the sign-off), drawn centred and narrow, the same at the end of every news. A news with no heading, or only one, has no close. */
+export function closeStart(sections: readonly NewsSection[], locale: SiteLocale): number {
+  for (let i = sections.length - 1; i > 0; i--) {
+    const section = sections[i]!
+    if (section.kind === "text" && inLanguage(section.text, locale).trimStart().startsWith("## ")) return i
   }
-  return start
+  return sections.length
 }
 
-/** A wide row of games (more than two rows of three) takes the larger share of its section, so that it is less tall. */
+/** A long row of games (more than two rows of three) takes the larger share of its section, as small blocks, so that it stays low. */
 const isWide = (part: Extract<Part, { kind: "split" }>) => part.visuals.some((v) => v.kind === "games" && v.games.length > 6)
 
 /** A text of a news, in the page's language, its links leading to the pages in that language. */
@@ -201,8 +199,8 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
   // The games of the foot are those its rows of games did not already show
   const shown = new Set(article.sections.flatMap((s) => (s.kind === "games" ? s.games.map((g) => g.slug) : [])))
   const rest = games.filter((g) => !shown.has(g.slug))
-  const parts = partsOf(article.sections)
-  const outro = outroStart(parts)
+  const close = closeStart(article.sections, locale)
+  const parts = partsOf(article.sections.slice(0, close))
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
@@ -226,7 +224,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
             </header>
             <hr className="border-border" />
           </div>
-          {parts.slice(0, outro).map((part, i) =>
+          {parts.map((part, i) =>
             part.kind === "split" ? (
               <section
                 key={part.text.key}
@@ -237,7 +235,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               >
                 <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
                 <div className="flex flex-col gap-6">
-                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} tiles />))}
+                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} tiles={v.games.length <= 6} />))}
                 </div>
               </section>
             ) : (
@@ -254,12 +252,18 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               </div>
             ),
           )}
-          {outro < parts.length && (
-            <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-gutter pt-16 text-center">
-              {parts.slice(outro).map((part, i) =>
-                part.kind === "one" && part.section.kind === "text" ? (
-                  <Text key={part.section.key || i} section={part.section} locale={locale} className="[&_h2]:text-balance" />
-                ) : null,
+          {close < article.sections.length && (
+            <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-8 px-gutter pt-16 text-center">
+              {article.sections.slice(close).map((section, i) =>
+                section.kind === "text" ? (
+                  <Text key={section.key || i} section={section} locale={locale} className="[&_h2]:text-balance" />
+                ) : section.kind === "media" ? (
+                  <div key={section.key || i} className="w-full max-w-lg">
+                    <Media section={section} locale={locale} inline />
+                  </div>
+                ) : (
+                  <GamesRow key={section.key || i} games={section.games} locale={locale} className="w-full" />
+                ),
               )}
             </div>
           )}

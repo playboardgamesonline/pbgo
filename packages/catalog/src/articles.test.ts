@@ -72,6 +72,10 @@ describe("articleOf", () => {
     const shapeOf = (frame: unknown) => (articleOf({ ...raw, sections: [{ _key: "m", _type: "newsMedia", image: rows(img("shot")), frame }] })!.sections[0] as { frame: string }).frame
     expect([shapeOf("phone"), shapeOf("free"), shapeOf("wide"), shapeOf("other"), shapeOf(undefined)]).toEqual(["phone", "free", "wide", "wide", "wide"])
   })
+  it("keeps the line break of a title", () => {
+    const article = articleOf({ ...raw, title: [{ language: "en", value: "Play Board Games Online\n  Let the games begin!  " }] })!
+    expect(article.title.en).toBe("Play Board Games Online\nLet the games begin!")
+  })
   it("reads a link to a page of the site in a text", () => {
     const [block] = textBlocks((articleOf(raw)!.sections[0] as { text: Record<string, string> }).text, "en")
     expect(block!.markDefs[0]!.href).toBe("/game/skyjo")

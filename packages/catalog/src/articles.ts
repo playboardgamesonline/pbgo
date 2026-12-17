@@ -60,6 +60,16 @@ function textsOf(raw: unknown, clean: (value: unknown) => string): Record<string
 export const inLanguage = (texts: Texts, language: string): string => texts[language] ?? texts.en ?? ""
 
 /** A clip's file, only in the file CDN of the project and in a format a page plays. */
+/** A title as written, its lines kept (a title may break in two on purpose), each line cleaned like a name. */
+const titleOf = (raw: unknown): string =>
+  typeof raw === "string"
+    ? raw
+        .split("\n")
+        .map(nameOf)
+        .filter(Boolean)
+        .join("\n")
+    : ""
+
 const clipOf = (raw: unknown, projectId: string, dataset: string): string | null =>
   typeof raw === "string" && raw.startsWith(`https://cdn.sanity.io/files/${projectId}/${dataset}/`) && /\.(?:mp4|webm)$/i.test(raw) ? raw : null
 
@@ -96,7 +106,7 @@ function sectionOf(raw: unknown, index: number, projectId: string, dataset: stri
 export function articleOf(raw: unknown, projectId = PLATFORM_PROJECT_ID, dataset = PLATFORM_DATASET): Article | null {
   if (!isRecord(raw) || typeof raw._id !== "string") return null
   const slug = typeof raw.slug === "string" && /^[a-z0-9-]+$/.test(raw.slug) ? raw.slug : null
-  const title = textsOf(raw.title, nameOf)
+  const title = textsOf(raw.title, titleOf)
   const publishedAt = instantOf(raw.publishedAt)
   const cover = textsOf(raw.cover, (v) => pictureOf(v, projectId, dataset) ?? "")
   if (!slug || !title.en || !publishedAt || !cover.en) return null
