@@ -212,13 +212,13 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               ← {t.back}
             </Link>
           </div>
-          <div className="mx-auto flex w-full max-w-6xl flex-col px-gutter">
+          <div className="mx-auto flex w-full max-w-6xl flex-col px-gutter pt-6">
             <header className="flex flex-col gap-4">
-              <span className="text-sm text-muted-foreground">
+              <span className="pb-2 text-sm text-muted-foreground">
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
               <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl lg:text-[4.25rem]">{inLanguage(article.title, locale)}</h1>
-              {excerpt && <p className="max-w-5xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
+              {excerpt && <p className="max-w-[50rem] text-lg text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
           </div>
           {/* The cover, under the head, a little wider than the text, then a short thick line that sets it apart from the body */}
