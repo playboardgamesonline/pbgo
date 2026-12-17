@@ -35,7 +35,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "It's a side project and it isn't official: the games belong to their authors and their publishers. My goal is to work with them to make it official.",
     ],
     changelog: "See all updates",
-    publisher: { line: "Are you a publisher? I would love to hear from you.", button: "Get in touch" },
+    publisher: { line: "Are you a publisher? I would love to talk with you.", button: "Get in touch" },
   },
   fr: {
     title: "À propos",
