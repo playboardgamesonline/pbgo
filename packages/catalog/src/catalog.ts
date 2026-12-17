@@ -37,6 +37,13 @@ export type GalleryItem =
 export type GameHelper = { key: string; title: string }
 
 /**
+ * A mode of a game, a rule a table is played with or without (Trio's Spicy mode), which the game's lobby offers as a card with a switch, like an expansion: `key` is the engine's option, `title` the name the Studio
+ * gives it in English, `names` and `descriptions` what it is called and what it changes, per language (only the languages the Studio has one in: pick one with `pickLocalized`), and `picture` the address of its
+ * picture in the image CDN of the platform's Sanity project (the cards it plays with), and `icon` a small mark drawn after its name (Trio's chilis), each null when it has none. The modes of a game are one choice among them, the first being the game as it comes.
+ */
+export type GameMode = GameHelper & { names: Partial<Record<Locale, string>>; descriptions: Partial<Record<Locale, string>>; picture: string | null; icon: string | null }
+
+/**
  * A game of the catalog: everything the hub and its page show, for a live game as for one to come. It is a published `game` of the
  * platform's Sanity project (`sanity.ts` reads it, `docs/platform-sanity.md` is its model) or, for a live game that has none, what the
  * registry knows (`registryRow`). Plain data (strings, numbers, arrays), so it travels through the cache and into a client component as
@@ -74,8 +81,8 @@ export type CatalogGame = {
   gallery: GalleryItem[]
   /** The helpers the game's lobby offers, in the order the Studio lists them, `HELPERS_MAX` at most. Empty: the lobby has none. */
   helpers: GameHelper[]
-  /** The modes the game's lobby offers, rules a table is played with or without (Trio's Spicy mode), with the key of the engine's option and what the lobby says, in the order the Studio lists them, `HELPERS_MAX` at most. Empty: the lobby has none. */
-  modes: GameHelper[]
+  /** The modes the game's lobby offers, one choice among them (Trio: Simple or Spicy, the first being the game as it comes), with the key of the engine's option and what the lobby says, in the order the Studio lists them, `HELPERS_MAX` at most. Empty: the lobby has none. */
+  modes: GameMode[]
   /**
    * The slugs of the games it is related to, in the order the Studio lists them, never its own slug, and only games the reader kept:
    * its related games, then its base game. One side of the link as far as the Studio goes: `buildCatalog` makes it go both ways
@@ -100,7 +107,8 @@ export type CatalogExpansion = {
   name: string
   /** The slug of the game it is played with, one that the hub lists. */
   base: string
-  /** A description per language, only the languages the expansion has one in: English for now. Pick one with `pickLocalized`. */
+  /** Its name in the other languages the Studio has one in (English is `name`), and a description per language, only the languages the expansion has one in. Pick one with `pickLocalized`. */
+  names: Partial<Record<Locale, string>>
   descriptions: Partial<Record<Locale, string>>
   /**
    * The figures of the game played with the expansion, each only when the Studio says it (an empty one is the base game's, and so is null here): the least and the most players, the minutes, the minimum age in years and the weight

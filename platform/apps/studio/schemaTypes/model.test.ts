@@ -119,12 +119,13 @@ describe("a game", () => {
     expect(rulesOf(fieldOf("gameHelper", "key"))).toEqual(expect.arrayContaining(["required", "custom"]))
   })
 
-  it("has modes, the rules a table is played with or without: a list like the helpers, each with a name and the key of the engine's option", () => {
+  it("has modes, one choice among them that the lobby offers: a list like the helpers, each with a name and the key of the engine's option, a name in each language, what it changes, its picture and the mark after its name", () => {
     const modes = fieldOf("game", "modes")
     expect(modes.of?.map((member) => member.type)).toEqual(["gameMode"])
     expect(rulesOf(modes)).toEqual(expect.arrayContaining(["max", "custom"]))
     expect(Object.keys(TRANSLATED_FIELDS.game)).not.toContain("modes")
-    expect(fieldNames("gameMode")).toEqual(["title", "key"])
+    expect(fieldNames("gameMode")).toEqual(["title", "names", "key", "description", "picture", "icon"])
+    for (const field of ["picture", "icon"]) expect(fieldOf("gameMode", field).type).toBe("image")
     expect(rulesOf(fieldOf("gameMode", "key"))).toEqual(expect.arrayContaining(["required", "custom"]))
   })
 

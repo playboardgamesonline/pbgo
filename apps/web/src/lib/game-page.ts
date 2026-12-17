@@ -1,13 +1,13 @@
 import "server-only"
 import { cache } from "react"
-import { bggIconUrl, bggUrl, creditLines, pickLocalized, registryRow, releaseYear, type CatalogEntry, type CreditLine } from "@pbgo/catalog"
+import { bggIconUrl, bggUrl, creditLines, pickLocalized, pictureRatio, registryRow, sizedPictureUrl, releaseYear, type CatalogEntry, type CreditLine, type GameMode } from "@pbgo/catalog"
 import { gameSeo, type GameSeo, type PageLocale } from "@pbgo/catalog/seo"
 import { getCatalog } from "@pbgo/catalog/server"
 import { LOCALES, type Locale } from "@pbgo/core/lib/i18n"
 import { getLocale } from "@pbgo/core/lib/locale-server"
 import { findGame } from "@pbgo/games/registry"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
-import type { HelperOption } from "@pbgo/ui/platform/lobby-settings"
+import type { HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { catalogCardProps, durationLabel, heroPicture, playersLabel } from "./game-card-props"
 import { creditLabel } from "./i18n/credit-roles"
 import { categoryName } from "./i18n/hub"
@@ -56,8 +56,8 @@ export type GamePage = {
   hero: { logo?: string; background?: string }
   /** The aids that a player may have while they play, in the order the Studio lists them: a row each in the settings of a lobby. Empty: the settings have no helpers. */
   helpers: HelperOption[]
-  /** The modes of the game, rules a table is played with or without (Trio's Spicy mode), in the order the Studio lists them: a row each in the settings of a lobby, keyed by the engine's option. Empty: the settings have no modes. */
-  modes: HelperOption[]
+  /** The modes of the game, one choice among them (Trio: Simple or Spicy), in the order the Studio lists them, the first being the default: a card each in the settings of a lobby, keyed by the engine's option. Empty: the settings have no modes. */
+  modes: ModeOption[]
   /** The games the catalog recommends with this one (docs/catalog.md), the most relevant first (its family, then the games that look like it), each as the props of its card. Empty: the page has no such section. */
   related: { slug: string; card: GameCardProps }[]
   /** What the page tells search engines and social networks: its metadata, its JSON-LD, and whether it may be indexed (`@pbgo/catalog/seo`). */
@@ -86,6 +86,18 @@ function bggLink(game: CatalogEntry["game"]): GamePage["bgg"] {
   return href && icon ? { href, icon } : null
 }
 
+/** A mode of the game as the lobby's card draws it: its name and what it changes in the language of the page (else English), and its picture, the cards it is played with, sized for the card. */
+function modeOption(mode: GameMode, locale: Locale): ModeOption {
+  return {
+    id: mode.key,
+    label: mode.names[locale] ?? mode.title,
+    description: pickLocalized(mode.descriptions, locale),
+    coverUrl: mode.picture ? sizedPictureUrl(mode.picture, 480) : null,
+    coverRatio: pictureRatio(mode.picture),
+    iconUrl: mode.icon ? sizedPictureUrl(mode.icon, 160) : null,
+  }
+}
+
 /**
  * The page of one entry of the catalog, the same for every game: its game in the Studio worded for the visitor, then the cards of its related
  * games. `entry.related` is already ranked (`rankRelated`), listed games only, never the entry itself.
@@ -94,7 +106,8 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
   const { game } = entry
   // The text is in the language of the page (its address), else English: the English page reads English whatever the visitor's cookie says, so that a crawler and a visitor see the same page
   // A language the Studio writes no description in (it writes four) reads the English one, and says so (`description.language`)
-  const description = pickLocalized(game.descriptions, (LOCALES as readonly string[]).includes(page) ? (page as Locale) : "en")
+  const textLocale: Locale = (LOCALES as readonly string[]).includes(page) ? (page as Locale) : "en"
+  const description = pickLocalized(game.descriptions, textLocale)
   const year = releaseYear(game)
   const words = uiWordsOf(page)
   return {
@@ -115,7 +128,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     shop: game.buyUrl,
     hero: heroPicture(game),
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
-    modes: game.modes.map(({ key, title }) => ({ id: key, label: title })),
+    modes: game.modes.map((mode) => modeOption(mode, textLocale)),
     related: entry.related.flatMap((slug) => {
       const related = entries.find((candidate) => candidate.slug === slug)
       return related ? [{ slug, card: catalogCardProps(related, page) }] : []

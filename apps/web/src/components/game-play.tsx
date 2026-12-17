@@ -1,6 +1,6 @@
 import { COMING_SOON } from "@/lib/coming-soon"
 import type { Viewer } from "@pbgo/core/lib/table-settings"
-import type { HelperOption } from "@pbgo/ui/platform/lobby-settings"
+import type { HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { seatCount, tableAction } from "@pbgo/ui/tables"
 import type { Expansion, GameTable, ViewerTable } from "@/lib/game-activity"
 import { seatsOfTable, tableDetailProps, tableEntryProps, unmetOfTable } from "@/lib/game-activity-props"
@@ -52,7 +52,7 @@ export function GamePlay({
   /** The aids that a player may have while they play, which the game offers: the settings of the lobby give each a row. */
   helpers?: readonly HelperOption[]
   /** The modes of the game, rules a table is played with or without (Trio's Spicy mode). */
-  modes?: readonly HelperOption[]
+  modes?: readonly ModeOption[]
   /** Whether the visitor has an account: the server sits them down as it, and no nickname is asked. */
   signedIn?: boolean
   /** Who the visitor is for what a public table asks (their tier in the game, their language): a table they do not meet has no way in, and says what it asks. None: nothing is asked of them (the specimens). */

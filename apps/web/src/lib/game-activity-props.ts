@@ -4,7 +4,7 @@ import { SPOKEN_LANGUAGES } from "@pbgo/accounts/language"
 import { unmetCriteria, type Unmet, type Viewer } from "@pbgo/core/lib/table-settings"
 import type { LeaderboardRow } from "@pbgo/ui/leaderboard"
 import type { LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
-import type { ExpansionFact, ExpansionOption, HelperOption } from "@pbgo/ui/platform/lobby-settings"
+import type { ExpansionFact, ExpansionOption, HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import type { TableCardProps } from "@pbgo/ui/platform/table-card"
 import type { TableEntryProps } from "@pbgo/ui/platform/table-entry"
 import { ageOf, hostOf, nicknameOf, paceLabel, playerRange, seatCount, seatsOf, tableAction, tagOf, type TableSeat, type TableState } from "@pbgo/ui/tables"
@@ -211,7 +211,7 @@ export function tableDetailProps(
   helpers: readonly HelperOption[] = [],
   unmet: Unmet | null = null,
   locale: SiteLocale = "en",
-  modes: readonly HelperOption[] = [],
+  modes: readonly ModeOption[] = [],
 ): Omit<LobbyDetailProps, "onClose"> {
   const words = uiWordsOf(locale)
   const state: TableState = table.status === "lobby" ? "waiting" : "playing"
