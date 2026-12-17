@@ -2,7 +2,6 @@
 
 import type { Face, HandCard, PlayerView, PublicSeat } from "@pili-pili/engine"
 import { askNumber } from "@pbgo/core/components/game/prompt"
-import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   boxShape,
   CARD_BODY,
@@ -13,6 +12,7 @@ import {
   dropLit,
   effectiveState,
   gameCloth,
+  useMatPicture,
   HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
   HeldHand,
@@ -361,14 +361,18 @@ function PlayerGlow({ line, state }: { line: Line; state: CardState }) {
 /** The value a hidden card is played with, for the tests: should it be the Joker */
 export { hiddenJokerValue }
 
+/** The colour of the table: the charcoal of the box (#1f2020) at 72 % of its lightness and saturation */
+const PILI_TABLE = "#161717"
+
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The bare table in the colour of the game (its `surface` of the settings), the kit's weave and no motif: nothing decorative lies on it
-  const { theme } = useSiteSettings()
-  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
+  // The table: the charcoal of its box, a little deeper (#161717: the box front, #1f2020, at 72 % of its lightness and saturation, the owner's rule), on the fine weave of every game's table, with the game's
+  // chili (`piliCounter` of Sanity) strewn tone on tone at random sizes and turns, faint, as Hanabi strews its burst
+  const chili = useMatPicture(props.catalog.piliUrl)
+  const surface = useMemo(() => gameCloth(PILI_TABLE, chili && { kind: "motif", picture: chili, line: "#3a3c3c", ink: "dark", levels: [20, 160], across: 6, scale: 0.55, opacity: 0.1, scatter: { jitter: 0.5, sizes: [0.45, 1], spin: 0.9, gaps: 0.35, seed: 5 } }), [chili])
   return (
     <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
