@@ -4,9 +4,10 @@
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
-/** A web link, or null: only http(s). */
+/** A web link, or null: only http(s), or a page of the site (`/game/skyjo`, never `//…`). */
 function linkOf(raw: unknown): string | null {
   if (typeof raw !== "string") return null
+  if (/^\/(?!\/)[^\s]*$/.test(raw.trim())) return raw.trim()
   try {
     const { protocol } = new URL(raw.trim())
     return protocol === "https:" || protocol === "http:" ? raw.trim() : null

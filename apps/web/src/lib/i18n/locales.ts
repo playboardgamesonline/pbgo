@@ -52,8 +52,8 @@ export function localeOfPath(pathname: string): { locale: SiteLocale; path: stri
   return { locale: "en", path: pathname }
 }
 
-/** The hub's pages written in every language: the front page, the games, the pages of the shelves, a game's page, About, the changelog, the Tables and Tournaments tabs, the sign-in and the sign-up. */
-const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0-9-]+$/, /^\/game\/[^/]+$/, /^\/about$/, /^\/changelog$/, /^\/tables$/, /^\/tournaments$/, /^\/login$/, /^\/signup$/]
+/** The hub's pages written in every language: the front page, the games, the pages of the shelves, a game's page, About, the changelog, the news, the Tables and Tournaments tabs, the sign-in and the sign-up. */
+const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0-9-]+$/, /^\/game\/[^/]+$/, /^\/about$/, /^\/changelog$/, /^\/news$/, /^\/news\/[a-z0-9-]+$/, /^\/tables$/, /^\/tournaments$/, /^\/login$/, /^\/signup$/]
 
 /** Whether the English page `path` has a version in `locale`. */
 export const isTranslated = (path: string, locale: SiteLocale): boolean =>

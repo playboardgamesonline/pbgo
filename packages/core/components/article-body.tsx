@@ -58,7 +58,7 @@ function Spans({ block }: { block: Block }) {
         if (c.marks.includes("strong")) node = <strong className="text-foreground">{node}</strong>
         const link = block.markDefs.find((d) => c.marks.includes(d._key))
         if (link) {
-          const outside = !link.href.startsWith("https://playboardgamesonline.app")
+          const outside = !link.href.startsWith("/") && !link.href.startsWith("https://playboardgamesonline.app")
           node = (
             <a href={link.href} className="text-foreground underline underline-offset-4" {...(outside ? { target: "_blank", rel: "noreferrer" } : {})}>
               {node}

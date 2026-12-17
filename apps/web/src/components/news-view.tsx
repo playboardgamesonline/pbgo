@@ -1,0 +1,183 @@
+import Link from "next/link"
+import { type Article, gamesOfArticle, inLanguage, type NewsGame, type NewsSection, readingMinutesOf, summaryOfArticle, textBlocks } from "@pbgo/catalog/articles"
+import { ArticleBody } from "@pbgo/core/components/article-body"
+import { Button } from "@pbgo/ui/platform/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
+import { cn } from "@pbgo/ui/utils"
+import { ListPageHeader } from "@/components/list-page-header"
+import { SiteFooter } from "@/components/site-footer"
+import { directionOf, hrefIn, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
+import { NEWS_TEXTS, newsDay } from "@/lib/i18n/news"
+
+// The news of the hub, in every language of its pages (`/news`, `/fr/news`…, `/news/<slug>`, `/fr/news/<slug>`…): visual, a cover, then text, captures and clips in turn, and a
+// button to the page of every game a news names, so that each news leads to the games it speaks of. What a news says is written in the platform's Studio (`@pbgo/catalog/articles`).
+
+/** A picture of Sanity's image CDN at a width, cropped to 16:9 when `crop`. */
+const sized = (url: string, width: number, crop = false) => `${url}?w=${width}${crop ? `&h=${Math.round((width * 9) / 16)}&fit=crop` : ""}&auto=format`
+
+/** A cover, or a clip over it that plays by itself, muted and looping, when the news has one. */
+function Cover({ article, width, className }: { article: Article; width: number; className?: string }) {
+  const poster = sized(article.cover, width, true)
+  return article.coverVideo ? (
+    <video src={article.coverVideo} poster={poster} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" className={cn("aspect-video w-full object-cover", className)} />
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
+    <img src={poster} alt="" className={cn("aspect-video w-full object-cover", className)} />
+  )
+}
+
+/** A news as a card: its cover, its day, its title and its summary, the whole card leading to it. `large` is the first of the list, its cover beside its text from `md`. */
+export function NewsCard({ article, locale, large = false, headingLevel = "h3" }: { article: Article; locale: SiteLocale; large?: boolean; headingLevel?: "h2" | "h3" }) {
+  const Heading = headingLevel
+  return (
+    <Link
+      href={localizedPath(`/news/${article.slug}`, locale)}
+      className={cn("group overflow-hidden rounded-tile bg-card ring-1 ring-border transition-colors hover:ring-foreground/30", large ? "grid md:grid-cols-[3fr_2fr]" : "flex flex-col")}
+    >
+      <Cover article={article} width={large ? 1200 : 640} className={large ? "md:h-full" : undefined} />
+      <div className={cn("flex flex-col gap-2", large ? "justify-center gap-3 p-8" : "p-5")}>
+        <time dateTime={article.publishedAt} className="text-sm text-muted-foreground">
+          {newsDay(article.publishedAt, locale)}
+        </time>
+        <Heading className={cn("text-pretty group-hover:underline group-hover:underline-offset-4", large ? "font-heading text-3xl" : "text-lg")}>{inLanguage(article.title, locale)}</Heading>
+        <p className={cn("text-muted-foreground", large ? "line-clamp-4" : "line-clamp-2 text-sm")}>{summaryOfArticle(article, locale)}</p>
+      </div>
+    </Link>
+  )
+}
+
+/** `/news` in a language: every news, the newest first and larger. */
+export function NewsListView({ locale, articles }: { locale: SiteLocale; articles: readonly Article[] }) {
+  const t = NEWS_TEXTS[locale]
+  const [first, ...rest] = articles
+  return (
+    <div className="flex min-h-svh flex-col">
+      <main className="flex-1" dir={directionOf(locale)}>
+        <ListPageHeader title={t.title} />
+        <section aria-label={t.title} className="mx-auto flex w-full max-w-page flex-col gap-8 px-gutter pb-section">
+          {!first ? (
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyTitle>{t.empty}</EmptyTitle>
+                <EmptyDescription>{t.emptyText}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <>
+              <NewsCard article={first} locale={locale} large headingLevel="h2" />
+              {rest.length > 0 && (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {rest.map((a) => (
+                    <NewsCard key={a.id} article={a} locale={locale} headingLevel="h2" />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </main>
+      <SiteFooter locale={locale} />
+    </div>
+  )
+}
+
+/** A game a news names: its cover, its name and a button to its page on the hub, in the page's language. */
+function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
+  const t = NEWS_TEXTS[locale]
+  const name = inLanguage(game.names, locale) || game.name
+  return (
+    <Link href={hrefIn(`/game/${game.slug}`, locale)} className="group flex flex-col overflow-hidden rounded-tile bg-card ring-1 ring-border transition-colors hover:ring-foreground/30">
+      {game.cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
+        <img src={`${game.cover}?w=480&h=360&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+      ) : (
+        <div className="aspect-[4/3] bg-muted" />
+      )}
+      <div className="flex items-center justify-between gap-3 p-3">
+        <span className="truncate text-sm text-foreground">{name}</span>
+        <span className="shrink-0 text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
+      </div>
+    </Link>
+  )
+}
+
+function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; locale: SiteLocale; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", games.length > 3 && "lg:grid-cols-4", className)}>
+      {games.map((game) => (
+        <GameButton key={game.slug} game={game} locale={locale} />
+      ))}
+    </div>
+  )
+}
+
+/** A picture or a clip of a news with its caption: wide, a little wider than the text, or a phone, upright and centred. */
+function Media({ section, locale }: { section: Extract<NewsSection, { kind: "media" }>; locale: SiteLocale }) {
+  const caption = inLanguage(section.caption, locale)
+  const phone = section.frame === "phone"
+  const picture = sized(section.image, phone ? 720 : 1800)
+  const className = cn("w-full bg-muted object-cover", phone ? "rounded-[2rem] ring-4 ring-border" : "rounded-tile ring-1 ring-border")
+  return (
+    <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : "md:-mx-16")}>
+      {section.video ? (
+        <video src={section.video} poster={picture} autoPlay muted loop playsInline preload="metadata" className={className} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
+        <img src={picture} alt={caption} loading="lazy" className={className} />
+      )}
+      {caption && <figcaption className="text-center text-sm text-muted-foreground">{caption}</figcaption>}
+    </figure>
+  )
+}
+
+/** `/news/<slug>` in a language: the day and the time of a read, the title, the summary, the cover, the sections in order, and the games it names. */
+export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
+  const t = NEWS_TEXTS[locale]
+  const excerpt = inLanguage(article.excerpt, locale)
+  const games = gamesOfArticle(article)
+  // The games of the foot are those its rows of games did not already show
+  const shown = new Set(article.sections.flatMap((s) => (s.kind === "games" ? s.games.map((g) => g.slug) : [])))
+  const rest = games.filter((g) => !shown.has(g.slug))
+  return (
+    <div className="flex min-h-svh flex-col">
+      <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
+        <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-12 pb-section">
+          <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
+            ← {t.back}
+          </Link>
+          <header className="flex flex-col gap-4">
+            <span className="text-sm text-muted-foreground">
+              <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
+            </span>
+            <h1 className="font-heading text-4xl leading-tight text-balance md:text-5xl">{inLanguage(article.title, locale)}</h1>
+            {excerpt && <p className="text-xl text-pretty text-muted-foreground">{excerpt}</p>}
+          </header>
+          <Cover article={article} width={1800} className="rounded-tile ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
+          {article.sections.map((section) =>
+            section.kind === "text" ? (
+              <ArticleBody key={section.key} blocks={textBlocks(section.text, locale)} className="text-lg" />
+            ) : section.kind === "media" ? (
+              <Media key={section.key} section={section} locale={locale} />
+            ) : (
+              <GamesRow key={section.key} games={section.games} locale={locale} />
+            ),
+          )}
+          {rest.length > 0 && (
+            <section aria-labelledby="news-games" className="flex flex-col gap-4 border-t border-border pt-8">
+              <h2 id="news-games" className="text-lg text-foreground">
+                {t.games}
+              </h2>
+              <GamesRow games={rest} locale={locale} />
+            </section>
+          )}
+          <div className="flex justify-center pt-4">
+            <Button asChild variant="outline">
+              <Link href={localizedPath("/news", locale)}>{t.all}</Link>
+            </Button>
+          </div>
+        </article>
+      </main>
+      <SiteFooter locale={locale} />
+    </div>
+  )
+}
