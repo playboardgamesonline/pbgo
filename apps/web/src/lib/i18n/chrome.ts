@@ -26,7 +26,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "Main",
     builtBy: "Built by",
     legal: { label: "Legal", privacy: "Privacy Policy", cookies: "Cookie Policy", terms: "Terms of Use" },
-    finePrint: "Unofficial, online adaptation of board games. All rights belong to their authors and the publisher.",
+    finePrint: "Unofficial, online adaptation of board games. All rights belong to their authors and publishers.",
   },
   fr: {
     tabs: { games: "Jeux", tables: "Tables", tournaments: "Tournois", profile: "Profil", career: "Carrière", whatsNew: "Nouveautés", about: "À propos", pricing: "Tarifs" },
@@ -36,7 +36,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "Navigation principale",
     builtBy: "Créé par",
     legal: { label: "Mentions légales", privacy: "Politique de confidentialité", cookies: "Politique de cookies", terms: "Conditions d'utilisation" },
-    finePrint: "Adaptation en ligne non officielle de jeux de société. Tous les droits appartiennent à leurs auteurs et à l'éditeur.",
+    finePrint: "Adaptation en ligne non officielle de jeux de société. Tous les droits appartiennent à leurs auteurs et éditeurs.",
   },
   es: {
     tabs: { games: "Juegos", tables: "Mesas", tournaments: "Torneos", profile: "Perfil", career: "Trayectoria", whatsNew: "Novedades", about: "Acerca de", pricing: "Precios" },
@@ -46,7 +46,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "Principal",
     builtBy: "Creado por",
     legal: { label: "Legal", privacy: "Política de privacidad", cookies: "Política de cookies", terms: "Condiciones de uso" },
-    finePrint: "Adaptación en línea no oficial de juegos de mesa. Todos los derechos pertenecen a sus autores y a la editorial.",
+    finePrint: "Adaptación en línea no oficial de juegos de mesa. Todos los derechos pertenecen a sus autores y editoriales.",
   },
   de: {
     tabs: { games: "Spiele", tables: "Tische", tournaments: "Turniere", profile: "Profil", career: "Karriere", whatsNew: "Neuigkeiten", about: "Über uns", pricing: "Preise" },
@@ -56,7 +56,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "Hauptmenü",
     builtBy: "Erstellt von",
     legal: { label: "Rechtliches", privacy: "Datenschutzerklärung", cookies: "Cookie-Richtlinie", terms: "Nutzungsbedingungen" },
-    finePrint: "Inoffizielle Online-Umsetzung von Brettspielen. Alle Rechte liegen bei ihren Autorinnen und Autoren und beim Verlag.",
+    finePrint: "Inoffizielle Online-Umsetzung von Brettspielen. Alle Rechte liegen bei ihren Autorinnen und Autoren und ihren Verlagen.",
   },
   zh: {
     tabs: { games: "游戏", tables: "牌桌", tournaments: "锦标赛", profile: "个人资料", career: "生涯", whatsNew: "新内容", about: "关于", pricing: "价格" },
@@ -66,7 +66,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "主导航",
     builtBy: "制作者",
     legal: { label: "法律信息", privacy: "隐私政策", cookies: "Cookie 政策", terms: "使用条款" },
-    finePrint: "桌游的非官方在线改编。所有权利归其作者和出版商所有。",
+    finePrint: "桌游的非官方在线改编。所有权利归其作者和各出版商所有。",
   },
   ja: {
     tabs: { games: "ゲーム", tables: "テーブル", tournaments: "トーナメント", profile: "プロフィール", career: "キャリア", whatsNew: "新機能", about: "このサイトについて", pricing: "料金" },
@@ -86,7 +86,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "Главное меню",
     builtBy: "Автор",
     legal: { label: "Правовая информация", privacy: "Политика конфиденциальности", cookies: "Политика cookie", terms: "Условия использования" },
-    finePrint: "Неофициальная онлайн-адаптация настольных игр. Все права принадлежат их авторам и издателю.",
+    finePrint: "Неофициальная онлайн-адаптация настольных игр. Все права принадлежат их авторам и издателям.",
   },
   ar: {
     tabs: { games: "الألعاب", tables: "الطاولات", tournaments: "البطولات", profile: "الملف الشخصي", career: "المسيرة", whatsNew: "الجديد", about: "من نحن", pricing: "الأسعار" },
@@ -96,7 +96,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "القائمة الرئيسية",
     builtBy: "من صنع",
     legal: { label: "معلومات قانونية", privacy: "سياسة الخصوصية", cookies: "سياسة ملفات تعريف الارتباط", terms: "شروط الاستخدام" },
-    finePrint: "اقتباس غير رسمي لألعاب الطاولة على الإنترنت. جميع الحقوق محفوظة لمؤلفيها وللناشر.",
+    finePrint: "اقتباس غير رسمي لألعاب الطاولة على الإنترنت. جميع الحقوق محفوظة لمؤلفيها وناشريها.",
   },
   bn: {
     tabs: { games: "গেম", tables: "টেবিল", tournaments: "টুর্নামেন্ট", profile: "প্রোফাইল", career: "ক্যারিয়ার", whatsNew: "নতুন কী", about: "পরিচিতি", pricing: "মূল্য" },
@@ -106,7 +106,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "প্রধান মেনু",
     builtBy: "তৈরি করেছে",
     legal: { label: "আইনি তথ্য", privacy: "গোপনীয়তা নীতি", cookies: "কুকি নীতি", terms: "ব্যবহারের শর্তাবলি" },
-    finePrint: "বোর্ড গেমের অনানুষ্ঠানিক অনলাইন রূপান্তর। সব স্বত্ব তাদের লেখক ও প্রকাশকের।",
+    finePrint: "বোর্ড গেমের অনানুষ্ঠানিক অনলাইন রূপান্তর। সব স্বত্ব তাদের লেখক ও প্রকাশকদের।",
   },
   hi: {
     tabs: { games: "गेम", tables: "टेबल", tournaments: "टूर्नामेंट", profile: "प्रोफ़ाइल", career: "करियर", whatsNew: "नया क्या है", about: "परिचय", pricing: "कीमतें" },
@@ -116,7 +116,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "मुख्य मेनू",
     builtBy: "निर्माता",
     legal: { label: "कानूनी जानकारी", privacy: "गोपनीयता नीति", cookies: "कुकी नीति", terms: "उपयोग की शर्तें" },
-    finePrint: "बोर्ड गेम का अनौपचारिक ऑनलाइन रूपांतरण। सभी अधिकार उनके लेखकों और प्रकाशक के पास हैं।",
+    finePrint: "बोर्ड गेम का अनौपचारिक ऑनलाइन रूपांतरण। सभी अधिकार उनके लेखकों और प्रकाशकों के पास हैं।",
   },
   pt: {
     tabs: { games: "Jogos", tables: "Mesas", tournaments: "Torneios", profile: "Perfil", career: "Carreira", whatsNew: "Novidades", about: "Sobre", pricing: "Preços" },
@@ -126,7 +126,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     mainNav: "Principal",
     builtBy: "Criado por",
     legal: { label: "Informações legais", privacy: "Política de privacidade", cookies: "Política de cookies", terms: "Termos de uso" },
-    finePrint: "Adaptação online não oficial de jogos de tabuleiro. Todos os direitos pertencem aos seus autores e à editora.",
+    finePrint: "Adaptação online não oficial de jogos de tabuleiro. Todos os direitos pertencem aos seus autores e editoras.",
   },
   ko: {
     tabs: { games: "게임", tables: "테이블", tournaments: "토너먼트", profile: "프로필", career: "커리어", whatsNew: "새 소식", about: "소개", pricing: "요금" },
