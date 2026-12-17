@@ -148,6 +148,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
           <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
             ← {t.back}
           </Link>
+          <Cover article={article} width={1800} className="rounded-3xl ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
           <header className="flex flex-col gap-4">
             <span className="text-sm text-muted-foreground">
               <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
@@ -155,7 +156,6 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
             <h1 className="font-heading text-4xl leading-tight text-balance md:text-5xl">{inLanguage(article.title, locale)}</h1>
             {excerpt && <p className="text-xl text-pretty text-muted-foreground">{excerpt}</p>}
           </header>
-          <Cover article={article} width={1800} className="rounded-3xl ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
           {article.sections.map((section) =>
             section.kind === "text" ? (
               <ArticleBody key={section.key} blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className="text-lg" />

@@ -1,0 +1,48 @@
+---
+name: platform-voice
+description: "[PLATFORM agent] The voice of everything the platform writes to players: news, changelog, marketing e-mails, About, announcements. Who we are, who reads, how to zoom out before writing, the tone, the words to avoid, the languages. Read it before platform-news, platform-changelog or platform-marketing-mail, or before any text a player will read on the hub."
+---
+
+# The voice of the platform
+
+Every text a player reads on the hub, in a news, the changelog or an e-mail speaks with one voice. The skills that write them (`platform-news`, `platform-changelog`, `platform-marketing-mail`) start here.
+
+## Zoom out first
+
+Before a single sentence, answer these three questions in your head. A text that cannot answer them is not ready to be written.
+
+1. **Who are we?** Play Board Games Online: an unofficial side project, made by one person, oré, to play favourite board games with friends at a distance, with the rules handled for you (like Board Game Arena) and the feeling of a real table in 3D (like Tabletop Simulator). Free, in the browser, a link is enough.
+2. **Who reads?** A player. Someone who wants a good evening with friends, not a developer. They don't know, and don't care, how the site is built.
+3. **What changes for them?** One sentence a friend would say out loud: "you can play on your phone now", "Pili Pili is out". Everything else serves that sentence or goes.
+
+Then, for each detail you were about to write, ask: **would a player care, or tell a friend?** If not, cut it. How the table turns, which component was rewritten, a setting's exact name, a fix of a fix: cut. Say what a player can now *do*, *feel* or *find*, never how it works.
+
+## Tone
+
+- Warm, simple, happy. A friend telling friends, in the spirit of Arc's release notes: a greeting, plain sentences, a sign-off.
+- Short. Shorter than the first draft, always. One idea per paragraph, few paragraphs.
+- Concrete over grand. No "revolutionary", "seamless", "experience", no marketing superlatives.
+- French uses "tu". Other languages use their own informal address where it is natural.
+- "We" for the platform is fine in news and e-mails; About speaks in the first person ("I").
+
+## Never
+
+- The back office: the gamemaster, the Studios, Sanity, Supabase, secrets, admin tools, deployments.
+- Code words: component names, routes, PR numbers, "engine", "kit".
+- What does not exist yet as if it did (tournaments, pricing). A plan is said as a plan, rarely.
+- "Beta" on About. The beta of a game can be said in a news or the changelog when it matters.
+- Tiny fixes and details (a badge, a cookie banner, a pixel). Security only now and then, when a player would find it reassuring.
+- Text invented about a game: its rules and pitch come from its rulebook and its catalog entry.
+
+## Names and links
+
+- A game is named by its official name, and every game named in a news gets a link to its page (`/game/<slug>`), for the player and for search engines.
+- Numbers are true: count what the registry and the catalog say on the day written about, never from memory.
+
+## Languages
+
+The hub speaks thirteen languages (`PLATFORM_LANGUAGES`). The owner reads French first: write English and French, show the French, and translate into the other languages only after the owner's ok on the French. Arabic, Bengali and Hindi need a native read before they are called final.
+
+## Before anything is public
+
+Everything is a draft first. The owner reads it, in French, and publishes or says go. Nothing reaches players on an agent's own decision.
