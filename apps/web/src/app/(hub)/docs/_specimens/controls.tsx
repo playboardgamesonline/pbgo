@@ -13,12 +13,15 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGr
 import { Label } from "@pbgo/ui/platform/label"
 import { PasswordInput } from "@pbgo/ui/platform/password-input"
 import { RadioGroup, RadioGroupItem } from "@pbgo/ui/platform/radio-group"
+import { RankBadge } from "@pbgo/ui/platform/rank-badge"
+import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@pbgo/ui/platform/select"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { Switch } from "@pbgo/ui/platform/switch"
 import { Tabs, TabsList, TabsTrigger } from "@pbgo/ui/platform/tabs"
 import { Textarea } from "@pbgo/ui/platform/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@pbgo/ui/platform/toggle-group"
+import { TIERS } from "@pbgo/ui/ranks"
 import { CodeSpecimen } from "./code-specimen"
 import { ComboboxSpecimen } from "./combobox-specimen"
 import { InlineEditSpecimen, InlineFieldsSpecimen } from "./inline-edit-specimen"
@@ -720,6 +723,32 @@ function ModeSwitchFrame() {
   )
 }
 
+function RankEmblemTiers() {
+  return (
+    <Frame className="flex flex-col gap-8" code={`<RankEmblem rank={{ tier: "Diamond", division: 2 }} className="size-10" />
+<RankEmblem rank={null} className="size-10 text-xl" /> {/* no rank */}
+<RankBadge rank={{ tier: "Gold", division: 2 }} />`}>
+      <ul className="flex flex-wrap items-end gap-6">
+        {TIERS.map((tier) => (
+          <li key={tier} className="flex flex-col items-center gap-2">
+            <RankEmblem rank={tier === "Legend" ? { tier } : { tier, division: 1 }} className="size-16" />
+            <span className="text-xs text-muted-foreground">{tier}</span>
+          </li>
+        ))}
+        <li className="flex flex-col items-center gap-2">
+          <RankEmblem rank={null} className="size-16" />
+          <span className="text-xs text-muted-foreground">Unranked</span>
+        </li>
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        {TIERS.map((tier) => (
+          <RankBadge key={tier} rank={tier === "Legend" ? { tier } : { tier, division: 2 }} />
+        ))}
+      </div>
+    </Frame>
+  )
+}
+
 function GameSelectFrame() {
   return (
     <Frame className="flex flex-col gap-8" code={`<GameSelect
@@ -765,6 +794,7 @@ export const controlsSpecimens: Specimens = {
   "multi-select": MultiSelectLimited,
   "mode-switch": ModeSwitchFrame,
   "game-select": GameSelectFrame,
+  "rank-emblem-tiers": RankEmblemTiers,
   "counted-textarea": CountedTextareaField,
   "cover-tile": CoverTileSizes,
   "inline-edit-row": InlineEditRow,
