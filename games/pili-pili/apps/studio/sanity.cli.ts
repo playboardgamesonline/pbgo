@@ -2,10 +2,10 @@ import { defineCliConfig } from "sanity/cli"
 
 export default defineCliConfig({
   api: {
-    projectId: process.env.SANITY_STUDIO_PROJECT_ID ?? "__SANITY_PROJECT_ID__",
+    projectId: process.env.SANITY_STUDIO_PROJECT_ID ?? "psdhn66g",
     dataset: process.env.SANITY_STUDIO_DATASET ?? "production",
   },
-  studioHost: process.env.SANITY_STUDIO_HOST ?? "__SANITY_STUDIO_HOST__",
+  studioHost: process.env.SANITY_STUDIO_HOST ?? "pili-pili",
   deployment: {
     autoUpdates: true,
   },

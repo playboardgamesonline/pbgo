@@ -195,7 +195,7 @@ export const GAMES = [
     slug: "pili-pili",
     name: "Pili Pili",
     tagline: "Pili Pili, online with friends.",
-    sanityProjectId: "__SANITY_PROJECT_ID__",
+    sanityProjectId: "psdhn66g",
     aids: ["card-powers", "unplayable-cards"],
     live: false,
     indexable: false,
