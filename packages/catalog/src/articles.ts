@@ -4,7 +4,7 @@
 // its sections in order (a text, a picture or a clip with its caption, a row of games) and the games it speaks of. What a document says is cleaned before the hub uses it,
 // and a news that cannot be used (no slug, no day, no English title, no cover) is left out: the news never break a page. Pure, but for the read.
 
-import { type Block, blocksOf, markdownToBlocks } from "@pbgo/core/lib/article-body"
+import { type Block, markdownToBlocks } from "@pbgo/core/lib/article-body"
 import { PLATFORM_DATASET, PLATFORM_PROJECT_ID, SANITY_API_VERSION, SanityError, instantOf, isRecord, nameOf, pictureOf, textOf, type SanityReadOptions } from "./sanity"
 
 /** A text in each language it is written in, by the id of the language; English is always there where the text is. */

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { type Article, gamesOfArticle, inLanguage, type NewsGame, type NewsSection, readingMinutesOf, summaryOfArticle, textBlocks } from "@pbgo/catalog/articles"
+import { type Article, type Block, gamesOfArticle, inLanguage, type NewsGame, type NewsSection, readingMinutesOf, summaryOfArticle, textBlocks } from "@pbgo/catalog/articles"
 import { ArticleBody } from "@pbgo/core/components/article-body"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
@@ -14,6 +14,9 @@ import { NEWS_TEXTS, newsDay } from "@/lib/i18n/news"
 
 /** A picture of Sanity's image CDN at a width, cropped to 16:9 when `crop`. */
 const sized = (url: string, width: number, crop = false) => `${url}?w=${width}${crop ? `&h=${Math.round((width * 9) / 16)}&fit=crop` : ""}&auto=format`
+
+/** The links of a text to the site's pages, led to those pages in the reader's language (`/game/skyjo` → `/fr/game/skyjo`). */
+const inPageLanguage = (blocks: Block[], locale: SiteLocale): Block[] => blocks.map((b) => ({ ...b, markDefs: b.markDefs.map((d) => ({ ...d, href: hrefIn(d.href, locale) })) }))
 
 /** A cover, or a clip over it that plays by itself, muted and looping, when the news has one. */
 function Cover({ article, width, className }: { article: Article; width: number; className?: string }) {
@@ -32,7 +35,7 @@ export function NewsCard({ article, locale, large = false, headingLevel = "h3" }
   return (
     <Link
       href={localizedPath(`/news/${article.slug}`, locale)}
-      className={cn("group overflow-hidden rounded-tile bg-card ring-1 ring-border transition-colors hover:ring-foreground/30", large ? "grid md:grid-cols-[3fr_2fr]" : "flex flex-col")}
+      className={cn("group overflow-hidden rounded-4xl bg-card ring-1 ring-border transition-colors hover:ring-foreground/30", large ? "grid md:grid-cols-[3fr_2fr]" : "flex flex-col")}
     >
       <Cover article={article} width={large ? 1200 : 640} className={large ? "md:h-full" : undefined} />
       <div className={cn("flex flex-col gap-2", large ? "justify-center gap-3 p-8" : "p-5")}>
@@ -86,16 +89,16 @@ function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const name = inLanguage(game.names, locale) || game.name
   return (
-    <Link href={hrefIn(`/game/${game.slug}`, locale)} className="group flex flex-col overflow-hidden rounded-tile bg-card ring-1 ring-border transition-colors hover:ring-foreground/30">
+    <Link href={hrefIn(`/game/${game.slug}`, locale)} className="group flex flex-col overflow-hidden rounded-4xl bg-card ring-1 ring-border transition-colors hover:ring-foreground/30">
       {game.cover ? (
         // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
         <img src={`${game.cover}?w=480&h=360&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
       ) : (
         <div className="aspect-[4/3] bg-muted" />
       )}
-      <div className="flex items-center justify-between gap-3 p-3">
-        <span className="truncate text-sm text-foreground">{name}</span>
-        <span className="shrink-0 text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
+      <div className="flex flex-1 flex-col gap-1 px-4 pt-3 pb-4">
+        <span className="line-clamp-2 text-sm text-foreground">{name}</span>
+        <span className="mt-auto text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
       </div>
     </Link>
   )
@@ -116,7 +119,7 @@ function Media({ section, locale }: { section: Extract<NewsSection, { kind: "med
   const caption = inLanguage(section.caption, locale)
   const phone = section.frame === "phone"
   const picture = sized(section.image, phone ? 720 : 1800)
-  const className = cn("w-full bg-muted object-cover", phone ? "rounded-[2rem] ring-4 ring-border" : "rounded-tile ring-1 ring-border")
+  const className = cn("w-full bg-muted object-cover", phone ? "rounded-4xl ring-4 ring-border" : "rounded-3xl ring-1 ring-border")
   return (
     <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : "md:-mx-16")}>
       {section.video ? (
@@ -152,10 +155,10 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
             <h1 className="font-heading text-4xl leading-tight text-balance md:text-5xl">{inLanguage(article.title, locale)}</h1>
             {excerpt && <p className="text-xl text-pretty text-muted-foreground">{excerpt}</p>}
           </header>
-          <Cover article={article} width={1800} className="rounded-tile ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
+          <Cover article={article} width={1800} className="rounded-3xl ring-1 ring-border md:-mx-16 md:w-[calc(100%+8rem)] md:max-w-none" />
           {article.sections.map((section) =>
             section.kind === "text" ? (
-              <ArticleBody key={section.key} blocks={textBlocks(section.text, locale)} className="text-lg" />
+              <ArticleBody key={section.key} blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className="text-lg" />
             ) : section.kind === "media" ? (
               <Media key={section.key} section={section} locale={locale} />
             ) : (
