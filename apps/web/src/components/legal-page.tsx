@@ -38,7 +38,7 @@ export function LegalFrame({
         <div className="mx-auto grid w-full max-w-page gap-x-16 px-gutter pt-12 pb-section lg:grid-cols-[13rem_minmax(0,1fr)] lg:pt-section">
           <aside className="hidden lg:block">
             {sections.length > 1 && (
-              <div className="sticky top-navbar max-h-[calc(100svh-var(--spacing-navbar))] overflow-y-auto pb-8 text-sm">
+              <div className="sticky top-[calc(var(--spacing-navbar)+var(--spacing-section))] pb-8 text-sm">
                 <LegalToc label={words.onThisPage} sections={sections.map(({ id, title }) => ({ id, title }))} />
               </div>
             )}
