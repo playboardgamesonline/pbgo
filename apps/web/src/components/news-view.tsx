@@ -117,15 +117,15 @@ function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; lo
   )
 }
 
-/** A picture or a clip of a news with its caption: wide, a little wider than the text, a phone, upright and centred, or a cut-out (a transparent picture of pieces laid over one another), as wide as a wide one with no frame. */
-function Media({ section, locale }: { section: Extract<NewsSection, { kind: "media" }>; locale: SiteLocale }) {
+/** A picture or a clip of a news with its caption: wide, a little wider than the text, a phone, upright and centred, or a cut-out (a transparent picture of pieces laid over one another), as wide as a wide one with no frame. `inline` is a picture beside its text, as wide as its half of the section. */
+function Media({ section, locale, inline = false }: { section: MediaSection; locale: SiteLocale; inline?: boolean }) {
   const caption = inLanguage(section.caption, locale)
   const phone = section.frame === "phone"
   const picture = sized(inLanguage(section.image, locale), phone ? 720 : 1800)
   const free = section.frame === "free"
   const className = free ? "w-full" : cn("w-full bg-muted object-cover", phone ? "rounded-4xl ring-4 ring-border" : "rounded-3xl ring-1 ring-border")
   return (
-    <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : "md:-mx-10")}>
+    <figure className={cn("flex flex-col gap-3", phone ? "mx-auto w-full max-w-72" : !inline && "md:-mx-10")}>
       {section.video ? (
         <video src={section.video} poster={picture} autoPlay muted loop playsInline preload="metadata" className={className} />
       ) : (
@@ -137,7 +137,31 @@ function Media({ section, locale }: { section: Extract<NewsSection, { kind: "med
   )
 }
 
-/** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order in a narrower column, the pictures a little wider than the text, and the games it names. */
+type TextSection = Extract<NewsSection, { kind: "text" }>
+type MediaSection = Extract<NewsSection, { kind: "media" }>
+type Part = { kind: "split"; text: TextSection; media: MediaSection; side: "left" | "right" } | { kind: "one"; section: NewsSection }
+
+/** The sections of a news as the page lays them out: a text followed by a picture that is not a phone is one section, the text beside the picture from `lg`, on the left the first time, then on the right, in turn; the rest stays in the column of the text. */
+export function partsOf(sections: readonly NewsSection[]): Part[] {
+  const parts: Part[] = []
+  let splits = 0
+  for (let i = 0; i < sections.length; i++) {
+    const section = sections[i]!
+    const next = sections[i + 1]
+    if (section.kind === "text" && next?.kind === "media" && next.frame !== "phone") {
+      parts.push({ kind: "split", text: section, media: next, side: splits++ % 2 === 0 ? "left" : "right" })
+      i++
+    } else parts.push({ kind: "one", section })
+  }
+  return parts
+}
+
+/** A text of a news, in the page's language, its links leading to the pages in that language. */
+function Text({ section, locale, className }: { section: TextSection; locale: SiteLocale; className?: string }) {
+  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-xl [&_h2]:pt-0 [&_h2]:text-3xl", className)} />
+}
+
+/** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order (`partsOf`: a text and its picture side by side, the side changing from one to the next; the rest in a narrower column, the pictures a little wider than the text), and the games it names. */
 export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const excerpt = inLanguage(article.excerpt, locale)
@@ -145,6 +169,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
   // The games of the foot are those its rows of games did not already show
   const shown = new Set(article.sections.flatMap((s) => (s.kind === "games" ? s.games.map((g) => g.slug) : [])))
   const rest = games.filter((g) => !shown.has(g.slug))
+  const parts = partsOf(article.sections)
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
@@ -162,16 +187,25 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               {excerpt && <p className="max-w-3xl text-xl text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
           </div>
+          {parts.map((part, i) =>
+            part.kind === "split" ? (
+              <section key={part.text.key} className="mx-auto grid w-full max-w-6xl items-center gap-8 px-gutter lg:grid-cols-2 lg:gap-16">
+                <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
+                <Media section={part.media} locale={locale} inline />
+              </section>
+            ) : (
+              <div key={part.section.key || i} className="mx-auto w-full max-w-3xl px-gutter">
+                {part.section.kind === "text" ? (
+                  <Text section={part.section} locale={locale} />
+                ) : part.section.kind === "media" ? (
+                  <Media section={part.section} locale={locale} />
+                ) : (
+                  <GamesRow games={part.section.games} locale={locale} />
+                )}
+              </div>
+            ),
+          )}
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter">
-            {article.sections.map((section) =>
-              section.kind === "text" ? (
-                <ArticleBody key={section.key} blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className="text-lg" />
-              ) : section.kind === "media" ? (
-                <Media key={section.key} section={section} locale={locale} />
-              ) : (
-                <GamesRow key={section.key} games={section.games} locale={locale} />
-              ),
-            )}
             {rest.length > 0 && (
               <section aria-labelledby="news-games" className="flex flex-col gap-4 border-t border-border pt-8">
                 <h2 id="news-games" className="text-lg text-foreground">

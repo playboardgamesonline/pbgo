@@ -23,7 +23,7 @@ The news is that, said warmly, with what a player needs to enjoy it. Not the his
 - **Excerpt**: one or two sentences, the angle and the gladness. It is the card's text on About and the home.
 - **Sections** (`newsText`, `newsMedia`, `newsGames`), in reading order: a greeting and the angle first, then one picture per idea, right after the paragraph it shows, the games as buttons where they are named, a sign-off last.
 - **Games** (the foot of the page): every game the news is about, for the buttons at the end.
-- Bold a feature's name at the start of its paragraph when a news lists several (`**Ton espace.** …`).
+- A news that lists several features gives each one its section: a text that opens with a heading (`## Ton compte`, then the paragraph), followed by its picture. The page sets the text beside the picture, on the left the first time, then on the right, in turn (a text and the picture that follows it, unless the picture is a phone). The greeting, the games and the sign-off stay in the column of the text.
 
 ## 3. The cover
 
