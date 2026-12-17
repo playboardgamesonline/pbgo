@@ -47,7 +47,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "C'est un side project, et il n'est pas officiel : les jeux appartiennent à leurs auteurs et à leurs éditeurs. Mon but, c'est de travailler avec eux pour le rendre officiel.",
     ],
     changelog: "Voir toutes les nouveautés",
-    publisher: { line: "Tu travailles chez un éditeur ? J'adorerais avoir de tes nouvelles.", button: "Me contacter" },
+    publisher: { line: "Vous travaillez chez un éditeur ? J'adorerais échanger avec vous.", button: "Me contacter" },
   },
   es: {
     title: "Acerca de",
@@ -59,7 +59,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "Es un proyecto personal y no es oficial: los juegos pertenecen a sus autores y a sus editoriales. Mi objetivo es trabajar con ellos para hacerlo oficial.",
     ],
     changelog: "Ver todas las novedades",
-    publisher: { line: "¿Trabajas en una editorial? Me encantaría saber de ti.", button: "Escríbeme" },
+    publisher: { line: "¿Trabaja en una editorial? Me encantaría hablar con usted.", button: "Escríbame" },
   },
   de: {
     title: "Über uns",
@@ -71,7 +71,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "Es ist ein Nebenprojekt und nicht offiziell: Die Spiele gehören ihren Autorinnen, Autoren und Verlagen. Mein Ziel ist es, mit ihnen zusammenzuarbeiten, um es offiziell zu machen.",
     ],
     changelog: "Alle Neuigkeiten ansehen",
-    publisher: { line: "Arbeitest du bei einem Verlag? Ich freue mich, von dir zu hören.", button: "Schreib mir" },
+    publisher: { line: "Arbeiten Sie bei einem Verlag? Ich würde mich sehr über einen Austausch freuen.", button: "Schreiben Sie mir" },
   },
   zh: {
     title: "关于",
@@ -83,7 +83,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "这是一个业余项目，并非官方：游戏归其作者和出版商所有。我的目标是与他们合作，让它成为官方项目。",
     ],
     changelog: "查看全部更新",
-    publisher: { line: "你在出版商工作吗？很期待收到你的消息。", button: "联系我" },
+    publisher: { line: "您在出版商工作吗？很期待与您交流。", button: "联系我" },
   },
   ja: {
     title: "このサイトについて",
@@ -107,7 +107,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "Это личный проект, и он неофициальный: игры принадлежат их авторам и издателям. Моя цель — работать с ними, чтобы сделать его официальным.",
     ],
     changelog: "Все новости",
-    publisher: { line: "Ты работаешь в издательстве? Буду рад весточке.", button: "Написать мне" },
+    publisher: { line: "Вы работаете в издательстве? Буду рад пообщаться с вами.", button: "Написать мне" },
   },
   ar: {
     title: "من نحن",
@@ -131,7 +131,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "এটা একটা সাইড প্রজেক্ট, আর এটা অফিসিয়াল নয়: গেমগুলো তাদের লেখক ও প্রকাশকদের। আমার লক্ষ্য তাদের সঙ্গে কাজ করে এটাকে অফিসিয়াল করা।",
     ],
     changelog: "সব নতুন কী দেখো",
-    publisher: { line: "তুমি কি কোনো প্রকাশকের সঙ্গে কাজ করো? তোমার কাছ থেকে শুনতে পেলে খুশি হব।", button: "যোগাযোগ করো" },
+    publisher: { line: "আপনি কি কোনো প্রকাশকের সঙ্গে কাজ করেন? আপনার সঙ্গে কথা বলতে পারলে খুশি হব।", button: "যোগাযোগ করুন" },
   },
   hi: {
     title: "परिचय",
