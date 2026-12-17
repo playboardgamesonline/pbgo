@@ -13,7 +13,7 @@ import { AUTHOR, COPYRIGHT_YEAR, SITE_NAME } from "@/site"
  * margin of its own and no maximum width (a page that wants room above it gives it a `className`, as a game's page does under its last line). From the top: one row with the copyright and who built the site on the left and the legal pages on the right (the
  * pages of `LEGAL_PAGES`: Privacy Policy, Cookie Policy and Terms of Use, each a page of its own under `/legal`; the choice of the cookie
  * banner is reopened from the Cookie Policy and from a game's settings menu, the footer has no link of its own for it), then the name of the brand as big letters (`Wordmark`, in the faces of the logo, fading
- * out, from edge to edge of the window) with, at their middle, the call to install the app (`FooterCall`: the app's icon, a sentence and a big button) and, alone under them and centred, what the site is not: the finest print of the page (`fine-print`), a little
+ * out, from edge to edge of the window) with, at their middle, the call to install the app (`FooterCall`: a sentence and a big button named for the visitor's system) and, alone under them and centred, what the site is not: the finest print of the page (`fine-print`), a little
  * apart from the letters (`mt-3`), with the language of the site at the right of that last row (`LanguageLinks`, an outlined button whose edge lines up with the right of the legal links' text). Each text has 4px of padding of its own (`p-1`) and the row 20px (`p-5`), so the texts are 24px from the edges of the window, like the
  * navbar's, and no more.
  * `locale` is the page's language (`/fr/about`…): the footer's words follow it, its links still lead to the English legal pages, which have no other language yet.

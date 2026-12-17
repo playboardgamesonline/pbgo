@@ -30,3 +30,13 @@ export function installWay(caps: InstallCaps): InstallWay {
   if (/Macintosh/.test(ua) && safari && version >= 17) return "mac-safari"
   return "other"
 }
+
+/** The system the visitor is on, which names the footer's button: a Mac, a Windows PC, a phone or a tablet (iPhone, iPad, Android), or anything else (Linux, ChromeOS…) */
+export type InstallPlatform = "mac" | "windows" | "mobile" | "other"
+
+export function installPlatform(userAgent: string, maxTouchPoints: number): InstallPlatform {
+  if (/iPhone|iPad|iPod|Android/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return "mobile"
+  if (/Macintosh|Mac OS X/.test(userAgent)) return "mac"
+  if (/Windows/.test(userAgent)) return "windows"
+  return "other"
+}

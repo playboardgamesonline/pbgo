@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { installWay, type InstallCaps } from "./install-app"
+import { installPlatform, installWay, type InstallCaps } from "./install-app"
 
 const UA = {
   chromeMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -8,6 +8,8 @@ const UA = {
   iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
   chromeIphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1",
   firefoxMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0",
+  android: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  linux: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   edgeWin: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
 }
 
@@ -38,5 +40,18 @@ describe("installWay", () => {
   it("tells Safari 17 and later on a Mac to use Add to Dock, and an older one where the menus are", () => {
     expect(installWay(caps({ userAgent: UA.safariMac }))).toBe("mac-safari")
     expect(installWay(caps({ userAgent: UA.oldSafariMac }))).toBe("other")
+  })
+})
+
+describe("installPlatform", () => {
+  it("names a Mac, a Windows PC, a phone or a tablet, and anything else", () => {
+    expect(installPlatform(UA.chromeMac, 0)).toBe("mac")
+    expect(installPlatform(UA.safariMac, 0)).toBe("mac")
+    expect(installPlatform(UA.firefoxMac, 0)).toBe("mac")
+    expect(installPlatform(UA.edgeWin, 0)).toBe("windows")
+    expect(installPlatform(UA.iphone, 5)).toBe("mobile")
+    expect(installPlatform(UA.android, 5)).toBe("mobile")
+    expect(installPlatform(UA.safariMac, 5)).toBe("mobile")
+    expect(installPlatform(UA.linux, 0)).toBe("other")
   })
 })

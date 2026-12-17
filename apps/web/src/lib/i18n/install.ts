@@ -5,6 +5,10 @@ import type { SiteLocale } from "./locales"
 export type InstallTexts = {
   /** The footer's button and the account menu's row */
   action: string
+  /** The footer's button on a Mac, on Windows and on a phone or a tablet (elsewhere it says `action`) */
+  mac: string
+  windows: string
+  mobile: string
   /** The sentence over the footer's button */
   headline: string
   title: string
@@ -22,6 +26,9 @@ export type InstallTexts = {
 export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   en: {
     action: "Install the app",
+    mac: "Download for Mac",
+    windows: "Download for Windows",
+    mobile: "Add to Home Screen",
     headline: "Your game table, one click away.",
     title: "Install the app",
     what: "Play Board Games Online opens in its own window, like an app, with no browser bar.",
@@ -32,6 +39,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   fr: {
     action: "Installer l'application",
+    mac: "Télécharger pour Mac",
+    windows: "Télécharger pour Windows",
+    mobile: "Ajouter à l'écran d'accueil",
     headline: "Ta table de jeu, à un clic.",
     title: "Installer l'application",
     what: "Play Board Games Online s'ouvre dans sa propre fenêtre, comme une application, sans barre de navigateur.",
@@ -42,6 +52,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   es: {
     action: "Instalar la aplicación",
+    mac: "Descargar para Mac",
+    windows: "Descargar para Windows",
+    mobile: "Añadir a pantalla de inicio",
     headline: "Tu mesa de juego, a un clic.",
     title: "Instalar la aplicación",
     what: "Play Board Games Online se abre en su propia ventana, como una aplicación, sin la barra del navegador.",
@@ -52,6 +65,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   de: {
     action: "App installieren",
+    mac: "Für Mac herunterladen",
+    windows: "Für Windows herunterladen",
+    mobile: "Zum Home-Bildschirm",
     headline: "Dein Spieltisch, nur einen Klick entfernt.",
     title: "App installieren",
     what: "Play Board Games Online öffnet sich wie eine App in einem eigenen Fenster, ohne Browserleiste.",
@@ -62,6 +78,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   zh: {
     action: "安装应用",
+    mac: "下载 Mac 版",
+    windows: "下载 Windows 版",
+    mobile: "添加到主屏幕",
     headline: "你的游戏桌，一键即达。",
     title: "安装应用",
     what: "Play Board Games Online 会像应用一样在独立窗口中打开，没有浏览器地址栏。",
@@ -72,6 +91,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ja: {
     action: "アプリをインストール",
+    mac: "Mac 版をダウンロード",
+    windows: "Windows 版をダウンロード",
+    mobile: "ホーム画面に追加",
     headline: "あなたのゲームテーブルを、ワンクリックで。",
     title: "アプリをインストール",
     what: "Play Board Games Online がアプリのように、ブラウザのバーなしの専用ウインドウで開きます。",
@@ -82,6 +104,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ru: {
     action: "Установить приложение",
+    mac: "Скачать для Mac",
+    windows: "Скачать для Windows",
+    mobile: "На экран «Домой»",
     headline: "Ваш игровой стол — в один клик.",
     title: "Установить приложение",
     what: "Play Board Games Online открывается в отдельном окне, как приложение, без панели браузера.",
@@ -92,6 +117,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ar: {
     action: "تثبيت التطبيق",
+    mac: "تنزيل لنظام Mac",
+    windows: "تنزيل لنظام Windows",
+    mobile: "إضافة إلى الشاشة الرئيسية",
     headline: "طاولة لعبك، بنقرة واحدة.",
     title: "تثبيت التطبيق",
     what: "يفتح Play Board Games Online في نافذته الخاصة، مثل التطبيق، دون شريط المتصفح.",
@@ -102,6 +130,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   bn: {
     action: "অ্যাপ ইনস্টল করুন",
+    mac: "Mac-এর জন্য ডাউনলোড করুন",
+    windows: "Windows-এর জন্য ডাউনলোড করুন",
+    mobile: "হোম স্ক্রিনে যোগ করুন",
     headline: "আপনার খেলার টেবিল, এক ক্লিকে।",
     title: "অ্যাপ ইনস্টল করুন",
     what: "Play Board Games Online একটি অ্যাপের মতো নিজস্ব উইন্ডোতে খোলে, ব্রাউজারের বার ছাড়াই।",
@@ -112,6 +143,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   hi: {
     action: "ऐप इंस्टॉल करें",
+    mac: "Mac के लिए डाउनलोड करें",
+    windows: "Windows के लिए डाउनलोड करें",
+    mobile: "होम स्क्रीन पर जोड़ें",
     headline: "आपकी गेम टेबल, बस एक क्लिक दूर।",
     title: "ऐप इंस्टॉल करें",
     what: "Play Board Games Online एक ऐप की तरह अपनी अलग विंडो में खुलता है, ब्राउज़र बार के बिना।",
@@ -122,6 +156,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   pt: {
     action: "Instalar o app",
+    mac: "Baixar para Mac",
+    windows: "Baixar para Windows",
+    mobile: "Adicionar à tela de início",
     headline: "Sua mesa de jogo, a um clique.",
     title: "Instalar o app",
     what: "O Play Board Games Online abre em uma janela própria, como um app, sem a barra do navegador.",
@@ -132,6 +169,9 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ko: {
     action: "앱 설치",
+    mac: "Mac용 다운로드",
+    windows: "Windows용 다운로드",
+    mobile: "홈 화면에 추가",
     headline: "당신의 게임 테이블, 클릭 한 번이면.",
     title: "앱 설치",
     what: "Play Board Games Online이 앱처럼 브라우저 막대 없이 별도의 창에서 열립니다.",

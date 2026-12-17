@@ -1,14 +1,13 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import { Download04Icon } from "@hugeicons/core-free-icons"
+import { AppleIcon, Download04Icon, MicrosoftIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@pbgo/ui/platform/button"
-import { Logo } from "@pbgo/ui/platform/logo"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
 import type { SiteLocale } from "@/lib/i18n/locales"
-import { installWay, type InstallWay } from "@/lib/install-app"
+import { installPlatform, installWay, type InstallWay } from "@/lib/install-app"
 
 // The offer to install the platform's web app (`/api/hub/app-manifest`, one app for the hub and every game), at the middle of the footer of the hub's pages (`FooterCall`) and in the account menu. A Chromium browser that can install the
 // site says so once with `beforeinstallprompt`, which is kept here from the moment this file loads (the navbar and the footer load it with the page) and spent by a press: the browser opens its own window.
@@ -91,25 +90,26 @@ export function InstallAppDialog({ way, open, onOpenChange, locale }: { way: Ins
   )
 }
 
+const PLATFORM_ICON = { mac: AppleIcon, windows: MicrosoftIcon, mobile: SmartPhone01Icon, other: Download04Icon } as const
+
 /**
- * The call at the middle of the footer, over the big letters PBGO, for every visitor, signed in or not: the app's icon (the mark on a tile, as a phone shows it), a sentence and a big
- * "Install the app" button, which opens the browser's own window where it has one, else ours with the steps. Inside the installed app, nothing. The server and the first paint draw nothing,
- * so a static page stays the same for everybody until the browser has read what it can do.
+ * The call at the middle of the footer, over the big letters PBGO, for every visitor, signed in or not: a sentence and a big button named for the visitor's system ("Download for Mac", "Download for
+ * Windows", "Add to Home Screen" on a phone or a tablet, "Install the app" elsewhere: `installPlatform`). The press installs the web app: the browser's own window where it has one, else ours with the
+ * steps (the owner's desktop app, for Mac and Windows, will take the place of the web app on those two buttons). Inside the installed app, nothing. The server and the first paint draw nothing, so a static
+ * page stays the same for everybody until the browser has read what it can do.
  */
 export function FooterCall({ locale }: { locale: SiteLocale }) {
   const { way, install } = useInstallApp()
   const [open, setOpen] = useState(false)
   if (!way) return null
   const t = INSTALL_TEXTS[locale]
+  const platform = installPlatform(navigator.userAgent, navigator.maxTouchPoints)
   return (
-    <div className="flex flex-col items-center gap-5 text-center">
-      <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-tile border border-border bg-background shadow-surface">
-        <Logo className="h-11" />
-      </span>
+    <div className="flex flex-col items-center gap-6 text-center">
       <p className="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t.headline}</p>
       <Button type="button" size="2xl" onClick={async () => (await install()) || setOpen(true)}>
-        <HugeiconsIcon icon={Download04Icon} strokeWidth={2} aria-hidden="true" />
-        {t.action}
+        <HugeiconsIcon icon={PLATFORM_ICON[platform]} strokeWidth={2} aria-hidden="true" />
+        {platform === "other" ? t.action : t[platform]}
       </Button>
       <InstallAppDialog way={way} open={open} onOpenChange={setOpen} locale={locale} />
     </div>
