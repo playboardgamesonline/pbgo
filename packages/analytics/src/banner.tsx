@@ -43,7 +43,7 @@ export function ConsentBanner({ reopened, current = REJECT_OPTIONAL, onChoose, o
       ref={root}
       texts={BANNER_TEXTS[BANNER_LANGUAGE]}
       lang={BANNER_LANGUAGE}
-      moreHref="/legal/cookies"
+      moreHref="/privacy#cookies"
       preferences={current}
       onAccept={() => onChoose(ACCEPT_ALL)}
       onRefuse={() => onChoose(REJECT_OPTIONAL)}

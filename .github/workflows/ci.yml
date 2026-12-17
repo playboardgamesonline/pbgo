@@ -17,8 +17,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The gates run as three jobs side by side, each on its own runner, so that a run lasts as long as the longest of them
-  # (the tests) and not as their sum; `gates`, the check that `main` requires, is green when all three are.
+  # The gates run as jobs side by side, each on its own runner, so that a run lasts as long as the longest of them and not
+  # as their sum: the checks (catalog, public, types, lint), the tests in four shards and the build. `gates`, the check that
+  # `main` requires, is green when all of them are (a matrix's result is a success only when every shard is).
+  # On a pull request the types and the tests cover only the packages the change can reach (scripts/ci/affected.mjs); a
+  # change to a file outside the packages, and every run on main, cover them all, which catches what a selection missed.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,6 +31,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, so that a pull request can be compared with its base (scripts/ci/affected.mjs).
+          fetch-depth: 0
 
       # No `version`: pnpm is the one of `packageManager` in the root package.json.
       - name: Set up pnpm
@@ -41,26 +46,79 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      # What TypeScript and ESLint learnt on the last run, kept between runs: tsc is incremental (`@pbgo/tsconfig`), so it
+      # checks again only the files that changed and those that depend on them, and ESLint lints again only the files whose
+      # content changed (`--cache-strategy content`: a checkout gives every file a new date). Both compare contents, never
+      # dates, and both start again from nothing when the lockfile changes, so a cache can only save time, never hide an
+      # error. Keyed on the lockfile and the commit, restored from the latest one of the same lockfile. The `.tsbuildinfo`
+      # files lie beside every tsconfig, so they travel in one archive gathered with `find` (a glob of the cache action
+      # walks node_modules, which took over a minute).
+      - name: Restore the TypeScript and ESLint caches
+        id: checks-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-cache
+          key: checks-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: checks-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Put the caches in place
+        run: |
+          if [ -f .ci-cache/tsbuildinfo.tar ]; then tar -xf .ci-cache/tsbuildinfo.tar; fi
+          if [ -d .ci-cache/eslint ]; then mkdir -p node_modules/.cache && cp -R .ci-cache/eslint node_modules/.cache/eslint; fi
 
       # A gate that fails does not stop the next ones: a run shows everything that is red.
       - run: pnpm check:catalog
         if: ${{ !cancelled() }}
       - run: pnpm check:public
         if: ${{ !cancelled() }}
-      - run: pnpm typecheck
+      # The same selection as the tests on a pull request (the packages the change reaches, with their dependents).
+      - name: Run pnpm typecheck
         if: ${{ !cancelled() }}
-      - run: pnpm lint
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
+        run: |
+          scope=$([ -n "$BASE_REF" ] && node scripts/ci/affected.mjs "origin/$BASE_REF" || echo "*")
+          if [ "$scope" = "*" ]; then pnpm typecheck
+          elif [ -z "$scope" ]; then echo "The change reaches no package."
+          else pnpm --no-sort $(printf -- '--filter=./%s ' $scope) typecheck
+          fi
+      - run: pnpm lint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
         if: ${{ !cancelled() }}
 
+      # Saved only when every check passed, and not again for a commit that already has its cache (a re-run).
+      - name: Gather the caches
+        if: ${{ success() && steps.checks-cache.outputs.cache-hit != 'true' }}
+        run: |
+          rm -rf .ci-cache && mkdir -p .ci-cache
+          find . \( -name node_modules -o -name .git -o -name .next -o -name .ci-cache \) -prune -o -name '*.tsbuildinfo' -print \
+            | tar -cf .ci-cache/tsbuildinfo.tar -T -
+          if [ -d node_modules/.cache/eslint ]; then cp -R node_modules/.cache/eslint .ci-cache/eslint; fi
+      - name: Save the TypeScript and ESLint caches
+        if: ${{ success() && steps.checks-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-cache
+          key: checks-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  # The tests in four shards side by side, each a share of the packages, whole (scripts/ci/test-shard.mjs): together they
+  # run every package that `pnpm test` runs, and the split is balanced on how long each package's tests take.
   test:
+    name: test (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # Every shard goes to the end, so that a run shows every test that is red.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       # The actions are pinned to a commit (the tag it was taken at is in the comment).
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, so that a pull request can be compared with its base (scripts/ci/affected.mjs).
+          fetch-depth: 0
 
       # No `version`: pnpm is the one of `packageManager` in the root package.json.
       - name: Set up pnpm
@@ -75,7 +133,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm test
+      # On a pull request, only the packages the change can reach (scripts/ci/affected.mjs: the packages it touches and
+      # those that depend on them, or every package when it touches a file outside the packages); on main, every package.
+      - name: Run the tests of shard ${{ matrix.shard }}/4
+        env:
+          SHARD: ${{ matrix.shard }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
+        run: |
+          filters=$(node scripts/ci/test-shard.mjs "$SHARD" 4 ${BASE_REF:+--since "origin/$BASE_REF"})
+          if [ -z "$filters" ]; then echo "The change reaches no package of this shard."; exit 0; fi
+          pnpm $filters test
 
   build:
     runs-on: ubuntu-latest
