@@ -11,7 +11,7 @@ export type AroundLink = readonly [before: string, link: string, after: string]
 export type AuthTexts = {
   /** What an account is for, under the title of both cards. */
   tagline: string
-  /** "By continuing you accept the Terms of Service and the Privacy Policy.": before the first link, between the two and after the second (the links are the footer's names of the pages). */
+  /** "By continuing you accept the Terms of Use and the Privacy Policy.": before the first link, between the two and after the second (the links are the footer's names of the pages). */
   accept: { signIn: readonly [before: string, between: string, after: string]; signUp: readonly [before: string, between: string, after: string] }
   signIn: {
     title: string

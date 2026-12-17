@@ -3,12 +3,12 @@ import { Bullets, DocLink, Mail, Out, P, type LegalDoc } from "@/components/lega
 import { PUBLISHER, SITE_NAME } from "@/site"
 
 /**
- * The Terms of Service in English, for a guest as much as for an account (the sign-in and the sign-up say that going on accepts them: `login-card.tsx`, `signup-card.tsx`). What the owner chose to ship
+ * The Terms of Use in English, for a guest as much as for an account (the sign-in and the sign-up say that going on accepts them: `login-card.tsx`, `signup-card.tsx`). What the owner chose to ship
  * without is not here: the governing law and courts (`docs/legal.md`, "Decisions of the owner"). The minimum age is the owner's choice: 13, with no parental agreement (Decisions 2). The chat has no
  * banned-word filter yet, so the terms do not mention one. The games are unofficial adaptations and their rights belong to their owners, as the footer says.
  */
 export const TERMS_EN: LegalDoc = {
-  title: "Terms of Service",
+  title: "Terms of Use",
   description: `The rules for using ${SITE_NAME}, as a guest or with an account.`,
   updated: "2026-12-17",
   draft: true,
@@ -21,16 +21,11 @@ export const TERMS_EN: LegalDoc = {
       .
     </P>
   ),
-  summary: [
-    { title: "Free, from 13", text: "The site is free and open to anyone aged 13 or over." },
-    { title: "Play fair", text: "Be respectful, don't cheat, and don't try to see what is hidden from you." },
-    { title: "The games are their authors'", text: "They are unofficial adaptations; their names and art belong to their owners." },
-    { title: "Leave whenever you like", text: "Delete your account from your settings at any time." },
-  ],
   sections: [
     {
       id: "the-service",
-      title: "The service",
+      title: "What is the site?",
+      tldr: "A free site to play online adaptations of board games, with friends or with others.",
       body: (
         <>
           <P>
@@ -43,7 +38,8 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "who-can-use-it",
-      title: "Who can use the site",
+      title: "Who can use it?",
+      tldr: "Anyone aged 13 or over. Some games ask for an older age.",
       body: (
         <>
           <P>You must be at least 13 to use the site.</P>
@@ -56,7 +52,8 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "accounts",
-      title: "Accounts and names",
+      title: "How do accounts work?",
+      tldr: "No account is needed to play. If you make one, keep it safe and pick a decent name.",
       body: (
         <>
           <P>
@@ -72,7 +69,8 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "playing-fair",
-      title: "Playing fair",
+      title: "What are the rules?",
+      tldr: "Be respectful and don't cheat. If you break the rules, we can remove you.",
       body: (
         <>
           <P>Play in good faith and be respectful. You must not:</P>
@@ -95,7 +93,8 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "the-games",
-      title: "The games and other people's rights",
+      title: "Whose games are these?",
+      tldr: "They belong to their authors and publishers. Our adaptations are unofficial.",
       body: (
         <>
           <P>
@@ -108,7 +107,8 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "what-belongs-to-whom",
-      title: "What belongs to whom",
+      title: "Who owns what?",
+      tldr: "The site is ours. What you write stays yours.",
       body: (
         <>
           <P>
@@ -128,12 +128,14 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "paid-plans",
-      title: "Paid plans",
+      title: "Is it free?",
+      tldr: "Yes. Nothing can be bought today.",
       body: <P>The site is free. Nothing can be bought and nothing is charged. Before a paid plan opens, its price, billing and cancellation will be published and these terms updated.</P>,
     },
     {
       id: "responsibility",
-      title: "Availability and responsibility",
+      title: "What are we responsible for?",
+      tldr: "We do our best, but the site can break or go down. Your rights as a consumer stay intact.",
       body: (
         <>
           <P>
@@ -146,7 +148,8 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "ending",
-      title: "Ending",
+      title: "How do you leave?",
+      tldr: "Delete your account whenever you like. We can close it if you break these terms.",
       body: (
         <P>
           You can stop using the site at any time and delete your account in your settings. It is closed at once, and you have {ACCOUNT_DELETION_GRACE_DAYS} days to reopen it with the link we e-mail
@@ -156,8 +159,15 @@ export const TERMS_EN: LegalDoc = {
     },
     {
       id: "changes",
-      title: "Changes",
+      title: "What if these terms change?",
+      tldr: "We tell you on the site before a change that concerns you applies.",
       body: <P>We may update these terms as the site evolves. If a change matters to you, we say so on the site before it applies. If you keep using the site after that, you accept the new terms.</P>,
+    },
+    {
+      id: "contact",
+      title: "How can you reach us?",
+      tldr: "One address for every question.",
+      body: <P>For any question about these terms, write to <Mail />.</P>,
     },
   ],
 }

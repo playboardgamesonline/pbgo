@@ -29,16 +29,11 @@ export const PRIVACY_FR: LegalDoc = {
       site garde sur votre appareil est dans la partie <Here to="cookies">Cookies</Here>.
     </P>
   ),
-  summary: [
-    { title: "Pas besoin de compte", text: "Vous pouvez jouer en invité, avec un pseudo et rien d'autre." },
-    { title: "Pas de pub, rien de vendu", text: "Nous ne vendons jamais vos données et nous ne nous en servons jamais pour de la publicité." },
-    { title: "Les statistiques, si vous voulez", text: "Rien n'est gardé sur votre appareil pour les statistiques sans votre accord, et vous pouvez changer d'avis." },
-    { title: "Vous gardez la main", text: "Supprimez votre compte depuis vos paramètres, ou écrivez-nous pour voir, corriger ou effacer vos données." },
-  ],
   sections: [
     {
       id: "who-we-are",
-      title: "Qui sommes-nous",
+      title: "Qui sommes-nous ?",
+      tldr: "Nous faisons tourner le site et répondons de ce qui arrive à vos données.",
       body: (
         <P>
           {SITE_NAME} est édité par <Out href={PUBLISHER.url}>{PUBLISHER.name}</Out>, qui décide pourquoi et comment les données décrites ici sont utilisées. Pour toute question ou demande sur vos
@@ -48,7 +43,8 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "what-we-collect",
-      title: "Ce que nous collectons",
+      title: "Que collectons-nous ?",
+      tldr: "Ce qu'il faut pour jouer : un nom à une table, et un peu plus si vous créez un compte.",
       body: (
         <>
           <Sub>Quand vous visitez le site</Sub>
@@ -156,8 +152,78 @@ export const PRIVACY_FR: LegalDoc = {
       ),
     },
     {
+      id: "why",
+      title: "Comment utilisons-nous vos données ?",
+      tldr: "Pour faire tourner le site et le protéger. Les statistiques et les e-mails, seulement avec votre accord.",
+      body: (
+        <>
+          <P>La loi demande une raison pour chaque usage de données personnelles. Les nôtres sont :</P>
+          <Bullets
+            items={[
+              <>
+                <Lead>Vous rendre le service</Lead> : vous asseoir à une table, vous connecter, garder vos paramètres, vos parties et votre rang, et vérifier votre âge quand un jeu le demande.
+              </>,
+              <>
+                <Lead>Notre intérêt légitime</Lead> à avoir un site sûr qui marche : limiter les requêtes, bloquer les abus, les journaux techniques, les retours, compter ce qui se passe aux tables pour
+                corriger les jeux, et garder un compte supprimé {jours(ACCOUNT_DELETION_GRACE_DAYS)} au cas où vous changeriez d&apos;avis. Vous pouvez vous y opposer.
+              </>,
+              <>
+                <Lead>Votre consentement</Lead> pour {ANALYTICS_ENABLED ? "l'identifiant de statistiques et l'enregistrement des sessions, " : ""}la newsletter, l&apos;e-mail d&apos;un jeu que vous attendez
+                et le pays ou la région que vous indiquez. Vous pouvez le retirer à tout moment.
+              </>,
+            ]}
+          />
+          <P>
+            Les données d&apos;un compte sont nécessaires pour en avoir un, et votre date de naissance seulement pour jouer à un jeu qui la demande. Nous ne prenons aucune décision automatisée qui ait sur vous
+            un effet juridique ou similaire.
+          </P>
+        </>
+      ),
+    },
+    {
+      id: "who-sees-it",
+      title: "Qui voit vos données ?",
+      tldr: "Les joueurs de votre table, les visiteurs de votre profil public et les quelques services qui font tourner le site. Rien n'est vendu.",
+      body: (
+        <>
+          <Bullets
+            items={[
+              <>
+                <Lead>Les joueurs de votre table</Lead> voient votre nom, votre photo et vos messages du chat.
+              </>,
+              <>
+                <Lead>Tous les visiteurs</Lead> peuvent voir votre profil public, une table publique qui attend des joueurs avec les noms et photos des gens assis, et les meilleurs joueurs de chaque jeu.
+              </>,
+              <>
+                <Lead>Vos amis</Lead> voient si vous êtes en ligne et à quel jeu vous jouez, jamais une table ni son code. <Lead>Les membres de votre groupe</Lead> voient la même chose, ainsi que votre nom et votre
+                photo. Quelqu&apos;un que vous bloquez ne voit rien de vous.
+              </>,
+              <>
+                <Lead>La personne qui fait tourner le site</Lead> peut lire la base de données et les retours.
+              </>,
+            ]}
+          />
+          <P>Quelques entreprises nous aident à faire tourner le site et traitent les données selon nos instructions. Les fournisseurs de connexion agissent pour leur propre compte, selon leurs propres règles.</P>
+          <LegalTable
+            head={["Service", "Ce qu'il fait", "Où"]}
+            rows={[
+              ["Vercel", "Héberge le site et fait tourner ses serveurs", "Paris"],
+              ["Supabase", "Base de données, connexion et mises à jour en direct des tables", "Paris"],
+              ["Loops", "Envoie les e-mails du site et la newsletter", "États-Unis"],
+              ...(ANALYTICS_ENABLED ? [["PostHog", "Statistiques", "Union européenne"]] : []),
+              ["Sanity", "Stocke les textes, images et vidéos des jeux", "Réseau mondial"],
+              ["Geoapify", "Trouve les villes du profil, à partir des lettres que notre serveur envoie", "Chypre"],
+              ["Google, Discord, Steam (Valve), Twitch", "Connexion et comptes liés, seulement si vous les utilisez", "Les leurs"],
+            ]}
+          />
+          <P>Nous ne vendons pas vos données. Nous ne les donnons à une autorité que quand la loi l&apos;exige.</P>
+        </>
+      ),
+    },
+    {
       id: "cookies",
-      title: "Cookies",
+      title: "Et les cookies ?",
+      tldr: "Seulement ce dont le site a besoin et les choix que vous faites. Les cookies de statistiques, seulement si vous acceptez.",
       body: (
         <>
           <P>
@@ -228,86 +294,20 @@ export const PRIVACY_FR: LegalDoc = {
       ),
     },
     {
-      id: "why",
-      title: "Pourquoi nous les utilisons",
-      body: (
-        <>
-          <P>La loi demande une raison pour chaque usage de données personnelles. Les nôtres sont :</P>
-          <Bullets
-            items={[
-              <>
-                <Lead>Vous rendre le service</Lead> : vous asseoir à une table, vous connecter, garder vos paramètres, vos parties et votre rang, et vérifier votre âge quand un jeu le demande.
-              </>,
-              <>
-                <Lead>Notre intérêt légitime</Lead> à avoir un site sûr qui marche : limiter les requêtes, bloquer les abus, les journaux techniques, les retours, compter ce qui se passe aux tables pour
-                corriger les jeux, et garder un compte supprimé {jours(ACCOUNT_DELETION_GRACE_DAYS)} au cas où vous changeriez d&apos;avis. Vous pouvez vous y opposer.
-              </>,
-              <>
-                <Lead>Votre consentement</Lead> pour {ANALYTICS_ENABLED ? "l'identifiant de statistiques et l'enregistrement des sessions, " : ""}la newsletter, l&apos;e-mail d&apos;un jeu que vous attendez
-                et le pays ou la région que vous indiquez. Vous pouvez le retirer à tout moment.
-              </>,
-            ]}
-          />
-          <P>
-            Les données d&apos;un compte sont nécessaires pour en avoir un, et votre date de naissance seulement pour jouer à un jeu qui la demande. Nous ne prenons aucune décision automatisée qui ait sur vous
-            un effet juridique ou similaire.
-          </P>
-        </>
-      ),
-    },
-    {
-      id: "who-sees-it",
-      title: "Qui les voit",
-      body: (
-        <>
-          <Bullets
-            items={[
-              <>
-                <Lead>Les joueurs de votre table</Lead> voient votre nom, votre photo et vos messages du chat.
-              </>,
-              <>
-                <Lead>Tous les visiteurs</Lead> peuvent voir votre profil public, une table publique qui attend des joueurs avec les noms et photos des gens assis, et les meilleurs joueurs de chaque jeu.
-              </>,
-              <>
-                <Lead>Vos amis</Lead> voient si vous êtes en ligne et à quel jeu vous jouez, jamais une table ni son code. <Lead>Les membres de votre groupe</Lead> voient la même chose, ainsi que votre nom et votre
-                photo. Quelqu&apos;un que vous bloquez ne voit rien de vous.
-              </>,
-              <>
-                <Lead>La personne qui fait tourner le site</Lead> peut lire la base de données et les retours.
-              </>,
-            ]}
-          />
-          <P>Quelques entreprises nous aident à faire tourner le site et traitent les données selon nos instructions. Les fournisseurs de connexion agissent pour leur propre compte, selon leurs propres règles.</P>
-          <LegalTable
-            head={["Service", "Ce qu'il fait", "Où"]}
-            rows={[
-              ["Vercel", "Héberge le site et fait tourner ses serveurs", "Paris"],
-              ["Supabase", "Base de données, connexion et mises à jour en direct des tables", "Paris"],
-              ["Loops", "Envoie les e-mails du site et la newsletter", "États-Unis"],
-              ...(ANALYTICS_ENABLED ? [["PostHog", "Statistiques", "Union européenne"]] : []),
-              ["Sanity", "Stocke les textes, images et vidéos des jeux", "Réseau mondial"],
-              ["Geoapify", "Trouve les villes du profil, à partir des lettres que notre serveur envoie", "Chypre"],
-              ["Google, Discord, Steam (Valve), Twitch", "Connexion et comptes liés, seulement si vous les utilisez", "Les leurs"],
-            ]}
-          />
-          <P>Nous ne vendons pas vos données. Nous ne les donnons à une autorité que quand la loi l&apos;exige.</P>
-        </>
-      ),
-    },
-    {
-      id: "outside-the-eu",
-      title: "Hors de l'Union européenne",
+      id: "security",
+      title: "Comment protégeons-nous vos données ?",
+      tldr: "La connexion est chiffrée et seuls nos serveurs peuvent lire la base de données.",
       body: (
         <P>
-          Nos serveurs et notre base de données sont en France{ANALYTICS_ENABLED ? ", et le cloud de PostHog est dans l'UE" : ""}. Mais plusieurs des entreprises ci-dessus sont basées aux États-Unis ou
-          y ont leur maison mère, Loops y garde ses registres, et les images des jeux et des joueurs viennent de serveurs du monde entier. Ces transferts sont encadrés par les clauses contractuelles types
-          de la Commission européenne ou par le Data Privacy Framework UE–États-Unis.
+          La connexion au site est chiffrée. Votre navigateur ne peut pas lire la base de données : seuls nos serveurs le peuvent. Les mots de passe sont stockés brouillés, les captures d&apos;écran dans
+          un espace privé, et le chat n&apos;est pas enregistré du tout.
         </P>
       ),
     },
     {
       id: "how-long",
-      title: "Combien de temps nous les gardons",
+      title: "Combien de temps les gardons-nous ?",
+      tldr: "Chaque type de données a sa durée, listée ci-dessous. Votre compte reste jusqu'à ce que vous le supprimiez.",
       body: (
         <>
           <LegalTable
@@ -336,7 +336,8 @@ export const PRIVACY_FR: LegalDoc = {
     },
     {
       id: "deleting-your-account",
-      title: "Supprimer votre compte",
+      title: "Comment supprimer votre compte ?",
+      tldr: `Depuis vos paramètres. Vous avez ${ACCOUNT_DELETION_GRACE_DAYS} jours pour changer d'avis.`,
       body: (
         <>
           <P>
@@ -352,8 +353,19 @@ export const PRIVACY_FR: LegalDoc = {
       ),
     },
     {
+      id: "children",
+      title: "Et les enfants ?",
+      tldr: "Le site est destiné aux personnes de 13 ans et plus.",
+      body: (
+        <P>
+          Le site est destiné aux personnes de 13 ans et plus. Si vous pensez qu&apos;un enfant de moins de 13 ans nous a donné des données, écrivez à <Mail /> et nous les supprimons.
+        </P>
+      ),
+    },
+    {
       id: "your-rights",
-      title: "Vos droits",
+      title: "Quels sont vos droits ?",
+      tldr: "Vous pouvez voir, corriger, supprimer ou récupérer vos données, et vous opposer à ce que nous en faisons.",
       body: (
         <>
           <P>
@@ -377,28 +389,30 @@ export const PRIVACY_FR: LegalDoc = {
       ),
     },
     {
-      id: "security",
-      title: "Sécurité",
+      id: "outside-the-eu",
+      title: "Vos données quittent-elles l'UE ?",
+      tldr: "Une partie oui, avec les garanties que la loi demande.",
       body: (
         <P>
-          La connexion au site est chiffrée. Votre navigateur ne peut pas lire la base de données : seuls nos serveurs le peuvent. Les mots de passe sont stockés brouillés, les captures d&apos;écran dans
-          un espace privé, et le chat n&apos;est pas enregistré du tout.
-        </P>
-      ),
-    },
-    {
-      id: "children",
-      title: "Enfants",
-      body: (
-        <P>
-          Le site est destiné aux personnes de 13 ans et plus. Si vous pensez qu&apos;un enfant de moins de 13 ans nous a donné des données, écrivez à <Mail /> et nous les supprimons.
+          Nos serveurs et notre base de données sont en France{ANALYTICS_ENABLED ? ", et le cloud de PostHog est dans l'UE" : ""}. Mais plusieurs des entreprises ci-dessus sont basées aux États-Unis ou
+          y ont leur maison mère, Loops y garde ses registres, et les images des jeux et des joueurs viennent de serveurs du monde entier. Ces transferts sont encadrés par les clauses contractuelles types
+          de la Commission européenne ou par le Data Privacy Framework UE–États-Unis.
         </P>
       ),
     },
     {
       id: "changes",
-      title: "Modifications",
+      title: "Et si cette politique change ?",
+      tldr: "Nous vous prévenons sur le site avant qu'un changement qui vous concerne s'applique.",
       body: <P>Nous mettons à jour cette politique quand le site change ce qu&apos;il fait de vos données. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique.</P>,
+    },
+    {
+      id: "contact",
+      title: "Comment nous joindre ?",
+      tldr: "Une seule adresse pour toutes vos questions.",
+      body: <P>
+          Pour toute question sur cette politique ou sur vos données, écrivez à <Mail />. Nous répondons sous un mois.
+        </P>,
     },
   ],
 }

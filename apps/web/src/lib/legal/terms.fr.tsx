@@ -2,7 +2,7 @@ import { ACCOUNT_DELETION_GRACE_DAYS } from "@pbgo/core/lib/retention"
 import { Bullets, DocLink, Mail, Out, P, type LegalDoc } from "@/components/legal-text"
 import { PUBLISHER, SITE_NAME } from "@/site"
 
-/** The Terms of Service in French: the same text as `terms.en.tsx`, line for line. A change to one is made to the other in the same pull request. */
+/** The Terms of Use in French: the same text as `terms.en.tsx`, line for line. A change to one is made to the other in the same pull request. */
 export const TERMS_FR: LegalDoc = {
   title: "Conditions d'utilisation",
   description: `Les règles pour utiliser ${SITE_NAME}, en invité ou avec un compte.`,
@@ -18,16 +18,11 @@ export const TERMS_FR: LegalDoc = {
       .
     </P>
   ),
-  summary: [
-    { title: "Gratuit, dès 13 ans", text: "Le site est gratuit et ouvert à toute personne de 13 ans ou plus." },
-    { title: "Jouez fair-play", text: "Soyez respectueux, ne trichez pas et n'essayez pas de voir ce qui vous est caché." },
-    { title: "Les jeux sont à leurs auteurs", text: "Ce sont des adaptations non officielles ; leurs noms et leurs illustrations appartiennent à leurs propriétaires." },
-    { title: "Vous partez quand vous voulez", text: "Supprimez votre compte depuis vos paramètres à tout moment." },
-  ],
   sections: [
     {
       id: "the-service",
-      title: "Le service",
+      title: "Qu'est-ce que le site ?",
+      tldr: "Un site gratuit pour jouer en ligne à des adaptations de jeux de société, entre amis ou avec d'autres.",
       body: (
         <>
           <P>
@@ -40,7 +35,8 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "who-can-use-it",
-      title: "Qui peut utiliser le site",
+      title: "Qui peut l'utiliser ?",
+      tldr: "Toute personne de 13 ans ou plus. Certains jeux demandent un âge plus élevé.",
       body: (
         <>
           <P>Vous devez avoir au moins 13 ans pour utiliser le site.</P>
@@ -53,7 +49,8 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "accounts",
-      title: "Comptes et noms",
+      title: "Comment fonctionnent les comptes ?",
+      tldr: "Pas besoin de compte pour jouer. Si vous en créez un, protégez-le et choisissez un nom correct.",
       body: (
         <>
           <P>
@@ -69,7 +66,8 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "playing-fair",
-      title: "Jouer fair-play",
+      title: "Quelles sont les règles ?",
+      tldr: "Soyez respectueux et ne trichez pas. Si vous enfreignez les règles, nous pouvons vous écarter.",
       body: (
         <>
           <P>Jouez de bonne foi et avec respect. Vous ne devez pas :</P>
@@ -92,7 +90,8 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "the-games",
-      title: "Les jeux et les droits des autres",
+      title: "À qui sont les jeux ?",
+      tldr: "Ils appartiennent à leurs auteurs et éditeurs. Nos adaptations ne sont pas officielles.",
       body: (
         <>
           <P>
@@ -105,7 +104,8 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "what-belongs-to-whom",
-      title: "Ce qui appartient à qui",
+      title: "Qui possède quoi ?",
+      tldr: "Le site est à nous. Ce que vous écrivez reste à vous.",
       body: (
         <>
           <P>
@@ -125,12 +125,14 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "paid-plans",
-      title: "Offres payantes",
+      title: "Est-ce gratuit ?",
+      tldr: "Oui. Rien ne peut être acheté aujourd'hui.",
       body: <P>Le site est gratuit. Rien ne peut être acheté et rien n&apos;est facturé. Avant qu&apos;une offre payante ouvre, son prix, sa facturation et sa résiliation seront publiés et ces conditions mises à jour.</P>,
     },
     {
       id: "responsibility",
-      title: "Disponibilité et responsabilité",
+      title: "De quoi sommes-nous responsables ?",
+      tldr: "Nous faisons de notre mieux, mais le site peut avoir des erreurs ou être indisponible. Vos droits de consommateur restent entiers.",
       body: (
         <>
           <P>
@@ -143,7 +145,8 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "ending",
-      title: "Fin",
+      title: "Comment partir ?",
+      tldr: "Supprimez votre compte quand vous voulez. Nous pouvons le fermer si vous enfreignez ces conditions.",
       body: (
         <P>
           Vous pouvez arrêter d&apos;utiliser le site à tout moment et supprimer votre compte dans vos paramètres. Il est fermé tout de suite, et vous avez {ACCOUNT_DELETION_GRACE_DAYS} jours pour le rouvrir avec
@@ -154,8 +157,15 @@ export const TERMS_FR: LegalDoc = {
     },
     {
       id: "changes",
-      title: "Modifications",
+      title: "Et si ces conditions changent ?",
+      tldr: "Nous vous prévenons sur le site avant qu'un changement qui vous concerne s'applique.",
       body: <P>Nous pouvons mettre à jour ces conditions quand le site évolue. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique. Si vous continuez à utiliser le site ensuite, vous acceptez les nouvelles conditions.</P>,
+    },
+    {
+      id: "contact",
+      title: "Comment nous joindre ?",
+      tldr: "Une seule adresse pour toutes vos questions.",
+      body: <P>Pour toute question sur ces conditions, écrivez à <Mail />.</P>,
     },
   ],
 }

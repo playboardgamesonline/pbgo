@@ -11,11 +11,11 @@ import { CONTACT } from "@/site"
 /** A link inside the text of a legal page. */
 export const LEGAL_LINK = "text-foreground underline decoration-muted-foreground underline-offset-4 transition-colors hover:decoration-foreground"
 
-/** A section of a legal page: its anchor (`#cookies-we-need`), its title, and what it says. The frame numbers the sections and lists them in its side menu. */
-export type LegalSectionText = { id: string; title: string; body: ReactNode }
-
-/** One of the few lines at the top of a page that say the essentials before the detail, the way Arc's privacy policy opens on its promises. */
-export type LegalPoint = { title: string; text: ReactNode }
+/**
+ * A section of a legal page: its anchor (`#cookies`), its title (a question, as Dia's are: "What do we collect?"), what it means in one plain sentence (`tldr`, as PostHog sets one beside
+ * each paragraph of its policy) and what it says. The frame numbers the sections and lists them in its side menu.
+ */
+export type LegalSectionText = { id: string; title: string; tldr?: string; body: ReactNode }
 
 /** The text of a legal page in one language. */
 export type LegalDoc = {
@@ -29,7 +29,6 @@ export type LegalDoc = {
   draft: boolean
   /** The paragraph under the title: what the page is for. */
   intro: ReactNode
-  summary?: readonly LegalPoint[]
   sections: readonly LegalSectionText[]
 }
 

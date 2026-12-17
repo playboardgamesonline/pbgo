@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import { SiteFooter } from "@/components/site-footer"
-import type { LegalPoint, LegalSectionText } from "@/components/legal-text"
+import type { LegalSectionText } from "@/components/legal-text"
 import { LegalToc } from "@/components/legal-toc"
 import { LEGAL_WORDS, legalDate } from "@/lib/i18n/legal"
 import { localizedPath } from "@/lib/i18n/locales"
@@ -11,8 +11,8 @@ import { LEGAL_LOCALES, type LegalDocId, type LegalLocale } from "@/lib/legal-pa
 /**
  * The frame of a legal page (Privacy at `/privacy`, its cookies a section of it, Terms at `/terms`, and the notice at `/legal`), in the way of the legal pages of Notion and Arc: the hub's navbar
  * over it (no tab marked) and its footer under it, which links the two pages, and between them, from `lg`, the sections of the page in a side menu stuck under the bar, the one being read marked as
- * the page scrolls (`LegalToc`), then the page: its title, the day its text last changed, what it is for, the few points that say the essentials (`summary`, as Arc's privacy policy opens on its
- * promises), and its sections, numbered, each with an anchor. The text is at a reading measure; the pieces it is written with are `legal-text.tsx`, and the texts `lib/legal/`.
+ * the page scrolls (`LegalToc`), then the page: its title, the day its text last changed, what it is for, and its sections, numbered, each with an anchor, its title a question (as Dia's) and, beside it
+ * from `xl` (above it below), what it means in one plain sentence (`tldr`, as PostHog's). The text is at a reading measure; the pieces it is written with are `legal-text.tsx`, and the texts `lib/legal/`.
  */
 export function LegalFrame({
   locale,
@@ -20,7 +20,6 @@ export function LegalFrame({
   updated,
   draft = false,
   intro,
-  summary,
   sections,
 }: {
   locale: LegalLocale
@@ -28,14 +27,13 @@ export function LegalFrame({
   updated?: string
   draft?: boolean
   intro?: ReactNode
-  summary?: readonly LegalPoint[]
   sections: readonly LegalSectionText[]
 }) {
   const words = LEGAL_WORDS[locale]
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1 pt-navbar">
-        <div className="mx-auto grid w-full max-w-page gap-x-16 px-gutter pt-12 pb-section lg:grid-cols-[13rem_minmax(0,1fr)] lg:pt-section">
+        <div className="mx-auto grid w-full max-w-page gap-x-16 px-gutter pt-12 pb-section lg:grid-cols-[15rem_minmax(0,1fr)] lg:pt-section">
           <aside className="hidden lg:block">
             {sections.length > 1 && (
               <div className="sticky top-[calc(var(--spacing-navbar)+var(--spacing-section))] pb-8 text-sm">
@@ -44,8 +42,8 @@ export function LegalFrame({
             )}
           </aside>
 
-          <article className="flex max-w-2xl min-w-0 flex-col gap-12">
-            <header className="flex flex-col gap-5">
+          <article className="flex max-w-5xl min-w-0 flex-col gap-12">
+            <header className="flex max-w-2xl flex-col gap-5">
               <h1 className="font-heading text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
               {(updated || draft) && (
                 <p className="text-sm text-muted-foreground">
@@ -61,25 +59,20 @@ export function LegalFrame({
               {intro && <div className="text-lg text-muted-foreground">{intro}</div>}
             </header>
 
-            {summary && summary.length > 0 && (
-              <section aria-label={words.inShort} className="grid gap-x-8 gap-y-6 border-y py-8 sm:grid-cols-2">
-                {summary.map((point) => (
-                  <div key={point.title} className="flex flex-col gap-1.5">
-                    <h2 className="font-heading text-base">{point.title}</h2>
-                    <p className="text-sm text-muted-foreground">{point.text}</p>
-                  </div>
-                ))}
-              </section>
-            )}
-
             <div className="flex flex-col gap-12">
               {sections.map((section, index) => (
-                <section key={section.id} id={section.id} className="flex scroll-mt-navbar flex-col gap-4">
-                  <h2 className="font-heading text-xl">
+                <section key={section.id} id={section.id} className="grid scroll-mt-navbar gap-4 xl:grid-cols-[minmax(0,42rem)_15rem] xl:gap-x-12">
+                  <h2 className="font-heading text-xl xl:col-span-2">
                     {sections.length > 1 && <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>}
                     {section.title}
                   </h2>
-                  <div className="flex flex-col gap-4 leading-relaxed text-muted-foreground">{section.body}</div>
+                  {section.tldr && (
+                    <aside className="flex flex-col gap-1 border-l pl-4 text-sm xl:col-start-2 xl:row-start-2 xl:self-start">
+                      <p className="font-medium text-foreground">{words.inShort}</p>
+                      <p className="text-muted-foreground">{section.tldr}</p>
+                    </aside>
+                  )}
+                  <div className="flex flex-col gap-4 leading-relaxed text-muted-foreground xl:col-start-1 xl:row-start-2">{section.body}</div>
                 </section>
               ))}
             </div>
@@ -101,7 +94,6 @@ export function LegalView({ doc, locale }: { doc: LegalDocId; locale: LegalLocal
       updated={text.updated}
       draft={text.draft}
       intro={text.intro}
-      summary={text.summary}
       sections={text.sections}
     />
   )

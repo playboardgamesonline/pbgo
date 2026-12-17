@@ -34,16 +34,11 @@ export const PRIVACY_EN: LegalDoc = {
       <Here to="cookies">Cookies</Here>.
     </P>
   ),
-  summary: [
-    { title: "No account needed", text: "You can play as a guest, with a nickname and nothing else." },
-    { title: "No ads, nothing sold", text: "We never sell your data and never use it for advertising." },
-    { title: "Statistics on your terms", text: "Nothing is stored on your device for statistics unless you say yes, and you can change your mind." },
-    { title: "You stay in control", text: "Delete your account from your settings, or write to us to see, correct or erase your data." },
-  ],
   sections: [
     {
       id: "who-we-are",
-      title: "Who we are",
+      title: "Who are we?",
+      tldr: "We run the site and answer for what happens to your data.",
       body: (
         <P>
           {SITE_NAME} is published by <Out href={PUBLISHER.url}>{PUBLISHER.name}</Out>, who decides why and how the data described here is used. For any question or request about your data, write
@@ -53,7 +48,8 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "what-we-collect",
-      title: "What we collect",
+      title: "What do we collect?",
+      tldr: "What it takes to play: a name at a table, and a little more if you make an account.",
       body: (
         <>
           <Sub>When you visit</Sub>
@@ -158,8 +154,77 @@ export const PRIVACY_EN: LegalDoc = {
       ),
     },
     {
+      id: "why",
+      title: "How do we use your data?",
+      tldr: "To run the site and keep it safe. Statistics and e-mails only if you agree.",
+      body: (
+        <>
+          <P>The law asks for a reason for each use of personal data. Ours are:</P>
+          <Bullets
+            items={[
+              <>
+                <Lead>To give you the service</Lead>: seating you at a table, signing you in, keeping your settings, your games and your rank, and checking your age where a game asks for it.
+              </>,
+              <>
+                <Lead>Our legitimate interest</Lead> in a safe site that works: limiting requests, blocking abuse, technical logs, feedback, counting what happens at tables to fix the games, and keeping a
+                deleted account for {days(ACCOUNT_DELETION_GRACE_DAYS)} in case you change your mind. You can object to these.
+              </>,
+              <>
+                <Lead>Your consent</Lead> for {ANALYTICS_ENABLED ? "the statistics identifier and session replays, " : ""}the newsletter, the e-mail about a game you asked for and the country or region you
+                record. You can withdraw it at any time.
+              </>,
+            ]}
+          />
+          <P>
+            You need to give the data of an account to have one, and your date of birth only to play a game that asks for it. We make no automated decision that has legal or similar effects on you.
+          </P>
+        </>
+      ),
+    },
+    {
+      id: "who-sees-it",
+      title: "Who sees your data?",
+      tldr: "The players at your table, visitors of your public profile, and the few services that run the site. Nothing is sold.",
+      body: (
+        <>
+          <Bullets
+            items={[
+              <>
+                <Lead>The players at your table</Lead> see your name, your picture and your chat messages.
+              </>,
+              <>
+                <Lead>Every visitor</Lead> can see your public profile, a public table that waits for players with the names and pictures of the people at it, and the best players of each game.
+              </>,
+              <>
+                <Lead>Your friends</Lead> see whether you are online and the game you are at, never a table or its code. <Lead>The members of your group</Lead> see the same, and your name and picture.
+                Someone you block sees nothing about you.
+              </>,
+              <>
+                <Lead>The person who runs the site</Lead> can read the database and the feedback.
+              </>,
+            ]}
+          />
+          <P>A few companies help us run the site and handle data on our instructions. The sign-in providers act for themselves, under their own policies.</P>
+          <LegalTable
+            head={["Service", "What it does", "Where"]}
+            rows={[
+              ["Vercel", "Hosts the site and runs its servers", "Paris"],
+              ["Supabase", "Database, sign-in and the live updates of tables", "Paris"],
+              ["Loops", "Sends the site's e-mails and the newsletter", "United States"],
+              ...(ANALYTICS_ENABLED ? [["PostHog", "Statistics", "European Union"]] : []),
+              ["Sanity", "Stores the texts, pictures and videos of the games", "Worldwide network"],
+              ["Geoapify", "Finds the cities of the profile, from the letters our server sends", "Cyprus"],
+              ["Google, Discord, Steam (Valve), Twitch", "Sign-in and linked accounts, only if you use them", "Their own"],
+            ]}
+          />
+          <P>We do not sell your data. We give it to an authority only when the law requires it.</P>
+        </>
+      ),
+    },
+    {
       id: "cookies",
-      title: "Cookies",
+      title: "What about cookies?",
+      tldr: "Only what the site needs and the choices you make. Statistics cookies only if you accept.",
       body: (
         <>
           <P>
@@ -228,85 +293,20 @@ export const PRIVACY_EN: LegalDoc = {
       ),
     },
     {
-      id: "why",
-      title: "Why we use it",
-      body: (
-        <>
-          <P>The law asks for a reason for each use of personal data. Ours are:</P>
-          <Bullets
-            items={[
-              <>
-                <Lead>To give you the service</Lead>: seating you at a table, signing you in, keeping your settings, your games and your rank, and checking your age where a game asks for it.
-              </>,
-              <>
-                <Lead>Our legitimate interest</Lead> in a safe site that works: limiting requests, blocking abuse, technical logs, feedback, counting what happens at tables to fix the games, and keeping a
-                deleted account for {days(ACCOUNT_DELETION_GRACE_DAYS)} in case you change your mind. You can object to these.
-              </>,
-              <>
-                <Lead>Your consent</Lead> for {ANALYTICS_ENABLED ? "the statistics identifier and session replays, " : ""}the newsletter, the e-mail about a game you asked for and the country or region you
-                record. You can withdraw it at any time.
-              </>,
-            ]}
-          />
-          <P>
-            You need to give the data of an account to have one, and your date of birth only to play a game that asks for it. We make no automated decision that has legal or similar effects on you.
-          </P>
-        </>
-      ),
-    },
-    {
-      id: "who-sees-it",
-      title: "Who sees it",
-      body: (
-        <>
-          <Bullets
-            items={[
-              <>
-                <Lead>The players at your table</Lead> see your name, your picture and your chat messages.
-              </>,
-              <>
-                <Lead>Every visitor</Lead> can see your public profile, a public table that waits for players with the names and pictures of the people at it, and the best players of each game.
-              </>,
-              <>
-                <Lead>Your friends</Lead> see whether you are online and the game you are at, never a table or its code. <Lead>The members of your group</Lead> see the same, and your name and picture.
-                Someone you block sees nothing about you.
-              </>,
-              <>
-                <Lead>The person who runs the site</Lead> can read the database and the feedback.
-              </>,
-            ]}
-          />
-          <P>A few companies help us run the site and handle data on our instructions. The sign-in providers act for themselves, under their own policies.</P>
-          <LegalTable
-            head={["Service", "What it does", "Where"]}
-            rows={[
-              ["Vercel", "Hosts the site and runs its servers", "Paris"],
-              ["Supabase", "Database, sign-in and the live updates of tables", "Paris"],
-              ["Loops", "Sends the site's e-mails and the newsletter", "United States"],
-              ...(ANALYTICS_ENABLED ? [["PostHog", "Statistics", "European Union"]] : []),
-              ["Sanity", "Stores the texts, pictures and videos of the games", "Worldwide network"],
-              ["Geoapify", "Finds the cities of the profile, from the letters our server sends", "Cyprus"],
-              ["Google, Discord, Steam (Valve), Twitch", "Sign-in and linked accounts, only if you use them", "Their own"],
-            ]}
-          />
-          <P>We do not sell your data. We give it to an authority only when the law requires it.</P>
-        </>
-      ),
-    },
-    {
-      id: "outside-the-eu",
-      title: "Outside the European Union",
+      id: "security",
+      title: "How do we protect your data?",
+      tldr: "The connection is encrypted and only our servers can read the database.",
       body: (
         <P>
-          Our servers and database are in France{ANALYTICS_ENABLED ? ", and PostHog's cloud is in the EU" : ""}. But several of the companies above are based in the United States or have a parent
-          company there, Loops keeps its records there, and the pictures of the games and of players come from servers around the world. These transfers are covered by the European Commission&apos;s
-          standard contractual clauses or by the EU–US Data Privacy Framework.
+          The connection to the site is encrypted. Your browser cannot read the database: only our servers can. Passwords are stored scrambled, screenshots in a private space, and the chat is not
+          stored at all.
         </P>
       ),
     },
     {
       id: "how-long",
-      title: "How long we keep it",
+      title: "How long do we keep it?",
+      tldr: "Each kind of data has its own period, listed below. Your account stays until you delete it.",
       body: (
         <>
           <LegalTable
@@ -337,7 +337,8 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "deleting-your-account",
-      title: "Deleting your account",
+      title: "How do you delete your account?",
+      tldr: `From your settings. You have ${ACCOUNT_DELETION_GRACE_DAYS} days to change your mind.`,
       body: (
         <>
           <P>
@@ -353,8 +354,19 @@ export const PRIVACY_EN: LegalDoc = {
       ),
     },
     {
+      id: "children",
+      title: "What about children?",
+      tldr: "The site is for people aged 13 and over.",
+      body: (
+        <P>
+          The site is for people aged 13 and over. If you think a child under 13 has given us data, write to <Mail /> and we delete it.
+        </P>
+      ),
+    },
+    {
       id: "your-rights",
-      title: "Your rights",
+      title: "What are your rights?",
+      tldr: "You can see, correct, delete or take your data, and object to what we do with it.",
       body: (
         <>
           <P>
@@ -377,28 +389,30 @@ export const PRIVACY_EN: LegalDoc = {
       ),
     },
     {
-      id: "security",
-      title: "Security",
+      id: "outside-the-eu",
+      title: "Does your data leave the EU?",
+      tldr: "Some of it does, with the safeguards the law requires.",
       body: (
         <P>
-          The connection to the site is encrypted. Your browser cannot read the database: only our servers can. Passwords are stored scrambled, screenshots in a private space, and the chat is not
-          stored at all.
-        </P>
-      ),
-    },
-    {
-      id: "children",
-      title: "Children",
-      body: (
-        <P>
-          The site is for people aged 13 and over. If you think a child under 13 has given us data, write to <Mail /> and we delete it.
+          Our servers and database are in France{ANALYTICS_ENABLED ? ", and PostHog's cloud is in the EU" : ""}. But several of the companies above are based in the United States or have a parent
+          company there, Loops keeps its records there, and the pictures of the games and of players come from servers around the world. These transfers are covered by the European Commission&apos;s
+          standard contractual clauses or by the EU–US Data Privacy Framework.
         </P>
       ),
     },
     {
       id: "changes",
-      title: "Changes",
+      title: "What if this policy changes?",
+      tldr: "We tell you on the site before a change that concerns you applies.",
       body: <P>We update this policy when the site changes what it does with your data. If a change matters to you, we say so on the site before it applies.</P>,
+    },
+    {
+      id: "contact",
+      title: "How can you reach us?",
+      tldr: "One address for every question.",
+      body: <P>
+          For any question about this policy or your data, write to <Mail />. We answer within a month.
+        </P>,
     },
   ],
 }
