@@ -41,7 +41,8 @@ The cover is the face of the news on About, the home and the share card. It is *
 - `frame: "phone"` for a portrait phone screen, `wide` for the rest.
 - Pages of a member are shown with a made-up account (the demo account of development, `/auth/demo`, with a believable name, bio and friends; swap the demo texts in the page before the shot). Never a real member's name, picture or history.
 - Hide what would mislead: zero counters of a local database, features that do not exist yet (tournaments), a button greyed for a reason the picture does not explain.
-- The language of the screenshots is English unless the owner asks otherwise.
+- **Localised**: a capture is taken in each language of the news, the site in that language (a hub page under its prefix, `/fr/…`; a member's page or a board with the `pbgo-locale` cookie set to the language), and placed in that language's row of the picture (`cover` and `newsMedia.image` are translated). A language with no capture of its own shows the English one, so English is always taken.
+- A phone is shown in a real device's frame (an iPhone: its titanium band, its buttons, the Dynamic Island on the camera side), never a bare screen or a generic rounded box.
 
 ## 5. Writing it in Sanity
 
