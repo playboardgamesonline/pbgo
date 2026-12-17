@@ -84,49 +84,44 @@ export function NewsListView({ locale, articles }: { locale: SiteLocale; article
   )
 }
 
-/** A game a news names: its cover, its name and a button to its page on the hub, in the page's language. A small block, the cover at the left of the name, or a tile, the cover above it (`tile`, beside a text, where a block would be too narrow). */
-function GameButton({ game, locale, tile = false }: { game: NewsGame; locale: SiteLocale; tile?: boolean }) {
+/** How a game is drawn: a small block, the cover at the left of the name; a tile, the cover above it (beside a text, where a block would be too narrow); or a tile on a narrow screen that becomes a block from `lg` (a long row beside a text, three to a line on a phone too). */
+type GameShape = "block" | "tile" | "tile-then-block"
+
+/** A game a news names: its cover, its name and a button to its page on the hub, in the page's language, in one of its shapes. */
+function GameButton({ game, locale, shape = "block" }: { game: NewsGame; locale: SiteLocale; shape?: GameShape }) {
   const t = NEWS_TEXTS[locale]
   const name = inLanguage(game.names, locale) || game.name
-  if (tile)
-    return (
-      <Link href={hrefIn(`/game/${game.slug}`, locale)} className="group nest-2xl/2 flex flex-col gap-2 bg-card ring-1 ring-border transition-colors hover:ring-foreground/30">
-        {game.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
-          <img src={`${game.cover}?w=480&h=360&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-4/3 w-full rounded-nested object-cover" />
-        ) : (
-          <div className="aspect-4/3 w-full rounded-nested bg-muted" />
-        )}
-        <div className="flex flex-col gap-0.5 px-1.5 pb-1">
-          <span className="truncate text-sm text-foreground">{name}</span>
-          <span className="text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
-        </div>
-      </Link>
-    )
+  const tile = shape !== "block"
+  const both = shape === "tile-then-block"
+  const cover = cn("aspect-4/3 rounded-nested", tile ? "w-full" : "h-14 shrink-0", both && "lg:h-14 lg:w-auto lg:shrink-0")
   return (
     <Link
       href={hrefIn(`/game/${game.slug}`, locale)}
-      className="group nest-2xl/2 flex items-center gap-3 bg-card ring-1 ring-border transition-colors hover:ring-foreground/30"
+      className={cn(
+        "group nest-2xl/2 flex bg-card ring-1 ring-border transition-colors hover:ring-foreground/30",
+        tile ? "flex-col gap-2" : "items-center gap-3",
+        both && "lg:flex-row lg:items-center lg:gap-3",
+      )}
     >
       {game.cover ? (
         // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
-        <img src={`${game.cover}?w=240&h=180&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-4/3 h-14 shrink-0 rounded-nested object-cover" />
+        <img src={`${game.cover}?w=480&h=360&fit=crop&auto=format`} alt="" loading="lazy" className={cn(cover, "object-cover")} />
       ) : (
-        <div className="aspect-4/3 h-14 shrink-0 rounded-nested bg-muted" />
+        <div className={cn(cover, "bg-muted")} />
       )}
-      <div className="flex min-w-0 flex-col gap-0.5 pr-2">
-        <span className="line-clamp-2 text-sm text-foreground">{name}</span>
+      <div className={cn("flex min-w-0 flex-col gap-0.5", tile ? "px-1.5 pb-1" : "pr-2", both && "lg:px-0 lg:pr-2 lg:pb-0")}>
+        <span className={cn("text-sm text-foreground", tile ? "truncate" : "line-clamp-2", both && "lg:line-clamp-2 lg:whitespace-normal")}>{name}</span>
         <span className="text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
       </div>
     </Link>
   )
 }
 
-function GamesRow({ games, locale, tiles = false, className }: { games: readonly NewsGame[]; locale: SiteLocale; tiles?: boolean; className?: string }) {
+function GamesRow({ games, locale, shape = "block", className }: { games: readonly NewsGame[]; locale: SiteLocale; shape?: GameShape; className?: string }) {
   return (
-    <div className={cn("grid gap-2 sm:gap-3", tiles ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3", className)}>
+    <div className={cn("grid gap-2 sm:gap-3", shape === "block" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-3", className)}>
       {games.map((game) => (
-        <GameButton key={game.slug} game={game} locale={locale} tile={tiles} />
+        <GameButton key={game.slug} game={game} locale={locale} shape={shape} />
       ))}
     </div>
   )
@@ -194,7 +189,7 @@ const isWide = (part: Extract<Part, { kind: "split" }>) => part.visuals.some((v)
 
 /** A text of a news, in the page's language, its links leading to the pages in that language. */
 function Text({ section, locale, className }: { section: TextSection; locale: SiteLocale; className?: string }) {
-  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-xl [&_h2]:pt-0 [&_h2]:text-3xl", className)} />
+  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-lg sm:text-xl [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
 }
 
 /** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
@@ -210,7 +205,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
-        <article className="flex flex-col gap-8 pt-12 pb-section">
+        <article className="flex flex-col gap-8 pt-12 pb-section max-sm:[--gutter:1.5rem]">
           <div className="mx-auto w-full max-w-6xl px-gutter">
             <Link href={localizedPath("/news", locale)} className="text-sm text-muted-foreground hover:text-foreground">
               ← {t.back}
@@ -241,7 +236,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               >
                 <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
                 <div className="flex flex-col gap-6">
-                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} tiles={v.games.length <= 6} />))}
+                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} shape={v.games.length > 6 ? "tile-then-block" : "tile"} />))}
                 </div>
               </section>
             ) : (
