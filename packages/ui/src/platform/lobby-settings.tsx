@@ -108,8 +108,8 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 /**
- * The picture of an expansion, in the shape of its source: its cover, else the front of its box, drawn whole at the left of its card, and no taller than a box of 6rem (8rem when the settings are 28rem wide, `@container`) that its shape fits in: a portrait is 6rem
- * tall and narrower, a banner is 6rem wide and lower, nothing is cut. Its shape (`coverRatio`, `boxRatio`) is the frame's before the picture is in, so that the card does not jump when it comes; a picture whose shape the page does not know is 6rem wide and has its own height once it is
+ * The picture of an expansion, in the shape of its source: its cover, else the front of its box, drawn whole at the left of its card, centred in a slot of one width (6rem, 8rem from `@md`) so that the texts of every card start at one line, and no taller than a box of 6rem (8rem when the settings are 28rem wide, `@container`) that its shape fits in: a portrait is 6rem
+ * tall and narrower, a banner is 6rem wide and lower, nothing is cut, and a picture cut out of its background (the cards themselves) has no fill behind it. Its shape (`coverRatio`, `boxRatio`) is the frame's before the picture is in, so that the card does not jump when it comes; a picture whose shape the page does not know is 6rem wide and has its own height once it is
  * in. With neither a cover nor a box there is no source to follow: the initials of its name, in a 3 × 2 frame on the `muted` fill. `className` is for what the card does to it (it dims and loses its colour when the expansion is not chosen).
  */
 function ExpansionPicture({ expansion, className }: { expansion: ExpansionOption; className?: string }) {
@@ -124,16 +124,15 @@ function ExpansionPicture({ expansion, className }: { expansion: ExpansionOption
   }
   const { ratio } = source
   return (
-    <span
-      className={cn(
-        "block shrink-0 overflow-hidden rounded-lg bg-muted",
-        ratio ? "w-[min(6rem,calc(6rem*var(--ratio)))] @md:w-[min(8rem,calc(8rem*var(--ratio)))]" : "w-24 @md:w-32",
-        className
-      )}
-      style={ratio ? ({ "--ratio": ratio, aspectRatio: ratio } as React.CSSProperties) : undefined}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={source.url} alt="" loading="lazy" decoding="async" className={ratio ? "size-full object-cover" : "block h-auto w-full"} />
+    // The slot is as wide whatever the shape of the picture, so that the texts of the cards of one list start at one line
+    <span className="flex w-24 shrink-0 justify-center @md:w-32">
+      <span
+        className={cn("block overflow-hidden rounded-lg", ratio ? "w-[min(6rem,calc(6rem*var(--ratio)))] @md:w-[min(8rem,calc(8rem*var(--ratio)))]" : "w-full", className)}
+        style={ratio ? ({ "--ratio": ratio, aspectRatio: ratio } as React.CSSProperties) : undefined}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={source.url} alt="" loading="lazy" decoding="async" className={ratio ? "size-full object-contain" : "block h-auto w-full"} />
+      </span>
     </span>
   )
 }
@@ -145,7 +144,7 @@ const CHIP = "h-10"
 const READ = "data-[state=on]:disabled:opacity-100"
 
 /**
- * The card of an expansion: a small checkbox at its left, then its picture and, at the right of the picture, its name, under it its description (two lines at most, the whole text being its tooltip), then what it changes about the game, the figures that differ from its game's, each
+ * The card of an expansion: a small checkbox at its left, then its picture and, at the right of the picture, its name, under it its description (whole: the rules of an expansion are a few short lines, never cut), then what it changes about the game, the figures that differ from its game's, each
  * with its icon as the head of the page has them (`facts`), and the categories that it brings, as tags with their icons (`tags`). The box says whether the table is played with it, and so does the picture, which is in its colours when the expansion is chosen and dimmed and grey when it is not, and the card, which has a fill a step lighter than the panel's when it is chosen and a half of it under the pointer. The card's corners are `rounded-xl`, one step over the picture's (`rounded-lg`): a tile, not a pill; it has 12px of room round its content (`p-3`) and reaches 12px out of the column (`-mx-3`) so that what is in it stands where the titles of the groups do. A visitor who sets the lobby ticks the box, or presses anywhere on the card (it is the box's label), to choose the expansion or to leave it (`onChosenChange`); an expansion that has settings of its own (`settings`) has a button at the right
  * that unrolls them under the card, as rows with a switch, once it is chosen. One who reads a table sees only the cards of the ones it is played with, with no box and no button. The box is named by the title and described by the rest. The name wraps and is never cut (an expansion's name
  * often starts with its game's, and says nothing before its end). An expansion that the visitor cannot choose (`locked`, for its age) keeps its box unticked and says why under what it changes, with a lock; a press on it is handed to the page (`onLockedPick`),
@@ -199,7 +198,7 @@ function ExpansionCard({
           )}
         </span>
         {description && (
-          <span id={`${id}-description`} lang={description.language} title={description.text} className={cn("line-clamp-2 text-sm text-muted-foreground", TRIM)}>
+          <span id={`${id}-description`} lang={description.language} className={cn("text-sm text-muted-foreground", TRIM)}>
             {description.text}
           </span>
         )}
