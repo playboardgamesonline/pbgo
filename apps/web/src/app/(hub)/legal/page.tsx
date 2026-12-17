@@ -15,7 +15,6 @@ export default function Legal() {
   return (
     <LegalFrame
       locale="en"
-      current="/legal"
       title="Legal Notice"
       sections={[
         {
@@ -34,14 +33,14 @@ export default function Legal() {
           body: <P>The games on this site are unofficial, free online adaptations. The names, trademarks and worlds of the board games mentioned belong to their respective owners.</P>,
         },
         {
-          // Where `/legal#cookies` used to lead, before the cookie policy had a page of its own
+          // Where `/legal#cookies` used to lead, before the cookies were a section of the privacy policy
           id: "cookies",
           title: "Cookies, storage and statistics",
           body: (
             <P>
               What the site keeps on your device, and what it measures, is in the{" "}
-              <Link href="/legal/cookies" className={LEGAL_LINK}>
-                Cookie Policy
+              <Link href="/privacy#cookies" className={LEGAL_LINK}>
+                Privacy Policy
               </Link>
               .
             </P>

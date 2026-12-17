@@ -12,7 +12,7 @@ import {
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
-import { Bullets, Consent, DocLink, Lead, LegalTable, Mail, Out, P, Sub, type LegalDoc } from "@/components/legal-text"
+import { Bullets, Consent, Here, Lead, LegalTable, Mail, Out, P, Sub, type LegalDoc } from "@/components/legal-text"
 import { PUBLISHER, SITE_NAME } from "@/site"
 
 const jours = (n: number) => `${n} ${n === 1 ? "jour" : "jours"}`
@@ -26,11 +26,7 @@ export const PRIVACY_FR: LegalDoc = {
   intro: (
     <P>
       Cette politique explique quelles données personnelles {SITE_NAME} collecte quand tu utilises le site, pourquoi, qui les voit, combien de temps on les garde et ce que tu peux y faire. Ce que le
-      site garde sur ton appareil est dans la{" "}
-      <DocLink to="cookies" locale="fr">
-        politique de cookies
-      </DocLink>
-      .
+      site garde sur ton appareil est dans la partie <Here to="cookies">Cookies</Here>.
     </P>
   ),
   summary: [
@@ -58,7 +54,7 @@ export const PRIVACY_FR: LegalDoc = {
           <Sub>Quand tu visites le site</Sub>
           <P>
             Comme pour tout site web, notre hébergeur reçoit ton adresse IP, ton navigateur et ton type d&apos;appareil, la page demandée et l&apos;heure, pour t&apos;envoyer la page et bloquer les
-            abus. Les images et vidéos des jeux sont chargées depuis Sanity, qui reçoit ton adresse IP de la même façon. Rien n&apos;est gardé sur ton appareil à ton arrivée.
+            abus. Les images et vidéos des jeux sont chargées depuis le service qui les stocke, qui reçoit ton adresse IP de la même façon. Rien n&apos;est gardé sur ton appareil à ton arrivée.
           </P>
 
           <Sub>Quand tu joues</Sub>
@@ -97,8 +93,8 @@ export const PRIVACY_FR: LegalDoc = {
               <>
                 <Lead>Ton profil.</Lead> Une page publique avec ton nom d&apos;utilisateur et ton tag, ta photo, le mois de ton inscription et ton niveau, plus ce que tu choisis d&apos;ajouter
                 (pronoms, une localisation, jusqu&apos;à cinq jeux préférés, une courte bio, les langues que tu parles). Sauf si tu masques ton historique, elle montre aussi tes rangs, tes chiffres et
-                tes dix dernières parties. On demande aux moteurs de recherche de ne pas la référencer. Pour trouver une ville, notre serveur envoie à Geoapify les lettres que tu tapes ; Geoapify ne
-                sait jamais qui tu es.
+                tes dix dernières parties. On demande aux moteurs de recherche de ne pas la référencer. Pour trouver une ville, notre serveur envoie les lettres que tu tapes à un service de cartes, qui
+                ne sait jamais qui tu es.
               </>,
               <>
                 <Lead>Tes paramètres.</Lead> Ta langue, tes choix d&apos;affichage et de notifications, les aides que tu as désactivées et, si tu les donnes, ton pays ou ta région (privés) et ta date
@@ -109,8 +105,8 @@ export const PRIVACY_FR: LegalDoc = {
                 à part, lue seulement par notre serveur, et jamais montrée aux autres joueurs. Une date de moins de 13 ans est refusée.
               </>,
               <>
-                <Lead>La sécurité.</Lead> Tes sessions et un journal des connexions avec ton adresse IP, tenus par notre service de connexion, Supabase. Si tu actives la connexion en deux étapes,
-                Supabase garde le secret de ton application d&apos;authentification ; on ne voit jamais ses codes.
+                <Lead>La sécurité.</Lead> Tes sessions et un journal des connexions avec ton adresse IP, tenus par notre service de connexion. Si tu actives la connexion en deux étapes, il garde
+                le secret de ton application d&apos;authentification ; on ne voit jamais ses codes.
               </>,
               <>
                 <Lead>Tes parties.</Lead> Tes totaux dans chaque jeu (parties, victoires, temps de jeu), ton expérience et ton niveau et, pour les parties classées, tes points de rang et une cote
@@ -148,18 +144,86 @@ export const PRIVACY_FR: LegalDoc = {
           <Sub>Statistiques</Sub>
           {ANALYTICS_ENABLED ? (
             <P>
-              On utilise PostHog, sur son cloud européen, pour voir comment le site est utilisé et corriger ce qui casse, avec les adresses IP supprimées. Il compte ce qui se passe aux tables (avec ton
-              identifiant de joueur et le nom sous lequel tu joues), quelques événements avec un code à usage unique, et les pages que tu visites sans aucun identifiant. Seulement si tu acceptes, il
-              garde un identifiant sur ton appareil et enregistre des sessions, avec ce que tu tapes masqué. Les plateaux de jeu utilisent aussi Vercel Analytics, qui ne pose aucun cookie. Le détail
-              est dans la{" "}
-              <DocLink to="cookies" locale="fr">
-                politique de cookies
-              </DocLink>
-              .
+              Pour voir comment le site est utilisé et corriger ce qui casse, on compte ce qui se passe aux tables (avec ton identifiant de joueur et le nom sous lequel tu joues), quelques
+              événements avec un code à usage unique, et les pages que tu visites, les clics, les temps de chargement et les erreurs, sans aucun identifiant et avec les adresses IP supprimées.
+              Seulement si tu acceptes, on garde un identifiant sur ton appareil et on enregistre des visites, avec ce que tu tapes masqué. Le détail est dans la partie{" "}
+              <Here to="cookies">Cookies</Here>.
             </P>
           ) : (
-            <P>Les plateaux de jeu utilisent Vercel Analytics, qui compte les visites sans cookie et sans garder d&apos;identifiant.</P>
+            <P>Les plateaux de jeu comptent les visites sans cookie et sans garder d&apos;identifiant.</P>
           )}
+        </>
+      ),
+    },
+    {
+      id: "cookies",
+      title: "Cookies",
+      body: (
+        <>
+          <P>
+            Un cookie est un petit fichier que ton navigateur garde pour un site. Le stockage local et le stockage de session sont des espaces semblables que seul le site qui y a écrit peut lire. On
+            appelle les trois &laquo;&nbsp;cookies&nbsp;&raquo;. Rien n&apos;est écrit à ton arrivée : seulement quand tu fais ce qui en a besoin, ou quand tu réponds au bandeau des cookies. Aucun
+            cookie publicitaire, aucun suivi d&apos;un site à l&apos;autre.
+          </P>
+          <Sub>Ce dont le site a besoin</Sub>
+          <P>Ils font marcher le site, ils ne demandent donc pas d&apos;accord.</P>
+          <LegalTable
+            mono
+            head={["Nom", "À quoi il sert", "Durée"]}
+            rows={[
+              ["<game>_player", "Te reconnaît à ta table pour que tu puisses partir et revenir (un par jeu). Envoyé à ce site seulement, illisible par les scripts des pages.", "30 jours"],
+              ["sb-…", "Te garde connecté, et tient une connexion ou une inscription en cours.", "Tant que tu restes connecté, 400 jours au plus"],
+              ["pbgo-steam-state", "Relie le retour de Steam au navigateur qui a lancé la connexion.", "10 minutes"],
+              ["pbgo_email_code", "Vérifie le code envoyé par e-mail quand tu ajoutes une adresse à un compte Steam. Garde l'adresse et une preuve brouillée, jamais le code.", "10 minutes"],
+              ["pbgo-consent", "Ta réponse au bandeau des cookies et sa date.", "13 mois, puis on te redemande"],
+              ["pbgo:queue", "Ta recherche de table, pour qu'un rechargement de la page ne la perde pas.", "Jusqu'à la fermeture de l'onglet"],
+              ["gamemaster_session", "Ouvre l'administration, pour la personne qui fait tourner le site. Les visiteurs ne l'ont jamais.", "7 jours"],
+            ]}
+          />
+          <Sub>Tes choix sur cet appareil</Sub>
+          <P>Ils retiennent ce que tu as choisi, pour que le site s&apos;affiche et sonne comme tu l&apos;as laissé.</P>
+          <LegalTable
+            mono
+            head={["Nom", "À quoi il sert", "Durée"]}
+            rows={[
+              ["pbgo-locale", "Ta langue.", "1 an"],
+              ["pbgo-motion, pbgo-transparency", "Si le site réduit ses animations et rend opaques les surfaces transparentes (aucun avec « Comme mon appareil »).", "1 an"],
+              ["<game>:profile, :sound, :music, :volumes", "Ton pseudo et tes réglages de son dans un jeu.", "Jusqu'à ce que tu vides ton navigateur"],
+              ["pbgo:aids-off, pbgo:folded-games, pbgo:closed-launches", "Les aides de jeu désactivées, les jeux repliés dans ta liste d'amis, les annonces de nouveaux jeux fermées.", "Jusqu'à ce que tu vides ton navigateur"],
+              ["pbgo:session-rating, pbgo:platform-survey", "Quand cet appareil a été invité pour la dernière fois à noter une partie ou le site, pour que la question reste rare. Jamais envoyé.", "Jusqu'à ce que tu vides ton navigateur"],
+            ]}
+          />
+          <Sub>Statistiques</Sub>
+          {ANALYTICS_ENABLED ? (
+            <Bullets
+              items={[
+                <>
+                  <Lead>Quoi que tu choisisses</Lead>, on compte ce qui se passe aux tables avec un code tiré de ton cookie de joueur, jamais un pseudo ni un message du chat ; quelques événements, comme
+                  une connexion, avec un code à usage unique ; et les pages visitées, sans aucun identifiant sur ton appareil. Les codes de table et les noms dans les adresses de profil sont retirés.
+                </>,
+                <>
+                  <Lead>Si tu acceptes</Lead>, un identifiant aléatoire est gardé dans un cookie et dans le stockage local (des noms qui commencent par{" "}
+                  <span className="font-mono text-sm">ph_</span>), pour savoir quand le même navigateur revient, et tes visites peuvent être enregistrées pour voir où les gens bloquent. Ce que tu tapes,
+                  le chat et les pseudos sont masqués, mais un plateau de jeu est enregistré tel qu&apos;il est affiché.
+                </>,
+                <>
+                  <Lead>Si tu refuses</Lead>, rien n&apos;est gardé pour les statistiques et rien n&apos;est enregistré.
+                </>,
+              ]}
+            />
+          ) : null}
+          <P>
+            Les plateaux de jeu mesurent aussi leur audience, anonymement et sans cookie. Le choix « marketing » du bandeau ne change rien pour l&apos;instant : le site n&apos;utilise aucun cookie
+            marketing, et on te redemandera avant d&apos;en utiliser un.
+          </P>
+          <P>
+            {ANALYTICS_ENABLED && (
+              <>
+                Change ta réponse à tout moment avec <Consent>ce lien</Consent> ou depuis le menu des paramètres d&apos;un jeu.{" "}
+              </>
+            )}
+            Tu peux aussi supprimer les cookies dans les réglages de ton navigateur ; le site oublie alors tes choix sur cet appareil.
+          </P>
         </>
       ),
     },

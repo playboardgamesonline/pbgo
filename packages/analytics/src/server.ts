@@ -41,6 +41,6 @@ export const track: Tracker = (event, distinctId, properties, sessionId) => (tra
 
 /**
  * Gives the person of a player id their name (`PlayerPerson`), so that the owner can find a player in PostHog by the name the tables show: `after(() => identifyPerson(id, person, game))` once they sat down. Counted whatever the visitor answered to the
- * banner, like the server's events (`/legal/privacy`). Does nothing without a configuration, and never throws.
+ * banner, like the server's events (`/privacy`). Does nothing without a configuration, and never throws.
  */
 export const identifyPerson: Identifier = (distinctId, person, game) => (identifier ??= createIdentifier(client(), CONFIG?.appEnv ?? "development"))(distinctId, person, game)

@@ -26,7 +26,7 @@ const ASK_DELAY = 20_000
 const THANKS_FOR = 2_000
 
 /** The pages it never comes up on: the sign-in and its steps, the legal pages and the docs (read, not used), the settings (a window of their own). */
-const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/docs", "/me/settings", "/settings"]
+const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/privacy", "/terms", "/docs", "/me/settings", "/settings"]
 const quietPage = (path: string) => QUIET_PAGES.some((page) => path === page || path.startsWith(`${page}/`))
 /** On a phone the card would cover the foot of the home's play zone, its Play button: there it waits for another page. */
 const PHONE = "(max-width: 767px)"

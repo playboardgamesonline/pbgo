@@ -51,10 +51,10 @@ export function readBeatAnswer(value: unknown): BeatAnswer {
   return { table: valid ? { game: table.game as string, code: table.code as string, status: table.status === "playing" ? "playing" : "starting" } : null, watching: answer.watching === true }
 }
 
-/** The pages of the hub where a member is left alone whatever their table is at: the legal pages, which the cookie banner leads to and which have to be readable, in every language they are written in (`/fr/legal/privacy`). */
-const STAYS_ON = ["/legal"]
+/** The pages of the hub where a member is left alone whatever their table is at: the legal pages, which the cookie banner leads to and which have to be readable, in every language they are written in (`/fr/privacy`). */
+const STAYS_ON = ["/legal", "/privacy", "/terms"]
 
-/** The address with the prefix of a language taken off (`/fr/legal` is `/legal`), for the pages that are written in several languages. */
+/** The address with the prefix of a language taken off (`/fr/privacy` is `/privacy`), for the pages that are written in several languages. */
 const withoutLanguage = (pathname: string) => pathname.replace(/^\/[a-z]{2}(?=\/)/, "")
 
 /** The pages where a member is left alone too while their game is being played: the profile of a player, which the seats of the table lead to, and the member's own pages (their profile, their career, their settings). A member who plays may look at them. */

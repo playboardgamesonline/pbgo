@@ -12,7 +12,7 @@ import {
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
-import { Bullets, Consent, DocLink, Lead, LegalTable, Mail, Out, P, Sub, type LegalDoc } from "@/components/legal-text"
+import { Bullets, Consent, Here, Lead, LegalTable, Mail, Out, P, Sub, type LegalDoc } from "@/components/legal-text"
 import { PUBLISHER, SITE_NAME } from "@/site"
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
@@ -20,7 +20,8 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 /**
  * The Privacy Policy in English. Every line is the code's, and the inventory of `docs/legal.md` says where: a new field that holds personal data, a new recipient or a new tracker is added here
  * (and in `privacy.fr.tsx`) in the same pull request. The periods are the constants of `@pbgo/core/lib/retention`, the ones the nightly clean-up reads, so the text and the job cannot drift. What
- * the site keeps on a device is the Cookie Policy's; the PostHog parts follow `ANALYTICS_ENABLED`, as the Cookie Policy's do.
+ * the site keeps on a device is its `cookies` section (the former Cookie Policy). "What we collect" and "Cookies" say what is collected, never which service does it (the owner's rule, 2026-12-17):
+ * the services are named once, in "Who sees it". The statistics parts follow `ANALYTICS_ENABLED`.
  */
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
@@ -29,12 +30,8 @@ export const PRIVACY_EN: LegalDoc = {
   draft: true,
   intro: (
     <P>
-      This policy explains what personal data {SITE_NAME} collects when you use the site, why, who sees it, how long we keep it and what you can do about it. What the site keeps on your device is in
-      the{" "}
-      <DocLink to="cookies" locale="en">
-        Cookie Policy
-      </DocLink>
-      .
+      This policy explains what personal data {SITE_NAME} collects when you use the site, why, who sees it, how long we keep it and what you can do about it. What the site keeps on your device is under{" "}
+      <Here to="cookies">Cookies</Here>.
     </P>
   ),
   summary: [
@@ -62,7 +59,7 @@ export const PRIVACY_EN: LegalDoc = {
           <Sub>When you visit</Sub>
           <P>
             Like any website, our host receives your IP address, your browser and device type, the page you ask for and the time, to send you the page and block abuse. The pictures and videos of the
-            games are loaded from Sanity, which receives your IP address in the same way. Nothing is stored on your device when you arrive.
+            games are loaded from the service that stores them, which receives your IP address in the same way. Nothing is stored on your device when you arrive.
           </P>
 
           <Sub>When you play</Sub>
@@ -101,7 +98,7 @@ export const PRIVACY_EN: LegalDoc = {
               <>
                 <Lead>Your profile.</Lead> A public page with your username and tag, your picture, the month you joined and your level, plus what you choose to add (pronouns, a location, up to five
                 favourite games, a short bio, the languages you speak). Unless you hide your game history, it also shows your ranks, your figures and your last ten games. Search engines are asked not
-                to list it. To find a city, our server sends Geoapify the letters you type; Geoapify never learns who you are.
+                to list it. To find a city, our server sends the letters you type to a map service, which never learns who you are.
               </>,
               <>
                 <Lead>Your settings.</Lead> Your language, your display and notification choices, the helpers you switched off and, if you give them, your country or region (private) and your date of
@@ -112,8 +109,8 @@ export const PRIVACY_EN: LegalDoc = {
                 server, and never shown to other players. A date under 13 is refused.
               </>,
               <>
-                <Lead>Security.</Lead> Your sessions and a log of sign-ins with your IP address, kept by our sign-in service, Supabase. If you turn on two-step sign-in, Supabase keeps the secret of your
-                authenticator app; we never see its codes.
+                <Lead>Security.</Lead> Your sessions and a log of sign-ins with your IP address, kept by our sign-in service. If you turn on two-step sign-in, it keeps the secret of your authenticator
+                app; we never see its codes.
               </>,
               <>
                 <Lead>Your games.</Lead> Your totals in each game (games, wins, time played), your experience and level, and for ranked games your rank points and a hidden rating that is never shown
@@ -150,17 +147,83 @@ export const PRIVACY_EN: LegalDoc = {
           <Sub>Statistics</Sub>
           {ANALYTICS_ENABLED ? (
             <P>
-              We use PostHog, on its European cloud, to see how the site is used and fix what breaks, with IP addresses discarded. It counts what happens at tables (with your player identifier and the
-              name you play under), a few events with a one-time code, and the pages you visit without any identifier. Only if you accept does it keep an identifier on your device and record session
-              replays, with what you type masked. The game boards also use Vercel Analytics, which sets no cookie. The details are in the{" "}
-              <DocLink to="cookies" locale="en">
-                Cookie Policy
-              </DocLink>
-              .
+              To see how the site is used and fix what breaks, we count what happens at tables (with your player identifier and the name you play under), a few events with a one-time code, and the
+              pages you visit, clicks, loading times and errors, without any identifier and with IP addresses discarded. Only if you accept do we keep an identifier on your device and record visits,
+              with what you type masked. The details are under <Here to="cookies">Cookies</Here>.
             </P>
           ) : (
-            <P>The game boards use Vercel Analytics, which counts visits without cookies and without keeping an identifier.</P>
+            <P>The game boards count visits without a cookie and without keeping an identifier.</P>
           )}
+        </>
+      ),
+    },
+    {
+      id: "cookies",
+      title: "Cookies",
+      body: (
+        <>
+          <P>
+            A cookie is a small file that your browser keeps for a site. Local storage and session storage are similar spaces that only the site that wrote to them can read. We call all three
+            &ldquo;cookies&rdquo;. Nothing is written when you arrive: only when you do what needs it, or answer the cookie banner. No advertising cookie, no tracking from one site to another.
+          </P>
+          <Sub>What the site needs</Sub>
+          <P>These make the site work, so they need no consent.</P>
+          <LegalTable
+            mono
+            head={["Name", "What it is for", "How long"]}
+            rows={[
+              ["<game>_player", "Recognises you at your table so you can leave and come back (one per game). Sent to this site only, unreadable by page scripts.", "30 days"],
+              ["sb-…", "Keeps you signed in, and holds a sign-in or sign-up while it is under way.", "While you stay signed in, 400 days at most"],
+              ["pbgo-steam-state", "Ties the way back from Steam to the browser that started the sign-in.", "10 minutes"],
+              ["pbgo_email_code", "Checks the code we e-mail when you add an address to a Steam account. Holds the address and a scrambled proof, never the code.", "10 minutes"],
+              ["pbgo-consent", "Your answer to the cookie banner and its date.", "13 months, then we ask again"],
+              ["pbgo:queue", "Your search for a table, so reloading the page does not lose it.", "Until you close the tab"],
+              ["gamemaster_session", "Opens the back office, for the person who runs the site. Visitors never get it.", "7 days"],
+            ]}
+          />
+          <Sub>Your choices on this device</Sub>
+          <P>These remember what you chose, so the site looks and sounds the way you left it.</P>
+          <LegalTable
+            mono
+            head={["Name", "What it is for", "How long"]}
+            rows={[
+              ["pbgo-locale", "Your language.", "1 year"],
+              ["pbgo-motion, pbgo-transparency", "Whether the site reduces its animations and makes see-through surfaces solid (none with \"Match my device\").", "1 year"],
+              ["<game>:profile, :sound, :music, :volumes", "Your nickname and sound settings in a game.", "Until you clear your browser"],
+              ["pbgo:aids-off, pbgo:folded-games, pbgo:closed-launches", "The game helpers you switched off, the games you folded in your friends' list, the new-game notices you closed.", "Until you clear your browser"],
+              ["pbgo:session-rating, pbgo:platform-survey", "When this device was last asked to rate a game or the site, so the question stays rare. Never sent.", "Until you clear your browser"],
+            ]}
+          />
+          <Sub>Statistics</Sub>
+          {ANALYTICS_ENABLED ? (
+            <Bullets
+              items={[
+                <>
+                  <Lead>Whatever you choose</Lead>, we count what happens at tables with a code made from your player cookie, never a nickname or a chat message; a few events such as a sign-in with a
+                  code used once; and the pages you visit, without any identifier on your device. Table codes and the names in profile addresses are removed.
+                </>,
+                <>
+                  <Lead>If you accept</Lead>, a random identifier is stored in a cookie and in local storage (names starting with <span className="font-mono text-sm">ph_</span>), to know when the same
+                  browser comes back, and your visits may be recorded to see where people get stuck. What you type, the chat and nicknames are masked, but a game board is recorded as it is drawn.
+                </>,
+                <>
+                  <Lead>If you refuse</Lead>, nothing is stored for statistics and nothing is recorded.
+                </>,
+              ]}
+            />
+          ) : null}
+          <P>
+            The game boards also measure their audience anonymously, with no cookie. The banner&apos;s marketing choice changes nothing yet: the site uses no marketing cookie, and we will ask again
+            before it does.
+          </P>
+          <P>
+            {ANALYTICS_ENABLED && (
+              <>
+                Change your answer at any time with <Consent>this link</Consent> or from a game&apos;s settings menu.{" "}
+              </>
+            )}
+            You can also delete cookies in your browser&apos;s settings; the site then forgets your choices on this device.
+          </P>
         </>
       ),
     },

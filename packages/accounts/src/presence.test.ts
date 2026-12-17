@@ -72,7 +72,7 @@ describe("readBeatAnswer", () => {
 })
 
 describe("takenToGame", () => {
-  const LEGAL = ["/legal", "/legal/cookies", "/legal/privacy", "/legal/terms", "/fr/legal/privacy", "/fr/legal/cookies"]
+  const LEGAL = ["/legal", "/privacy", "/terms", "/fr/privacy", "/fr/terms"]
   const PROFILES = ["/player/Marly-0042", "/player/Marly-0042/"]
   const OWN = ["/me", "/me/profile", "/me/career", "/me/settings", "/me/settings/account", "/me/settings/language"]
   const OTHERS = ["/", "/home", "/games", "/game/courtisans", "/game/courtisans/ABC234", "/tables", "/tournaments", "/about", "/login", "/docs/design", "/auth/reopen-account"]

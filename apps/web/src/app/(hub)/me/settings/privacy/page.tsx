@@ -49,7 +49,7 @@ export default async function PrivacySettingsPage() {
           </ItemContent>
           <ItemActions>
             <Button asChild variant="outline">
-              <Link href="/legal/privacy">{t.read}</Link>
+              <Link href="/privacy">{t.read}</Link>
             </Button>
           </ItemActions>
         </Item>

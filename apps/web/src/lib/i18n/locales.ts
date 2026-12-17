@@ -56,7 +56,7 @@ export function localeOfPath(pathname: string): { locale: SiteLocale; path: stri
 const EVERY_LANGUAGE: readonly RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[a-z0-9-]+$/, /^\/game\/[^/]+$/, /^\/about$/, /^\/changelog$/, /^\/tables$/, /^\/tournaments$/, /^\/login$/, /^\/signup$/]
 
 /** The legal pages, written in some languages only: the ones of `LEGAL_LOCALES` (`lib/legal-pages.ts`, which this pure file does not import, so the list is said again here and a test keeps the two in step). */
-const LEGAL_PAGE = /^\/legal\/(privacy|cookies|terms)$/
+const LEGAL_PAGE = /^\/(privacy|terms)$/
 export const LEGAL_PAGE_LOCALES: readonly SiteLocale[] = ["en", "fr"]
 
 /** Whether the English page `path` has a version in `locale`. */

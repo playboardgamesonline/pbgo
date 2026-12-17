@@ -12,7 +12,8 @@ export type ChromeTexts = {
   /** The navbar's list of tabs, for a screen reader. */
   mainNav: string
   builtBy: string
-  legal: { label: string; privacy: string; cookies: string; terms: string }
+  /** The footer's two legal links, short (`privacy`, which holds the cookies, and `terms`), and their full names for a sentence and a page's title (`privacyPolicy`, `termsOfService`). */
+  legal: { label: string; privacy: string; terms: string; privacyPolicy: string; termsOfService: string }
   /** What the site is not, the finest print of the footer. */
   finePrint: string
 }
@@ -25,7 +26,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Back to all games",
     mainNav: "Main",
     builtBy: "Built by",
-    legal: { label: "Legal", privacy: "Privacy Policy", cookies: "Cookie Policy", terms: "Terms of Use" },
+    legal: { label: "Legal", privacy: "Privacy", terms: "Terms", privacyPolicy: "Privacy Policy", termsOfService: "Terms of Service" },
     finePrint: "Unofficial, online adaptation of board games. All rights belong to their authors and the publisher.",
   },
   fr: {
@@ -35,7 +36,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Retour à tous les jeux",
     mainNav: "Navigation principale",
     builtBy: "Créé par",
-    legal: { label: "Mentions légales", privacy: "Politique de confidentialité", cookies: "Politique de cookies", terms: "Conditions d'utilisation" },
+    legal: { label: "Mentions légales", privacy: "Confidentialité", terms: "Conditions", privacyPolicy: "Politique de confidentialité", termsOfService: "Conditions d'utilisation" },
     finePrint: "Adaptation en ligne non officielle de jeux de société. Tous les droits appartiennent à leurs auteurs et à l'éditeur.",
   },
   es: {
@@ -45,7 +46,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Volver a todos los juegos",
     mainNav: "Principal",
     builtBy: "Creado por",
-    legal: { label: "Legal", privacy: "Política de privacidad", cookies: "Política de cookies", terms: "Condiciones de uso" },
+    legal: { label: "Legal", privacy: "Privacidad", terms: "Términos", privacyPolicy: "Política de privacidad", termsOfService: "Condiciones de uso" },
     finePrint: "Adaptación en línea no oficial de juegos de mesa. Todos los derechos pertenecen a sus autores y a la editorial.",
   },
   de: {
@@ -55,7 +56,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Zurück zu allen Spielen",
     mainNav: "Hauptmenü",
     builtBy: "Erstellt von",
-    legal: { label: "Rechtliches", privacy: "Datenschutzerklärung", cookies: "Cookie-Richtlinie", terms: "Nutzungsbedingungen" },
+    legal: { label: "Rechtliches", privacy: "Datenschutz", terms: "Nutzungsbedingungen", privacyPolicy: "Datenschutzerklärung", termsOfService: "Nutzungsbedingungen" },
     finePrint: "Inoffizielle Online-Umsetzung von Brettspielen. Alle Rechte liegen bei ihren Autorinnen und Autoren und beim Verlag.",
   },
   zh: {
@@ -65,7 +66,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "返回全部游戏",
     mainNav: "主导航",
     builtBy: "制作者",
-    legal: { label: "法律信息", privacy: "隐私政策", cookies: "Cookie 政策", terms: "使用条款" },
+    legal: { label: "法律信息", privacy: "隐私", terms: "条款", privacyPolicy: "隐私政策", termsOfService: "使用条款" },
     finePrint: "桌游的非官方在线改编。所有权利归其作者和出版商所有。",
   },
   ja: {
@@ -75,7 +76,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "すべてのゲームに戻る",
     mainNav: "メインメニュー",
     builtBy: "制作",
-    legal: { label: "法的情報", privacy: "プライバシーポリシー", cookies: "Cookie ポリシー", terms: "利用規約" },
+    legal: { label: "法的情報", privacy: "プライバシー", terms: "利用規約", privacyPolicy: "プライバシーポリシー", termsOfService: "利用規約" },
     finePrint: "ボードゲームの非公式オンライン版です。すべての権利は作者および出版社に帰属します。",
   },
   ru: {
@@ -85,7 +86,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Ко всем играм",
     mainNav: "Главное меню",
     builtBy: "Автор",
-    legal: { label: "Правовая информация", privacy: "Политика конфиденциальности", cookies: "Политика cookie", terms: "Условия использования" },
+    legal: { label: "Правовая информация", privacy: "Конфиденциальность", terms: "Условия", privacyPolicy: "Политика конфиденциальности", termsOfService: "Условия использования" },
     finePrint: "Неофициальная онлайн-адаптация настольных игр. Все права принадлежат их авторам и издателю.",
   },
   ar: {
@@ -95,7 +96,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "العودة إلى كل الألعاب",
     mainNav: "القائمة الرئيسية",
     builtBy: "من صنع",
-    legal: { label: "معلومات قانونية", privacy: "سياسة الخصوصية", cookies: "سياسة ملفات تعريف الارتباط", terms: "شروط الاستخدام" },
+    legal: { label: "معلومات قانونية", privacy: "الخصوصية", terms: "الشروط", privacyPolicy: "سياسة الخصوصية", termsOfService: "شروط الاستخدام" },
     finePrint: "اقتباس غير رسمي لألعاب الطاولة على الإنترنت. جميع الحقوق محفوظة لمؤلفيها وللناشر.",
   },
   bn: {
@@ -105,7 +106,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "সব গেমে ফিরে যাও",
     mainNav: "প্রধান মেনু",
     builtBy: "তৈরি করেছে",
-    legal: { label: "আইনি তথ্য", privacy: "গোপনীয়তা নীতি", cookies: "কুকি নীতি", terms: "ব্যবহারের শর্তাবলি" },
+    legal: { label: "আইনি তথ্য", privacy: "গোপনীয়তা", terms: "শর্তাবলি", privacyPolicy: "গোপনীয়তা নীতি", termsOfService: "ব্যবহারের শর্তাবলি" },
     finePrint: "বোর্ড গেমের অনানুষ্ঠানিক অনলাইন রূপান্তর। সব স্বত্ব তাদের লেখক ও প্রকাশকের।",
   },
   hi: {
@@ -115,7 +116,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "सभी गेम पर वापस जाएँ",
     mainNav: "मुख्य मेनू",
     builtBy: "निर्माता",
-    legal: { label: "कानूनी जानकारी", privacy: "गोपनीयता नीति", cookies: "कुकी नीति", terms: "उपयोग की शर्तें" },
+    legal: { label: "कानूनी जानकारी", privacy: "गोपनीयता", terms: "शर्तें", privacyPolicy: "गोपनीयता नीति", termsOfService: "उपयोग की शर्तें" },
     finePrint: "बोर्ड गेम का अनौपचारिक ऑनलाइन रूपांतरण। सभी अधिकार उनके लेखकों और प्रकाशक के पास हैं।",
   },
   pt: {
@@ -125,7 +126,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Voltar a todos os jogos",
     mainNav: "Principal",
     builtBy: "Criado por",
-    legal: { label: "Informações legais", privacy: "Política de privacidade", cookies: "Política de cookies", terms: "Termos de uso" },
+    legal: { label: "Informações legais", privacy: "Privacidade", terms: "Termos", privacyPolicy: "Política de privacidade", termsOfService: "Termos de uso" },
     finePrint: "Adaptação online não oficial de jogos de tabuleiro. Todos os direitos pertencem aos seus autores e à editora.",
   },
   ko: {
@@ -135,7 +136,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "모든 게임으로 돌아가기",
     mainNav: "메인 메뉴",
     builtBy: "제작",
-    legal: { label: "법적 고지", privacy: "개인정보 처리방침", cookies: "쿠키 정책", terms: "이용약관" },
+    legal: { label: "법적 고지", privacy: "개인정보", terms: "약관", privacyPolicy: "개인정보 처리방침", termsOfService: "이용약관" },
     finePrint: "보드게임의 비공식 온라인 각색판입니다. 모든 권리는 원작자와 출판사에 있습니다.",
   },
 }

@@ -82,7 +82,7 @@ export type BirthdateField = keyof BirthdateFields
 
 /**
  * The three fields of a date of birth judged: the date to declare as `YYYY-MM-DD`, or null when all three are empty (nothing to declare yet), or what is wrong, in plain words. The date has to exist, not be in the future, not be further
- * back than 120 years and not make the member younger than 13, which is what the Terms of Use ask: the server judges it the same way (`birthdateProblem`). `today` is the day on the UTC calendar (`calendarDateOf(new Date())`).
+ * back than 120 years and not make the member younger than 13, which is what the Terms of Service ask: the server judges it the same way (`birthdateProblem`). `today` is the day on the UTC calendar (`calendarDateOf(new Date())`).
  */
 export function checkBirthdate(fields: BirthdateFields, today: CalendarDate): { ok: true; birthdate: string | null } | { ok: false; problem: string; field: BirthdateField | null } {
   const day = fields.day.trim()

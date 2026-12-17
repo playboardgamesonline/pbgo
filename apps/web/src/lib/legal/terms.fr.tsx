@@ -2,7 +2,7 @@ import { ACCOUNT_DELETION_GRACE_DAYS } from "@pbgo/core/lib/retention"
 import { Bullets, DocLink, Mail, Out, P, type LegalDoc } from "@/components/legal-text"
 import { PUBLISHER, SITE_NAME } from "@/site"
 
-/** The Terms of Use in French: the same text as `terms.en.tsx`, line for line. A change to one is made to the other in the same pull request. */
+/** The Terms of Service in French: the same text as `terms.en.tsx`, line for line. A change to one is made to the other in the same pull request. */
 export const TERMS_FR: LegalDoc = {
   title: "Conditions d'utilisation",
   description: `Les règles pour utiliser ${SITE_NAME}, en invité ou avec un compte.`,

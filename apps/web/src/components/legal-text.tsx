@@ -101,9 +101,18 @@ export const Mail = () => (
 /** A link to another legal page, in the language of the page it is on. */
 export function DocLink({ to, locale, children }: { to: LegalDocId; locale: LegalLocale; children: ReactNode }) {
   return (
-    <Link href={localizedPath(`/legal/${to}`, locale)} className={LEGAL_LINK}>
+    <Link href={localizedPath(`/${to}`, locale)} className={LEGAL_LINK}>
       {children}
     </Link>
+  )
+}
+
+/** A link to a section of the same page (`#cookies`). */
+export function Here({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <a href={`#${to}`} className={LEGAL_LINK}>
+      {children}
+    </a>
   )
 }
 
