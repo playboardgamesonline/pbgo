@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Button } from "@pbgo/ui/platform/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@pbgo/ui/platform/dialog"
 import { Input } from "@pbgo/ui/platform/input"
 import { Textarea } from "@pbgo/ui/platform/textarea"
 import type { NewsWords } from "@/lib/i18n/news"
@@ -9,10 +10,31 @@ import type { NewsWords } from "@/lib/i18n/news"
 type State = "idle" | "sending" | "sent" | "failed" | "tooMany" | "badEmail"
 
 /**
- * The contact form a news may hold (`newsContact`): an address and a message, sent to `POST /api/hub/contact`, which keeps them with the feedback
- * for the gamemaster. A field no person sees (`website`) catches the robots. Its words are the page's (`NEWS_TEXTS`).
+ * The contact of a news (`newsContact`): a button under its text, "Write a message", that opens a window with the form, an address and a message
+ * sent to `POST /api/hub/contact`, which keeps them with the feedback for the gamemaster. A field no person sees (`website`) catches the robots.
+ * Its words are the page's (`NEWS_TEXTS`).
  */
 export function NewsContact({ words }: { words: NewsWords["contact"] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="lg" className="self-start">
+          {words.open}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{words.title}</DialogTitle>
+          <DialogDescription className="sr-only">{words.message}</DialogDescription>
+        </DialogHeader>
+        <ContactForm words={words} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ContactForm({ words }: { words: NewsWords["contact"] }) {
   const [state, setState] = useState<State>("idle")
   const send = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -31,14 +53,13 @@ export function NewsContact({ words }: { words: NewsWords["contact"] }) {
   }
   if (state === "sent")
     return (
-      <div className="flex min-h-64 w-full items-center justify-center rounded-3xl bg-card p-6 text-center text-foreground ring-1 ring-border">
+      <div className="flex min-h-48 w-full items-center justify-center text-center text-foreground">
         <p role="status">{words.sent}</p>
       </div>
     )
   const problem = state === "failed" || state === "tooMany" || state === "badEmail" ? words[state] : null
   return (
-    <form onSubmit={send} className="flex w-full flex-col gap-3 rounded-3xl bg-card p-6 ring-1 ring-border">
-      <p className="text-base text-foreground">{words.title}</p>
+    <form onSubmit={send} className="flex w-full flex-col gap-3">
       <Input name="email" type="email" required autoComplete="email" maxLength={254} placeholder={words.email} aria-label={words.email} />
       <Textarea name="message" required maxLength={2000} rows={5} placeholder={words.message} aria-label={words.message} />
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />

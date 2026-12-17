@@ -35,6 +35,9 @@ Then, for each detail you were about to write, ask: **would a player care, or te
 - "Beta" on About. The beta of a game can be said in a news or the changelog when it matters.
 - Tiny fixes and details (a badge, a cookie banner, a pixel). Security only now and then, when a player would find it reassuring.
 - Text invented about a game: its rules and pitch come from its rulebook and its catalog entry.
+- A news never speaks in the name of oré ("Moi, c'est Auré"): it says "we" or speaks to the reader.
+- Banned words: FR « bande » (say « tes amis »), and the clumsy stock phrases (« à portée de clic », « chaque partie te fait grimper »).
+- The three modes are said as ways to play: Normal for fun, Ranked for competition, Custom for a private table with friends (never "for the ranking").
 
 ## Names and links
 
