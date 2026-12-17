@@ -89,16 +89,19 @@ function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const name = inLanguage(game.names, locale) || game.name
   return (
-    <Link href={hrefIn(`/game/${game.slug}`, locale)} className="group flex flex-col overflow-hidden rounded-4xl bg-card ring-1 ring-border transition-colors hover:ring-foreground/30">
+    <Link
+      href={hrefIn(`/game/${game.slug}`, locale)}
+      className="group nest-2xl/2 flex items-center gap-3 bg-card ring-1 ring-border transition-colors hover:ring-foreground/30"
+    >
       {game.cover ? (
         // eslint-disable-next-line @next/next/no-img-element -- Sanity's image CDN sizes it
-        <img src={`${game.cover}?w=480&h=360&fit=crop&auto=format`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+        <img src={`${game.cover}?w=160&h=160&fit=crop&auto=format`} alt="" loading="lazy" className="size-14 shrink-0 rounded-nested object-cover" />
       ) : (
-        <div className="aspect-[4/3] bg-muted" />
+        <div className="size-14 shrink-0 rounded-nested bg-muted" />
       )}
-      <div className="flex flex-1 flex-col gap-1 px-4 pt-3 pb-4">
+      <div className="flex min-w-0 flex-col gap-0.5 pr-2">
         <span className="line-clamp-2 text-sm text-foreground">{name}</span>
-        <span className="mt-auto text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
+        <span className="text-xs text-muted-foreground group-hover:text-foreground">{t.discover} →</span>
       </div>
     </Link>
   )
@@ -106,7 +109,7 @@ function GameButton({ game, locale }: { game: NewsGame; locale: SiteLocale }) {
 
 function GamesRow({ games, locale, className }: { games: readonly NewsGame[]; locale: SiteLocale; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-3 gap-2 sm:gap-3", className)}>
+    <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3", className)}>
       {games.map((game) => (
         <GameButton key={game.slug} game={game} locale={locale} />
       ))}
