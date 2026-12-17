@@ -30,8 +30,11 @@ type Named = { id: string; label?: string }
 
 /** A field for a text, checked by `cleanText` with these rules */
 export type TextField = Named & { kind: "text"; value?: string; placeholder?: string; rules?: TextRules }
-/** A field for a number between `min` and `max`, on `step`s counted from `min` */
-export type NumberField = Named & { kind: "number"; value?: number; min: number; max: number; step?: number }
+/**
+ * A field for a number between `min` and `max`, on `step`s counted from `min`. With `allowed`, only those numbers of the range may be chosen (a bet that a rule of the game forbids is skipped by the stepper and refused when it is typed), as the view of the
+ * engine lists them
+ */
+export type NumberField = Named & { kind: "number"; value?: number; min: number; max: number; step?: number; allowed?: readonly number[] }
 /**
  * A field for one option among `options`, or several of them with `many` (the least and the most that may be chosen). With `display: "cards"` the options that have an `image` are drawn as cards in a grid, the picture and the label under it: how a card or a character that has
  * no object on the table to press is chosen, and `display` is left out for the buttons and the rows
@@ -97,11 +100,11 @@ export async function askText({ value, placeholder, rules, ...words }: TextPromp
   return answers ? (answers.text as string) : null
 }
 
-export type NumberPrompt = Words & { value?: number; min: number; max: number; step?: number }
+export type NumberPrompt = Words & { value?: number; min: number; max: number; step?: number; allowed?: readonly number[] }
 
-/** The window where a player chooses a number: a bet, a quantity. The number they confirmed, or `null` */
-export async function askNumber({ value, min, max, step, ...words }: NumberPrompt): Promise<number | null> {
-  const answers = await ask({ ...words, fields: [{ id: "number", kind: "number", value, min, max, step }] })
+/** The window where a player chooses a number: a bet, a quantity. The number they confirmed, or `null`. With `allowed`, only those numbers of the range can be chosen */
+export async function askNumber({ value, min, max, step, allowed, ...words }: NumberPrompt): Promise<number | null> {
+  const answers = await ask({ ...words, fields: [{ id: "number", kind: "number", value, min, max, step, ...(allowed ? { allowed } : {}) }] })
   return answers ? (answers.number as number) : null
 }
 
@@ -132,7 +135,7 @@ export function initialDraft(fields: readonly Field[]): Draft {
   const draft: Draft = {}
   for (const field of fields) {
     if (field.kind === "text") draft[field.id] = field.value ?? ""
-    else if (field.kind === "number") draft[field.id] = String(field.value ?? field.min)
+    else if (field.kind === "number") draft[field.id] = String(field.value ?? (field.allowed && !field.allowed.includes(field.min) ? (field.allowed.find((n) => n >= field.min && n <= field.max) ?? field.min) : field.min))
     else {
       const picked = Array.isArray(field.value) ? field.value : field.value === undefined ? [] : [field.value]
       draft[field.id] = picked.map((value) => indexOfValue(field.options, value)).filter((index) => index >= 0)
@@ -154,7 +157,9 @@ export function answersOf(fields: readonly Field[], draft: Draft): { ok: true; a
       if (field.kind === "text") answers[field.id] = cleanText(given, field.rules)
       else if (field.kind === "number") {
         const typed = typeof given === "string" && given.trim() !== "" ? Number(given) : Number.NaN
-        answers[field.id] = cleanNumber(typed, { min: field.min, max: field.max, step: field.step, integer: field.step === undefined || Number.isInteger(field.step) })
+        const number = cleanNumber(typed, { min: field.min, max: field.max, step: field.step, integer: field.step === undefined || Number.isInteger(field.step) })
+        if (field.allowed && !field.allowed.includes(number)) throw new RangeError("Not an allowed number")
+        answers[field.id] = number
       } else {
         const chosen = (Array.isArray(given) ? given : []).flatMap((index) => (field.options[index] && !field.options[index].disabled ? [field.options[index].value] : []))
         const available = field.options.filter((option) => !option.disabled).map((option) => option.value)
