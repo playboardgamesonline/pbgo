@@ -14,7 +14,9 @@ import {
   PILE_LABEL_GAP,
   PILE_LABEL_HEIGHT,
   type Plate,
-  plateAbove,
+  platePlace,
+  plateQuad,
+  readableTurn,
   plateBoxOf,
   scaledSeat,
   SEAT_ARCS,
@@ -149,6 +151,9 @@ export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: -0.24, size: 0.4
 const VIEWER_ROOM = 0.6
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: VIEWER_ROOM }
 
+/** The room between an opponent's hand and their plate, past the kit's gap */
+const HELD_ROOM = 0.1
+
 /** Everything of one player on the table, in the frame of their seat (x to the right of the player who sits there, the least z toward the middle of the table): the boxes of their hand and of their plate */
 export type Line = {
   seat: SeatSpot
@@ -158,14 +163,18 @@ export type Line = {
   /** Where the plate stands, from `plateAbove` of the kit, and what it covers */
   plate: Plate
   plateBox: TableBox
+  /** The corners on the table of the plate as it is drawn (`plateQuad` of the kit), which the camera and the tests use */
+  plateQuad: Place[]
 }
 
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not: the plate stands above the hand (`above` of a `Seat`) */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const hand = viewer ? VIEWER_HAND : onAxis(joinBoxes(Array.from({ length: HAND_MAX }, (_, i) => frameBoxOfPoses(heldLayout(i + 1, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!)
   const settings = plateSettingsOf(chairs)
-  const plate = plateAbove(hand, settings)
-  return { seat, viewer, hand, plate, plateBox: plateBoxOf(plate, settings) }
+  // the plate stands on the middle's side of the hand, in the slant of the seat and never upside down (`platePlace` of the kit, the owner's rule of 2026-12-16)
+  // a hair of room past the hand: the backs of a held fan lean toward the camera a little past the box the camera is given
+  const plate = platePlace(viewer ? hand : { ...hand, minZ: hand.minZ - HELD_ROOM }, seat, settings)
+  return { seat, viewer, hand, plate, plateBox: plateBoxOf(plate, settings, undefined, readableTurn(seat.yaw)), plateQuad: plateQuad(plate, seat, settings) }
 }
 
 /** The line of every player, by id, for the seats of `seats` */
@@ -264,7 +273,7 @@ function mirrorPoints(shapes: readonly (readonly Place[])[]): Place[][] {
  * (`mirrorPoints`), so that the scene stays in the middle of the window and across it.
  */
 export function seenQuads(n: number, seated = true): Place[][] {
-  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, line.hand].map((box) => quadOf(box, line.seat))), ...middleBoxes(chairsOf(n, seated)).map(worldQuad)]
+  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateQuad, quadOf(line.hand, line.seat)]), ...middleBoxes(chairsOf(n, seated)).map(worldQuad)]
   return [...shapes, ...mirrorPoints(shapes)]
 }
 

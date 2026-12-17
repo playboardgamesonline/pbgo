@@ -69,6 +69,7 @@ export const texts = createTexts(
     word("eventTileLost", "History · a bonus tile turned that has nothing to take ({tile})"),
     word("eventRecycle", "History · a card of the discard pile shuffled back into the draw pile ({card})"),
     word("eventReplay", "History · a card of the discard pile laid on its firework ({card})"),
+    word("momentClue", "Moment · on the viewer's screen: a teammate told them a colour or a value; how many of their cards it points at and the colour or value follow it, drawn ({player})"),
   ],
   [
     { name: "ratings", title: "Score ratings" },

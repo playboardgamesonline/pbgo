@@ -73,7 +73,7 @@ export { Timer, type TimerProps } from "./timer/timer"
 export { type Between, byPlayers, fan, type FanOptions, grid, type GridOptions, inFrame, PLAYERS, pile, type PileOptions, row, type RowOptions, SEAT_ARCS, seatAt, seatOnRect, seats, type SeatsOptions, sortHand, type Spot } from "./layout"
 export { FACE_DOWN, FACE_UP, hashRandom, lean, type Offset, onTable, type OnTable, type Pose, RESTING_HEIGHT, shifted } from "./pose"
 export { TurnCrown, type TurnMarker } from "./seat/crown"
-export { avatarOf, PLATE_LETTERS, type Plate, plateAbove, plateBoxOf, plateOf, type PlateRow, type PlateText, plateRow, plateWidth, PLATE_SCALE_LEAST, plateScale, SEAT_FIELDS, SEAT_SETTINGS, type SeatSettings, scaledSeat } from "./seat/placement"
+export { avatarOf, PLATE_LETTERS, type Plate, plateAbove, plateBelow, plateBoxOf, plateOf, platePlace, plateQuad, plateReach, NEAR_SEAT, readableTurn, type PlateRow, type PlateText, plateRow, plateWidth, PLATE_SCALE_LEAST, plateScale, SEAT_FIELDS, SEAT_SETTINGS, type SeatSettings, scaledSeat } from "./seat/placement"
 export { PLATE_FONT, PLATE_WEIGHT, PlayerSeat, Seat, type SeatProps } from "./seat/seat"
 export { PEEK_MARKER, PeekMarker, paintPeekEye } from "./seat/peek-marker"
 export { SeatAvatarMesh } from "./seat/seat-avatar-mesh"
@@ -97,7 +97,7 @@ export {
   screenMiddleLayout,
   screenViewOf,
 } from "./table/screen-hand-layout"
-export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, PLATFORM_HUD, type Quad, type Rect, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
+export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, PLATFORM_HUD, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
 export type { CardId } from "./table/memory"

@@ -422,8 +422,8 @@ describe("the victory phrases", () => {
 describe("every text", () => {
   it("is in the four languages, but the Spanish and the German of the eight names and effects, which no source gives", () => {
     const objects = allLocaleObjects()
-    // the names and the effects of the 3 special numbers and of the 5 action cards, the description and the credits, the 36 words of the board, the 6 words of the engine and the messages of its 2 own codes
-    expect(objects).toHaveLength(62)
+    // the names and the effects of the 3 special numbers and of the 5 action cards, the description and the credits, the 40 words of the board, the 6 words of the engine and the messages of its 2 own codes
+    expect(objects).toHaveLength(66)
     for (const { path, value } of objects) {
       const languages = path.startsWith("special-card-") || path.startsWith("action-card-") ? ["en", "fr"] : LANGUAGE_IDS
       expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())

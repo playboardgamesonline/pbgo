@@ -105,6 +105,7 @@ export type Texts = {
     feedbackTypeOther?: LocaleString;
     feedbackPlaceholder?: LocaleString;
     feedbackEmail?: LocaleString;
+    feedbackNotifyFixed?: LocaleString;
     feedbackScreenshotAdd?: LocaleString;
     feedbackScreenshotRemove?: LocaleString;
     feedbackSend?: LocaleString;
@@ -136,6 +137,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -162,6 +177,8 @@ export type Texts = {
     turnOfShort?: LocaleString;
     waiting?: LocaleString;
     waitingFor?: LocaleString;
+    roundOver?: LocaleString;
+    unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
     takeoverPrompt?: LocaleString;
@@ -267,6 +284,11 @@ export type Texts = {
   eventSpy?: LocaleString;
   eventOver?: LocaleString;
   outOfRound?: LocaleString;
+  momentGuess?: LocaleString;
+  momentLook?: LocaleString;
+  momentCompare?: LocaleString;
+  momentSwap?: LocaleString;
+  momentDiscard?: LocaleString;
 };
 
 export type LocaleStringList = {
@@ -661,7 +683,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack },  "texts": *[_id == "texts"][0]{ round, tokensToWin, start, out, shielded, roundWinner, pickCard, mustPlayCountess, chooseOther, chooseAny, nameCharacter, keepOne, putBack, play, guess, keep, deal, targetPlayer, eventRound, eventDraw, eventPlay, eventGuessHit, eventGuessMiss, eventLook, eventCompare, eventSwap, eventProtect, eventDiscard, eventDiscardSelf, eventOutGuard, eventOutBaron, eventOutPrincess, eventChancellor, eventBottom, eventFizzled, eventReveal, eventEnd, eventSpy, eventOver, outOfRound },  "characters": *[_type == "character"]{ key, name, text, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack },  "texts": *[_id == "texts"][0]{ round, tokensToWin, start, out, shielded, roundWinner, pickCard, mustPlayCountess, chooseOther, chooseAny, nameCharacter, keepOne, putBack, play, guess, keep, deal, targetPlayer, eventRound, eventDraw, eventPlay, eventGuessHit, eventGuessMiss, eventLook, eventCompare, eventSwap, eventProtect, eventDiscard, eventDiscardSelf, eventOutGuard, eventOutBaron, eventOutPrincess, eventChancellor, eventBottom, eventFizzled, eventReveal, eventEnd, eventSpy, eventOver, outOfRound, momentGuess, momentLook, momentCompare, momentSwap, momentDiscard },  "characters": *[_type == "character"]{ key, name, text, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -719,6 +741,11 @@ export type CATALOG_QUERY_RESULT = {
         eventSpy: null;
         eventOver: null;
         outOfRound: null;
+        momentGuess: null;
+        momentLook: null;
+        momentCompare: null;
+        momentSwap: null;
+        momentDiscard: null;
       }
     | {
         round: LocaleString | null;
@@ -761,6 +788,11 @@ export type CATALOG_QUERY_RESULT = {
         eventSpy: LocaleString | null;
         eventOver: LocaleString | null;
         outOfRound: LocaleString | null;
+        momentGuess: LocaleString | null;
+        momentLook: LocaleString | null;
+        momentCompare: LocaleString | null;
+        momentSwap: LocaleString | null;
+        momentDiscard: LocaleString | null;
       }
     | null;
   characters: Array<{
@@ -791,7 +823,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "texts": *[_id == "texts"][0]{ round, tokensToWin, start, out, shielded, roundWinner, pickCard, mustPlayCountess, chooseOther, chooseAny, nameCharacter, keepOne, putBack, play, guess, keep, deal, targetPlayer, eventRound, eventDraw, eventPlay, eventGuessHit, eventGuessMiss, eventLook, eventCompare, eventSwap, eventProtect, eventDiscard, eventDiscardSelf, eventOutGuard, eventOutBaron, eventOutPrincess, eventChancellor, eventBottom, eventFizzled, eventReveal, eventEnd, eventSpy, eventOver, outOfRound },\n  "characters": *[_type == "character"]{ key, name, text, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "texts": *[_id == "texts"][0]{ round, tokensToWin, start, out, shielded, roundWinner, pickCard, mustPlayCountess, chooseOther, chooseAny, nameCharacter, keepOne, putBack, play, guess, keep, deal, targetPlayer, eventRound, eventDraw, eventPlay, eventGuessHit, eventGuessMiss, eventLook, eventCompare, eventSwap, eventProtect, eventDiscard, eventDiscardSelf, eventOutGuard, eventOutBaron, eventOutPrincess, eventChancellor, eventBottom, eventFizzled, eventReveal, eventEnd, eventSpy, eventOver, outOfRound, momentGuess, momentLook, momentCompare, momentSwap, momentDiscard },\n  "characters": *[_type == "character"]{ key, name, text, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

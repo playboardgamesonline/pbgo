@@ -94,11 +94,11 @@ const config = {
       if (!exercised.has("discard") && view.can.discard) return { label: "discard" }
       return { label: "play" }
     },
-    // Where the controls lie, from what the board offers: the cards of the hand, held at the bottom left of the screen in the frame of the camera (far above the table and near the camera, y beyond 2 and z beyond 2.5, and told apart by their place across the screen); the areas that take a press,
+    // Where the controls lie, from what the board offers: the cards of the hand, standing in their stand in front of the viewer (above the areas, y beyond 0.5, and near the viewer, z beyond 3, told apart by their place across the table); the areas that take a press,
     // invisible planes at a card's height (y about 0.35): the fireworks on the mat in the middle, the discard pile on its right, and the hand of each other player beyond the middle
     find({ label, pressables, state }) {
       const world = (pressable) => pressable.world
-      const inHand = (pressable) => world(pressable) && world(pressable)[1] > 2 && world(pressable)[2] > 2.5
+      const inHand = (pressable) => world(pressable) && world(pressable)[1] > 0.5 && world(pressable)[2] > 3
       const isArea = (pressable) => world(pressable) && world(pressable)[1] > 0.3 && world(pressable)[1] < 0.4 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) > 1.2 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) < 12
       const areas = pressables.filter(isArea)
       const cards = pressables.filter(inHand).sort((a, b) => (a.center?.[0] ?? 0) - (b.center?.[0] ?? 0))

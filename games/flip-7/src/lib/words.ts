@@ -33,6 +33,7 @@ export const WORD_FIELDS = [
   "eventFlip7",
   "eventEnd",
   "eventOver",
+  "momentPlay",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

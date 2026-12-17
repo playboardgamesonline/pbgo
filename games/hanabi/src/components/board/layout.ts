@@ -1,4 +1,4 @@
-import { boxOfRect, HOTSPOT_HIT_Y, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateAbove, pointInFrame, plateBoxOf, type Pose, SCREEN_HAND_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, HOTSPOT_HIT_Y, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -32,21 +32,21 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
  */
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
-  radiusX2: 6.8,
+  radiusX2: 6,
   radiusX5: 8,
-  radiusZ2: 6.6,
-  radiusZ5: 7.2,
-  /** The ellipse of a table of three, which sits the two others near the top, on either side of the fireworks, clear of the platform's boxes in the top corners of the window, so that the camera stands near (the owner, 2026-12-08: too much room at three) */
-  radiusX3: 12,
-  radiusZ3: 8.6,
+  radiusZ2: 7.4,
+  radiusZ5: 8.9,
+  /** The ellipse of a table of three, which sits the two others on either side of the middle, near it (the owner, 2026-12-08: too much room at three; 2026-12-16: the two others too far from the table) */
+  radiusX3: 8.2,
+  radiusZ3: 4.9,
   /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
-  radiusX4: 5,
+  radiusX4: 4.5,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
-  first3: 155,
+  first3: 140,
   first4: 88,
-  first5: 82,
-  /** How far toward the viewer the foot of their own line lies (their hand is held on the screen, so it is where the hand would be) */
-  viewerZ: 3.5,
+  first5: 94,
+  /** How far toward the viewer the foot of their own line lies: where their hand stands in its stand */
+  viewerZ: 3.2,
   /** The size of the cards of the hands of the others, a share of the card of the kit, for a table of two and for a table of five: the bigger, the better they read */
   handScale2: 1,
   handScale5: 0.85,
@@ -85,8 +85,8 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
  * left of the fireworks, the draw pile with the discard pile just on its right, their top edges level with the fireworks', and under them the place of the pile of the 5 Flamboyants tiles. Every card of the middle is the size of the cards of the fireworks.
  */
 export const MIDDLE = {
-  /** The x of the middle of the fireworks */
-  x: 0,
+  /** The x of the middle of the fireworks: a little to the right, so that the middle with its piles on the left is centred on the table and every player stands as far from it (the owner, 2026-12-16: no odd gaps round the middle) */
+  x: 0.7,
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.7,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
@@ -119,40 +119,46 @@ export const handScaleOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.h
 export const NOTES_ROOM = 0.28
 export const NOTES_GAP = 0.04
 
-/** A card of the kit with the room of its notes above it and as much below, so that its box holds them whichever way it is read */
-const WITH_NOTES = { width: CARD.width, height: CARD.height * (1 + 2 * NOTES_ROOM) }
+/** A card of a hand held up with the room of its notes above its top edge: a held card is always read the right way up, so the room is above it alone (none under its foot, which stands on the table) */
+const WITH_NOTES = { width: CARD.width, height: CARD.height * (1 + NOTES_ROOM) }
+
+/** The poses of held cards moved up their own face by half the room of their notes, so that the box of `WITH_NOTES` round them has the card at its foot and the notes over it */
+const notesUp = (poses: readonly Pose[]): Pose[] =>
+  poses.map((pose) => ({ ...pose, position: new Vector3(0, (CARD.height * NOTES_ROOM * pose.scale) / 2, 0).applyQuaternion(pose.quaternion).add(pose.position) }))
 
 const Y = new Vector3(0, 1, 0)
 
 /** A hand of `n` cards held up by the player of a seat, in the frame of that seat: a row across the seat, each card standing, leaning back toward its holder by `handLean`, its face turned to the middle of the table, the first card of the row on the left as it is read from the middle */
-function heldRow(n: number, chairs: number, shifted: readonly boolean[]): Pose[] {
+function heldRow(n: number, chairs: number, shifted: readonly boolean[], own = false): Pose[] {
   const R = LAYOUT_SETTINGS
   const scale = handScaleOf(chairs)
   const height = CARD.height * scale
   const gap = CARD.width * scale * (1 + R.handGap)
   const lean = (R.handLean * Math.PI) / 180
   // half a turn faces the card to the middle (the least z of the frame), then it leans back, its top toward its holder
-  const standing = new Quaternion().setFromEuler(new Euler(lean, 0, 0)).multiply(new Quaternion().setFromAxisAngle(Y, Math.PI))
+  // the viewer's own hand keeps its back to them, the side the notes are read on, so it takes no half turn, and leans back away from them, its back turned up to the camera that looks over their shoulder (the owner, 2026-12-16: the viewer's hand in its stand like the others')
+  const standing = own ? new Quaternion().setFromEuler(new Euler(-lean, 0, 0)) : new Quaternion().setFromEuler(new Euler(lean, 0, 0)).multiply(new Quaternion().setFromAxisAngle(Y, Math.PI))
   return Array.from({ length: n }, (_, i) => {
     const up = shifted[i] ? height * R.shiftOut : 0
     // read from the middle, the reader looks toward +z: their left is +x, where the first card stands
-    const position = new Vector3(((n - 1) / 2 - i) * gap, (height / 2) * Math.cos(lean) + up + 0.01, (height / 2) * Math.sin(lean))
+    // the viewer reads their own hand from their seat, their left at -x
+    const position = new Vector3((own ? i - (n - 1) / 2 : (n - 1) / 2 - i) * gap, (height / 2) * Math.cos(lean) + up + 0.01, (own ? -1 : 1) * (height / 2) * Math.sin(lean))
     return { position, quaternion: standing.clone(), scale }
   })
 }
 
 /** Where a hand's row is moved in the frame of its seat: along the row not at all, so that the cards stand centred on the seat's axis, the line from the middle of the table through the plate (the owner, 2026-12-09: the cards and the name centred on each other); across it so that the fullest hand, with its notes and as the camera's tilt shows it, is centred on the seat's spot */
-function heldOffset(chairs: number, seat: Spot): { x: number; z: number } {
-  return { x: 0, z: centreOf(frameBoxOfPoses(heldRow(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true)), WITH_NOTES, seat, { tilt: VIEW_TILT })!).z }
+function heldOffset(chairs: number, seat: Spot, own = false): { x: number; z: number } {
+  return { x: 0, z: centreOf(frameBoxOfPoses(notesUp(heldRow(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), own)), WITH_NOTES, seat, { tilt: VIEW_TILT })!).z }
 }
 
 /**
  * The slots of a hand of `n` cards held by another player, in the frame of their seat (`seat`): the cards stand up, leaning back a little, their faces turned to the middle of the table, in a row across the seat, the first card of the row on the left as it is
  * read from the middle, so that every hand reads from its left end, where a drawn card goes, as every player sees it. A card its holder shifted out of line stands above the others.
  */
-export function handPoses(n: number, chairs: number, shifted: readonly boolean[] = [], seat: Spot = { x: 0, z: 0, yaw: 0 }): Pose[] {
-  const offset = heldOffset(chairs, seat)
-  return heldRow(n, chairs, shifted).map((pose) => ({ ...pose, position: pose.position.clone().sub(new Vector3(offset.x, 0, offset.z)) }))
+export function handPoses(n: number, chairs: number, shifted: readonly boolean[] = [], seat: Spot = { x: 0, z: 0, yaw: 0 }, own = false): Pose[] {
+  const offset = heldOffset(chairs, seat, own)
+  return heldRow(n, chairs, shifted, own).map((pose) => ({ ...pose, position: pose.position.clone().sub(new Vector3(offset.x, 0, offset.z)) }))
 }
 
 /** The stand a hand of another player is held up in (`cardHolderModel` of the Studio): its length and its height and depth, as shares of a card of the hand */
@@ -162,17 +168,17 @@ export const HOLDER = { margin: 0.25, height: 0.12, depth: 0.2 }
  * The stand of the hand of another player, in the frame of their seat: a bar along the row of the fullest hand, a little longer than it, its foot on the table under the feet of the cards and leaning back with them, so that each card stands in its slot
  * (the owner, 2026-12-14: the stands modelled for the cards), as long as a hand of `cards` cards, the most the table holds. `size` is the box the model is stretched to.
  */
-export function holderPose(chairs: number, seat: Spot, cards: number = HAND_MAX): Pose & { size: readonly [number, number, number] } {
+export function holderPose(chairs: number, seat: Spot, cards: number = HAND_MAX, own = false): Pose & { size: readonly [number, number, number] } {
   const R = LAYOUT_SETTINGS
   const scale = handScaleOf(chairs)
   const width = CARD.width * scale
   const height = CARD.height * scale
   const row = cards * width + (cards - 1) * width * R.handGap
-  const offset = heldOffset(chairs, seat)
+  const offset = heldOffset(chairs, seat, own)
   const lean = (R.handLean * Math.PI) / 180
   return {
     position: new Vector3(-offset.x, 0, -offset.z),
-    quaternion: new Quaternion().setFromEuler(new Euler(lean, 0, 0)),
+    quaternion: new Quaternion().setFromEuler(new Euler(own ? -lean : lean, 0, 0)),
     scale: 1,
     size: [row + width * HOLDER.margin * 2, height * HOLDER.height, height * HOLDER.depth],
   }
@@ -181,36 +187,34 @@ export function holderPose(chairs: number, seat: Spot, cards: number = HAND_MAX)
 /** Where a card that comes in to the left end of a hand of another player lies, for the cards that are drawn: the slot of the first card of a hand of `n` */
 export const handFirstSlot = (n: number, chairs: number, seat?: Spot): Pose => handPoses(Math.max(1, n), chairs, [], seat)[0]!
 
-/**
- * The viewer's hand, held at the bottom left of the screen (`ScreenHand`): the cards straight, side by side, none turned and none cut by the edge of the screen, the block barely turned, as Odin holds its own (the owner, 2026-12-07); higher than the kit's, since the
- * notes of a card stand over its top edge, and stopping short of the viewer's name in front of the middle of the table
- */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, size: 0.6, x: 0.1, y: 0.34, step: 1.16, room: 0.4, fan: 0, curve: 0, rotation: { x: -0.06, y: 0, z: 0 } }
-
-/** How far a card of the viewer's hand that is shifted out of line stands above the others, as a share of a card's height on the screen */
-export const SCREEN_SHIFT = 0.12
-
-/** What the viewer's hand takes of the line of their seat: nothing, since it is held on the screen and not on the table, so its place on the line is the foot of it, where the seat is, and their name stands where the others' do */
-const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0 }
-
 /** Everything of one player on the table, in the frame of their seat (x to the right of the player who sits there, the least z toward the middle of the table): the boxes of their hand, their plate and the area a press counts in */
 export type Line = {
   seat: SeatSpot
   viewer: boolean
-  /** The hand at its biggest (five cards, every one shifted), so that nothing moves as cards are played, drawn and shifted. The viewer's takes no room: it is held on the screen */
+  /** The hand at its biggest (five cards, every one shifted), so that nothing moves as cards are played, drawn and shifted: the viewer's too, held up in its stand in front of them, its back to them */
   hand: TableBox
-  /** The box the plate stands above (`above` of the kit's seat): the hand's, made even about the seat's axis, on which the cards are centred */
+  /** The box the plate stands above (`above` of the kit's seat): the hand's, made even about the seat's axis, on which the cards are centred; for the viewer, the foot of their stand, which the plate stands under (`below`) */
   over: TableBox
   /** Where the plate stands, from `plateAbove` of the kit, and what it covers */
   plate: Plate
   plateBox: TableBox
-  /** The area a press counts in, to choose the player for a piece of information: their cards and their plate, with `hotspotPadding` all round */
+  /** The corners on the table of the plate as it is drawn (`plateQuad` of the kit) */
+  plateQuad: Place[]
+  /** The area a press counts in, to choose the player for a piece of information: their cards, with `hotspotPadding` all round */
   press: TableBox
 }
 
-/** A hand at its biggest, in the frame of its seat: five cards every one shifted, and five cards level. What a player's line holds room for, and what the area that chooses them takes where the camera sees it (`seenHand`) */
-function fullHands(chairs: number, seat: Spot): [Pose[], Pose[]] {
-  return [handPoses(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), seat), handPoses(HAND_MAX, chairs, [], seat)]
+/** What the viewer's hand covers of the table at its foot, in the frame of the seat: the stand and the feet of the cards in it, with no height (the plate lies under it, on the viewer's side) */
+function standFoot(chairs: number, seat: Spot, own = true): TableBox {
+  const holder = holderPose(chairs, seat, HAND_MAX, own)
+  const half = { x: holder.size[0] / 2, z: holder.size[2] / 2 }
+  const stand = { minX: holder.position.x - half.x, maxX: holder.position.x + half.x, minZ: holder.position.z - half.z, maxZ: holder.position.z + half.z }
+  return joinBoxes([stand, frameBoxOfPoses(handPoses(HAND_MAX, chairs, [], seat, own), CARD, seat)])!
+}
+
+/** A hand at its biggest, in the frame of its seat, its notes above it: five cards every one shifted, and five cards level. What a player's line holds room for, and what the area that chooses them takes where the camera sees it (`seenHand`) */
+function fullHands(chairs: number, seat: Spot, own = false): [Pose[], Pose[]] {
+  return [notesUp(handPoses(HAND_MAX, chairs, Array.from({ length: HAND_MAX }, () => true), seat, own)), notesUp(handPoses(HAND_MAX, chairs, [], seat, own))]
 }
 
 /**
@@ -227,14 +231,17 @@ export function seenHand(line: Line, chairs: number, eye: { x: number; y: number
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const R = LAYOUT_SETTINGS
   // the hand as the camera sees it, its notes above it: a card standing up shows farther up the screen than its foot, so its box is what it covers seen from the camera (`tilt`)
-  const [biggest, level] = fullHands(chairs, seat)
-  const hand = viewer ? VIEWER_HAND : joinBoxes([frameBoxOfPoses(biggest, WITH_NOTES, seat, { tilt: VIEW_TILT }), frameBoxOfPoses(level, WITH_NOTES, seat, { tilt: VIEW_TILT })])!
-  // the plate stands on the seat's axis, where the cards are centred, in front of them
-  const over = viewer ? VIEWER_HAND : onAxis(hand)
-  const plate = plateAbove(over)
-  const plateBox = plateBoxOf(plate)
-  const press = padBox(joinBoxes([hand, plateBox])!, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
-  return { seat, viewer, hand, over, plate, plateBox, press }
+  const [biggest, level] = fullHands(chairs, seat, viewer)
+  const hand = joinBoxes([frameBoxOfPoses(biggest, WITH_NOTES, seat, { tilt: VIEW_TILT }), frameBoxOfPoses(level, WITH_NOTES, seat, { tilt: VIEW_TILT })])!
+  // the viewer's plate stands at the foot of their stand, on their side (the standing cards would hide it beyond), near them (the owner, 2026-12-16). Another's stands on the middle's side of their hand, in the slant of their seat and never upside down (`platePlace` of
+  // the kit, the owner's rule of 2026-12-16)
+  const over = onAxis(viewer ? standFoot(chairs, seat, viewer) : hand)
+  const plate = viewer ? plateBelow(over, SEAT_SETTINGS) : platePlace(over, seat)
+  const plateBox = plateBoxOf(plate, SEAT_SETTINGS, plateWidth(), readableTurn(seat.yaw))
+  const plateQuad = plateQuadOf(plate, seat)
+  // the area a press counts in is the cards' alone
+  const press = padBox(hand, [R.hotspotPadding, R.hotspotPadding, R.hotspotPadding, R.hotspotPadding])
+  return { seat, viewer, hand, over, plate, plateBox, plateQuad, press }
 }
 
 /** The line of every player, by id, for the seats of `seats` */
@@ -376,7 +383,7 @@ const mirrorPoints = (shapes: readonly (readonly Place[])[]): Place[][] => shape
 
 /** What the camera centres the window on (`fitCamera`): the plate and the hand of every seat, the middle of the table, and the mirror image of the corners of all of it */
 export function seenQuads(n: number, seated = true, columns: number = BASE_COLUMNS): Place[][] {
-  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, ...(line.viewer ? [] : [line.hand])].map((box) => quadOf(box, line.seat))), ...middleBoxes(columns).map(worldQuad)]
+  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateQuad, quadOf(line.hand, line.seat)]), ...middleBoxes(columns).map(worldQuad)]
   return [...shapes, ...mirrorPoints(shapes)]
 }
 

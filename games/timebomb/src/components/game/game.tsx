@@ -10,6 +10,7 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -202,6 +203,14 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
   }, [log, catalog])
 
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information): a wire of their hand cut, which the table turns over
+  const moments = useInfoMoments<TimeBombEvent>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) => (event.kind === "cut" && event.from === meId && event.by !== meId ? { by: event.by, text: words.momentCut } : null),
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -209,6 +218,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {/* The end screen is core's: the winning team on the first step and the other team on the next, each step named by its team (`labelOf`), and "You lost" to a member of the losing team */}
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} labelOf={(place) => teamOfPlace(place.results, catalog)} />}

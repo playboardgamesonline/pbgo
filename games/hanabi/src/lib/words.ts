@@ -44,6 +44,7 @@ export const WORD_FIELDS = [
   "eventTileLost",
   "eventRecycle",
   "eventReplay",
+  "momentClue",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

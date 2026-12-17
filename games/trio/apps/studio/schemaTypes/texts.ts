@@ -36,6 +36,8 @@ export const texts = createTexts(
     word("goalTrios", "Announcement and history · the goal: three trios"),
     word("goalConnected", "Announcement and history · the goal: two connected trios"),
     word("goalSevens", "Announcement and history · the goal: the trio of 7s"),
+    word("momentLowest", "Moment · on the viewer's screen: a player asks for their lowest card ({player})"),
+    word("momentHighest", "Moment · on the viewer's screen: a player asks for their highest card ({player})"),
   ],
   [{ name: "board", title: "Board" }],
 )

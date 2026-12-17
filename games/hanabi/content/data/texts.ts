@@ -195,6 +195,7 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "eventTileLost", fr: "Retourne la tuile {tile} : sans effet", en: "Turns the {tile} tile: no effect", es: "Da la vuelta a la loseta {tile}: sin efecto", de: "Deckt das Plättchen {tile} auf: ohne Wirkung" },
   { key: "eventRecycle", fr: "Remet {card} dans la pioche", en: "Shuffles {card} back into the draw pile", es: "Devuelve {card} al mazo", de: "Mischt {card} zurück in den Nachziehstapel" },
   { key: "eventReplay", fr: "Rejoue {card} depuis la défausse", en: "Plays {card} from the discard pile", es: "Juega {card} desde el descarte", de: "Spielt {card} aus dem Ablagestapel" },
+  { key: "momentClue", fr: "{player} t’a indiqué", en: "{player} told you", es: "{player} te indicó", de: "{player} hat dir gezeigt" },
 ]
 
 /** A `localeString` of the four languages from one of the lists above (the key, or the code, left out) */

@@ -72,6 +72,7 @@ A layout says where each card lies; a box says what a set of cards covers of the
 - `turn` is within the frame: a frame that already turns the zone adds its own turn.
 - Every call returns new poses, and `inFrame` leaves its arguments alone.
 - When no helper fits, write the layout by hand with `onTable`: the template's `trickPose` and `collectedPose` do.
+- The room round the middle of the table is even on the screen (the owner, 2026-12-16): between the viewer's cards and plate and the middle, and between the middle and every other player's, there are no odd gaps, and the player across is not pressed against the top of the window. The perspective makes the far side smaller, so it is measured on the screen, for the camera the board fits: `screenGap(a, b, camera, viewport)` is the empty room in pixels between two groups of shapes lying on the table (0 when they touch), `screenQuad` the corners of one as the window shows it. A board tunes its ring (`seats`' radii and angles, how near the viewer sits, where the middle lies) until those gaps match at every number of players; Hanabi's are within a few pixels at two and three players.
 - The ring of players is `seats`, which returns spots rather than poses, each turned toward the middle of the table ([Seats](03-seats.md)); `boxOfPoses` and `frameBoxOfPoses` measure what a layout covers ([Boxes](#boxes)).
 
 From `template/src/components/board/layout.ts`, where a card an opponent plays flies from: the left end of their hand, as the viewer sees it (`SeatSpot` is the template's name for `Required<Spot>`):

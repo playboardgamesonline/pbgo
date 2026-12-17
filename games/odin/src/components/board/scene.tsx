@@ -254,7 +254,7 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the hand, in the frame of the seat, turned as the name reads: the avatar and the name, the points and whether the player passed */}
-            <PlayerSeat id={player.id} frame={line.seat} above={line.hand} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} {...handPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={player.id} frame={line.seat} above={line.hand} plate={line.plate} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} {...handPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={beforeDeal ? 0 : player.cards - coming(player.id)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>

@@ -11,6 +11,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -190,6 +191,17 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   // What the viewer has to do is said by the ticker; the table writes no sentence. Nothing while a card is on its way or the last move plays out
   const prompt = ended ? null : promptOf(view, words, sending || busy)
 
+  // What another player asked of the viewer, said on their screen alone (the kit's moments of information): their lowest or their highest card, which the table turns over
+  const moments = useInfoMoments<TrioEvent>({
+    log,
+    held,
+    paused: !!current,
+    momentOf: (event) =>
+      event.kind === "reveal" && "player" in event.from && event.from.player === meId && event.by !== meId
+        ? { by: event.by, text: event.from.end === "lowest" ? words.momentLowest : words.momentHighest }
+        : null,
+  })
+
   return (
     <GameHud
       onLeave={onLeave}
@@ -197,6 +209,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

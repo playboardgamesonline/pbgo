@@ -29,6 +29,7 @@ export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "eventLook", fr: "Regarde ses Câbles", en: "Looks at their wires" },
   { key: "eventCut", fr: "Coupe un Câble de {target} : {wire}", en: "Cuts a wire of {target}: {wire}" },
   { key: "eventReveal", fr: "Les rôles et les Câbles sont révélés", en: "Every role and wire is turned face up" },
+  { key: "momentCut", fr: "{player} coupe un de tes Câbles", en: "{player} cuts one of your wires" },
 ]
 
 /**

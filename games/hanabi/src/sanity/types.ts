@@ -427,6 +427,7 @@ export type Texts = {
   eventTileLost?: LocaleString;
   eventRecycle?: LocaleString;
   eventReplay?: LocaleString;
+  momentClue?: LocaleString;
 };
 
 export type LocaleText = {
@@ -904,7 +905,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine },  "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },  "cards": *[_type == "card"]{ suit, rank, card },  "tiles": *[_type == "bonusTile"]{ key, name, icon }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine, momentClue },  "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },  "cards": *[_type == "card"]{ suit, rank, card },  "tiles": *[_type == "bonusTile"]{ key, name, icon }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -993,6 +994,7 @@ export type CATALOG_QUERY_RESULT = {
         ratingExtraordinary: null;
         ratingLegendary: null;
         ratingDivine: null;
+        momentClue: null;
       }
     | {
         yourMove: LocaleString | null;
@@ -1061,6 +1063,7 @@ export type CATALOG_QUERY_RESULT = {
           label?: LocaleString;
           line?: LocaleString;
         } | null;
+        momentClue: LocaleString | null;
       }
     | null;
   suits: Array<{
@@ -1118,7 +1121,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },\n  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine },\n  "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },\n  "cards": *[_type == "card"]{ suit, rank, card },\n  "tiles": *[_type == "bonusTile"]{ key, name, icon }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },\n  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, moveLeft, moveRight, shift, unshift, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine, momentClue },\n  "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },\n  "cards": *[_type == "card"]{ suit, rank, card },\n  "tiles": *[_type == "bonusTile"]{ key, name, icon }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too
