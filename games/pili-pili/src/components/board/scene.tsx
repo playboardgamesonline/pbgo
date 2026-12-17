@@ -21,6 +21,7 @@ import {
   hotspotOf,
   NO_TOUCH,
   PlayerSeat,
+  type SeatTally,
   type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
@@ -103,6 +104,14 @@ const playerDrop = (id: string) => `player:${id}`
 function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
   if (view.phase.kind === "between" || view.phase.kind === "over" || player.bet === null) return undefined
   return fill(words.betStatus, { bet: player.bet, tricks: player.tricks })
+}
+
+/** The most chilis in the row under a name: the game ends after the round in which a player reaches 6, so more are only met in that last round, written after the six ("+2") */
+const PILI_ROW = 6
+
+/** What a plate shows of a player's Pilis: one chili for each under the name, in a row (`tally` of the kit), six at the most; while Sanity has no picture of the chili, the count in words */
+function piliLineOf(player: PublicSeat, pili: Texture | null, words: ClientCatalog["words"]): { tally: SeatTally } | { line: string } {
+  return pili ? { tally: { texture: pili, count: player.pilis, cap: PILI_ROW } } : { line: fill(words.pilis, { count: player.pilis }) }
 }
 
 /** The Pilis the round that was just scored gave a player, for their plate: a Pili is a penalty, so it is drawn as points lost */
@@ -280,7 +289,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
               frame={line.seat}
               above={line.hand}
               settings={plates}
-              line={fill(words.pilis, { count: player.pilis })}
+              {...piliLineOf(player, faces.pili, words)}
               status={statusOf(player, view, words)}
               {...roundPilisOf(player, view, words)}
               font={lettering.display}

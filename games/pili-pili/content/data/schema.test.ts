@@ -237,14 +237,17 @@ describe("the art slots, against the Studio", () => {
     expect([...new Set(filledFields)].sort()).toEqual([...studioFields].sort())
   })
 
-  it("fill no image field of the shared types: the owner handed over no logo or favicon", () => {
-    expect(filled().filter((doc) => !OWN_TYPES.includes(doc._type)).flatMap((doc) => imagesOf(doc))).toEqual([])
+  it("fill one image field of the shared types, the favicon: the owner handed over no logo yet", () => {
+    const shared = filled()
+      .filter((doc) => !OWN_TYPES.includes(doc._type))
+      .flatMap((doc) => imagesOf(doc).map(({ path }) => imageFieldOf(doc._type, path)))
+    expect(shared).toEqual(["settings.favicon"])
   })
 
-  it("each fill a place of their own: 95 places, the 56 cards, the 36 Missions, the two backs and the Pili counter", () => {
+  it("each fill a place of their own: 96 places, the 56 cards, the 36 Missions, the two backs, the Pili and the favicon", () => {
     const places = filled().flatMap((doc) => imagesOf(doc).map(({ path }) => `${doc._id}${path}`))
     expect(places).toHaveLength(ART_SLOTS.length)
-    expect(ART_SLOTS).toHaveLength(95)
+    expect(ART_SLOTS).toHaveLength(96)
     expect(new Set(places).size).toBe(ART_SLOTS.length)
   })
 

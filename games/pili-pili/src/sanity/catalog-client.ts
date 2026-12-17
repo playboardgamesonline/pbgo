@@ -48,6 +48,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       backUrl: url(game?.cardBack as SanityImageSource | null),
       missions: missionsOf,
       missionBackUrl: url(game?.missionBack as SanityImageSource | null),
+      piliUrl: url(game?.piliCounter as SanityImageSource | null),
       words: Object.fromEntries(WORD_FIELDS.map((field) => [field, translate(texts?.[field], locale)?.trim() || missing(field)])) as Vocabulary,
     }
     reportMissing(module.slug, locale, catalog)

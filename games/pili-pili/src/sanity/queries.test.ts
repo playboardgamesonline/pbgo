@@ -11,6 +11,6 @@ describe("the catalog query", () => {
   it("asks for the pictures of the cards and of the missions by the game key of their documents, which is the key of the engine", () => {
     expect(CATALOG_QUERY).toContain('*[_type == "card"]{ key, image }')
     expect(CATALOG_QUERY).toContain('*[_type == "mission"]{ key, name, effect, image }')
-    expect(CATALOG_QUERY).toContain('*[_id == "game"][0]{ cardBack, missionBack }')
+    expect(CATALOG_QUERY).toContain('*[_id == "game"][0]{ cardBack, missionBack, piliCounter }')
   })
 })
