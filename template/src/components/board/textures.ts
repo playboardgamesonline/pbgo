@@ -1,11 +1,17 @@
 "use client"
 
 import type { Card, CardColor } from "@template/engine"
-import { type CardSize, type MatLayer, paintFace } from "@pbgo/table"
+import { type CardSize, paintFace } from "@pbgo/table"
 import type { Texture } from "three"
+import { CARD } from "./layout"
+
+/**
+ * The demo's cards, painted in code because the demo has no Sanity project. A game NEVER paints its cards: its faces and backs are the publisher's pictures, uploaded to its Sanity project, decoded once and painted
+ * whole on a texture, with a stand-in that names the missing picture until it is there (`useFaces` of `games/odin/src/components/board/textures.ts` is the model to copy).
+ */
 
 /** Width and height of a card in world units: the same for every card of the game */
-export const CARD_SIZE: CardSize = { width: 1.3, height: 1.9 }
+export const CARD_SIZE: CardSize = CARD
 
 export const CARD_STYLES: Record<CardColor, { bg: string; ink: string; symbol: string }> = {
   sun: { bg: "#f4c542", ink: "#5a3b00", symbol: "☀" },
@@ -106,14 +112,3 @@ export function bidFaceTexture(amount: number): Texture {
 }
 
 export const bidBackTexture = (): Texture => backTexture("#e0613a", "#2b1d1a")
-
-/** The mat the table lies on: a very dark grey with a diamond lattice a hair lighter, as a printed playing mat has, with no grain; and a pool of light on its middle, so that it is lit there and falls away to black toward its edges, as the table of Courtisans does */
-export const MAT_COLOR = "#0c0c0e"
-export const MAT_LINE = "#17171b"
-export const MAT_LIGHT = { color: "#2c2c31", radius: 20 }
-
-/** What lies on the colour of the mat, from the bottom up: the lattice, which the table bakes once into the picture that repeats over it */
-export const MAT_LAYERS: MatLayer[] = [{ kind: "lattice", line: MAT_LINE, diamonds: 3, width: 2.5 }]
-
-/** Pixels across the baked picture of the mat: the width of a line is given in them, so a larger one would make the lines finer */
-export const MAT_RESOLUTION = 256
