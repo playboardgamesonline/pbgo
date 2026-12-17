@@ -36,7 +36,7 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
     backToGames: "Retour à tous les jeux",
     mainNav: "Navigation principale",
     builtBy: "Créé par",
-    legal: { label: "Mentions légales", privacy: "Confidentialité", terms: "Conditions", privacyPolicy: "Politique de confidentialité", termsOfUse: "Conditions d'utilisation" },
+    legal: { label: "Mentions légales", privacy: "Confidentialité", terms: "Conditions d'utilisation", privacyPolicy: "Politique de confidentialité", termsOfUse: "Conditions d'utilisation" },
     finePrint: "Adaptation en ligne non officielle de jeux de société. Tous les droits appartiennent à leurs auteurs et éditeurs.",
   },
   es: {

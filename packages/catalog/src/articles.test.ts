@@ -53,6 +53,7 @@ describe("articleOf", () => {
       { _key: "t", _type: "newsText", text: rows("Play [Skyjo](/game/skyjo) **now**.", "Joue à [Skyjo](/game/skyjo).") },
       { _key: "m", _type: "newsMedia", image: rows(img("shot")), caption: rows("A table"), frame: "phone" },
       { _key: "g", _type: "newsGames", games: [skyjo, null, skyjo] },
+      { _key: "c", _type: "newsContact" },
       { _key: "x", _type: "block" },
     ],
     games: [skyjo, { slug: "odin", name: "Odin", cover: null }],
@@ -64,7 +65,7 @@ describe("articleOf", () => {
     expect(article.sections[1]).toMatchObject({ image: { en: img("shot") } })
     expect(inLanguage(article.title, "fr")).toBe("Bonjour")
     expect(inLanguage(article.title, "ja")).toBe("Hello")
-    expect(article.sections.map((s) => s.kind)).toEqual(["text", "media", "games"])
+    expect(article.sections.map((s) => s.kind)).toEqual(["text", "media", "games", "contact"])
     expect(article.sections[2]).toMatchObject({ games: [{ slug: "skyjo" }] })
     expect(gamesOfArticle(article).map((g) => g.slug)).toEqual(["skyjo", "odin"])
   })

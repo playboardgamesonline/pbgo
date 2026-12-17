@@ -29,13 +29,13 @@ export function ArticleBody({ blocks, className }: { blocks: readonly Block[]; c
     }
     if (b.style === "h2")
       out.push(
-        <h2 key={b._key || i} className="pt-4 text-2xl text-foreground">
+        <h2 key={b._key || i} className="pt-4 text-2xl whitespace-pre-line text-foreground">
           <Spans block={b} />
         </h2>,
       )
     else if (b.style === "h3")
       out.push(
-        <h3 key={b._key || i} className="pt-2 text-lg text-foreground">
+        <h3 key={b._key || i} className="pt-2 text-lg whitespace-pre-line text-foreground">
           <Spans block={b} />
         </h3>,
       )
@@ -58,7 +58,7 @@ function Spans({ block }: { block: Block }) {
         if (c.marks.includes("strong")) node = <strong className="text-foreground">{node}</strong>
         const link = block.markDefs.find((d) => c.marks.includes(d._key))
         if (link) {
-          const outside = !link.href.startsWith("/") && !link.href.startsWith("https://playboardgamesonline.app")
+          const outside = /^https?:/.test(link.href) && !link.href.startsWith("https://playboardgamesonline.app")
           node = (
             <a href={link.href} className="text-foreground underline underline-offset-4" {...(outside ? { target: "_blank", rel: "noreferrer" } : {})}>
               {node}

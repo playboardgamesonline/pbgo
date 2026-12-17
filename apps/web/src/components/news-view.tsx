@@ -6,6 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platf
 import { cn } from "@pbgo/ui/utils"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
+import { NewsContact } from "@/components/news-contact"
 import { directionOf, hrefIn, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { NEWS_TEXTS, newsDay } from "@/lib/i18n/news"
 
@@ -149,10 +150,10 @@ function Media({ section, locale, inline = false }: { section: MediaSection; loc
 
 type TextSection = Extract<NewsSection, { kind: "text" }>
 type MediaSection = Extract<NewsSection, { kind: "media" }>
-type Visual = MediaSection | Extract<NewsSection, { kind: "games" }>
+type Visual = MediaSection | Extract<NewsSection, { kind: "games" }> | Extract<NewsSection, { kind: "contact" }>
 type Part = { kind: "split"; text: TextSection; visuals: Visual[]; side: "left" | "right" } | { kind: "one"; section: NewsSection }
 
-const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || (section?.kind === "media" && section.frame !== "phone")
+const isVisual = (section: NewsSection | undefined): section is Visual => section?.kind === "games" || section?.kind === "contact" || (section?.kind === "media" && section.frame !== "phone")
 
 /** The sections of a news as the page lays them out: a text followed by its pictures (not phones) or its rows of games is one section, the text beside them from `lg`, on the left the first time, then on the right, in turn; the rest stays on its own, at the left of the page. */
 export function partsOf(sections: readonly NewsSection[]): Part[] {
@@ -189,10 +190,10 @@ const isWide = (part: Extract<Part, { kind: "split" }>) => part.visuals.some((v)
 
 /** A text of a news, in the page's language, its links leading to the pages in that language. */
 function Text({ section, locale, className }: { section: TextSection; locale: SiteLocale; className?: string }) {
-  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-lg sm:text-xl [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
+  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-base sm:text-lg [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
 }
 
-/** `/news/<slug>` in a language: a wide head (the cover across the page, then the day and the time of a read, the title, large, and the summary, at the left of the page), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
+/** `/news/<slug>` in a language: a wide head (the day and the time of a read, the title, large, and the summary, at the left of the page, then the cover across the page and a short thick line under it), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
 export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const excerpt = inLanguage(article.excerpt, locale)
@@ -211,32 +212,40 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
               ← {t.back}
             </Link>
           </div>
-          {/* The cover runs a little wider than the text it heads */}
-          <div className="mx-auto w-full max-w-7xl px-gutter">
-            <Cover article={article} locale={locale} width={2400} className="rounded-3xl ring-1 ring-border" />
-          </div>
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-gutter pb-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-col px-gutter pt-6">
             <header className="flex flex-col gap-4">
-              <span className="text-sm text-muted-foreground">
+              <span className="pb-2 text-sm text-muted-foreground">
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
               <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl lg:text-[4.25rem]">{inLanguage(article.title, locale)}</h1>
-              {excerpt && <p className="max-w-3xl text-xl text-pretty text-muted-foreground">{excerpt}</p>}
+              {excerpt && <p className="max-w-4xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
-            <hr className="border-border" />
+          </div>
+          {/* The cover, under the head, a little wider than the text, then a short thick line that sets it apart from the body */}
+          <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-12 px-gutter pb-8">
+            <Cover article={article} locale={locale} width={2400} className="rounded-3xl ring-1 ring-border" />
+            <span aria-hidden="true" className="h-1.5 w-16 rounded-full bg-border" />
           </div>
           {parts.map((part, i) =>
             part.kind === "split" ? (
               <section
                 key={part.text.key}
                 className={cn(
-                  "mx-auto grid w-full max-w-6xl items-center gap-8 px-gutter lg:gap-16",
+                  "mx-auto grid w-full max-w-6xl items-center gap-8 px-gutter py-4 lg:gap-16 lg:py-10",
                   isWide(part) ? (part.side === "right" ? "lg:grid-cols-[3fr_2fr]" : "lg:grid-cols-[2fr_3fr]") : part.side === "right" ? "lg:grid-cols-[5fr_6fr]" : "lg:grid-cols-[6fr_5fr]",
                 )}
               >
                 <Text section={part.text} locale={locale} className={cn("lg:[&_h2]:text-4xl", part.side === "right" && "lg:order-last")} />
                 <div className="flex flex-col gap-6">
-                  {part.visuals.map((v) => (v.kind === "media" ? <Media key={v.key} section={v} locale={locale} inline /> : <GamesRow key={v.key} games={v.games} locale={locale} shape={v.games.length > 6 ? "tile-then-block" : "tile"} />))}
+                  {part.visuals.map((v) =>
+                    v.kind === "media" ? (
+                      <Media key={v.key} section={v} locale={locale} inline />
+                    ) : v.kind === "contact" ? (
+                      <NewsContact key={v.key} words={t.contact} />
+                    ) : (
+                      <GamesRow key={v.key} games={v.games} locale={locale} shape={v.games.length > 6 ? "tile-then-block" : "tile"} />
+                    ),
+                  )}
                 </div>
               </section>
             ) : (
@@ -246,6 +255,8 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                     <Text section={part.section} locale={locale} />
                   ) : part.section.kind === "media" ? (
                     <Media section={part.section} locale={locale} inline />
+                  ) : part.section.kind === "contact" ? (
+                    <NewsContact words={t.contact} />
                   ) : (
                     <GamesRow games={part.section.games} locale={locale} />
                   )}
@@ -262,6 +273,8 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                   <div key={section.key || i} className="w-full max-w-lg">
                     <Media section={section} locale={locale} inline />
                   </div>
+                ) : section.kind === "contact" ? (
+                  <NewsContact key={section.key || i} words={t.contact} />
                 ) : (
                   <GamesRow key={section.key || i} games={section.games} locale={locale} className="w-full" />
                 ),
