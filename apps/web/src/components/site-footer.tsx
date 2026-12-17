@@ -40,11 +40,11 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
         </nav>
       </div>
       <div className="relative">
-        {/* The call of the footer, at the middle of the letters (above them on a phone, where they are too small to hold it): install the app */}
-        <div className="flex justify-center px-5 pb-8 sm:absolute sm:inset-0 sm:items-center sm:pb-0">
+        <Wordmark />
+        {/* The call of the footer, over the letters, a little above their middle (where their ink is, since they fade out toward their foot): install the app */}
+        <div className="absolute inset-0 flex items-center justify-center px-5 pb-[2%] sm:pb-[6%]">
           <FooterCall locale={locale} />
         </div>
-        <Wordmark />
       </div>
       {/* The last row: what the site is not, centred, and the language at the right, its edge on the right edge of the legal links' text */}
       <div className="mt-3 flex flex-col items-center gap-3 px-6 sm:grid sm:grid-cols-[1fr_auto_1fr]">

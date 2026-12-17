@@ -1,8 +1,9 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import { AppleIcon, Download04Icon, MicrosoftIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
+import { Download04Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { SystemMark } from "@pbgo/ui/brands"
 import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
@@ -90,8 +91,6 @@ export function InstallAppDialog({ way, open, onOpenChange, locale }: { way: Ins
   )
 }
 
-const PLATFORM_ICON = { mac: AppleIcon, windows: MicrosoftIcon, mobile: SmartPhone01Icon, other: Download04Icon } as const
-
 /**
  * The call at the middle of the footer, over the big letters PBGO, for every visitor, signed in or not: a sentence and a big button named for the visitor's system ("Download for Mac", "Download for
  * Windows", "Add to Home Screen" on a phone or a tablet, "Install the app" elsewhere: `installPlatform`). The press installs the web app: the browser's own window where it has one, else ours with the
@@ -105,10 +104,16 @@ export function FooterCall({ locale }: { locale: SiteLocale }) {
   const t = INSTALL_TEXTS[locale]
   const platform = installPlatform(navigator.userAgent, navigator.maxTouchPoints)
   return (
-    <div className="flex flex-col items-center gap-6 text-center">
-      <p className="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t.headline}</p>
-      <Button type="button" size="2xl" onClick={async () => (await install()) || setOpen(true)}>
-        <HugeiconsIcon icon={PLATFORM_ICON[platform]} strokeWidth={2} aria-hidden="true" />
+    <div className="flex flex-col items-center gap-3 text-center sm:gap-5">
+      <p className="text-balance text-base font-semibold tracking-tight text-foreground sm:text-xl">{t.headline}</p>
+      <Button type="button" size="lg" className="sm:h-12 sm:gap-2 sm:px-6 sm:text-base" onClick={async () => (await install()) || setOpen(true)}>
+        {platform === "mac" ? (
+          <SystemMark system="apple" className="size-4 sm:size-5" />
+        ) : platform === "windows" ? (
+          <SystemMark system="windows" className="size-3.5 sm:size-4" />
+        ) : (
+          <HugeiconsIcon icon={platform === "mobile" ? SmartPhone01Icon : Download04Icon} strokeWidth={2} aria-hidden="true" />
+        )}
         {platform === "other" ? t.action : t[platform]}
       </Button>
       <InstallAppDialog way={way} open={open} onOpenChange={setOpen} locale={locale} />
