@@ -4,7 +4,9 @@
 // The shards are balanced on the seconds each package's tests took (test-weights.json, measured with `pnpm test`); a package
 // that is not in it (a new game) counts as the median. A weight that is out of date only makes one shard longer, never skips
 // a test. Prints the `--filter` arguments of the shard for pnpm, and the shard's packages on stderr for the log.
-// Usage: pnpm $(node scripts/ci/test-shard.mjs <index> <count>) --no-sort test   (index from 1)
+// Usage: pnpm $(node scripts/ci/test-shard.mjs <index> <count>) test   (index from 1). Keep pnpm's topological order, as
+// `pnpm test` does: packages/games depends on every game and its tests run scripts with a time limit, so it must not run
+// alongside the heavy tests of the games.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { dirname, join, relative } from "node:path"

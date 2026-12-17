@@ -100,7 +100,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Run the tests of shard ${{ matrix.shard }}/4
-        run: pnpm $(node scripts/ci/test-shard.mjs ${{ matrix.shard }} 4) --no-sort test
+        run: pnpm $(node scripts/ci/test-shard.mjs ${{ matrix.shard }} 4) test
 
   build:
     runs-on: ubuntu-latest
