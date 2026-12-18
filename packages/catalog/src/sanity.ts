@@ -8,7 +8,7 @@ import type { Locale } from "@pbgo/core/lib/i18n"
 import { cleanName, nameProblem, slugProblem } from "@pbgo/games/slug"
 import { CREATOR_ROLES, GALLERY_MAX, HELPERS_MAX, LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
 // A value import from a sibling file would need a `.ts` extension, which apps/web's tsc refuses: only types come from there
-import type { ArtSlot, CatalogExpansion, CatalogGame, Creator, GalleryItem, GameHelper, Publisher } from "./catalog"
+import type { ArtSlot, CatalogExpansion, CatalogGame, Creator, GalleryItem, GameHelper, GameMode, Publisher } from "./catalog"
 
 /** The platform's own project (`playboardgamesonline`) and its dataset: the one the Studio of `platform/apps/studio` edits and the seed of `platform/content` fills. */
 export const PLATFORM_PROJECT_ID = "mhgqs6fe"
@@ -59,12 +59,14 @@ export const CATALOG_QUERY = `{
     "icon": icon.asset->url, "background": background.asset->url,
     "gallery": gallery[]{ caption, "image": asset->url, "video": video.asset->url, "poster": poster.asset->url },
     "helpers": helpers[]{ key, title },
-    "modes": modes[]{ key, title }
+    "modes": modes[]{ key, title, "names": names[]{ language, value }, "descriptions": description[]{ language, value }, "picture": picture.asset->url, "icon": icon.asset->url }
   },
   "expansions": *[_type == "expansion" && defined(slug.current)] | order(_createdAt asc) {
     _id, name, "slug": slug.current,
     playersMin, playersMax, duration, minAge, complexity,
     "description": coalesce(description[language == $language][0].value, description[language == "en"][0].value, string(description)),
+    "descriptionRows": description[]{ language, value },
+    "nameRows": names[]{ language, value },
     "categories": categories[]->name,
     "baseGame": baseGame->slug.current,
     "cover": coalesce(cover[language == $language][0].value.asset->url, cover[language == "en"][0].value.asset->url, cover.asset->url),
@@ -199,6 +201,30 @@ function helpersOf(raw: unknown): GameHelper[] {
     return [{ key, title }]
   })
   return helpers.slice(0, HELPERS_MAX)
+}
+
+/**
+ * The modes of a game (Trio's Spicy mode), read like its helpers (a key and an English title, the first of a key kept, `HELPERS_MAX` at most), with what the lobby's card of each says: its name and its description in the
+ * languages the Studio has them in, and its picture.
+ */
+function modesOf(raw: unknown, projectId: string, dataset: string): GameMode[] {
+  const rows = Array.isArray(raw) ? raw.filter(isRecord) : []
+  return helpersOf(rows).map((helper) => {
+    const entry = rows.find((row) => row.key === helper.key) ?? {}
+    return { ...helper, names: namesByLanguage(entry.names), descriptions: descriptionsOf(entry.descriptions, null), picture: pictureOf(entry.picture, projectId, dataset), icon: pictureOf(entry.icon, projectId, dataset) }
+  })
+}
+
+/** The rows of a translated name, as one name per language of the games, each a line of text: English, which is the document's own name, is not among them. */
+function namesByLanguage(rows: unknown): Partial<Record<Locale, string>> {
+  const found: Partial<Record<Locale, string>> = {}
+  if (!Array.isArray(rows)) return found
+  for (const row of rows) {
+    if (!isRecord(row) || typeof row.language !== "string" || row.language === "en" || !LANGUAGES.some(({ id }) => id === row.language)) continue
+    const name = nameOf(row.value)
+    if (name && !found[row.language as Locale]) found[row.language as Locale] = name
+  }
+  return found
 }
 
 const ROLES: readonly CreatorRole[] = CREATOR_ROLES.map((role) => role.value)
@@ -361,7 +387,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
         pictures,
         gallery: galleryOf(raw.gallery, projectId, dataset),
         helpers: helpersOf(raw.helpers),
-        modes: helpersOf(raw.modes),
+        modes: modesOf(raw.modes, projectId, dataset),
         // Settled below, once every game is known: a link is the slug of a game the reader kept
         related: [],
         order: wholeOf(raw.order, 0),
@@ -395,7 +421,8 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
       slug,
       name,
       base,
-      descriptions: description ? { en: description } : {},
+      names: namesByLanguage(raw.nameRows),
+      descriptions: descriptionsOf(raw.descriptionRows, description || null),
       playersMin: wholeOf(raw.playersMin, 1),
       playersMax: wholeOf(raw.playersMax, 1),
       duration: wholeOf(raw.duration, 1),

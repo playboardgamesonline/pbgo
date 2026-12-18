@@ -16,6 +16,8 @@ type SearchBarOverflowItem = {
   node: React.ReactNode
   /** Something is picked in it: the "Filters" button counts the picks it holds. */
   active?: boolean
+  /** Always in the panel of the "Filters" button, whatever the room: a filter that most searches do not need. */
+  folded?: boolean
 }
 
 type SearchBarOverflowFiltersProps = Omit<React.ComponentProps<"div">, "children" | "role"> & {
@@ -45,13 +47,15 @@ function fittingCount(widths: readonly number[], moreWidth: number, available: n
 /**
  * The filters of the second line of a `box` search bar, on one line whatever its width: the filters that fit stand in the row, from the first, and the others go into a
  * panel that a "Filters" button with a plus opens, at the end of the row (with the number of picks the panel holds). The search stays two lines on a phone as on a wide
- * screen. Each filter is measured once in a copy of the row that nobody sees or reaches, so the row knows its width whether it is in the row or in the panel. Name it with an `aria-label`.
+ * screen. A `folded` filter is always in the panel, whatever the room. Each filter is measured once in a copy of the row that nobody sees or reaches, so the row knows its width whether it is in the row or in the panel. Name it with an `aria-label`.
  */
 function SearchBarOverflowFilters({ items, moreLabel = "Filters", className, ...props }: SearchBarOverflowFiltersProps) {
   const row = React.useRef<HTMLDivElement>(null)
   const ruler = React.useRef<HTMLDivElement>(null)
   const titleId = React.useId()
   const [shown, setShown] = React.useState<number | null>(null)
+
+  const anyFolded = items.some((item) => item.folded)
 
   React.useLayoutEffect(() => {
     const rowEl = row.current
@@ -61,18 +65,21 @@ function SearchBarOverflowFilters({ items, moreLabel = "Filters", className, ...
       const children = [...rulerEl.children] as HTMLElement[]
       const more = children.pop()
       const widths = children.map((child) => child.getBoundingClientRect().width)
-      setShown(fittingCount(widths, more?.getBoundingClientRect().width ?? 0, rowEl.clientWidth))
+      const moreWidth = more?.getBoundingClientRect().width ?? 0
+      // With a folded filter the button is always there, so its room is kept whatever fits
+      setShown(anyFolded ? fittingCount(widths, 0, rowEl.clientWidth - moreWidth - GAP) : fittingCount(widths, moreWidth, rowEl.clientWidth))
     }
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(rowEl)
     for (const child of rulerEl.children) observer.observe(child)
     return () => observer.disconnect()
-  }, [items.length])
+  }, [items.length, anyFolded])
 
-  const count = shown ?? items.length
-  const visible = items.slice(0, count)
-  const hidden = items.slice(count)
+  const inRow = items.filter((item) => !item.folded)
+  const count = shown ?? inRow.length
+  const visible = inRow.slice(0, count)
+  const hidden = [...inRow.slice(count), ...items.filter((item) => item.folded)]
   const picks = hidden.filter((item) => item.active).length
 
   return (
@@ -111,7 +118,7 @@ function SearchBarOverflowFilters({ items, moreLabel = "Filters", className, ...
       {/* The ruler: every filter and the button, laid out in a row of no size that clips them, never seen, never reached, only measured */}
       <div aria-hidden="true" inert className="pointer-events-none invisible absolute top-0 left-0 h-0 w-0 overflow-hidden">
         <div ref={ruler} className="flex w-max items-center gap-1">
-          {items.map((item) => (
+          {inRow.map((item) => (
             <div key={item.key} className="flex shrink-0">
               {item.node}
             </div>

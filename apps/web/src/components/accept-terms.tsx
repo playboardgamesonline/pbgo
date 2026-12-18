@@ -14,12 +14,12 @@ export function AcceptTerms({ flow, children }: { flow: "signIn" | "signUp"; chi
   return (
     <>
       {before}
-      <Link href="/legal/terms" className="underline underline-offset-4">
-        {legal.terms}
+      <Link href="/terms" className="underline underline-offset-4">
+        {legal.termsOfUse}
       </Link>
       {between}
-      <Link href="/legal/privacy" className="underline underline-offset-4">
-        {legal.privacy}
+      <Link href="/privacy" className="underline underline-offset-4">
+        {legal.privacyPolicy}
       </Link>
       {after}
       {children}

@@ -12,13 +12,14 @@ import { Button } from "./button"
 import { Checkbox } from "./checkbox"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible"
 import { Label } from "./label"
+import { RadioGroup, RadioGroupItem } from "./radio-group"
 import { Switch } from "./switch"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
 import { useUiWords } from "./ui-words"
 
-// The settings of a game's lobby, under the seats in its panel (`LobbyDetail`, and the space that opens one): how fast it is played, what it is played with and whether it has helpers. The speed of the game is a segmented toggle of four, in this order and in one container as wide as the settings: no timer (an icon alone, an
-// infinity, narrower), then slow, normal and fast (`SPEEDS`) of the same width, the thumb behind the one that is picked gliding to the next when another is; then come the game's expansions, each a card with a small checkbox, its picture, in the shape of its source, and at the right of the picture its name, its description and what it changes about the game, and, for an expansion that has settings of its own, a button that unrolls them; and, last, the helpers, the aids that a player may have while they play: a title like the others and a row for each that the game offers, with what it is called, what it does and a switch. A visitor who sets them (`editable`: the lobby
-// is theirs) picks a speed, ticks an expansion to choose it or to leave it and switches the helpers; one who reads a table of the list has the same slider, which cannot be pressed, and sees only what it is played with besides (a pace that is not on the slider, a table played a day a turn, is said in words). How many may play and who may join are not here: the number of players is above the seats
+// The settings of a game's lobby, under the seats in its panel (`LobbyDetail`, and the space that opens one): how fast it is played and what it is played with. The speed of the game is a segmented toggle of four, in this order and in one container as wide as the settings: no timer (an icon alone, an
+// infinity, narrower), then slow, normal and fast (`SPEEDS`) of the same width, the thumb behind the one that is picked gliding to the next when another is; then come the game's expansions, each a card with a small checkbox, its picture, in the shape of its source, and at the right of the picture its name, its description and what it changes about the game, and, for an expansion that has settings of its own, a button that unrolls them. The helpers, the aids that a player may have while they play, are each player's own choice (Settings › Helpers, the game's menu), never the lobby's. A visitor who sets them (`editable`: the lobby
+// is theirs) picks a speed and ticks an expansion to choose it or to leave it; one who reads a table of the list has the same slider, which cannot be pressed, and sees only what it is played with besides (a pace that is not on the slider, a table played a day a turn, is said in words). How many may play and who may join are not here: the number of players is above the seats
 // (`LobbyPlayers`) and who may join is the button at the top right of the panel (`LobbyAccess`). Every table counts for the leaderboard and none can be looked on at, so neither is a setting. The panel keeps what it shows while it is open; `onChange` is how the page keeps it (the speed is a setting of the
 // table, PLT-21; the expansions and the helpers are the engine's options, when the game has one of that name).
 
@@ -27,6 +28,12 @@ type SettingOption = { id: string; label: string }
 
 /** A helper of a game, an aid that a player may have while they play: a setting of the lobby with a row of its own. */
 type HelperOption = SettingOption
+
+/**
+ * A mode of a game, a rule a table is played with or without (Trio's Spicy mode): drawn as the card of an expansion, with its name (`label`), what it changes (`description`, in the language it was found in) and its picture, the cards it is played with, in the
+ * shape of its source (`coverUrl`, `coverRatio`; the initials of its name when it has none).
+ */
+type ModeOption = SettingOption & { description?: { text: string; language: string } | null; coverUrl?: string | null; coverRatio?: number | null; iconUrl?: string | null }
 
 /** A figure that an expansion changes, with the icon that the head of the game's page gives that figure ("2–6 players", "Ages 10+"). */
 type ExpansionFact = { icon: IconSvgElement; text: string }
@@ -50,6 +57,8 @@ type ExpansionOption = {
   coverRatio?: number | null
   boxUrl?: string | null
   boxRatio?: number | null
+  /** A small mark drawn after its name, white like the name, from the shape of a picture (a mode's chilis): its alpha is the mark. */
+  iconUrl?: string | null
   /** The visitor cannot choose it, and why: the card says the reason in a few words (`reason`) in place of letting its box be ticked, and a press on it is handed to the page (`onLockedPick`, with `kind`, the page's own word for the reason). Leaving it off, once it is chosen, is never locked. */
   locked?: ExpansionLock
 }
@@ -72,10 +81,10 @@ type LobbySettingsProps = Omit<React.ComponentProps<"div">, "onChange"> & {
   /** The helpers the lobby has on, by id: every one the game offers when it is not said. */
   chosenHelpers?: readonly string[]
   /**
-   * The modes of the game, a rule a table is played with or without (Trio's Spicy mode): a row and a switch each for a lobby that is set, and the ones on, by name, for a table that is read. A mode is on when its id is in `chosen` and a switch puts it in, or
-   * takes it out of, `expansions` of the value, since a table keeps both as its engine's options. A game that has none has no group for them.
+   * The modes of the game, one choice among them (Trio: Simple or Spicy): a card each, like an expansion's, with a radio for a lobby that is set, and the card of the one picked for a table that is read. The first is the game as it comes and is picked by default; any
+   * other is picked when its id is in `chosen`, and picking it puts it in `expansions` of the value (and takes the others out), since a table keeps both as its engine's options. A game that has none has no group for them.
    */
-  modes?: readonly SettingOption[]
+  modes?: readonly ModeOption[]
   /** Whether the visitor sets them (the lobby is theirs) or reads them (a table of the list). */
   editable?: boolean
   /** Whether the speed is set here (it is, unless the page says it is not): the settings of a ranked search leave the slider out, since a ranked table is played at the usual speed. */
@@ -99,8 +108,8 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 /**
- * The picture of an expansion, in the shape of its source: its cover, else the front of its box, drawn whole at the left of its card, and no taller than a box of 6rem (8rem when the settings are 28rem wide, `@container`) that its shape fits in: a portrait is 6rem
- * tall and narrower, a banner is 6rem wide and lower, nothing is cut. Its shape (`coverRatio`, `boxRatio`) is the frame's before the picture is in, so that the card does not jump when it comes; a picture whose shape the page does not know is 6rem wide and has its own height once it is
+ * The picture of an expansion, in the shape of its source: its cover, else the front of its box, drawn whole at the left of its card, centred in a slot of one width (6rem, 8rem from `@md`) so that the texts of every card start at one line, and no taller than a box of 6rem (8rem when the settings are 28rem wide, `@container`) that its shape fits in: a portrait is 6rem
+ * tall and narrower, a banner is 6rem wide and lower, nothing is cut, and a picture cut out of its background (the cards themselves) has no fill behind it. Its shape (`coverRatio`, `boxRatio`) is the frame's before the picture is in, so that the card does not jump when it comes; a picture whose shape the page does not know is 6rem wide and has its own height once it is
  * in. With neither a cover nor a box there is no source to follow: the initials of its name, in a 3 × 2 frame on the `muted` fill. `className` is for what the card does to it (it dims and loses its colour when the expansion is not chosen).
  */
 function ExpansionPicture({ expansion, className }: { expansion: ExpansionOption; className?: string }) {
@@ -115,16 +124,15 @@ function ExpansionPicture({ expansion, className }: { expansion: ExpansionOption
   }
   const { ratio } = source
   return (
-    <span
-      className={cn(
-        "block shrink-0 overflow-hidden rounded-lg bg-muted",
-        ratio ? "w-[min(6rem,calc(6rem*var(--ratio)))] @md:w-[min(8rem,calc(8rem*var(--ratio)))]" : "w-24 @md:w-32",
-        className
-      )}
-      style={ratio ? ({ "--ratio": ratio, aspectRatio: ratio } as React.CSSProperties) : undefined}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={source.url} alt="" loading="lazy" decoding="async" className={ratio ? "size-full object-cover" : "block h-auto w-full"} />
+    // The slot is as wide whatever the shape of the picture, so that the texts of the cards of one list start at one line
+    <span className="flex w-24 shrink-0 justify-center @md:w-32">
+      <span
+        className={cn("block overflow-hidden rounded-lg", ratio ? "w-[min(6rem,calc(6rem*var(--ratio)))] @md:w-[min(8rem,calc(8rem*var(--ratio)))]" : "w-full", className)}
+        style={ratio ? ({ "--ratio": ratio, aspectRatio: ratio } as React.CSSProperties) : undefined}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={source.url} alt="" loading="lazy" decoding="async" className={ratio ? "size-full object-contain" : "block h-auto w-full"} />
+      </span>
     </span>
   )
 }
@@ -136,8 +144,8 @@ const CHIP = "h-10"
 const READ = "data-[state=on]:disabled:opacity-100"
 
 /**
- * The card of an expansion: a small checkbox at its left, then its picture and, at the right of the picture, its name, under it its description (two lines at most, the whole text being its tooltip), then what it changes about the game, the figures that differ from its game's, each
- * with its icon as the head of the page has them (`facts`), and the categories that it brings, as tags with their icons (`tags`). The box says whether the table is played with it, and so does the picture, which is in its colours when the expansion is chosen and dimmed and grey when it is not, and the card, which has a fill a step lighter than the panel's when it is chosen and a half of it under the pointer. The card's corners are `rounded-xl`, one step over the picture's (`rounded-lg`): a tile, not a pill; it has 12px of room round its content (`p-3`) and reaches 12px out of the column (`-mx-3`) so that what is in it stands where the titles of the groups do. A visitor who sets the lobby ticks the box, or presses anywhere on the card (it is the box's label), to choose the expansion or to leave it (`onChosenChange`); an expansion that has settings of its own (`settings`) has a button at the right
+ * The card of an expansion: a small checkbox at its left, then its picture and, at the right of the picture, its name, under it its description (whole: the rules of an expansion are a few short lines, never cut), then what it changes about the game, the figures that differ from its game's, each
+ * with its icon as the head of the page has them (`facts`), and the categories that it brings, as tags with their icons (`tags`). The box says whether the table is played with it, and so does the card (the picture keeps its colours either way), which has a fill a step lighter than the panel's when it is chosen and a half of it under the pointer. The card's corners are `rounded-xl`, one step over the picture's (`rounded-lg`): a tile, not a pill; it has 12px of room round its content (`p-3`) and reaches 12px out of the column (`-mx-3`) so that what is in it stands where the titles of the groups do. A visitor who sets the lobby ticks the box, or presses anywhere on the card (it is the box's label), to choose the expansion or to leave it (`onChosenChange`); an expansion that has settings of its own (`settings`) has a button at the right
  * that unrolls them under the card, as rows with a switch, once it is chosen. One who reads a table sees only the cards of the ones it is played with, with no box and no button. The box is named by the title and described by the rest. The name wraps and is never cut (an expansion's name
  * often starts with its game's, and says nothing before its end). An expansion that the visitor cannot choose (`locked`, for its age) keeps its box unticked and says why under what it changes, with a lock; a press on it is handed to the page (`onLockedPick`),
  * and one that is chosen already can always be left.
@@ -157,9 +165,12 @@ function ExpansionCard({
   onLockedPick,
   settingsOn = [],
   onSettingChange,
+  radio = false,
 }: {
   expansion: ExpansionOption
   chosen: boolean
+  /** One choice among several (a mode of the game): a radio of the `RadioGroup` round the cards, whose value is the id, in place of the box. */
+  radio?: boolean
   onChosenChange?: (chosen: boolean) => void
   /** A press on the box of an expansion that is locked and not chosen. */
   onLockedPick?: () => void
@@ -176,13 +187,18 @@ function ExpansionCard({
   const described = [description ? `${id}-description` : null, facts.length > 0 ? `${id}-facts` : null, tags.length > 0 ? `${id}-tags` : null, shut ? `${id}-locked` : null].filter((part) => part !== null).join(" ")
   const body = (
     <>
-      <ExpansionPicture expansion={expansion} className={cn("transition-[opacity,filter] duration-fast", !chosen && "opacity-50 grayscale")} />
+      <ExpansionPicture expansion={expansion} />
       <span className="flex min-w-0 flex-1 flex-col gap-3 pt-1.5">
         <span id={`${id}-name`} className={cn("text-base leading-snug", TRIM)}>
           {name}
+          {expansion.iconUrl && (
+            // The mark of the rulebook is black: made white like the name, which the platform's dark panel always is (a mask would need the CDN to allow this origin)
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={expansion.iconUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="ml-2 inline-block h-[1em] w-auto align-[-0.1em] brightness-0 invert" />
+          )}
         </span>
         {description && (
-          <span id={`${id}-description`} lang={description.language} title={description.text} className={cn("line-clamp-2 text-sm text-muted-foreground", TRIM)}>
+          <span id={`${id}-description`} lang={description.language} className={cn("text-sm text-muted-foreground", TRIM)}>
             {description.text}
           </span>
         )}
@@ -233,14 +249,18 @@ function ExpansionCard({
       <div className="flex items-start gap-3">
         {editable ? (
           <>
-            <Checkbox
-              id={`${id}-choice`}
-              checked={chosen}
-              onCheckedChange={(next) => (shut && next === true ? onLockedPick?.() : onChosenChange(next === true))}
-              aria-labelledby={`${id}-name`}
-              aria-describedby={described || undefined}
-              className="mt-1 shrink-0"
-            />
+            {radio ? (
+              <RadioGroupItem id={`${id}-choice`} value={expansion.id} aria-labelledby={`${id}-name`} aria-describedby={described || undefined} className="mt-1 shrink-0" />
+            ) : (
+              <Checkbox
+                id={`${id}-choice`}
+                checked={chosen}
+                onCheckedChange={(next) => (shut && next === true ? onLockedPick?.() : onChosenChange(next === true))}
+                aria-labelledby={`${id}-name`}
+                aria-describedby={described || undefined}
+                className="mt-1 shrink-0"
+              />
+            )}
             <label htmlFor={`${id}-choice`} className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
               {body}
             </label>
@@ -269,6 +289,9 @@ function ExpansionCard({
   )
 }
 
+/** A mode as the card of an expansion draws it. */
+const modeCard = ({ id, label, description, coverUrl, coverRatio, iconUrl }: ModeOption): ExpansionOption => ({ id, name: label, description: description ?? null, coverUrl: coverUrl ?? null, coverRatio: coverRatio ?? null, iconUrl: iconUrl ?? null })
+
 /** A setting as a row, small: its name, in one line of text, and at the right the switch that has it on or off. A helper of the game is one, and so is a setting of an expansion. */
 function SwitchRow({ option, on, onChange }: { option: SettingOption; on: boolean; onChange: (on: boolean) => void }) {
   const id = React.useId()
@@ -283,8 +306,8 @@ function SwitchRow({ option, on, onChange }: { option: SettingOption; on: boolea
 }
 
 /**
- * The settings of a lobby: the speed, then the expansions of the game as cards (a visitor who sets the lobby ticks one to choose it; one who reads a table sees only the ones it is played with), then, for a visitor who sets the lobby, the helpers that the game
- * offers, a small row and a switch each. Each group has its small title. The container decides the width of the picture of an expansion and whether the names of the speeds fit (`@container`).
+ * The settings of a lobby: the speed, then the expansions of the game as cards (a visitor who sets the lobby ticks one to choose it; one who reads a table sees only the ones it is played with), The helpers of the game are not here: each player switches them for themselves (Settings › Helpers, the game's menu), and the table keeps them all on
+ * for the engine (`helpers`). Each group has its small title. The container decides the width of the picture of an expansion and whether the names of the speeds fit (`@container`).
  */
 function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chosenHelpers, modes = [], editable = false, speed = true, beforeSpeed, afterSpeed, onChange, onLockedPick, className, ...props }: LobbySettingsProps) {
   const words = useUiWords()
@@ -296,6 +319,10 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
     onChange?.(next)
   }
   const shown = editable ? expansions : expansions.filter((expansion) => value.expansions.includes(expansion.id))
+  // The modes are one choice: the first is the game as it comes, which no option of the engine says, and any other is on when its id is among the options of the table
+  const mode = modes.find((option) => value.expansions.includes(option.id)) ?? modes[0]
+  const modeIds = modes.map((option) => option.id)
+  const pickMode = (id: string) => change({ ...set, expansions: [...set.expansions.filter((chosenId) => !modeIds.includes(chosenId)), ...(id === modes[0]?.id ? [] : [id])] })
   return (
     <div data-slot="lobby-settings" data-editable={editable ? "" : undefined} className={cn("@container flex flex-col gap-5", className)} {...props}>
       {beforeSpeed}
@@ -356,41 +383,17 @@ function LobbySettings({ expansions = [], chosen = [], pace, helpers = [], chose
           </ul>
         </Group>
       )}
-      {editable && modes.length > 0 && (
+      {modes.length > 0 && (
         <Group title={words.settings.modes}>
-          <ul className="flex flex-col gap-4">
-            {modes.map((mode) => (
-              <SwitchRow
-                key={mode.id}
-                option={mode}
-                on={set.expansions.includes(mode.id)}
-                onChange={(on) => change({ ...set, expansions: on ? [...set.expansions, mode.id] : set.expansions.filter((id) => id !== mode.id) })}
-              />
-            ))}
-          </ul>
-        </Group>
-      )}
-      {!editable && modes.some((mode) => value.expansions.includes(mode.id)) && (
-        <Group title={words.settings.modes}>
-          <ul className="flex flex-col gap-2 text-sm">
-            {modes.filter((mode) => value.expansions.includes(mode.id)).map((mode) => (
-              <li key={mode.id}>{mode.label}</li>
-            ))}
-          </ul>
-        </Group>
-      )}
-      {editable && helpers.length > 0 && (
-        <Group title={words.settings.helpers}>
-          <ul className="flex flex-col gap-4">
-            {helpers.map((helper) => (
-              <SwitchRow
-                key={helper.id}
-                option={helper}
-                on={set.helpers.includes(helper.id)}
-                onChange={(on) => change({ ...set, helpers: on ? [...set.helpers, helper.id] : set.helpers.filter((id) => id !== helper.id) })}
-              />
-            ))}
-          </ul>
+          {editable ? (
+            <RadioGroup value={mode?.id ?? ""} onValueChange={pickMode} className="flex flex-col gap-2">
+              {modes.map((option) => (
+                <ExpansionCard key={option.id} expansion={modeCard(option)} chosen={option.id === mode?.id} onChosenChange={(on) => on && pickMode(option.id)} radio />
+              ))}
+            </RadioGroup>
+          ) : (
+            mode && <ExpansionCard expansion={modeCard(mode)} chosen />
+          )}
         </Group>
       )}
     </div>
@@ -448,4 +451,4 @@ function LobbyPlayerCount({ range, count, onCountChange, disabled = false, title
 }
 
 export { Group as SettingsGroup, LobbyPlayerCount, LobbySettings }
-export type { ExpansionFact, ExpansionLock, ExpansionOption, ExpansionTag, HelperOption, LobbyPlayerCountProps, LobbySettingsProps, LobbySettingsValue, SettingOption }
+export type { ExpansionFact, ExpansionLock, ExpansionOption, ExpansionTag, HelperOption, LobbyPlayerCountProps, LobbySettingsProps, LobbySettingsValue, ModeOption, SettingOption }

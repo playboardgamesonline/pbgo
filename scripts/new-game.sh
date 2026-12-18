@@ -108,6 +108,7 @@ edit("packages/games/src/registry.ts", (s) => s.replace(/^\] as const satisfies 
     sanityProjectId: "__SANITY_PROJECT_ID__",
     live: false,
     indexable: false,
+    aids: ["unplayable-cards"],
   },
 ${end}`))
 edit("packages/games/src/index.ts", (s) => insertBefore(s, "const LOADERS", "}", `  ${key}: () => import("@pbgo-game/${slug}/server"),`))

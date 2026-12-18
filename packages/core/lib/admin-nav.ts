@@ -3,7 +3,6 @@ import {
   Activity03Icon,
   PieChart01Icon,
   DashboardSquare01Icon,
-  News01Icon,
   UserGroupIcon,
   Analytics01Icon,
   Bug01Icon,
@@ -91,7 +90,6 @@ export const PLATFORM_NAV: PlatformItem[] = [
   { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Sign-ups, who plays and who comes back.", icon: UserGroupIcon },
   { key: "health", href: `${GAMEMASTER_PATH}/health`, label: "Health", description: "Errors in the browser, stuck tables, services and every game of the registry.", icon: Activity01Icon },
   { key: "usage", href: `${GAMEMASTER_PATH}/usage`, label: "Usage & limits", description: "What the platform uses of each service's free plan, and how far it is from paying.", icon: PieChart01Icon },
-  { key: "news", href: `${GAMEMASTER_PATH}/news`, label: "News", description: "Write and publish the articles of the hub.", icon: News01Icon },
 ]
 
 export const platformItem = (key: string) => PLATFORM_NAV.find((i) => i.key === key)

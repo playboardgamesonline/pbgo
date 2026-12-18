@@ -34,13 +34,15 @@ scene-table
 - Children are three.js objects drawn by react-three-fiber. DOM belongs to the HUD around the canvas, never inside the `Table`.
 - A game splits its scene in two, the component that renders `Table` and the one that renders what lies on it, so hooks like `useFrame` run under the canvas.
 
-From `template/src/components/board/scene.tsx`, where `World` is what lies on the table and the surface is a colour, a lattice laid over it and a pool of light:
+From `template/src/components/board/scene.tsx`, where `World` is what lies on the table and the surface is the game's cloth with the vignette of every table:
 
 ```tsx
 export function Scene(props: SceneProps) {
-  useCameraSettings()
+  const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  const { theme } = useSiteSettings()
+  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
-    <Table camera={CAMERA} photo={PHOTO} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

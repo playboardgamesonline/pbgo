@@ -6,13 +6,13 @@ import type { Locale } from "./events"
  * to be reviewed (the wording is the owner's call, and the German and Spanish deserve a native reader). The voice is the site's:
  * informal, as in the rest of the interface. The English of the card is the owner's.
  *
- * The banner is a wide card with a title and one sentence that ends with a link to the cookie policy (`/legal/cookies`), and the
+ * The banner is a wide card with a title and one sentence that ends with a link to the cookie policy (`/privacy#cookies`), and the
  * banner puts the full stop after the link:
  * - the site uses cookies to deliver and improve its services and to analyze how it is used;
  * - with the visitor's agreement it may also use them to customize the experience and to market its services.
  * The owner's sentence says more than the site does today (it customizes and markets nothing): it is written for where the platform is
  * going. What is really stored, the counts that run either way (visits and game statistics, with nothing stored on the device) and what a
- * refusal stores are in `/legal/cookies`, not in the card. A longer sentence makes the card taller, and the page gives up that much of
+ * refusal stores are in `/privacy#cookies`, not in the card. A longer sentence makes the card taller, and the page gives up that much of
  * the screen until the visitor answers (`texts.test.ts` caps it).
  *
  * "Customize" opens the choices one by one, modelled on Claude's: what the site needs (always on), the analytics (the identifier
@@ -31,7 +31,7 @@ export type BannerTexts = {
   refuse: string
   /** Opens the choices one by one. */
   customize: string
-  /** The words of the link, on `/legal/cookies`, that ends the sentence. */
+  /** The words of the link, on `/privacy#cookies`, that ends the sentence. */
   more: string
   /** Leaves the banner without changing the choice (only shown once a choice exists). */
   close: string
