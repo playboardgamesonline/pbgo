@@ -72,7 +72,7 @@ describe("buildOptions", () => {
 
 describe("beforeSend", () => {
   it("adds the deployment and removes the table code, from the address and from the title of the page", () => {
-    const output = beforeSend("preview")(
+    const output = beforeSend("preview", () => "browser")(
       capture("$pageview", {
         $current_url: "https://x.app/hanabi/game/ABC123",
         $pathname: "/hanabi/game/ABC123",
@@ -84,7 +84,16 @@ describe("beforeSend", () => {
       $pathname: "/hanabi/game/:code",
       title: "Play Hanabi Online [PBGO] · Table #:code",
       env: "preview",
+      display_mode: "browser",
     })
+  })
+
+  it("says whether the page is open in the installed web app, at each event", () => {
+    let mode: "standalone" | "browser" = "standalone"
+    const send = beforeSend("production", () => mode)
+    expect(send(capture("$pageview", { display_mode: "browser" }))?.properties.display_mode).toBe("standalone")
+    mode = "browser"
+    expect(send(capture("$pageview", {}))?.properties.display_mode).toBe("browser")
   })
 
   it("does not let a property decide the deployment", () => {
