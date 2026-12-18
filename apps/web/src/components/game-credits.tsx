@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import { ArrowUpRight01Icon, ShoppingBag01Icon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon, ShoppingBag01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@pbgo/ui/platform/button"
 import { CreditLink } from "@pbgo/ui/platform/credit-link"
@@ -51,7 +51,7 @@ export function GameCredits({ slug, facts, bgg, shop, className, label = "Credit
               <a href={shop} target="_blank" rel="noopener noreferrer" data-cta="buy" data-cta-game={slug}>
                 <HugeiconsIcon icon={ShoppingBag01Icon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
                 {buy}
-                <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
+                <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </a>
             </Button>
           )}

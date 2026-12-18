@@ -1,4 +1,4 @@
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { Wordmark } from "@pbgo/ui/platform/wordmark"
@@ -36,7 +36,7 @@ export function SiteFooter({ className, locale = "en" }: { className?: string; l
           © {COPYRIGHT_YEAR} {SITE_NAME} <span aria-hidden="true">·</span> {t.builtBy}{" "}
           <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer" className={AUTHOR_LINK}>
             {AUTHOR.name}
-            <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} aria-hidden="true" className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} aria-hidden="true" className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
           </a>
         </p>
         <nav aria-label={t.legal.label} className="-mr-2 flex flex-wrap items-center">

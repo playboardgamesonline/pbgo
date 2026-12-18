@@ -1,7 +1,7 @@
 "use client"
 
 import { LOCALE_NAMES, LOCALES } from "../../../lib/i18n"
-import { LinkSquare02Icon, Pdf02Icon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon, Pdf02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { OptionDefinition, OptionValue } from "@pbgo/engine-kit"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
@@ -193,7 +193,7 @@ export function MechanicsPage({
                         <InputGroupAddon align="inline-end">
                           <InputGroupButton asChild size="icon-xs" aria-label="Open">
                             <a href={draft.rulesPdfLinks[lang]!} target="_blank" rel="noopener noreferrer">
-                              <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={2} />
+                              <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} />
                             </a>
                           </InputGroupButton>
                         </InputGroupAddon>
@@ -227,7 +227,7 @@ export function MechanicsPage({
             {studioUrl ? (
               <a href={studioUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline">
                 Open the Studio
-                <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={2} className="size-3.5" />
+                <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} className="size-3.5" />
               </a>
             ) : (
               <p className="text-sm text-muted-foreground">Add the game&apos;s Sanity project to the @pbgo/games registry (or STUDIO_URL to its binding) to link the Studio here.</p>
