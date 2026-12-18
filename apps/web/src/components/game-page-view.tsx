@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getAccount } from "@pbgo/accounts/server"
-import { gameJsonLd, localePath, playLine, serializeJsonLd, type PageLocale } from "@pbgo/catalog/seo"
+import { gameJsonLd, playLine, serializeJsonLd, type PageLocale } from "@pbgo/catalog/seo"
 import { tierOf, type Viewer } from "@pbgo/core/lib/table-settings"
 import { normalizeCode } from "@pbgo/core/server/code"
 import { visitorLanguage } from "@pbgo/core/server/table-settings"
@@ -137,22 +137,10 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
 
         {/* The last line of the page, for search engines and for whoever reads it: it starts with the phrase the page is found by (`playLine`), is the same for every game, live or not, is centred and quiet: the size of the footer's text and a little dimmer than the credits. Nothing above it moves for it */}
         <p className="mx-auto mt-section max-w-2xl text-balance text-center text-sm text-foreground/60">{playLine({ name: game.name, players: game.seo.players, locale })}</p>
-        {/* The page in its other language, when the game has one: the way a visitor, and a crawler, find it from this one (the `hreflang` of the head says the same to search engines) */}
-        {code === null && game.seo.locales.length > 1 && (
-          <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center text-sm text-foreground/60">
-            {game.seo.locales
-              .filter((other) => other !== locale)
-              .map((other) => (
-                <a key={other} href={localePath(`/game/${game.slug}`, other)} hrefLang={other} lang={other} className="underline-offset-4 hover:underline">
-                  {GAME_PAGE_TEXTS[other].thisPage}
-                </a>
-              ))}
-          </p>
-        )}
       </main>
 
-      {/* 3rem more above the footer than the other pages give it, so that its text is not close to the page's last line */}
-      <SiteFooter className="mt-12" locale={locale} />
+      {/* 3rem more above the footer than the other pages give it (1rem on a phone, where the footer's row has no padding above it: 3rem with the main's own 2rem), so that its text is not close to the page's last line */}
+      <SiteFooter className="mt-4 sm:mt-12" locale={locale} />
     </div>
   )
 }
