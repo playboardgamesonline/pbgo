@@ -38,7 +38,7 @@ export function InstallSteps({ steps, className }: { steps: readonly InstallStep
       {steps.map((step, index) => (
         <li key={index} className="flex items-center gap-3 rounded-2xl bg-muted/50 p-2 pe-3 ring-1 ring-foreground/5">
           <StepArt art={step.art} />
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs tabular-nums text-foreground">{index + 1}</span>
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-foreground/10 text-xs tabular-nums text-foreground">{index + 1}</span>
           <span className="min-w-0 text-pretty text-foreground">{step.text}</span>
         </li>
       ))}
@@ -47,12 +47,12 @@ export function InstallSteps({ steps, className }: { steps: readonly InstallStep
 }
 
 /** A line of text the drawing does not spell out */
-const Line = ({ className }: { className?: string }) => <span aria-hidden="true" className={cn("block h-1 rounded-full bg-foreground/15", className)} />
+const Line = ({ className }: { className?: string }) => <span aria-hidden="true" className={cn("block h-1 rounded-sm bg-foreground/15", className)} />
 
 /** The control a step names, lit, with a soft ring that breathes where motion is allowed */
 function Lit({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn("relative flex shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground", className)}>
+    <span className={cn("relative flex shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground", className)}>
       <span aria-hidden="true" className="absolute -inset-1 rounded-[inherit] ring-2 ring-primary/40 motion-safe:animate-pulse" />
       {children}
     </span>
@@ -92,7 +92,7 @@ function Art({ art }: { art: InstallArt }) {
       // Safari 26 on an iPhone: the address in a pill at the foot, the "•••" button beside it
       return (
         <span className="mt-auto flex items-center gap-1.5 p-2">
-          <span className="flex h-5 flex-1 items-center rounded-full bg-foreground/10 px-1.5">
+          <span className="flex h-5 flex-1 items-center rounded-md bg-foreground/10 px-1.5">
             <Line className="w-full" />
           </span>
           <Lit className="size-5">
@@ -127,7 +127,7 @@ function Art({ art }: { art: InstallArt }) {
       // A browser's bar at the top, its menu button at the end
       return (
         <span className="flex items-center gap-1.5 p-2">
-          <span className="flex h-5 flex-1 items-center rounded-full bg-foreground/10 px-1.5">
+          <span className="flex h-5 flex-1 items-center rounded-md bg-foreground/10 px-1.5">
             <Line className="w-full" />
           </span>
           <Lit className="size-5">
