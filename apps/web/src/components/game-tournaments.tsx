@@ -1,4 +1,4 @@
-import { Calendar03Icon } from "@hugeicons/core-free-icons"
+import { HierarchySquare05Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { TimeFormat } from "@pbgo/accounts"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
@@ -28,7 +28,7 @@ export function GameTournaments({ tournaments, timeFormat = "auto", locale = "en
         <Empty className="border p-6">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} aria-hidden="true" />
+              <HugeiconsIcon icon={HierarchySquare05Icon} strokeWidth={2} aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t.noTournament}</EmptyTitle>
             <EmptyDescription>{t.noTournamentDescription}</EmptyDescription>

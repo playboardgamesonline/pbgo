@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight01Icon, Calendar03Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, HierarchySquare05Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { TimeFormat } from "@pbgo/accounts"
 import { Button } from "@pbgo/ui/platform/button"
@@ -32,7 +32,7 @@ export function HomeTournaments({ tournaments, perPage, timeFormat = "auto", cla
       </div>
       <div data-slot="tournaments-area" className="flex min-h-0 flex-col xl:grow xl:basis-0">
         {tournaments.length === 0 ? (
-          <EmptyBlock title={t.noTournament} icon={Calendar03Icon} />
+          <EmptyBlock title={t.noTournament} icon={HierarchySquare05Icon} />
         ) : (
           <Pager
             className="gap-2"

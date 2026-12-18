@@ -1,6 +1,6 @@
 "use client"
 
-import { Award01Icon, Download04Icon, ExternalLinkIcon, Logout03Icon, Settings02Icon, SparklesIcon, UserIcon } from "@hugeicons/core-free-icons"
+import { Download04Icon, ExternalLinkIcon, Logout03Icon, Medal01Icon, Settings02Icon, SparklesIcon, UserIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -99,7 +99,7 @@ export function AccountMenu({ account, beside, game, children }: { account: Acco
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/me/career" {...away}>
-              <RowIcon icon={Award01Icon} />
+              <RowIcon icon={Medal01Icon} />
               {t.menu.career}
               {arrow}
             </Link>
