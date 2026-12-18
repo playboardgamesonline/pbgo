@@ -396,7 +396,7 @@ describe("the tile of a game in a search", () => {
     const ranked = tile({ showRank: true, rank: { tier: "Gold", division: 2 } })
     expect(ranked.indexOf(">Courtisans<")).toBeLessThan(ranked.indexOf('data-slot="rank-emblem"'))
     expect(ranked.indexOf('data-slot="rank-emblem"')).toBeLessThan(ranked.indexOf("Gold II"))
-    expect(ranked).toMatch(/data-slot="rank-emblem"[^>]*>G<\/span>/)
+    expect(ranked).toMatch(/data-slot="rank-emblem" data-tier="Gold"[^>]*><svg/)
     const unranked = tile({ showRank: true, rank: null })
     expect(unranked).toContain("Unranked")
     expect(unranked).not.toContain("rank-emblem")
