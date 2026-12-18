@@ -64,9 +64,8 @@ function SearchBarField({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The input, small and dim like a placeholder: what is typed has the colour of the placeholder (`text-muted-foreground`). `text-base` on a touch
- * screen, since a smaller text makes iOS zoom the page in on focus, and `text-sm` where the pointer is fine. The placeholder is another matter (the
- * zoom looks at the input's own size): it is `text-sm`, and `text-xs` under 24rem of room, so a long one such as the home's "Search games, tables &
- * tournaments..." fits a phone. The bar draws no ring or border around itself when the field has the focus: the caret says where the text goes.
+ * screen, since a smaller text makes iOS zoom the page in on focus, and `text-sm` where the pointer is fine. The placeholder has the input's own size,
+ * so that it reads on a phone (every placeholder of the hub is short enough to fit one). The bar draws no ring or border around itself when the field has the focus: the caret says where the text goes.
  */
 function SearchBarInput({
   className,
@@ -78,7 +77,7 @@ function SearchBarInput({
       data-slot="search-bar-input"
       type={type}
       className={cn(
-        "h-full min-w-0 flex-1 bg-transparent text-base text-muted-foreground outline-none placeholder:text-sm placeholder:text-muted-foreground pointer-fine:text-sm @max-sm:placeholder:text-xs [&::-webkit-search-cancel-button]:appearance-none",
+        "h-full min-w-0 flex-1 bg-transparent text-base text-muted-foreground outline-none placeholder:text-muted-foreground pointer-fine:text-sm [&::-webkit-search-cancel-button]:appearance-none",
         className
       )}
       {...props}
