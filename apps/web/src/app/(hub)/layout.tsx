@@ -11,6 +11,7 @@ import { PlatformDocument } from "@/components/platform-document"
 import { PresenceBeat } from "@/components/presence-beat"
 import { SearchSync } from "@/components/search-sync"
 import { SiteHeader } from "@/components/site-header"
+import { APP_STARTUP_IMAGES } from "@/lib/app-splash"
 import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
 
@@ -27,7 +28,10 @@ export const metadata: Metadata = {
   icons: { icon: SITE_ICON, apple: [{ url: APP_ICON, sizes: "180x180", type: "image/png" }] },
   // The platform's web app, the one a phone installs from any page (`/api/hub/app-manifest`)
   manifest: APP_MANIFEST,
-  appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent" },
+  // The launch screens of an iPhone or an iPad, black, which Safari needs to open the app on anything but white (`@/lib/app-splash`)
+  appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent", startupImage: APP_STARTUP_IMAGES },
+  // Next writes only `mobile-web-app-capable`; Safari still looks for its own name before it shows a launch screen
+  other: { "apple-mobile-web-app-capable": "yes" },
   // The picture a link to the site unfurls with (`@/lib/share-image`), large: a page that has a picture of its own (a game's) names it instead
   openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL, images: [SHARE_IMAGE] },
   twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },
