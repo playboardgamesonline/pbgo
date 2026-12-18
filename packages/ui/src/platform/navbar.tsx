@@ -182,7 +182,7 @@ function NavbarMenu({ label, items, className, children }: { label: string; item
         data-slot="navbar-menu"
         aria-label={label}
         className={cn(
-          "group/navbar-menu flex h-10 shrink-0 items-center gap-1 rounded-lg pr-2 pl-3 text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-muted md:hidden",
+          "group/navbar-menu flex h-10 shrink-0 items-center gap-2.5 rounded-lg pr-2.5 pl-3 text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-muted md:hidden",
           className
         )}
       >
