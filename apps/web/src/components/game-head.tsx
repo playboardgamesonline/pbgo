@@ -42,7 +42,7 @@ function easedFade(direction: "to right" | "to top", strength: number, reach: nu
 const FADE_FROM_LEFT = easedFade("to right", 0.35, 0.65)
 const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 // On a phone the text takes the whole width and most of the height, over the brightest of the art: a second fade from the foot, over the whole head, keeps the description readable
-const FADE_PHONE = easedFade("to top", 1, 1.3)
+const FADE_PHONE = easedFade("to top", 1, 1.6)
 
 export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
@@ -76,7 +76,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
       <div aria-hidden="true" className="absolute inset-0 -z-10 sm:hidden" style={{ backgroundImage: FADE_PHONE }} />
 
       <div className="mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
-        <Link href={hrefIn("/games", locale)} aria-label={t.backLabel} className="mt-2 inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground underline-offset-4 hover:underline sm:hidden">
+        <Link href={hrefIn("/games", locale)} aria-label={t.backLabel} className="mt-2 inline-flex items-center gap-1.5 self-start text-sm text-foreground underline-offset-4 hover:underline sm:hidden">
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
           {t.back}
         </Link>
