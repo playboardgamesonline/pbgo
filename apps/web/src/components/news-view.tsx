@@ -218,7 +218,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
               <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl lg:text-[4.25rem]">{inLanguage(article.title, locale)}</h1>
-              {excerpt && <p className="max-w-4xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
+              {excerpt && <p className="max-w-5xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
             </header>
           </div>
           {/* The cover, under the head, a little wider than the text, then a short thick line that sets it apart from the body */}
