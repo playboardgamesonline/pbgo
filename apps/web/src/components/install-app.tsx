@@ -6,13 +6,15 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { SystemMark } from "@pbgo/ui/brands"
 import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
-import { INSTALL_TEXTS } from "@/lib/i18n/install"
+import { InstallAppIcon, InstallSteps, type InstallStep } from "@pbgo/ui/platform/install-guide"
+import { INSTALL_TEXTS, type InstallTexts } from "@/lib/i18n/install"
 import type { SiteLocale } from "@/lib/i18n/locales"
-import { installPlatform, installWay, type InstallWay } from "@/lib/install-app"
+import { installPlatform, installWay, iosShareBehindMore, type InstallWay } from "@/lib/install-app"
 
 // The offer to install the platform's web app (`/api/hub/app-manifest`, one app for the hub and every game), at the middle of the footer of the hub's pages (`FooterCall`) and in the account menu. A Chromium browser that can install the
 // site says so once with `beforeinstallprompt`, which is kept here from the moment this file loads (the navbar and the footer load it with the page) and spent by a press: the browser opens its own window.
-// Safari, on an iPhone, an iPad or a Mac, has no such window, and nor has a Chromium browser that has not offered it (the site may be installed already) or Firefox: a press opens ours, which says which menu to use.
+// Safari, on an iPhone, an iPad or a Mac, has no such window, and nor has a Chromium browser that has not offered it (the site may be installed already, or Android's Chrome has not decided yet) or Firefox: a press opens ours,
+// which shows the steps, each with a picture of the control to press.
 // Nothing is drawn inside the installed app (`installWay`). Nothing is recorded: the browser alone knows whether the app was installed.
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
@@ -70,17 +72,57 @@ export function useInstallApp(): { way: InstallWay; install: () => Promise<boole
   return { way, install }
 }
 
-/** The window that says how to install the app where the browser has none of its own: the steps of `way` */
+/** The steps of `way`, each with the picture of the control it names (`InstallSteps`) */
+function stepsOf(way: InstallWay, t: InstallTexts, userAgent: string): InstallStep[] {
+  switch (way) {
+    case "ios":
+      return [
+        ...(iosShareBehindMore(userAgent) ? [{ art: { kind: "more-bottom" } as const, text: t.iosMore }] : []),
+        { art: { kind: "share" }, text: t.iosShare },
+        { art: { kind: "menu-row", icon: "add-home" }, text: t.iosAdd },
+        { art: { kind: "confirm", label: t.labelAdd }, text: t.iosConfirm },
+      ]
+    case "android":
+      return [
+        { art: { kind: "more-top", dots: "vertical" }, text: t.androidMenu },
+        { art: { kind: "menu-row", icon: "add-home" }, text: t.androidAdd },
+        { art: { kind: "confirm", label: t.labelInstall }, text: t.androidConfirm },
+      ]
+    case "mac-safari":
+      return [
+        { art: { kind: "menu-bar", label: t.labelFile }, text: t.macFile },
+        { art: { kind: "menu-row", icon: "dock" }, text: t.macAdd },
+        { art: { kind: "confirm", label: t.labelAdd }, text: t.macConfirm },
+      ]
+    default:
+      return [
+        { art: { kind: "more-top", dots: "vertical" }, text: t.otherMenu },
+        { art: { kind: "menu-row", icon: "install" }, text: t.otherInstall },
+      ]
+  }
+}
+
+/**
+ * The window that says how to install the app where the browser has none of its own: the app's icon as it will sit on the home screen or in the Dock, a title that says where it goes, what it changes, then the
+ * steps of `way`, each with a small picture of the browser's control it names, lit.
+ */
 export function InstallAppDialog({ way, open, onOpenChange, locale }: { way: InstallWay; open: boolean; onOpenChange: (open: boolean) => void; locale: SiteLocale }) {
   const t = INSTALL_TEXTS[locale]
+  if (!way || way === "prompt") return null
+  const mobile = way === "ios" || way === "android"
+  const steps = stepsOf(way, t, navigator.userAgent)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t.title}</DialogTitle>
-          <DialogDescription>{t.what}</DialogDescription>
+        <DialogHeader className="flex-row items-center gap-4 text-start">
+          <InstallAppIcon src="/api/hub/app-icon/180" name="PBGO" />
+          <div className="grid min-w-0 gap-1.5 pe-8">
+            <DialogTitle className="text-balance leading-tight">{mobile ? t.titleHome : way === "mac-safari" ? t.titleDock : t.titleApp}</DialogTitle>
+            <DialogDescription className="text-pretty">{mobile ? t.whatMobile : t.whatDesktop}</DialogDescription>
+          </div>
         </DialogHeader>
-        <p className="text-foreground">{way === "mac-safari" ? t.macSafari : way === "ios" ? t.ios : t.other}</p>
+        <InstallSteps steps={steps} />
+        {way === "other" ? <p className="text-pretty text-muted-foreground">{t.otherInstalled}</p> : null}
         <DialogFooter>
           <Button type="button" onClick={() => onOpenChange(false)}>
             {t.close}
