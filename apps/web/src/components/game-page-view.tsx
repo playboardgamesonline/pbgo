@@ -138,8 +138,8 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         <p className="mx-auto mt-section max-w-2xl text-balance text-center text-sm text-foreground/60">{playLine({ name: game.name, players: game.seo.players, locale })}</p>
       </main>
 
-      {/* 3rem more above the footer than the other pages give it, so that its text is not close to the page's last line */}
-      <SiteFooter className="mt-12" locale={locale} />
+      {/* 3rem more above the footer than the other pages give it (none on a phone, where the footer's row has no padding above it and the main's own 2rem is enough), so that its text is not close to the page's last line */}
+      <SiteFooter className="sm:mt-12" locale={locale} />
     </div>
   )
 }
