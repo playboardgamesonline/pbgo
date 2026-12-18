@@ -129,7 +129,8 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
           // that play both (`rankRelated`, docs/catalog.md), nine at most (`RELATED_MAX`). One row of cards, like the home's, that scrolls sideways, under the title "Similar games". Their cards carry no `data-game`: analytics counts the games opened from the home, not from here
           <ScrollRow title={t.similar} scrollLabels={{ back: HUB_TEXTS[locale].scroll.back(t.similar), forward: HUB_TEXTS[locale].scroll.forward(t.similar) }} className="mt-section">
             {game.related.map(({ slug, card }) => (
-              <GameCard key={slug} {...card} />
+              // As backgrounds, not <img>s: Google picks a result's thumbnail among a page's pictures, and showed a similar game's cover beside this one (Time Bomb beside Trio)
+              <GameCard key={slug} {...card} backdrop />
             ))}
           </ScrollRow>
         )}

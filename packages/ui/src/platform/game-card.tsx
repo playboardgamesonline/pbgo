@@ -12,6 +12,8 @@ type GameCardVisualProps = Omit<React.ComponentProps<"div">, "children"> & {
   logo?: string
   /** `lazy` (default): a picture further down the page. `eager`: the one a page opens on. */
   loading?: "lazy" | "eager"
+  /** Draws the `picture` as a CSS background instead of an `<img>`, the same to the eye: a search engine then never takes it for the picture of the page it is on (the similar games of a game's page, whose covers Google showed beside that game's result). */
+  backdrop?: boolean
 }
 
 type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
@@ -32,6 +34,8 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   players?: string
   /** Already formatted, e.g. "30 min". */
   duration?: string
+  /** See `GameCardVisual`'s `backdrop`. */
+  backdrop?: boolean
 }
 
 // What the frame's one picture, whichever it is, does when the card it is in is hovered: it zooms (outside a card it stays still)
@@ -44,12 +48,15 @@ const PICTURE = "size-full transition-transform duration-slow ease-standard grou
  * does (`gamePicture`, `apps/web/src/lib/game-card-props.ts`). It is the top of a `GameCard`; `className` shapes the frame (rounding, ring,
  * place in a grid).
  */
-function GameCardVisual({ className, picture, logo, loading = "lazy", ...props }: GameCardVisualProps) {
+function GameCardVisual({ className, picture, logo, loading = "lazy", backdrop = false, ...props }: GameCardVisualProps) {
   return (
     <div data-slot="game-card-visual" className={cn("relative aspect-4/3 overflow-hidden bg-muted", className)} {...props}>
       {/* Plain <img>s: the package is framework-free and the art is a URL, which the hub takes from the image CDN of the platform's Sanity project (`@pbgo/catalog`).
           The picture fills the frame and is cropped to it; the logo is contained, not cropped */}
-      {picture && (
+      {picture && backdrop && (
+        <div aria-hidden className={cn("absolute inset-0 bg-cover bg-center", PICTURE)} style={{ backgroundImage: `url("${picture}")` }} />
+      )}
+      {picture && !backdrop && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={picture} alt="" loading={loading} decoding="async" className={cn("absolute inset-0 object-cover", PICTURE)} />
       )}
@@ -79,6 +86,7 @@ function GameCard({
   badges,
   players,
   duration,
+  backdrop,
   ...props
 }: GameCardProps) {
   const soon = variant === "soon"
@@ -93,7 +101,7 @@ function GameCard({
       )}
       {...props}
     >
-      <GameCardVisual picture={picture} logo={logo} />
+      <GameCardVisual picture={picture} logo={logo} backdrop={backdrop} />
       <div data-slot="game-card-body" className="flex flex-1 flex-col gap-2 p-5">
         <h3 data-slot="game-card-title" className="truncate font-heading text-lg">
           {name}
