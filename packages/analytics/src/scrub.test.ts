@@ -25,7 +25,7 @@ describe("scrubText", () => {
   })
 
   it("replaces the code the tab title of a table spells, in two groups after a #", () => {
-    expect(scrubText("Play Courtisans Online [PBGO] · Table #4XV-XA1")).toBe("Play Courtisans Online [PBGO] · Table #:code")
+    expect(scrubText("Play Courtisans online [PBGO] · Table #4XV-XA1")).toBe("Play Courtisans online [PBGO] · Table #:code")
     expect(scrubText("Table #4xv-xa1")).toBe("Table #:code")
     expect(scrubText("#4XV-XA1")).toBe("#:code")
     expect(scrubText("#4XV-XA1 then #AAA-BBB")).toBe("#:code then #:code")
@@ -55,7 +55,7 @@ describe("scrubText", () => {
       "Create a table",
       "Find a table",
       "Play ranked",
-      "Play Courtisans Online [PBGO]",
+      "Play Courtisans online [PBGO]",
       "Table #4XV",
       "Table #4XV-XA",
       "Table #4XVX-XA1",
@@ -72,7 +72,7 @@ describe("scrubDeep", () => {
   it("scrubs every string of nested objects and arrays, without touching the input", () => {
     const input = {
       $current_url: "https://x.app/hanabi/game/ABC123",
-      title: "Play Hanabi Online [PBGO] · Table #ABC-123",
+      title: "Play Hanabi online [PBGO] · Table #ABC-123",
       $set: { $current_url: "https://x.app/hanabi/game/ABC123" },
       $elements: [{ attr__href: "/hanabi/game/ABC123", nth_child: 2 }],
       count: 3,
@@ -82,7 +82,7 @@ describe("scrubDeep", () => {
     const output = scrubDeep(input)
     expect(output).toEqual({
       $current_url: "https://x.app/hanabi/game/:code",
-      title: "Play Hanabi Online [PBGO] · Table #:code",
+      title: "Play Hanabi online [PBGO] · Table #:code",
       $set: { $current_url: "https://x.app/hanabi/game/:code" },
       $elements: [{ attr__href: "/hanabi/game/:code", nth_child: 2 }],
       count: 3,
@@ -124,13 +124,13 @@ describe("scrubCapture", () => {
       properties: {
         $current_url: "https://x.app/hanabi/game/ABC123",
         $pathname: "/hanabi/game/ABC123",
-        title: "Play Hanabi Online [PBGO] · Table #ABC-123",
+        title: "Play Hanabi online [PBGO] · Table #ABC-123",
       },
     })
     expect(output?.properties).toEqual({
       $current_url: "https://x.app/hanabi/game/:code",
       $pathname: "/hanabi/game/:code",
-      title: "Play Hanabi Online [PBGO] · Table #:code",
+      title: "Play Hanabi online [PBGO] · Table #:code",
     })
   })
 
