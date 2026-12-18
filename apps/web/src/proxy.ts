@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { DEMO_COOKIE, demoAllowed } from "@pbgo/accounts/demo"
 import { hasSessionCookie, updateSession } from "@pbgo/accounts/proxy"
+import { localeOfPath } from "@/lib/i18n/locales"
 
 // Runs before the pages of a signed-in visitor: it renews their session (`@pbgo/accounts/proxy`) and sends a visitor who is not signed in to the sign-in,
 // which brings them back to the page they asked for. Only the pages of an account, the sign-in and sign-up themselves and the front page: the hub's other public pages and every game stay
@@ -12,7 +13,8 @@ import { hasSessionCookie, updateSession } from "@pbgo/accounts/proxy"
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   const demo = demoAllowed() && request.cookies.get(DEMO_COOKIE)?.value === "1"
-  if (pathname === "/") return frontPage(request, demo)
+  // The front page in any language (`/`, `/fr`, `/ja`…): the logo of a page in French leads to `/fr`, which must take a member home as `/` does
+  if (localeOfPath(pathname).path === "/") return frontPage(request, demo)
 
   const { response, signedIn } = await updateSession(request)
   if (!signedIn && !demo && pathname.startsWith("/me")) {
@@ -39,4 +41,4 @@ async function frontPage(request: NextRequest, demo: boolean) {
   return toHome
 }
 
-export const config = { matcher: ["/", "/me/:path*", "/settings/:path*", "/login", "/signup", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)/login", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)/signup"] }
+export const config = { matcher: ["/", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)", "/me/:path*", "/settings/:path*", "/login", "/signup", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)/login", "/:lang(fr|es|de|zh|ja|ru|ar|bn|hi|pt|ko)/signup"] }
