@@ -27,7 +27,7 @@ import { SITE_URL } from "@/site"
 // The page of a game on the hub, where every card of the list leads. Every game's page is its game in the platform's Sanity project, a live game's included: the
 // game's own project serves only once one enters the game. Its head (`GameHead`) has the game's background across the whole width of the page, the way back to the games at its top, then, at its foot, the game's logo in place of its name, the figures (the players, how long, how complex, from what age), the description, the categories and a row of controls: the
 // three main buttons (to find a table, which starts a queue, to create one, which leads to the space below, and a picto that opens the rules),
-// then, under them, the credits of the game, small and quiet (`GameCredits`: everybody credited on the game, by role, then its publishers and the year it came out, with a link to buy the game and BoardGameGeek's icon at the end of the line; the gallery of the game's pictures and clips is not drawn for now).
+// then, under them, the credits of the game, small and quiet (`GameCredits`: everybody credited on the game, by role, then its publishers and the year it came out, with BoardGameGeek's icon at the end of the line; the gallery of the game's pictures and clips is not drawn for now).
 // Under it come, in this order: the visitor's three cards (`GamePlayerBar`: their rank with the points that are left to the next one and, under it, the games they played, their win rate and how long they have played; their recent games; their achievements as badges; a visitor who is not signed in, and a game to come, have none), the tables that are open on the left and a tall space on the right to play, the lobby the visitor is in or the space to open one (`GamePlay`: a table is opened, joined and started here, with the game's own routes, and the players
 // then go to its board in the game's own site, `/<slug>/game/<code>`, another root layout, loaded whole; a game to come has it as the others do, with a button that does nothing and says "Coming soon" under its label, and no tables), the tournaments on the left and the leaderboard, which scrolls, on the right (`GameTournaments`, `GameLeaderboard`; a game to come has the tournaments alone), and the games the catalog finds similar to it, nine at most, as one row of cards that scrolls sideways (`ScrollRow`).
 // None of what the bar, the open tables, the leaderboard and the tournaments show has a source yet (`lib/game-activity.ts`, whose types are already the rows of PLT-13's schema): their blocks say so. The visitor's own table is the exception, a row of the game's `games` table (PLT-106).
@@ -100,7 +100,6 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         hero={game.hero}
         facts={game.facts}
         bgg={game.bgg}
-        shop={game.shop}
         ageRefusal={ages.game?.refusal ?? null}
         signedIn={account !== null}
       />
