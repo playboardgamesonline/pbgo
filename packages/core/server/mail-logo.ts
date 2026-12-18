@@ -8,12 +8,21 @@ import { MAIL_COLORS } from "../lib/mail-layout"
 
 /** The SVG of the picture: the mark at 60% of the height of the square, centred. */
 export function mailLogoSvg(size: number): string {
-  const [, , width, height] = LOGO_VIEWBOX.split(" ").map(Number) as [number, number, number, number]
-  const scale = (size * 0.6) / height
-  const x = (size - width * scale) / 2
-  const y = (size - height * scale) / 2
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${MAIL_COLORS.page}"/><path transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(5)})" fill="${MAIL_COLORS.text}" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`
+  return markSvg(size, size, size * 0.6)
 }
+
+/** The mark, `markHeight` pixels tall, in the middle of a `width` by `height` rectangle of the page's black. */
+function markSvg(width: number, height: number, markHeight: number): string {
+  const [, , logoWidth, logoHeight] = LOGO_VIEWBOX.split(" ").map(Number) as [number, number, number, number]
+  const scale = markHeight / logoHeight
+  const x = (width - logoWidth * scale) / 2
+  const y = (height - logoHeight * scale) / 2
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${MAIL_COLORS.page}"/><path transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(5)})" fill="${MAIL_COLORS.text}" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`
+}
+
+/** The launch screen of the web app on an iPhone or an iPad (`apple-touch-startup-image`), `width` by `height` device pixels: the page's black with the mark in the middle, a fifth of the shorter side tall, so that the app opens on black and never on white. */
+export const appSplashPng = (width: number, height: number): Promise<Buffer> =>
+  sharp(Buffer.from(markSvg(width, height, Math.round(Math.min(width, height) * 0.2)))).png({ palette: true }).toBuffer()
 
 /** The PNG, `size` pixels square (the e-mails draw it at 40 CSS pixels: 120 covers a screen of three device pixels). */
 export const mailLogoPng = (size = 120): Promise<Buffer> => sharp(Buffer.from(mailLogoSvg(size))).png().toBuffer()
