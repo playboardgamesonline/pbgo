@@ -2,7 +2,6 @@
 
 import type { Face, HandCard, PlayerView, PublicSeat } from "@pili-pili/engine"
 import { askNumber } from "@pbgo/core/components/game/prompt"
-import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   boxShape,
   CARD_BODY,
@@ -13,7 +12,7 @@ import {
   dropLit,
   effectiveState,
   gameCloth,
-  HandAction,
+  useMatPicture,
   HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
   HeldHand,
@@ -161,12 +160,6 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   const playJoker = async (card: number) => {
     const value = await askNumber({ title: words.jokerTitle, description: words.jokerDescription, confirm: words.play, min: 0, max: 56 })
     if (value !== null) send({ type: "play", card, value })
-  }
-  /** The window of a bet, with the bets the rules leave the viewer */
-  const askBet = async () => {
-    if (step.kind !== "bet") return
-    const amount = await askNumber({ title: words.betTitle, description: fill(words.betDescription, { count: step.tricks }), confirm: words.bet, min: 0, max: step.tricks, allowed: step.allowed })
-    if (amount !== null) send({ type: "bet", amount })
   }
   /** What the viewer pressed: a pick changed, a move sent, or the Joker's window. A move waits for the answer to the last one */
   const apply = (press: Press | null) => {
@@ -317,15 +310,10 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
         )
       })}
 
-      {/* The viewer's hand, held on the screen; the button of a bet just right of it, the one action with no object */}
+      {/* The viewer's hand, held on the screen; the bet is not here: it is a moment at the top of the screen (`BetMoment`, drawn by the game's screen) */}
       {meId && (
         <ScreenHand settings={HAND_SETTINGS}>
-          {(screen) => (
-            <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((card) => handCard(card, screen))} />
-              {step.kind === "bet" && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="primary" label={words.bet} disabled={sending} onPress={() => void askBet()} />}
-            </>
-          )}
+          {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering), stagger: 0.06 } : {})} cards={hand.map((card) => handCard(card, screen))} />}
         </ScreenHand>
       )}
 
@@ -373,14 +361,18 @@ function PlayerGlow({ line, state }: { line: Line; state: CardState }) {
 /** The value a hidden card is played with, for the tests: should it be the Joker */
 export { hiddenJokerValue }
 
+/** The colour of the table: the charcoal of the box (#1f2020) at 72 % of its lightness and saturation */
+const PILI_TABLE = "#161717"
+
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The bare table in the colour of the game (its `surface` of the settings), the kit's weave and no motif: nothing decorative lies on it
-  const { theme } = useSiteSettings()
-  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
+  // The table: the charcoal of its box, a little deeper (#161717: the box front, #1f2020, at 72 % of its lightness and saturation, the owner's rule), on the fine weave of every game's table, with the game's
+  // chili (`piliCounter` of Sanity) strewn tone on tone at random sizes and turns, faint, as Hanabi strews its burst
+  const chili = useMatPicture(props.catalog.piliUrl)
+  const surface = useMemo(() => gameCloth(PILI_TABLE, chili && { kind: "motif", picture: chili, line: "#3a3c3c", ink: "dark", levels: [20, 160], across: 6, scale: 0.55, opacity: 0.1, scatter: { jitter: 0.5, sizes: [0.45, 1], spin: 0.9, gaps: 0.35, seed: 5 } }), [chili])
   return (
     <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>

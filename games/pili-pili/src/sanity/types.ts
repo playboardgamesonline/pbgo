@@ -435,8 +435,6 @@ export type Texts = {
   roundPilis?: LocaleString;
   joker?: LocaleString;
   bet?: LocaleString;
-  betTitle?: LocaleString;
-  betDescription?: LocaleString;
   jokerTitle?: LocaleString;
   jokerDescription?: LocaleString;
   play?: LocaleString;
