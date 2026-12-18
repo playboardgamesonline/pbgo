@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
 
@@ -13,7 +13,7 @@ import { cn } from "../utils"
 // would not be heard (a hole in front of the name that nothing fills), so the picture is only asked for once it is.
 // A publisher whose logo the Studio has shows that instead of its website's icon (`logo`): the logo, 20px high and as wide as its shape asks (up to five times its height), straight on the page with
 // no plate under it, so the Studio holds the version of each logo that reads on the dark platform (transparent, light where the publisher's own is black: docs/platform-sanity.md). Its place is kept
-// from the first paint when its shape is known. After the name, a small slanted arrow says that the link opens another site in a new tab, the way the author's link of the footer does: it shows under
+// from the first paint when its shape is known. After the name, a small slanted arrow (`ExternalLinkIcon`) says that the link opens another site in a new tab, the way the author's link of the footer does: it shows under
 // the pointer and on the keyboard's focus, and always on a screen that cannot hover.
 
 /** The height of a publisher's logo in the credits, in pixels, and the widest it is drawn, as a multiple of that height. */
@@ -66,7 +66,7 @@ function CreditLink({ href, icon, logo, className, children, ...props }: CreditL
       )}
       {children}
       <HugeiconsIcon
-        icon={ArrowUpRight01Icon}
+        icon={ExternalLinkIcon}
         strokeWidth={2}
         aria-hidden="true"
         data-slot="credit-link-arrow"
