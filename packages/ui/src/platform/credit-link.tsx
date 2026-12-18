@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { ExternalLinkIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
 
 // A name of the credits of a game that leads somewhere else, a publisher's: the name with the icon of its website at the left of it, the two being one link that opens in a new tab. The icon is
@@ -9,8 +11,10 @@ import { cn } from "../utils"
 // had, leaves the name alone: the place is given up when the browser says the picture failed. The icon sits on the baseline of the name (so the link stands on the line of the text around it, which
 // a centred icon would lift) and is lowered a little, to the middle of the letters. The server cannot know whether there is an icon, and an `error` that fires before the page is interactive
 // would not be heard (a hole in front of the name that nothing fills), so the picture is only asked for once it is.
-// A publisher whose logo the Studio has shows that instead of its website's icon (`logo`): the logo, 20px high and as wide as its shape asks (up to five times its height), on a small light
-// plate, since a publisher's logo is drawn for a light page and is often black, which the dark platform would hide. Its place is kept from the first paint when its shape is known.
+// A publisher whose logo the Studio has shows that instead of its website's icon (`logo`): the logo, 20px high and as wide as its shape asks (up to five times its height), straight on the page with
+// no plate under it, so the Studio holds the version of each logo that reads on the dark platform (transparent, light where the publisher's own is black: docs/platform-sanity.md). Its place is kept
+// from the first paint when its shape is known. After the name, a small slanted arrow (`ExternalLinkIcon`) says that the link opens another site in a new tab, the way the author's link of the footer does: it shows under
+// the pointer and on the keyboard's focus, and always on a screen that cannot hover.
 
 /** The height of a publisher's logo in the credits, in pixels, and the widest it is drawn, as a multiple of that height. */
 const LOGO_HEIGHT = 20
@@ -37,14 +41,14 @@ function CreditLink({ href, icon, logo, className, children, ...props }: CreditL
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("inline-flex items-baseline gap-2 text-foreground underline underline-offset-4", className)}
+      className={cn("group inline-flex items-baseline gap-2 text-foreground underline underline-offset-4", className)}
       {...props}
     >
       {logo && !broken && (
         <span
           aria-hidden="true"
-          className="-my-1 inline-flex shrink-0 items-center self-center rounded-sm bg-foreground px-1 py-0.5"
-          style={logo.ratio ? { width: Math.round(LOGO_HEIGHT * Math.min(logo.ratio, LOGO_MAX_RATIO)) + 8 } : undefined}
+          className="-my-1 inline-flex shrink-0 items-center self-center"
+          style={logo.ratio ? { width: Math.round(LOGO_HEIGHT * Math.min(logo.ratio, LOGO_MAX_RATIO)) } : undefined}
         >
           {interactive && (
             // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
@@ -61,6 +65,13 @@ function CreditLink({ href, icon, logo, className, children, ...props }: CreditL
         </span>
       )}
       {children}
+      <HugeiconsIcon
+        icon={ExternalLinkIcon}
+        strokeWidth={2}
+        aria-hidden="true"
+        data-slot="credit-link-arrow"
+        className="-ml-1.5 size-3.5 shrink-0 self-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+      />
     </a>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { SquareArrowUpRight02Icon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState, type ReactNode } from "react"
 import { reopenConsent, trackClient, useReporting } from "@pbgo/analytics/client"
@@ -70,7 +70,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
         <DropdownMenuItem asChild>
           <a href={rulesUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClient("rules_opened", { game: SLUG })}>
             {t("rulesTitle")}
-            <HugeiconsIcon icon={SquareArrowUpRight02Icon} strokeWidth={2} aria-hidden="true" className="ml-auto size-3.5 text-muted-foreground" />
+            <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} aria-hidden="true" className="ml-auto size-3.5 text-muted-foreground" />
           </a>
         </DropdownMenuItem>
       )}
