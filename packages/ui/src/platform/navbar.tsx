@@ -7,6 +7,9 @@ import { Slot } from "radix-ui"
 import { SPRING_TRAVEL } from "../motion"
 import { cn } from "../utils"
 import { Separator } from "./separator"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 
 // The top of a platform page, in two containers kept apart, the way the product reads: the brand and the tabs on the left (`NavbarStart`),
 // the account on the right (`NavbarEnd`). Each container is a glass island, a rounded square (a border, a blur, a light shadow: `rounded-2xl`,
@@ -167,4 +170,60 @@ function NavbarTab({
   )
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab }
+/**
+ * The brand on a phone, where the tabs have left the bar (`NavbarTabs`): the logo with a small chevron, a button that unrolls the bar's links under the first island, in a glass island of
+ * the same look, one row each (`NavbarMenuItem`), the current one with the bar's fill. Give `label` (the button's name for a screen reader) and the logo as `children`. It is drawn under `md`
+ * alone: from `md` the page draws the `NavbarBrand` link and the tabs in its place, so a page puts both in the first island. Escape, a press outside and a choice close it (Radix's menu).
+ */
+function NavbarMenu({ label, items, className, children }: { label: string; items: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        data-slot="navbar-menu"
+        aria-label={label}
+        className={cn(
+          "group/navbar-menu flex h-10 shrink-0 items-center gap-2.5 rounded-lg pr-2.5 pl-3 text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-muted md:hidden",
+          className
+        )}
+      >
+        {children}
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          strokeWidth={2}
+          aria-hidden="true"
+          className="size-4 text-muted-foreground transition-transform duration-fast group-data-[state=open]/navbar-menu:rotate-180"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        sideOffset={16}
+        alignOffset={-9}
+        className="w-60 rounded-2xl border shadow-surface ring-0 data-open:zoom-in-100 data-closed:zoom-out-100 data-[side=bottom]:slide-in-from-top-4 [&_[data-slot=dropdown-menu-scroll]]:p-2"
+      >
+        {items}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** One row of the menu the brand unrolls on a phone: a link, or its own link through `asChild`, as high as a tab. `current` marks the page the visitor is in with the bar's fill. */
+function NavbarMenuItem({ className, current = false, ...props }: React.ComponentProps<typeof DropdownMenuItem> & { current?: boolean }) {
+  return (
+    <DropdownMenuItem
+      data-slot="navbar-menu-item"
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "h-10 rounded-lg px-3 text-sm text-muted-foreground focus:bg-muted/50 focus:text-foreground aria-[current]:bg-muted aria-[current]:text-foreground",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/** A hairline between two groups of rows of that menu, the way `NavbarSeparator` splits the tabs. */
+function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeof DropdownMenuSeparator>) {
+  return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
+}
+
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator }
