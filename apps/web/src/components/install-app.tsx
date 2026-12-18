@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react"
 import { Download04Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { trackClient } from "@pbgo/analytics/client"
 import { SystemMark } from "@pbgo/ui/brands"
 import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
@@ -13,7 +14,8 @@ import { installPlatform, installWay, type InstallWay } from "@/lib/install-app"
 // The offer to install the platform's web app (`/api/hub/app-manifest`, one app for the hub and every game), at the middle of the footer of the hub's pages (`FooterCall`) and in the account menu. A Chromium browser that can install the
 // site says so once with `beforeinstallprompt`, which is kept here from the moment this file loads (the navbar and the footer load it with the page) and spent by a press: the browser opens its own window.
 // Safari, on an iPhone, an iPad or a Mac, has no such window, and nor has a Chromium browser that has not offered it (the site may be installed already) or Firefox: a press opens ours, which says which menu to use.
-// Nothing is drawn inside the installed app (`installWay`). Nothing is recorded: the browser alone knows whether the app was installed.
+// Nothing is drawn inside the installed app (`installWay`). A press is counted (`app_install_clicked`), and so is an install where the browser tells (`appinstalled`, Chromium only: `app_installed`); every
+// event of a page open in the installed app says so (`display_mode`, `@pbgo/analytics`), which is how an install on an iPhone, an iPad or a Mac's Safari shows. `docs/analytics.md`, "The web app".
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
@@ -31,6 +33,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("appinstalled", () => {
     deferred = null
     notify()
+    trackClient("app_installed", { platform: installPlatform(navigator.userAgent, navigator.maxTouchPoints) })
   })
 }
 
@@ -60,6 +63,7 @@ function currentWay(): InstallWay {
 export function useInstallApp(): { way: InstallWay; install: () => Promise<boolean> } {
   const way = useSyncExternalStore(subscribe, currentWay, () => null)
   async function install() {
+    if (way) trackClient("app_install_clicked", { platform: installPlatform(navigator.userAgent, navigator.maxTouchPoints), way })
     const event = deferred
     if (!event) return false
     deferred = null
