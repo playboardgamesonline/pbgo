@@ -17,9 +17,9 @@ export function GameCredits({ slug, facts, bgg, shop, className, label = "Credit
   if (facts.length === 0 && !bgg && !shop) return null
 
   return (
-    <div role="group" aria-label={label} data-slot="game-credits" className={cn("flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground/60", className)}>
+    <div role="group" aria-label={label} data-slot="game-credits" className={cn("flex flex-wrap items-center gap-x-6 gap-y-4 text-sm text-muted-foreground/60", className)}>
       {facts.length > 0 && (
-        <ul className="flex flex-wrap">
+        <ul className="flex flex-wrap gap-y-2.5 leading-6">
           {facts.map((fact, index) => (
             <li key={fact.label} className="text-muted-foreground">
               <span className="sr-only">{fact.label}: </span>

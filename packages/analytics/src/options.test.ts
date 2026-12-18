@@ -76,13 +76,13 @@ describe("beforeSend", () => {
       capture("$pageview", {
         $current_url: "https://x.app/hanabi/game/ABC123",
         $pathname: "/hanabi/game/ABC123",
-        title: "Play Hanabi Online [PBGO] · Table #ABC-123",
+        title: "Play Hanabi online [PBGO] · Table #ABC-123",
       }),
     )
     expect(output?.properties).toEqual({
       $current_url: "https://x.app/hanabi/game/:code",
       $pathname: "/hanabi/game/:code",
-      title: "Play Hanabi Online [PBGO] · Table #:code",
+      title: "Play Hanabi online [PBGO] · Table #:code",
       env: "preview",
     })
   })

@@ -12,7 +12,7 @@ export type PageLocale = (typeof PAGE_LOCALES)[number]
 export const localePath = (path: string, locale: PageLocale) => (locale === "en" ? path : `/${locale}${path === "/" ? "" : path}`)
 
 const TITLES: Record<PageLocale, (name: string) => string> = {
-  en: (name) => `Play ${name} Online`,
+  en: (name) => `Play ${name} online`,
   fr: (name) => `Jouer à ${name} en ligne`,
   es: (name) => `Jugar a ${name} online`,
   de: (name) => `${name} online spielen`,
@@ -26,7 +26,7 @@ const TITLES: Record<PageLocale, (name: string) => string> = {
   ko: (name) => `${name} 온라인 플레이`,
 }
 
-/** The phrase that a game's page is found by, "Play Courtisans Online" ("Jouer à Courtisans en ligne"): its title in search results and its heading. */
+/** The phrase that a game's page is found by, "Play Courtisans online" ("Jouer à Courtisans en ligne"): its title in search results and its heading. */
 export const playTitle = (name: string, locale: PageLocale = "en") => TITLES[locale](name)
 
 const LEADS: Record<PageLocale, { live: (name: string) => string; soon: (name: string) => string }> = {

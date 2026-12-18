@@ -34,7 +34,7 @@ import { SITE_URL } from "@/site"
 // Search engines: robots.txt does not cover `/game/<slug>` (it keeps crawlers out of `/*/game/`, the tables), so the page says itself
 // whether it may be indexed, in its `robots` meta (`game.seo.indexable`: a live game follows the registry's flag, a game to come needs a
 // description in its game in the Studio), and carries its JSON-LD only when it may. The rule and the metadata are `@pbgo/catalog/seo`.
-// The page is found by the phrase "Play <name> Online": it is its title, its heading (`GameHead`) and the start of its description, and a last line under the similar games, the same for every game, starts with it (`playLine`).
+// The page is found by the phrase "Play <name> online": it is its title, its heading (`GameHead`) and the start of its description, and a last line under the similar games, the same for every game, starts with it (`playLine`).
 
 // The same page is the page of a table (`/game/<slug>/<code>`, `code` given): the link of a table that waits for players, which the game's table page sends to (`GamePage` of core). It is the page of the game with that table picked in its list, so that the
 // visitor sees who sits at it and sits down (`GamePlay`, `linked`); it is not indexed and has no JSON-LD (`GameTablePage`).
