@@ -9,7 +9,7 @@ import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
@@ -121,11 +121,35 @@ export function SiteHeader() {
             </NavbarBack>
           )}
           <NavbarStart>
-            <NavbarBrand asChild current={current === "home"}>
+            <NavbarBrand asChild current={current === "home"} className="max-md:hidden">
               <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
               </Link>
             </NavbarBrand>
+            {/* On a phone the tabs have no room in the bar: the logo unrolls them, after the front page, every one of them whatever the width */}
+            <NavbarMenu
+              label={t.mainNav}
+              items={
+                <>
+                  <NavbarMenuItem asChild current={current === "home"}>
+                    <Link href={hrefIn("/", locale)}>{t.home}</Link>
+                  </NavbarMenuItem>
+                  {tabs.map((tab, index) => {
+                    const previous = tabs[index - 1]
+                    return (
+                      <Fragment key={tab.id}>
+                        {(!previous || previous.group !== tab.group) && <NavbarMenuSeparator />}
+                        <NavbarMenuItem asChild current={tab.id === current}>
+                          <Link href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</Link>
+                        </NavbarMenuItem>
+                      </Fragment>
+                    )
+                  })}
+                </>
+              }
+            >
+              <Logo className="h-6" />
+            </NavbarMenu>
             <NavbarTabs aria-label={t.mainNav}>
               {tabs.map((tab, index) => {
                 const previous = tabs[index - 1]

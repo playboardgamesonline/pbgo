@@ -16,6 +16,8 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarTabs` | The tabs, next to the brand in the same island |
 | `NavbarTab` | One tab, a link. `current` marks the page the visitor is in |
 | `NavbarSeparator` | A hairline between two groups of tabs |
+| `NavbarMenu` | On a phone, the logo with a chevron: a button that unrolls the bar's links under the first island |
+| `NavbarMenuItem`, `NavbarMenuSeparator` | One row of that menu (`current` with the bar's fill), and the hairline between two groups of rows |
 
 ## On the home, signed out
 
@@ -53,6 +55,6 @@ The bar is `fixed` at the top so it stays in view. The page leaves `pt-navbar` u
 
 ## Tabs and groups
 
-- The tabs leave the first island on a narrow screen, where the account needs the room: only the logo is left.
+- The tabs leave the first island on a narrow screen, where the account needs the room. Under `md` the logo becomes `NavbarMenu`: a press unrolls a glass island under the first one with the front page and every tab, one row each, in their groups, the current one with the fill. Escape, a press outside or a choice closes it. The page draws `NavbarBrand` with `max-md:hidden` next to it, so each width has one of the two.
 - `NavbarSeparator` splits the tabs for playing from the ones about the site, which leave the bar sooner, where there is no room for them next to the dock of a signed-in visitor.
 - The links are plain `<a>` (`@pbgo/ui` is framework-free): a page passes its router's link with `asChild`.
