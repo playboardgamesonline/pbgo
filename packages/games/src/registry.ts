@@ -200,7 +200,7 @@ export const GAMES = [
     live: true,
     indexable: true,
     beta: true,
-    launchedAt: "2026-12-17",
+    launchedAt: "2026-12-18",
   },
 ] as const satisfies readonly GameEntry[]
 
