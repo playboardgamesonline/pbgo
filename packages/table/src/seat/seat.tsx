@@ -205,7 +205,7 @@ export function Seat({
             <group position={[-plate.x, 0, -plate.z]}>
               <group position={[row.avatarX, TEXT_Y, plate.z]}>
                 <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
-                <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={upright ? 0 : yaw} along={upright} marker={turnMarker} />
+                <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={upright ? 0 : yaw} marker={turnMarker} />
               </group>
               <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
               {points !== "" && (

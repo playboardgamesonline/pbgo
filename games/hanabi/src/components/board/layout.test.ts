@@ -165,13 +165,16 @@ describe("the line of every player", () => {
 describe("the middle of the table", () => {
   const card = middleCard()
 
-  it("lays the five fireworks in five columns side by side at the top, the 1 at the top and each card a hair lower and higher than the one before", () => {
+  it("lays the five fireworks in five columns side by side at the top, each card right on the one before, square with it", () => {
     for (let column = 0; column < 5; column++) {
       const poses = fireworkPoses(column, 5)
       for (const [i, pose] of poses.entries()) {
         if (i > 0) {
-          expect(pose.position.z).toBeGreaterThan(poses[i - 1]!.position.z)
-          expect(pose.position.y).toBeGreaterThan(poses[i - 1]!.position.y)
+          const below = poses[i - 1]!
+          expect(pose.position.x).toBeCloseTo(below.position.x, 9)
+          expect(pose.position.z).toBeCloseTo(below.position.z, 9)
+          expect(pose.position.y).toBeGreaterThan(below.position.y)
+          expect(pose.quaternion.angleTo(below.quaternion)).toBeCloseTo(0, 9)
         }
       }
       if (column > 0) expect(fireworkPoses(column, 1)[0]!.position.x - fireworkPoses(column - 1, 1)[0]!.position.x).toBeGreaterThan(card.width)

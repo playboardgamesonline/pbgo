@@ -89,8 +89,8 @@ export const MIDDLE = {
   x: 0.7,
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.7,
-  /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
-  fireworks: { pitch: 1.3, step: 0.13, top: -2.65 },
+  /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (none: each card lies right on the one before it, the owner, 2026-12-20), and the z of the top edge of the first card */
+  fireworks: { pitch: 1.3, step: 0, top: -2.65 },
   /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
   burst: { width: 0.6, above: 0.35 },
   /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between them and the place of the 5 Flamboyants under them (past the count of the draw pile) */
@@ -307,7 +307,7 @@ const fireworksFoot = () => MIDDLE.fireworks.top + middleCard().height * (1 + 4 
 export function fireworkPoses(column: number, count: number, columns: number = BASE_COLUMNS): Pose[] {
   const { height } = middleCard()
   const F = MIDDLE.fireworks
-  return Array.from({ length: count }, (_, i) => onTable(fireworkX(column, columns), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `firework:${column}:${i}`, leanAmplitude: 0.02 }))
+  return Array.from({ length: count }, (_, i) => onTable(fireworkX(column, columns), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale }))
 }
 
 /** Where the burst of a complete firework lies: above its column */
