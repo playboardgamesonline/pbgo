@@ -1,9 +1,7 @@
 "use client"
 
 import { type CardFace, type Color, type Face, partsOf, VALUES } from "@hanabi/engine"
-import { Button } from "@pbgo/ui/game/button"
 import { cn } from "@pbgo/ui/utils"
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import type { CSSProperties, ReactNode } from "react"
 import { cardName, type ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
@@ -115,40 +113,6 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
           {words.give}
         </button>
       )}
-    </div>
-  )
-}
-
-type HandProps = {
-  catalog: ClientCatalog
-  /** Whether the card picked has a place to its left and to its right, and whether it is shifted out of line */
-  left: boolean
-  right: boolean
-  shifted: boolean
-  disabled: boolean
-  onMove: (by: -1 | 1) => void
-  onShift: () => void
-}
-
-/** The buttons of a card of the viewer's hand that is picked, at any moment of a game that runs: one place to the left, one place to the right, out of line or back in it (2019 booklet, p. 7). None of them is a move of a turn: they cost nothing */
-export function HandBar({ catalog, left, right, shifted, disabled, onMove, onShift }: HandProps) {
-  const { words } = catalog
-  return (
-    <div className={HAND_ROW}>
-      <div data-hand-bar role="group" aria-label={words.moveOwnCard} className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-background/80 p-2 shadow-lg backdrop-blur">
-        <Button data-hand-move="left" variant="secondary" size="lg" disabled={disabled || !left} onClick={() => onMove(-1)} aria-label={words.moveLeft} title={words.moveLeft}>
-          <ChevronLeftIcon />
-          <span className="font-display">{words.moveLeft}</span>
-        </Button>
-        <Button data-hand-move="right" variant="secondary" size="lg" disabled={disabled || !right} onClick={() => onMove(1)} aria-label={words.moveRight} title={words.moveRight}>
-          <span className="font-display">{words.moveRight}</span>
-          <ChevronRightIcon />
-        </Button>
-        <Button data-hand-shift variant="secondary" size="lg" disabled={disabled} onClick={onShift} aria-label={shifted ? words.unshift : words.shift} title={shifted ? words.unshift : words.shift}>
-          {shifted ? <ArrowDownIcon /> : <ArrowUpIcon />}
-          <span className="font-display">{shifted ? words.unshift : words.shift}</span>
-        </Button>
-      </div>
     </div>
   )
 }
