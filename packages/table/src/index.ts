@@ -83,7 +83,7 @@ export { aspectScale, CAMERA_FIELDS, CAMERA_INTRO, type CameraIntro, type Camera
 export { useEye, useSeenBox } from "./table/eye"
 export { ScreenHand, type ScreenHandView, type ScreenPointer } from "./table/screen-hand"
 export { HandAction, type HandActionProps } from "./table/hand-action"
-export { keepInside, type OverlayAnchor, TableOverlay, type TableOverlayProps } from "./table/table-overlay"
+export { keepInside, type OverlayAnchor, slideInside, TableOverlay, type TableOverlayProps } from "./table/table-overlay"
 export { HAND_ACTION_SETTINGS, type HandActionPlace, type HandActionSettings, handActionPlace } from "./table/hand-action-layout"
 export {
   SCREEN_HAND_FIELDS,
