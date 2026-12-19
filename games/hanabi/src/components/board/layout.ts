@@ -1,4 +1,4 @@
-import { boxOfRect, HOTSPOT_HIT_Y, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, cornersOfSeenCard, type DropShape, HOTSPOT_HIT_Y, polygonShape, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -225,6 +225,40 @@ function fullHands(chairs: number, seat: Spot, own = false): [Pose[], Pose[]] {
 export function seenHand(line: Line, chairs: number, eye: { x: number; y: number; z: number } | null): SeenCard[] {
   if (!eye || line.viewer) return []
   return fullHands(chairs, line.seat).flatMap((poses) => seenCardsOfPoses(poses, WITH_NOTES, line.seat, eye, HOTSPOT_HIT_Y, SEEN_PADDING / 2))
+}
+
+/** A place of the viewer's own hand that one of its cards is let go on: the slot `position` of the row, in line, or out of it (`shifted`), and the area of the table under the pointer that means it */
+export type HandDrop = { position: number; shifted: boolean; shape: DropShape }
+
+/** How far above its slot a card let go still counts as shifted out of line, as a share of a card's height: the area of the shift reaches over the top of the cards */
+export const SHIFT_REACH = 0.6
+
+/**
+ * Where the viewer lets a card of their own hand go to move it in the row or shift it out of line, by dragging it: for each of the `n` slots, the area of the table that the camera sees the card standing in (in line), and the one it sees above it (out of
+ * line), with room round. A pointer meets the table behind a card that stands, so an area is what the card covers seen from the camera's `eye` (`seenCardsOfPoses`), on the table. The areas out of line come first: where two lie on one another the later
+ * one, in line, is the one asked for (the zones of the kit). Nothing without an eye
+ */
+export function ownHandDrops(n: number, chairs: number, seat: SeatSpot, eye: { x: number; y: number; z: number } | null): HandDrop[] {
+  if (!eye || n === 0) return []
+  const height = CARD.height * handScaleOf(chairs)
+  const level = handPoses(n, chairs, [], seat, true)
+  // each slot as wide as the room it takes in the row, so that the areas of two cards side by side meet
+  const slot = { width: CARD.width * (1 + LAYOUT_SETTINGS.handGap), height: CARD.height }
+  const seen = (pose: Pose) => seenCardsOfPoses([pose], slot, seat, eye, 0)[0]
+  const area = (pose: Pose) => {
+    const card = seen(pose)
+    return card ? polygonShape(cornersOfSeenCard(card, seat).map((corner): [number, number] => [corner.x, corner.z])) : null
+  }
+  const up = (pose: Pose, by: number): Pose => ({ ...pose, position: pose.position.clone().add(new Vector3(0, by, 0)) })
+  const out = level.flatMap((pose, position): HandDrop[] => {
+    const shape = area(up(pose, height * SHIFT_REACH))
+    return shape ? [{ position, shifted: true, shape }] : []
+  })
+  const inLine = level.flatMap((pose, position): HandDrop[] => {
+    const shape = area(pose)
+    return shape ? [{ position, shifted: false, shape }] : []
+  })
+  return [...out, ...inLine]
 }
 
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not */

@@ -23,8 +23,8 @@ import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
-import { type ClientAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
-import { DiscardChoice, HandBar } from "./bars"
+import { type ClientAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
+import { DiscardChoice } from "./bars"
 import { useNumerals } from "./numerals"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -200,7 +200,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
 
   // What the viewer has to do is said by the ticker; the table writes no sentence. Nothing while a move is on its way
   const prompt = sending ? null : promptOf(view, offer, words, nickname, (tile) => catalog.tiles[tile].name)
-  const pickedCard = pick.kind === "card" ? handOfViewer(view).find((card) => card.id === pick.card) : undefined
 
   // What a teammate told the viewer, said on their screen alone (the kit's moments of information): how many of their cards, and the colour or the value; the cards it points at light on the table
   const numerals = useNumerals(catalog)
@@ -225,20 +224,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         <>
           {announcement}
           {moments}
-          {offer.move && pickedCard && !offer.bonus?.cards.length && (
-            <HandBar
-              catalog={catalog}
-              left={offer.move.left}
-              right={offer.move.right}
-              shifted={offer.move.shifted}
-              disabled={sending}
-              onMove={(by) => {
-                const action = moveAction(view, pickedCard.id, by)
-                if (action) void send(action)
-              }}
-              onShift={() => void send({ type: "shift", card: pickedCard.id, shifted: !pickedCard.shifted })}
-            />
-          )}
           {offer.bonus && offer.bonus.cards.length > 0 && (
             <DiscardChoice
               catalog={catalog}

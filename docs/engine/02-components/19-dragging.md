@@ -138,7 +138,7 @@ A card the player holds is dragged with `useHandDrag`: one hook for the hand, an
 | `onDrop` | What a press on the zone does after a pick, with the zone it was let go on. A drop on no zone does nothing: the card goes back |
 | `group` | The cards carried with it: `hand`, every card of the hand in order, and `picked`, the cards picked. They follow the one held in a tight row (`gap`, or three quarters of `width` at `scale`) |
 
-A card that leaves a hand held on the screen keeps the way it stood in the hand near where it was taken, and lies down on the table under the pointer as it goes away, leaning into its motion; it settles flat when the pointer stops (`useTableHold`, `HOLD_SETTINGS`). The pointer holds it by its middle.
+A card that leaves a hand held on the screen (or standing in a rack) keeps the way it stood in the hand near where it was taken, and lies down on the table under the pointer as it goes away, leaning into its motion; it settles flat when the pointer stops (`useTableHold`, `HOLD_SETTINGS`). The pointer holds it by its middle, and it never leaves the pointer: near the hand it is carried at the depth from the camera it was taken at, then goes down to the table along the line from the eye through the pointer (`held.near` of `useDrag`, `pointAtDepth`), and the lift of its state raises it toward the camera, not straight up. `local` is only for a card drawn in a frame that moves (a `ScreenHand`): a `Zone` with a `frame` places its cards on the table already.
 
 ```tsx
 const drag = useHandDrag()

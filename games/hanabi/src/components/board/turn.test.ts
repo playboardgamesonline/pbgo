@@ -1,7 +1,7 @@
 import { GAME, partsOf, type PlayerView, setupGame, type State } from "@hanabi/engine"
 import { describe, expect, it } from "vitest"
 import { MISSING_CATALOG } from "../../lib/catalog"
-import { chooseTold, clueAction, handOfViewer, moveAction, NO_PICK, offerOf, pointedBy, pressOwnCard, pressTeammate, promptOf, validPick } from "./turn"
+import { arrangedHand, chooseTold, clueAction, handDropAction, handOfViewer, NO_PICK, offerOf, pointedBy, pressOwnCard, pressTeammate, promptOf, validPick } from "./turn"
 
 const PLAYERS = ["ana", "ben", "cy"].map((id) => ({ id, nickname: id.toUpperCase() }))
 const fresh = (): State => setupGame({ players: PLAYERS, seed: 5 })
@@ -146,15 +146,25 @@ describe("the cards a piece of information points at", () => {
   })
 })
 
-describe("a move of a card of the hand", () => {
-  it("goes one place to the left or to the right, never past an end", () => {
+describe("a card of the hand let go in the hand", () => {
+  it("moves to the slot it is let go in, or is shifted out of line and back in its own", () => {
     const state = fresh()
     const me = turnOf(state)
     const view = viewOf(state, me)
     const hand = handOfViewer(view)
-    expect(moveAction(view, hand[1]!.id, -1)).toEqual({ type: "move", card: hand[1]!.id, position: 0 })
-    expect(moveAction(view, hand[1]!.id, 1)).toEqual({ type: "move", card: hand[1]!.id, position: 2 })
-    expect(moveAction(view, hand[0]!.id, -1)).toBeNull()
-    expect(moveAction(view, hand.at(-1)!.id, 1)).toBeNull()
+    const card = hand[1]!.id
+    expect(handDropAction(view, card, { position: 0, shifted: false })).toEqual({ type: "move", card, position: 0 })
+    expect(handDropAction(view, card, { position: 3, shifted: true })).toEqual({ type: "move", card, position: 3 })
+    expect(handDropAction(view, card, { position: 1, shifted: true })).toEqual({ type: "shift", card, shifted: true })
+    expect(handDropAction(view, card, { position: 1, shifted: false })).toBeNull()
+    expect(handDropAction(view, card, { position: hand.length, shifted: false })).toBeNull()
+  })
+
+  it("shows the row as it will be while the card is held over a place", () => {
+    const row = [1, 2, 3, 4].map((id) => ({ id, shifted: id === 2 }))
+    expect(arrangedHand(row, 2, { position: 3, shifted: false }).map((card) => [card.id, card.shifted])).toEqual([[1, false], [3, false], [4, false], [2, true]])
+    expect(arrangedHand(row, 1, { position: 0, shifted: true }).map((card) => [card.id, card.shifted])).toEqual([[1, true], [2, true], [3, false], [4, false]])
+    expect(arrangedHand(row, 9, { position: 0, shifted: true })).toEqual(row)
+    expect(arrangedHand(row, 1, null)).toEqual(row)
   })
 })
