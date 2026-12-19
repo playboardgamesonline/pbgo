@@ -150,6 +150,10 @@
    */
   --text-display: clamp(2rem, 5.8vw + 0.9rem, 7rem);
 
+  /* The words drawn inside a small picture of a screen, as a browser's own label in the steps that install the web app (`InstallSteps`): 10px, a step under `text-xs`, and never a text to read on its own */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 1;
+
   /*
    * The title of a page that lists something (Games, Tables, Tournaments), `page-title`: one line, 8rem from a window of 850px and wider. Under that it follows the window (16vw less 0.5rem, 2.5rem at the least),
    * so that the longest of the three, "Tournaments" (5.75em wide in Geist at 720 with the tracking of the title), takes 87% of the width a 390px phone leaves between its gutters, and 92% of what a 768px tablet does.

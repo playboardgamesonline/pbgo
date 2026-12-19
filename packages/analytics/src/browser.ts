@@ -60,3 +60,7 @@ export const identifyPlayer = driver.identify
 
 /** The PostHog session of this page, once the visitor accepted (null otherwise): the server's events of a request carry it, so they land in the replay. */
 export const currentSessionId = driver.sessionId
+
+/** Whether a feature flag is on for this visitor (null: not known yet), and the subscription to its changes: `useFeatureFlag` of `client.tsx` reads them. */
+export const featureFlag = driver.flag
+export const onFeatureFlags = driver.onFlags
