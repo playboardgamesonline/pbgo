@@ -45,7 +45,7 @@ export type GameOrder = "trending" | "name" | "newest"
 export type InstallPlatform = "mac" | "windows" | "mobile" | "other"
 
 /** How a browser installs the web app (`installWay` of the hub): its own window, or ours with the steps of an iPhone or an iPad, of Safari on a Mac, or of the other browsers. */
-export type InstallWayKey = "prompt" | "ios" | "mac-safari" | "other"
+export type InstallWayKey = "prompt" | "ios" | "android" | "mac-safari" | "other"
 
 /** The game routes that can refuse a request: the table's own, the feedback, and the routes a game adds (`other`). */
 export type GameRoute = "create" | "read" | "join" | "leave" | "action" | "chat" | "options" | "ready" | "replay" | "settings" | "start" | "takeover" | "feedback" | "other"

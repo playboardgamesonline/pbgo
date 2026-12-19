@@ -43,8 +43,8 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
     capture_heatmaps: false,
     capture_dead_clicks: false,
 
-    // Nothing to evaluate: no flags, no surveys, no experiments, so none of their scripts is fetched either.
-    advanced_disable_feature_flags: true,
+    // Feature flags, which hide a feature until the owner turns it on (`flags.ts`), are asked for with the page; no surveys, no experiments, so none of their scripts is fetched either.
+    advanced_disable_feature_flags: false,
     disable_surveys: true,
     disable_conversations: true,
     disable_web_experiments: true,

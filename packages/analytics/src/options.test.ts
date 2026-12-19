@@ -42,7 +42,7 @@ describe("buildOptions", () => {
         captureCanvas: { recordCanvas: true, canvasFps: 4, canvasQuality: "0.4" },
       })
       expect(options).toMatchObject({
-        advanced_disable_feature_flags: true,
+        advanced_disable_feature_flags: false,
         disable_surveys: true,
         disable_conversations: true,
         disable_web_experiments: true,
