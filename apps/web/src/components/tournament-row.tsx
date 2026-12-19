@@ -13,7 +13,7 @@ import { perTimeFormat } from "@/lib/time-format"
 import { LocalTime } from "./local-time"
 
 // One tournament as a row: its name, when it starts and, for one that can be signed up to, how many places there are and how many are taken. It is the row of the tournaments of a game's page (`GameTournaments`) and of the home's open tournaments (`HomeLists`),
-// which lists the tournaments of every game and is then given the game, whose picture stands at the left of the row and whose name is said before the date, in a `compact` row, which takes a little less height, since the list there is cut into pages by the height it has. The dates are written in UTC, the same on the server and in the browser, since the page does not know where the visitor is; a `compact` row writes the moment in the reader's own time (`LocalTime`), without the year and without naming the zone.
+// which lists the tournaments of every game and is then given the game, whose picture stands at the left of the row and whose name is said before the date, in a `compact` row, whose bar of places is a line of its own under the picture and the name (the home's open tables have the same two lines), since the list there is cut into pages by the height it has. The dates are written in UTC, the same on the server and in the browser, since the page does not know where the visitor is; a `compact` row writes the moment in the reader's own time (`LocalTime`), without the year and without naming the zone.
 
 const whenIn = (locale: string) => perTimeFormat(({ hourCycle }) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", hourCycle, timeZone: "UTC" }))
 
@@ -29,7 +29,7 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
   // In a `compact` row the "Full" badge stands at the right of the name, as the badge of an open table does, and the row keeps its width for the bar
   const trailing = status === "upcoming" ? (full && !compact ? <Badge variant="secondary">{t.full}</Badge> : null) : <span className="text-sm text-muted-foreground tabular-nums">{t.players(registered)}</span>
   return (
-    <Item size={compact ? "sm" : "default"}>
+    <Item size={compact ? "sm" : "default"} className={cn(compact && "gap-y-3")}>
       {game && (
         <ItemMedia>
           <CoverTile className="aspect-4/3 h-12 w-auto" picture={game.picture} logo={game.logo} />
@@ -48,8 +48,8 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
           {game && `${game.name} · `}
           {compact ? <LocalTime iso={startsAt} timeFormat={timeFormat} /> : <time dateTime={startsAt}>{whenIn(locale)[timeFormat].format(new Date(startsAt))} UTC</time>}
         </ItemDescription>
-        {status === "upcoming" && (
-          <div className={cn("flex items-center gap-3", compact ? "mt-1.5 h-5" : "mt-2")}>
+        {status === "upcoming" && !compact && (
+          <div className="mt-2 flex items-center gap-3">
             <Progress value={Math.min(100, (registered / places) * 100)} aria-label={t.placesTaken} className="h-2 max-w-48 min-w-8 flex-1" />
             <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
               {t.registered(registered, places)}
@@ -57,6 +57,13 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
           </div>
         )}
       </ItemContent>
+      {/* A compact row has the bar on a line of its own, under the picture and the name */}
+      {status === "upcoming" && compact && (
+        <div className="flex h-7 basis-full items-center gap-3">
+          <Progress value={Math.min(100, (registered / places) * 100)} aria-label={t.placesTaken} className="h-2 min-w-8 flex-1" />
+          <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{t.registered(registered, places)}</span>
+        </div>
+      )}
       {trailing && <ItemActions>{trailing}</ItemActions>}
     </Item>
   )

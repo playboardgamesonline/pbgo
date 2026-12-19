@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { Pager } from "@pbgo/ui/platform/pager"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { cn } from "@pbgo/ui/utils"
@@ -38,13 +38,13 @@ function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   )
 }
 
-/** An open table as a row, as tall as a tournament's: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, its speed and the expansions it is played with, then the pictures of who sits at it and how many seats are taken, and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
+/** An open table as a row, as tall as a tournament's: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, its speed and the expansions it is played with, then, on a line of its own under them, the pictures of who sits at it, how many seats are taken and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
 function TableRow({ table }: { table: HomeTable }) {
   const words = useUiWords()
   const locale = useSiteLocale()
   const { join, joining, dialogs } = useJoinTable(table.game.slug, true)
   return (
-    <Item size="sm" className="flex-nowrap">
+    <Item size="sm" className="gap-y-3">
       <ItemMedia>
         <CoverTile className="aspect-4/3 h-12 w-auto" picture={table.game.picture} logo={table.game.logo} />
       </ItemMedia>
@@ -53,24 +53,25 @@ function TableRow({ table }: { table: HomeTable }) {
           <Link href={`/game/${table.game.slug}/${table.code}`} className="truncate outline-none hover:underline focus-visible:underline">
             {table.game.name}
           </Link>
-          <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"} className="h-4.5 py-0 leading-none">{words.modes[table.mode]}</Badge>
+          <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"} className="h-4.5 py-0 leading-none">
+            {words.modes[table.mode]}
+          </Badge>
         </ItemTitle>
         <ItemDescription className="flex min-w-0 items-baseline gap-1.5">
           <PaceFact value={table.pace} label={paceLabel(table.pace, locale)} />
           {table.expansions.length > 0 && <span className="min-w-0 truncate">{`· ${table.expansions.join(", ")}`}</span>}
         </ItemDescription>
-        <div className="mt-1.5 flex h-5 items-center gap-2 text-sm text-muted-foreground">
-          <SeatedPictures seated={table.seated} />
-          <span className="tabular-nums">{`${table.seated.length}/${table.seats}`}</span>
-        </div>
       </ItemContent>
-      {table.joinable && (
-        <ItemActions>
-          <Button size="sm" disabled={joining} onClick={() => void join(table.code)}>
+      {/* The second line, under the picture and the name: who sits at it, how many seats are taken, and the Join button at the right */}
+      <div className="flex h-7 basis-full items-center gap-2 text-sm text-muted-foreground">
+        <SeatedPictures seated={table.seated} />
+        <span className="tabular-nums">{`${table.seated.length}/${table.seats}`}</span>
+        {table.joinable && (
+          <Button size="sm" className="ml-auto" disabled={joining} onClick={() => void join(table.code)}>
             {words.lobby.join}
           </Button>
-        </ItemActions>
-      )}
+        )}
+      </div>
       {dialogs}
     </Item>
   )
