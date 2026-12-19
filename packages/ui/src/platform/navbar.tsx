@@ -30,7 +30,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 p-6">{children}</div>
+          <div className="flex w-full items-center justify-between gap-4 px-gutter py-6">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
@@ -44,7 +44,7 @@ function CurrentFill() {
       layoutId="navbar-current"
       aria-hidden="true"
       data-slot="navbar-current"
-      className="absolute inset-0 -z-10 rounded-lg bg-muted"
+      className="absolute inset-0 -z-10 rounded-full bg-muted"
       transition={SPRING_TRAVEL}
     />
   )
@@ -53,7 +53,7 @@ function CurrentFill() {
 // One container of the bar: a glass island, a rounded square 3.5rem high, that takes the pointer back from the transparent bar. What it holds is
 // 2.5rem high (`h-10`: the brand, the tabs, buttons of size `lg`, an avatar of `size-10`), which `p-2` frames.
 const islandClassName =
-  "pointer-events-auto flex h-14 items-center gap-1 rounded-2xl border glass p-2 shadow-surface"
+  "pointer-events-auto flex h-14 items-center gap-1 rounded-full border glass p-2 shadow-surface"
 
 /** The left container: the brand, then the tabs. */
 function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
@@ -65,7 +65,7 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
  * like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it.
  */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-lg", className)} {...props} />
+  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */
@@ -83,7 +83,7 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
     <NavbarIsland className={className}>
       <Comp
         data-slot="navbar-back"
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
         {...props}
       >
         {children}
@@ -110,7 +110,7 @@ function NavbarBrand({
       data-slot="navbar-brand"
       aria-current={current ? "true" : undefined}
       className={cn(
-        "relative isolate flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
+        "relative isolate flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
         className
       )}
       {...props}
@@ -140,7 +140,7 @@ function NavbarSeparator({ className, ...props }: Omit<React.ComponentProps<type
   return <Separator data-slot="navbar-separator" orientation="vertical" className={cn("data-vertical:h-5 data-vertical:self-center", className)} {...props} />
 }
 
-const tabClassName = "inline-flex h-10 items-center whitespace-nowrap rounded-lg px-4 text-sm"
+const tabClassName = "inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm"
 
 /**
  * One tab: a link, or its own link through `asChild` (the framework's). `current` marks the page the visitor is in.

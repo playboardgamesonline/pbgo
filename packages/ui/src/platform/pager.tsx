@@ -14,9 +14,10 @@ type PagerProps = Omit<React.ComponentProps<"div">, "children"> & {
   pages: readonly React.ReactNode[]
   /** Names the pager for a screen reader: its pages are "1 of 3", "2 of 3"… of it. */
   label: string
+  onPageChange?: (index: number) => void
 }
 
-function Pager({ pages, label, className, ...props }: PagerProps) {
+function Pager({ pages, label, className, onPageChange, ...props }: PagerProps) {
   const track = React.useRef<HTMLDivElement>(null)
   const current = React.useRef(0)
   const [active, setActive] = React.useState(0)
@@ -25,7 +26,8 @@ function Pager({ pages, label, className, ...props }: PagerProps) {
   const settle = React.useCallback((index: number) => {
     current.current = index
     setActive(index)
-  }, [])
+    onPageChange?.(index)
+  }, [onPageChange])
 
   // The page that is in view, from how far the track has scrolled
   const onScroll = () => {

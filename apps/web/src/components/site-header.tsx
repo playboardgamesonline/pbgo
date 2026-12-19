@@ -35,6 +35,8 @@ const TABS = [
   { id: "pricing", href: "/pricing", group: "about" },
 ] as const
 
+import { Cards01Icon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
+const MOCK_TABS = [["tables", Cards01Icon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
@@ -116,12 +118,12 @@ export function SiteHeader() {
           {back && (
             <NavbarBack asChild className="max-sm:hidden">
               <Link href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
-                <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+                <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
               </Link>
             </NavbarBack>
           )}
           <NavbarStart>
-            <NavbarBrand asChild current={current === "home"} className="max-md:hidden">
+            <NavbarBrand asChild current={current === "home"} className="hidden">
               <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
               </Link>
@@ -151,7 +153,21 @@ export function SiteHeader() {
               <Logo className="h-6" />
             </NavbarMenu>
             <NavbarTabs aria-label={t.mainNav}>
-              {tabs.map((tab, index) => {
+              <NavbarTab asChild current={current === "home"}>
+                <Link href={hrefIn("/", locale)} aria-label="Home" className={current === "home" ? "gap-2" : "w-10 justify-center px-0"}>
+                  <HugeiconsIcon icon={Home01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+                  {current === "home" && "Home"}
+                </Link>
+              </NavbarTab>
+              {MOCK_TABS.map(([id, glyph]) => (
+                <NavbarTab key={id} asChild current={id === current}>
+                  <Link href={hrefIn(SITE_TABS.find((tab) => tab.id === id)!.href, locale)} aria-label={t.tabs[id]} className={id === current ? "gap-2" : "w-10 justify-center px-0"}>
+                    <HugeiconsIcon icon={glyph} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+                    {id === current && t.tabs[id]}
+                  </Link>
+                </NavbarTab>
+              ))}
+              {false && tabs.map((tab, index) => {
                 const previous = tabs[index - 1]
                 // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
                 return (
