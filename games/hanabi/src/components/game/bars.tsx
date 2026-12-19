@@ -60,7 +60,7 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
     )
   }
   return (
-    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/40 p-3 ring-1 ring-foreground/15">
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/25 p-3 ring-1 ring-foreground/15">
       {only !== "value" && (
         <div className="flex items-center gap-2">
           {colors.map((color) => {
