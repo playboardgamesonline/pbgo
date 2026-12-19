@@ -52,15 +52,13 @@ function ArticleCard({ article }: { article: HomeArticle }) {
         </CardDescription>
         <CardTitle className="text-lg leading-snug">{article.title}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-start">
-        <div className="relative self-stretch">
-          <p data-slot="article-summary" className="text-muted-foreground" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: ARTICLE_LINES, overflow: "hidden" }}>
-            {article.summary}
-          </p>
-          {/* The summary fades into the card from just under the title, down to the button */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-t from-card from-20% via-card/75 via-55% to-card/0" />
-        </div>
-        <Button asChild variant="secondary" size="lg" className="relative mt-1">
+      <CardContent className="relative flex flex-col items-start">
+        <p data-slot="article-summary" className="text-muted-foreground" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: ARTICLE_LINES, overflow: "hidden" }}>
+          {article.summary}
+        </p>
+        {/* One fade over the summary, from just under the title (the gap of the card above it) down to the foot of the card (its padding under it), the button laid over it */}
+        <div aria-hidden="true" data-slot="article-fade" className="pointer-events-none absolute inset-x-0 -top-3 -bottom-(--card-spacing) bg-linear-to-b from-card/0 via-card/85 via-45% to-card to-70%" />
+        <Button asChild variant="secondary" size="lg" className="relative -mt-5">
           <Link href={article.href}>
             {t.readMore}
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />

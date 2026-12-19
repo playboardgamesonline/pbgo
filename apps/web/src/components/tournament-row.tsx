@@ -29,7 +29,7 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
   // In a `compact` row the "Full" badge stands at the right of the name, as the badge of an open table does, and the row keeps its width for the bar
   const trailing = status === "upcoming" ? (full && !compact ? <Badge variant="secondary">{t.full}</Badge> : null) : <span className="text-sm text-muted-foreground tabular-nums">{t.players(registered)}</span>
   return (
-    <Item size={compact ? "sm" : "default"} className={cn(compact && "gap-y-3")}>
+    <Item size={compact ? "sm" : "default"} className={cn(compact && "gap-y-4")}>
       {game && (
         <ItemMedia>
           <CoverTile className="aspect-4/3 h-12 w-auto" picture={game.picture} logo={game.logo} />
@@ -60,7 +60,7 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
       {/* A compact row has the bar on a line of its own, under the picture and the name */}
       {status === "upcoming" && compact && (
         <div className="flex h-7 basis-full items-center gap-3">
-          <Progress value={Math.min(100, (registered / places) * 100)} aria-label={t.placesTaken} className="h-2 min-w-8 flex-1" />
+          <Progress value={Math.min(100, (registered / places) * 100)} aria-label={t.placesTaken} className="h-2 max-w-32 min-w-8 flex-1" />
           <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{t.registered(registered, places)}</span>
         </div>
       )}

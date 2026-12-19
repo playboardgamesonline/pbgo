@@ -44,7 +44,7 @@ function TableRow({ table }: { table: HomeTable }) {
   const locale = useSiteLocale()
   const { join, joining, dialogs } = useJoinTable(table.game.slug, true)
   return (
-    <Item size="sm" className="gap-y-3">
+    <Item size="sm" className="gap-y-4">
       <ItemMedia>
         <CoverTile className="aspect-4/3 h-12 w-auto" picture={table.game.picture} logo={table.game.logo} />
       </ItemMedia>
