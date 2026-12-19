@@ -42,8 +42,8 @@ import {
   Zone,
   type ZoneCard,
   plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration, useEye } from "@pbgo/table"
-import { Fragment, useDeferredValue, useMemo, useState } from "react"
-import { Quaternion, type Texture, Vector3 } from "three"
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
+import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
@@ -60,7 +60,9 @@ import {
   fireworkPoses,
   fireworksBox,
   handPoses,
+  HAND_MAX,
   LAYOUT_FIELDS,
+  ownHandDrops,
   LAYOUT_SETTINGS,
   holderPose,
   type SeatSpot,
@@ -77,7 +79,7 @@ import {
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
-import { chooseTold, type ClientAction, clueAction, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
+import { arrangedHand, chooseTold, type ClientAction, clueAction, handDropAction, type HandPlace, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
 
 /** What falls on the winners at the end of the game: fireworks, in the five colours of its fireworks (the owner's pick) */
 const CELEBRATION: TableCelebration = { kind: "fireworks", colors: ["#e40137", "#1aabe3", "#28b886", "#f9f06b", "#ffffff"] }
@@ -138,6 +140,16 @@ function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number
 /** The zones a card of the viewer's hand is let go on: the fireworks, to play it, and the discard pile */
 const PLAY_DROP = "play"
 const DISCARD_DROP = "discard"
+/** The zones of the places of the viewer's row: `hand:<slot>` in line, `out:<slot>` out of line */
+const handDropId = (drop: { position: number; shifted: boolean }) => `${drop.shifted ? "out" : "hand"}:${drop.position}`
+const HAND_DROP_IDS = Array.from({ length: HAND_MAX }, (_, position) => [handDropId({ position, shifted: false }), handDropId({ position, shifted: true })]).flat()
+/** The place of the row a zone names, or null for another zone */
+function placeOfDrop(id: string | number | null): HandPlace | null {
+  if (typeof id !== "string") return null
+  const [kind, slot] = id.split(":")
+  if ((kind !== "hand" && kind !== "out") || slot === undefined) return null
+  return { position: Number(slot), shifted: kind === "out" }
+}
 
 function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace
@@ -192,8 +204,34 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   const playArea = fireworksBox(columns)
   const discardArea = discardBox(columns)
   const shapeOf = (box: TableBox) => rectShape((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2, box.maxX - box.minX, box.maxZ - box.minZ)
-  const drops = offer.myTurn ? [PLAY_DROP, ...(view.can.discard ? [DISCARD_DROP] : [])] : []
-  useDropZones(drops.map((id) => ({ id, shape: shapeOf(id === PLAY_DROP ? playArea : discardArea) })))
+  const turnDrops = offer.myTurn ? [PLAY_DROP, ...(view.can.discard ? [DISCARD_DROP] : [])] : []
+  // At any moment of a game that runs a card of the viewer's hand can be dragged to another place of their row, or out of line and back (p. 7): where the camera sees each card of the row stand, and above it
+  const eye = useEye()
+  const ownLine = meId ? placed.get(meId) : undefined
+  const ownHand = meId ? (view.hands.find((hand) => hand.playerId === meId)?.cards ?? []) : []
+  const handDrops = ownLine && offer.hand ? ownHandDrops(ownHand.length, chairs, ownLine.seat, eye) : []
+  const drops = [...(handDrops.length > 0 ? HAND_DROP_IDS.slice(0, ownHand.length * 2) : []), ...turnDrops]
+  useDropZones([
+    ...turnDrops.map((id) => ({ id, shape: shapeOf(id === PLAY_DROP ? playArea : discardArea) })),
+    ...handDrops.map((drop) => ({ id: handDropId(drop), shape: drop.shape })),
+  ])
+  // The row as it will be: while a card is held over a place of it, and until the answer to the move it was let go for comes (or a few seconds, for a move refused)
+  const handKey = ownHand.map((card) => `${card.id}${card.shifted ? "^" : ""}`).join()
+  const [pending, setPending] = useState<{ card: number; place: HandPlace; was: string } | null>(null)
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(() => setPending(null), 4000)
+    return () => clearTimeout(timer)
+  }, [pending])
+  const over = dragState.dragging ? placeOfDrop(dragState.over) : null
+  const arranged =
+    over && picked !== null ? arrangedHand(ownHand, picked, over) : pending && pending.was === handKey ? arrangedHand(ownHand, pending.card, pending.place) : ownHand
+  const dropInHand = (card: number, place: HandPlace) => {
+    const action = handDropAction(view, card, place)
+    if (!action) return
+    setPending({ card, place, was: handKey })
+    onAction(action)
+  }
   const playCard = () => {
     if (picked === null) return
     onAction({ type: "play", card: picked })
@@ -227,7 +265,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   }
 
   /** A card of the viewer's hand: the back (the face once the game is over), the notes across its upper part, picked or pointed at, lit on the viewer's turn, and picked by a press at any moment of a game that runs, to be moved, shifted, played or discarded */
-  const ownCard = (card: HandCard, seat: number, index: number, spot: SeatSpot): ZoneCard => {
+  const ownCard = (card: HandCard, seat: number, index: number): ZoneCard => {
     const notes = art.notes(notesPlan(notesOn ? card.notes : null))
     const from = entranceOf(card.id, seat, index)
     const base: ZoneCard = {
@@ -247,14 +285,15 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       ariaLabel: fill(words.yourCard, { number: index + 1 }),
       ...drag({
         key: card.id,
-        // the hand stands in the frame of the viewer's seat: a pose of the table is brought into it
-        local: (pose) => outOfFrame(spot, pose),
+        // the zone of the hand places its cards on the table already (`inFrame` of its frame): a pose of the table is the card's own, with no frame to bring it into
         scale: MIDDLE.cardScale,
         dropOn: drops,
         onDragStart: () => picked !== card.id && onPick({ kind: "card", card: card.id }),
         onDrop: (target) => {
-          onAction({ type: target === PLAY_DROP ? "play" : "discard", card: card.id })
           onPick(NO_PICK)
+          const place = placeOfDrop(target)
+          if (place) dropInHand(card.id, place)
+          else onAction({ type: target === PLAY_DROP ? "play" : "discard", card: card.id })
         },
       }),
     }
@@ -347,11 +386,11 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
           const line = placed.get(meId)
           if (!line) return null
           const seat = ids.indexOf(meId)
-          const cards = onStartScreen ? [] : (view.hands[seat]?.cards ?? [])
+          const cards = onStartScreen ? [] : arranged
           return (
             <group>
               {catalog.holder && <HandHolder url={catalog.holder} chairs={chairs} cards={handSize(ids.length)} seat={line.seat} own />}
-              <Zone frame={line.seat} layout={handPoses(cards.length, chairs, cards.map((card) => card.shifted), line.seat, true)} size={CARD_SIZE} cards={cards.map((card, index) => ownCard(card, seat, index, line.seat))} />
+              <Zone frame={line.seat} layout={handPoses(cards.length, chairs, cards.map((card) => card.shifted), line.seat, true)} size={CARD_SIZE} cards={cards.map((card, index) => ownCard(card, seat, index))} />
             </group>
           )
         })()}
@@ -497,17 +536,6 @@ export function Scene(props: SceneProps) {
       </CardLook>
     </Table>
   )
-}
-
-/** A pose of the table brought into the frame of a seat: the inverse of the kit's `inFrame` */
-function outOfFrame(spot: SeatSpot, pose: Pose): Pose {
-  const back = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -spot.yaw)
-  const position = pose.position.clone()
-  position.x -= spot.x
-  position.z -= spot.z
-  const local: Pose = { position: position.applyQuaternion(back), quaternion: back.multiply(pose.quaternion), scale: pose.scale }
-  if (pose.delay !== undefined) local.delay = pose.delay
-  return local
 }
 
 /** The colour of the stands: the model's black lost in the night blue of the table, so a slate that reads on it, lit by the table's lights (the owner, 2026-12-14: the stand is not seen) */

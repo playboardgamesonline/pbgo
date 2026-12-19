@@ -80,9 +80,9 @@ export type CardProps = {
    * Where the card is drawn while it is held at the point (`x`, `z`) of the table, in the card's own frame, written into `out`: for a card whose frame is not the table's, a card of a hand held on the screen (`ScreenHand`), which lies down on the table under the pointer as it is
    * dragged (`screen.local` turns a pose of the table into that frame). The pointer then holds the card by its middle. Default: the card's own `target`, lifted, under the pointer (`dragGoal`)
    */
-  heldPose?: (x: number, z: number, out: Pose, home: Pose) => Pose
+  heldPose?: (x: number, z: number, out: Pose, home: Pose, near?: { x: number; y: number; z: number } | null) => Pose
   /** Where the card is carried while another card is dragged and takes it along (a group of picked cards that follows the one held): a point of the table, or null while it is not carried. Read on every frame; the card is drawn there with `heldPose` */
-  carried?: () => { x: number; z: number } | null
+  carried?: () => { x: number; z: number; near?: { x: number; y: number; z: number } } | null
   /** The card is picked up */
   onDragStart?: () => void
   /** The card was let go, on a zone or on none: which, and where it lay. The card goes back to its `target`; the game changes the target in the same step when the drop does something */
@@ -102,6 +102,8 @@ const scaleTmp = new Vector3()
 const normalTmp = new Vector3()
 const toCamera = new Vector3()
 const quatTmp = new Quaternion()
+const riseTmp = new Vector3()
+const eyeTmp = new Vector3()
 
 // A target that moves farther than this in one go sends the card flying instead of gliding
 const JUMP = 4
@@ -223,6 +225,8 @@ export function Card({
     level: heldPose ? 0 : target.position.y,
     grab: heldPose ? "centre" : "keep",
     position: () => ref.current?.position ?? null,
+    // a card held in another frame is carried at the depth it was taken at first, under the pointer
+    ...(heldPose ? { world: () => (ref.current ? ref.current.getWorldPosition(new Vector3()) : null) } : {}),
     dropOn,
     onClick: pressable
       ? (e) => {
@@ -359,7 +363,7 @@ export function Card({
     if (!g) return
     // While the card is held it goes where the pointer has it, lifted; the rest of the time it goes to the place the game gives it
     const held = drag.held.current ?? carried?.() ?? null
-    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal, target) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
+    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal, target, held.near) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
     if (!held && !flight.current && target.position.distanceTo(lastOne.current) > JUMP && g.position.distanceTo(target.position) > JUMP) start(g)
     lastOne.current.copy(aim.position)
 
@@ -487,7 +491,10 @@ export function Card({
     const grown = lived.current.scale * (1 + bounce.value)
     if (rise.current && (stated || moved.current || up !== 0 || grown !== 1)) {
       g.getWorldQuaternion(quatTmp)
-      rise.current.position.set(0, up, 0).applyQuaternion(quatTmp.invert())
+      // a card held by the pointer rises toward the camera, along the line from the eye through it, so that it stays under the pointer; one at its place rises straight up
+      if (held) g.getWorldPosition(riseTmp).negate().add(camera.getWorldPosition(eyeTmp)).normalize().multiplyScalar(up)
+      else riseTmp.set(0, up, 0)
+      rise.current.position.copy(riseTmp).applyQuaternion(quatTmp.invert())
       rise.current.scale.setScalar(grown)
       moved.current = up !== 0 || grown !== 1
     }
