@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import type { IconSvgElement } from "@hugeicons/react"
 import { cn } from "../utils"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
 
@@ -32,10 +32,9 @@ function ModeSwitch<T extends string>({ options, value, onValueChange, disabled 
             value={option.value}
             fit
             title={option.label}
-            className="h-12 gap-3 rounded-[16px] px-5 text-base data-[state=on]:disabled:opacity-100 @max-md/mode-switch:px-3"
+            className="h-12 gap-3 rounded-[16px] px-6 text-base data-[state=on]:disabled:opacity-100 @max-md/mode-switch:px-3"
           >
-            <HugeiconsIcon icon={option.icon} strokeWidth={2} aria-hidden="true" className="size-5" />
-            <span className="@max-xl/mode-switch:group-data-[state=off]/toggle-item:sr-only">{option.label}</span>
+            <span>{option.label}</span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
