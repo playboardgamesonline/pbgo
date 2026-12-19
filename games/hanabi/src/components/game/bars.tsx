@@ -33,7 +33,7 @@ const maskOf = (url: string): CSSProperties => {
 
 /**
  * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram filled with the colour of its
- * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of white, quite opaque, over a light blur of the table (the owner, 2026-12-09, then 2026-12-20: less blur, more opaque). The cards a choice points at stand out on
+ * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of white, quite opaque, with no blur (the owner, 2026-12-09, then 2026-12-20: more opaque, no blur). The cards a choice points at stand out on
  * the table and the others are dimmed; the button that gives it shows once one is chosen
  */
 export function ClueBar({ catalog, player, colors, only = null, told, onTell, onGive }: ClueProps) {
@@ -60,7 +60,7 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
     )
   }
   return (
-    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/40 p-3 ring-1 ring-foreground/15 backdrop-blur-[3px]">
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/40 p-3 ring-1 ring-foreground/15">
       {only !== "value" && (
         <div className="flex items-center gap-2">
           {colors.map((color) => {
