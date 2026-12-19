@@ -7,7 +7,7 @@ import { ArrowRight01Icon, News01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { TimeFormat } from "@pbgo/accounts"
 import { Button } from "@pbgo/ui/platform/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { cn } from "@pbgo/ui/utils"
 import { ARTICLE_LINES, fitAside, ROWS_MAX, type AsideMeasure, type HomeArticle, type HomeTable, type HomeTournament } from "@/lib/home-aside"
 import { EmptyBlock } from "./empty-block"
@@ -33,38 +33,40 @@ function measureAside(aside: HTMLElement): AsideMeasure | null {
 }
 
 /**
- * The article: its day, its title, its summary cut after three lines (`ARTICLE_LINES`), and a button that opens it, in a card a little taller than a default one (2rem of room at its top and its foot, and 1rem between its title and its summary, which belong together, and 2rem between the
- * summary and the button). A cover, when it has one, is the top of the card.
+ * The article: its cover, when it has one, at the top of the card, then its day, its title and its summary, three lines of it fading out (`ARTICLE_LINES`), and the button that opens it laid over the last of them, so that the card is no taller than two lines of text and its button.
+ * The room is the card's own rhythm: 24px under the cover and at the foot, 12px between the title and the summary.
  */
 function ArticleCard({ article }: { article: HomeArticle }) {
   const locale = useSiteLocale()
   const t = useHomeTexts().aside
   const day = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" })
   return (
-    <Card className="gap-4 py-8">
+    <Card className="gap-3">
       {article.picture && (
         // eslint-disable-next-line @next/next/no-img-element -- the cover is a URL of the platform's image CDN, drawn as the game cards draw theirs
         <img src={article.picture} alt="" loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
       )}
-      <CardHeader>
+      <CardHeader className={cn(article.picture && "pt-3")}>
         <CardDescription>
           <time dateTime={article.date}>{day.format(new Date(`${article.date}T00:00:00Z`))}</time>
         </CardDescription>
         <CardTitle className="text-lg leading-snug">{article.title}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <p data-slot="article-summary" className="line-clamp-1 text-muted-foreground" style={{ WebkitLineClamp: ARTICLE_LINES }}>
-          {article.summary}
-        </p>
-      </CardContent>
-      <CardFooter className="mt-4">
-        <Button asChild variant="secondary" size="lg">
+      <CardContent className="flex flex-col items-start">
+        <div className="relative self-stretch">
+          <p data-slot="article-summary" className="text-muted-foreground" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: ARTICLE_LINES, overflow: "hidden" }}>
+            {article.summary}
+          </p>
+          {/* The last lines fade into the card, under the button */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-card from-45% to-transparent" />
+        </div>
+        <Button asChild variant="secondary" size="lg" className="relative -mt-6">
           <Link href={article.href}>
             {t.readMore}
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
           </Link>
         </Button>
-      </CardFooter>
+      </CardContent>
     </Card>
   )
 }
