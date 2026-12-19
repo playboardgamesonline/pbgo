@@ -45,9 +45,9 @@ navbar-moving
 
 ## The islands
 
-- Each container is a glass island (`border glass shadow-surface`), a rounded square and not a capsule. It takes the pointer back from the bar.
-- What an island holds is one step less round, the island's radius less its padding, so the corners stay concentric. `NavbarEnd` makes its buttons that radius too, so the page does not have to remember it.
-- The bar spans the window, not `max-w-page`, so the islands sit on its edges.
+- Each container is a glass island (`border glass shadow-surface`), a capsule (`rounded-full`: a true arc, which the superellipse corners of the platform leave alone). It takes the pointer back from the bar.
+- What an island holds is a capsule too (its tabs, the fill behind the current one, the buttons of `NavbarEnd`), so the ends stay concentric and the page does not have to remember it.
+- The bar spans the window, not `max-w-page`, so the islands sit on its edges: 24px from them, 32px from `md`, the side margin of the signed-in home, whose card and column the islands line up with.
 
 ## Placing the bar
 
@@ -56,5 +56,6 @@ The bar is `fixed` at the top so it stays in view. The page leaves `pt-navbar` u
 ## Tabs and groups
 
 - The tabs leave the first island on a narrow screen, where the account needs the room. Under `md` the logo becomes `NavbarMenu`: a press unrolls a glass island under the first one with the front page and every tab, one row each, in their groups, the current one with the fill. Escape, a press outside or a choice closes it. The page draws `NavbarBrand` with `max-md:hidden` next to it, so each width has one of the two.
+- `NavbarIconTab` is a tab drawn as its icon alone, its name in `title` and for a screen reader, the current one writing its name beside the icon on the fill: the bar of a signed-in member (Home, Games, Tables, Tournaments, Career), which has no logo, the Home tab taking its place.
 - `NavbarSeparator` splits the tabs for playing from the ones about the site, which leave the bar sooner, where there is no room for them next to the dock of a signed-in visitor.
 - The links are plain `<a>` (`@pbgo/ui` is framework-free): a page passes its router's link with `asChild`.

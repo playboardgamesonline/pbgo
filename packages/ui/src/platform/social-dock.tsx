@@ -7,9 +7,10 @@ import { DURATION, EASE_STANDARD } from "../motion"
 import { cn } from "../utils"
 
 // The container on the right of the navbar that is, in one piece, the bar of the games the friends are in, the visitor's profile and the social panel: a glass surface that is a
-// bar (a rounded square 3.5rem high, as wide as what is in it) while it is closed, and a real side panel (20rem wide, down to the bottom of the window) while it is open. It is
-// the same element in both: it grows and shrinks between the two (its width, its height and, through the `rounded-2xl` and `rounded-4xl` steps, its corners, over `DURATION.slow` with
-// `EASE_STANDARD`) and the panel fades in under the bar while the room for it is made, and out before the room goes.
+// bar (a capsule 3.5rem high, as wide as what is in it, like the islands of the navbar) while it is closed, and a real side panel (20rem wide, down to the bottom of the window) while it is open. It is
+// the same element in both: it grows and shrinks between the two (its width and its height, over `DURATION.slow` with
+// `EASE_STANDARD`) and the panel fades in under the bar while the room for it is made, and out before the room goes. Its corner is the `rounded-4xl` step in both: closed, that is more than half its height, so its ends are arcs of a circle
+// (`corner-shape: round`), a capsule like the navbar's islands (the platform's smoothed corners would square them). Open, its corners are smoothed like every other surface's.
 //
 // The bar is the header of the panel, the way the Riot Client has it, and it changes with the dock instead of staying what it was. Closed, it is the games the friends are in, the
 // visitor's picture and the button of the panel. Open, the games fold away (their width, then their opacity), the picture glides to the start of the bar as they go, what the profile says
@@ -212,7 +213,7 @@ function SocialDock({ open, games, profile, toggle, children, height, className 
             animate={{ height: open ? (height ?? room) : BAR_HEIGHT }}
             transition={reduced ? STILL : SLOW}
             className={cn(
-              "pointer-events-auto relative flex shrink-0 flex-col self-start overflow-hidden rounded-2xl border glass shadow-surface transition-[border-radius] duration-slow ease-standard data-[state=open]:rounded-4xl",
+              "pointer-events-auto relative flex shrink-0 flex-col self-start overflow-hidden rounded-4xl border glass shadow-surface [corner-shape:round] data-[state=open]:[corner-shape:superellipse(var(--corner-smoothing))]",
               className
             )}
             style={{ width, maxWidth: "calc(100vw - 3rem)" }}
