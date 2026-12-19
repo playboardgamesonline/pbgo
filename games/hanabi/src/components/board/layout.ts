@@ -91,8 +91,6 @@ export const MIDDLE = {
   cardScale: 0.7,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (none: each card lies right on the one before it, the owner, 2026-12-20), and the z of the top edge of the first card */
   fireworks: { pitch: 1.3, step: 0, top: -2.65 },
-  /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
-  burst: { width: 0.6, above: 0.35 },
   /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between them and the place of the 5 Flamboyants under them (past the count of the draw pile) */
   piles: { gap: 0.25, before: 0.7, under: 0.75 },
   /** The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots, across and down); the Error tiles (the gap between the tokens and them, their width) */
@@ -310,14 +308,11 @@ export function fireworkPoses(column: number, count: number, columns: number = B
   return Array.from({ length: count }, (_, i) => onTable(fireworkX(column, columns), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale }))
 }
 
-/** Where the burst of a complete firework lies: above its column */
-export const burstPlace = (column: number, columns: number = BASE_COLUMNS): Place & { width: number } => ({ x: fireworkX(column, columns), z: MIDDLE.fireworks.top - MIDDLE.burst.above, width: MIDDLE.burst.width })
-
-/** The box of the fireworks at their fullest, with the bursts above them: what a press counts in to play a card */
+/** The box of the fireworks at their fullest: what a press counts in to play a card */
 export function fireworksBox(columns: number = BASE_COLUMNS): TableBox {
   const { width } = middleCard()
   const F = MIDDLE.fireworks
-  return { minX: fireworkX(0, columns) - width / 2, maxX: fireworkX(columns - 1, columns) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
+  return { minX: fireworkX(0, columns) - width / 2, maxX: fireworkX(columns - 1, columns) + width / 2, minZ: F.top, maxZ: fireworksFoot() }
 }
 
 /** Where the discard pile lies: on the left of the fireworks, its top edge level with theirs (the owner, 2026-12-09) */
@@ -385,7 +380,7 @@ export function dealtFrom(columns: number = BASE_COLUMNS): Pose {
   return onTable(deck.x, deck.z, { y: 1.2, face: "down", scale: MIDDLE.cardScale })
 }
 
-/** The boxes of the middle of the table, in the world: the fireworks with their bursts, the discard pile, the Error tiles, the draw pile with its count under it, the tokens and the place of the 5 Flamboyants */
+/** The boxes of the middle of the table, in the world: the fireworks, the discard pile, the Error tiles, the draw pile with its count under it, the tokens and the place of the 5 Flamboyants */
 export function middleBoxes(columns: number = BASE_COLUMNS): TableBox[] {
   const { width, height } = middleCard()
   const deck = deckPlace(columns)

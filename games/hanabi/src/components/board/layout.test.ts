@@ -3,7 +3,6 @@ import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import {
   bonusPlace,
-  burstPlace,
   CARD,
   clueSpot,
   chairsOf,
@@ -12,7 +11,6 @@ import {
   discardPlace,
   fireworkPoses,
   fireworkX,
-  fireworksBox,
   HAND_MAX,
   handPoses,
   handScaleOf,
@@ -178,16 +176,6 @@ describe("the middle of the table", () => {
         }
       }
       if (column > 0) expect(fireworkPoses(column, 1)[0]!.position.x - fireworkPoses(column - 1, 1)[0]!.position.x).toBeGreaterThan(card.width)
-    }
-  })
-
-  it("lays the burst of a firework above its column, inside the fireworks' area", () => {
-    const box = fireworksBox()
-    for (let column = 0; column < 5; column++) {
-      const burst = burstPlace(column)
-      expect(burst.x).toBeCloseTo(fireworkPoses(column, 1)[0]!.position.x, 9)
-      expect(burst.z - burst.width / 2).toBeGreaterThanOrEqual(box.minZ - 1e-9)
-      expect(burst.z).toBeLessThan(MIDDLE.fireworks.top)
     }
   })
 
