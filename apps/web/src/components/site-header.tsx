@@ -35,8 +35,8 @@ const TABS = [
   { id: "pricing", href: "/pricing", group: "about" },
 ] as const
 
-import { DiscoverCircleIcon, Table01Icon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
-const MOCK_TABS = [["games", DiscoverCircleIcon, "Explore"], ["tables", Table01Icon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
+import { MeetingRoomIcon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
+const MOCK_TABS = [["games", "games"], ["tables", MeetingRoomIcon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
@@ -162,7 +162,7 @@ export function SiteHeader() {
               {MOCK_TABS.map(([id, glyph, name]: readonly [string, any, string?]) => (
                 <NavbarTab key={id} asChild current={id === current}>
                   <Link href={hrefIn(SITE_TABS.find((tab) => tab.id === id)!.href, locale)} aria-label={name ?? t.tabs[id as "tables"]} className={id === current ? "gap-2" : "w-10 justify-center px-0"}>
-                    <HugeiconsIcon icon={glyph} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+                    {glyph === "games" ? <GamesGlyph /> : <HugeiconsIcon icon={glyph} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />}
                     {id === current && (name ?? t.tabs[id as "tables"])}
                   </Link>
                 </NavbarTab>
@@ -200,5 +200,17 @@ export function SiteHeader() {
         </div>
       </Navbar>
     </>
+  )
+}
+
+function GamesGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <defs><mask id="games-glyph"><rect width="24" height="24" fill="#fff" /><path d="M3 21.2V16l2-3.8-2.6-1.4.4-2.6 4.8-5.2 6.4 1.6.8 16.6Z" fill="#000" stroke="none" /><rect x="12.2" y="13.7" width="8.6" height="8.6" rx="2" fill="#000" stroke="none" /></mask></defs>
+      <g mask="url(#games-glyph)"><rect x="11.6" y="3" width="8.6" height="12" rx="1.6" transform="rotate(14 15.9 9)" /></g>
+      <path d="M16.7 10.9c-1.3-.5-2.3-1.3-2.1-2.3.1-.7.9-1 1.5-.6.3-.6 1-.8 1.5-.4.7.6.2 1.8-.9 3.3Z" />
+      <path d="M3.5 20.5h9.5" /><path d="M5 20.5c0-2.4 1-3.7 2.6-4.9.9-.7 1.1-1.6.6-2.2-.5-.5-1.4-.4-2.2 0-.9.4-1.9.1-2.4-.6l-.3-.5c-.3-.5-.2-1.2.2-1.7l2.7-3.4C7 5.9 8.1 5.3 9.4 5.3L9 3.6c2.6.4 4.6 2.6 4.6 5.3l.1 3.9" />
+      <rect x="13.5" y="15" width="6" height="6" rx="1.4" />
+    </svg>
   )
 }
