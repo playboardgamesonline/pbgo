@@ -26,7 +26,7 @@ export function HomeTournaments({ tournaments, perPage, timeFormat = "auto", cla
   const tables = MOCK_TABLES.map((table, i) => ({ ...table, game: tournaments[i % tournaments.length]?.game }))
   const tournamentPages = [tournaments.slice(0, perPage)]
   const tablePages = [tables.slice(0, perPage)]
-  const onTables = page >= tournamentPages.length
+  const onTables = page < tablePages.length
   return (
     <section aria-labelledby="open-tournaments" className={cn("flex min-h-0 flex-col gap-3", className)}>
       <div className="flex items-center justify-between gap-4">
@@ -46,15 +46,6 @@ export function HomeTournaments({ tournaments, perPage, timeFormat = "auto", cla
           label={t.openTournaments}
           onPageChange={setPage}
           pages={[
-            ...tournamentPages.map((rows, index) => (
-              <ul key={`t${index}`} className="flex flex-col gap-3">
-                {rows.map((tournament) => (
-                  <li key={tournament.id}>
-                    <TournamentRow tournament={tournament} timeFormat={timeFormat} game={tournament.game} compact />
-                  </li>
-                ))}
-              </ul>
-            )),
             ...tablePages.map((rows, index) => (
               <ul key={`tb${index}`} className="flex flex-col gap-3">
                 {rows.map((table) => (
@@ -70,6 +61,15 @@ export function HomeTournaments({ tournaments, perPage, timeFormat = "auto", cla
                         <Button size="sm">Join</Button>
                       </ItemActions>
                     </Item>
+                  </li>
+                ))}
+              </ul>
+            )),
+            ...tournamentPages.map((rows, index) => (
+              <ul key={`t${index}`} className="flex flex-col gap-3">
+                {rows.map((tournament) => (
+                  <li key={tournament.id}>
+                    <TournamentRow tournament={tournament} timeFormat={timeFormat} game={tournament.game} compact />
                   </li>
                 ))}
               </ul>

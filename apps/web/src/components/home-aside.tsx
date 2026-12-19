@@ -116,7 +116,7 @@ export function HomeAside({ article, tournaments, timeFormat = "auto", className
         <h2 id="whats-new" className="mb-3 font-heading text-lg">
           {t.whatsNew}
         </h2>
-        {article ? <ArticleCard article={article} lines={fit.lines} /> : <EmptyBlock title={t.nothingNew} icon={News01Icon} />}
+        {article ? <ArticleCard article={article} lines={3} /> : <EmptyBlock title={t.nothingNew} icon={News01Icon} />}
       </section>
       <HomeTournaments tournaments={tournaments} perPage={fit.perPage} timeFormat={timeFormat} className="xl:grow xl:basis-0" />
     </aside>

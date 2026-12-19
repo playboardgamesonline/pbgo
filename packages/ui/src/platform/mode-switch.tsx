@@ -25,14 +25,14 @@ type ModeSwitchProps<T extends string> = Omit<React.ComponentProps<"div">, "onCh
 function ModeSwitch<T extends string>({ options, value, onValueChange, disabled = false, className, "aria-label": label, ...props }: ModeSwitchProps<T>) {
   return (
     <div data-slot="mode-switch" className={cn("@container/mode-switch flex w-full justify-center", className)} {...props}>
-      <ToggleGroup type="single" variant="segmented" value={value} disabled={disabled} onValueChange={(next) => next && onValueChange(next as T)} aria-label={label} className="w-fit max-w-full rounded-2xl p-1.5">
+      <ToggleGroup type="single" variant="segmented" value={value} disabled={disabled} onValueChange={(next) => next && onValueChange(next as T)} aria-label={label} className="w-fit max-w-full rounded-full p-1.5">
         {options.map((option) => (
           <ToggleGroupItem
             key={option.value}
             value={option.value}
             fit
             title={option.label}
-            className="h-12 gap-3 rounded-xl px-5 text-base data-[state=on]:disabled:opacity-100 @max-md/mode-switch:px-3"
+            className="h-12 gap-3 rounded-full px-5 text-base data-[state=on]:disabled:opacity-100 @max-md/mode-switch:px-3"
           >
             <HugeiconsIcon icon={option.icon} strokeWidth={2} aria-hidden="true" className="size-5" />
             <span className="@max-xl/mode-switch:group-data-[state=off]/toggle-item:sr-only">{option.label}</span>

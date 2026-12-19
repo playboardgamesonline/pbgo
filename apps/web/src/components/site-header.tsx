@@ -35,8 +35,8 @@ const TABS = [
   { id: "pricing", href: "/pricing", group: "about" },
 ] as const
 
-import { Cards01Icon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
-const MOCK_TABS = [["tables", Cards01Icon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
+import { DiscoverCircleIcon, Table01Icon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
+const MOCK_TABS = [["games", DiscoverCircleIcon, "Explore"], ["tables", Table01Icon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
@@ -159,11 +159,11 @@ export function SiteHeader() {
                   {current === "home" && "Home"}
                 </Link>
               </NavbarTab>
-              {MOCK_TABS.map(([id, glyph]) => (
+              {MOCK_TABS.map(([id, glyph, name]: readonly [string, any, string?]) => (
                 <NavbarTab key={id} asChild current={id === current}>
-                  <Link href={hrefIn(SITE_TABS.find((tab) => tab.id === id)!.href, locale)} aria-label={t.tabs[id]} className={id === current ? "gap-2" : "w-10 justify-center px-0"}>
+                  <Link href={hrefIn(SITE_TABS.find((tab) => tab.id === id)!.href, locale)} aria-label={name ?? t.tabs[id as "tables"]} className={id === current ? "gap-2" : "w-10 justify-center px-0"}>
                     <HugeiconsIcon icon={glyph} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
-                    {id === current && t.tabs[id]}
+                    {id === current && (name ?? t.tabs[id as "tables"])}
                   </Link>
                 </NavbarTab>
               ))}
