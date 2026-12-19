@@ -85,7 +85,7 @@ export default async function MemberHome() {
       <div className="flex min-h-svh flex-col">
         <main className="flex flex-1 flex-col pt-navbar">
           <h1 className="sr-only">{t.title}</h1>
-          <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
+          <div className="mb-4 flex flex-1 flex-col gap-6 px-6 pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
             <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
             <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
           </div>

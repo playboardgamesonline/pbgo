@@ -30,7 +30,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 px-gutter py-6">{children}</div>
+          <div className="flex w-full items-center justify-between gap-4 px-6 py-6">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
