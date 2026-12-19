@@ -25,7 +25,9 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
   const locale = useSiteLocale()
   const t = TOURNAMENT_TEXTS[locale]
   // What stands at the right of the row, if anything: a tournament that is full, or how many played in one that has begun. A row with nothing there has no place for it, which would take the width of a gap
-  const trailing = status === "upcoming" ? (registered >= places ? <Badge variant="secondary">{t.full}</Badge> : null) : <span className="text-sm text-muted-foreground tabular-nums">{t.players(registered)}</span>
+  const full = status === "upcoming" && registered >= places
+  // In a `compact` row the "Full" badge stands at the right of the name, as the badge of an open table does, and the row keeps its width for the bar
+  const trailing = status === "upcoming" ? (full && !compact ? <Badge variant="secondary">{t.full}</Badge> : null) : <span className="text-sm text-muted-foreground tabular-nums">{t.players(registered)}</span>
   return (
     <Item size={compact ? "sm" : "default"}>
       {game && (
@@ -34,7 +36,14 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
         </ItemMedia>
       )}
       <ItemContent>
-        <ItemTitle>{name}</ItemTitle>
+        <ItemTitle>
+          {name}
+          {full && compact && (
+            <Badge variant="secondary" className="h-4.5 py-0 leading-none">
+              {t.full}
+            </Badge>
+          )}
+        </ItemTitle>
         <ItemDescription>
           {game && `${game.name} · `}
           {compact ? <LocalTime iso={startsAt} timeFormat={timeFormat} /> : <time dateTime={startsAt}>{whenIn(locale)[timeFormat].format(new Date(startsAt))} UTC</time>}

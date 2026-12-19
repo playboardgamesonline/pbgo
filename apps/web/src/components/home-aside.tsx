@@ -60,7 +60,7 @@ function ArticleCard({ article }: { article: HomeArticle }) {
           {/* The summary fades into the card from just under the title, down to the button */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-t from-card from-20% via-card/75 via-55% to-card/0" />
         </div>
-        <Button asChild variant="secondary" size="lg" className="relative -mt-6">
+        <Button asChild variant="secondary" size="lg" className="relative -mt-3">
           <Link href={article.href}>
             {t.readMore}
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
@@ -104,7 +104,7 @@ export function HomeAside({ article, tables, tournaments, timeFormat = "auto", c
   return (
     <aside ref={aside} aria-label={`${t.whatsNew}, ${t.openTables}, ${t.openTournaments}`} className={cn("grid min-w-0 grid-cols-1 content-start gap-8 md:grid-cols-2 xl:flex xl:flex-col", className)}>
       <section aria-labelledby="whats-new" className="flex flex-col gap-3">
-        <h2 id="whats-new" className="mb-3 font-heading text-lg">
+        <h2 id="whats-new" className="font-heading text-lg">
           {t.whatsNew}
         </h2>
         {article ? <ArticleCard article={article} /> : <EmptyBlock title={t.nothingNew} icon={News01Icon} />}
