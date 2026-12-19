@@ -58,7 +58,7 @@ function ArticleCard({ article }: { article: HomeArticle }) {
             {article.summary}
           </p>
           {/* The last lines fade into the card, under the button */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-card from-45% to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-t from-card from-25% to-transparent" />
         </div>
         <Button asChild variant="secondary" size="lg" className="relative -mt-6">
           <Link href={article.href}>

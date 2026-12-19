@@ -6,9 +6,10 @@ import { ArrowRight01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-f
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { TimeFormat } from "@pbgo/accounts"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
+import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { Pager } from "@pbgo/ui/platform/pager"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { cn } from "@pbgo/ui/utils"
@@ -36,7 +37,7 @@ function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   )
 }
 
-/** An open table as a row: its game's picture, who opened it (a link to the table's page), its game, how it counts and how many sit at it of its seats, then the pictures of who sits at it and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
+/** An open table as a row: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, then the pictures of who sits at it and how many seats are taken, and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
 function TableRow({ table }: { table: HomeTable }) {
   const words = useUiWords()
   const { join, joining, dialogs } = useJoinTable(table.game.slug, true)
@@ -47,23 +48,23 @@ function TableRow({ table }: { table: HomeTable }) {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>
-          <Link href={`/game/${table.game.slug}/${table.code}`} className="outline-none hover:underline focus-visible:underline">
-            {table.host}
+          <Link href={`/game/${table.game.slug}/${table.code}`} className="truncate outline-none hover:underline focus-visible:underline">
+            {table.game.name}
           </Link>
+          <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"}>{words.modes[table.mode]}</Badge>
         </ItemTitle>
-        <ItemDescription>
-          {`${table.game.name} · ${words.modes[table.mode]} · `}
+        <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+          <SeatedPictures seated={table.seated} />
           <span className="tabular-nums">{`${table.seated.length}/${table.seats}`}</span>
-        </ItemDescription>
+        </div>
       </ItemContent>
-      <ItemActions>
-        <SeatedPictures seated={table.seated} />
-        {table.joinable && (
+      {table.joinable && (
+        <ItemActions>
           <Button size="sm" disabled={joining} onClick={() => void join(table.code)}>
             {words.lobby.join}
           </Button>
-        )}
-      </ItemActions>
+        </ItemActions>
+      )}
       {dialogs}
     </Item>
   )
