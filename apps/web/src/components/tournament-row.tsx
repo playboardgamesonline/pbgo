@@ -12,7 +12,7 @@ import { TOURNAMENT_TEXTS } from "@/lib/i18n/tournament"
 import { perTimeFormat } from "@/lib/time-format"
 import { LocalTime } from "./local-time"
 
-// One tournament as a row: its name, when it starts and, for one that can be signed up to, how many places there are and how many are taken. It is the row of the tournaments of a game's page (`GameTournaments`) and of the home's open tournaments (`HomeTournaments`),
+// One tournament as a row: its name, when it starts and, for one that can be signed up to, how many places there are and how many are taken. It is the row of the tournaments of a game's page (`GameTournaments`) and of the home's open tournaments (`HomeLists`),
 // which lists the tournaments of every game and is then given the game, whose picture stands at the left of the row and whose name is said before the date, in a `compact` row, which takes a little less height, since the list there is cut into pages by the height it has. The dates are written in UTC, the same on the server and in the browser, since the page does not know where the visitor is; a `compact` row writes the moment in the reader's own time (`LocalTime`), without the year and without naming the zone.
 
 const whenIn = (locale: string) => perTimeFormat(({ hourCycle }) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", hourCycle, timeZone: "UTC" }))

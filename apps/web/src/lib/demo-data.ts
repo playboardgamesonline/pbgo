@@ -5,6 +5,7 @@ import { DEMO_AVATARS } from "@pbgo/accounts/demo-avatars"
 import type { Friend } from "@pbgo/ui/friends"
 import type { Group } from "@pbgo/ui/groups"
 import type { Conversation, FriendRequest } from "@pbgo/ui/social"
+import type { AsideGame, HomeTable } from "./home-aside"
 
 // The made-up friends, requests, conversations and games of the demo account of development (`@pbgo/accounts/demo`), in a file of their own so that the browser loads
 // them in development only (`use-social.ts`): nothing here ever reaches a deployment, where that account does not exist.
@@ -104,3 +105,20 @@ export const DEMO_GAMES: readonly PlayedGame[] = [
   { id: "g6", slug: "courtisans", name: "Courtisans", playedAt: "2026-10-22T22:48:00Z", opponents: [O.herve, O.lina, O.max], state: "finished", result: "lost", rank: 2, points: -12, score: 19, ranked: true, playerCount: 4, durationSeconds: 2100, pace: "slow" },
   { id: "g7", slug: "skyjo", name: "Skyjo", playedAt: "2026-10-19T17:15:00Z", opponents: [O.sam, O.ines], state: "finished", result: "draw", rank: 1, points: 0, score: 42, ranked: true, playerCount: 3, durationSeconds: 960, pace: "async" },
 ]
+
+/** The open tables the demo account's home shows under what's new: as many as a page shows at the most, on the games it has in turn, hosted by its friends, one of them ranked and one of them full. None when it has no game. */
+export function demoTables(games: readonly AsideGame[]): HomeTable[] {
+  if (games.length === 0) return []
+  const plans = [
+    { host: MARLY, mode: "normal", seated: [MARLY, ZOE, TOM], seats: 4 },
+    { host: HERVE, mode: "ranked", seated: [HERVE, JADE], seats: 6 },
+    { host: LINA, mode: "normal", seated: [LINA], seats: 5 },
+    { host: MAX, mode: "normal", seated: [MAX, INES, SAM], seats: 3 },
+  ] as const
+  return plans.map((plan, index) => {
+    const game = games[index % games.length]!
+    const code = `DEMO${index + 1}`
+    const seated = plan.seated.map((person) => ({ name: person.nickname, avatarUrl: person.avatarUrl }))
+    return { id: `${game.slug}:${code}`, code, game, host: plan.host.nickname, mode: plan.mode, seated, seats: plan.seats, joinable: seated.length < plan.seats }
+  })
+}

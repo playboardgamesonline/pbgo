@@ -7,27 +7,31 @@ import { cn } from "../utils"
 // A list that scrolls sideways one page at a time, with a dot under it for each page: the open tournaments of the home, as many to a page as the height it has lets it show. Each page is as wide as the pager and snaps to its start, from the left to the right; they scroll with the pointer, a
 // trackpad, a swipe or the keyboard (the pager takes the focus, and the arrow keys move it), and a press on a dot goes to its page, which jumps when less motion is asked for. The dots are there from two pages on, and the row they stand in keeps its height with one, so that what is above it does
 // not move when pages come or go. The pager takes the height it is given (`min-h-0` and `flex-1`: give it a height, or put it in a column that has one) and its pages are as tall as it is: what a page holds over that is cut, so the page decides how much it holds. It draws no scrollbar and decides
-// nothing: what is on each page and how many pages there are are the caller's.
+// nothing: what is on each page and how many pages there are are the caller's, and `onPageChange` tells it which page comes into view.
 
 type PagerProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** What each page holds, in order. */
   pages: readonly React.ReactNode[]
   /** Names the pager for a screen reader: its pages are "1 of 3", "2 of 3"… of it. */
   label: string
+  /** Told the page that comes into view, from 0: for a page whose head says what the page in view is. */
   onPageChange?: (index: number) => void
 }
 
-function Pager({ pages, label, className, onPageChange, ...props }: PagerProps) {
+function Pager({ pages, label, onPageChange, className, ...props }: PagerProps) {
   const track = React.useRef<HTMLDivElement>(null)
   const current = React.useRef(0)
   const [active, setActive] = React.useState(0)
   const count = pages.length
 
-  const settle = React.useCallback((index: number) => {
-    current.current = index
-    setActive(index)
-    onPageChange?.(index)
-  }, [onPageChange])
+  const settle = React.useCallback(
+    (index: number) => {
+      if (index !== current.current) onPageChange?.(index)
+      current.current = index
+      setActive(index)
+    },
+    [onPageChange],
+  )
 
   // The page that is in view, from how far the track has scrolled
   const onScroll = () => {

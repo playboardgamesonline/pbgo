@@ -9,5 +9,5 @@ pager-pages-and-dots
 ```
 
 - A page is as wide as the pager and snaps to its start. It scrolls with the pointer, a trackpad, a swipe or the keyboard: the pager takes the focus and the arrow keys move it. No scrollbar is drawn.
-- A press on a dot goes to its page, and jumps when less motion is asked for. The current dot is the page in view.
+- A press on a dot goes to its page, and jumps when less motion is asked for. The current dot is the page in view, and `onPageChange` tells the caller when it changes (a heading that names the page in view, the right column of the signed-in home).
 - The dots are there from two pages on, and their row keeps its height with one, so that what is above does not move when pages come or go.

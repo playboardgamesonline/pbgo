@@ -3,8 +3,6 @@
 import { useRef, useState } from "react"
 import { CountedTextarea } from "@pbgo/ui/platform/counted-textarea"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
-import { DiceIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
-import type { IconSvgElement } from "@hugeicons/react"
 import { GameSelect } from "@pbgo/ui/platform/game-select"
 import { ModeSwitch } from "@pbgo/ui/platform/mode-switch"
 import { MultiSelect } from "@pbgo/ui/platform/multi-select"
@@ -103,12 +101,10 @@ export function SearchSelectRemoteSpecimen() {
   )
 }
 
-const MODE_ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
-
 /** The switch of the home's play zone, with its three modes: it keeps the one that is picked as long as the page is open. */
 export function ModeSwitchSpecimen() {
   const [mode, setMode] = useState<PlayZoneMode>("normal")
-  const options = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value], icon: MODE_ICONS[value] }))
+  const options = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value] }))
   return <ModeSwitch options={options} value={mode} onValueChange={setMode} aria-label="What to play" />
 }
 
