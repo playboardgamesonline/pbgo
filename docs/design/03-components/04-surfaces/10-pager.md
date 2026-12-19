@@ -2,7 +2,7 @@
 
 Module: `@pbgo/ui/platform/pager`
 
-A list that scrolls sideways one page at a time, with a dot under it for each page. It takes the height it is given and its pages are as tall as it is, so the caller decides how much a page holds from that height.
+A list that scrolls sideways one page at a time, with a dot under it for each page. It is as tall as the page in view, so its dots stand just under what that page holds, and it never grows past the height it is given (`min-h-0`): what a page holds over that is cut, so the caller decides how much a page holds from that height.
 
 ```specimen
 pager-pages-and-dots

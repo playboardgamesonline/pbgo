@@ -26,9 +26,9 @@ import { TournamentRow } from "./tournament-row"
 /** The pictures of the people seated at a table, overlapping, the first seated on top. */
 function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   return (
-    <span className="flex -space-x-2" aria-hidden="true">
+    <span className="flex -space-x-1.5" aria-hidden="true">
       {seated.map((person, index) => (
-        <Avatar key={index} size="sm" className="ring-2 ring-card" style={{ zIndex: seated.length - index }}>
+        <Avatar key={index} size="sm" className="size-5 ring-2 ring-card" style={{ zIndex: seated.length - index }}>
           {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt="" />}
           <AvatarFallback>{person.name.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
@@ -44,14 +44,14 @@ function TableRow({ table }: { table: HomeTable }) {
   return (
     <Item size="sm">
       <ItemMedia>
-        <CoverTile className="size-12" picture={table.game.picture} logo={table.game.logo} />
+        <CoverTile className="aspect-4/3 h-12 w-auto" picture={table.game.picture} logo={table.game.logo} />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>
           <Link href={`/game/${table.game.slug}/${table.code}`} className="truncate outline-none hover:underline focus-visible:underline">
             {table.game.name}
           </Link>
-          <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"}>{words.modes[table.mode]}</Badge>
+          <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"} className="h-4.5 py-0 leading-none">{words.modes[table.mode]}</Badge>
         </ItemTitle>
         <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
           <SeatedPictures seated={table.seated} />

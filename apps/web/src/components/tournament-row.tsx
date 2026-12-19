@@ -30,7 +30,7 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
     <Item size={compact ? "sm" : "default"}>
       {game && (
         <ItemMedia>
-          <CoverTile className="size-12" picture={game.picture} logo={game.logo} />
+          <CoverTile className="aspect-4/3 h-12 w-auto" picture={game.picture} logo={game.logo} />
         </ItemMedia>
       )}
       <ItemContent>

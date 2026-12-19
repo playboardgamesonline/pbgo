@@ -57,8 +57,8 @@ function ArticleCard({ article }: { article: HomeArticle }) {
           <p data-slot="article-summary" className="text-muted-foreground" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: ARTICLE_LINES, overflow: "hidden" }}>
             {article.summary}
           </p>
-          {/* The last lines fade into the card, under the button */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-t from-card from-25% to-transparent" />
+          {/* The summary fades into the card from just under the title, down to the button */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-t from-card from-20% via-card/75 via-55% to-card/0" />
         </div>
         <Button asChild variant="secondary" size="lg" className="relative -mt-6">
           <Link href={article.href}>
