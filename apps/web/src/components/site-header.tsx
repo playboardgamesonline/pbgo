@@ -35,8 +35,8 @@ const TABS = [
   { id: "pricing", href: "/pricing", group: "about" },
 ] as const
 
-import { MeetingRoomIcon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
-const MOCK_TABS = [["games", "games"], ["tables", MeetingRoomIcon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
+import { Cards01Icon, MeetingRoomIcon, HierarchySquare05Icon, Home01Icon, Medal01Icon } from "@hugeicons/core-free-icons"
+const MOCK_TABS = [["games", Cards01Icon], ["tables", MeetingRoomIcon], ["tournaments", HierarchySquare05Icon], ["career", Medal01Icon]] as const
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
