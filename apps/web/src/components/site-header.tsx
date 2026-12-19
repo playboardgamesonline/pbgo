@@ -3,13 +3,13 @@
 import { Fragment, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowLeft02Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft02Icon, Cards01Icon, Home01Icon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
@@ -20,7 +20,7 @@ import { PRICING_OPEN, SITE_NAME } from "@/site"
 
 /**
  * The tabs of the navbar, in order, each with the page it leads to and its `group`: the ones for playing, then the member's own (Profile and Career, for a visitor who is signed in: a visitor who is not has no page of the kind), then the ones about the site,
- * with a hairline between the groups (`NavbarSeparator`). The home is the logo's, not a tab's. The tabs about the site leave the bar under `lg` and the member's own under `xl` (they would not fit between the logo and the dock of the account, which is wide
+ * with a hairline between the groups (`NavbarSeparator`). They are the bar of a visitor who is not signed in, and the rows of the logo's menu on a phone; a member's bar is `MEMBER_TABS`. The home is the logo's, not a tab's. The tabs about the site leave the bar under `lg` and the member's own under `xl` (they would not fit between the logo and the dock of the account, which is wide
  * when a member's friends are in games: `TAB_ROOM`): the ones for playing stay, and the account menu leads to the member's own pages. The Pricing tab is drawn only while the page is open (`PRICING_OPEN`, which it is not for now).
  * Their words are the page's language (`CHROME_TEXTS`); a tab whose page is written in that language leads to it (Games and About: `/fr/games`, `/fr/about`), the others to the English page (`hrefIn`).
  */
@@ -36,6 +36,18 @@ const TABS = [
 ] as const
 
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
+
+/**
+ * The bar of a signed-in member, from `md`: the home and the tabs for playing and their career as icons, the one of the page they are on written out beside its icon (`NavbarIconTab`), and no logo (the home is the first tab). Their profile is their picture in the dock,
+ * and what's new and About are in the account menu and the footer. A phone has the logo's menu, with every tab, whoever the visitor is.
+ */
+const MEMBER_TABS: readonly { id: "home" | "games" | "tables" | "tournaments" | "career"; href: string; icon: IconSvgElement }[] = [
+  { id: "home", href: "/", icon: Home01Icon },
+  { id: "games", href: "/games", icon: Cards01Icon },
+  { id: "tables", href: "/tables", icon: MeetingRoomIcon },
+  { id: "tournaments", href: "/tournaments", icon: TrophyIcon },
+  { id: "career", href: "/me/career", icon: Medal01Icon },
+]
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
 const TAB_ROOM = { play: undefined, about: "max-lg:hidden", member: "max-xl:hidden" } as const
@@ -76,7 +88,7 @@ function currentOf(pathname: string): SiteCurrent | null {
 }
 
 /**
- * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in two rounded-square
+ * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in two capsule
  * containers kept apart, on the edges of the window: the logo and the tabs on the left, the account on the right, with nothing drawn between
  * them. A game's page has a third, the way back to the games, an island of its own at the left of the first one (`NavbarBack`, from `sm`). A page leaves `pt-navbar` under it, and an anchor
  * that lands under it has `scroll-mt-navbar`.
@@ -85,7 +97,7 @@ function currentOf(pathname: string): SiteCurrent | null {
  * The account is on the right: Sign in (to `/login`, which brings the visitor back to this page) and Let's play (to the sign-up, `/signup?next=/games`: a visitor who is not signed in has no account yet, and the new account lands on the games), or, once the
  * browser has read a session, the dock of their friends (`SiteSocial`: one container that is a bar, with the games their friends are in, their picture and the button of the panel, and that grows into a side panel, with the friends, the messages and the requests).
  * The server renders every page as if nobody were signed in, so the static pages stay static; while the browser has not read its session the two buttons keep
- * their place but are not drawn, so a signed-in visitor never sees them flash. The member's tabs (Profile and Career) come with the dock, once the browser has read a session: the bar the server drew has none, as it has no account.
+ * their place but are not drawn, so a signed-in visitor never sees them flash. A member's tabs (`MEMBER_TABS`, icons) come with the dock, once the browser has read a session: the bar the server drew is a visitor's, as it has no account.
  */
 export function SiteHeader() {
   const address = addressOf(usePathname())
@@ -105,6 +117,8 @@ export function SiteHeader() {
   const hidden = account.status === "loading" ? "invisible" : undefined
   // The tabs the visitor has: the member's own are for a signed-in visitor alone
   const tabs = SITE_TABS.filter((tab) => tab.group !== "member" || account.status === "signed-in")
+  // A member's bar is the icons of `MEMBER_TABS` from `md`; a visitor who is not signed in, or whose session the browser has not read yet, has the tabs written out after the logo
+  const member = account.status === "signed-in"
   // A game's page and a shelf's have the way back to the games in an island of its own, at the left of the first one, from `sm`: on a phone the bar has no room for it next to the dock, and the head of the page has the way back itself
   const back = isGamePage(pathname) || isShelfPage(pathname)
 
@@ -121,13 +135,42 @@ export function SiteHeader() {
             </NavbarBack>
           )}
           <NavbarStart>
-            <NavbarBrand asChild current={current === "home"}>
+            <NavbarBrand asChild current={current === "home"} className={cn("max-md:hidden", member && "hidden")}>
               <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
               </Link>
             </NavbarBrand>
+            {/* On a phone the tabs have no room in the bar: the logo unrolls them, after the front page, every one of them whatever the width */}
+            <NavbarMenu
+              label={t.mainNav}
+              items={
+                <>
+                  <NavbarMenuItem asChild current={current === "home"}>
+                    <Link href={hrefIn("/", locale)}>{t.home}</Link>
+                  </NavbarMenuItem>
+                  {tabs.map((tab, index) => {
+                    const previous = tabs[index - 1]
+                    return (
+                      <Fragment key={tab.id}>
+                        {(!previous || previous.group !== tab.group) && <NavbarMenuSeparator />}
+                        <NavbarMenuItem asChild current={tab.id === current}>
+                          <Link href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</Link>
+                        </NavbarMenuItem>
+                      </Fragment>
+                    )
+                  })}
+                </>
+              }
+            >
+              <Logo className="h-6" />
+            </NavbarMenu>
             <NavbarTabs aria-label={t.mainNav}>
-              {tabs.map((tab, index) => {
+              {member && MEMBER_TABS.map((tab) => (
+                <NavbarIconTab key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
+                  <Link href={hrefIn(tab.href, locale)} />
+                </NavbarIconTab>
+              ))}
+              {!member && tabs.map((tab, index) => {
                 const previous = tabs[index - 1]
                 // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
                 return (

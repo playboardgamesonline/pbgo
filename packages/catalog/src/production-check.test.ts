@@ -170,8 +170,8 @@ describe("pageChecks", () => {
 
   it("fails a title, a canonical address, an Open Graph card and a JSON-LD that are not the game's", () => {
     const page = html(seo())
-    const wrongTitle = page.replace("<title>Play Skyjo Online", "<title>Home")
-    expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(wrongTitle)))).toEqual([`/skyjo: title starts with "Play Skyjo Online"`])
+    const wrongTitle = page.replace("<title>Play Skyjo online", "<title>Home")
+    expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(wrongTitle)))).toEqual([`/skyjo: title starts with "Play Skyjo online"`])
     const preview = page.replace(`href="${SITE}/game/skyjo"`, 'href="https://pbgo-git-x.vercel.app/game/skyjo"')
     expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(preview)))).toEqual(["/skyjo: canonical is /game/skyjo"])
     const noImage = page.replace(/<meta property="og:image"[^>]*>/, "")

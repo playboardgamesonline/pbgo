@@ -1,6 +1,6 @@
 "use client"
 
-import { LinkSquare02Icon, Logout03Icon, PuzzleIcon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon, Logout03Icon, PuzzleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -114,7 +114,7 @@ export function AdminShell({ games, game, platformCounts, children }: Props) {
           <div className="flex flex-col gap-0.5 border-t px-3 py-3">
             {game && (
               <a href={`/${game.slug}`} target="_blank" rel="noreferrer" className={LINK}>
-                <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={2} className="size-4" />
+                <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} className="size-4" />
                 View game
               </a>
             )}

@@ -225,9 +225,9 @@ describe("gameSeo", () => {
 describe("playTitle, playLead and playLine", () => {
   const lead = "Play The Mind online for free, no download, with friends and players from around the world."
 
-  it("name the page by the phrase \"Play <name> Online\"", () => {
-    expect(playTitle("The Mind")).toBe("Play The Mind Online")
-    expect(playTitle("6 nimmt!")).toBe("Play 6 nimmt! Online")
+  it("name the page by the phrase \"Play <name> online\"", () => {
+    expect(playTitle("The Mind")).toBe("Play The Mind online")
+    expect(playTitle("6 nimmt!")).toBe("Play 6 nimmt! online")
   })
 
   it("open the description with a sentence that starts with the phrase, for a game that can be played", () => {
@@ -254,7 +254,7 @@ describe("playTitle, playLead and playLine", () => {
   })
 
   it.each(["Courtisans", "Flip 7", "Welcome to ...", "It's a Wonderful World", "6 nimmt! 30 Jahre-Edition"])("start with the phrase, whatever the name: %s", (name) => {
-    expect(playTitle(name)).toBe(`Play ${name} Online`)
+    expect(playTitle(name)).toBe(`Play ${name} online`)
     expect(playLine({ name, players: { min: 2, max: 5 } }).startsWith(`Play ${name} online`)).toBe(true)
     for (const live of [true, false]) expect(playLead({ name, live }).startsWith(`Play ${name} online`)).toBe(true)
   })
@@ -263,7 +263,7 @@ describe("playTitle, playLead and playLine", () => {
 describe("gameMetadata", () => {
   it("is the page's title, description, canonical, robots, Open Graph and Twitter card", () => {
     expect(gameMetadata(seo(), site)).toEqual({
-      title: "Play The Mind Online",
+      title: "Play The Mind online",
       description: "Play The Mind online for free, no download, with friends and players from around the world. A cooperative game of silence.",
       alternates: { canonical: `${SITE}/game/the-mind` },
       robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
@@ -271,29 +271,29 @@ describe("gameMetadata", () => {
         type: "website",
         siteName: "Play Board Games Online",
         url: `${SITE}/game/the-mind`,
-        title: "Play The Mind Online · Play Board Games Online",
+        title: "Play The Mind online · Play Board Games Online",
         description: "Play The Mind online for free, no download, with friends and players from around the world. A cooperative game of silence.",
         locale: "en_US",
         images: [{ url: `${SITE}/api/catalog/the-mind/background?v=abc` }],
       },
       twitter: {
         card: "summary_large_image",
-        title: "Play The Mind Online · Play Board Games Online",
+        title: "Play The Mind online · Play Board Games Online",
         description: "Play The Mind online for free, no download, with friends and players from around the world. A cooperative game of silence.",
         images: [`${SITE}/api/catalog/the-mind/background?v=abc`],
       },
     })
   })
 
-  it("is found by the phrase: the title is \"Play <name> Online\" and the description starts with the lead", () => {
+  it("is found by the phrase: the title is \"Play <name> online\" and the description starts with the lead", () => {
     const metadata = gameMetadata(seo(), site)
-    expect(metadata.title).toBe("Play The Mind Online")
+    expect(metadata.title).toBe("Play The Mind online")
     expect(String(metadata.description).startsWith("Play The Mind online for free, no download, with friends and players from around the world. ")).toBe(true)
   })
 
   it("says that a game that is not live is coming soon, and promises no table", () => {
     const metadata = gameMetadata(seo({ live: false }), site)
-    expect(metadata.title).toBe("Play The Mind Online")
+    expect(metadata.title).toBe("Play The Mind online")
     expect(metadata.description).toBe("Play The Mind online, coming soon. A cooperative game of silence.")
     expect(metadata.openGraph?.description).toBe(metadata.description)
   })

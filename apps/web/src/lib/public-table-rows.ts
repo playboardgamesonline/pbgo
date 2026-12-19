@@ -16,6 +16,10 @@ export type PublicTableRow = {
   gameName: string
   /** The name of the host, for a search to look at. */
   host: string
+  /** How fast it is played (`turnTimer`: "slow", "normal", "fast", "none", "async"). */
+  pace: string
+  /** The names of the expansions it is played with. */
+  expansions: readonly string[]
   entry: Omit<TableEntryProps, "selected" | "onSelect" | "controls">
 }
 
@@ -41,6 +45,7 @@ export async function publicTableRows({ limit, exclude = new Set<string>() }: { 
     if (!entry || exclude.has(id)) return []
     const row = tableEntryProps(table, table.game, undefined, expansions.get(table.game) ?? [], false)
     const host = table.players.find((player) => player.playerId === table.hostId)?.name ?? ""
-    return [{ id, game: table.game, code: table.code, gameName: entry.game.name, host, entry: { ...row, facts: [entry.game.name, ...(row.facts ?? [])], to: `/game/${table.game}/${table.code}` } }]
+    const names = table.expansions.flatMap((expansion) => expansions.get(table.game)?.find((known) => known.id === expansion)?.name ?? [])
+    return [{ id, game: table.game, code: table.code, gameName: entry.game.name, host, pace: table.turnTimer, expansions: names, entry: { ...row, facts: [entry.game.name, ...(row.facts ?? [])], to: `/game/${table.game}/${table.code}` } }]
   })
 }

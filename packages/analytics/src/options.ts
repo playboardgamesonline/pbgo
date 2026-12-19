@@ -1,17 +1,18 @@
 import type { BeforeSendFn, PostHogConfig } from "posthog-js"
 import { INGEST_PATH, type AnalyticsConfig, type AppEnv } from "./config"
+import { currentDisplayMode, type DisplayMode } from "./display-mode"
 import { scrubCapture, scrubText } from "./scrub"
 
 /**
- * `before_send` of the browser client, run on every event: the table code leaves it (`scrubCapture`), and the deployment is
- * added as `env`. It is added here rather than registered as a super property because `reset()` (a withdrawn consent) clears the
- * registered ones. A recording chunk (`$snapshot`) does not get it: it only carries the session it belongs to.
+ * `before_send` of the browser client, run on every event: the table code leaves it (`scrubCapture`), the deployment is
+ * added as `env` and how the page is shown as `display_mode` (in the installed web app or a tab: `display-mode.ts`). They are added here rather than registered as super properties because `reset()` (a
+ * withdrawn consent) clears the registered ones. A recording chunk (`$snapshot`) does not get them: it only carries the session it belongs to.
  */
-export function beforeSend(env: AppEnv): BeforeSendFn {
+export function beforeSend(env: AppEnv, displayMode: () => DisplayMode = currentDisplayMode): BeforeSendFn {
   return (capture) => {
     const scrubbed = scrubCapture(capture)
     if (!scrubbed || scrubbed.event === "$snapshot") return scrubbed
-    return { ...scrubbed, properties: { ...scrubbed.properties, env } }
+    return { ...scrubbed, properties: { ...scrubbed.properties, env, display_mode: displayMode() } }
   }
 }
 
@@ -42,8 +43,8 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
     capture_heatmaps: false,
     capture_dead_clicks: false,
 
-    // Nothing to evaluate: no flags, no surveys, no experiments, so none of their scripts is fetched either.
-    advanced_disable_feature_flags: true,
+    // Feature flags, which hide a feature until the owner turns it on (`flags.ts`), are asked for with the page; no surveys, no experiments, so none of their scripts is fetched either.
+    advanced_disable_feature_flags: false,
     disable_surveys: true,
     disable_conversations: true,
     disable_web_experiments: true,

@@ -1,7 +1,7 @@
 "use client"
 
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { ExternalLinkIcon } from "@hugeicons/core-free-icons"
 import { Label } from "@pbgo/ui/platform/label"
 import { Switch } from "@pbgo/ui/platform/switch"
 import { type ReactNode, useId } from "react"
@@ -24,7 +24,7 @@ function Part({ part, controls, onShow, children }: { part: PlayPart; controls: 
             <Label htmlFor={id}>{info.name}</Label>
             <a href={docHref(info.doc)} target="_blank" rel="noreferrer" aria-label={`${info.name} in the docs`} className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground">
               Docs
-              <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3" strokeWidth={2} />
+              <HugeiconsIcon icon={ExternalLinkIcon} className="size-3" strokeWidth={2} />
             </a>
           </div>
           <p id={`${id}-about`} className="text-xs leading-snug text-muted-foreground">

@@ -34,6 +34,13 @@ function setup(overrides: Partial<DriverEnv> = {}) {
       calls.push(`reset ${hard}`)
     }),
     get_session_id: vi.fn(() => "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b"),
+    flags: {} as Record<string, boolean>,
+    flagsListener: null as null | (() => void),
+    isFeatureEnabled: vi.fn((key: string): boolean | undefined => sdk.flags[key]),
+    onFeatureFlags: vi.fn((listener: () => void) => {
+      sdk.flagsListener = listener
+      return () => undefined
+    }),
   }
   let release!: () => void
   let fail!: (error: unknown) => void
@@ -434,6 +441,36 @@ describe("createDriver", () => {
       expect(() => driver.sync(refused)).not.toThrow()
       expect(warn).toHaveBeenCalledTimes(1)
       expect(calls.at(-1)).toBe("forget")
+    })
+  })
+
+  describe("feature flags", () => {
+    it("are unknown while the SDK loads, then PostHog's answer, and the listeners hear it", async () => {
+      const { driver, sdk, ready } = setup()
+      const heard = vi.fn()
+      driver.onFlags(heard)
+      driver.sync(null)
+      expect(driver.flag("web-app-install")).toBeNull()
+      await ready()
+      expect(driver.flag("web-app-install")).toBeNull()
+      sdk.flags["web-app-install"] = true
+      sdk.flagsListener?.()
+      expect(heard).toHaveBeenCalled()
+      expect(driver.flag("web-app-install")).toBe(true)
+      expect(driver.flag("another")).toBeNull()
+    })
+
+    it("are off where the page does not report, and when the SDK cannot load", async () => {
+      expect(setup({ config: null }).driver.flag("web-app-install")).toBe(false)
+      expect(setup({ pathname: () => "/gamemaster" }).driver.flag("web-app-install")).toBe(false)
+      const { driver, fail } = setup()
+      const heard = vi.fn()
+      driver.onFlags(heard)
+      driver.sync(null)
+      fail(new Error("blocked"))
+      await flush()
+      expect(driver.flag("web-app-install")).toBe(false)
+      expect(heard).toHaveBeenCalled()
     })
   })
 })

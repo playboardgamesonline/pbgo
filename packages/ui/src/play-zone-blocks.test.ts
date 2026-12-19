@@ -16,18 +16,16 @@ import type { Friend } from "./friends"
 
 const render = (element: React.ReactElement): string => renderToStaticMarkup(element)
 
-const ICON = [["path", { d: "M1 1h2", stroke: "currentColor", key: "p" }]] as never
 
 describe("the switch of the play zone", () => {
-  const options = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value], icon: ICON }))
+  const options = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value] }))
   const html = (props: Partial<React.ComponentProps<typeof ModeSwitch>> = {}) =>
     render(React.createElement(ModeSwitch, { options, value: "normal", onValueChange: () => {}, "aria-label": "What to play", ...props } as React.ComponentProps<typeof ModeSwitch>))
 
-  it("has a case for each mode, each with its icon and its name, and no words under it", () => {
+  it("has a case for each mode, each with its name, and no words under it", () => {
     const markup = html()
     for (const mode of PLAY_ZONE_MODES) expect(markup).toContain(PLAY_ZONE_LABELS[mode])
     expect(markup.match(/data-slot="toggle-group-item"/g)).toHaveLength(3)
-    expect(markup.match(/<svg/g)).toHaveLength(3)
     expect(markup).not.toContain("text-xs")
     expect(markup).not.toContain("text-muted-foreground")
   })
@@ -53,14 +51,15 @@ describe("the switch of the play zone", () => {
     expect(/data-state="on"[^>]*>(?:(?!<\/button>).)*Custom/s.test(markup)).toBe(true)
   })
 
-  it("leaves out the names of the cases that are not picked in a column too narrow for all of them, and keeps the picked one's", () => {
-    expect(html()).toContain("@max-xl/mode-switch:group-data-[state=off]/toggle-item:sr-only")
+  it("writes the name of every case, picked or not, and draws no icon", () => {
+    const markup = html()
+    for (const name of ["Normal", "Ranked", "Custom"]) expect(markup).toContain(`>${name}</button>`)
+    expect(markup).not.toContain("<svg")
+    expect(markup).not.toContain("sr-only")
   })
 
-  it("names the cases for the pointer, and a switch that cannot be pressed shows the case that is picked as strong as when it is set", () => {
-    const markup = html({ disabled: true })
-    expect(markup).toContain('title="Ranked"')
-    expect(markup).toContain("data-[state=on]:disabled:opacity-100")
+  it("shows the case that is picked as strong as when it is set when it cannot be pressed", () => {
+    expect(html({ disabled: true })).toContain("data-[state=on]:disabled:opacity-100")
   })
 })
 
@@ -396,7 +395,7 @@ describe("the tile of a game in a search", () => {
     const ranked = tile({ showRank: true, rank: { tier: "Gold", division: 2 } })
     expect(ranked.indexOf(">Courtisans<")).toBeLessThan(ranked.indexOf('data-slot="rank-emblem"'))
     expect(ranked.indexOf('data-slot="rank-emblem"')).toBeLessThan(ranked.indexOf("Gold II"))
-    expect(ranked).toMatch(/data-slot="rank-emblem"[^>]*>G<\/span>/)
+    expect(ranked).toMatch(/data-slot="rank-emblem" data-tier="Gold"[^>]*><svg/)
     const unranked = tile({ showRank: true, rank: null })
     expect(unranked).toContain("Unranked")
     expect(unranked).not.toContain("rank-emblem")

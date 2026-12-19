@@ -11,7 +11,7 @@ The palette has these colours and no other:
 - `--brand-twitch`, `--brand-discord` and `--brand-steam`, worn by their sign-in button, and, for Twitch and Discord, by their mark where it stands by itself in a list (`BrandMark`: Google keeps its four colours, and Steam's mark is the colour of the text, since its near-black cannot be seen on a dark card);
 - `--mood-1` to `--mood-5`, red to green, worn by the five faces of the satisfaction survey only;
 - `--piece-red|gold|navy|ivory|ink`, worn by the pieces of the home's title only;
-- `--crest-*`, worn by the rank crests only.
+- `--crest-<tier>-top|bottom` (Legend's `--crest-legend-1` to `-5`, from its top left to its foot) and `--crest-star-light|shade`, worn by the rank crests only (`rank-crests.tsx`); `@pbgo/ui/crest-colours` holds the same values for a game's screen, which does not load this stylesheet, and a test keeps the two equal.
 
 ## Surfaces and actions
 

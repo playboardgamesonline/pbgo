@@ -3,14 +3,16 @@
 import * as React from "react"
 import { usePathname } from "next/navigation"
 import { ConsentBanner } from "./banner"
-import { identifyPlayer, syncConsent, trackClient, trackSurvey } from "./browser"
-import { ANALYTICS_ENABLED, isExcludedPath } from "./config"
+import { featureFlag, identifyPlayer, onFeatureFlags, syncConsent, trackClient, trackSurvey } from "./browser"
+import { ANALYTICS_ENABLED, CONFIG, isExcludedPath } from "./config"
+import { FEATURE_FLAGS, flagFallback, type FeatureFlag } from "./flags"
 import { answerOf, type Answer } from "./consent"
 import { gamePageClickOf } from "./cta"
 import type { ClientEvents } from "./events"
 import { consentStore } from "./store"
 
 export { trackClient, trackSurvey }
+export { FEATURE_FLAGS, type FeatureFlag }
 
 /** A link of the hub to a game (the cards of the live games): a plain link, `data-game` holds the slug. */
 const GAME_LINK = "a[data-game]"
@@ -145,4 +147,18 @@ export function useIdentifyPlayer(id: string | null): void {
   React.useEffect(() => {
     if (id) identifyPlayer(id)
   }, [id])
+}
+
+/**
+ * Whether a feature flag of `flags.ts` is on for this visitor: false on the server, on the first paint and until PostHog has answered on production, then its answer (and again if PostHog changes it while the page is open);
+ * always true in development and on a preview deployment (`flagFallback`). A feature behind a flag is drawn only once this says true, so nothing shows that the owner has not turned on.
+ */
+export function useFeatureFlag(flag: FeatureFlag): boolean {
+  const fallback = flagFallback(CONFIG?.appEnv ?? null)
+  const value = React.useSyncExternalStore(
+    onFeatureFlags,
+    () => (fallback === "ask" ? featureFlag(FEATURE_FLAGS[flag]) === true : fallback),
+    () => false
+  )
+  return value
 }

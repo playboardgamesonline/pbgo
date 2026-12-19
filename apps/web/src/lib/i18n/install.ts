@@ -6,9 +6,8 @@ import type { SiteLocale } from "./locales"
 export type InstallTexts = {
   /** The footer's button and the account menu's row */
   action: string
-  /** The footer's button on a Mac, on Windows and on a phone or a tablet (elsewhere it says `action`) */
-  mac: string
-  windows: string
+  /** The footer's button on a Mac ("Add to Dock") and on a phone or a tablet ("Add to Home Screen"); elsewhere, Windows included, it says `action` */
+  dock: string
   mobile: string
   /** The sentence over the footer's button */
   headline: string
@@ -46,8 +45,7 @@ export type InstallTexts = {
 export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   en: {
     action: "Install the app",
-    mac: "Download for Mac",
-    windows: "Download for Windows",
+    dock: "Add to Dock",
     mobile: "Add to Home Screen",
     headline: "Available on Mac, Windows and mobile.",
     titleHome: "Add PBGO to your Home Screen",
@@ -75,8 +73,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   fr: {
     action: "Installer l'application",
-    mac: "Télécharger pour Mac",
-    windows: "Télécharger pour Windows",
+    dock: "Ajouter au Dock",
     mobile: "Ajouter à l'écran d'accueil",
     headline: "Disponible sur Mac, Windows et mobile.",
     titleHome: "Ajoute PBGO à ton écran d'accueil",
@@ -104,8 +101,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   es: {
     action: "Instalar la aplicación",
-    mac: "Descargar para Mac",
-    windows: "Descargar para Windows",
+    dock: "Añadir al Dock",
     mobile: "Añadir a pantalla de inicio",
     headline: "Disponible en Mac, Windows y móvil.",
     titleHome: "Añade PBGO a tu pantalla de inicio",
@@ -133,8 +129,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   de: {
     action: "App installieren",
-    mac: "Für Mac herunterladen",
-    windows: "Für Windows herunterladen",
+    dock: "Zum Dock hinzufügen",
     mobile: "Zum Home-Bildschirm",
     headline: "Verfügbar für Mac, Windows und Mobilgeräte.",
     titleHome: "Hol dir PBGO auf deinen Home-Bildschirm",
@@ -162,8 +157,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   zh: {
     action: "安装应用",
-    mac: "下载 Mac 版",
-    windows: "下载 Windows 版",
+    dock: "添加到程序坞",
     mobile: "添加到主屏幕",
     headline: "支持 Mac、Windows 和移动设备。",
     titleHome: "把 PBGO 添加到主屏幕",
@@ -191,8 +185,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ja: {
     action: "アプリをインストール",
-    mac: "Mac 版をダウンロード",
-    windows: "Windows 版をダウンロード",
+    dock: "Dock に追加",
     mobile: "ホーム画面に追加",
     headline: "Mac、Windows、モバイルで利用できます。",
     titleHome: "PBGO をホーム画面に追加しよう",
@@ -220,8 +213,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ru: {
     action: "Установить приложение",
-    mac: "Скачать для Mac",
-    windows: "Скачать для Windows",
+    dock: "Добавить в Dock",
     mobile: "На экран «Домой»",
     headline: "Доступно на Mac, Windows и мобильных устройствах.",
     titleHome: "Добавь PBGO на экран «Домой»",
@@ -249,8 +241,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ar: {
     action: "تثبيت التطبيق",
-    mac: "تنزيل لنظام Mac",
-    windows: "تنزيل لنظام Windows",
+    dock: "إضافة إلى Dock",
     mobile: "إضافة إلى الشاشة الرئيسية",
     headline: "متاح على Mac وWindows والهاتف المحمول.",
     titleHome: "أضف PBGO إلى شاشتك الرئيسية",
@@ -278,8 +269,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   bn: {
     action: "অ্যাপ ইনস্টল করুন",
-    mac: "Mac-এর জন্য ডাউনলোড করুন",
-    windows: "Windows-এর জন্য ডাউনলোড করুন",
+    dock: "Dock-এ যোগ করুন",
     mobile: "হোম স্ক্রিনে যোগ করুন",
     headline: "Mac, Windows ও মোবাইলে পাওয়া যায়।",
     titleHome: "PBGO তোমার হোম স্ক্রিনে যোগ করো",
@@ -307,8 +297,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   hi: {
     action: "ऐप इंस्टॉल करें",
-    mac: "Mac के लिए डाउनलोड करें",
-    windows: "Windows के लिए डाउनलोड करें",
+    dock: "Dock में जोड़ें",
     mobile: "होम स्क्रीन पर जोड़ें",
     headline: "Mac, Windows और मोबाइल पर उपलब्ध।",
     titleHome: "PBGO को अपनी होम स्क्रीन पर जोड़ो",
@@ -336,8 +325,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   pt: {
     action: "Instalar o app",
-    mac: "Baixar para Mac",
-    windows: "Baixar para Windows",
+    dock: "Adicionar ao Dock",
     mobile: "Adicionar à tela de início",
     headline: "Disponível para Mac, Windows e celular.",
     titleHome: "Adicione o PBGO à sua tela de início",
@@ -365,8 +353,7 @@ export const INSTALL_TEXTS: Record<SiteLocale, InstallTexts> = {
   },
   ko: {
     action: "앱 설치",
-    mac: "Mac용 다운로드",
-    windows: "Windows용 다운로드",
+    dock: "Dock에 추가",
     mobile: "홈 화면에 추가",
     headline: "Mac, Windows, 모바일에서 사용할 수 있습니다.",
     titleHome: "PBGO를 홈 화면에 추가해 보세요",

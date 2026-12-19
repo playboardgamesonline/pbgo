@@ -18,8 +18,6 @@ export type GamePageTexts = {
   released: string
   buy: string
   similar: string
-  /** "This page in English", in the page's own language: the link to it from the pages in other languages. */
-  thisPage: string
   playSection: (name: string) => string
   tables: string
   openTable: string
@@ -84,7 +82,6 @@ const en: GamePageTexts = {
   released: "Released",
   buy: "Buy the game",
   similar: "Similar games",
-  thisPage: "This page in English",
   playSection: (name) => `Play ${name}`,
   tables: "Tables",
   openTable: "Open a table",
@@ -149,7 +146,6 @@ const fr: GamePageTexts = {
   released: "Sortie",
   buy: "Acheter le jeu",
   similar: "Jeux similaires",
-  thisPage: "Cette page en français",
   playSection: (name) => `Jouer à ${name}`,
   tables: "Tables",
   openTable: "Ouvrir une table",
@@ -214,7 +210,6 @@ const es: GamePageTexts = {
   released: "Publicado",
   buy: "Comprar el juego",
   similar: "Juegos similares",
-  thisPage: "Esta página en español",
   playSection: (name) => `Jugar a ${name}`,
   tables: "Mesas",
   openTable: "Abrir una mesa",
@@ -279,7 +274,6 @@ const de: GamePageTexts = {
   released: "Erschienen",
   buy: "Spiel kaufen",
   similar: "Ähnliche Spiele",
-  thisPage: "Diese Seite auf Deutsch",
   playSection: (name) => `${name} spielen`,
   tables: "Tische",
   openTable: "Tisch eröffnen",
@@ -344,7 +338,6 @@ const zh: GamePageTexts = {
   released: "发行",
   buy: "购买游戏",
   similar: "类似游戏",
-  thisPage: "本页中文版",
   playSection: (name) => `玩 ${name}`,
   tables: "牌桌",
   openTable: "开一张牌桌",
@@ -409,7 +402,6 @@ const ja: GamePageTexts = {
   released: "発売",
   buy: "ゲームを購入",
   similar: "似ているゲーム",
-  thisPage: "このページを日本語で",
   playSection: (name) => `${name}をプレイ`,
   tables: "テーブル",
   openTable: "テーブルを開く",
@@ -474,7 +466,6 @@ const ru: GamePageTexts = {
   released: "Год выхода",
   buy: "Купить игру",
   similar: "Похожие игры",
-  thisPage: "Эта страница на русском",
   playSection: (name) => `Играть в ${name}`,
   tables: "Столы",
   openTable: "Открыть стол",
@@ -539,7 +530,6 @@ const ar: GamePageTexts = {
   released: "سنة الإصدار",
   buy: "شراء اللعبة",
   similar: "ألعاب مشابهة",
-  thisPage: "هذه الصفحة بالعربية",
   playSection: (name) => `العب ${name}`,
   tables: "الطاولات",
   openTable: "افتح طاولة",
@@ -604,7 +594,6 @@ const bn: GamePageTexts = {
   released: "প্রকাশ",
   buy: "গেমটি কেনো",
   similar: "একই রকম গেম",
-  thisPage: "এই পাতা বাংলায়",
   playSection: (name) => `${name} খেলো`,
   tables: "টেবিল",
   openTable: "একটি টেবিল খোলো",
@@ -669,7 +658,6 @@ const hi: GamePageTexts = {
   released: "रिलीज़",
   buy: "खेल ख़रीदो",
   similar: "मिलते-जुलते खेल",
-  thisPage: "यह पेज हिंदी में",
   playSection: (name) => `${name} खेलो`,
   tables: "टेबल",
   openTable: "टेबल खोलो",
@@ -734,7 +722,6 @@ const pt: GamePageTexts = {
   released: "Lançamento",
   buy: "Comprar o jogo",
   similar: "Jogos parecidos",
-  thisPage: "Esta página em português",
   playSection: (name) => `Jogar ${name}`,
   tables: "Mesas",
   openTable: "Abrir uma mesa",
@@ -799,7 +786,6 @@ const ko: GamePageTexts = {
   released: "출시",
   buy: "게임 구매",
   similar: "비슷한 게임",
-  thisPage: "이 페이지 한국어로 보기",
   playSection: (name) => `${name} 플레이`,
   tables: "테이블",
   openTable: "테이블 열기",

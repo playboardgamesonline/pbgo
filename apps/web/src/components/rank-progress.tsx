@@ -9,7 +9,7 @@ import { cn } from "@pbgo/ui/utils"
 import { GAME_PAGE_TEXTS, type GamePageTexts } from "@/lib/i18n/game-page"
 import type { SiteLocale } from "@/lib/i18n/locales"
 
-// What a member's rank in a game says, as the content of a card: the emblem (2.5rem: its crest where the owner has handed it over, and a stand-in where not, `RankEmblem`) at the left of the rank's name (1.5rem, on one line whatever the room: the longest, "Grandmaster III", needs 174px), so that the
+// What a member's rank in a game says, as the content of a card: the emblem (2.5rem: the crest of its tier, `RankEmblem`) at the left of the rank's name (1.5rem, on one line whatever the room: the longest, "Grandmaster III", needs 174px), so that the
 // name, the emblem and the thin bar under them share one left edge; under the bar, "Pts" in small capitals at its left and the points they have toward the next division over the ones it takes at its right ("36/100", muted, 0.875rem, 99 at the most since they move up at 100). The bar and that
 // line stop 1rem short of the right of the card's content (`mr-4`), so that the bar does not run along the whole card and the line ends where the bar does. They are always there, whatever the rank: the bar is empty and the points say "—" where the progress is not known (an unranked
 // member, a rank with no points) and the bar is full at Legend, which has nothing above it; no line says which rank is next. Where `metrics` is given, two smaller figures follow, each with a picto at its left (`Metric`): the games they played and their win rate (the games they won over the

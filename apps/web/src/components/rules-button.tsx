@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowUpRight01Icon, BookOpen01Icon } from "@hugeicons/core-free-icons"
+import { BookOpen01Icon, ExternalLinkIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { trackClient } from "@pbgo/analytics/client"
 import { Badge } from "@pbgo/ui/platform/badge"
@@ -45,7 +45,7 @@ export function RulesButton({ slug, rulebooks, label = "Rules" }: { slug: string
                 {language.toUpperCase()}
               </Badge>
               {label}
-              <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} className="ml-auto text-muted-foreground" aria-hidden="true" />
+              <HugeiconsIcon icon={ExternalLinkIcon} strokeWidth={2} className="ml-auto text-muted-foreground" aria-hidden="true" />
             </a>
           </DropdownMenuItem>
         ))}

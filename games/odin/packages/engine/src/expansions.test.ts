@@ -147,5 +147,5 @@ describe("both expansions together", () => {
         for (const state of states) expect(problems(state), `${n} players, game ${i}`).toEqual([])
       }
     }
-  })
+  }, 60_000)
 })

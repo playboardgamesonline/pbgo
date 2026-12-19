@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Alert02Icon, ArrowRight01Icon, DiceIcon, Loading03Icon, PlayIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { Alert02Icon, ArrowRight01Icon, Loading03Icon, PlayIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { createApi } from "@pbgo/core/lib/api"
 import { startableWith, type PartyTable } from "@pbgo/core/lib/party"
@@ -61,11 +61,9 @@ export type PlayGame = {
 type GameConfig = { pace: Pace; expansions: readonly string[]; maxPlayers?: number }
 const USUAL: GameConfig = { pace: "normal", expansions: [] }
 
-const MODE_ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
-
 /** The kinds of play of the switch, in the page's words: Normal and Ranked are the search's, Custom a table of one's own. */
 const modesOf = (words: UiWords): readonly ModeOption<PlayZoneMode>[] =>
-  PLAY_ZONE_MODES.map((value) => ({ value, label: value === "custom" ? words.play.custom : words.modes[value], icon: MODE_ICONS[value] }))
+  PLAY_ZONE_MODES.map((value) => ({ value, label: value === "custom" ? words.play.custom : words.modes[value] }))
 
 /** What stops the group from searching (`searchBlock`) in the page's words. */
 function searchBlockText(block: SearchBlock, t: HomeTexts, words: UiWords): string {

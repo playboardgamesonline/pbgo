@@ -7,10 +7,13 @@ import { Slot } from "radix-ui"
 import { SPRING_TRAVEL } from "../motion"
 import { cn } from "../utils"
 import { Separator } from "./separator"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 
 // The top of a platform page, in two containers kept apart, the way the product reads: the brand and the tabs on the left (`NavbarStart`),
-// the account on the right (`NavbarEnd`). Each container is a glass island, a rounded square (a border, a blur, a light shadow: `rounded-2xl`,
-// not a pill), and what it holds is rounded one step less (`rounded-lg`, the island's radius less its `p-2`), so the corners stay concentric.
+// the account on the right (`NavbarEnd`). Each container is a glass island, a capsule (a border, a blur, a light shadow: `rounded-full`), and
+// what it holds is a capsule too (`rounded-full`: the tabs, the brand, the buttons, the fill behind the current item), so the ends stay concentric.
 // The bar between the islands is transparent: it lets the page and the pointer through, so the backdrop of the page shows behind both and the
 // content of the page scrolls past the gap. The bar spans the window, not the width of the page: the islands sit on its edges, 1.5rem in
 // from the top and from each side (the `p-6` of the bar, and the same 1.5rem is left under them: with their own 3.5rem that is the 6.5rem of
@@ -27,7 +30,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 p-6">{children}</div>
+          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
@@ -41,16 +44,16 @@ function CurrentFill() {
       layoutId="navbar-current"
       aria-hidden="true"
       data-slot="navbar-current"
-      className="absolute inset-0 -z-10 rounded-lg bg-muted"
+      className="absolute inset-0 -z-10 rounded-full bg-muted"
       transition={SPRING_TRAVEL}
     />
   )
 }
 
-// One container of the bar: a glass island, a rounded square 3.5rem high, that takes the pointer back from the transparent bar. What it holds is
+// One container of the bar: a glass island, a capsule 3.5rem high, that takes the pointer back from the transparent bar. What it holds is
 // 2.5rem high (`h-10`: the brand, the tabs, buttons of size `lg`, an avatar of `size-10`), which `p-2` frames.
 const islandClassName =
-  "pointer-events-auto flex h-14 items-center gap-1 rounded-2xl border glass p-2 shadow-surface"
+  "pointer-events-auto flex h-14 items-center gap-1 rounded-full border glass p-2 shadow-surface"
 
 /** The left container: the brand, then the tabs. */
 function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
@@ -58,11 +61,11 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * The right container, apart from the first: the avatar of the account, or the sign-in and sign-up buttons. The buttons are `rounded-lg` here,
- * like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it.
+ * The right container, apart from the first: the avatar of the account, or the sign-in and sign-up buttons. The buttons are capsules here
+ * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it.
  */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-lg", className)} {...props} />
+  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */
@@ -80,7 +83,7 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
     <NavbarIsland className={className}>
       <Comp
         data-slot="navbar-back"
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
         {...props}
       >
         {children}
@@ -107,7 +110,7 @@ function NavbarBrand({
       data-slot="navbar-brand"
       aria-current={current ? "true" : undefined}
       className={cn(
-        "relative isolate flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
+        "relative isolate flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
         className
       )}
       {...props}
@@ -137,7 +140,7 @@ function NavbarSeparator({ className, ...props }: Omit<React.ComponentProps<type
   return <Separator data-slot="navbar-separator" orientation="vertical" className={cn("data-vertical:h-5 data-vertical:self-center", className)} {...props} />
 }
 
-const tabClassName = "inline-flex h-10 items-center whitespace-nowrap rounded-lg px-4 text-sm"
+const tabClassName = "inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm"
 
 /**
  * One tab: a link, or its own link through `asChild` (the framework's). `current` marks the page the visitor is in.
@@ -167,4 +170,95 @@ function NavbarTab({
   )
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab }
+/**
+ * A tab that is an icon: the icon alone, in a round button as high as a tab, and, on the page it leads to (`current`), the icon and its `label` side by side on the bar's fill, the way the current tab is written out. Its `label` is its name for a screen reader and
+ * the pointer (`title`) whatever it shows. A link, or its own link through `asChild` (the framework's, with no children of its own): the tab draws the icon and the label in it.
+ */
+function NavbarIconTab({
+  className,
+  asChild = false,
+  current = false,
+  icon,
+  label,
+  children,
+  ...props
+}: React.ComponentProps<"a"> & { asChild?: boolean; current?: boolean; icon: IconSvgElement; label: string }) {
+  const Comp = asChild ? Slot.Root : "a"
+  return (
+    <Comp
+      data-slot="navbar-tab"
+      aria-current={current ? "true" : undefined}
+      title={label}
+      className={cn(
+        tabClassName,
+        "relative isolate text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current]:text-foreground",
+        current ? "gap-2" : "w-10 justify-center px-0",
+        className
+      )}
+      {...props}
+    >
+      <Slot.Slottable>{children}</Slot.Slottable>
+      <HugeiconsIcon icon={icon} strokeWidth={2} aria-hidden="true" className="size-5 shrink-0" />
+      <span className={current ? undefined : "sr-only"}>{label}</span>
+      {current && <CurrentFill />}
+    </Comp>
+  )
+}
+
+/**
+ * The brand on a phone, where the tabs have left the bar (`NavbarTabs`): the logo with a small chevron, a button that unrolls the bar's links under the first island, in a glass island of
+ * the same look, one row each (`NavbarMenuItem`), the current one with the bar's fill. Give `label` (the button's name for a screen reader) and the logo as `children`. It is drawn under `md`
+ * alone: from `md` the page draws the `NavbarBrand` link and the tabs in its place, so a page puts both in the first island. Escape, a press outside and a choice close it (Radix's menu).
+ */
+function NavbarMenu({ label, items, className, children }: { label: string; items: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        data-slot="navbar-menu"
+        aria-label={label}
+        className={cn(
+          "group/navbar-menu flex h-10 shrink-0 items-center gap-2.5 rounded-full pr-2.5 pl-3 text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-muted md:hidden",
+          className
+        )}
+      >
+        {children}
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          strokeWidth={2}
+          aria-hidden="true"
+          className="size-4 text-muted-foreground transition-transform duration-fast group-data-[state=open]/navbar-menu:rotate-180"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        sideOffset={16}
+        alignOffset={-9}
+        className="w-60 rounded-2xl border shadow-surface ring-0 data-open:zoom-in-100 data-closed:zoom-out-100 data-[side=bottom]:slide-in-from-top-4 [&_[data-slot=dropdown-menu-scroll]]:p-2"
+      >
+        {items}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** One row of the menu the brand unrolls on a phone: a link, or its own link through `asChild`, as high as a tab. `current` marks the page the visitor is in with the bar's fill. */
+function NavbarMenuItem({ className, current = false, ...props }: React.ComponentProps<typeof DropdownMenuItem> & { current?: boolean }) {
+  return (
+    <DropdownMenuItem
+      data-slot="navbar-menu-item"
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "h-10 rounded-lg px-3 text-sm text-muted-foreground focus:bg-muted/50 focus:text-foreground aria-[current]:bg-muted aria-[current]:text-foreground",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/** A hairline between two groups of rows of that menu, the way `NavbarSeparator` splits the tabs. */
+function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeof DropdownMenuSeparator>) {
+  return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
+}
+
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator }

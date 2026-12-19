@@ -45,8 +45,8 @@ function GameRank({ rank }: { rank?: Rank | null }) {
   if (!rank) return <span className="text-xs text-muted-foreground">{words.unranked}</span>
   return (
     <span className="flex items-center gap-1.5">
-      <RankEmblem rank={rank} className="size-5 rounded-md text-xs @max-[7.5rem]/tile:size-4" />
-      <RankBadge rank={rank} quiet />
+      <RankEmblem rank={rank} className="size-5 @max-[7.5rem]/tile:size-4" />
+      <RankBadge rank={rank} quiet crest={false} />
     </span>
   )
 }
