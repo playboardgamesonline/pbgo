@@ -110,15 +110,15 @@ export const DEMO_GAMES: readonly PlayedGame[] = [
 export function demoTables(games: readonly AsideGame[]): HomeTable[] {
   if (games.length === 0) return []
   const plans = [
-    { host: MARLY, mode: "normal", seated: [MARLY, ZOE, TOM], seats: 4 },
-    { host: HERVE, mode: "ranked", seated: [HERVE, JADE], seats: 6 },
-    { host: LINA, mode: "normal", seated: [LINA], seats: 5 },
-    { host: MAX, mode: "normal", seated: [MAX, INES, SAM], seats: 3 },
+    { host: MARLY, mode: "normal", seated: [MARLY, ZOE, TOM], seats: 4, pace: "normal", expansions: ["Thor's Hammer"] },
+    { host: HERVE, mode: "ranked", seated: [HERVE, JADE], seats: 6, pace: "normal", expansions: [] },
+    { host: LINA, mode: "normal", seated: [LINA], seats: 5, pace: "fast", expansions: ["Avalanche of Colors", "Black Powder"] },
+    { host: MAX, mode: "normal", seated: [MAX, INES, SAM], seats: 3, pace: "slow", expansions: [] },
   ] as const
   return plans.map((plan, index) => {
     const game = games[index % games.length]!
     const code = `DEMO${index + 1}`
     const seated = plan.seated.map((person) => ({ name: person.nickname, avatarUrl: person.avatarUrl }))
-    return { id: `${game.slug}:${code}`, code, game, host: plan.host.nickname, mode: plan.mode, seated, seats: plan.seats, joinable: seated.length < plan.seats }
+    return { id: `${game.slug}:${code}`, code, game, host: plan.host.nickname, mode: plan.mode, seated, seats: plan.seats, pace: plan.pace, expansions: plan.expansions, joinable: seated.length < plan.seats }
   })
 }

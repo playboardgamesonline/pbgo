@@ -9,14 +9,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
-import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { Pager } from "@pbgo/ui/platform/pager"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { cn } from "@pbgo/ui/utils"
 import type { HomeTable, HomeTournament } from "@/lib/home-aside"
-import { useHomeTexts, useHrefIn } from "@/lib/i18n/site-locale"
+import { useHomeTexts, useHrefIn, useSiteLocale } from "@/lib/i18n/site-locale"
 import { EmptyBlock } from "./empty-block"
 import { useJoinTable } from "./join-table"
+import { PaceFact, paceLabel } from "./played-game-bits"
 import { TournamentRow } from "./tournament-row"
 
 // The block under what's new in the right column of the signed-in home: the open tables on its first page and the open tournaments on its second, two pages that scroll sideways with a dot under them for each (`Pager`), under one heading that names the page in view and leads to
@@ -28,7 +29,7 @@ function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   return (
     <span className="flex -space-x-1.5" aria-hidden="true">
       {seated.map((person, index) => (
-        <Avatar key={index} size="sm" className="size-5 ring-2 ring-card" style={{ zIndex: seated.length - index }}>
+        <Avatar key={index} size="sm" className="data-[size=sm]:size-5 ring-2 ring-card" style={{ zIndex: seated.length - index }}>
           {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt="" />}
           <AvatarFallback>{person.name.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
@@ -37,23 +38,28 @@ function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   )
 }
 
-/** An open table as a row: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, then the pictures of who sits at it and how many seats are taken, and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
+/** An open table as a row, as tall as a tournament's: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, its speed and the expansions it is played with, then the pictures of who sits at it and how many seats are taken, and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
 function TableRow({ table }: { table: HomeTable }) {
   const words = useUiWords()
+  const locale = useSiteLocale()
   const { join, joining, dialogs } = useJoinTable(table.game.slug, true)
   return (
-    <Item size="sm">
+    <Item size="sm" className="flex-nowrap">
       <ItemMedia>
         <CoverTile className="aspect-4/3 h-12 w-auto" picture={table.game.picture} logo={table.game.logo} />
       </ItemMedia>
-      <ItemContent>
+      <ItemContent className="min-w-0">
         <ItemTitle>
           <Link href={`/game/${table.game.slug}/${table.code}`} className="truncate outline-none hover:underline focus-visible:underline">
             {table.game.name}
           </Link>
           <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"} className="h-4.5 py-0 leading-none">{words.modes[table.mode]}</Badge>
         </ItemTitle>
-        <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+        <ItemDescription className="flex min-w-0 items-baseline gap-1.5">
+          <PaceFact value={table.pace} label={paceLabel(table.pace, locale)} />
+          {table.expansions.length > 0 && <span className="min-w-0 truncate">{`· ${table.expansions.join(", ")}`}</span>}
+        </ItemDescription>
+        <div className="mt-1.5 flex h-5 items-center gap-2 text-sm text-muted-foreground">
           <SeatedPictures seated={table.seated} />
           <span className="tabular-nums">{`${table.seated.length}/${table.seats}`}</span>
         </div>

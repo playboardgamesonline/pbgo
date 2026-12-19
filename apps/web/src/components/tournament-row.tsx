@@ -49,7 +49,7 @@ export function TournamentRow({ tournament, timeFormat, game, compact = false }:
           {compact ? <LocalTime iso={startsAt} timeFormat={timeFormat} /> : <time dateTime={startsAt}>{whenIn(locale)[timeFormat].format(new Date(startsAt))} UTC</time>}
         </ItemDescription>
         {status === "upcoming" && (
-          <div className={cn("flex items-center gap-3", compact ? "mt-1.5" : "mt-2")}>
+          <div className={cn("flex items-center gap-3", compact ? "mt-1.5 h-5" : "mt-2")}>
             <Progress value={Math.min(100, (registered / places) * 100)} aria-label={t.placesTaken} className="h-2 max-w-48 min-w-8 flex-1" />
             <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
               {t.registered(registered, places)}

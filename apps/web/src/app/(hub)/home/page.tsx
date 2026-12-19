@@ -88,6 +88,8 @@ export default async function MemberHome() {
         mode: row.entry.mode ?? "normal",
         seated: row.entry.seats.flatMap((seat) => (seat ? [{ name: seat.name, avatarUrl: seat.avatarUrl }] : [])),
         seats: row.entry.seats.length,
+        pace: row.pace,
+        expansions: row.expansions,
         joinable: !row.entry.mine && row.entry.action === "join",
       }))
   const tournaments = demo ? demoTournaments(asideGames, new Date()) : openTournaments(await Promise.all(asideGames.map(async (game) => ({ game, tournaments: await getTournaments(game.slug) }))))

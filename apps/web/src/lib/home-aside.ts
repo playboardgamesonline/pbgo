@@ -17,7 +17,7 @@ export type HomeTournament = GameTournament & { game: AsideGame }
  * An open table, as a row of the block under what's new says it: its game, who opened it, how it counts, who sits at it (their name and picture) of how many seats, and whether the member can sit down at it (`joinable`: a lobby with a seat free that asks nothing they do not meet).
  * `id` is `<slug>:<code>`, the same wherever the table is listed.
  */
-export type HomeTable = { id: string; code: string; game: AsideGame; host: string; mode: "normal" | "ranked"; seated: readonly { name: string; avatarUrl?: string | null }[]; seats: number; joinable: boolean }
+export type HomeTable = { id: string; code: string; game: AsideGame; host: string; mode: "normal" | "ranked"; seated: readonly { name: string; avatarUrl?: string | null }[]; seats: number; pace: string; expansions: readonly string[]; joinable: boolean }
 
 /** The most rows a list of the block under what's new shows, the open tables on its first page and the open tournaments on its second: a column that is tall enough shows this many, one that is not shows fewer (`perPageFor`), never fewer than one. The rest is the page of its tab. */
 export const ROWS_MAX = 4
