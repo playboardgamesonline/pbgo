@@ -1,4 +1,4 @@
-import type { Color, HanabiEvent } from "@hanabi/engine"
+import type { HanabiEvent } from "@hanabi/engine"
 import type { LogLine } from "@pbgo/core/lib/game-types"
 import { PACE, type Pace, paceOf } from "@pbgo/core/lib/move-pace"
 import type { Field } from "@pbgo/table"
@@ -12,7 +12,7 @@ export const PACE_SETTINGS = {
   deal: PACE.dealSeat,
   /** A piece of information: how long the cards it points at stand out of their hand */
   clue: PACE.read,
-  /** A card discarded or played, and what it brings: the firework complete (its burst laid), a mistake (the Error tiles turned) */
+  /** A card discarded or played, and what it brings: a mistake (the Error tiles turned) */
   discard: PACE.card,
   play: PACE.card,
   complete: PACE.card + 0.3,
@@ -84,8 +84,6 @@ export type Timeline = Pace & {
   drawn: Map<number, number>
   /** The pieces of information of that move, while the cards they point at stand out */
   pointed: Pointed[]
-  /** When each firework completed with that move gets its burst */
-  bursts: Map<Color, number>
   /** When the Error tiles turn, after a mistake of that move */
   mistakeAt: number | null
   /** The move is the opening deal: the cards of the hands come in from the draw pile, one after the other */
@@ -100,7 +98,6 @@ export type Timeline = Pace & {
 export function timelineOf(lines: readonly LogLine<HanabiEvent>[], dealt: number, instant = false): Timeline {
   const drawn = new Map<number, number>()
   const pointed: Pointed[] = []
-  const bursts = new Map<Color, number>()
   let mistakeAt: number | null = null
   let opening = false
   const pace = paceOf(lines, { beat: beatOf, landing: PACE_SETTINGS.landing, instant }, (event, cursor) => {
@@ -122,9 +119,6 @@ export function timelineOf(lines: readonly LogLine<HanabiEvent>[], dealt: number
         cursor.land()
         mistakeAt = cursor.at + PACE_SETTINGS.landing * 0.6
         break
-      case "complete":
-        bursts.set(event.color, cursor.at)
-        break
       case "draw":
         drawn.set(event.card, cursor.land())
         break
@@ -132,5 +126,5 @@ export function timelineOf(lines: readonly LogLine<HanabiEvent>[], dealt: number
         break
     }
   })
-  return { ...pace, drawn, pointed, bursts, mistakeAt, opening }
+  return { ...pace, drawn, pointed, mistakeAt, opening }
 }

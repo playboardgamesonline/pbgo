@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { useRef } from "react"
-import { CanvasTexture, type Group, MeshMatcapMaterial, SRGBColorSpace, type Texture, Vector3 } from "three"
+import { type Camera, CanvasTexture, type Group, Quaternion, MeshMatcapMaterial, SRGBColorSpace, type Texture, Vector3 } from "three"
 import { CROWN_SHAPE, crownGeometry } from "./crown-geometry"
 
 /** The beat the crown takes now and then: how much brighter it grows at its top */
@@ -13,6 +13,45 @@ const SPIN = 0.7
 /** Scratch vectors of the frame loop, so that it allocates nothing */
 const CENTRE = new Vector3()
 const AWAY = new Vector3()
+const TO = new Vector3()
+const UP = new Vector3()
+const NORMAL = new Vector3()
+const FLAT = new Vector3()
+const TURN = new Quaternion()
+
+/** The height of the middle of the crown at a size of 1, from its foot */
+const CROWN_MID = (() => {
+  const geometry = crownGeometry()
+  geometry.computeBoundingBox()
+  const box = geometry.boundingBox!
+  return (box.min.y + box.max.y) / 2
+})()
+
+/**
+ * Where a thing whose middle stands `rise` above the table at the point `at` is to stand, along the table, so that its middle is seen `reach` farther from the camera than `at` and straight above it on the screen, written into `out` (the height of `at`):
+ * the points seen straight above `at` lie in the plane through the camera, `at` and the screen's up, and the thing goes along the table in that plane, then aside for its own rise.
+ */
+export function screenUp(camera: Camera, at: Vector3, reach: number, rise: number, out: Vector3): Vector3 {
+  camera.getWorldPosition(TO)
+  TO.subVectors(at, TO)
+  UP.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(TURN))
+  NORMAL.crossVectors(TO, UP)
+  // along the table, in that plane, away from the camera
+  FLAT.set(NORMAL.z, 0, -NORMAL.x)
+  if (FLAT.lengthSq() < 1e-12) FLAT.set(TO.x, 0, TO.z)
+  if (FLAT.lengthSq() < 1e-12) FLAT.set(0, 0, -1)
+  FLAT.normalize()
+  if (FLAT.x * TO.x + FLAT.z * TO.z < 0) FLAT.negate()
+  out.copy(at).addScaledVector(FLAT, reach)
+  // and aside, so that its middle, `rise` above, is in the plane too
+  const flat = NORMAL.x * NORMAL.x + NORMAL.z * NORMAL.z
+  if (flat > 1e-12) {
+    const k = (-rise * NORMAL.y) / flat
+    out.x += k * NORMAL.x
+    out.z += k * NORMAL.z
+  }
+  return out
+}
 
 /**
  * The light the crown is drawn in, a matcap: a soft studio light from the top left, a little shade toward the bottom right, painted on a canvas. A matcap needs no light in the scene, so the crown looks the same on every board, lit or not, and its colours (the gold going to
@@ -67,7 +106,6 @@ export function TurnCrown({
   size = 0.9,
   reach = 0,
   yaw = 0,
-  along = false,
   marker,
 }: {
   show: boolean
@@ -75,8 +113,6 @@ export function TurnCrown({
   size?: number
   reach?: number
   yaw?: number
-  /** The crown stands at the top of the avatar in its own frame (its least z), not at its top on the screen: for a plate that keeps the slant of its seat, whose name runs up the screen from the avatar at a side of the table (`upright` of `Seat`) */
-  along?: boolean
   marker?: TurnMarker | null
 }) {
   const anchor = useRef<Group>(null)
@@ -89,17 +125,11 @@ export function TurnCrown({
     if (!g || !a) return
     easing.damp(g.scale, "x", show ? size : 0.0001, 0.25, dt)
     g.scale.y = g.scale.z = g.scale.x
-    // the crown's middle goes `reach` and half its own radius from the avatar's centre, straight away from the camera along the table: just behind the top of the avatar on the screen
-    if (along) AWAY.set(0, 0, -(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x))
-    else {
-      a.getWorldPosition(CENTRE)
-      AWAY.set(CENTRE.x - camera.position.x, 0, CENTRE.z - camera.position.z)
-      if (AWAY.lengthSq() < 1e-9) AWAY.set(0, 0, -1)
-      AWAY.normalize()
-        .multiplyScalar(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x)
-        .add(CENTRE)
-      a.worldToLocal(AWAY)
-    }
+    // the crown's middle goes `reach` and half its own radius from the avatar's centre, along the table, straight up the screen from the avatar: the way along the table that the screen shows going up from it, and with a step aside for the height of the
+    // crown's middle, since a thing that rises on the table leans toward the sides of the screen away from its middle. So it stands centred above the avatar on the screen at every seat, for any turn of the camera and of the plate
+    a.getWorldPosition(CENTRE)
+    screenUp(camera, CENTRE, reach + CROWN_SHAPE.radius * 0.5 * g.scale.x, CROWN_MID * g.scale.x + 0.05, AWAY)
+    a.worldToLocal(AWAY)
     g.position.set(AWAY.x, 0.05 + (show ? (0.5 + 0.5 * Math.sin(clock.elapsedTime * 2)) * 0.06 : 0), AWAY.z)
     if (!marker) {
       spin.current?.rotateY(dt * SPIN)

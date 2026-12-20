@@ -1,6 +1,6 @@
 "use client"
 
-import { type BonusTile, CLUE_NOTES, type Color, COLORS, type HandCard, handSize, type PlayerView, TOP_VALUE } from "@hanabi/engine"
+import { type BonusTile, CLUE_NOTES, type Color, COLORS, type HandCard, handSize, type PlayerView } from "@hanabi/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
@@ -49,7 +49,6 @@ import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import { usePointed } from "./film"
 import {
-  burstPlace,
   CARD,
   chairsOf,
   dealtFrom,
@@ -95,7 +94,7 @@ export type SceneProps = {
   onPick: (pick: Pick) => void
   /** What the viewer sends: a card played or discarded. The platform puts the player in */
   onAction: (action: ClientAction) => void
-  /** When each thing of the last move happens (`timelineOf`): the cards drawn, the cards a piece of information points at, the bursts, the Error tiles */
+  /** When each thing of the last move happens (`timelineOf`): the cards drawn, the cards a piece of information points at, the Error tiles */
   timeline: Timeline
   /** The last move is one the board watched come: it plays it out. A table that is opened, or reloaded, is drawn as it is and plays nothing */
   playing: boolean
@@ -407,21 +406,6 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
           <ActionLabel at={{ ...centreOf(playArea), y: 0.06 }} over={{ width: playArea.maxX - playArea.minX, depth: playArea.maxZ - playArea.minZ }} label={words.play} onPress={playCard} touch={touched("play")} onTouch={touch("play")} />
         </>
       )}
-
-      {/* The burst of each firework that holds its 5, laid above its column: thumped down when the last move completed it */}
-      {view.fireworks.map((firework, column) => {
-        const texture = art.burst(firework.color)
-        if (firework.cards.length < TOP_VALUE || !texture) return null
-        const place = burstPlace(column, columns)
-        const at = playing ? timeline.bursts.get(firework.color) : undefined
-        return (
-          <group key={`burst-${firework.color}`} position={[place.x, 0.03, place.z]}>
-            <Stamp entering={at !== undefined} delay={at ?? 0}>
-              <Picture texture={texture} width={place.width} />
-            </Stamp>
-          </group>
-        )
-      })}
 
       {/* The discard pile */}
       <Zone layout={discardPoses(discarded.length, columns)} size={CARD_SIZE} cards={discardCards} />
