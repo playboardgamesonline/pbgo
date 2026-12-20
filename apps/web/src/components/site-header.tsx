@@ -114,8 +114,8 @@ export function SiteHeader() {
   const t = CHROME_TEXTS[locale]
   const current = currentOf(pathname)
   const account = useAccount()
-  // A member's hub on a phone, behind its flag (`mobileHome`): the tabs at the foot of the screen (`NavbarTabBar`) in place of the logo's menu
-  const mobileHome = useFeatureFlag("mobileHome")
+  // A member's hub on a phone, behind the flag of the app (`webAppInstall`): the tabs at the foot of the screen (`NavbarTabBar`) in place of the logo's menu
+  const appMode = useFeatureFlag("webAppInstall")
   if (current === null) return null
   const hidden = account.status === "loading" ? "invisible" : undefined
   // The tabs the visitor has: the member's own are for a signed-in visitor alone
@@ -137,7 +137,7 @@ export function SiteHeader() {
               </Link>
             </NavbarBack>
           )}
-          <NavbarStart className={cn(member && mobileHome && "max-md:hidden")}>
+          <NavbarStart className={cn(member && appMode && "max-md:hidden")}>
             <NavbarBrand asChild current={current === "home"} className={cn("max-md:hidden", member && "hidden")}>
               <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
@@ -145,7 +145,7 @@ export function SiteHeader() {
             </NavbarBrand>
             {/* On a phone the tabs have no room in the bar: the logo unrolls them, after the front page, every one of them whatever the width */}
             <NavbarMenu
-              className={cn(member && mobileHome && "max-md:hidden")}
+              className={cn(member && appMode && "max-md:hidden")}
               label={t.mainNav}
               items={
                 <>
@@ -189,10 +189,10 @@ export function SiteHeader() {
             </NavbarTabs>
           </NavbarStart>
         </div>
-        <div className={cn("flex shrink-0 items-center gap-2", member && mobileHome && "max-md:min-w-0 max-md:flex-1")}>
+        <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
             <SiteLocaleProvider locale={locale}>
-              <SiteSocial account={account.account} phone={mobileHome} />
+              <SiteSocial account={account.account} phone={appMode} />
             </SiteLocaleProvider>
           ) : (
             <NavbarEnd>
@@ -206,7 +206,7 @@ export function SiteHeader() {
           )}
         </div>
       </Navbar>
-      {member && mobileHome && (
+      {member && appMode && (
         <NavbarTabBar aria-label={t.mainNav}>
           {MEMBER_TABS.map((tab) => (
             <NavbarTabBarItem key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>

@@ -140,8 +140,8 @@ export function HomePlay({
   className?: string
 }) {
   const router = useRouter()
-  // A member's home on a phone, behind its flag (`mobileHome`): no card, no headings, the switch, the games and the players centred in the height between the navbar and the button, a short line between the games and the players, the button over the tab bar
-  const mobile = useFeatureFlag("mobileHome")
+  // A member's home on a phone, behind the flag of the app (`webAppInstall`): no card, no headings, the switch, the games and the players centred in the height between the navbar and the button, a short line between the games and the players, the button over the tab bar
+  const mobile = useFeatureFlag("webAppInstall")
   const t = useHomeTexts()
   const words = useUiWords()
   const MODES = modesOf(words)
