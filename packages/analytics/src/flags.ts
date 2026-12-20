@@ -5,9 +5,12 @@ import type { AppEnv } from "./config"
  * of `@pbgo/analytics/client`; the day it is out for everybody, the flag and its reads go.
  *
  * - `webAppInstall` (`web-app-install`): the offer to install the platform's web app, the call at the middle of the footer ("Add to Dock", "Add to Home Screen") and the row of the account menu, with the window of its steps.
+ * - `mobileHome` (`mobile-home`): a member's hub on a phone (under `md`): the tab bar at the foot of the screen (`NavbarTabBar`) in place of the logo's menu, and the home with no card and no column, its play zone centred
+ *   in the height (`HomePlay`, the owner's mock-ups of 20 Dec 2026).
  */
 export const FEATURE_FLAGS = {
   webAppInstall: "web-app-install",
+  mobileHome: "mobile-home",
 } as const
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

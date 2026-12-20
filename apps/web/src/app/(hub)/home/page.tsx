@@ -98,12 +98,13 @@ export default async function MemberHome() {
   const t = HOME_TEXTS[locale]
   return (
     <MemberLocale>
-      <div className="flex min-h-svh flex-col">
+      {/* On a phone with the tab bar of a member (`mobileHome`, `data-tab-bar`), the page ends above the bar, the play zone takes the whole height under the navbar, and the column is not drawn: its news and its tables are the pages of their tabs */}
+      <div className="flex min-h-svh flex-col max-md:[html[data-tab-bar]_&]:min-h-[calc(100svh-var(--spacing-tab-bar))]">
         <main className="flex flex-1 flex-col pt-navbar">
           <h1 className="sr-only">{t.title}</h1>
-          <div className="mb-4 flex flex-1 flex-col gap-6 px-6 pt-4 pb-gutter md:px-8 xl:flex-row xl:gap-x-gutter">
+          <div className="mb-4 flex flex-1 flex-col gap-6 px-6 pt-4 pb-gutter md:px-8 xl:flex-row xl:gap-x-gutter max-md:[html[data-tab-bar]_&]:my-0 max-md:[html[data-tab-bar]_&]:py-0">
             <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
-            <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tables={tables} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
+            <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96 max-md:[html[data-tab-bar]_&]:hidden" article={article} tables={tables} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
           </div>
         </main>
       </div>
