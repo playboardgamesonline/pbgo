@@ -206,6 +206,61 @@ function NavbarIconTab({
 }
 
 /**
+ * The bar of a member's tabs on a phone, at the foot of the screen (under `md`): one glass island as wide as the window less its margins, a capsule 3.75rem high, over the bottom of the page and above the home
+ * indicator (`env(safe-area-inset-bottom)`), with the tabs side by side (`NavbarTabBarItem`). It has its own fill, which glides from one tab to the next like the bar's (`LayoutGroup`). While it is mounted the
+ * document says so (`data-tab-bar` on `<html>`), and the page leaves the room it takes at its foot (`platform.css`: the body's padding, `--tab-bar-room`), so that a page that scrolls ends above it. From `md` it is not drawn:
+ * the tabs are the navbar's.
+ */
+function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"nav">) {
+  const group = React.useId()
+  React.useEffect(() => {
+    const root = document.documentElement
+    root.dataset.tabBar = ""
+    return () => {
+      delete root.dataset.tabBar
+    }
+  }, [])
+  return (
+    <MotionPreference>
+      <LayoutGroup id={group}>
+        <nav
+          data-slot="navbar-tab-bar"
+          className={cn("fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 flex h-15 items-center justify-between rounded-full border glass p-1.5 shadow-surface md:hidden", className)}
+          {...props}
+        >
+          {children}
+        </nav>
+      </LayoutGroup>
+    </MotionPreference>
+  )
+}
+
+/**
+ * One tab of `NavbarTabBar`: its icon alone (its name for a screen reader and under the pointer, `title`), on a capsule 3rem high, the current one with the fill, which is 6px from the edge of the bar for the first
+ * and the last tab, so that its arc runs parallel to the bar's. A link, or its own link through `asChild` (the framework's, with no children of its own).
+ */
+function NavbarTabBarItem({ className, asChild = false, current = false, icon, label, children, ...props }: React.ComponentProps<"a"> & { asChild?: boolean; current?: boolean; icon: IconSvgElement; label: string }) {
+  const Comp = asChild ? Slot.Root : "a"
+  return (
+    <Comp
+      data-slot="navbar-tab-bar-item"
+      aria-current={current ? "page" : undefined}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "relative isolate grid h-12 w-15 place-items-center rounded-full text-muted-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current]:text-foreground",
+        className
+      )}
+      {...props}
+    >
+      <Slot.Slottable>{children}</Slot.Slottable>
+      <HugeiconsIcon icon={icon} strokeWidth={2} aria-hidden="true" className="size-5.5" />
+      {current && <CurrentFill />}
+    </Comp>
+  )
+}
+
+/**
  * The brand on a phone, where the tabs have left the bar (`NavbarTabs`): the logo with a small chevron, a button that unrolls the bar's links under the first island, in a glass island of
  * the same look, one row each (`NavbarMenuItem`), the current one with the bar's fill. Give `label` (the button's name for a screen reader) and the logo as `children`. It is drawn under `md`
  * alone: from `md` the page draws the `NavbarBrand` link and the tabs in its place, so a page puts both in the first island. Escape, a press outside and a choice close it (Radix's menu).
@@ -261,4 +316,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem }

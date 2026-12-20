@@ -5,11 +5,12 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft02Icon, Cards01Icon, Home01Icon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { useFeatureFlag } from "@pbgo/analytics/client"
 import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
@@ -113,6 +114,8 @@ export function SiteHeader() {
   const t = CHROME_TEXTS[locale]
   const current = currentOf(pathname)
   const account = useAccount()
+  // A member's hub on a phone, behind its flag (`mobileHome`): the tabs at the foot of the screen (`NavbarTabBar`) in place of the logo's menu
+  const mobileHome = useFeatureFlag("mobileHome")
   if (current === null) return null
   const hidden = account.status === "loading" ? "invisible" : undefined
   // The tabs the visitor has: the member's own are for a signed-in visitor alone
@@ -134,7 +137,7 @@ export function SiteHeader() {
               </Link>
             </NavbarBack>
           )}
-          <NavbarStart>
+          <NavbarStart className={cn(member && mobileHome && "max-md:hidden")}>
             <NavbarBrand asChild current={current === "home"} className={cn("max-md:hidden", member && "hidden")}>
               <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
@@ -142,6 +145,7 @@ export function SiteHeader() {
             </NavbarBrand>
             {/* On a phone the tabs have no room in the bar: the logo unrolls them, after the front page, every one of them whatever the width */}
             <NavbarMenu
+              className={cn(member && mobileHome && "max-md:hidden")}
               label={t.mainNav}
               items={
                 <>
@@ -202,6 +206,15 @@ export function SiteHeader() {
           )}
         </div>
       </Navbar>
+      {member && mobileHome && (
+        <NavbarTabBar aria-label={t.mainNav}>
+          {MEMBER_TABS.map((tab) => (
+            <NavbarTabBarItem key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
+              <Link href={hrefIn(tab.href, locale)} />
+            </NavbarTabBarItem>
+          ))}
+        </NavbarTabBar>
+      )}
     </>
   )
 }

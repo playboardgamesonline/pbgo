@@ -53,7 +53,7 @@ export function LiveStats({ initial, games, className }: { initial: HubFigures; 
  * The players online with the green dot, and the members after them (`LiveCount`), kept alive like the figures of the public home: the foot of the play zone of a signed-in member, while no search runs.
  * Nothing while the server cannot count the players online.
  */
-export function OnlineCount({ initial, className }: { initial: HubFigures; className?: string }) {
+export function OnlineCount({ initial, members: withMembers = true, className }: { initial: HubFigures; /** Whether the members follow the players online (the home of a phone has the room for the players alone) */ members?: boolean; className?: string }) {
   const { online, members } = useLiveFigures(initial)
   const words = useHubTexts().figures
   const locale = useSiteLocale()
@@ -63,7 +63,7 @@ export function OnlineCount({ initial, className }: { initial: HubFigures; class
       className={className}
       value={figure(online, locale)}
       label={words.online(online)}
-      more={members === null ? undefined : { value: figure(members, locale), label: words.members(members) }}
+      more={members === null || !withMembers ? undefined : { value: figure(members, locale), label: words.members(members) }}
     />
   )
 }
