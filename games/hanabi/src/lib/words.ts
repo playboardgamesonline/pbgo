@@ -15,7 +15,6 @@ export const WORD_FIELDS = [
   "lastRoundStatus",
   "play",
   "discard",
-  "give",
   "teammate",
   "yourCard",
   "start",

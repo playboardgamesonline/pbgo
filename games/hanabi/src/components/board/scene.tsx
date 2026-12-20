@@ -78,7 +78,7 @@ import {
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { type Art, CARD_SIZE, notesPlan, useArt } from "./textures"
 import { ClueBar } from "../game/bars"
-import { arrangedHand, chooseTold, type ClientAction, clueAction, handDropAction, type HandPlace, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
+import { arrangedHand, type ClientAction, clueAction, handDropAction, type HandPlace, NO_PICK, type Offer, type Pick, pointedBy, pressOwnCard, pressTeammate } from "./turn"
 
 /** What falls on the winners at the end of the game: fireworks, in the five colours of its fireworks (the owner's pick) */
 const CELEBRATION: TableCelebration = { kind: "fireworks", colors: ["#e40137", "#1aabe3", "#28b886", "#f9f06b", "#ffffff"] }
@@ -375,11 +375,9 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
                   player={nickname(hand.playerId)}
                   colors={view.clueColors}
                   only={offer.clue.only}
-                  told={offer.clue.told}
-                  onTell={(told) => onPick(chooseTold(pick, told))}
-                  onGive={() => {
-                    if (!offer.clue?.told) return
-                    onAction(clueAction(hand.playerId, offer.clue.told, offer.clue.free))
+                  onGive={(told) => {
+                    if (!offer.clue) return
+                    onAction(clueAction(hand.playerId, told, offer.clue.free))
                     onPick(NO_PICK)
                   }}
                 />

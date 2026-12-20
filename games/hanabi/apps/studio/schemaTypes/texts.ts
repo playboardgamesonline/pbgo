@@ -40,7 +40,6 @@ export const texts = createTexts(
     word("lastRoundStatus", "Ticker · the last round and the turns left ({count})"),
     word("play", "Fireworks · play a card, over the fireworks"),
     word("discard", "Discard pile · discard a card, over the pile"),
-    word("give", "Button · give the information"),
     word("teammate", "Hand of a teammate, spoken ({player})"),
     word("yourCard", "Card of the viewer's hand, spoken ({number})"),
     word("start", "Announcement · the game starts"),
