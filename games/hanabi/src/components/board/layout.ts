@@ -7,8 +7,8 @@ export type SeatSpot = Required<Spot>
 /** A place on the table, in world units: x to the right, z toward the viewer */
 export type Place = { x: number; z: number }
 
-/** The width and height of a card of the game, in world units: the owner's faces and back are 350 by 1000 (7:20), a tall, narrow card */
-export const CARD = { width: 0.7, height: 2 }
+/** The width and height of a card of the game, in world units: the owner's faces and back are 350 by 1000 (7:20), a tall, narrow card; the corners rounded as the owner's art rounds them (30 of 350), so that no edge of the card shows past its picture */
+export const CARD = { width: 0.7, height: 2, radius: (0.7 * 30) / 350 }
 
 /** The tilt of the camera from the vertical, in degrees (`CAMERA` of `camera.ts` stands at it) */
 export const VIEW_TILT = 46
@@ -90,7 +90,7 @@ export const MIDDLE = {
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.7,
   /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (none: each card lies right on the one before it, the owner, 2026-12-20), and the z of the top edge of the first card */
-  fireworks: { pitch: 1.3, step: 0, top: -2.65 },
+  fireworks: { pitch: 1.3, step: 0, top: -0.9 },
   /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between them and the place of the 5 Flamboyants under them (past the count of the draw pile) */
   piles: { gap: 0.25, before: 0.7, under: 0.75 },
   /** The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots, across and down); the Error tiles (the gap between the tokens and them, their width) */

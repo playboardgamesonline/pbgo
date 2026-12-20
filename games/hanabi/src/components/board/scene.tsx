@@ -9,7 +9,6 @@ import {
   CardLook,
   type CardLookProps,
   CARD_MOTION,
-  CARD_BODY,
   ActionLabel,
   type CardState,
   centreOf,
@@ -22,6 +21,7 @@ import {
   Hotspot,
   hotspotOf,
   LightPool,
+  ZoneGlow,
   NO_TOUCH,
   Picture,
   Piece,
@@ -105,8 +105,11 @@ export type SceneProps = {
 }
 
 
-/** Hanabi's light hugs its cards closer than the kit's (the owner, 2026-12-14: the soft haze round the cards was not nice). A look of the light, not of its motion: everything that moves is the kit's */
-const HANABI_LIGHT: CardLookProps["states"] = { bloomSpread: 0.04 }
+/** Hanabi's light hugs its cards closer than the kit's (the owner, 2026-12-14: the soft haze round the cards was not nice), and a card that can merely be chosen has none (the owner, 2026-12-20: no glow round the hand). A look of the light, not of its motion: everything that moves is the kit's */
+const HANABI_LIGHT: CardLookProps["states"] = { bloomSpread: 0.04, interactiveBloom: 0 }
+
+/** Hanabi's cards are thinner than the kit's: a tall, narrow card standing up shows its edge, and the owner wants it slight (2026-12-20) */
+const HANABI_BODY = { thickness: 0.018 }
 
 /** The notes of a card, what a piece of information pointed it out as, in the card's own frame (its middle, x to the right, y up): over its top edge, in the plane of the card, so that they read with it whichever way it stands */
 function Notes({ notes }: { notes: ReturnType<Art["notes"]> }) {
@@ -123,6 +126,15 @@ function Notes({ notes }: { notes: ReturnType<Art["notes"]> }) {
 
 /** The box of a place of the middle as a `Hotspot` takes it */
 const areaOf = (box: TableBox) => hotspotOf({ frame: { x: 0, z: 0, yaw: 0 }, box })
+
+/** The room the light of a zone leaves round the cards it takes in, in world units: the zone is wide, never tight on the cards (the owner's rule for every game) */
+const GLOW_PAD = 0.18
+
+/** The light of a zone of the middle that can be chosen, round a box of the table with room round it */
+const glowOf = (box: TableBox) => {
+  const area = areaOf({ minX: box.minX - GLOW_PAD, maxX: box.maxX + GLOW_PAD, minZ: box.minZ - GLOW_PAD, maxZ: box.maxZ + GLOW_PAD })
+  return { size: { width: area.width, depth: area.depth }, frame: area.at }
+}
 
 /** The cards a click zooms now: the ones of the table that have nothing else to do (a hand that cannot be told anything, the top card of each firework while no card can be played on them, the top card of the discard pile while no card can be discarded, the viewer's own once the game is over); a card zoomed that is no longer one of them is laid back */
 function zoomableIds(view: PlayerView, offer: Offer, pointed: ReadonlySet<number>): number[] {
@@ -333,7 +345,6 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
   // a card held up that can now be pressed for something else, or that left its place, is laid back
   if (focus && !zoomableIds(view, offer, pointed).includes(focus.id)) setFocus(null)
 
-  const middle = middleCard()
   const mistakes = mistakesPlace()
   // the Error tiles: as they stand now, and while a mistake of the last move has not turned them yet, as they stood before it
   const turning = playing && timeline.mistakeAt !== null && view.mistakes > 0
@@ -396,10 +407,8 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
 
       {/* The fireworks */}
       <Zone layout={fireworkSlots} size={CARD_SIZE} cards={fireworkCards} />
-      {playLit &&
-        view.fireworks.map((firework, column) =>
-          firework.cards.length === 0 ? <LightPool key={`pool-${firework.color}`} size={{ width: middle.width, height: middle.height }} state={playLit} position={[fireworkPoses(column, 1, columns)[0]!.position.x, 0.04, fireworkPoses(column, 1, columns)[0]!.position.z]} /> : null,
-        )}
+      {/* The fireworks lit as one zone, round every column and the next card of each, as every game lights where a card goes (`ZoneGlow` of the kit) */}
+      {playLit && <ZoneGlow {...glowOf(playArea)} state={playLit} />}
       {offer.play && (
         <>
           <Hotspot {...areaOf(playArea)} ariaLabel={words.play} onPress={playCard} onTouch={touch("play")} />
@@ -410,7 +419,7 @@ function World({ view, catalog, pick, offer, onPick, onAction, timeline, playing
       {/* The discard pile */}
       <Zone layout={discardPoses(discarded.length, columns)} size={CARD_SIZE} cards={discardCards} />
       <DiscardPeek at={centreOf(discardArea)} open={peek.open} cards={peekCards} />
-      {discardLit && discarded.length === 0 && <LightPool size={{ width: middle.width, height: middle.height }} state={discardLit} position={[centreOf(discardArea).x, 0.04, centreOf(discardArea).z]} />}
+      {discardLit && <ZoneGlow {...glowOf(discardArea)} state={discardLit} />}
       {offer.discard && (
         <>
           <Hotspot {...areaOf(discardArea)} ariaLabel={words.discard} onPress={discardCard} onTouch={touch("discard")} />
@@ -515,7 +524,7 @@ export function Scene(props: SceneProps) {
   const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
     <Table celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
-      <CardLook states={HANABI_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook states={HANABI_LIGHT} body={HANABI_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
