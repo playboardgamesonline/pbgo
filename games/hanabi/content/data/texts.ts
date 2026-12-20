@@ -166,7 +166,6 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "lastRoundStatus", fr: "Dernier tour · tours restants : {count}", en: "Last round · turns left: {count}", es: "Última ronda · turnos restantes: {count}", de: "Letzte Runde · verbleibende Züge: {count}" },
   { key: "play", fr: "Jouer", en: "Play", es: "Jugar", de: "Ausspielen" },
   { key: "discard", fr: "Défausser", en: "Discard", es: "Descartar", de: "Abwerfen" },
-  { key: "give", fr: "Donner l’information", en: "Give the information", es: "Dar la información", de: "Hinweis geben" },
   { key: "teammate", fr: "Informer {player}", en: "Tell {player}", es: "Informar a {player}", de: "{player} einen Hinweis geben" },
   { key: "yourCard", fr: "Ta carte {number}", en: "Your card {number}", es: "Tu carta {number}", de: "Deine Karte {number}" },
   { key: "start", fr: "Que le spectacle commence !", en: "Light up the sky!", es: "¡Que empiece el espectáculo!", de: "Lasst den Himmel leuchten!" },

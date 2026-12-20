@@ -81,9 +81,9 @@ describe("the catalog of the board", () => {
     const german = await load("de")
     expect(german.words.play).toBe("play (en)")
     const holding = project()
-    delete (holding.texts as Record<string, unknown>).give
+    delete (holding.texts as Record<string, unknown>).teammate
     sanity.catalog = holding
-    expect((await load("en")).words.give).toBe("[missing: give]")
+    expect((await load("en")).words.teammate).toBe("[missing: teammate]")
     expect(errors).toHaveBeenCalled()
   })
 

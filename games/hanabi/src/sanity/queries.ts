@@ -7,7 +7,7 @@ import { defineQuery } from "next-sanity"
  */
 export const CATALOG_QUERY = defineQuery(`{
   "game": *[_id == "game"][0]{ cardBack, mat, clueToken, mistakes, "holder": cardHolderModel.asset->url },
-  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, give, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine, momentClue },
+  "texts": *[_id == "texts"][0]{ yourMove, noClueToken, playOrDiscard, playOnly, tellTeammate, moveOwnCard, lastRoundStatus, play, discard, teammate, yourCard, start, lastRound, lastRoundDetail, eventStart, eventClue, eventClueNone, eventDiscard, eventPlay, eventMistake, eventComplete, eventBonus, eventDraw, eventLastRound, endMistakes, endFireworks, endLastRound, eventScore, bonusTile, eventTile, eventTileLost, eventRecycle, eventReplay, ratingRisible, ratingMediocre, ratingHonorable, ratingExcellent, ratingExtraordinary, ratingLegendary, ratingDivine, momentClue },
   "suits": *[_type == "suit"]{ key, name, color, pictogram, firework },
   "cards": *[_type == "card"]{ suit, rank, card },
   "tiles": *[_type == "bonusTile"]{ key, name, icon }

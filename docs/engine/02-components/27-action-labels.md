@@ -13,12 +13,12 @@ scene-action-label
 | Part | What it is | Where it comes from |
 | --- | --- | --- |
 | Lettering | The word, painted white once, in a light weight and with a soft shadow, and tinted by its material, so a change of state never paints it again. It is the same size for every label: words that are wider than the room break at their spaces onto a second line, evened out and centred, and the label grows upward; only a single word that is wider than the room by itself is set smaller | `label`, `room`, `labelHeight`, `LABEL_WEIGHT`, and the table's display font (`useLettering`) |
-| Arrow | A small triangle with rounded corners under the word, pointing at the object. At rest it bobs toward the object and back; as the label lifts it settles toward it, as if leaning on it | `arrowOutline`, `arrowOffset` |
+| Arrow | A small, discreet triangle with rounded corners under the word, pointing at the object, a little more see-through than the word (`ARROW_OPACITY`). At rest the arrow and the word bob together, slightly and slowly, toward the object and back; as the label lifts they settle toward it, as if leaning on it | `arrowOutline`, `arrowOffset` |
 | Hit area | An invisible box round the arrow and the word. It stops short of the object, which takes the pointer itself | `labelPlan` |
 | Billboard | The whole label turns to face the camera, so it reads the same from every angle and a seat's frame never turns it | `Billboard` of drei |
 | Place | The tip of the arrow stands up the screen from the middle of the object, as far as the object reaches up the screen and a gap more: centred over the object as the camera sees it, and clear of its far edge | `over`, `reachAlong`, `LABEL_GAP` |
 | Colour | Nearly white, with only a tint of the colour of the `interactive` bloom of a card (`UI_THEME.card`); the `hover` one, a little lighter, as the label lifts; a dim grey when disabled | the game's theme, `labelColour` |
-| Opacity | A little see-through at rest, so that the label stays in the background of the table; opaque as it lifts; dim when disabled. The arrow has the same | `labelOpacity`, `LABEL_OPACITY` |
+| Opacity | A little see-through at rest, so that the label stays in the background of the table; opaque as it lifts; dim when disabled. The arrow keeps a share of it (`ARROW_OPACITY`) | `labelOpacity`, `LABEL_OPACITY` |
 
 ## On the table
 

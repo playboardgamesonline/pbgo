@@ -5,7 +5,7 @@ import { cn } from "@pbgo/ui/utils"
 import type { CSSProperties, ReactNode } from "react"
 import { cardName, type ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { sameTold, type Told } from "../board/turn"
+import type { Told } from "../board/turn"
 import { useNumerals } from "./numerals"
 
 /** The row at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right: the buttons of a card of the viewer's hand that is picked, at the right of the hand */
@@ -19,10 +19,8 @@ type ClueProps = {
   colors: readonly Color[]
   /** The one kind of information a bonus tile gives (5 Flamboyants), the other row left out; both rows otherwise */
   only?: "color" | "value" | null
-  /** What is chosen so far */
-  told: Told | null
-  onTell: (told: Told) => void
-  onGive: () => void
+  /** Gives the colour or the value pressed to the teammate, at once */
+  onGive: (told: Told) => void
 }
 
 /** A picture used as the mask of what it is set on, fitted in it and centred */
@@ -33,26 +31,23 @@ const maskOf = (url: string): CSSProperties => {
 
 /**
  * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram filled with the colour of its
- * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of white, quite opaque, with no blur (the owner, 2026-12-09, then 2026-12-20: more opaque, no blur). The cards a choice points at stand out on
- * the table and the others are dimmed; the button that gives it shows once one is chosen
+ * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), each option on a dark tint of its own, with no pane, no outline and no blur round the whole (the owner, 2026-12-09, then 2026-12-20). A press on a choice gives it at once, with no button
+ * to confirm it (the owner, 2026-12-20)
  */
-export function ClueBar({ catalog, player, colors, only = null, told, onTell, onGive }: ClueProps) {
+export function ClueBar({ catalog, player, colors, only = null, onGive }: ClueProps) {
   const { words, suits } = catalog
   const numerals = useNumerals(catalog)
   const option = (choice: Told, label: string, content: ReactNode, key: string) => {
-    const chosen = sameTold(told, choice)
     return (
       <button
         key={key}
         type="button"
         data-clue={key}
-        aria-pressed={chosen}
         aria-label={label}
-        onClick={() => onTell(choice)}
+        onClick={() => onGive(choice)}
         className={cn(
-          "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/8 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
+          "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-black/55 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
           "focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/18 active:scale-95",
-          chosen && "bg-foreground/30 hover:bg-foreground/30",
         )}
       >
         {content}
@@ -60,7 +55,7 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
     )
   }
   return (
-    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/25 p-3 ring-1 ring-foreground/15">
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 p-3">
       {only !== "value" && (
         <div className="flex items-center gap-2">
           {colors.map((color) => {
@@ -102,16 +97,6 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
             )
           })}
         </div>
-      )}
-      {told !== null && (
-        <button
-          type="button"
-          data-clue-give
-          onClick={onGive}
-          className="mt-1 h-9 w-full rounded-full bg-foreground/15 font-display text-sm tracking-wide text-foreground outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/25"
-        >
-          {words.give}
-        </button>
       )}
     </div>
   )

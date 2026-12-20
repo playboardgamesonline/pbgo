@@ -28,5 +28,5 @@ export type ZoneGlowProps = {
 export function ZoneGlow({ size, frame, state, y, delay }: ZoneGlowProps) {
   const blooms = useCardBlooms()
   const bloom = blooms[stateLook(state).theme ?? "interactive"]
-  return <Aura size={size} frame={frame} y={y} strength={choiceGlow(state) * bloom.strength} color={bloom.color} bright={mix(bloom.color, "#ffffff", 0.55)} look={CLEAN_ZONE} delay={delay} />
+  return <Aura size={size} frame={frame} y={y} strength={choiceGlow(state) * bloom.strength} color={bloom.color} bright={mix(bloom.color, "#ffffff", 0.25)} look={CLEAN_ZONE} delay={delay} />
 }
