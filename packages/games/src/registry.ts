@@ -148,8 +148,9 @@ export const GAMES = [
     tagline: "The bluffing and hidden-roles game, online.",
     players: { min: 4, max: 8 },
     sanityProjectId: "4rks8k3m",
-    live: true,
-    indexable: true,
+    // Offline since 2026-12-20, at its publisher's request (Iello), while we talk with them.
+    live: false,
+    indexable: false,
   },
   {
     slug: "trio",
