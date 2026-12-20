@@ -189,10 +189,10 @@ export function SiteHeader() {
             </NavbarTabs>
           </NavbarStart>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className={cn("flex shrink-0 items-center gap-2", member && mobileHome && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
             <SiteLocaleProvider locale={locale}>
-              <SiteSocial account={account.account} />
+              <SiteSocial account={account.account} phone={mobileHome} />
             </SiteLocaleProvider>
           ) : (
             <NavbarEnd>

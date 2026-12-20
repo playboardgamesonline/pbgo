@@ -230,6 +230,8 @@ export type SocialWords = {
   barLabel: string
   moreOnline: (n: number) => string
   friendsCount: (game: string, n: number) => string
+  /** How many friends a capsule of the phone's row of friends stands for: "3 friends". */
+  friendsShort: (n: number) => string
   friendsIn: (game: string) => string
   tableLine: (code: string, size: number, max: number) => string
   /** The chat. */
@@ -482,6 +484,7 @@ export const UI_WORDS: UiWords = {
     barLabel: "Friends online and in a game",
     moreOnline: (n) => `${n} more ${n === 1 ? "friend" : "friends"} online`,
     friendsCount: (game, n) => `${game}: ${n} ${n === 1 ? "friend" : "friends"}`,
+    friendsShort: (n) => `${n} ${n === 1 ? "friend" : "friends"}`,
     friendsIn: (game) => `Friends in ${game}`,
     tableLine: (code, size, max) => `Table ${code} · ${size}/${max}`,
     chatWith: (name) => `Chat with ${name}`,

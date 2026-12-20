@@ -225,7 +225,7 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
       <LayoutGroup id={group}>
         <nav
           data-slot="navbar-tab-bar"
-          className={cn("fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 flex h-15 items-center justify-between rounded-full border glass p-1.5 shadow-surface md:hidden", className)}
+          className={cn("fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex h-15 items-center justify-between rounded-full border glass p-1.5 shadow-surface md:hidden", className)}
           {...props}
         >
           {children}

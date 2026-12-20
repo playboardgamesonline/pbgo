@@ -7,6 +7,9 @@ import type { Friend } from "@pbgo/ui/friends"
 import { Avatar, AvatarCount, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { ChatWindow } from "@pbgo/ui/platform/chat-window"
 import { FriendsBar } from "@pbgo/ui/platform/friends-bar"
+import { FriendsRow } from "@pbgo/ui/platform/friends-row"
+import { Download01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
 import { PanelPresence } from "@pbgo/ui/platform/panel-presence"
 import { QueuePill } from "@pbgo/ui/platform/queue"
@@ -18,6 +21,8 @@ import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { unreadOf, type Conversation, type Message } from "@pbgo/ui/social"
 import { cn } from "@pbgo/ui/utils"
 import { AccountMenu } from "@/components/account-menu"
+import { InstallAppDialog, useInstallApp } from "@/components/install-app"
+import { INSTALL_TEXTS } from "@/lib/i18n/install"
 import { changeFriends, useFriendActions } from "@/components/friend-actions"
 import { useReceivedRequestToasts } from "@/components/friend-toasts"
 import { useGroupActions, useGroupNews } from "@/components/group-actions"
@@ -48,7 +53,7 @@ const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
  * and a toast tells who joined or left the group (`useGroupNews`). While the visitor looks for a game (the button of a game's page, `lib/matchmaking.ts`), the closed bar has a small pill for it before the games, and the panel a card at the top, over the tabs. Joining a friend's
  * table is not drawn: a table's code never reaches a friend, and the group is how people play together (the demo account's buttons call the routes, which say it is done). A visitor with no friend at a game has the button that invites a friend in the bar, which copies the address of the sign-in, where a friend can come and sign in.
  */
-export function SiteSocial({ account, game }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode }) {
+export function SiteSocial({ account, game, phone = false }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode; /** A phone's row in place of the closed dock under `md` (the flag `mobile-home`): the picture, which opens the panel, what the friends are doing (`FriendsRow`) and the offer to install the web app */ phone?: boolean }) {
   const social = useSocial(account)
   const locale = useSiteLocale()
   const t = SOCIAL_TEXTS[locale]
@@ -76,6 +81,9 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
   const groups = useGroupActions()
   useGroupNews(preview ? null : account.id)
   const nothing = () => {}
+  // The phone's offer to install the web app, where the browser can and the site is not already the app (`useInstallApp`)
+  const { way: installable, install } = useInstallApp()
+  const [installHelp, setInstallHelp] = useState(false)
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
@@ -141,8 +149,38 @@ export function SiteSocial({ account, game }: { account: Account; /** The rows o
 
   return (
     <>
+      {phone && !open && (
+        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens the panel, what the friends are doing, then the offer to install the app
+        <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 md:hidden">
+          <button
+            type="button"
+            aria-label={t.accountOf(account.nickname, waiting)}
+            onClick={showFriends}
+            className="pointer-events-auto shrink-0 rounded-full p-0.5 ring-2 ring-foreground outline-none focus-visible:ring-ring"
+          >
+            <Avatar size="lg" className="[--cutout:var(--background)]">
+              {picture}
+              <AvatarCount count={waiting} />
+            </Avatar>
+          </button>
+          <FriendsRow friends={social.friends} gameIcon={gameIcon} onOpen={showFriends} className="flex-1 py-1" />
+          {installable && (
+            <button
+              type="button"
+              aria-label={INSTALL_TEXTS[locale].action}
+              title={INSTALL_TEXTS[locale].action}
+              onClick={async () => (await install()) || setInstallHelp(true)}
+              className="pointer-events-auto ml-auto flex size-12 shrink-0 items-center justify-center rounded-full border glass text-foreground shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+            >
+              <HugeiconsIcon icon={Download01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      {phone && <InstallAppDialog way={installable} open={installHelp} onOpenChange={setInstallHelp} locale={locale} />}
       <SocialDock
         open={open}
+        className={cn(phone && !open && "max-md:hidden")}
         games={
           <>
             {/* The bar grows to the left, over the navbar's tabs, in a window narrower than 1024px: there the button of the page and the panel's card show the wait, and the bar has no pill */}
