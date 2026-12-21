@@ -5,7 +5,7 @@ import { cn } from "../utils"
 
 /**
  * The star of a favourite game, just right of its name, the way a music app marks a favourite song: filled in the red of the pieces when the game is one of the member's favourites, an outline that comes under the pointer
- * when it is not (always there, quieter, on a screen that cannot hover). A press adds the game to the favourites or takes it out (`onToggle`); it never follows the link of the card it sits in. The caller says what it does
+ * when it is not (none on a screen that cannot hover). A press adds the game to the favourites or takes it out (`onToggle`); it never follows the link of the card it sits in. The caller says what it does
  * in `label` ("Add to favorites", "Remove from favorites"); the card that holds it shows the outline on its own hover (`GameCard`'s `star`).
  */
 function FavoriteStar({ on, label, onToggle, className }: { on: boolean; label: string; onToggle: () => void; className?: string }) {

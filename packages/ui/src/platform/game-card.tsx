@@ -40,7 +40,7 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   backdrop?: boolean
   /**
    * The star of a favourite (`FavoriteStar`), just right of the name. With it the card is a surface that holds two controls, its link (the name, stretched over the whole card) and the star, rather than one link: a
-   * button cannot be inside a link. Its outline shows under the card's hover when the game is not a favourite, and always on a screen that cannot hover.
+   * button cannot be inside a link. A game that is not a favourite shows no star: its outline comes under the card's hover, and a screen that cannot hover draws none.
    */
   star?: React.ReactNode
 }
@@ -146,7 +146,7 @@ function GameCard({
             </h3>
             <span
               data-slot="game-card-star"
-              className="relative z-10 flex shrink-0 pointer-fine:[&>:not([data-on])]:opacity-0 pointer-fine:group-hover/game-card:[&>:not([data-on])]:opacity-100 pointer-fine:[&>:not([data-on]):focus-visible]:opacity-100"
+              className="relative z-10 flex shrink-0 [&>:not([data-on])]:opacity-0 pointer-coarse:[&>:not([data-on])]:hidden pointer-fine:group-hover/game-card:[&>:not([data-on])]:opacity-100 [&>:not([data-on]):focus-visible]:opacity-100"
             >
               {star}
             </span>

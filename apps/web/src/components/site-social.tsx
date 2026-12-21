@@ -38,7 +38,7 @@ import { useChatThread } from "@/lib/use-chat-thread"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
 import { OpenTableCapsule, useHomeTables } from "./home-open-tables"
-import { PhoneScreenButton, usePhoneSearchOffer } from "./phone-search"
+import { PhoneSearchField, usePhoneSearchOffer } from "./phone-search"
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
 const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
@@ -158,6 +158,11 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
       {phone && !open && (
         // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens the panel, what the friends are doing, then the offer to install the app
         <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 md:hidden">
+          {/* A page with a search screen (Games, Tables, Tournaments) gives the whole row to its search field: no picture, no capsule */}
+          {search ? (
+            <PhoneSearchField label={search.label} placeholder={search.placeholder} />
+          ) : (
+          <>
           <button
             type="button"
             aria-label={t.accountOf(account.nickname, waiting)}
@@ -171,19 +176,14 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
           </button>
           {/* The capsules run on under the button to install the app and fade out by its middle */}
           <div className="relative flex min-w-0 flex-1 items-center">
-            {/* A page with a search screen keeps its top row to the picture and the round search button: no capsule of the friends or the tables there */}
-            {!search && (
-              <FriendsRow
-                friends={social.friends}
-                gameIcon={gameIcon}
-                onOpen={showFriends}
-                fallback={openTables.length > 0 ? openTables.map((table) => <OpenTableCapsule key={table.id} table={table} icon={gameIcon(table.game.slug)} />) : undefined}
-                className={cn("flex-1 py-1", installable && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
-              />
-            )}
-            {search ? (
-              <PhoneScreenButton screen="search" label={search.label} className="absolute top-1/2 right-0 -translate-y-1/2" />
-            ) : installable && (
+            <FriendsRow
+              friends={social.friends}
+              gameIcon={gameIcon}
+              onOpen={showFriends}
+              fallback={openTables.length > 0 ? openTables.map((table) => <OpenTableCapsule key={table.id} table={table} icon={gameIcon(table.game.slug)} />) : undefined}
+              className={cn("flex-1 py-1", installable && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
+            />
+            {installable && (
               <button
                 type="button"
                 aria-label={INSTALL_TEXTS[locale].action}
@@ -195,6 +195,8 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
               </button>
             )}
           </div>
+          </>
+          )}
         </div>
       )}
       {phone && <InstallAppDialog way={installable} open={installHelp} onOpenChange={setInstallHelp} locale={locale} />}

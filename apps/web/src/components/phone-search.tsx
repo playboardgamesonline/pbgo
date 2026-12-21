@@ -18,8 +18,8 @@ import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
  * The screen is a step of the browser's history, so the back gesture of a phone closes it like its button does.
  */
 
-/** What the page offers the top row: its search (`label`: "Search games"). */
-type Offer = { label: string } | null
+/** What the page offers the top row: its search (`label`: "Search games", and the words of its field, `placeholder`). */
+type Offer = { label: string; placeholder: string } | null
 type Screen = "search"
 let offer: Offer = null
 let open: Screen | null = null
@@ -84,7 +84,7 @@ export function PhoneSearch({
   const back = GAME_PAGE_TEXTS[useSiteLocale()].back
 
   useEffect(() => {
-    setOffer({ label })
+    setOffer({ label, placeholder })
     const closed = () => {
       if (open === null) return
       open = null
@@ -96,7 +96,7 @@ export function PhoneSearch({
       open = null
       setOffer(null)
     }
-  }, [label])
+  }, [label, placeholder])
 
   return (
     <PhoneScreen open={shown} label={label} back={back}>
@@ -175,20 +175,23 @@ function PhoneScreen({ open: shown, label, back, children }: { open: boolean; la
   )
 }
 
-/** The round button of the top row that opens the page's search screen, in the place of the button that installs the app. */
-export function PhoneScreenButton({ screen, label, className }: { screen: Screen; label: string; className?: string }) {
+/**
+ * The search of the top row on a page that has one, across the whole width of the row: a grey field with no outline, its icon and the page's words in it ("Search games, designers…"). It is a button
+ * that opens the search screen, where the real field is: typing starts there, with the keyboard up.
+ */
+export function PhoneSearchField({ label, placeholder, className }: { label: string; placeholder: string; className?: string }) {
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
-      onClick={() => openPhoneScreen(screen)}
+      onClick={() => openPhoneScreen("search")}
       className={cn(
-        "pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-full border glass text-foreground shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+        "pointer-events-auto flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-muted px-4 text-start text-base text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:bg-secondary",
         className
       )}
     >
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{placeholder}</span>
     </button>
   )
 }
