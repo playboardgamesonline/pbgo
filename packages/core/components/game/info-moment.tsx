@@ -96,12 +96,8 @@ function Sentence({ moment, name }: { moment: InfoMoment; name?: ReactNode }) {
   );
 }
 
-/** What darkens the table under the line, so that it reads over cards: the table's own colour, thick under the words and fading out to nothing, with no edge (no card, no pill) */
-const SCRIM =
-  "radial-gradient(closest-side, color-mix(in oklab, var(--background) 85%, transparent), color-mix(in oklab, var(--background) 55%, transparent) 55%, transparent)";
-
 /**
- * One moment, drawn: one line laid straight on the table, with no card or pill behind it (the owner's call, 2026-12-16), in the game's display font and ink with the halo of the text of the table (`table-ink`) over a soft shade of the table's colour that has no edge (`SCRIM`): the picture of who did it, the sentence and what
+ * One moment, drawn: one line laid straight on the table, with no card or pill behind it (the owner's call, 2026-12-16), in the game's display font and ink with the halo of the text of the table (`table-ink`) and nothing behind it (no shade under the line: the owner, 2026-12-21; the camera keeps the band of the notices clear of the cards, `NOTICE_ROOM`): the picture of who did it, the sentence and what
  * it is about. Pure: no queue and no clock, so that the docs draw the same thing.
  */
 export function InfoMomentView({
@@ -143,11 +139,6 @@ export function InfoMomentView({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -inset-x-24 -inset-y-10 -z-10"
-        style={{ background: SCRIM }}
-      />
       {avatar}
       <Sentence moment={moment} name={name} />
       <Subject moment={moment} />

@@ -13,8 +13,8 @@ export const CAMERA: CameraSettings = { tilt: VIEW_TILT, yaw: 0, distance: 24, f
  */
 export const NEAREST = 9
 
-/** The air over and under the table, as a share of the window's height: more than the kit's (`TABLE_AIR`), since the notes over the cards across the table stand higher on the screen than their box says */
-export const AIR = TABLE_AIR * 1.6
+/** The air under the table, as a share of the window's height: little, the viewer's name close to the foot of the window (the owner, 2026-12-21: no need for so much room at the bottom); the top keeps the band of the notices (`NOTICE_ROOM`) */
+export const AIR = TABLE_AIR * 0.5
 
 /** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
 export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, targetX: 0, targetZ: 0 }
