@@ -15,16 +15,16 @@ import { useUiWords } from "./ui-words"
 /** How many pictures a capsule shows at the most; the others are in the count under its name. */
 const FACES = 3
 
-/** A capsule: a glass pill, 2.75rem high, a little lower than the picture beside the row. */
+/** A capsule: a glass pill, 3rem high, a little lower than the picture beside the row. */
 const CAPSULE =
-  "pointer-events-auto flex h-11 shrink-0 items-center gap-2 rounded-full border glass py-1 pr-3.5 pl-1 text-left shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+  "pointer-events-auto flex h-12 shrink-0 items-center gap-2 rounded-full border glass py-1.5 pr-3.5 pl-1.5 text-left shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
 
 /** The pictures of some friends, overlapping, each outlined in the colour of the capsule. */
 function Faces({ friends }: { friends: readonly Friend[] }) {
   return (
-    <span aria-hidden="true" className="flex -space-x-1 [--cutout:var(--background)]">
+    <span aria-hidden="true" className="flex -space-x-0.5 [--cutout:var(--background)]">
       {friends.slice(0, FACES).map((friend) => (
-        <Avatar key={friend.id} size="sm" className="size-4 ring-2 ring-(color:--cutout)">
+        <Avatar key={friend.id} size="sm" className="data-[size=sm]:size-4 ring-1 ring-(color:--cutout)">
           {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
           <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
         </Avatar>
@@ -60,7 +60,7 @@ function FriendsRow({ friends, gameIcon, onOpen, className, ...props }: FriendsR
         return (
           <button key={entry.game.slug} type="button" className={CAPSULE} aria-label={s.friendsCount(entry.game.name, entry.count)} onClick={() => onOpen?.(entry.game.slug)}>
             <GameIcon name={entry.game.name} src={gameIcon?.(entry.game.slug)} className="size-8.5" />
-            <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 flex-col gap-1">
               <span className="max-w-28 truncate text-sm leading-tight text-foreground">{entry.game.name}</span>
               <span className="flex items-center gap-1 text-xs leading-tight text-muted-foreground">
                 <Faces friends={all} />
