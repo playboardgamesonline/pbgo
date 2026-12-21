@@ -1,4 +1,4 @@
-import { type CameraSettings, type Fit, fitCamera, TABLE_AIR, type Viewport, nearFit } from "@pbgo/table"
+import { type CameraSettings, type Fit, fitCamera, NOTICE_ROOM, TABLE_AIR, type Viewport, nearFit } from "@pbgo/table"
 import { seenQuads, VIEW_TILT } from "./layout"
 
 /**
@@ -25,7 +25,7 @@ export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, 
  */
 export function fitFor(players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true, columns = 5): Fit {
   // the viewer's own hand stands on the table in front of them (the owner, 2026-12-16), so what is seen is the whole table, the middle of the window
-  return fitCamera(viewport, base, { seen: seenQuads(players, seated, columns), nearest: NEAREST, ...nearFit(viewport), air: AIR })
+  return fitCamera(viewport, base, { seen: seenQuads(players, seated, columns), nearest: NEAREST, ...nearFit(viewport), air: AIR, headroom: NOTICE_ROOM })
 }
 
 /** The camera of `fitFor`, for the board */
