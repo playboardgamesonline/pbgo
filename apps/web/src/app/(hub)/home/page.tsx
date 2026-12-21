@@ -18,7 +18,8 @@ import { getHubFigures } from "@/lib/hub-stats"
 import { demoTables } from "@/lib/demo-data"
 import { DEMO_ARTICLE, demoTournaments, HOME_TABLES, openTournaments, type AsideGame, type HomeTable } from "@/lib/home-aside"
 import { memberGames } from "@/lib/member-games"
-import { publicTableRows } from "@/lib/public-table-rows"
+import { openTables } from "@/lib/open-tables"
+import { ShareHomeTables } from "@/components/home-open-tables"
 import { HOME_TEXTS } from "@/lib/i18n/home"
 import { hrefIn } from "@/lib/i18n/locales"
 import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
@@ -80,18 +81,7 @@ export default async function MemberHome() {
       : null
   const tables: HomeTable[] = demo
     ? demoTables(asideGames)
-    : (await publicTableRows({ limit: HOME_TABLES })).map((row) => ({
-        id: row.id,
-        code: row.code,
-        game: asideGames.find((game) => game.slug === row.game) ?? { slug: row.game, name: row.gameName },
-        host: row.host,
-        mode: row.entry.mode ?? "normal",
-        seated: row.entry.seats.flatMap((seat) => (seat ? [{ name: seat.name, avatarUrl: seat.avatarUrl }] : [])),
-        seats: row.entry.seats.length,
-        pace: row.pace,
-        expansions: row.expansions,
-        joinable: !row.entry.mine && row.entry.action === "join",
-      }))
+    : await openTables(HOME_TABLES, asideGames)
   const tournaments = demo ? demoTournaments(asideGames, new Date()) : openTournaments(await Promise.all(asideGames.map(async (game) => ({ game, tournaments: await getTournaments(game.slug) }))))
 
   // The consent banner floats over the page, the play zone and the social panel included, and takes no room from it (the owner's call, 2026-12-10), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `xl`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does
@@ -102,6 +92,8 @@ export default async function MemberHome() {
       <div data-home-page="" className="flex min-h-svh flex-col max-md:[html[data-tab-bar]_&]:min-h-[calc(100svh-var(--spacing-tab-bar))]">
         <main className="flex flex-1 flex-col pt-navbar">
           <h1 className="sr-only">{t.title}</h1>
+          {/* The row at the top of a phone's screen offers these tables when none of the member's friends is connected */}
+          <ShareHomeTables tables={tables} />
           <div className="mb-4 flex flex-1 flex-col gap-6 px-6 pt-4 pb-gutter md:px-8 xl:flex-row xl:gap-x-gutter max-md:[html[data-tab-bar]_&]:my-0 max-md:[html[data-tab-bar]_&]:py-0">
             <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
             <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96 max-md:[html[data-tab-bar]_&]:hidden" article={article} tables={tables} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />

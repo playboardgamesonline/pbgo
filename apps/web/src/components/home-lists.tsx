@@ -39,7 +39,7 @@ function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
 }
 
 /** An open table as a row, as tall as a tournament's: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, its speed and the expansions it is played with, then, on a line of its own under them, the pictures of who sits at it, how many seats are taken and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
-function TableRow({ table }: { table: HomeTable }) {
+export function TableRow({ table }: { table: HomeTable }) {
   const words = useUiWords()
   const locale = useSiteLocale()
   const { join, joining, dialogs } = useJoinTable(table.game.slug, true)

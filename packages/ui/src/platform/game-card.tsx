@@ -116,7 +116,7 @@ function GameCard({
       {...props}
     >
       <GameCardVisual picture={picture} logo={logo} backdrop={backdrop} />
-      <div data-slot="game-card-body" className="flex flex-1 flex-col gap-2 p-5">
+      <div data-slot="game-card-body" className="flex flex-1 flex-col gap-2 p-5 max-sm:gap-1.5 max-sm:px-4 max-sm:pt-3 max-sm:pb-4">
         <h3 data-slot="game-card-title" className="truncate font-heading text-lg">
           {name}
         </h3>
