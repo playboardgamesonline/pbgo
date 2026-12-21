@@ -20,6 +20,7 @@ import { GameDockProvider } from "@/components/game-dock"
 import { APP_STARTUP_IMAGES } from "@/lib/app-splash"
 import { siteNotFoundMetadata } from "@/components/site-not-found"
 import { findGameOf } from "@/lib/game"
+import { TRANSLATION_GUARD_SCRIPT } from "@/lib/translation-guard"
 
 export async function generateMetadata({ params }: LayoutProps<"/[game]">): Promise<Metadata> {
   const game = await findGameOf(params)
@@ -91,6 +92,8 @@ export default async function GameLayout({ children, modal, params }: LayoutProp
   return (
     <html lang={skin.locale} className="h-full antialiased" style={{ ...themeStyle(settings), backgroundColor: settings.theme.background, colorScheme: "dark" } as React.CSSProperties}>
       <head>
+        {/* A board stays standing when the browser translates the page (the game's words are in four languages, so Edge and Chrome offer it to everybody else) */}
+        <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
         {fontFaces && <style dangerouslySetInnerHTML={{ __html: fontFaces }} />}
         {fonts && (
           <>
