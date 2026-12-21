@@ -98,6 +98,9 @@ const FRIENDS_LISTED = 8
  * wide. Never under 32rem (a window too short for that scrolls, the button staying in view), never over 72rem. The window's height alone: the cookie banner floats over the page and changes nothing of it.
  */
 /** The big button on a phone (the owner's mock-up of 20 Dec 2026): a compact pill at the right of the line of the players online, not the desktop's wide one. */
+/** How many slots of games a phone draws: two rows of three */
+const PHONE_GAME_SLOTS = 6
+
 const PHONE_BUTTON = "max-md:h-13 max-md:w-auto max-md:min-w-36 max-md:px-7 max-md:text-lg max-md:has-data-[icon=inline-start]:pl-6"
 
 const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-5 max-w-[clamp(32rem,calc((100svh-46rem)*20/3+3rem),72rem)] [@media(max-height:56rem)]:max-w-[clamp(32rem,calc((100svh-43rem)*20/3+3rem),72rem)]"
@@ -437,6 +440,15 @@ export function HomePlay({
                     <AddGameTile key={`free-${index}`} label={addLabel} disabled={locked} tabIndex={-1} onClick={() => setAdding(true)} />
                   ),
                 )}
+                {/* On a phone the grid is two whole rows of three: the slots past the search's own are drawn too, so that the rows are full; they open the panel while a game can still be added, and are off past the most a search takes */}
+                {mobile &&
+                  Array.from({ length: Math.max(0, PHONE_GAME_SLOTS - slots) }, (_, index) =>
+                    searchMode && freeSlots + index < SEARCH_MAX_GAMES - shown.length ? (
+                      <AddGameTile key={`phone-${index}`} label={addLabel} disabled={locked} tabIndex={-1} onClick={() => setAdding(true)} className="md:hidden" />
+                    ) : (
+                      <AddGameTile key={`phone-${index}`} label={addLabel} disabled tabIndex={-1} aria-hidden="true" className={cn("md:hidden", !searchMode && "invisible")} />
+                    ),
+                  )}
               </div>
               <p aria-live="polite" className="sr-only">
                 {chosen.length === 0 ? (searchMode ? t.pickOne : t.pickGame) : t.selected(chosen.length)}
