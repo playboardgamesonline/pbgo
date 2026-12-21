@@ -163,7 +163,7 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
               <AvatarCount count={waiting} />
             </Avatar>
           </button>
-          <FriendsRow friends={social.friends} gameIcon={gameIcon} onOpen={showFriends} className="flex-1 py-1" />
+          <FriendsRow friends={social.friends} gameIcon={gameIcon} onOpen={showFriends} className="flex-1 py-1 pr-6 mask-r-from-[calc(100%-4rem)] mask-r-to-100%" />
           {installable && (
             <button
               type="button"

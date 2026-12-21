@@ -385,9 +385,9 @@ export function HomePlay({
           onValueChange={setMode}
           disabled={locked}
           aria-label={words.play.whatToPlay}
-          className={cn("justify-start", mobile && "max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-4 max-md:[&_[data-slot=toggle-group-item]]:text-[0.9375rem] max-md:[&_[data-slot=toggle-group]]:p-1")}
+          className={cn("justify-start", mobile && "max-md:mt-5 max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-4 max-md:[&_[data-slot=toggle-group-item]]:text-[0.9375rem] max-md:[&_[data-slot=toggle-group]]:p-1")}
         />
-        <section aria-labelledby="home-games" className={cn("@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-6! max-md:px-0")}>
+        <section aria-labelledby="home-games" className={cn("@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-9! max-md:px-0")}>
           <h3 id="home-games" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {searchMode ? t.boardGames : t.boardGame}
           </h3>
@@ -444,8 +444,8 @@ export function HomePlay({
             </>
           )}
         </section>
-        {mobile && <div aria-hidden="true" className="mx-auto mt-5 h-1 w-14 rounded-full bg-foreground/15 md:hidden" />}
-        <section aria-labelledby="home-players" className={cn("@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-5! max-md:items-center max-md:px-0")}>
+        {mobile && <div aria-hidden="true" className="mx-auto mt-8 h-1 w-14 rounded-full bg-foreground/15 md:hidden" />}
+        <section aria-labelledby="home-players" className={cn("@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-8! max-md:items-center max-md:px-0")}>
           <h3 id="home-players" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {t.players}
           </h3>
