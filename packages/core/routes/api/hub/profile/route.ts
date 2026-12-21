@@ -3,7 +3,7 @@ import { DEMO_TAG, isDemoAccount } from "@pbgo/accounts/demo"
 import { getAccount } from "@pbgo/accounts/server"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../server/api"
 import { CitySearchUnavailable, verifyCity } from "../../../../server/geoapify"
-import { ensureProfile, profilesNotApplied, saveProfile, type ProfileChange } from "../../../../server/profiles"
+import { ensureProfile, profilesNotApplied, readProfileDetails, saveProfile, type ProfileChange } from "../../../../server/profiles"
 import { rateLimit } from "../../../../server/rate-limit"
 
 /**
@@ -72,18 +72,21 @@ export const postProfile = (catalog: CatalogCheck) =>
   })
 
 /**
- * `GET /api/hub/profile`: the signed-in member's own handle, `{ "nickname": "Alex", "tag": 42 }`, for the account menu and the panel head (the session has no tag). 401 when not signed in. `"tag": null` where the database has no profile or cannot be read. Never cached.
+ * `GET /api/hub/profile`: the signed-in member's own handle and favourite games, `{ "nickname": "Alex", "tag": 42, "favoriteGames": ["flip-7"] }`, for the account menu, the panel head (the session has no tag) and the star of a game's card (`useFavoriteGames`). 401 when not signed in.
+ * `"tag": null` where the database has no profile or cannot be read, and no favourite then. Never cached.
  */
 export const GET = handle(async (request: Request) => {
   await rateLimit(null, request, "profileRead")
   const account = await getAccount()
   if (!account) throw new ApiError("NOT_SIGNED_IN", 401)
-  if (isDemoAccount(account)) return { nickname: account.nickname, tag: DEMO_TAG }
+  if (isDemoAccount(account)) return { nickname: account.nickname, tag: DEMO_TAG, favoriteGames: [] }
   try {
     const record = await ensureProfile(account)
-    return record ? { nickname: record.nickname, tag: record.tag } : { nickname: account.nickname, tag: null }
+    if (!record) return { nickname: account.nickname, tag: null, favoriteGames: [] }
+    const { favoriteGames } = await readProfileDetails(account.id)
+    return { nickname: record.nickname, tag: record.tag, favoriteGames }
   } catch (error) {
     console.error("The profile of a member could not be read for their menu", error instanceof Error ? error.message : error)
-    return { nickname: account.nickname, tag: null }
+    return { nickname: account.nickname, tag: null, favoriteGames: [] }
   }
 })

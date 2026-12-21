@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
+  readProfileDetails: vi.fn(async () => ({ favoriteGames: ["flip-7"] })),
   account: null as { id: string; nickname?: string } | null,
   saveProfile: vi.fn(async (_userId: string, _edit: Record<string, unknown>): Promise<"ok" | "taken" | "invalid" | "missing"> => "ok"),
   ensureProfile: vi.fn(async (_account: unknown): Promise<object | null> => ({})),
@@ -12,7 +13,7 @@ vi.mock("server-only", () => ({}))
 vi.mock("@pbgo/accounts/server", () => ({ getAccount: async () => mocks.account }))
 vi.mock("../../../../server/player", () => ({ getPlayerId: async () => null }))
 vi.mock("../../../../server/geoapify", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../../server/geoapify")>()), verifyCity: mocks.verifyCity }))
-vi.mock("../../../../server/profiles", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../../server/profiles")>()), saveProfile: mocks.saveProfile, ensureProfile: mocks.ensureProfile }))
+vi.mock("../../../../server/profiles", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../../server/profiles")>()), saveProfile: mocks.saveProfile, ensureProfile: mocks.ensureProfile, readProfileDetails: mocks.readProfileDetails }))
 
 import { CORE_ERROR_MESSAGES } from "../../../../lib/api"
 import { CitySearchUnavailable } from "../../../../server/geoapify"
@@ -464,12 +465,12 @@ describe("POST /api/hub/profile", () => {
 describe("GET /api/hub/profile", () => {
   const ask = (ip = "1.1.1.1") => GET(new Request("http://localhost/api/hub/profile", { headers: { "x-forwarded-for": ip } }))
 
-  it("says the signed-in member's own nickname and tag, the profile's", async () => {
+  it("says the signed-in member's own nickname and tag, the profile's, and their favourite games for the stars of the cards", async () => {
     mocks.account = { id: ANN, nickname: "Anne Martin" }
     mocks.ensureProfile.mockResolvedValue({ userId: ANN, nickname: "Annie", tag: 7 })
     const response = await ask()
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ nickname: "Annie", tag: 7 })
+    expect(await response.json()).toEqual({ nickname: "Annie", tag: 7, favoriteGames: ["flip-7"] })
     expect(mocks.ensureProfile).toHaveBeenCalledExactlyOnceWith(mocks.account)
   })
 
@@ -483,7 +484,7 @@ describe("GET /api/hub/profile", () => {
   it("says the account's name with no tag where the database has no profile for the member (the migration is not applied yet)", async () => {
     mocks.account = { id: ANN, nickname: "Anne Martin" }
     mocks.ensureProfile.mockResolvedValue(null)
-    expect(await (await ask()).json()).toEqual({ nickname: "Anne Martin", tag: null })
+    expect(await (await ask()).json()).toEqual({ nickname: "Anne Martin", tag: null, favoriteGames: [] })
   })
 
   it("says the same when the database cannot be read, and the menu is not broken by it: the cause is in the log", async () => {
@@ -491,13 +492,13 @@ describe("GET /api/hub/profile", () => {
     mocks.ensureProfile.mockRejectedValue(new Error("connection refused"))
     const response = await ask()
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ nickname: "Anne Martin", tag: null })
+    expect(await response.json()).toEqual({ nickname: "Anne Martin", tag: null, favoriteGames: [] })
     expect(console.error).toHaveBeenCalled()
   })
 
   it("gives the demo account of development its made-up tag, and reads nothing", async () => {
     mocks.account = { id: "demo", nickname: "Demo" }
-    expect(await (await ask()).json()).toEqual({ nickname: "Demo", tag: 1 })
+    expect(await (await ask()).json()).toEqual({ nickname: "Demo", tag: 1, favoriteGames: [] })
     expect(mocks.ensureProfile).not.toHaveBeenCalled()
   })
 
