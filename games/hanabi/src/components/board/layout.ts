@@ -31,10 +31,10 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
  * and the blue tokens.
  */
 export const LAYOUT_SETTINGS = {
-  /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
+  /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`). At two, the player across sits nearer the middle, not pressed against the top of the window (the owner, 2026-12-21) */
   radiusX2: 6,
   radiusX5: 8,
-  radiusZ2: 7.4,
+  radiusZ2: 5.6,
   radiusZ5: 8.9,
   /** The ellipse of a table of three, which sits the two others on either side of the middle, near it (the owner, 2026-12-08: too much room at three; 2026-12-16: the two others too far from the table) */
   radiusX3: 8.2,
