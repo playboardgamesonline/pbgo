@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { usePathname } from "next/navigation"
 import { initialsOf, type Account } from "@pbgo/accounts"
 import { DEMO_ACCOUNT } from "@pbgo/accounts/demo"
 import type { Friend } from "@pbgo/ui/friends"
@@ -29,6 +30,7 @@ import { useGroupActions, useGroupNews } from "@/components/group-actions"
 import { useInvitationActions, useReceivedInvitationToasts } from "@/components/invitation-actions"
 import { OwnName } from "@/components/own-name"
 import { SOCIAL_TEXTS } from "@/lib/i18n/social"
+import { localeOfPath } from "@/lib/i18n/locales"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { readFolded, writeFolded } from "@/lib/folded-games"
 import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
@@ -37,6 +39,7 @@ import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
+import { OpenTableCapsule, useHomeTables } from "./home-open-tables"
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
 const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
@@ -53,6 +56,9 @@ const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
  * and a toast tells who joined or left the group (`useGroupNews`). While the visitor looks for a game (the button of a game's page, `lib/matchmaking.ts`), the closed bar has a small pill for it before the games, and the panel a card at the top, over the tabs. Joining a friend's
  * table is not drawn: a table's code never reaches a friend, and the group is how people play together (the demo account's buttons call the routes, which say it is done). A visitor with no friend at a game has the button that invites a friend in the bar, which copies the address of the sign-in, where a friend can come and sign in.
  */
+/** The pages whose search takes the place of the friends' row on a phone, in English (`localeOfPath` reads the others) */
+const SEARCH_PAGES = new Set(["/games", "/tables", "/tournaments"])
+
 export function SiteSocial({ account, game, phone = false }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode; /** A phone's row in place of the closed dock under `md` (the flag `web-app-install`): the picture, which opens the panel, what the friends are doing (`FriendsRow`) and the offer to install the web app */ phone?: boolean }) {
   const social = useSocial(account)
   const locale = useSiteLocale()
@@ -83,6 +89,10 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
   const nothing = () => {}
   // The phone's offer to install the web app, where the browser can and the site is not already the app (`useInstallApp`)
   const { way: installable, install } = useInstallApp()
+  // On the home, the open tables the member can sit down at, which the row at the top offers when none of their friends is connected
+  // The pages of the tabs that list something (Games, Tables, Tournaments) have their search in this row on a phone, beside the picture (`ListPageHeader`, `searchOnTop`): the row holds the picture alone there
+  const searchPage = SEARCH_PAGES.has(localeOfPath(usePathname() ?? "/").path)
+  const openTables = useHomeTables().filter((table) => table.joinable)
   const [installHelp, setInstallHelp] = useState(false)
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
@@ -164,11 +174,12 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
             </Avatar>
           </button>
           {/* The capsules run on under the button to install the app and fade out by its middle */}
-          <div className="relative flex min-w-0 flex-1 items-center">
+          <div className={cn("relative flex min-w-0 flex-1 items-center", searchPage && "hidden")}>
             <FriendsRow
               friends={social.friends}
               gameIcon={gameIcon}
               onOpen={showFriends}
+              fallback={openTables.length > 0 ? openTables.map((table) => <OpenTableCapsule key={table.id} table={table} icon={gameIcon(table.game.slug)} />) : undefined}
               className={cn("flex-1 py-1", installable && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
             />
             {installable && (

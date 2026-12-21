@@ -42,3 +42,12 @@
   --color-surface-dark: var(--surface-dark);
   --color-accent-game: var(--accent-game);
 }
+
+/* A member's home on a phone, with the tab bar (`data-tab-bar`), is one screen that does not scroll: everything fits between the top row and the bar, and the page neither scrolls nor bounces */
+@media (width < 48rem) {
+  /* On the root alone: a body that hides its overflow too becomes a scroller of its own, and the sticky button of the home would stick to it */
+  html[data-tab-bar]:has([data-home-page]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}

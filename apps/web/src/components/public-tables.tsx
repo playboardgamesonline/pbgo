@@ -36,7 +36,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
   useSearchReport(text === "" ? null : { list: "tables", with_text: true, filters: 0 }, shown.length)
   return (
     <>
-      <ListPageHeader title={title}>
+      <ListPageHeader title={title} searchOnTop>
         <PageSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} />
       </ListPageHeader>
       <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section">

@@ -27,7 +27,7 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
     <GameSearch games={games}>
       <div className="flex min-h-svh flex-col">
         <main className="flex-1">
-          <ListPageHeader title={t.games.title}>
+          <ListPageHeader title={t.games.title} searchOnTop>
             <HeroSearch />
           </ListPageHeader>
 
