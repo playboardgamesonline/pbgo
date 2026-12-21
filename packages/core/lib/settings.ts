@@ -117,12 +117,12 @@ export const playerBounds = (binding: GameBinding) => {
 
 /** Prefix and suffix added to the game name in the browser tab, search results and share cards. */
 export const TITLE_PREFIX = "Play"
-export const TITLE_SUFFIX = "online [PBGO]"
+export const TITLE_SUFFIX = "online - Play Board Games Online"
 
-/** « Play Courtisans online [PBGO] » */
+/** « Play Courtisans online - Play Board Games Online » */
 export const siteTitle = (title: string) => `${TITLE_PREFIX} ${title.trim()} ${TITLE_SUFFIX}`
 
-/** « Play Courtisans online [PBGO] · Table #4XV-XA1 » */
+/** « Play Courtisans online - Play Board Games Online · Table #4XV-XA1 » */
 export const tableTitle = (title: string, code: string) => {
   const c = code.toUpperCase()
   return `${siteTitle(title)} · Table #${c.length === 6 ? `${c.slice(0, 3)}-${c.slice(3)}` : c}`
