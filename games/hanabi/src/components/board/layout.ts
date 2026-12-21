@@ -42,7 +42,7 @@ export const LAYOUT_SETTINGS = {
   /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
   radiusX4: 4.5,
   /** How far across the player in front of the viewer sits at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-21: very far from the table at four) */
-  radiusZ4: 5.8,
+  radiusZ4: 4.9,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
   first3: 140,
   first4: 88,
