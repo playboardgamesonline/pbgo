@@ -34,8 +34,21 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   players?: string
   /** Already formatted, e.g. "30 min". */
   duration?: string
+  /** The short forms that a phone shows in their place, the icons saying what they are: "2–5" and "20'". The long forms when not given. */
+  short?: { players?: string; duration?: string }
   /** See `GameCardVisual`'s `backdrop`. */
   backdrop?: boolean
+}
+
+/** A fact of the card: its long form ("2–5 players"), and on a phone its short form ("2–5") when there is one. */
+function Fact({ long, short }: { long: string; short?: string }) {
+  if (!short) return long
+  return (
+    <>
+      <span className="max-sm:hidden">{long}</span>
+      <span className="tabular-nums sm:hidden">{short}</span>
+    </>
+  )
 }
 
 // What the frame's one picture, whichever it is, does when the card it is in is hovered: it zooms (outside a card it stays still)
@@ -86,6 +99,7 @@ function GameCard({
   badges,
   players,
   duration,
+  short,
   backdrop,
   ...props
 }: GameCardProps) {
@@ -109,18 +123,18 @@ function GameCard({
         {(players || duration) && (
           <div
             data-slot="game-card-facts"
-            className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground"
+            className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground max-sm:gap-x-3"
           >
             {players && (
               <span className="inline-flex items-center gap-1.5">
                 <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-4" />
-                {players}
+                <Fact long={players} short={short?.players} />
               </span>
             )}
             {duration && (
               <span className="inline-flex items-center gap-1.5">
                 <HugeiconsIcon icon={HourglassIcon} strokeWidth={2} className="size-4" />
-                {duration}
+                <Fact long={duration} short={short?.duration} />
               </span>
             )}
           </div>

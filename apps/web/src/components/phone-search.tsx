@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { ArrowLeft01Icon, PodiumIcon, Search01Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
@@ -15,12 +15,12 @@ import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
  * The search of a page of the tabs on a member's phone (the flag `web-app-install`), the way a native app has it: a round button at the top right of the screen, in the row of the member's
  * picture (`SiteSocial`), opens a screen of its own over the page, with a round button that goes back, the field, already focused with the keyboard up, the page's filters under it and what
  * the text finds under them, which follows it as it is typed. The page owns the text, the filters and the results (`PhoneSearch`); the row only knows that the page has a search and opens it.
- * The screen is a step of the browser's history, so the back gesture of a phone closes it like its button does. The games also have a podium beside it, which opens the most popular games ranked (`PhoneRanking`).
+ * The screen is a step of the browser's history, so the back gesture of a phone closes it like its button does.
  */
 
-/** What the page offers the top row: its search (`label`: "Search games") and, on the games, the screen of the most popular ones (`ranking`: its title). */
-type Offer = { label: string; ranking?: string } | null
-type Screen = "search" | "ranking"
+/** What the page offers the top row: its search (`label`: "Search games"). */
+type Offer = { label: string } | null
+type Screen = "search"
 let offer: Offer = null
 let open: Screen | null = null
 const listeners = new Set<() => void>()
@@ -35,7 +35,7 @@ export function usePhoneSearchOffer(): Offer {
   return useSyncExternalStore(subscribe, () => offer, () => null)
 }
 
-/** Opens a screen of the page, from a button of the top row: the search, or the most popular games. */
+/** Opens a screen of the page, from a button of the top row: its search. */
 export function openPhoneScreen(screen: Screen) {
   if (open !== null || offer === null) return
   open = screen
@@ -68,11 +68,8 @@ export function PhoneSearch({
   query,
   onQueryChange,
   filters,
-  ranking,
   children,
 }: {
-  /** The title of the screen of the most popular games, when the page has one (`PhoneRanking`): the top row then has its podium beside the search. */
-  ranking?: string
   /** What a screen reader hears of the button and of the field: "Search games". */
   label: string
   placeholder: string
@@ -87,7 +84,7 @@ export function PhoneSearch({
   const back = GAME_PAGE_TEXTS[useSiteLocale()].back
 
   useEffect(() => {
-    setOffer({ label, ranking })
+    setOffer({ label })
     const closed = () => {
       if (open === null) return
       open = null
@@ -99,7 +96,7 @@ export function PhoneSearch({
       open = null
       setOffer(null)
     }
-  }, [label, ranking])
+  }, [label])
 
   return (
     <PhoneScreen open={shown} label={label} back={back}>
@@ -144,7 +141,7 @@ export function PhoneSearch({
 }
 
 /**
- * A screen of the page over it on a phone, while it is open: a round button that goes back, then what the screen puts at its right on the same line (the field of the search, or a title) as the first
+ * A screen of the page over it on a phone, while it is open: a round button that goes back, then what the screen puts at its right on the same line (the field of the search) as the first
  * child, and the rest under it. It leaves nothing of the page to scroll under it. `open` is false on the server and at hydration (`useOpen`), so the portal is only made in the browser.
  */
 function PhoneScreen({ open: shown, label, back, children }: { open: boolean; label: string; back: string; children: ReactNode }) {
@@ -178,19 +175,7 @@ function PhoneScreen({ open: shown, label, back, children }: { open: boolean; la
   )
 }
 
-/** The screen of the most popular games on a phone (the podium of the top row, on `/games`): its title beside the button that goes back, then the games ranked, each with its place. */
-export function PhoneRanking({ title, children }: { title: string; children: ReactNode }) {
-  const shown = useOpen() === "ranking"
-  const back = GAME_PAGE_TEXTS[useSiteLocale()].back
-  return (
-    <PhoneScreen open={shown} label={title} back={back}>
-      <h2 className="min-w-0 flex-1 truncate font-heading text-xl">{title}</h2>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-8">{children}</div>
-    </PhoneScreen>
-  )
-}
-
-/** A round button of the top row that opens a screen of the page, the search or the most popular games, in the place of the button that installs the app. */
+/** The round button of the top row that opens the page's search screen, in the place of the button that installs the app. */
 export function PhoneScreenButton({ screen, label, className }: { screen: Screen; label: string; className?: string }) {
   return (
     <button
@@ -203,7 +188,7 @@ export function PhoneScreenButton({ screen, label, className }: { screen: Screen
         className
       )}
     >
-      <HugeiconsIcon icon={screen === "search" ? Search01Icon : PodiumIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
     </button>
   )
 }

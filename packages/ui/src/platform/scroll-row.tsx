@@ -79,7 +79,7 @@ function ScrollRow({ title, action, scrollLabels, className, children, ...props 
         ref={track}
         onScroll={measure}
         data-slot="scroll-row-track"
-        className="-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:w-40 *:shrink-0 *:snap-start max-sm:gap-3 sm:*:w-72 [&::-webkit-scrollbar]:hidden"
+        className="-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:w-60 *:shrink-0 *:snap-start max-sm:gap-3 sm:*:w-72 [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>

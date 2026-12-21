@@ -9,7 +9,8 @@ import { useUiWords } from "./ui-words"
 
 // What a member's friends are doing, on a phone, as one row at the top of the screen that scrolls sideways (the owner's mock-ups of 19-20 Dec 2026): a glass capsule for each game some of them
 // are in, the most crowded first (the game's picture, its name and, under it, their pictures overlapping and "3 friends", or the name of the one friend), then one capsule for the friends who are connected and in no game
-// ("Online", a green dot, their pictures). A press on a capsule does what the page decides (`onOpen`: the social panel). With nobody connected the row holds what the page gives it instead (`fallback`: the home's open tables, each a `TableCapsule`). Each capsule is its own glass island, the navbar's, so that the page shows between them as it does between the islands of the bar.
+// ("Online", a green dot, their pictures). A press on a capsule does what the page decides (`onOpen`: the social panel). With nobody connected the row draws nothing. It draws no container of its own:
+// each capsule is its own glass island, the navbar's, so that the page shows between them as it does between the islands of the bar.
 
 /** How many pictures a capsule shows at the most; the others are in the count under its name. */
 const FACES = 3
@@ -38,17 +39,14 @@ type FriendsRowProps = Omit<React.ComponentProps<"div">, "children"> & {
   gameIcon?: (slug: string) => string | undefined
   /** What a press on a capsule does: the slug of its game, or `null` for the friends who are online and in no game. */
   onOpen?: (game: string | null) => void
-  /** What the row holds when no friend is connected (the home's open tables, `TableCapsule`); nothing by default. */
-  fallback?: React.ReactNode
 }
 
 /** The row of what the friends are doing, for the top of a phone's screen: a capsule per game, then the friends online. Nothing with nobody connected. */
-function FriendsRow({ friends, gameIcon, onOpen, fallback, className, ...props }: FriendsRowProps) {
+function FriendsRow({ friends, gameIcon, onOpen, className, ...props }: FriendsRowProps) {
   const s = useUiWords().social
   const games = React.useMemo(() => gamesOf(friends), [friends])
   const idle = React.useMemo(() => connectedOf(friends).filter((friend) => !friend.game), [friends])
-  const empty = games.length === 0 && idle.length === 0
-  if (empty && !fallback) return null
+  if (games.length === 0 && idle.length === 0) return null
   return (
     <div
       data-slot="friends-row"
@@ -57,7 +55,6 @@ function FriendsRow({ friends, gameIcon, onOpen, fallback, className, ...props }
       className={cn("flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}
       {...props}
     >
-      {empty && fallback}
       {games.map((entry) => {
         const all = [...entry.playing, ...entry.online]
         return (
@@ -87,38 +84,4 @@ function FriendsRow({ friends, gameIcon, onOpen, fallback, className, ...props }
   )
 }
 
-/**
- * An open table as a capsule of the row, for a member none of whose friends is connected: the game's picture, its name and, under it, the pictures of who sits at it and the seats taken ("2/4"). A press does what the page
- * decides (the home sits the member down at it). `label` is what a screen reader says of it.
- */
-function TableCapsule({
-  name,
-  icon,
-  seated,
-  seats,
-  label,
-  className,
-  ...props
-}: Omit<React.ComponentProps<"button">, "children"> & { name: string; icon?: string; seated: readonly { name: string; avatarUrl?: string | null }[]; seats: number; label: string }) {
-  return (
-    <button type="button" aria-label={label} className={cn(CAPSULE, className)} {...props}>
-      <GameIcon name={name} src={icon} className="size-8.5" />
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="max-w-28 truncate text-sm leading-tight text-foreground">{name}</span>
-        <span className="flex items-center gap-1 text-xs leading-tight text-muted-foreground">
-          <span aria-hidden="true" className="flex -space-x-0.5 [--cutout:var(--background)]">
-            {seated.slice(0, FACES).map((person, index) => (
-              <Avatar key={index} size="sm" className="data-[size=sm]:size-4 ring-1 ring-(color:--cutout)">
-                {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-                <AvatarFallback>{initials(person.name)}</AvatarFallback>
-              </Avatar>
-            ))}
-          </span>
-          <span className="tabular-nums">{`${seated.length}/${seats}`}</span>
-        </span>
-      </span>
-    </button>
-  )
-}
-
-export { FriendsRow, TableCapsule }
+export { FriendsRow }

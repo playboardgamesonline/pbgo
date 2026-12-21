@@ -37,7 +37,6 @@ import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
-import { OpenTableCapsule, useHomeTables } from "./home-open-tables"
 import { PhoneScreenButton, usePhoneSearchOffer } from "./phone-search"
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
@@ -86,9 +85,8 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
   // The phone's offer to install the web app, where the browser can and the site is not already the app (`useInstallApp`)
   const { way: installable, install } = useInstallApp()
   // On the home, the open tables the member can sit down at, which the row at the top offers when none of their friends is connected
-  // A page with a search screen (Games, Tables, Tournaments: `PhoneSearch`) has its round button at the end of the row, in place of the offer to install the app, with the podium of the most popular games before it on Games, and no open tables in the row
+  // A page with a search screen (Games, Tables, Tournaments: `PhoneSearch`) has its round button at the end of the row, in place of the offer to install the app
   const search = usePhoneSearchOffer()
-  const openTables = useHomeTables().filter((table) => table.joinable)
   const [installHelp, setInstallHelp] = useState(false)
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
@@ -175,14 +173,10 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
               friends={social.friends}
               gameIcon={gameIcon}
               onOpen={showFriends}
-              fallback={!search && openTables.length > 0 ? openTables.map((table) => <OpenTableCapsule key={table.id} table={table} icon={gameIcon(table.game.slug)} />) : undefined}
-              className={cn("flex-1 py-1", (installable || search) && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%", search?.ranking && "mr-18.5")}
+              className={cn("flex-1 py-1", (installable || search) && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
             />
             {search ? (
-              <div className="pointer-events-none absolute top-1/2 right-0 flex -translate-y-1/2 items-center gap-2">
-                {search.ranking && <PhoneScreenButton screen="ranking" label={search.ranking} />}
-                <PhoneScreenButton screen="search" label={search.label} />
-              </div>
+              <PhoneScreenButton screen="search" label={search.label} className="absolute top-1/2 right-0 -translate-y-1/2" />
             ) : installable && (
               <button
                 type="button"
