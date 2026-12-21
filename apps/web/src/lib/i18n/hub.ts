@@ -96,7 +96,7 @@ const en: HubTexts = {
     metaTitle: "Your favorite board games in your browser, free, no download",
     metaDescription:
       "Play board and card games online in your browser, on a computer, phone or tablet, with no download and for free, with friends and players from around the world. Pick a game, open a table, share the link.",
-    perks: ["Free to play", "No download", "No sign-up needed", "Phone & tablet"],
+    perks: ["Free to play", "No download", "No sign-up needed", "Mobile friendly"],
     gamesByKind: "Games by kind",
     seeAll: "See all",
     seeAllOf: (shelf) => `See all ${shelf.toLowerCase()}`,
