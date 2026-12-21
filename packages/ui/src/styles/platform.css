@@ -127,8 +127,8 @@
 
   /* Height of the fixed navbar: its two 3.5rem containers in 1.5rem of padding all around (`p-6`), so 1.5rem from the top and from the sides of the window and 1.5rem of air under them: `h-navbar`, and `pt-navbar` / `scroll-mt-navbar` on what sits under it */
   --spacing-navbar: 6.5rem;
-  /* Room that a member's tab bar takes at the foot of a phone's screen (`NavbarTabBar`): its 3.75rem and 1rem under it and over the page, plus the home indicator. `pb-tab-bar`, and the body's padding while the bar is mounted */
-  --spacing-tab-bar: calc(5.75rem + env(safe-area-inset-bottom));
+  /* Room that a member's tab bar takes at the foot of a phone's screen (`NavbarTabBar`): its 3.75rem, the 1.75rem under it and 1rem over the page, plus the home indicator. `pb-tab-bar`, and the body's padding while the bar is mounted */
+  --spacing-tab-bar: calc(6.5rem + env(safe-area-inset-bottom));
 
   /* Motion: `duration-fast`, `duration-base`, `duration-slow`, `ease-standard` */
   --transition-duration-fast: 100ms;

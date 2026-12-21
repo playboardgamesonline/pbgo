@@ -8,7 +8,7 @@ import { GameIcon } from "./friends-panel"
 import { useUiWords } from "./ui-words"
 
 // What a member's friends are doing, on a phone, as one row at the top of the screen that scrolls sideways (the owner's mock-ups of 19-20 Dec 2026): a glass capsule for each game some of them
-// are in, the most crowded first (the game's picture, its name, "3 friends" under it and their pictures overlapping at the right), then one capsule for the friends who are connected and in no game
+// are in, the most crowded first (the game's picture, its name and, under it, their pictures overlapping and "3 friends", or the name of the one friend), then one capsule for the friends who are connected and in no game
 // ("Online", a green dot, their pictures). A press on a capsule does what the page decides (`onOpen`: the social panel). With nobody connected the row draws nothing. It draws no container of its own:
 // each capsule is its own glass island, the navbar's, so that the page shows between them as it does between the islands of the bar.
 
@@ -22,9 +22,9 @@ const CAPSULE =
 /** The pictures of some friends, overlapping, each outlined in the colour of the capsule. */
 function Faces({ friends }: { friends: readonly Friend[] }) {
   return (
-    <span aria-hidden="true" className="flex -space-x-2 [--cutout:var(--background)]">
+    <span aria-hidden="true" className="flex -space-x-1.5 [--cutout:var(--background)]">
       {friends.slice(0, FACES).map((friend) => (
-        <Avatar key={friend.id} size="sm" className="ring-2 ring-(color:--cutout)">
+        <Avatar key={friend.id} size="sm" className="size-5 ring-2 ring-(color:--cutout)">
           {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
           <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
         </Avatar>
@@ -60,11 +60,13 @@ function FriendsRow({ friends, gameIcon, onOpen, className, ...props }: FriendsR
         return (
           <button key={entry.game.slug} type="button" className={CAPSULE} aria-label={s.friendsCount(entry.game.name, entry.count)} onClick={() => onOpen?.(entry.game.slug)}>
             <GameIcon name={entry.game.name} src={gameIcon?.(entry.game.slug)} className="size-9" />
-            <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 flex-col gap-0.5">
               <span className="max-w-28 truncate text-sm leading-tight text-foreground">{entry.game.name}</span>
-              <span className="text-xs leading-tight text-muted-foreground">{s.friendsShort(entry.count)}</span>
+              <span className="flex items-center gap-1.5 text-xs leading-tight text-muted-foreground">
+                <Faces friends={all} />
+                <span className="ph-mask max-w-24 truncate">{all.length === 1 && all[0] ? all[0].nickname : s.friendsShort(entry.count)}</span>
+              </span>
             </span>
-            <Faces friends={all} />
           </button>
         )
       })}

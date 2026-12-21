@@ -97,6 +97,9 @@ const FRIENDS_LISTED = 8
  * headings, the names, the players and the button), 43rem on a window shorter than 56rem, where the gaps between the parts are tighter, and five pictures of 4:3 with their four gaps are 20/3 of a picture's height plus 3rem
  * wide. Never under 32rem (a window too short for that scrolls, the button staying in view), never over 72rem. The window's height alone: the cookie banner floats over the page and changes nothing of it.
  */
+/** The big button on a phone (the owner's mock-up of 20 Dec 2026): a compact pill at the right of the line of the players online, not the desktop's wide one. */
+const PHONE_BUTTON = "max-md:h-13 max-md:w-auto max-md:min-w-36 max-md:px-7 max-md:text-lg max-md:has-data-[icon=inline-start]:pl-6"
+
 const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-5 max-w-[clamp(32rem,calc((100svh-46rem)*20/3+3rem),72rem)] [@media(max-height:56rem)]:max-w-[clamp(32rem,calc((100svh-43rem)*20/3+3rem),72rem)]"
 
 /** What the button of Custom becomes while the leader waits for their group at the table they opened: who is awaited, with the cross that gives it up, and, once the wait has lasted and enough of the group is seated, the button that starts with the people who came. */
@@ -383,7 +386,7 @@ export function HomePlay({
           onValueChange={setMode}
           disabled={locked}
           aria-label={words.play.whatToPlay}
-          className={cn("justify-start", mobile && "max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-5 max-md:[&_[data-slot=toggle-group]]:p-1")}
+          className={cn("justify-start", mobile && "max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-4 max-md:[&_[data-slot=toggle-group-item]]:text-[0.9375rem] max-md:[&_[data-slot=toggle-group]]:p-1")}
         />
         <section aria-labelledby="home-games" className={cn("@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-6! max-md:px-0")}>
           <h3 id="home-games" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
@@ -393,7 +396,7 @@ export function HomePlay({
             <p className="text-sm text-muted-foreground">{t.noGames}</p>
           ) : (
             <>
-              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:mx-auto max-md:w-full max-md:max-w-66! max-md:gap-x-2.5 max-md:gap-y-1")}>
+              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:gap-x-2.5 max-md:gap-y-2")}>
                 {shown.map((game, index) => (
                   <PickedGame
                     key={game.slug}
@@ -407,6 +410,7 @@ export function HomePlay({
                     configured={!isUsual(game)}
                     onRemove={locked ? undefined : searchMode ? () => setPicked(picked.filter((slug) => slug !== game.slug)) : () => pickCustom(undefined)}
                     loading={index < 6 ? "eager" : "lazy"}
+                    compact={mobile}
                   />
                 ))}
                 {Array.from({ length: freeSlots }, (_, index) =>
@@ -446,7 +450,7 @@ export function HomePlay({
           <h3 id="home-players" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {t.players}
           </h3>
-          <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} />
+          <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} className={cn(mobile && "max-md:max-w-80 max-md:gap-x-4")} />
         </section>
         <div aria-hidden="true" className={cn("min-h-6 grow [@media(max-height:56rem)]:min-h-4", mobile && "max-md:min-h-0")} />
         {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). The consent banner floats over it like over the rest of the page (the owner's call, 2026-12-10). A card taller than the screen (a short window) keeps the button in view: `sticky` at the foot of the window, at every width, over what scrolls under it (the fade is the card's own grey, solid but for its first rem, which the `-mt-4` gives back, so that nothing of the row of players shows through the line of the players online). It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on this wrapper, which cancels the content's) */}
@@ -499,12 +503,12 @@ export function HomePlay({
             {leadingAt ? (
               <PartyWaiting table={leadingAt} least={games.find((game) => game.slug === leadingAt.game)?.range.min ?? 2} busy={opening} onCancel={cancel} onStart={startWithThem} />
             ) : searchMode ? (
-              <QueueButton size="2xl" stop="aside" className={cn(mobile && "max-md:h-13 max-md:text-lg")} searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
+              <QueueButton size="2xl" stop="aside" className={cn(mobile && PHONE_BUTTON)} searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
                 <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
                 {t.play}
               </QueueButton>
             ) : (
-              <Button size="2xl" className={cn(mobile && "max-md:h-13 max-md:text-lg")} disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
+              <Button size="2xl" className={cn(mobile && PHONE_BUTTON)} disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
                 {t.startGame}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </Button>
