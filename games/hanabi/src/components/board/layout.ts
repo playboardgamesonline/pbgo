@@ -31,16 +31,18 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
  * and the blue tokens.
  */
 export const LAYOUT_SETTINGS = {
-  /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
+  /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`). At two, the player across sits nearer the middle, not pressed against the top of the window (the owner, 2026-12-21) */
   radiusX2: 6,
   radiusX5: 8,
-  radiusZ2: 7.4,
+  radiusZ2: 5.6,
   radiusZ5: 8.9,
   /** The ellipse of a table of three, which sits the two others on either side of the middle, near it (the owner, 2026-12-08: too much room at three; 2026-12-16: the two others too far from the table) */
   radiusX3: 8.2,
   radiusZ3: 4.9,
   /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
   radiusX4: 4.5,
+  /** How far across the player in front of the viewer sits at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-21: very far from the table at four) */
+  radiusZ4: 4.9,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
   first3: 140,
   first4: 88,
@@ -68,6 +70,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   radiusX3: ["ring radius x · 3 players", 3, 16, 0.1],
   radiusZ3: ["ring radius z · 3 players", 2, 12, 0.1],
   radiusX4: ["ring radius x · 4 players", 2, 14, 0.1],
+  radiusZ4: ["ring radius z · 4 players", 2, 12, 0.1],
   first3: ["first other · 3 players", 90, 180, 1],
   first4: ["first other · 4 players", 50, 180, 1],
   first5: ["first other · 5 players", 40, 180, 1],
@@ -106,7 +109,7 @@ export function seats(ids: readonly string[], meId: string | null): Map<string, 
   const viewer = ids.indexOf(meId ?? "")
   const three = ids.length + (viewer < 0 ? 1 : 0) === 3
   const players4 = ids.length + (viewer < 0 ? 1 : 0) === 4
-  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : players4 ? R.radiusX4 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
+  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : players4 ? R.radiusX4 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : players4 ? R.radiusZ4 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
 
