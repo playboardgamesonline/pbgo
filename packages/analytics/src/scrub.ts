@@ -14,7 +14,7 @@ const TABLE_CODE = /(\/games?\/)[A-Za-z0-9]{6}(?![A-Za-z0-9])/g
 const HUB_TABLE_CODE = /(\/game\/[A-Za-z0-9-]+\/)[A-Za-z0-9]{6}(?![A-Za-z0-9])/g
 
 /**
- * The code as the tab title spells it (`tableTitle` of core: « Play Courtisans online [PBGO] · Table #4XV-XA1 »): after a `#`, in
+ * The code as the tab title spells it (`tableTitle` of core: « Play Courtisans online · Play Board Games Online · Table #4XV-XA1 »): after a `#`, in
  * two groups of three. `$pageview` carries the title of the page. No lookbehind: Safari before 16.4 fails to parse the whole bundle
  * on one, so the character before the `#` is matched and given back instead.
  */
