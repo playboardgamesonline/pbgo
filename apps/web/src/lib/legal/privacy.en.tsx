@@ -24,7 +24,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
   description: `What personal data ${SITE_NAME} collects, why, who sees it, how long it is kept and what you can do about it.`,
-  updated: "2026-12-17",
+  updated: "2026-12-21",
   draft: true,
   intro: (
     <P>
@@ -194,7 +194,7 @@ export const PRIVACY_EN: LegalDoc = {
           <Sub>Statistics</Sub>
           {ANALYTICS_ENABLED ? (
             <P>
-              Whatever you choose, we count visits and what happens at tables, without anything that follows you on your device. Only if you accept do we keep an identifier on your device and record some visits, with what you type masked. If you refuse, nothing is stored.
+              Whatever you choose, we count visits and what happens at tables, without anything that follows you on your device. Only if you accept do we keep an identifier on your device and record some visits, with what you type masked. If you refuse, nothing is stored. If you accepted and are signed in, that identifier is tied to your account, so that we can turn a new feature on for you before everyone else.
             </P>
           ) : (
             <P>The game boards count visits anonymously, with no cookie.</P>

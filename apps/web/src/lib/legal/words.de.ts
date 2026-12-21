@@ -93,7 +93,7 @@ export const PRIVACY_DE = privacyDoc(
       choicesText: "Sie merken sich Ihre Vorlieben (Ihre Sprache, Ihre Anzeigeeinstellungen, Ihren Ton, die geschlossenen Hinweise) ein Jahr lang oder bis Sie Ihre Browserdaten löschen.",
       statsSub: "Statistiken",
       statsOn:
-        "Was auch immer Sie wählen: Wir zählen Besuche und was an den Tischen geschieht, ohne etwas auf Ihrem Gerät, das Sie wiedererkennt. Nur mit Ihrer Zustimmung speichern wir eine Kennung auf Ihrem Gerät und zeichnen einige Besuche auf, wobei Ihre Eingaben verdeckt werden. Wenn Sie ablehnen, wird nichts gespeichert.",
+        "Was auch immer Sie wählen: Wir zählen Besuche und was an den Tischen geschieht, ohne etwas auf Ihrem Gerät, das Sie wiedererkennt. Nur mit Ihrer Zustimmung speichern wir eine Kennung auf Ihrem Gerät und zeichnen einige Besuche auf, wobei Ihre Eingaben verdeckt werden. Wenn Sie ablehnen, wird nichts gespeichert. Wenn Sie zugestimmt haben und angemeldet sind, wird diese Kennung mit Ihrem Konto verknüpft, damit wir eine Neuerung für Sie vor allen anderen freischalten können.",
       statsOff: "Die Spielbretter zählen Besuche anonym, ohne Cookie.",
       change: "Sie können Ihre Antwort jederzeit über [[consent|diesen Link]] ändern.",
       browser: "Sie können Cookies auch in den Einstellungen Ihres Browsers löschen.",
@@ -147,7 +147,7 @@ export const PRIVACY_DE = privacyDoc(
     contact: { title: "Kontakt", text: "Bei Fragen zu dieser Erklärung oder zu Ihren Daten schreiben Sie an [[mail]]. Wir antworten innerhalb eines Monats." },
   },
   units,
-  "2026-12-17",
+  "2026-12-21",
 )
 
 export const TERMS_DE = termsDoc(

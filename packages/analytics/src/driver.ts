@@ -52,6 +52,8 @@ export function createDriver(env: DriverEnv) {
   let applied: Mode | undefined
   /** The player of the table on screen, identified once the SDK may keep an identity. */
   let pendingId: string | null = null
+  /** What the person of `pendingId` says of itself (`$set`), also given to the feature flags at once: a signed-in member's `member_id`. */
+  let pendingPerson: Record<string, string> | undefined
   let identified: string | null = null
   let queued: Array<(posthog: PostHog) => void> = []
   /** Who waits for the feature flags (`flag`): told once PostHog has answered, and each time it answers again. */
@@ -145,7 +147,11 @@ export function createDriver(env: DriverEnv) {
   function identifyIfReady(): void {
     if (!client || applied !== "accepted" || pendingId === null || identified === pendingId) return
     try {
-      client.identify(pendingId)
+      if (pendingPerson) {
+        client.identify(pendingId, pendingPerson)
+        // A new person's properties reach PostHog's flags only once its events are processed: given here, a flag that targets them answers on this page
+        client.setPersonPropertiesForFlags(pendingPerson)
+      } else client.identify(pendingId)
       identified = pendingId
     } catch (error) {
       env.warn(error)
@@ -215,10 +221,12 @@ export function createDriver(env: DriverEnv) {
     /**
      * Ties the events of a visitor who accepted to the player they are at this table. The id is the one the server already uses
      * for its own events (the player id of the game, which the table gives as `meId`), so the two sides line up. Held until the
-     * visitor accepts.
+     * visitor accepts. On the hub, a signed-in member is identified by their account's id, with `person` saying it (`member_id`), so that a
+     * feature flag that targets their account answers on every page, not only once they sat at a table.
      */
-    identify(id: string): void {
+    identify(id: string, person?: Record<string, string>): void {
       pendingId = id
+      pendingPerson = person
       identifyIfReady()
     },
   }
