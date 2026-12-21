@@ -398,7 +398,7 @@ export function HomePlay({
             <p className="text-sm text-muted-foreground">{t.noGames}</p>
           ) : (
             <>
-              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:[@media(max-height:52rem)]:mx-auto max-md:[@media(max-height:52rem)]:max-w-80! max-md:gap-x-2.5 max-md:gap-y-2 max-md:[&_[data-slot=add-game]]:gap-1.5 max-md:[&_[data-slot=add-game]>span]:min-h-5")}>
+              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:[@media(max-height:52rem)]:mx-auto max-md:[@media(max-height:52rem)]:max-w-80! max-md:gap-x-2.5 max-md:gap-y-4 max-md:[&_[data-slot=add-game]]:gap-1.5 max-md:[&_[data-slot=add-game]>span]:min-h-5")}>
                 {shown.map((game, index) => (
                   <PickedGame
                     key={game.slug}
