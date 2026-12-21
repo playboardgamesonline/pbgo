@@ -24,6 +24,9 @@ import { installPlatform, installWay, iosShareBehindMore, type InstallWay } from
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
 let deferred: InstallPromptEvent | null = null
+// Whether a Chromium browser said the app is installed on this device already (`getInstalledRelatedApps`, which reads the manifest's `related_applications`): then there is nothing to offer. Safari has no such question, so on an
+// iPhone, an iPad or a Mac the offer stays in the browser even when the app is on the home screen or in the Dock (they do not share their storage either, so the app cannot tell the browser)
+let installed = false
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((listener) => listener())
 
@@ -34,8 +37,17 @@ if (typeof window !== "undefined") {
     deferred = event as InstallPromptEvent
     notify()
   })
+  const related = (navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> }).getInstalledRelatedApps
+  related
+    ?.call(navigator)
+    .then((apps) => {
+      installed = apps.length > 0
+      if (installed) notify()
+    })
+    .catch(() => undefined)
   window.addEventListener("appinstalled", () => {
     deferred = null
+    installed = true
     notify()
     trackClient("app_installed", { platform: installPlatform(navigator.userAgent, navigator.maxTouchPoints) })
   })
@@ -53,7 +65,7 @@ function subscribe(listener: () => void) {
 
 function currentWay(): InstallWay {
   return installWay({
-    standalone: matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    standalone: installed || matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true,
     promptable: deferred !== null,
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints,

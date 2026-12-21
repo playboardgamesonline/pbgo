@@ -163,18 +163,26 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
               <AvatarCount count={waiting} />
             </Avatar>
           </button>
-          <FriendsRow friends={social.friends} gameIcon={gameIcon} onOpen={showFriends} className="flex-1 py-1" />
-          {installable && (
-            <button
-              type="button"
-              aria-label={INSTALL_TEXTS[locale].action}
-              title={INSTALL_TEXTS[locale].action}
-              onClick={async () => (await install()) || setInstallHelp(true)}
-              className="pointer-events-auto ml-auto flex size-12 shrink-0 items-center justify-center rounded-full border glass text-foreground shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-            >
-              <HugeiconsIcon icon={Download01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-            </button>
-          )}
+          {/* The capsules run on under the button to install the app and fade out by its middle */}
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <FriendsRow
+              friends={social.friends}
+              gameIcon={gameIcon}
+              onOpen={showFriends}
+              className={cn("flex-1 py-1", installable && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
+            />
+            {installable && (
+              <button
+                type="button"
+                aria-label={INSTALL_TEXTS[locale].action}
+                title={INSTALL_TEXTS[locale].action}
+                onClick={async () => (await install()) || setInstallHelp(true)}
+                className="pointer-events-auto absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border glass text-foreground shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              >
+                <HugeiconsIcon icon={Download01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       )}
       {phone && <InstallAppDialog way={installable} open={installHelp} onOpenChange={setInstallHelp} locale={locale} />}
