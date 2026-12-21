@@ -1,9 +1,11 @@
 import { indexEntry } from "@pbgo/catalog/filter"
 import { getCatalog } from "@pbgo/catalog/server"
+import { BrowseRows } from "@/components/browse-rows"
 import { GameList, ResultsHeading } from "@/components/game-list"
 import { GameSearch } from "@/components/game-search"
 import { HeroSearch } from "@/components/hero-search"
 import { GamesPhoneSearch } from "@/components/games-phone-search"
+import { GameShelves, PopularGames } from "@/components/home-sections"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
 import { SortGames } from "@/components/sort-games"
@@ -16,7 +18,8 @@ import type { SiteLocale } from "@/lib/i18n/locales"
  * the home used to be. The search bar above it (`HeroSearch`, with its filters) filters it as the visitor types and picks, and the menu over the cards (`SortGames`)
  * orders it (Trending, the catalog's own order, A–Z or Newest), in the browser, on the index that the page sends with the cards (`GameSearch`), so the page stays
  * static and its HTML lists every game. The picks and the order are in the address, so a link opens the list as it was left; the text of the search is not.
- * The home links here from its "Popular games" ("See all").
+ * The home links here from its "Popular games" ("See all"). Until the visitor searches or picks a filter, rows come first, like a streaming app's: the most popular games (`PopularGames`), then
+ * a row for each kind of game (`GameShelves`), each scrolling sideways; the whole list follows them.
  */
 export async function GamesView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
@@ -32,6 +35,12 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
             <HeroSearch />
           </ListPageHeader>
           <GamesPhoneSearch />
+
+          {/* Like a streaming app's shelves: the most popular games first, then a row for each kind of game, each scrolling sideways past the edges; a search or a filter leaves its results alone */}
+          <BrowseRows>
+            <PopularGames games={games} locale={locale} />
+            <GameShelves games={games} locale={locale} />
+          </BrowseRows>
 
           <section id="results" aria-label={t.games.title} className="w-full scroll-mt-navbar px-gutter pt-10 pb-section">
             <div className="mb-4 flex items-end justify-between gap-4">
