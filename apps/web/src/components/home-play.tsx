@@ -398,7 +398,7 @@ export function HomePlay({
             <p className="text-sm text-muted-foreground">{t.noGames}</p>
           ) : (
             <>
-              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:gap-x-2.5 max-md:gap-y-2")}>
+              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:gap-x-2.5 max-md:gap-y-2 max-md:[&_[data-slot=add-game]]:gap-1.5 max-md:[&_[data-slot=add-game]>span]:min-h-5")}>
                 {shown.map((game, index) => (
                   <PickedGame
                     key={game.slug}
@@ -456,7 +456,7 @@ export function HomePlay({
             </>
           )}
         </section>
-        {mobile && <div aria-hidden="true" className="mx-auto mt-8 h-1 w-14 rounded-full bg-foreground/15 md:hidden" />}
+        {mobile && <div aria-hidden="true" className="mx-auto mt-4 h-1 w-14 rounded-full bg-foreground/15 md:hidden" />}
         <section aria-labelledby="home-players" className={cn("@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-11! max-md:items-center max-md:px-0")}>
           <h3 id="home-players" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {t.players}

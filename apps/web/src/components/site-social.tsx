@@ -169,7 +169,7 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
               friends={social.friends}
               gameIcon={gameIcon}
               onOpen={showFriends}
-              className={cn("flex-1 py-1", installable && "mr-5.5 pr-8 mask-r-from-[calc(100%-3rem)] mask-r-to-100%")}
+              className={cn("flex-1 py-1", installable && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
             />
             {installable && (
               <button
