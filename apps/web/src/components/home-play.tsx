@@ -478,14 +478,14 @@ export function HomePlay({
               {!searching && !seatedAt && !leadingAt && (
                 <>
                   <OnlineCount initial={figures} className={cn(mobile && "max-md:hidden")} />
-                  {mobile && notices.length === 0 && <OnlineCount initial={figures} members={false} className="md:hidden" />}
+                  {mobile && notices.length === 0 && <OnlineCount initial={figures} members={false} className="ml-1 md:hidden" />}
                 </>
               )}
               {notices.length > 0 && (
                 <div role="status" className="flex flex-col gap-1 text-sm text-muted-foreground">
                   {notices.map((text) => (
                     <p key={text} className={cn("ph-mask flex items-start gap-2", mobile && "max-md:items-center")}>
-                      <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0 text-destructive", mobile && "max-md:mt-0")} />
+                      <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0 text-destructive", mobile && "max-md:mt-0 max-md:ml-1")} />
                       <span className={cn(mobile && "max-md:line-clamp-2 max-md:text-balance")}>{text}</span>
                     </p>
                   ))}
