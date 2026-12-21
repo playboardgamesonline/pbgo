@@ -30,7 +30,9 @@ import {
 import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
 import { type Inbox, loadInbox, loadNow, type Now } from "../../server/dashboard"
 import { loadRows } from "../../server/dashboard-rows"
-import { type Insights, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
+import { type Insights, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, loadTableRuns, posthogConfigured, type PostHogPeriod, type TableRunRows } from "../../server/posthog"
+import { finishRate, replayUrl, runsByGame, runsOf, runTotals } from "../../lib/table-runs"
+import { type RunRow, TableRunsList } from "../../components/admin/table-runs-list"
 import { countryHoursOf, type CountryHours, localHeatmapOf, type LocalRow, peakLabel } from "../../lib/local-hours"
 import { failed, GameName, InboxSection, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailable } from "./platform"
 
@@ -70,6 +72,8 @@ export type DashboardData = {
   inbox: Inbox | { error: string }
   /** The people at a board in each hour of 30 days, with their time zone (PostHog): the hours of play in each player's own time */
   localPlay?: LocalRow[] | { error: string } | null
+  /** The games that began, how they ended and the sessions seen on their boards (PostHog) */
+  runs?: TableRunRows | { error: string } | null
 }
 
 /** `/gamemaster`: reads every source, each on its own (a source that fails is said in its place), then draws the dashboard. */
@@ -78,7 +82,7 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
   const connected = posthogConfigured()
   const hourly = period.hours <= 24
   const buckets = bucketsOf(period, at.getTime()).length
-  const [rows, now, liveVisitors, insights, pages, inbox, localPlay] = await Promise.all([
+  const [rows, now, liveVisitors, insights, pages, inbox, localPlay, runs] = await Promise.all([
     settle(() => loadRows(at)),
     settle(() => loadNow(at)),
     connected ? settle(loadLiveVisitors) : null,
@@ -94,8 +98,9 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
       : null,
     settle(() => loadInbox(at)),
     connected ? settle(loadLocalPlay) : null,
+    connected ? settle(() => loadTableRuns(period.hours)) : null,
   ])
-  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay }
+  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay, runs }
   return (
     <PlatformFrame games={games} page="dashboard" actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
       <DashboardView data={data} posthog={connected} />
@@ -128,6 +133,7 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
           ) : (
             <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} localPlay={data.localPlay && !failed(data.localPlay) ? data.localPlay : null} />
           )}
+          <RunsSection runs={data.runs ?? null} at={at} period={period} names={names} />
           <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} />
           <Section title="Needs a look">
             <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
@@ -431,6 +437,111 @@ function GamesCard({ games, names, now, pages, period, className }: { games: Gam
         )}
       </CardContent>
     </Card>
+  )
+}
+
+// ---------------------------------------------------------------- Games that began
+
+/**
+ * Every game that began in the period and how it ended: played to the end, or left before it, with the replays of the players seen at
+ * each (`lib/table-runs.ts`). The share played to the end is of the games that ended one way or the other: a game being played counts
+ * in neither.
+ */
+function RunsSection({ runs, at, period, names }: { runs: TableRunRows | { error: string } | null; at: number; period: Period; names: Map<string, string> }) {
+  const description = "Played to the end, or left before it: who was at each game and their replays, from PostHog"
+  if (runs === null) return null
+  if (failed(runs))
+    return (
+      <Section title="Games that began" description={description}>
+        <Unavailable title="PostHog could not be read" detail={runs.error} />
+      </Section>
+    )
+  const now = Math.floor(at / 1000)
+  const span = period.hours * 3600
+  const all = runsOf(runs.starts, runs.finishes, runs.sessions, now)
+  const totals = runTotals(all, now - span, now + 1)
+  const before = runTotals(all, now - 2 * span, now - span)
+  const rate = finishRate(totals)
+  const rateBefore = finishRate(before)
+  const byGame = runsByGame(all, now - span, now + 1)
+  const rows: RunRow[] = all
+    .filter((r) => r.at >= now - span)
+    .map((r) => ({
+      key: `${r.at}-${r.game}`,
+      at: r.at,
+      game: r.game,
+      players: r.players,
+      state: r.state,
+      lastedS: r.lastedS,
+      seen: r.seen.map((p) => ({ session: p.session, name: p.name, replay: p.replayAt === null ? null : replayUrl(runs.replays.host, runs.replays.project, p.session, p.replayAt) })),
+    }))
+  const figures = [
+    { label: "Began", value: NUM.format(totals.started), hint: before.started ? `${NUM.format(before.started)} in the ${period.label} before` : undefined },
+    {
+      label: "Played to the end",
+      value: rate === null ? "—" : `${rate}%`,
+      hint: `${NUM.format(totals.finished)} finished${rateBefore === null ? "" : `, ${rateBefore}% in the ${period.label} before`}`,
+    },
+    { label: "Left before the end", value: NUM.format(totals.abandoned), hint: "Nobody finished them" },
+    { label: "Being played", value: NUM.format(totals.playing), hint: "Seen on their board in the last 15 minutes" },
+  ]
+  return (
+    <Section title="Games that began" description={description}>
+      <Card className="py-0">
+        <div className="grid grid-cols-2 lg:grid-cols-4">
+          {figures.map((f, i) => (
+            <div key={f.label} className={cn("flex flex-col gap-1 px-6 py-5", i % 2 === 1 && "border-l", i >= 2 && "border-t lg:border-t-0", i === 2 && "lg:border-l")}>
+              <span className="text-sm text-muted-foreground">{f.label}</span>
+              <span className="font-heading text-3xl leading-none tabular-nums">{f.value}</span>
+              <span className="truncate text-xs text-muted-foreground">{f.hint ?? "\u00a0"}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Played to the end, by game</CardTitle>
+            <CardDescription>Of the games that began in the period</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {byGame.length === 0 ? (
+              <Empty>No game began.</Empty>
+            ) : (
+              <ul className="flex flex-col gap-3 text-sm">
+                {byGame.map((g) => (
+                  <li key={g.game} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <GameName slug={g.game} names={names} />
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {NUM.format(g.finished)} of {NUM.format(g.started)}
+                        <span className="ml-2 inline-block w-9 text-right text-foreground">{g.rate === null ? "—" : `${g.rate}%`}</span>
+                      </span>
+                    </div>
+                    <span className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${g.finished} finished, ${g.abandoned} left of ${g.started}`}>
+                      {g.finished > 0 && <Fill className="h-full bg-success" percent={(g.finished / g.started) * 100} />}
+                      {g.abandoned > 0 && <Fill className="h-full bg-destructive" percent={(g.abandoned / g.started) * 100} />}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Each game and its replays</CardTitle>
+            <CardDescription>The players are the sessions on the game&rsquo;s board when it began: a guess by game and time. A name without a button was not recorded.</CardDescription>
+            <CardAction>
+              <span className="text-xs text-muted-foreground">PostHog</span>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <TableRunsList runs={rows} names={Object.fromEntries(names)} />
+          </CardContent>
+        </Card>
+      </div>
+    </Section>
   )
 }
 
