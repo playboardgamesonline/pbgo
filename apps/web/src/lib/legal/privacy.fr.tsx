@@ -19,7 +19,7 @@ const jours = (n: number) => `${n} ${n === 1 ? "jour" : "jours"}`
 export const PRIVACY_FR: LegalDoc = {
   title: "Politique de confidentialité",
   description: `Les données personnelles que ${SITE_NAME} collecte, pourquoi, qui les voit, combien de temps elles sont gardées et ce que vous pouvez y faire.`,
-  updated: "2026-12-17",
+  updated: "2026-12-21",
   draft: true,
   intro: (
     <P>
@@ -193,7 +193,8 @@ export const PRIVACY_FR: LegalDoc = {
             <P>
               Quoi que vous choisissiez, nous comptons les visites et ce qui se passe aux tables, sans rien garder sur votre appareil qui vous suive. Seulement si vous acceptez, nous gardons un identifiant
               sur votre appareil et enregistrons certaines visites, avec ce que vous tapez masqué. Si vous refusez, rien
-              n&apos;est gardé.
+              n&apos;est gardé. Si vous avez accepté et êtes connecté, cet identifiant est lié à votre compte, pour que nous puissions vous
+              ouvrir une nouveauté avant tout le monde.
             </P>
           ) : (
             <P>Les plateaux de jeu comptent les visites anonymement, sans cookie.</P>

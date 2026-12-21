@@ -55,7 +55,7 @@ export const trackClient = driver.track
 /** Sends an answer to one of the site's surveys (`survey.ts`), with the consent of `trackClient`. */
 export const trackSurvey = driver.survey
 
-/** Ties the visitor to the player they are at this table, once they accepted. */
+/** Ties the visitor to the player they are at this table, or to the member signed in on the hub, once they accepted. */
 export const identifyPlayer = driver.identify
 
 /** The PostHog session of this page, once the visitor accepted (null otherwise): the server's events of a request carry it, so they land in the replay. */

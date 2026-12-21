@@ -140,6 +140,16 @@ export function useSearchReport(inputs: Omit<ClientEvents["list_searched"], "res
 }
 
 /**
+ * Tells the SDK which member is signed in on the hub (null: nobody, or the demo account), once they accepted, with their account's id as `member_id`: the property that the
+ * server sets on the person of each of their seats (`personOf` of core) and that a feature flag targets an account with. The others stay anonymous.
+ */
+export function useIdentifyMember(id: string | null): void {
+  React.useEffect(() => {
+    if (id) identifyPlayer(id, { member_id: id })
+  }, [id])
+}
+
+/**
  * Tells the SDK which player of the table is on screen (null: none, a visitor who has not joined). Only a visitor who accepted is
  * tied to the player; the others stay anonymous. The id is the one the server's events already carry, so both sides line up.
  */

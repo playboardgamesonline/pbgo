@@ -24,9 +24,10 @@ function setup(overrides: Partial<DriverEnv> = {}) {
     capture: vi.fn<(event: string, properties?: object | null, options?: object) => void>((event) => {
       calls.push(`capture ${event}`)
     }),
-    identify: vi.fn((id: string) => {
+    identify: vi.fn((id: string, _person?: object) => {
       calls.push(`identify ${id}`)
     }),
+    setPersonPropertiesForFlags: vi.fn((_person: object) => {}),
     set_config: vi.fn((patch: object) => {
       calls.push(`set_config ${JSON.stringify(patch)}`)
     }),
@@ -347,6 +348,15 @@ describe("createDriver", () => {
       driver.identify("p1")
       driver.sync(accepted)
       expect(sdk.identify).toHaveBeenCalledTimes(1)
+    })
+
+    it("identifies a signed-in member with their account and gives it to the flags at once", async () => {
+      const { driver, sdk, ready } = setup()
+      driver.sync(accepted)
+      await ready()
+      driver.identify("m1", { member_id: "m1" })
+      expect(sdk.identify).toHaveBeenCalledWith("m1", { member_id: "m1" })
+      expect(sdk.setPersonPropertiesForFlags).toHaveBeenCalledWith({ member_id: "m1" })
     })
 
     it("identifies the player of the next table", async () => {
