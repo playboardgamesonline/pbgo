@@ -170,7 +170,7 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
               aria-label={INSTALL_TEXTS[locale].action}
               title={INSTALL_TEXTS[locale].action}
               onClick={async () => (await install()) || setInstallHelp(true)}
-              className="pointer-events-auto ml-auto flex size-12 shrink-0 items-center justify-center rounded-full border glass text-foreground shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="pointer-events-auto ml-auto flex size-11 shrink-0 items-center justify-center rounded-full border glass text-foreground shadow-surface outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             >
               <HugeiconsIcon icon={Download01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
             </button>

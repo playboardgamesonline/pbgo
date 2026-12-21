@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 import { PLATFORM_THEME_COLOR } from "@pbgo/ui/theme"
-import { SITE_DESCRIPTION, SITE_NAME } from "@/site"
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
 
 // The web app of the whole platform (its PWA): what a phone installs when a visitor adds the site to their home screen, from any page, the hub's or a game's. One app for every game, so that a player who installed it moves from
 // the hub to a table and back in the same window with no bar of the browser (on an iPhone, the only way to play with no bar at all: Safari has no full screen for a page). `start_url` is the front page: a signed-in member is sent on
@@ -27,6 +27,8 @@ export function GET() {
       { src: "/api/hub/app-icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/api/hub/app-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
+    // The app itself, so that a Chromium browser tells a page of the site that it is installed already (`navigator.getInstalledRelatedApps`), which hides the offer to install it (`useInstallApp`)
+    related_applications: [{ platform: "webapp", url: `${SITE_URL}/api/hub/app-manifest` }],
     // What a long press on the app's icon (Android) or a right click on it (Windows, macOS from Chrome) opens
     shortcuts: [
       { name: "Games", url: "/games", icons: [{ src: "/api/hub/app-icon/192", sizes: "192x192", type: "image/png" }] },

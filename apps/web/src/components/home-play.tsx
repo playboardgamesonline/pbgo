@@ -379,7 +379,6 @@ export function HomePlay({
         <h2 id="home-play" className="sr-only">
           {t.play}
         </h2>
-        {mobile && <div aria-hidden="true" className="grow md:hidden" />}
         <ModeSwitch
           options={MODES}
           value={shownMode}
@@ -450,7 +449,7 @@ export function HomePlay({
           <h3 id="home-players" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {t.players}
           </h3>
-          <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} className={cn(mobile && "max-md:max-w-80 max-md:gap-x-4")} />
+          <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} className={cn(mobile && "max-md:max-w-80 max-md:grid-cols-4! max-md:gap-x-4", mobile && players.length < 4 && "max-md:[&>li:nth-child(5)]:hidden")} />
         </section>
         <div aria-hidden="true" className={cn("min-h-6 grow [@media(max-height:56rem)]:min-h-4", mobile && "max-md:min-h-0")} />
         {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). The consent banner floats over it like over the rest of the page (the owner's call, 2026-12-10). A card taller than the screen (a short window) keeps the button in view: `sticky` at the foot of the window, at every width, over what scrolls under it (the fade is the card's own grey, solid but for its first rem, which the `-mt-4` gives back, so that nothing of the row of players shows through the line of the players online). It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on this wrapper, which cancels the content's) */}

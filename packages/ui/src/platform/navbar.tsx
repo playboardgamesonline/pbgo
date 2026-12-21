@@ -225,7 +225,7 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
       <LayoutGroup id={group}>
         <nav
           data-slot="navbar-tab-bar"
-          className={cn("fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex h-15 w-fit items-center gap-0.5 rounded-full border glass p-1.5 shadow-surface md:hidden", className)}
+          className={cn("fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex h-15 w-fit items-center gap-1 rounded-full border glass p-1.5 shadow-surface md:hidden", className)}
           {...props}
         >
           {children}
@@ -236,7 +236,7 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
 }
 
 /**
- * One tab of `NavbarTabBar`: its icon alone (its name for a screen reader and under the pointer, `title`), on a capsule 3rem high and 3.25rem wide, the tabs close together, the current one with the fill, which is 6px from the edge of the bar for the first
+ * One tab of `NavbarTabBar`: its icon alone (its name for a screen reader and under the pointer, `title`), on a capsule 3rem high and 4rem wide, the tabs close together, the current one with the fill, which is 6px from the edge of the bar for the first
  * and the last tab, so that its arc runs parallel to the bar's. A link, or its own link through `asChild` (the framework's, with no children of its own).
  */
 function NavbarTabBarItem({ className, asChild = false, current = false, icon, label, children, ...props }: React.ComponentProps<"a"> & { asChild?: boolean; current?: boolean; icon: IconSvgElement; label: string }) {
@@ -248,7 +248,7 @@ function NavbarTabBarItem({ className, asChild = false, current = false, icon, l
       aria-label={label}
       title={label}
       className={cn(
-        "relative isolate grid h-12 w-13 place-items-center rounded-full text-muted-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current]:text-foreground",
+        "relative isolate grid h-12 w-16 place-items-center rounded-full text-muted-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current]:text-foreground",
         className
       )}
       {...props}
