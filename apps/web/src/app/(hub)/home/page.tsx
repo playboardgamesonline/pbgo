@@ -98,7 +98,7 @@ export default async function MemberHome() {
   const t = HOME_TEXTS[locale]
   return (
     <MemberLocale>
-      {/* On a phone with the tab bar of a member (`mobileHome`, `data-tab-bar`), the page ends above the bar, the play zone takes the whole height under the navbar, and the column is not drawn: its news and its tables are the pages of their tabs */}
+      {/* On a phone with the tab bar of a member (`webAppInstall`, `data-tab-bar`), the page ends above the bar, the play zone takes the whole height under the navbar, and the column is not drawn: its news and its tables are the pages of their tabs */}
       <div className="flex min-h-svh flex-col max-md:[html[data-tab-bar]_&]:min-h-[calc(100svh-var(--spacing-tab-bar))]">
         <main className="flex flex-1 flex-col pt-navbar">
           <h1 className="sr-only">{t.title}</h1>
