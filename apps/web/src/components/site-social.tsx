@@ -171,13 +171,16 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
           </button>
           {/* The capsules run on under the button to install the app and fade out by its middle */}
           <div className="relative flex min-w-0 flex-1 items-center">
-            <FriendsRow
-              friends={social.friends}
-              gameIcon={gameIcon}
-              onOpen={showFriends}
-              fallback={!search && openTables.length > 0 ? openTables.map((table) => <OpenTableCapsule key={table.id} table={table} icon={gameIcon(table.game.slug)} />) : undefined}
-              className={cn("flex-1 py-1", (installable || search) && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
-            />
+            {/* A page with a search screen keeps its top row to the picture and the round search button: no capsule of the friends or the tables there */}
+            {!search && (
+              <FriendsRow
+                friends={social.friends}
+                gameIcon={gameIcon}
+                onOpen={showFriends}
+                fallback={openTables.length > 0 ? openTables.map((table) => <OpenTableCapsule key={table.id} table={table} icon={gameIcon(table.game.slug)} />) : undefined}
+                className={cn("flex-1 py-1", installable && "mr-5.5 pr-12 mask-r-from-[calc(100%-5.5rem)] mask-r-to-100%")}
+              />
+            )}
             {search ? (
               <PhoneScreenButton screen="search" label={search.label} className="absolute top-1/2 right-0 -translate-y-1/2" />
             ) : installable && (

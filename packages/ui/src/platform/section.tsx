@@ -13,7 +13,7 @@ function Section({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-slot="section"
-      className={cn("flex w-full flex-col gap-4 px-gutter pb-section max-sm:[--spacing-gutter:1.5rem]", className)}
+      className={cn("flex w-full flex-col gap-4 px-gutter pb-section max-sm:[--gutter:1.5rem]", className)}
       {...props}
     />
   )

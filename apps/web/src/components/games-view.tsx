@@ -44,7 +44,7 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
             <GameShelves games={games} locale={locale} />
           </BrowseRows>
 
-          <section id="results" aria-label={t.games.title} className="w-full scroll-mt-navbar px-gutter pt-10 pb-section max-sm:[--spacing-gutter:1.5rem]">
+          <section id="results" aria-label={t.games.title} className="w-full scroll-mt-navbar px-gutter pt-10 pb-section max-sm:[--gutter:1.5rem]">
             <div className="mb-4 flex items-end justify-between gap-4">
               <ResultsHeading />
               <SortGames />
