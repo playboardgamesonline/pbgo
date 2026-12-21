@@ -3,6 +3,7 @@ import { getCatalog } from "@pbgo/catalog/server"
 import { GameList, ResultsHeading } from "@/components/game-list"
 import { GameSearch } from "@/components/game-search"
 import { HeroSearch } from "@/components/hero-search"
+import { GamesPhoneSearch } from "@/components/games-phone-search"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
 import { SortGames } from "@/components/sort-games"
@@ -27,9 +28,10 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
     <GameSearch games={games}>
       <div className="flex min-h-svh flex-col">
         <main className="flex-1">
-          <ListPageHeader title={t.games.title} searchOnTop>
+          <ListPageHeader title={t.games.title} searchScreen>
             <HeroSearch />
           </ListPageHeader>
+          <GamesPhoneSearch />
 
           <section id="results" aria-label={t.games.title} className="w-full scroll-mt-navbar px-gutter pt-10 pb-section">
             <div className="mb-4 flex items-end justify-between gap-4">

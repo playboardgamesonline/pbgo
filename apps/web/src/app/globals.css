@@ -51,3 +51,6 @@
     overscroll-behavior: none;
   }
 }
+
+/* The site opened as the installed web app (the PWA, on a phone or a desktop): `standalone:hidden` leaves out what an app has no use for, like the footer */
+@custom-variant standalone (@media (display-mode: standalone));

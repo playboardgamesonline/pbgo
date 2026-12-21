@@ -21,6 +21,7 @@ import { AUTHOR, COPYRIGHT_YEAR, SITE_NAME } from "@/site"
  * `locale` is the page's language (`/fr/about`…): the footer's words follow it, and its legal links lead to the page in that language where it is written (`hrefIn`), else to the English one.
  * The legal links are plain words that a fully rounded light fill marks under the pointer (`FOOTER_LINK`), and who built the site is the one underlined link,
  * which opens in a new tab and shows a small arrow under the pointer (`AUTHOR_LINK`).
+ * In the web app (`display-mode: standalone`, the `standalone:` variant of `globals.css`) there is no footer: an app has none, and its offer to install the app has no reason to be there.
  */
 /** A legal link of the footer: no outline, a fully rounded light fill under the pointer and on the keyboard's focus. */
 export const FOOTER_LINK = "rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none"
@@ -30,7 +31,7 @@ const AUTHOR_LINK = "group inline-flex items-center gap-0.5 text-muted-foregroun
 export function SiteFooter({ className, locale = "en" }: { className?: string; locale?: SiteLocale }) {
   const t = CHROME_TEXTS[locale]
   return (
-    <footer className={cn("w-full pb-5", className)}>
+    <footer data-slot="site-footer" className={cn("w-full pb-5 standalone:hidden", className)}>
       <div className="flex flex-col items-center gap-x-8 gap-y-0 px-5 pb-5 pt-0 text-center text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:justify-between sm:gap-y-3 sm:pt-5 sm:text-left">
         <p className="sm:py-1">
           © {COPYRIGHT_YEAR} {SITE_NAME} <span aria-hidden="true">·</span> {t.builtBy}{" "}
