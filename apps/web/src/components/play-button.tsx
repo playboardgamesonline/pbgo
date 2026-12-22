@@ -1,11 +1,13 @@
 "use client"
 
 import { useRef } from "react"
+import Link from "next/link"
 import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
+import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
+import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
 import { NavbarAction, NavbarActionMenu } from "@pbgo/ui/platform/navbar"
 import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueMode } from "@pbgo/ui/queue"
@@ -13,7 +15,7 @@ import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { cn } from "@pbgo/ui/utils"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { useAgeGate } from "./age-gate"
-import { CREATE_ANCHOR } from "@/lib/create-anchor"
+import { useCreateHref } from "@/lib/create-table"
 import { useSitDown } from "./sit-down"
 
 // The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the two kinds of table, Normal and Ranked, each with a line that says what it is, and the one picked starts the search: it sits the visitor
@@ -51,6 +53,13 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     }
   }
 
+  // The search starts once the menu is the button again, since it is the button that becomes the counter
+  const closed = () => {
+    const mode = picked.current
+    picked.current = null
+    if (mode) void search(mode)
+  }
+
   if (compact) {
     return (
       <>
@@ -63,11 +72,7 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
           <NavbarActionMenu
             // Wide enough for the line of each kind to be one line, in every language
             className="w-72"
-            onClosed={() => {
-              const mode = picked.current
-              picked.current = null
-              if (mode) void search(mode)
-            }}
+            onClosed={closed}
             trigger={
               <NavbarAction aria-label={label} disabled={disabled}>
                 <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
@@ -99,14 +104,16 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
         onCancel={leaveQueue}
         className={className}
         around={(button) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72">
-              <KindItems onPick={(mode) => void search(mode)} />
-              {/* The head has no "Create" on a phone: the menu leads there */}
-              <CustomItem slug={slug} className="sm:hidden" />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          // The button itself turns into the menu, as wide as it is where it takes the width of a phone
+          <MorphMenu trigger={button} onClosed={closed} className="w-(--radix-dropdown-menu-trigger-width) min-w-80">
+            <KindItems
+              onPick={(mode) => {
+                picked.current = mode
+              }}
+            />
+            {/* The head has no "Create" on a phone: the menu leads there */}
+            <CustomItem slug={slug} className="sm:hidden" />
+          </MorphMenu>
         )}
       >
         <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
@@ -129,14 +136,15 @@ function KindItems({ onPick }: { onPick: (mode: QueueMode) => void }) {
   ))
 }
 
-/** A custom game is a table of the visitor's own: the space of the page that opens one, as the button "Create" of the head. */
+/** A custom game is a table of the visitor's own: the space that opens one, as the button "Create" of the head. */
 function CustomItem({ slug, className }: { slug: string; className?: string }) {
   const words = useUiWords()
+  const href = useCreateHref(slug)
   return (
     <DropdownMenuItem asChild className={cn("items-start py-2.5", className)}>
-      <a href={`#${CREATE_ANCHOR}`} data-cta="create_table" data-cta-game={slug}>
+      <Link href={href} data-cta="create_table" data-cta-game={slug}>
         <KindRow icon={SlidersHorizontalIcon} name={words.play.custom} hint={words.modeHints.custom} />
-      </a>
+      </Link>
     </DropdownMenuItem>
   )
 }

@@ -2,9 +2,12 @@
 
 import { Notification01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { consentIn, GAME_ALERT_CONSENTS } from "@pbgo/core/lib/consents"
 import { Button } from "@pbgo/ui/platform/button"
-import { useGamePageTexts } from "@/lib/i18n/site-locale"
-import { HEAD_ACTION } from "@/lib/head-action"
+import { toast } from "@pbgo/ui/platform/sonner"
+import { cn } from "@pbgo/ui/utils"
+import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
+import { HEAD_ACTION, PHONE_ACTION } from "@/lib/head-action"
 import { useGameAlert } from "@/lib/use-game-alert"
 import { GameAlertFollowUp } from "./coming-soon-ask"
 
@@ -18,27 +21,34 @@ export function GameAlertButton({ slug, signedIn, children }: { slug: string; si
   const { on, pending } = alert
   const t = useGamePageTexts()
   const asked = signedIn && on === true
+  const locale = useSiteLocale()
+
+  // Nothing is written under the button: what a member agreed to is said by the message that answers the press, which a second press takes back
+  const press = async () => {
+    const problem = await alert.press()
+    if (signedIn && !problem && !asked) toast.success(t.willEmail, { description: consentIn(GAME_ALERT_CONSENTS, locale) })
+  }
 
   return (
-    <div id={HEAD_ACTION} className="flex flex-col items-start gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div id={HEAD_ACTION} className="flex w-full flex-col items-start gap-3">
+      <div className="flex w-full flex-wrap items-center gap-3">
         <Button
           size="xl"
           variant={asked ? "outline" : "default"}
-          className="disabled:opacity-100"
+          className={cn("disabled:opacity-100", PHONE_ACTION)}
           disabled={on === null || pending || (!signedIn && on === true)}
           aria-pressed={signedIn ? asked : undefined}
           title={asked ? t.soonStop : undefined}
           data-cta="game_alert"
           data-cta-game={slug}
-          onClick={() => void alert.press()}
+          onClick={() => void press()}
         >
           <HugeiconsIcon icon={asked ? Tick02Icon : Notification01Icon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
           <span aria-live="polite">{asked ? t.willEmail : t.notifyLive}</span>
         </Button>
         {children}
       </div>
-      <GameAlertFollowUp alert={alert} signedIn={signedIn} className="text-left" />
+      <GameAlertFollowUp alert={alert} signedIn={signedIn} words={false} className="text-left" />
     </div>
   )
 }

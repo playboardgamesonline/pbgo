@@ -83,8 +83,9 @@ describe("what the checks expect", () => {
     expect(words).toContain('createRest: " a table"')
     expect(words).toContain('play: "Play"')
     expect(head).toContain('<Badge variant="outline">{t.comingSoon}</Badge>')
-    expect(head).toContain('{t.create}\n                  <span className="sr-only">{t.createRest}</span>')
-    expect(head).toContain('data-cta="create_table"')
+    // the link itself is `CreateLink`, which counts it
+    expect(head).toMatch(/<CreateLink [^>]*>(?:(?!<\/CreateLink>)[\s\S])*\{t\.create\}\s*<span className="sr-only">\{t\.createRest\}<\/span>\s*<\/CreateLink>/)
+    expect(source("apps/web/src/components/create-link.tsx")).toContain('data-cta="create_table"')
     expect(head).toMatch(/\{live \? \(\s*<div[^>]*>\s*<PlayButton/)
     expect(head).toContain("<GameAlertButton")
     expect(head).toContain("label={t.play}")

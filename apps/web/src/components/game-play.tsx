@@ -14,7 +14,7 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 // What a game's page offers right under its head, before anything else, in one container (`OpenTables`): on the left the tables that are open, the ones that wait for players, as the rows of a list (seven twelfths of the width from `lg`, eight from `xl`), and on the right a tall panel (`GameLobby`,
 // five twelfths, four from `xl`): the lobby the visitor is in, or the space to open one, which gives way to the details of the row that the visitor picks. The visitor's own table is the first row of the list, whatever it is (a lobby they opened or joined, or a game they play), and the row that is selected is the one the
 // panel shows. The other tables being played are not listed. The container is as tall as the panel needs on a wide screen, and no taller (the panel never scrolls and has no height of its own beyond a floor of 44rem; the list of tables, which scrolls inside, takes that height and does not give it); on a narrow
-// screen the panel comes first, since opening a table is what most visitors came to do. A game that is not live has the same container: its list says that the tables are coming, with no button, and its panel is the one of the others, with a button that does nothing and says "Coming soon" under its label. On the page of a game the panel is reached by name (`anchored`): the button of the head that creates a game leads to it.
+// screen (under `lg`) the tables come first, before the visitor's cards too, with one button under them that leads to a page of its own to open one (`CreateTableView`), and the panel is drawn, over them, for the visitor's own lobby and for a row that is picked. A game that is not live has the same container: its list says that the tables are coming, with no button, and its panel is the one of the others, with a button that does nothing and says "Coming soon" under its label. On the page of a game the panel is reached by name (`anchored`): the button of the head that creates a game leads to it.
 // The platform is the door of the games (PLT-106): the visitor's lobby is a table of the game's own routes, opened, joined and started from the panel. The table of an invitation link (`linked`, the link `/<slug>/game/<code>` of a table that waits leads to the page of that table) is a row of the list that is picked, so the panel shows its
 // details with the button that sits the visitor down at it. A table that waits, the visitor's or the invited one, is watched (`TableSync`): the people who come and go are drawn as they do, and the start takes whoever sits at it to the board.
 
@@ -103,6 +103,7 @@ export function GamePlay({
         signedIn={signedIn}
         rows={rows}
         lobby={lobby}
+        creates={anchored && !(live && viewerTable)}
         createHref={live && anchored ? `#${CREATE_ANCHOR}` : undefined}
         emptyTitle={live ? (locale === "en" ? COMING_SOON.tables.heading : t.noTablesHeading) : t.comingSoon}
         emptyDescription={live ? (locale === "en" ? COMING_SOON.tables.description : t.noTablesDescription) : t.soonTables(name)}

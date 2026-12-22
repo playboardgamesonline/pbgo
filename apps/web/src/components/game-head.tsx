@@ -4,7 +4,6 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { playTitle, type PageLocale } from "@pbgo/catalog/seo"
 import { Badge } from "@pbgo/ui/platform/badge"
-import { Button } from "@pbgo/ui/platform/button"
 import { categoryIcon } from "@/lib/category-icons"
 import { isBetaGame } from "@pbgo/games/registry"
 import type { GamePage } from "@/lib/game-page"
@@ -13,16 +12,16 @@ import { GameAlertButton } from "./game-alert-button"
 import { GameFavoriteButton } from "./game-favorite-mark"
 import { GameCredits } from "./game-credits"
 import { GamePhoneRow, type GameMenuProps } from "./game-phone-bar"
-import { CREATE_ANCHOR } from "@/lib/create-anchor"
-import { HEAD_ACTION } from "@/lib/head-action"
+import { HEAD_ACTION, PHONE_ACTION } from "@/lib/head-action"
+import { CreateLink } from "./create-link"
 import { PlayButton } from "./play-button"
 import { RulesButton } from "./rules-button"
 
 // The head of a game's page, the first thing a visitor sees: the game's own background across the whole width of the page, from the very top (the navbar is over it), the art fading into the page under the text, from the left, where the text is, and at the foot, where the page goes on
 // (the one place where game art is dimmed: a logo is otherwise drawn straight on its background). On it, in a column at the left as tall as the head, which is 92% of the screen, and 80% of it from `lg` (taller when its text needs more; the cookie banner floats over it and takes no room), everything at its foot, with the room that keeps the top of the next section showing under the head (the way back to the games' list is the navbar's from `sm`, an island at the left of its main block; on a phone it is a round button at the top left, with Play and the menu of the game at the top right: `GamePhoneBar`, `GamePhoneRow`): the game's logo in place of its name (the name, written, for a game
 // that has no logo; either way the heading reads "Play <name> online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live, or "Beta" for a live game when its registry entry says `beta` (`isBetaGame`)), under them the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
-// controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space under the head that opens a lobby (`CREATE_ANCHOR`, set by `GamePlay`); and, as a picto, the rules (`RulesButton`: a link
-// to the rulebook, or a menu of languages that a press opens) and, for a member, the mark that makes the game a favourite (`GameFavoriteButton`). On a phone Play stands alone in the row, as wide as the text: the custom game is a row of its menu, and the rules and the mark are in the menu of the bar, which has a small Play of its own once this one is scrolled out of sight. What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
+// controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space that opens a lobby, beside the tables or, under `lg`, on a page of its own (`CreateLink`); and, as a picto, the rules (`RulesButton`: a link
+// to the rulebook, or a menu of languages that a press opens) and, for a member, the mark that makes the game a favourite (`GameFavoriteButton`). On a phone Play stands alone in the row, as wide as the text and 64px high (`PHONE_ACTION`): the custom game is a row of its menu, and the rules and the mark are in the menu of the bar, which has a small Play of its own. What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
 // Under the buttons come the credits of the game, quiet (`GameCredits`). A game that is not live has, in place of "Play" and "Create a table", one button that asks to be told when it is live (`GameAlertButton`, the same alert as the button of the space under the head), and keeps the rules.
 // Nothing stands in for what is missing: a game with no background has a plain head.
 
@@ -150,14 +149,12 @@ export function GameHead({ slug, name, live, description, players, duration, com
 
           {live ? (
             <div id={HEAD_ACTION} className="flex w-full flex-wrap items-center gap-3">
-              <PlayButton slug={slug} name={name} refusal={ageRefusal} label={t.play} className="max-sm:w-full" />
-              <Button variant="outline" size="xl" className="max-sm:hidden" asChild>
-                <a href={`#${CREATE_ANCHOR}`} data-cta="create_table" data-cta-game={slug}>
-                  <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
-                  {t.create}
-                  <span className="sr-only">{t.createRest}</span>
-                </a>
-              </Button>
+              <PlayButton slug={slug} name={name} refusal={ageRefusal} label={t.play} className={PHONE_ACTION} />
+              <CreateLink slug={slug} variant="outline" size="xl" className="max-sm:hidden">
+                <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
+                {t.create}
+                <span className="sr-only">{t.createRest}</span>
+              </CreateLink>
               <RulesButton slug={slug} rulebooks={rulebooks} label={t.rules} className="max-sm:hidden" />
               {signedIn && <GameFavoriteButton slug={slug} className="max-sm:hidden" />}
             </div>

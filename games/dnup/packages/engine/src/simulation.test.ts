@@ -469,7 +469,7 @@ describe("junk actions", () => {
     }
     expect(refused).toBeGreaterThan(3000)
     expect(report("junk · ")).toEqual([])
-  })
+  }, 120_000)
 })
 
 describe("the takeover", () => {

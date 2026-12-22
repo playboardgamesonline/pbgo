@@ -11,8 +11,8 @@ import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
 import { Navbar, NavbarAction, NavbarActionMenu, NavbarIsland } from "@pbgo/ui/platform/navbar"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
-import { cn } from "@pbgo/ui/utils"
-import { HEAD_ACTION, useHeadActionGone } from "@/lib/head-action"
+import { consentIn, GAME_ALERT_CONSENTS } from "@pbgo/core/lib/consents"
+import { HEAD_ACTION } from "@/lib/head-action"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { GAME_MENU_TEXTS } from "@/lib/i18n/game-menu"
 import { hrefIn, localizedPath } from "@/lib/i18n/locales"
@@ -22,7 +22,7 @@ import { useGameAlert } from "@/lib/use-game-alert"
 import { useFavorite } from "./game-favorite-mark"
 import { PlayButton } from "./play-button"
 
-// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button, `PlayButton`), which comes in once the big button of the head has gone up out of sight (`useHeadActionGone`), or, for a game to come, a bell that asks to be told when it is live (`AlertAction`),
+// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button, `PlayButton`), or, for a game to come, a bell that asks to be told when it is live (`AlertAction`),
 // and the menu of the game; the capsule turns into the menu of Play or of the game (`NavbarActionMenu`). It is the one bar of the page, fixed (`GamePhoneBar`, under `md`): for a visitor who is not signed in, in place of the site's bar, whose sign-in is then a row of the menu (`SiteHeader` leaves when this bar is there, by its
 // `data-slot`), and for a member behind the flag `web-app-install`, in place of the row of their picture, their friends and the offer to install. A member without the flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`).
 // The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's, the shop's page and BoardGameGeek's, each only when the
@@ -55,7 +55,7 @@ export function GamePhoneBar(props: GameMenuProps) {
   return (
     <div data-slot="game-phone-bar" className="contents">
       <Navbar className="fixed inset-x-0 top-0 z-40 md:hidden [&>div]:px-3">
-        <Islands {...props} fixed />
+        <Islands {...props} />
       </Navbar>
     </div>
   )
@@ -71,8 +71,31 @@ export function GamePhoneRow(props: GameMenuProps) {
   )
 }
 
-function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, bgg, played, signedIn, fixed = false }: GameMenuProps & { /** The islands stay as the page scrolls: they have a Play of their own */ fixed?: boolean }) {
-  const headGone = useHeadActionGone()
+/** The bar of a page that belongs to a game's page (the one that opens a table), on a phone: the way back to the game alone. */
+export function GameBackBar({ href, label }: { href: string; label: string }) {
+  const app = useAppBar()
+  const island = (
+    <NavbarIsland>
+      <NavbarAction asChild aria-label={label}>
+        <Link href={href}>
+          <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+        </Link>
+      </NavbarAction>
+    </NavbarIsland>
+  )
+  // A member without the flag keeps the site's bar: the way back goes with the page, under it
+  if (!app) return <div className="px-gutter pt-navbar sm:hidden">{island}</div>
+  return (
+    <>
+      <div data-slot="game-phone-bar" className="contents">
+        <Navbar className="fixed inset-x-0 top-0 z-40 md:hidden [&>div]:px-3">{island}</Navbar>
+      </div>
+      <div aria-hidden="true" className="h-navbar md:hidden" />
+    </>
+  )
+}
+
+function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, bgg, played, signedIn }: GameMenuProps) {
   const locale = useSiteLocale()
   const page = useGamePageTexts()
   const t = GAME_MENU_TEXTS[locale]
@@ -110,12 +133,7 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
         </NavbarAction>
       </NavbarIsland>
       <NavbarIsland>
-        {live && fixed && (
-          // Next to the big button of the head it would be a second Play: it unfolds once that one is out of sight
-          <div inert={!headGone} className={cn("flex overflow-hidden transition-[max-width,opacity] duration-slow ease-standard", headGone ? "max-w-32" : "max-w-0 opacity-0")}>
-            <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} />
-          </div>
-        )}
+        {live && <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} />}
         {!live && <AlertAction slug={slug} signedIn={signedIn} />}
         <NavbarActionMenu
           trigger={
@@ -177,6 +195,7 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
  */
 function AlertAction({ slug, signedIn }: { slug: string; signedIn: boolean }) {
   const t = useGamePageTexts()
+  const locale = useSiteLocale()
   const { on, pending, press } = useGameAlert(slug, signedIn)
   const asked = signedIn && on === true
 
@@ -188,7 +207,7 @@ function AlertAction({ slug, signedIn }: { slug: string; signedIn: boolean }) {
     }
     const problem = await press()
     if (problem) toast.error(problem)
-    else if (!asked) toast.success(t.willEmail)
+    else if (!asked) toast.success(t.willEmail, { description: consentIn(GAME_ALERT_CONSENTS, locale) })
   }
 
   return (
