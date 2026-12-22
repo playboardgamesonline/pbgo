@@ -4,7 +4,7 @@ import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/deb
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
 import { openingIntro } from "../transitions/opening"
 import { OpeningProvider } from "../transitions/opening-clock"
@@ -14,6 +14,8 @@ import { PlateScaleContext } from "../seat/plate-scale"
 import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
+import { FRAME_BUDGET, lowerDensity } from "./frame-budget"
+import { GraphicsGuard } from "./graphics-guard"
 import { Lights, type LightsProps } from "./lights"
 import { CameraSettingsContext } from "./eye"
 import { createPoseMemory } from "./memory"
@@ -140,18 +142,24 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const entrance = intro ?? (opens ? openingIntro() : CAMERA_INTRO)
   // The camera the table shows: the board's, which the end of the game moves toward the winners (`GameEnd`)
   const [live] = useState(() => ({ current: { ...camera } }))
+  // A canvas that lost its graphics for good is replaced by a new one (`GraphicsGuard`), which draws the table as it is: no entrance the second time. The density goes down on a device that cannot keep up
+  const [redrawn, setRedrawn] = useState(0)
+  const [density, setDensity] = useState<number>(FRAME_BUDGET.steps[0])
+  const redraw = useCallback(() => setRedrawn((n) => n + 1), [])
+  const lighten = useCallback(() => setDensity((d) => lowerDensity(Math.min(d, window.devicePixelRatio))), [])
 
   const canvas = (
-    <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
+    <Canvas key={redrawn} id={id} style={{ background: surface.color }} gl={{ preserveDrawingBuffer: true }} dpr={[1, density]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
+      <GraphicsGuard onLost={redraw} onSlow={lighten} />
       <MomentsProvider>
         <PoseMemoryContext.Provider value={memory}>
           <DragContext.Provider value={drag}>
             <Suspense fallback={null}>
               <GameEnd live={live} base={camera} celebration={celebration} />
-              <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced} held={held} />
+              <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced && redrawn === 0} held={held} />
               {lights && <Lights {...(lights === true ? {} : lights)} />}
               {photo && <SharePhoto settings={photo} />}
               <OpeningProvider held={held}>

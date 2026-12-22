@@ -16,7 +16,8 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   const { GAME } = game.binding
   const id = await getPlayerId(game.slug)
   if (!id) throw new ApiError("UNKNOWN_PLAYER", 401)
-  const action = await readJson<{ type?: string }>(request)
+  // `base` is the page's, not the engine's: the version of the table that a move sent a second time was made for (`createMoveSender`)
+  const { base, ...action } = await readJson<{ type?: string; base?: number }>(request)
   if (!action.type || !(GAME.clientActions as readonly string[]).includes(action.type)) throw new ApiError("INVALID_ACTION")
 
   // Whom the clock played for in the write of the modifier's last run (it runs again when it loses a race)
@@ -25,6 +26,8 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     if (!row.state || row.status !== "playing") throw notPlaying(row)
     // A player who left the game has no part in it any more (PLT-120)
     if (row.players.some((player) => player.id === id && hasLeft(player))) throw new ApiError("LEFT_GAME", 403)
+    // The first try was played after all, or somebody moved: the player sees the table as it is instead of playing twice
+    if (base !== undefined && base !== row.version) throw new ApiError("STALE_MOVE", 409)
     const now = Date.now()
     // What the clock owes the table comes first: a deadline that has passed is played before the move, which is then judged on the table as it stands. The server writes the time of the move, whatever the client sent
     const due = playDueSafely(GAME, row.state, now)

@@ -14,6 +14,7 @@ import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { PrimaryButton } from "@pbgo/core/components/home/screen"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -120,7 +121,7 @@ function BoardContent({
   const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
   const [rawSelection, setSelection] = useState<Courtier | null>(null)
   const [assassination, setAssassination] = useState<Assassination | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send: sendMove, sending } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const [missionFocus, setMissionFocus] = useState<string | null>(null)
   const { ending, skip } = useEndingSequence(view)
   const [openingStep, setOpeningStep] = useState<OpeningStep>(() => (mustRead(view) ? "unroll" : null))
@@ -276,23 +277,9 @@ function BoardContent({
 
   const interaction = useMemo<Interaction>(() => {
     async function send(cardId: number, target: Target, victimId?: number) {
-      setSending(true)
-      try {
-        onUpdate(
-          await api.action(game.code, {
-            type: "playCard",
-            cardId,
-            target,
-            victimId,
-          }),
-        )
-        setSelection(null)
-        setAssassination(null)
-      } catch (e) {
-        toast.error((e as Error).message)
-      } finally {
-        setSending(false)
-      }
+      if (!(await sendMove({ type: "playCard", cardId, target, victimId }))) return
+      setSelection(null)
+      setAssassination(null)
     }
     return {
       myTurn,
@@ -320,7 +307,7 @@ function BoardContent({
         if (assassination) send(assassination.cardId, assassination.target, cardId ?? undefined)
       },
     }
-  }, [myTurn, selection, assassination, sending, view, onUpdate, game.code, api])
+  }, [myTurn, selection, assassination, sending, view, sendMove])
 
   const history = useMemo(
     () =>

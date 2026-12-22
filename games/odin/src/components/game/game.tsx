@@ -12,6 +12,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -90,7 +91,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ deal: number; turn: string | null; phase: string } | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send: sendMove, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked this turn (`turn.ts`): the table draws the cards for it and the ticker says what to do next, so it is held here, above both. A pick that no longer fits the view (a card left the hand, the turn passed) is dropped
   const [picked, setPicked] = useState<Choice>(NO_CHOICE)
   const choice = validChoice(view, picked)
@@ -125,16 +126,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
 
   /** What the viewer does: a play, a pass, the next hand dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-      setPicked(NO_CHOICE)
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
+    if (await sendMove(action)) setPicked(NO_CHOICE)
   }
 
   function runDebugCommand(command: ClientDebugCommand) {

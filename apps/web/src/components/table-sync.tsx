@@ -38,7 +38,7 @@ export function TableSync({ slug, code, version, member }: { slug: string; code:
         // offline for a moment: the next check asks again
       }
     }
-    const stop = subscribeToGame(slug, code, () => void check())
+    const stop = subscribeToGame(slug, code, { onUpdate: () => void check() })
     const poll = setInterval(() => void check(), POLL_MS)
     const onFocus = () => void check()
     window.addEventListener("focus", onFocus)
