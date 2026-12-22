@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration } from "@pbgo/table"
+import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration, type Cutout } from "@pbgo/table"
 import {
   CARD_SCALE,
   CARD_SIZE,
@@ -705,6 +705,9 @@ function World({
   )
 }
 
+/** What the light of an ambience passes through (the light `cutout`): the back of the courtiers as a stained glass window, its gold lines the leads and its panes more or less clear */
+const CUTOUT: Omit<Cutout, "url"> = { ink: "gold", levels: [30, 90], open: "ground", layout: { kind: "row", across: 2, tall: 0.86, gap: 0.12 }, panes: 0.4 }
+
 export default function Scene3D(props: {
   openingStep: OpeningStep
   missionFocus: string | null
@@ -730,8 +733,9 @@ export default function Scene3D(props: {
     () => gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.35 }], "velvet"),
     [back],
   )
+  const cutout = useMemo(() => ({ ...CUTOUT, url: catalog.courtierBackUrl }), [catalog.courtierBackUrl])
   return (
-    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table cutout={cutout} celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}

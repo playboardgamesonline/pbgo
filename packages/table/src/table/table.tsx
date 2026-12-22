@@ -7,6 +7,7 @@ import { Canvas } from "@react-three/fiber"
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Ambience } from "../ambience/ambience"
 import { useFramedTable } from "./framed"
+import type { Cutout } from "../ambience/cutout"
 import type { Ambience as AmbienceSettings } from "../ambience/settings"
 import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
 import { openingIntro } from "../transitions/opening"
@@ -80,9 +81,11 @@ export type TableProps = {
   /** What falls on the winners at the end of the game, and in which colours (default: confetti in the colours of the players' seats; `GameEnd`) */
   celebration?: TableCelebration
   /**
-   * The light of the place the game is played in and what floats in its air (`AMBIENCES`): under the cards, which keep their own light. The rays in the air go on a device that cannot keep up. Absent: none
+   * The light of the place the game is played in and what floats in its air (`AMBIENCES`). The rays in the air go on a device that cannot keep up. Absent: none
    */
   ambience?: AmbienceSettings
+  /** The pattern of the game that the light `cutout` of an ambience passes through, read from a picture of its Sanity project. Kept in a `useMemo`: a new one is painted again */
+  cutout?: Cutout
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
@@ -137,7 +140,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, cutout, children }: TableProps) {
   const framed = useFramedTable()
   const ambience = framed.ambience === undefined ? ownAmbience : (framed.ambience ?? undefined)
   const celebration = framed.celebration ? { ...ownCelebration, ...framed.celebration } : ownCelebration
@@ -166,7 +169,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
-      {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
+      {ambience && <Ambience ambience={ambience} cutout={cutout} rays={density >= RAYS_DENSITY} />}
       <GraphicsGuard onLost={redraw} onSlow={lighten} />
       <MomentsProvider>
         <PoseMemoryContext.Provider value={memory}>

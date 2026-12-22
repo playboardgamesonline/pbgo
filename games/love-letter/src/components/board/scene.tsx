@@ -51,6 +51,7 @@ import {
   useUnplayable,
   type TableCelebration,
   useEye,
+  type Cutout,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -494,6 +495,9 @@ function PressZone({ id, frame = WORLD, box, label, touch, dropped = false, onTo
 /** The table whose plates give the size of the plates of every table: six players */
 const PLATES_AS_AT = 6
 
+/** What the light of an ambience passes through (the light `cutout`): the leaves of the back of the cards, cut out of a screen */
+const CUTOUT: Omit<Cutout, "url"> = { ink: "edges", levels: [-14, 4], reach: 0.065, open: "ink", layout: { kind: "row", across: 2, tall: 0.86, gap: 0.14 } }
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -508,8 +512,9 @@ export function Scene(props: SceneProps) {
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
   // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
+  const cutout = useMemo(() => ({ ...CUTOUT, url: props.catalog.backUrl }), [props.catalog.backUrl])
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table cutout={cutout} round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

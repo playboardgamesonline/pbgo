@@ -122,12 +122,12 @@ export function matKey(color: string, layers: readonly MatLayer[], size: number 
 }
 
 /** The picture a source is: a texture's own, or the source itself */
-const imageOf = (picture: MatSource): CanvasImageSource => ("isTexture" in picture ? (picture.image as CanvasImageSource) : picture)
+export const imageOf = (picture: MatSource): CanvasImageSource => ("isTexture" in picture ? (picture.image as CanvasImageSource) : picture)
 
 const picturesOf = (picture: MatSource | readonly MatSource[]): readonly MatSource[] => (Array.isArray(picture) ? picture : [picture as MatSource])
 
 /** The size of a picture, or nothing while it is not in */
-function sizeOf(picture: MatSource): [number, number] | null {
+export function sizeOf(picture: MatSource): [number, number] | null {
   const image = imageOf(picture) as { naturalWidth?: number; width?: number | { baseVal: { value: number } }; height?: number | { baseVal: { value: number } } } | undefined
   if (!image) return null
   const width = image.naturalWidth || (typeof image.width === "number" ? image.width : 0)
