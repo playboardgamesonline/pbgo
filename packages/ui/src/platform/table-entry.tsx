@@ -1,13 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight01Icon, CrownIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
 import type { QueueMode } from "../queue"
 import { hostOf, seatCount, type TableAction, type TableSeat, type TableState } from "../tables"
 import { Badge } from "./badge"
 import { Button } from "./button"
+import { Crown } from "./crown"
 import { OpenSeat } from "./open-seat"
 import { OverLink } from "./over-link"
 import { SeatAvatar } from "./table-card"
@@ -136,7 +137,7 @@ function TableEntry({ className, state, seats, age, mode, facts = [], action, hr
           {seats.map((seat, index) => {
             const picture = (
               <>
-                {seat?.host && <HugeiconsIcon icon={CrownIcon} strokeWidth={2} aria-hidden="true" className="absolute -top-3 left-1/2 z-10 size-4 -translate-x-1/2" />}
+                {seat?.host && <Crown className="absolute -top-3.5 left-1/2 z-10 size-5 -translate-x-1/2" />}
                 {seat ? <SeatAvatar seat={seat} className="size-12" /> : <OpenSeat join={join} invite={invite} tabbable={index === firstFree} className="size-12" />}
               </>
             )
