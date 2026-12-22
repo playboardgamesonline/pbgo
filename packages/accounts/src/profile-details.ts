@@ -102,12 +102,14 @@ const SPOKEN: ReadonlySet<string> = new Set(SPOKEN_LANGUAGES.map((language) => l
 /** Whether a value is the code of a language a member can say they speak (`SPOKEN_LANGUAGES`: the platform's languages, English once). */
 export const isSpokenLanguage = (value: unknown): value is PlatformLanguage => typeof value === "string" && SPOKEN.has(value)
 
-let languageNames: Intl.DisplayNames | undefined
+const languageNames = new Map<string, Intl.DisplayNames>()
 
-/** The name of a language people speak, in English, as a profile writes it ("French", "Japanese"): from the platform's own `Intl`, as the countries' are, so none is kept here. The code itself for one it does not know. */
-export function spokenLanguageName(code: string): string {
-  languageNames ??= new Intl.DisplayNames(["en"], { type: "language" })
-  return languageNames.of(code) ?? code
+/** The name of a language people speak, in the language of the page (English by default), as a profile writes it ("French", "Japanese"; "Français", with the capital a name of a list takes): from the platform's own `Intl`, as the countries' are, so none is kept here. The code itself for one it does not know. */
+export function spokenLanguageName(code: string, locale = "en"): string {
+  let names = languageNames.get(locale)
+  if (!names) languageNames.set(locale, (names = new Intl.DisplayNames([locale], { type: "language" })))
+  const name = names.of(code) ?? code
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
 }
 
 /** A list of spoken languages as a request says it: codes of the list, none twice, in the order the member put them. Null for anything else. */

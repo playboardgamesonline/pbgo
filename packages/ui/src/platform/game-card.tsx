@@ -80,7 +80,7 @@ function GameCardVisual({ className, picture, logo, loading = "lazy", backdrop =
       )}
       {!picture && logo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt="" loading={loading} decoding="async" className={cn("relative object-contain p-12", PICTURE)} />
+        <img src={logo} alt="" loading={loading} decoding="async" className={cn("relative object-contain p-12 max-sm:p-6", PICTURE)} />
       )}
     </div>
   )

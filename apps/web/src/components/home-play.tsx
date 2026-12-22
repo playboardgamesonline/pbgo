@@ -440,13 +440,13 @@ export function HomePlay({
                     <AddGameTile key={`free-${index}`} label={addLabel} disabled={locked} tabIndex={-1} onClick={() => setAdding(true)} />
                   ),
                 )}
-                {/* On a phone the grid is two whole rows of three: the slots past the search's own are drawn too, so that the rows are full; they open the panel while a game can still be added, and are off past the most a search takes */}
+                {/* On a phone the grid is two whole rows of three: the slots past the search's own are there too, so that the rows are full; they open the panel while a game can still be added, and only keep their place, not drawn, past the most a search takes */}
                 {mobile &&
                   Array.from({ length: Math.max(0, PHONE_GAME_SLOTS - slots) }, (_, index) =>
                     searchMode && freeSlots + index < SEARCH_MAX_GAMES - shown.length ? (
                       <AddGameTile key={`phone-${index}`} label={addLabel} disabled={locked} tabIndex={-1} onClick={() => setAdding(true)} className="md:hidden" />
                     ) : (
-                      <AddGameTile key={`phone-${index}`} label={addLabel} disabled tabIndex={-1} aria-hidden="true" className={cn("md:hidden", !searchMode && "invisible")} />
+                      <AddGameTile key={`phone-${index}`} label={addLabel} disabled tabIndex={-1} aria-hidden="true" className="invisible md:hidden" />
                     ),
                   )}
               </div>

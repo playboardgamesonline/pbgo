@@ -1,6 +1,6 @@
 "use client"
 
-import { Download04Icon, ExternalLinkIcon, InformationCircleIcon, Logout03Icon, Medal01Icon, Settings02Icon, SparklesIcon, UserIcon } from "@hugeicons/core-free-icons"
+import { Download04Icon, ExternalLinkIcon, InformationCircleIcon, Logout03Icon, Medal01Icon, Settings02Icon, SparklesIcon, UserIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -19,6 +19,7 @@ import { InstallAppDialog, useInstallApp } from "@/components/install-app"
 import { OwnName } from "@/components/own-name"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { hrefIn } from "@/lib/i18n/locales"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
 import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
@@ -41,7 +42,7 @@ const UNDER: Place = { side: "bottom", align: "end", sideOffset: 4, alignOffset:
  * On the screen of a game (`game`: the rows of the game, which core draws, see `HudMenu`) they come first, under the head and above the pages of the account, which then open in a new tab: a click on one must not take the
  * visitor away from the table they are playing at. The settings are the exception: they open as a window over the board, at the address that the games' window answers (`GAME_SETTINGS_PATH`), and closing it leaves the board as it was.
  */
-export function AccountMenu({ account, beside, game, children }: { account: Account; beside?: string; game?: ReactNode; children: ReactNode }) {
+export function AccountMenu({ account, beside, game, onFriends, children }: { account: Account; beside?: string; game?: ReactNode; /** Opens the panel of the friends: a row of its own where the bar has no button for it (the screen of a game on a phone) */ onFriends?: () => void; children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const locale = useSiteLocale()
   const t = SETTINGS_TEXTS[locale]
@@ -89,6 +90,12 @@ export function AccountMenu({ account, beside, game, children }: { account: Acco
               {game}
               <DropdownMenuSeparator />
             </>
+          )}
+          {onFriends && (
+            <DropdownMenuItem onSelect={onFriends}>
+              <RowIcon icon={UserMultipleIcon} />
+              {PROFILE_TEXTS[locale].friends}
+            </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
             <Link href="/me/profile" {...away}>

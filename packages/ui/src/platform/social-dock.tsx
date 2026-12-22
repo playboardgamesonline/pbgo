@@ -4,6 +4,7 @@ import * as React from "react"
 import { AnimatePresence, animate, motion, useMotionValue } from "motion/react"
 import { MotionPreference, useReducedMotion } from "../reduced-motion"
 import { DURATION, EASE_STANDARD } from "../motion"
+import { TURNED_DOCUMENT, useScreenTurned } from "../turned"
 import { cn } from "../utils"
 
 // The container on the right of the navbar that is, in one piece, the bar of the games the friends are in, the visitor's profile and the social panel: a glass surface that is a
@@ -35,6 +36,9 @@ const BAR_HEIGHT = 56
 /** The bar closed: 54px high, since the dock is 56px with its border, and 8px from the sides of the dock. */
 const BAR_INNER = 54
 const BAR_INSET = 8
+
+/** The bar closed with the picture alone (`pictureOnly`): a circle, the picture 11px from its sides (56px less the border and the 32px of the picture, halved). */
+const PICTURE_INSET = 11
 
 /**
  * The bar open, the header of the panel: 80px high, the picture (32px) centred in it so 24px from the top and 24px above the tabs, as it is 24px from the start, for the room from the
@@ -68,8 +72,8 @@ const subscribeToResize = (notify: () => void) => {
   return () => window.removeEventListener("resize", notify)
 }
 
-/** How high the open dock can be: the window, less what is around it. The cookie banner floats over the dock like over the rest of the page (the owner's call, 2026-12-10), so it takes nothing off. */
-const readRoom = () => Math.max(240, Math.round(window.innerHeight - MARGIN))
+/** How high the open dock can be: the window, less what is around it. The cookie banner floats over the dock like over the rest of the page (the owner's call, 2026-12-10), so it takes nothing off. A game's screen drawn a quarter turn on a phone held upright is as tall as the phone is wide. */
+const readRoom = () => Math.max(240, Math.round((document.documentElement.hasAttribute(TURNED_DOCUMENT) ? window.innerWidth : window.innerHeight) - MARGIN))
 const noRoom = () => 480
 
 /** The one way the dock changes, and the way it changes for a visitor who asks for less motion: at once. */
@@ -140,6 +144,8 @@ type SocialDockProps = {
   profile: React.ReactNode
   /** The button that opens and closes the dock: at the end of the bar, in both states. */
   toggle: React.ReactNode
+  /** Closed, the bar is a circle with the picture alone, no games and no button (the screen of a game on a phone): the panel is opened from elsewhere, the menu of the picture. Open, it is the same as ever, with the button that closes it. */
+  pictureOnly?: boolean
   /** The panel: what the dock shows under the bar while it is open. */
   children: React.ReactNode
   /** How high the open dock is, in px, where the window is not what it is measured against (the specimens of the design docs). */
@@ -147,7 +153,9 @@ type SocialDockProps = {
   className?: string
 }
 
-function SocialDock({ open, games, profile, toggle, children, height, className }: SocialDockProps) {
+function SocialDock({ open, games, profile, toggle, pictureOnly = false, children, height, className }: SocialDockProps) {
+  // Read again as the screen turns
+  useScreenTurned()
   const room = React.useSyncExternalStore(subscribeToResize, readRoom, noRoom)
   const reduced = useReducedMotion()
   const place = React.useRef<HTMLDivElement>(null)
@@ -172,7 +180,8 @@ function SocialDock({ open, games, profile, toggle, children, height, className 
     const transition = reduced ? STILL : SLOW
     let cancelled = false
     if (open) {
-      const from = element.offsetWidth
+      // The picture alone is a circle; its bar already has the button of the open dock when it is measured here
+      const from = pictureOnly ? BAR_HEIGHT : element.offsetWidth
       if (width.get() === "auto") {
         closedWidth.current = from
         holder.style.width = `${from}px`
@@ -199,7 +208,7 @@ function SocialDock({ open, games, profile, toggle, children, height, className 
       cancelled = true
       controls.stop()
     }
-  }, [open, reduced, width])
+  }, [open, pictureOnly, reduced, width])
 
   return (
     <MotionPreference>
@@ -221,15 +230,15 @@ function SocialDock({ open, games, profile, toggle, children, height, className 
             <motion.div
               data-slot="social-dock-bar"
               initial={false}
-              animate={open ? { height: HEADER_HEIGHT, paddingLeft: HEADER_INSET_START, paddingRight: HEADER_INSET_END } : { height: BAR_INNER, paddingLeft: BAR_INSET, paddingRight: BAR_INSET }}
+              animate={open ? { height: HEADER_HEIGHT, paddingLeft: HEADER_INSET_START, paddingRight: HEADER_INSET_END } : { height: BAR_INNER, paddingLeft: pictureOnly ? PICTURE_INSET : BAR_INSET, paddingRight: pictureOnly ? PICTURE_INSET : BAR_INSET }}
               transition={reduced ? STILL : SLOW}
               className="flex shrink-0 items-center"
             >
-              <DockGames>{games}</DockGames>
+              {!pictureOnly && <DockGames>{games}</DockGames>}
               {profile}
-              <div aria-hidden="true" className="min-w-1 flex-1" />
+              {(open || !pictureOnly) && <div aria-hidden="true" className="min-w-1 flex-1" />}
               {/* At the top of the bar, where it is when the dock is closed (7px under the top of the bar: its 40px centred in 54px), and it stays there when the header grows */}
-              <div className="mt-1.75 self-start">{toggle}</div>
+              {(open || !pictureOnly) && <div className="mt-1.75 self-start">{toggle}</div>}
             </motion.div>
             <AnimatePresence initial={false}>
               {open && (

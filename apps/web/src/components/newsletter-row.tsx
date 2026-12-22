@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useState } from "react"
-import { NEWSLETTER_CONSENT } from "@pbgo/core/lib/newsletter"
+import { consentIn, NEWSLETTER_CONSENTS } from "@pbgo/core/lib/consents"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@pbgo/ui/platform/item"
@@ -13,7 +13,7 @@ import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /**
- * The newsletter's row of the Notifications settings, in the group "By e-mail": the words the member agrees to (`NEWSLETTER_CONSENT`) and a switch, off unless they turned it on (here, or with the box of the sign-up). Read and written in the
+ * The newsletter's row of the Notifications settings, in the group "By e-mail": the words the member agrees to (`NEWSLETTER_CONSENTS`) and a switch, off unless they turned it on (here, or with the box of the sign-up). Read and written in the
  * browser (`/api/hub/newsletter`); the new choice shows at once and goes back, with a sentence, if it could not be kept. The demo account's choice is kept nowhere.
  */
 export function NewsletterRow({ demo }: { demo: boolean }) {
@@ -21,7 +21,8 @@ export function NewsletterRow({ demo }: { demo: boolean }) {
   const [on, setOn] = useState<boolean | null>(demo ? false : null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const t = SETTINGS_TEXTS[useSiteLocale()]
+  const locale = useSiteLocale()
+  const t = SETTINGS_TEXTS[locale]
 
   useEffect(() => {
     if (demo) return
@@ -41,7 +42,7 @@ export function NewsletterRow({ demo }: { demo: boolean }) {
     if (demo) return
     setPending(true)
     try {
-      await setNewsletter(next)
+      await setNewsletter(next, locale)
       trackClient("newsletter_set", { on: next })
     } catch (failure) {
       setOn(previous)
@@ -58,7 +59,7 @@ export function NewsletterRow({ demo }: { demo: boolean }) {
           <ItemTitle>
             <Label htmlFor={id}>{t.newsletter}</Label>
           </ItemTitle>
-          <ItemDescription>{NEWSLETTER_CONSENT}</ItemDescription>
+          <ItemDescription>{consentIn(NEWSLETTER_CONSENTS, locale)}</ItemDescription>
         </ItemContent>
         <ItemActions>
           {(pending || on === null) && <Spinner />}

@@ -11,9 +11,9 @@ export async function readGameAlerts(): Promise<GameAlertRow[]> {
   return alerts
 }
 
-/** Asks for the e-mail of a game to come, or takes it back. Throws `ApiClientError` with the platform's sentence. */
-export async function setGameAlert(game: string, on: boolean, source: "game-page" | "settings"): Promise<void> {
-  await gameRequest("/api/hub/game-alerts", { method: "POST", body: JSON.stringify({ game, on, source }) })
+/** Asks for the e-mail of a game to come, or takes it back; `locale` is the language of the words the member read. Throws `ApiClientError` with the platform's sentence. */
+export async function setGameAlert(game: string, on: boolean, source: "game-page" | "settings", locale?: string): Promise<void> {
+  await gameRequest("/api/hub/game-alerts", { method: "POST", body: JSON.stringify({ game, on, source, locale }) })
 }
 
 /** A guest asks for the e-mail of a game to come with their address (Loops e-mails them a link to confirm it first). Throws `ApiClientError` with the platform's sentence. */

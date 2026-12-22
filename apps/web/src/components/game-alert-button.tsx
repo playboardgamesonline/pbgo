@@ -4,6 +4,7 @@ import { Notification01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@pbgo/ui/platform/button"
 import { useGamePageTexts } from "@/lib/i18n/site-locale"
+import { HEAD_ACTION } from "@/lib/head-action"
 import { useGameAlert } from "@/lib/use-game-alert"
 import { GameAlertFollowUp } from "./coming-soon-ask"
 
@@ -19,7 +20,7 @@ export function GameAlertButton({ slug, signedIn, children }: { slug: string; si
   const asked = signedIn && on === true
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div id={HEAD_ACTION} className="flex flex-col items-start gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button
           size="xl"

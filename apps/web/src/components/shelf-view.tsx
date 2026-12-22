@@ -53,7 +53,7 @@ export async function ShelfView({ theme, locale }: { theme: string; locale: Site
       <main className="flex-1">
         <ListPageHeader title={page.heading} description={page.description} back={{ href: hrefIn("/games", locale), label: words.backLabel, text: words.back }} />
         <section aria-label={page.heading} className="w-full px-gutter pt-10 pb-section">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {games.map(({ entry }) => (
               <GameCard key={entry.slug} {...catalogCardProps(entry, locale)} />
             ))}

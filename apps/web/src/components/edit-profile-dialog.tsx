@@ -38,6 +38,7 @@ import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
 import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
+import { EDIT_PROFILE_TEXTS, profileProblem } from "@/lib/i18n/edit-profile"
 import { FAVORITE_TEXTS } from "@/lib/i18n/favorites"
 import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
@@ -91,6 +92,7 @@ export function EditProfileDialog({
   const editLabel = PROFILE_TEXTS[locale].editProfile
   const favoritesLabel = PROFILE_TEXTS[locale].favorites
   const words = FAVORITE_TEXTS[locale]
+  const t = EDIT_PROFILE_TEXTS[locale]
   const session = useAccount()
   const [saved, setSaved] = useState<Saved>({ nickname, tag, ...details })
   const [open, setOpen] = useState(false)
@@ -115,9 +117,9 @@ export function EditProfileDialog({
   const checkedName = checkNickname(name)
   const checkedTag = checkTag(tagValue)
   const checkedBio = checkBio(bio)
-  const nameProblem = checkedName.ok ? null : checkedName.problem
-  const tagProblem = checkedTag.ok ? null : checkedTag.problem
-  const bioProblem = checkedBio.ok ? null : checkedBio.problem
+  const nameProblem = checkedName.ok ? null : profileProblem(checkedName.problem, t)
+  const tagProblem = checkedTag.ok ? null : profileProblem(checkedTag.problem, t)
+  const bioProblem = checkedBio.ok ? null : profileProblem(checkedBio.problem, t)
 
   // Only what changed is sent: a field the member did not touch is never rewritten
   const edit: ProfileEdit = {}
@@ -189,7 +191,7 @@ export function EditProfileDialog({
     setSaved(next)
     setPending(false)
     setOpen(false)
-    toast.success("Profile saved")
+    toast.success(t.saved)
     // The public page is at the member's handle: when the handle changed, the page behind the window has to move to the new one
     if (address === "player" && (edit.nickname !== undefined || edit.tag !== undefined)) router.replace(profilePath({ nickname: next.nickname, tag: next.tag }, "account"))
     else router.refresh()
@@ -216,10 +218,10 @@ export function EditProfileDialog({
               <div className="flex items-start gap-3">
                 <Field className="min-w-0 flex-1" data-invalid={nameProblem ? true : undefined}>
                   <div className="flex items-center justify-between gap-3">
-                    <FieldLabel htmlFor="profile-name">Username</FieldLabel>
+                    <FieldLabel htmlFor="profile-name">{t.username}</FieldLabel>
                     <span className={left < 0 ? "text-xs tabular-nums text-destructive" : "text-xs tabular-nums text-muted-foreground"}>
                       {left}
-                      <span className="sr-only"> characters left</span>
+                      <span className="sr-only"> {t.charactersLeft}</span>
                     </span>
                   </div>
                   <Input
@@ -243,7 +245,7 @@ export function EditProfileDialog({
                   <FieldError id="profile-name-error">{nameProblem}</FieldError>
                 </Field>
                 <Field className="w-28 shrink-0" data-invalid={tagProblem ? true : undefined}>
-                  <FieldLabel htmlFor="profile-tag">Tag</FieldLabel>
+                  <FieldLabel htmlFor="profile-tag">{t.tag}</FieldLabel>
                   <Input
                     id="profile-tag"
                     className="ph-mask tabular-nums"
@@ -266,7 +268,7 @@ export function EditProfileDialog({
               </div>
 
               <Field>
-                <FieldLabel htmlFor="profile-pronouns">Pronouns</FieldLabel>
+                <FieldLabel htmlFor="profile-pronouns">{t.pronouns}</FieldLabel>
                 <Select
                   value={pronouns ?? NO_PRONOUNS}
                   onValueChange={(value) => {
@@ -284,13 +286,13 @@ export function EditProfileDialog({
                         {entry.label}
                       </SelectItem>
                     ))}
-                    <SelectItem value={NO_PRONOUNS}>None</SelectItem>
+                    <SelectItem value={NO_PRONOUNS}>{t.none}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="profile-location">Location</FieldLabel>
+                <FieldLabel htmlFor="profile-location">{t.location}</FieldLabel>
                 <LocationField
                   id="profile-location"
                   country={country}
@@ -329,7 +331,7 @@ export function EditProfileDialog({
               </Field>
 
               <Field data-invalid={bioProblem ? true : undefined}>
-                <FieldLabel htmlFor="profile-bio">Bio</FieldLabel>
+                <FieldLabel htmlFor="profile-bio">{PROFILE_TEXTS[locale].bio}</FieldLabel>
                 <CountedTextarea
                   id="profile-bio"
                   className="ph-mask"
@@ -342,7 +344,7 @@ export function EditProfileDialog({
                   // Room over the limit, so that the counter can go below zero and the field can say why the bio is refused
                   maxLength={BIO_MAX * 2}
                   rows={3}
-                  placeholder="A few words about you"
+                  placeholder={t.bioHint}
                   disabled={pending}
                   aria-invalid={bioProblem ? true : undefined}
                   aria-describedby={bioProblem ? "profile-bio-error" : undefined}
@@ -351,7 +353,7 @@ export function EditProfileDialog({
               </Field>
 
               <Field>
-                <FieldLabel id="profile-languages-label">Languages spoken</FieldLabel>
+                <FieldLabel id="profile-languages-label">{t.languages}</FieldLabel>
                 <LanguagesField
                   value={languages}
                   onChange={(next) => {
@@ -364,11 +366,11 @@ export function EditProfileDialog({
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" disabled={pending} onClick={() => toggle(false)}>
-                Cancel
+                {t.cancel}
               </Button>
               <Button type="submit" disabled={!canSave || pending}>
                 {pending && <Spinner />}
-                Save
+                {t.save}
               </Button>
             </DialogFooter>
           </form>
