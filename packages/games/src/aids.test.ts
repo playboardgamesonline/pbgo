@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { AIDS, isAid } from "@pbgo/core/lib/aids"
+import { aidRowsOf, AIDS, isAid, PAUSED_AIDS } from "@pbgo/core/lib/aids"
 import { GAMES } from "./registry"
 
 // The aids of a game (`aids` of its entry: docs/engine/02-components/37-aids.md) are what a player may switch off for themselves, in the menu of its screen and in their settings. Nothing at run time says that a board draws an aid it
@@ -49,6 +49,14 @@ describe("the aids of the games", () => {
       }
     })
   }
+})
+
+describe("the paused aids", () => {
+  it("have no switch in the settings, though games declare them", () => {
+    const rows = aidRowsOf(GAMES.map((game) => ("aids" in game ? game.aids : undefined))).map((row) => row.id)
+    expect(rows.length).toBeGreaterThan(0)
+    for (const aid of PAUSED_AIDS) expect(rows).not.toContain(aid)
+  })
 })
 
 describe("the words of the aids", () => {

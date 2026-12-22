@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { AIDS_STORAGE_KEY, aidsFromStorage, isAidOn, withAid, type AidsOff } from "./aids"
+import { AIDS_STORAGE_KEY, aidsFromStorage, isAidDrawn, isAidOn, withAid, type AidsOff } from "./aids"
 
 /**
  * The aids that the player of this device switched off, as the pages read them now: a plain store kept in `localStorage` (`AIDS_STORAGE_KEY`), since a board draws in a canvas that the context of the page does not reach, like the
@@ -50,9 +50,10 @@ export function useAidsOff(): AidsOff {
   return useSyncExternalStore(subscribe, read, () => EMPTY)
 }
 
-/** Whether an aid is on for this player: on until they switch it off, in every game that has it. A board asks it of its game's own aids (`useAid("clue-notes")`); the kit asks it of its own (`card-powers`). */
+/** Whether an aid is on for this player: on until they switch it off, in every game that has it, and never while the kit draws it nowhere (`PAUSED_AIDS`). A board asks it of its game's own aids (`useAid("clue-notes")`); the kit asks it of its own (`card-powers`). */
 export function useAid(aid: string): boolean {
-  return isAidOn(useAidsOff(), aid)
+  const on = isAidOn(useAidsOff(), aid)
+  return on && isAidDrawn(aid)
 }
 
 /** The aids this device keeps, now (outside React). */

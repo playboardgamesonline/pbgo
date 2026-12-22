@@ -34,7 +34,7 @@ A moment that is only seen is a moment that a player who looks away misses; a mo
 ## Choosing
 
 - A card under the pointer lifts a little, at once, with no shine, and plays `hover`; a card pressed is picked and plays `select` ([States](../02-components/04-cards.md#states)).
-- A card with a power says it above the hand while it is under the pointer or picked ([Card hints](../02-components/35-card-hints.md)).
+- A card with a power says it above the hand while it is under the pointer or picked ([Card hints](../02-components/35-card-hints.md)); paused in every game for now.
 - A press that chooses nothing is answered without words: what can be chosen flares once (`missed-press`).
 
 ## A card played
