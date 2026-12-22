@@ -1,5 +1,6 @@
 "use client"
 
+import { setFavoriteGames } from "@/lib/favorite-games"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 import {
@@ -160,6 +161,8 @@ export function EditProfileDialog({
       // The account menu and the head of the panel say the new pair at once
       if (session.status === "signed-in") rememberOwnHandle(session.account.id, { nickname: next.nickname, tag: next.tag })
     }
+    // The stars of the cards of the page follow the favourites the member just picked
+    if (edit.favoriteGames !== undefined) setFavoriteGames(next.favoriteGames)
     trackClient("profile_updated", {
       nickname: edit.nickname !== undefined,
       tag: edit.tag !== undefined,

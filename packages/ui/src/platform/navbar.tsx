@@ -205,14 +205,28 @@ function NavbarIconTab({
   )
 }
 
+/** What the bar of a member's tabs tells its tabs while a finger slides along it: that it slides (no tab shows the fill: the lens under the finger is it), and which tab the fill is on or is going to. */
+const TabBarDrag = React.createContext<{ sliding: boolean; target: number | null }>({ sliding: false, target: null })
+/** The place of a tab in the bar, from the left. */
+const TabBarIndex = React.createContext(-1)
+
+/** How far a finger moves along the bar before a press becomes a slide, in pixels. */
+const SLIDE_FROM = 6
+
 /**
  * The bar of a member's tabs on a phone, at the foot of the screen (under `md`): one glass island as wide as its tabs, centred, a capsule 3.75rem high, 1.75rem over the bottom of the page and above the home
- * indicator (`env(safe-area-inset-bottom)`), with the tabs side by side (`NavbarTabBarItem`). It has its own fill, which glides from one tab to the next like the bar's (`LayoutGroup`). While it is mounted the
- * document says so (`data-tab-bar` on `<html>`), and the page leaves the room it takes at its foot (`platform.css`: the body's padding, `--tab-bar-room`), so that a page that scrolls ends above it. From `md` it is not drawn:
- * the tabs are the navbar's.
+ * indicator (`env(safe-area-inset-bottom)`), with the tabs side by side (`NavbarTabBarItem`). It has its own fill, which glides from one tab to the next like the bar's (`LayoutGroup`). It answers a finger as the bar
+ * of a native app does: a tab shrinks a little under a press, and a finger that slides along the bar carries the fill with it, live (a lens under the finger, the tab under it lit), and lets it go on the tab it is
+ * over, which opens, the fill settling onto it with the spring of the bar. While it is mounted the document says so (`data-tab-bar` on `<html>`), and the page leaves the room it takes at its foot (`platform.css`:
+ * the body's padding, `--tab-bar-room`), so that a page that scrolls ends above it. From `md` it is not drawn: the tabs are the navbar's.
  */
 function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"nav">) {
   const group = React.useId()
+  const bar = React.useRef<HTMLElement>(null)
+  const press = React.useRef<{ x: number; id: number; sliding: boolean } | null>(null)
+  const swallow = React.useRef(false)
+  const [lens, setLens] = React.useState<number | null>(null)
+  const [target, setTarget] = React.useState<number | null>(null)
   React.useEffect(() => {
     const root = document.documentElement
     root.dataset.tabBar = ""
@@ -220,16 +234,108 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
       delete root.dataset.tabBar
     }
   }, [])
+  // The tab the fill went to is the current one once its page answers; until then, and at most a second and a half, the fill stays where the finger left it
+  React.useEffect(() => {
+    if (target === null || lens !== null) return
+    const timer = window.setTimeout(() => setTarget(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [target, lens])
+
+  const tabs = () => Array.from(bar.current?.querySelectorAll<HTMLElement>("[data-slot=navbar-tab-bar-item]") ?? [])
+  // The tab under a finger, or the nearest one when it is past the ends
+  const tabAt = (clientX: number) => {
+    const all = tabs()
+    let best = 0
+    let distance = Infinity
+    all.forEach((tab, index) => {
+      const box = tab.getBoundingClientRect()
+      const away = clientX < box.left ? box.left - clientX : clientX > box.right ? clientX - box.right : 0
+      if (away < distance) {
+        distance = away
+        best = index
+      }
+    })
+    return best
+  }
+  // Where the lens stands, its left edge from the bar's, under the finger and never past the first or the last tab
+  const lensAt = (clientX: number) => {
+    const all = tabs()
+    const first = all[0]
+    const last = all[all.length - 1]
+    if (!bar.current || !first || !last) return 0
+    const origin = bar.current.getBoundingClientRect().left
+    const width = first.offsetWidth
+    return Math.min(Math.max(clientX - origin - width / 2, first.offsetLeft), last.offsetLeft)
+  }
+
   return (
     <MotionPreference>
       <LayoutGroup id={group}>
-        <nav
-          data-slot="navbar-tab-bar"
-          className={cn("fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex h-15 w-fit items-center gap-1 rounded-full border glass p-1.5 shadow-surface md:hidden", className)}
-          {...props}
-        >
-          {children}
-        </nav>
+        <TabBarDrag.Provider value={{ sliding: lens !== null, target }}>
+          <nav
+            ref={bar}
+            data-slot="navbar-tab-bar"
+            data-sliding={lens !== null ? "" : undefined}
+            className={cn(
+              "fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 mx-auto isolate flex h-15 w-fit touch-none items-center gap-1 rounded-full border glass p-1.5 shadow-surface select-none md:hidden",
+              className
+            )}
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse" && event.button !== 0) return
+              press.current = { x: event.clientX, id: event.pointerId, sliding: false }
+            }}
+            onPointerMove={(event) => {
+              const current = press.current
+              if (!current || current.id !== event.pointerId) return
+              if (!current.sliding) {
+                if (Math.abs(event.clientX - current.x) < SLIDE_FROM) return
+                current.sliding = true
+                bar.current?.setPointerCapture(event.pointerId)
+              }
+              setLens(lensAt(event.clientX))
+              setTarget(tabAt(event.clientX))
+            }}
+            onPointerUp={(event) => {
+              const current = press.current
+              press.current = null
+              if (!current?.sliding) return
+              const index = tabAt(event.clientX)
+              setLens(null)
+              setTarget(index)
+              // The tab the finger left the fill on opens; the click the browser may send after the slide is not a second press
+              swallow.current = true
+              window.setTimeout(() => (swallow.current = false), 80)
+              tabs()[index]?.click()
+            }}
+            onPointerCancel={() => {
+              press.current = null
+              setLens(null)
+              setTarget(null)
+            }}
+            onClickCapture={(event) => {
+              if (swallow.current && event.isTrusted) {
+                event.preventDefault()
+                event.stopPropagation()
+              }
+            }}
+            {...props}
+          >
+            {React.Children.map(children, (child, index) => (
+              <TabBarIndex.Provider value={index}>{child}</TabBarIndex.Provider>
+            ))}
+            {/* The lens under a sliding finger: the fill itself, which follows the finger at once and, let go, settles on its tab with the spring */}
+            {lens !== null && (
+              <motion.span
+                layoutId="navbar-current"
+                aria-hidden="true"
+                data-slot="navbar-current"
+                className="absolute top-1.5 left-0 -z-10 h-12 w-16 scale-105 rounded-full bg-muted"
+                style={{ x: lens }}
+                transition={{ duration: 0 }}
+              />
+            )}
+          </nav>
+        </TabBarDrag.Provider>
       </LayoutGroup>
     </MotionPreference>
   )
@@ -237,25 +343,30 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
 
 /**
  * One tab of `NavbarTabBar`: its icon alone (its name for a screen reader and under the pointer, `title`), on a capsule 3rem high and 4rem wide, the tabs close together, the current one with the fill, which is 6px from the edge of the bar for the first
- * and the last tab, so that its arc runs parallel to the bar's. A link, or its own link through `asChild` (the framework's, with no children of its own).
+ * and the last tab, so that its arc runs parallel to the bar's. It shrinks a little under a press, and while a finger slides along the bar the tab under it is lit and the fill is the bar's lens. A link, or its own link through `asChild` (the framework's, with no children of its own).
  */
 function NavbarTabBarItem({ className, asChild = false, current = false, icon, label, children, ...props }: React.ComponentProps<"a"> & { asChild?: boolean; current?: boolean; icon: IconSvgElement; label: string }) {
   const Comp = asChild ? Slot.Root : "a"
+  const { sliding, target } = React.useContext(TabBarDrag)
+  const index = React.useContext(TabBarIndex)
+  const lit = target !== null ? target === index : current
   return (
     <Comp
       data-slot="navbar-tab-bar-item"
       aria-current={current ? "page" : undefined}
       aria-label={label}
       title={label}
+      draggable={false}
+      data-lit={lit ? "" : undefined}
       className={cn(
-        "relative isolate grid h-12 w-16 place-items-center rounded-full text-muted-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current]:text-foreground",
+        "relative isolate grid h-12 w-16 place-items-center rounded-full text-muted-foreground outline-none transition-[color,scale] duration-fast focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-92 data-lit:text-foreground [-webkit-touch-callout:none]",
         className
       )}
       {...props}
     >
       <Slot.Slottable>{children}</Slot.Slottable>
       <HugeiconsIcon icon={icon} strokeWidth={2} aria-hidden="true" className="size-5.5" />
-      {current && <CurrentFill />}
+      {lit && !sliding && <CurrentFill />}
     </Comp>
   )
 }

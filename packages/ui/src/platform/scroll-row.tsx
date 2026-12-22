@@ -53,22 +53,23 @@ function ScrollRow({ title, action, scrollLabels, className, children, ...props 
   const scrollable = !(edges.start && edges.end)
   return (
     <section data-slot="scroll-row" aria-labelledby={headingId} className={className} {...props}>
-      <div className="mb-6 flex min-h-9 items-center justify-between gap-4">
-        <h2 id={headingId} className="font-heading text-2xl">
+      <div className="mb-6 flex min-h-9 items-center justify-between gap-4 max-sm:mb-3">
+        <h2 id={headingId} className="font-heading text-2xl max-sm:text-xl">
           {title}
         </h2>
         {(scrollable || action) && (
           <div className="flex items-center gap-2">
             {action}
+            {/* A phone scrolls the row with the finger: no buttons */}
             {scrollable && (
-              <>
+              <span className="contents max-sm:hidden">
             <Button type="button" variant="outline" size="icon" aria-label={scrollLabels?.back ?? `Scroll ${title} back`} disabled={edges.start} onClick={() => scroll(-1)}>
               <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} aria-hidden="true" className="rtl:rotate-180" />
             </Button>
             <Button type="button" variant="outline" size="icon" aria-label={scrollLabels?.forward ?? `Scroll ${title} forward`} disabled={edges.end} onClick={() => scroll(1)}>
               <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} aria-hidden="true" className="rtl:rotate-180" />
             </Button>
-              </>
+              </span>
             )}
           </div>
         )}
@@ -78,7 +79,7 @@ function ScrollRow({ title, action, scrollLabels, className, children, ...props 
         ref={track}
         onScroll={measure}
         data-slot="scroll-row-track"
-        className="-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:w-64 *:shrink-0 *:snap-start sm:*:w-72 [&::-webkit-scrollbar]:hidden"
+        className="-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:w-60 *:shrink-0 *:snap-start max-sm:gap-3 sm:*:w-72 [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>

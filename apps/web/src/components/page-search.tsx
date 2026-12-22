@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react"
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
 import { SearchBar, SearchBarClear, SearchBarField, SearchBarInput, SearchBarSubmit } from "@pbgo/ui/platform/search-bar"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
+import { PhoneSearch } from "@/components/phone-search"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
@@ -81,5 +82,11 @@ export function PageSearch({
  */
 export function ListSearch({ label, placeholder }: { label: string; placeholder: string }) {
   const [query, setQuery] = useState("")
-  return <PageSearch label={label} placeholder={placeholder} query={query} onQueryChange={setQuery} />
+  return (
+    <>
+      <PageSearch label={label} placeholder={placeholder} query={query} onQueryChange={setQuery} />
+      {/* On a member's phone, the same search as a screen of its own, opened from the top row (`PhoneSearch`): it finds nothing yet, like the page */}
+      <PhoneSearch label={label} placeholder={placeholder} query={query} onQueryChange={setQuery} />
+    </>
+  )
 }

@@ -388,9 +388,9 @@ export function HomePlay({
           onValueChange={setMode}
           disabled={locked}
           aria-label={words.play.whatToPlay}
-          className={cn("justify-start", mobile && "max-md:mt-5 max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-4 max-md:[&_[data-slot=toggle-group-item]]:text-[0.9375rem] max-md:[&_[data-slot=toggle-group]]:p-1")}
+          className={cn("justify-start", mobile && "max-md:mt-5 max-md:[@media(max-height:52rem)]:mt-3 max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-4 max-md:[&_[data-slot=toggle-group-item]]:text-[0.9375rem] max-md:[&_[data-slot=toggle-group]]:p-1")}
         />
-        <section aria-labelledby="home-games" className={cn("@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-9! max-md:px-0")}>
+        <section aria-labelledby="home-games" className={cn("@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-9! max-md:px-0 max-md:[@media(max-height:52rem)]:mt-6!")}>
           <h3 id="home-games" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {searchMode ? t.boardGames : t.boardGame}
           </h3>
@@ -398,7 +398,7 @@ export function HomePlay({
             <p className="text-sm text-muted-foreground">{t.noGames}</p>
           ) : (
             <>
-              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:gap-x-2.5 max-md:gap-y-2 max-md:[&_[data-slot=add-game]]:gap-1.5 max-md:[&_[data-slot=add-game]>span]:min-h-5")}>
+              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:[@media(max-height:52rem)]:mx-auto max-md:[@media(max-height:52rem)]:max-w-80! max-md:gap-x-2.5 max-md:gap-y-4 max-md:[&_[data-slot=add-game]]:gap-1.5 max-md:[&_[data-slot=add-game]>span]:min-h-5")}>
                 {shown.map((game, index) => (
                   <PickedGame
                     key={game.slug}
@@ -456,8 +456,9 @@ export function HomePlay({
             </>
           )}
         </section>
-        {mobile && <div aria-hidden="true" className="mx-auto mt-6 h-1 w-14 rounded-full bg-foreground/15 md:hidden" />}
-        <section aria-labelledby="home-players" className={cn("@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-13! max-md:items-center max-md:px-0")}>
+        {/* A phone shorter than 52rem (an iPhone in the app, under its status bar) has every gap a little tighter and the games a little smaller, so that the screen holds it all with no scroll, the ranks of Ranked included */}
+        {mobile && <div aria-hidden="true" className="mx-auto mt-6 h-1 w-14 rounded-full bg-foreground/15 md:hidden [@media(max-height:52rem)]:mt-5" />}
+        <section aria-labelledby="home-players" className={cn("@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-13! max-md:items-center max-md:px-0 max-md:[@media(max-height:52rem)]:mt-9!")}>
           <h3 id="home-players" className={cn("font-heading text-lg", mobile && "max-md:sr-only")}>
             {t.players}
           </h3>
