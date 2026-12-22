@@ -28,7 +28,7 @@ const SMALL_BUTTON =
   "grid shrink-0 cursor-pointer place-items-center bg-current/10 transition-colors hover:bg-current/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-reduce:transition-none"
 
 /**
- * The question of the end of a game, in the corner of the screen and in the game's look (the surface, ink and accent of its result card): five marks, then, once one is pressed, a field for a word and its Send. Not a window: the
+ * The question of the end of a game, in the corner of the screen and in the look of its result card (the platform's type, the game's surface, ink and accent): five marks, then, once one is pressed, a field for a word and its Send. Not a window: the
  * board and the result stay free, and the corner is closed with its cross. Pure presentation, for the connected `SessionRating` and the design docs.
  */
 export function SessionRatingCard({
@@ -65,8 +65,8 @@ export function SessionRatingCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: travel(motion, 12) }}
       transition={lively ? { type: "spring", stiffness: 260, damping: 26 } : { duration: fade(motion, 0.25), ease: EASE_STANDARD }}
-      className={cn("ph-no-capture pointer-events-auto relative w-[min(19rem,calc(100vw-2.5rem))] border p-4 font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
-      style={{ ...gameOverStyle(theme), borderRadius: `min(${theme.radius}, 1.5rem)`, borderColor: "rgb(255 255 255 / 0.1)" } as CSSProperties}
+      className={cn("ph-no-capture brand-type pointer-events-auto relative w-[min(19rem,calc(100vw-2.5rem))] rounded-3xl border p-4 shadow-[0_10px_30px_rgb(0_0_0/35%)]", className)}
+      style={{ ...gameOverStyle(theme), borderColor: "rgb(255 255 255 / 0.1)" } as CSSProperties}
     >
       {step === "thanks" ? (
         <p id={title} role="status" className="py-1 text-center text-sm font-semibold">

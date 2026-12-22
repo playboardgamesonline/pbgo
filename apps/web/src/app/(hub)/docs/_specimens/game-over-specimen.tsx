@@ -20,9 +20,6 @@ import { Tabs, TabsList, TabsTrigger } from "@pbgo/ui/platform/tabs"
 import { cn } from "@pbgo/ui/utils"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
 
-/** The specimens are set in the platform's Geist, whatever the game: the fonts of a game are loaded on its own pages, not on the docs', where a fallback would stand in for them. */
-const GEIST = '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif'
-
 const NAMES = ["Ana", "Ben", "Chloé", "Dario", "Eva", "Félix"]
 /** The names a game gives its teams. */
 const TEAMS = ["Red team", "Blue team"]
@@ -286,7 +283,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             <p className="text-sm text-muted-foreground">
               {look.name} · {look.ui?.motion ?? "calm"} motion
             </p>
-            <GameScope look={{ ...look, fonts: { body: GEIST, title: GEIST, accent: null } }} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+            <GameScope look={look} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
               <div className={cn("relative flex min-h-[56rem] items-center justify-center p-8", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
                 {card === "closed" ? (
                   <>

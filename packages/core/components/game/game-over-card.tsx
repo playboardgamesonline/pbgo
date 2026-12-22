@@ -69,8 +69,8 @@ import { useText, useWords } from "../skin-provider";
 export type { GameOverView } from "./game-over-panels";
 export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts";
 
-// The end screen, in the game's look: a card centered on the screen, over a light veil (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface, line, corners and ink
-// of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's art at its head, its crown and the platform's Geist. From the top: the winner on the game's art, how the game ended for the visitor and who
+// The end screen, in the platform's hand and the game's colours: its type and its corners are the platform's (`brand-type`: Geist, one weight, smoothed corners), its background, ink and accent the game's. A card centered on the screen, over a light veil (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface and ink
+// of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's art at its head, and its crown. From the top: the winner on the game's art, how the game ended for the visitor and who
 // won; a switch to the scores and the history; the other places in rows and what the game gave the visitor, counting up; for a guest, the invitation to make an account; on the foot, half on and half off, the share, "Rematch" and "Continue". Pure presentation,
 // no game context: the connected `GameOver` feeds it from the game, the design docs with samples. The names and the score lines are what the players and the game wrote; every other word is the platform's, in the visitor's language (`useText`, `useWords`).
 
@@ -409,7 +409,7 @@ export function ResultsButton({
       <PrimaryButton
         onClick={onOpen}
         className={cn(
-          "pointer-events-auto h-12 w-auto max-w-none rounded-xl px-6 text-base font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)] hover:scale-100",
+          "brand-type pointer-events-auto h-12 w-auto max-w-none rounded-xl px-6 text-base font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)] hover:scale-100",
           className,
         )}
       >
@@ -515,7 +515,7 @@ export function SignUpInvite({ href }: { href: string }) {
       </span>
       <a
         href={href}
-        className="inline-flex h-9 shrink-0 items-center rounded-lg bg-current/15 px-3.5 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
+        className="inline-flex h-9 shrink-0 items-center rounded-xl bg-current/15 px-3 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
       >
         {t("signUp")}
       </a>
@@ -670,7 +670,7 @@ function ViewHead({
         />
       </div>
       <h2
-        className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
+        className="mt-1 font-display text-4xl leading-none font-strong tracking-(--tracking-display) text-balance short:text-3xl"
         style={accent ? ACCENT : undefined}
       >
         {title}
@@ -790,8 +790,8 @@ export function GameOverCard({
     ...(history && history.length > 0 ? (["history"] as const) : []),
   ];
   const view = views.includes(chosen) ? chosen : "result";
-  // A picture of a player is always round, whatever shape the game gives the seats on its table; the ring and the colour of the names stay the theme's
-  const faces: SeatTheme = { ...seat, shape: "disc" };
+  // A picture of a player is always round, whatever shape the game gives the seats on its table, and its initial is in the card's type; the ring and the colour of the names stay the theme's
+  const faces: SeatTheme = { ...seat, shape: "disc", font: "var(--font-title)" };
   const won = summary.outcome === "win";
   const sub = resultLine(summary, places, winners, meId, words);
   // The card speaks of the visitor first: one who did not win stands at the head with their place, and the winners lead the rows under it with their crown
@@ -893,7 +893,7 @@ export function GameOverCard({
       aria-label={t("resultAlt")}
       {...sectionMotion(motion)}
       className={cn(
-        "pointer-events-auto relative mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        "pointer-events-auto relative brand-type mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col rounded-[2rem] border shadow-[0_10px_30px_rgb(0_0_0/35%)]",
         className,
       )}
       style={
@@ -989,7 +989,7 @@ export function GameOverCard({
                 />
               )}
               <h2
-                className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:mt-0 short:text-2xl"
+                className="mt-1 font-display text-4xl leading-none font-strong tracking-(--tracking-display) text-balance short:mt-0 short:text-2xl"
                 style={won ? ACCENT : undefined}
               >
                 {summary.title}

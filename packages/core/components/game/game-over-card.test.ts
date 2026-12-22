@@ -76,15 +76,20 @@ const faces = (step: string | undefined) => (step?.match(/<span aria-hidden="tru
 const HERE = fileURLToPath(new URL(".", import.meta.url))
 
 describe("the end screen", () => {
-  it("wears the game's look: the surface, line, corners and ink of the theme, and its accent for the winner", () => {
-    const html = markup({ theme: gameOverTheme({ surface: "#f4ecd8", border: "#14110d", radius: "0.25rem", ink: "#14110d", accent: "#c8321e" }) })
+  it("wears the game's colours: the surface and ink of the theme, and its accent for the winner", () => {
+    const html = markup({ theme: gameOverTheme({ surface: "#f4ecd8", border: "#14110d", ink: "#14110d", accent: "#c8321e" }) })
     expect(html).toContain("background:#f4ecd8")
     // The edge is a touch of white, not the theme's line
     expect(html).toContain("border-color:rgb(255 255 255 / 0.1)")
-    expect(html).toContain("border-radius:0.25rem")
     expect(html).toContain("color:#14110d")
     expect(html).toContain("--go-accent:#c8321e")
     expect(html).toContain("color:var(--go-accent)")
+  })
+
+  it("is set in the platform's type and corners, whatever the game", () => {
+    const html = markup({ seat: seatTheme({ font: "var(--font-accent)" }) })
+    expect(html).toMatch(/<section[^>]*class="[^"]*\bbrand-type\b/)
+    expect(html).not.toContain("--font-accent")
   })
 
   it("follows the tokens of the game's skin by default", () => {
