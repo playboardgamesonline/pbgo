@@ -9,3 +9,11 @@ What a list or a page shows when it has nothing yet: say what is missing and off
 ```specimen
 empty-icon-message-and-action
 ```
+
+## Nobody at the table
+
+A list of tables with none in it has a drawing in place of the icon, a desert out of a western (`DesertScene`, `@pbgo/ui/platform/desert-scene`), in the greys of the text. Its tumbleweed rolls by, and lies still when the visitor asks for less motion.
+
+```specimen
+empty-desert
+```

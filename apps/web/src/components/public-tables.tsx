@@ -5,7 +5,8 @@ import Link from "next/link"
 import { isGameSlug } from "@pbgo/analytics"
 import { trackClient, useSearchReport } from "@pbgo/analytics/client"
 import { Button } from "@pbgo/ui/platform/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
+import { DesertScene } from "@pbgo/ui/platform/desert-scene"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { TableEntries } from "@pbgo/ui/platform/table-entry"
 import { JoinableTableEntry } from "@/components/join-table"
 import { ListPageHeader } from "@/components/list-page-header"
@@ -65,6 +66,11 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
         ) : (
           <Empty className="border">
             <EmptyHeader>
+              {rows.length === 0 && (
+                <EmptyMedia>
+                  <DesertScene />
+                </EmptyMedia>
+              )}
               <EmptyTitle>{rows.length === 0 ? empty.heading : t.noMatch}</EmptyTitle>
               <EmptyDescription>{rows.length === 0 ? empty.description : t.tryHint}</EmptyDescription>
             </EmptyHeader>

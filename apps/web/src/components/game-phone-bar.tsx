@@ -71,30 +71,6 @@ export function GamePhoneRow(props: GameMenuProps) {
   )
 }
 
-/** The bar of a page that belongs to a game's page (the one that opens a table), on a phone: the way back to the game alone. */
-export function GameBackBar({ href, label }: { href: string; label: string }) {
-  const app = useAppBar()
-  const island = (
-    <NavbarIsland>
-      <NavbarAction asChild aria-label={label}>
-        <Link href={href}>
-          <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-        </Link>
-      </NavbarAction>
-    </NavbarIsland>
-  )
-  // A member without the flag keeps the site's bar: the way back goes with the page, under it
-  if (!app) return <div className="px-gutter pt-navbar sm:hidden">{island}</div>
-  return (
-    <>
-      <div data-slot="game-phone-bar" className="contents">
-        <Navbar className="fixed inset-x-0 top-0 z-40 md:hidden [&>div]:px-3">{island}</Navbar>
-      </div>
-      <div aria-hidden="true" className="h-navbar md:hidden" />
-    </>
-  )
-}
-
 function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, bgg, played, signedIn }: GameMenuProps) {
   const locale = useSiteLocale()
   const page = useGamePageTexts()

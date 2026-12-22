@@ -9,3 +9,4 @@ What appears over the page.
 - [Toast](05-toast.md)
 - [Cookie banner](06-cookie-banner.md)
 - [Satisfaction survey](07-satisfaction-survey.md)
+- [Bottom sheet](08-bottom-sheet.md)
