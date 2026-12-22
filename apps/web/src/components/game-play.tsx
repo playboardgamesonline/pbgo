@@ -1,4 +1,5 @@
 import { COMING_SOON } from "@/lib/coming-soon"
+import { CREATE_ANCHOR } from "@/lib/create-anchor"
 import type { Viewer } from "@pbgo/core/lib/table-settings"
 import type { HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { seatCount, tableAction } from "@pbgo/ui/tables"
@@ -16,9 +17,6 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 // screen the panel comes first, since opening a table is what most visitors came to do. A game that is not live has the same container: its list says that the tables are coming, with no button, and its panel is the one of the others, with a button that does nothing and says "Coming soon" under its label. On the page of a game the panel is reached by name (`anchored`): the button of the head that creates a game leads to it.
 // The platform is the door of the games (PLT-106): the visitor's lobby is a table of the game's own routes, opened, joined and started from the panel. The table of an invitation link (`linked`, the link `/<slug>/game/<code>` of a table that waits leads to the page of that table) is a row of the list that is picked, so the panel shows its
 // details with the button that sits the visitor down at it. A table that waits, the visitor's or the invited one, is watched (`TableSync`): the people who come and go are drawn as they do, and the start takes whoever sits at it to the board.
-
-/** The name by which the head of a game's page reaches the space to create a game (the `id` that `anchored` sets). */
-export const CREATE_ANCHOR = "create-a-game"
 
 /** `expansions` are the ones the game has: the settings of the space offer them, and a table says which it is played with. `minPlayers` and `maxPlayers` are the least players and the most the game takes: a lobby is set for a number between them, and `minPlayers` is the least the game needs, which the button that starts a lobby waits for. `now` is when the age of every table is counted from: the page's own (the default), or a fixed one for the docs' specimens, which are built once. */
 export function GamePlay({

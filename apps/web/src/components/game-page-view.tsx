@@ -78,8 +78,8 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   const linked = table !== null && viewerTable?.code !== table ? await getTable(game.slug, table, seatsMax) : null
   if (table !== null && viewerTable?.code !== table && !linked) notFound()
 
-  // What the bar of the page on a phone needs, or the row that stands for it at the top of the head: the way back, the share button and the menu of the game
-  const menu = { slug: game.slug, name: game.name, publisherSites: game.publisherSites, shop: game.shop, bgg: game.bgg?.href ?? null, played: history.length > 0, signedIn: account !== null }
+  // What the bar of the page on a phone needs, or the row that stands for it at the top of the head: the way back, Play and the menu of the game
+  const menu = { slug: game.slug, name: game.name, live, refusal: ages.game?.refusal ?? null, rulebooks: game.rulebooks, publisherSites: game.publisherSites, shop: game.shop, bgg: game.bgg?.href ?? null, played: history.length > 0, signedIn: account !== null }
 
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (

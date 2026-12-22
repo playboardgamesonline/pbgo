@@ -1,10 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { LayoutGroup, motion } from "motion/react"
-import { MotionPreference } from "../reduced-motion"
-import { Slot } from "radix-ui"
-import { SPRING_TRAVEL } from "../motion"
+import { AnimatePresence, LayoutGroup, motion } from "motion/react"
+import { MotionPreference, useReducedMotion } from "../reduced-motion"
+import { DropdownMenu as DropdownMenuPrimitive, Slot } from "radix-ui"
+import { DURATION, EASE_STANDARD, SPRING_TRAVEL } from "../motion"
 import { cn } from "../utils"
 import { Separator } from "./separator"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
@@ -74,7 +74,7 @@ function NavbarIsland({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, the share button and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
+ * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, Play and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
  */
 function NavbarAction({ className, asChild = false, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "button"
@@ -85,6 +85,96 @@ function NavbarAction({ className, asChild = false, ...props }: React.ComponentP
       className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted", className)}
       {...props}
     />
+  )
+}
+
+/** Where the island of a menu is as the menu opens: its size, and how far its edges are from the button that was pressed. */
+type IslandBox = { width: number; height: number; sideOffset: number; alignOffset: number; look: HTMLElement }
+
+function islandOf(trigger: HTMLElement): IslandBox | null {
+  const island = trigger.closest<HTMLElement>("[data-slot=navbar-island]")
+  if (!island) return null
+  const box = island.getBoundingClientRect()
+  const button = trigger.getBoundingClientRect()
+  const rtl = getComputedStyle(island).direction === "rtl"
+  // What the island looks like, faded out as it turns into the menu and back in as the menu turns into it: a picture of it, with no name and no focus
+  const look = island.cloneNode(true) as HTMLElement
+  look.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"))
+  return { width: box.width, height: box.height, sideOffset: box.top - button.bottom, alignOffset: rtl ? box.left - button.left : button.right - box.right, look }
+}
+
+/**
+ * The menu of a button of an island (`NavbarAction` in a `NavbarIsland`): the island itself turns into it. The surface starts as the island, at its place and its size, and grows to the menu from its top corner, its end edge staying where it is, while the buttons fade out and the
+ * rows fade in; it goes back the same way (`DURATION.slow`, `EASE_STANDARD`, the way of the dock). So the menu lies over the island, aligned with its end, whichever button was pressed. `trigger` is the button, `className` the width of the menu, and the children its rows (`DropdownMenuItem`).
+ * `onClosed` is called once the island is back: what a row starts that changes the island (a search, whose counter takes the button's place) or opens a window waits for it. The keyboard and a screen reader have Radix's menu. A visitor who asks for less motion gets the change with no travel.
+ */
+function NavbarActionMenu({ trigger, onClosed, className, children }: { trigger: React.ReactElement; onClosed?: () => void; className?: string; children: React.ReactNode }) {
+  const button = React.useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = React.useState(false)
+  const [island, setIsland] = React.useState<IslandBox | null>(null)
+  const travel = useReducedMotion() ? { duration: 0 } : { duration: DURATION.slow, ease: EASE_STANDARD }
+  const closed = { width: island?.width ?? 0, height: island?.height ?? 0 }
+  const fade = { duration: travel.duration && DURATION.base, ease: EASE_STANDARD }
+
+  const change = (next: boolean) => {
+    if (next && button.current) setIsland(islandOf(button.current))
+    setOpen(next)
+  }
+
+  return (
+    <DropdownMenu open={open} onOpenChange={change}>
+      {/* It opens on the click, not on the press as Radix does: the menu lies over the button, and the finger or the mouse let go would choose the row under it */}
+      <DropdownMenuTrigger ref={button} asChild onPointerDown={(event) => event.preventDefault()} onClick={() => change(true)}>
+        {trigger}
+      </DropdownMenuTrigger>
+      <MotionPreference>
+        <AnimatePresence onExitComplete={onClosed}>
+          {open && (
+            <DropdownMenuPrimitive.Portal key="menu" forceMount>
+              <DropdownMenuPrimitive.Content
+                forceMount
+                data-slot="navbar-action-menu"
+                side="bottom"
+                align="end"
+                sideOffset={island?.sideOffset ?? 0}
+                alignOffset={island?.alignOffset ?? 0}
+                avoidCollisions={false}
+                className={cn("platform z-50 flex w-64 justify-end outline-none", className)}
+              >
+                <motion.div
+                  className="relative flex shrink-0 justify-end overflow-hidden rounded-4xl border glass text-popover-foreground shadow-float"
+                  initial={closed}
+                  animate={{ width: "100%", height: "auto" }}
+                  exit={closed}
+                  transition={travel}
+                >
+                  {/* The rows are laid out at the width of the menu from the first frame: the surface only uncovers them */}
+                  <motion.div
+                    className={cn("max-h-(--radix-dropdown-menu-content-available-height) w-64 shrink-0 self-start overflow-x-hidden overflow-y-auto p-1.5", className)}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1, transition: { ...fade, delay: travel.duration && DURATION.fast } }}
+                    exit={{ opacity: 0, transition: fade }}
+                  >
+                    {children}
+                  </motion.div>
+                  {island && (
+                    <motion.div
+                      aria-hidden="true"
+                      inert
+                      className="pointer-events-none absolute -top-px -end-px *:border-transparent! *:bg-transparent! *:shadow-none! *:backdrop-filter-none!"
+                      initial={{ opacity: 1 }}
+                      animate={{ opacity: 0, transition: fade }}
+                      exit={{ opacity: 1, transition: { ...fade, delay: travel.duration && DURATION.fast } }}
+                      ref={(element) => element?.replaceChildren(island.look)}
+                    />
+                  )}
+                </motion.div>
+              </DropdownMenuPrimitive.Content>
+            </DropdownMenuPrimitive.Portal>
+          )}
+        </AnimatePresence>
+      </MotionPreference>
+    </DropdownMenu>
   )
 }
 
@@ -442,4 +532,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarIsland }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarIsland }
