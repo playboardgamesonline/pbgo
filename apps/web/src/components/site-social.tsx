@@ -22,6 +22,8 @@ import { unreadOf, type Conversation, type Message } from "@pbgo/ui/social"
 import { cn } from "@pbgo/ui/utils"
 import { AccountMenu } from "@/components/account-menu"
 import { InstallAppDialog, useInstallApp } from "@/components/install-app"
+import { LevelBadge } from "@/components/level-badge"
+import { usePhoneCorner } from "@/components/phone-corner"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
 import { changeFriends, useFriendActions } from "@/components/friend-actions"
 import { useReceivedRequestToasts } from "@/components/friend-toasts"
@@ -107,6 +109,8 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   // On the home, the open tables the member can sit down at, which the row at the top offers when none of their friends is connected
   // A page with a search screen (Games, Tables, Tournaments: `PhoneSearch`) has its field after the picture, in place of what the friends are doing and of the offer to install the app
   const search = usePhoneSearchOffer()
+  // The career has the member's level at the top right, and neither the friends nor the offer to install the app
+  const corner = usePhoneCorner()
   const openTables = useHomeTables().filter((table) => table.joinable)
   const [installHelp, setInstallHelp] = useState(false)
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
@@ -191,6 +195,10 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
           {/* A page with a search screen (Games, Tables, Tournaments) has its search field in place of the capsules and the offer to install */}
           {search ? (
             <PhoneSearchField label={search.label} placeholder={search.placeholder} />
+          ) : corner ? (
+            <div className="ml-auto">
+              <LevelBadge text={corner} />
+            </div>
           ) : (
             // The capsules run on under the button to install the app and fade out by its middle
             <div className="relative flex min-w-0 flex-1 items-center">

@@ -1,10 +1,9 @@
-import type { ReactNode } from "react"
 import Link from "next/link"
 import { figuresOf, type GameFigures, type GameTotals } from "@pbgo/accounts"
 import { Card, CardContent } from "@pbgo/ui/platform/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
-import { StatBarLabel, StatBarValue } from "@pbgo/ui/platform/stat-bar"
+import { StatBarNote, StatBarValue } from "@pbgo/ui/platform/stat-bar"
 import { rankLabel } from "@pbgo/ui/ranks"
 import { lengthOf } from "@pbgo/ui/results"
 import { cn } from "@pbgo/ui/utils"
@@ -15,32 +14,14 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 import { PROFILE_TEXTS, type ProfileTexts } from "@/lib/i18n/profile"
 import { uiWordsOf } from "@/lib/i18n/ui-words"
 
-// What the career says beside the history: the member's figures, then their ranks, as short as they can be said. The figures are small cards, three on a line (`Figures`), with what each counts under it; for every game the last one is the icon of the game they played the most. For every
-// game the ranks are one card with a line for each game they rated, the highest first: the game's icon, its name, its rank and the rank's emblem, with no bar and no points, which are the game's own career, where a press on the line leads. The first four are listed and "See all" unrolls the others. For one game (the one the history is narrowed to, or the
-// only one they played) its rank comes first, in the middle of a card: the emblem big with the rank's name under it and the bar under that (`RankProgress`, `centered`), and that game's figures are the small cards under it. A member who rated no game has an empty state in place of the ranks. A server component.
+// What the career says beside the history, kept low so that the history is not far under it on a phone. First the figures, three small cards on one line (`Figures`): the games, the wins with the win rate beside them, and the time played. Then the ranks. For every game they are small cards too (`Ranks`), one for each
+// game they rated, the highest first: the game's icon and the rank's emblem on one line and the rank's name under them, with no bar and no points, which are the game's own career, where a press leads; under `lg` they are one line that scrolls sideways, and from `lg` they are three on a line. For one game (the one the history is
+// narrowed to, or the only one they played) it is that game's rank with the bar toward the next division (`RankProgress`). A member who rated no game has an empty state in place of the ranks. A server component.
 
-/** How many ranks are listed before "See all". */
-const RANKS_SHOWN = 4
+/** A small card of the panel. */
+const SMALL_CARD = "min-w-0 rounded-2xl bg-card p-3 text-card-foreground shadow-surface"
 
-/** One game's rank as a line: the game's icon and name at the left, the rank and its emblem at the right. A press narrows the career to the game. */
-function RankRow({ entry }: { entry: MemberRank }) {
-  return (
-    <li>
-      <Link
-        href={`/me/career?game=${encodeURIComponent(entry.slug)}`}
-        scroll={false}
-        className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-1.5 text-sm outline-none transition-colors duration-fast hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30"
-      >
-        <GameThumb slug={entry.slug} name={entry.name} className="size-8" />
-        <span title={entry.name} className="min-w-0 flex-1 truncate">{entry.name}</span>
-        <span className="shrink-0 font-heading">{rankLabel(entry.rank)}</span>
-        <RankEmblem rank={entry.rank} className="size-7 text-sm" />
-      </Link>
-    </li>
-  )
-}
-
-/** The rank in every game the member rated, the highest first. */
+/** The rank in every game the member rated, the highest first, a small card each: a press narrows the career to the game. */
 function Ranks({ ranks, t }: { ranks: readonly MemberRank[]; t: ProfileTexts }) {
   if (ranks.length === 0) {
     return (
@@ -52,62 +33,48 @@ function Ranks({ ranks, t }: { ranks: readonly MemberRank[]; t: ProfileTexts }) 
       </Empty>
     )
   }
-  const more = ranks.slice(RANKS_SHOWN)
   return (
-    <Card size="sm">
-      <CardContent className="flex flex-col gap-2">
-        <StatBarLabel>{t.ranks}</StatBarLabel>
-        <ul className="flex flex-col">
-          {ranks.slice(0, RANKS_SHOWN).map((entry) => (
-            <RankRow key={entry.slug} entry={entry} />
-          ))}
-        </ul>
-        {more.length > 0 && (
-          <details className="group -mt-2">
-            <summary className="-mx-2 flex cursor-pointer list-none items-center rounded-2xl px-2 py-2.5 text-sm text-muted-foreground outline-none transition-colors duration-fast group-open:hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden">
-              {`${t.seeAll} (${ranks.length})`}
-            </summary>
-            <ul className="flex flex-col">
-              {more.map((entry) => (
-                <RankRow key={entry.slug} entry={entry} />
-              ))}
-            </ul>
-          </details>
-        )}
-      </CardContent>
-    </Card>
+    // On a phone the line runs to the edges of the screen, the fourth card showing its edge where there is one, and the room above and under it is for the ring of the card that has the focus. It is `relative` for the names that are for a screen reader alone:
+    // they are placed absolutely, and out of the line they would make the page as wide as every card side by side. A card is a third of the line, and wider for a long rank ("Grandmaster III")
+    <ul aria-label={t.ranks} className="relative flex gap-2 max-lg:-mx-gutter max-lg:-my-1 max-lg:overflow-x-auto max-lg:px-gutter max-lg:py-1 max-lg:[scrollbar-width:none] lg:flex-wrap max-lg:[&::-webkit-scrollbar]:hidden">
+      {ranks.map((entry) => (
+        <li key={entry.slug} className={cn("min-w-max shrink-0", ranks.length > 3 ? "basis-[calc((100%-1.5rem)/3.3)] lg:basis-[calc((100%-1rem)/3)]" : "basis-[calc((100%-1rem)/3)]")}>
+          <Link
+            href={`/me/career?game=${encodeURIComponent(entry.slug)}`}
+            scroll={false}
+            title={entry.name}
+            className={cn(SMALL_CARD, "flex flex-col gap-1.5 outline-none transition-colors duration-fast hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30")}
+          >
+            <span className="flex items-center justify-between gap-2">
+              <GameThumb slug={entry.slug} name={entry.name} className="size-6" />
+              <RankEmblem rank={entry.rank} className="size-6 text-xs" />
+            </span>
+            <span className="sr-only">{entry.name}</span>
+            <span className="text-xs leading-4">{rankLabel(entry.rank)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-/** The figures, a small card each: the figure with what it counts under it. The game they played the most, by its icon, is for every game, since it says nothing of one; without it the last card takes the two places that are left of its line. */
-function Figures({ figures, favourite, locale }: { figures: GameFigures; favourite: GameTotals | null; locale: SiteLocale }) {
+/** The figures, a small card each: the figure, with a second one beside it where there is one, and what it counts under it. */
+function Figures({ figures, locale }: { figures: GameFigures; locale: SiteLocale }) {
   const { stat, stats } = PROFILE_TEXTS[locale]
-  const cards: [string, ReactNode][] = [
-    [stat.played, figures.played],
-    [stat.wins, figures.wins],
-    [stat.winRate, figures.winRate === null ? "—" : `${figures.winRate}%`],
-    [stat.ranked, figures.rated],
-    [stat.time, figures.seconds > 0 ? lengthOf(figures.seconds, uiWordsOf(locale)) : "—"],
-    ...(favourite
-      ? ([
-          [
-            stat.most,
-            <span key="most" title={favourite.name} className="block">
-              <GameThumb slug={favourite.slug} name={favourite.name} className="size-7" />
-              <span className="sr-only">{favourite.name}</span>
-            </span>,
-          ],
-        ] as [string, ReactNode][])
-      : []),
+  const cards: { label: string; value: string; beside?: string }[] = [
+    { label: stat.played, value: String(figures.played) },
+    { label: stat.wins, value: String(figures.wins), beside: figures.winRate === null ? undefined : `${figures.winRate}%` },
+    { label: stat.time, value: figures.seconds > 0 ? lengthOf(figures.seconds, uiWordsOf(locale)) : "—" },
   ]
   return (
     <dl aria-label={stats} className="grid grid-cols-3 gap-2">
-      {cards.map(([label, value]) => (
-        <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-1 rounded-2xl bg-card p-4 text-card-foreground shadow-surface last:nth-5:col-span-2">
-          <dt className="text-xs leading-4 text-muted-foreground">{label}</dt>
-          <dd>
+      {cards.map(({ label, value, beside }) => (
+        <div key={label} className={cn(SMALL_CARD, "flex flex-col-reverse justify-end")}>
+          <dt className="truncate text-xs leading-4 text-muted-foreground" title={label}>{label}</dt>
+          <dd className="flex items-baseline gap-2 whitespace-nowrap">
             {/* A long time of play ("123 Std. 50") is a size smaller, so that it stays in a card a third as wide as a phone */}
-            <StatBarValue className={cn("whitespace-nowrap", typeof value === "string" && value.length > 8 && "text-base")}>{value}</StatBarValue>
+            <StatBarValue className={cn(value.length > 9 && "text-base leading-7")}>{value}</StatBarValue>
+            {beside && <StatBarNote className="tabular-nums">{beside}</StatBarNote>}
           </dd>
         </div>
       ))}
@@ -115,23 +82,24 @@ function Figures({ figures, favourite, locale }: { figures: GameFigures; favouri
   )
 }
 
-/** `selected` is the game the career is narrowed to (its slug), null for every game; `favourite` is the name of the game they played the most. */
-export function CareerPanel({ selected, ranks, perGame, favourite, locale = "en" }: { selected: string | null; ranks: readonly MemberRank[]; perGame: readonly GameTotals[]; favourite: string | null; locale?: SiteLocale }) {
+/** `selected` is the game the career is narrowed to (its slug), null for every game. */
+export function CareerPanel({ selected, ranks, perGame, locale = "en" }: { selected: string | null; ranks: readonly MemberRank[]; perGame: readonly GameTotals[]; locale?: SiteLocale }) {
   const t = PROFILE_TEXTS[locale]
   const game = selected === null ? null : (perGame.find((row) => row.slug === selected) ?? null)
   const figures = figuresOf(game ? [game] : perGame)
   const rated = game && (ranks.find((entry) => entry.slug === game.slug) ?? null)
   return (
-    <aside aria-label={t.ranksAndStats} className="flex flex-col gap-3">
-      {game && (
-        <Card>
-          <CardContent className="flex flex-col gap-6">
-            <RankProgress centered rank={rated?.rank ?? null} progress={rated?.progress ?? null} locale={locale} />
+    <aside aria-label={t.ranksAndStats} className="flex flex-col gap-2">
+      {figures.played > 0 && <Figures figures={figures} locale={locale} />}
+      {game ? (
+        <Card size="sm">
+          <CardContent className="flex flex-col gap-2">
+            <RankProgress rank={rated?.rank ?? null} progress={rated?.progress ?? null} locale={locale} />
           </CardContent>
         </Card>
+      ) : (
+        <Ranks ranks={ranks} t={t} />
       )}
-      {figures.played > 0 && <Figures figures={figures} favourite={game ? null : (perGame.find((row) => row.name === favourite) ?? null)} locale={locale} />}
-      {!game && <Ranks ranks={ranks} t={t} />}
     </aside>
   )
 }
