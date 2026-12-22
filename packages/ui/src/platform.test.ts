@@ -67,7 +67,7 @@ describe("platform components", () => {
  * person in the play zone's row of players is a button round a picture (`player-slots.tsx`), a circle for its focus ring to follow, as a free seat's is, the discs of the dot of presence that stands on a picture (`friends-panel.tsx`: the dot, and the hole of the away ring), and the dot of a page of a pager and the button round it (`pager.tsx`).
  */
 describe("radius", () => {
-  const CIRCLES = new Set(["achievements-card.tsx", "avatar.tsx", "favorite-star.tsx", "friends-panel.tsx", "friends-row.tsx", "navbar.tsx", "open-seat.tsx", "pager.tsx", "picked-game.tsx", "player-slots.tsx", "progress.tsx", "radio-group.tsx", "slider.tsx", "switch.tsx"])
+  const CIRCLES = new Set(["achievements-card.tsx", "avatar.tsx", "favorite-mark.tsx", "friends-panel.tsx", "friends-row.tsx", "navbar.tsx", "open-seat.tsx", "pager.tsx", "picked-game.tsx", "player-slots.tsx", "progress.tsx", "radio-group.tsx", "slider.tsx", "switch.tsx"])
   const hitsOf = (files: readonly string[], pattern: RegExp) =>
     files.flatMap((file) =>
       readFileSync(new URL(file, DIRECTORY), "utf8")

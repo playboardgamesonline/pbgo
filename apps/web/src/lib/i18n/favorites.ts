@@ -1,6 +1,6 @@
 import type { SiteLocale } from "./locales"
 
-// The words of the star of a favourite game (`GameFavoriteStar`): what a press does, and the toast when it could not be saved; and of the field of the Edit profile window that picks the games of the profile, which the favourites are suggested for.
+// The words of the mark of a favourite game (`GameFavoriteMark`): what a press does, and the toast when it could not be saved; and of the field of the Edit profile window that picks the games of the profile, which the favourites are suggested for.
 
 export type FavoriteTexts = {
   add: string

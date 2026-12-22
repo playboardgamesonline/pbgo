@@ -5,7 +5,7 @@ import { CountedTextarea } from "@pbgo/ui/platform/counted-textarea"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
 import { GameSelect } from "@pbgo/ui/platform/game-select"
 import { ModeSwitch } from "@pbgo/ui/platform/mode-switch"
-import { FavoriteStarIcon } from "@pbgo/ui/platform/favorite-star"
+import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
 import { MultiSelect } from "@pbgo/ui/platform/multi-select"
 import { AddGameTile, PickedGame } from "@pbgo/ui/platform/picked-game"
 import { PLAY_ZONE_LABELS, PLAY_ZONE_MODES, type PlayZoneMode } from "@pbgo/ui/play-zone"
@@ -38,7 +38,7 @@ export function MultiSelectSpecimen() {
   const [picked, setPicked] = useState<string[]>(["courtisans", "hanabi"])
   return (
     <div className="w-full max-w-md">
-      <MultiSelect options={GAMES} value={picked} onValueChange={setPicked} max={5} placeholder="Add a game" searchPlaceholder="Search games..." empty="No game matches." suggestions={[{ value: "flip-7", mark: <FavoriteStarIcon on className="size-3.5 shrink-0 text-piece-red" /> }, { value: "the-crew" }, { value: "skull-king" }]} aria-label="Favourite games" />
+      <MultiSelect options={GAMES} value={picked} onValueChange={setPicked} max={5} placeholder="Add a game" searchPlaceholder="Search games..." empty="No game matches." suggestions={[{ value: "flip-7", mark: <FavoriteMarkIcon on className="size-4 shrink-0" /> }, { value: "the-crew" }, { value: "skull-king" }]} aria-label="Favourite games" />
     </div>
   )
 }

@@ -27,7 +27,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import type { ComboboxOption } from "@pbgo/ui/platform/combobox"
 import { CountedTextarea } from "@pbgo/ui/platform/counted-textarea"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
-import { FavoriteStarIcon } from "@pbgo/ui/platform/favorite-star"
+import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
 import { Field, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
 import { MultiSelect } from "@pbgo/ui/platform/multi-select"
@@ -110,7 +110,7 @@ export function EditProfileDialog({
     const place = new Map(suggestions.map(({ slug }, index) => [slug, index]))
     return [...games].sort((a, b) => (place.get(a.value) ?? place.size) - (place.get(b.value) ?? place.size))
   }, [games, suggestions])
-  const suggested = useMemo(() => suggestions.map(({ slug, starred }) => ({ value: slug, mark: starred ? <FavoriteStarIcon on className="size-3.5 shrink-0 text-piece-red" /> : undefined })), [suggestions])
+  const suggested = useMemo(() => suggestions.map(({ slug, starred }) => ({ value: slug, mark: starred ? <FavoriteMarkIcon on className="size-4 shrink-0" /> : undefined })), [suggestions])
 
   const checkedName = checkNickname(name)
   const checkedTag = checkTag(tagValue)

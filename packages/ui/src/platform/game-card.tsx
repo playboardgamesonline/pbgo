@@ -39,10 +39,10 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   /** See `GameCardVisual`'s `backdrop`. */
   backdrop?: boolean
   /**
-   * The star of a favourite (`FavoriteStar`), just right of the name. With it the card is a surface that holds two controls, its link (the name, stretched over the whole card) and the star, rather than one link: a
-   * button cannot be inside a link. A game that is not a favourite shows no star: its outline comes under the card's hover, and a screen that cannot hover draws none.
+   * The mark of a favourite (`FavoriteMark`), just right of the name. With it the card is a surface that holds two controls, its link (the name, stretched over the whole card) and the mark, rather than one link: a
+   * button cannot be inside a link. A game that is not a favourite shows no mark: its outline comes under the card's hover, and a screen that cannot hover draws none.
    */
-  star?: React.ReactNode
+  mark?: React.ReactNode
 }
 
 /** A fact of the card: its long form ("2–5 players"), and on a phone its short form ("2–5") when there is one. */
@@ -106,7 +106,7 @@ function GameCard({
   duration,
   short,
   backdrop,
-  star,
+  mark,
   href,
   ...props
 }: GameCardProps) {
@@ -132,23 +132,23 @@ function GameCard({
       </div>
     </>
   )
-  if (star) {
+  if (mark) {
     return (
       <div data-slot="game-card" data-variant={variant} className={cn(surface, "has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/30")}>
         {body(
           <div className="flex min-w-0 items-center gap-1">
             <h3 data-slot="game-card-title" className="min-w-0 truncate font-heading text-lg">
-              {/* The link is stretched over the whole card (its `after`), the star above it */}
+              {/* The link is stretched over the whole card (its `after`), the mark above it */}
               <a href={href} className="outline-none after:absolute after:inset-0" {...props}>
                 {name}
                 {badgeNode}
               </a>
             </h3>
             <span
-              data-slot="game-card-star"
+              data-slot="game-card-mark"
               className="relative z-10 flex shrink-0 [&>:not([data-on])]:opacity-0 pointer-coarse:[&>:not([data-on])]:hidden pointer-fine:group-hover/game-card:[&>:not([data-on])]:opacity-100 [&>:not([data-on]):focus-visible]:opacity-100"
             >
-              {star}
+              {mark}
             </span>
           </div>
         )}

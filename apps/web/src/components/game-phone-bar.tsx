@@ -7,7 +7,7 @@ import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { trackClient, useFeatureFlag } from "@pbgo/analytics/client"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@pbgo/ui/platform/dropdown-menu"
-import { FavoriteStarIcon } from "@pbgo/ui/platform/favorite-star"
+import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
 import { Navbar, NavbarAction, NavbarActionMenu, NavbarIsland } from "@pbgo/ui/platform/navbar"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
@@ -15,14 +15,14 @@ import { GAME_MENU_TEXTS } from "@/lib/i18n/game-menu"
 import { hrefIn, localizedPath } from "@/lib/i18n/locales"
 import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import type { GameRulebook } from "@/lib/game-page"
-import { useFavorite } from "./game-favorite-star"
+import { useFavorite } from "./game-favorite-mark"
 import { PlayButton } from "./play-button"
 
 // The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button and a custom game, `PlayButton`; a game to come has none) and the menu of the game, either of which the capsule turns into (`NavbarActionMenu`). In the installed app's look (a member, behind the flag
 // `web-app-install`) it is the bar of the page, fixed, in place of the row of the member's picture, their friends and the offer to install (`GamePhoneBar`, under `md`). Anybody else keeps the site's bar, which has the sign-in, and has the same two islands at the top of the head,
-// which go with the page (`GamePhoneRow`, under `sm`: from there the navbar has the way back and the row of buttons has the star).
+// which go with the page (`GamePhoneRow`, under `sm`: from there the navbar has the way back and the row of buttons has the mark).
 // The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's, the shop's page and BoardGameGeek's, each only when the
-// Studio has it. The rules open the rulebook in the visitor's language, else the first one the game has. The buttons of the head have neither the rules nor the star on a phone.
+// Studio has it. The rules open the rulebook in the visitor's language, else the first one the game has. The buttons of the head have neither the rules nor the mark on a phone.
 
 export type GameMenuProps = {
   slug: string
@@ -148,7 +148,7 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
 /** A tile at the top of the menu: its icon over its word, the tiles sharing the width. */
 const TILE = "min-w-0 flex-1 flex-col justify-center gap-1.5 px-1 py-3 text-center text-xs"
 
-/** The favourite of a member: the star, filled when the game is one of theirs. The menu stays open, so that the star is seen to change. Nothing when the favourites cannot be read. */
+/** The favourite of a member: the mark, filled when the game is one of theirs. The menu stays open, so that the mark is seen to change. Nothing when the favourites cannot be read. */
 function FavoriteTile({ slug, text }: { slug: string; text: string }) {
   const { status, on, label, toggle } = useFavorite(slug)
   if (status === "none") return null
@@ -162,8 +162,7 @@ function FavoriteTile({ slug, text }: { slug: string; text: string }) {
         void toggle()
       }}
     >
-      {/* A row under the pointer turns everything in it white, the drawing of the star included: the red is put on both */}
-      <FavoriteStarIcon on={on} className={on ? "size-5 text-piece-red! *:text-piece-red!" : "size-5"} />
+      <FavoriteMarkIcon on={on} className="size-5" />
       {text}
     </DropdownMenuItem>
   )

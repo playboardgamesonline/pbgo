@@ -3,7 +3,7 @@ import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@p
 import { isNewGame } from "@pbgo/catalog/filter"
 import { isBetaGame } from "@pbgo/games/registry"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
-import { GameFavoriteStar } from "@/components/game-favorite-star"
+import { GameFavoriteMark } from "@/components/game-favorite-mark"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 
@@ -61,8 +61,8 @@ export function catalogCardProps(entry: CatalogEntry, locale: SiteLocale = "en")
     players: playersLabel(game.players, locale),
     duration: durationLabel(game.duration, locale),
     short: { players: playersShort(game.players), duration: durationShort(game.duration) },
-    // The star of a favourite, just right of the name, for a signed-in member (drawn in the browser, which knows who it is)
-    star: createElement(GameFavoriteStar, { slug: entry.slug }),
+    // The mark of a favourite, just right of the name, for a signed-in member (drawn in the browser, which knows who it is)
+    mark: createElement(GameFavoriteMark, { slug: entry.slug }),
   }
 }
 
