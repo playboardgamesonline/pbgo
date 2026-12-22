@@ -311,7 +311,7 @@ function SearchBarStepper({
         </Button>
         <span className="flex items-center gap-1 px-1">
           {/* What is seen is not what is heard: "4" for the eye, "4 players" for a screen reader, which hears it again when the number changes */}
-          <SearchBarValue aria-live="polite" className="w-6 text-center">
+          <SearchBarValue aria-live="polite" className="min-w-6 text-center">
             <span aria-hidden="true">{value}</span>
             <span className="sr-only">{valueLabel}</span>
           </SearchBarValue>

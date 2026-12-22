@@ -59,8 +59,8 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
   // what it holds and the whole is aligned to the left, never stretched to the width of the page or to the height of its neighbour: the bio has a least width (a bio of a word is no sliver) and a most that keeps the favourites next to it, and it gives way a little before they leave it
   const about = (hasAbout(details) || favorites.length > 0) && (
     <div className="flex flex-col items-start gap-4 lg:flex-row">
-      <ProfileAbout details={details} className="min-w-64 max-w-md" locale={locale} />
-      {favorites.length > 0 && <FavoriteGames games={favorites} className="lg:shrink-0" locale={locale} />}
+      <ProfileAbout details={details} className="w-full max-w-md min-w-64 lg:w-auto" locale={locale} />
+      {favorites.length > 0 && <FavoriteGames games={favorites} className="w-full max-w-md lg:w-auto lg:max-w-none lg:shrink-0" locale={locale} />}
     </div>
   )
   if (games === null) {

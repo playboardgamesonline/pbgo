@@ -10,8 +10,8 @@ import { NavbarAction, NavbarActionMenu } from "@pbgo/ui/platform/navbar"
 import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
+import { cn } from "@pbgo/ui/utils"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
-import { useGamePageTexts } from "@/lib/i18n/site-locale"
 import { useAgeGate } from "./age-gate"
 import { CREATE_ANCHOR } from "@/lib/create-anchor"
 import { useSitDown } from "./sit-down"
@@ -28,9 +28,8 @@ const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The round button of the page's bar on a phone (`GamePhoneBar`): the icon alone, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false, className }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** Of the button of the head */ className?: string; /** The round button of the page's bar on a phone (`GamePhoneBar`): the icon alone, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
   const words = useUiWords()
-  const page = useGamePageTexts()
   // The kind picked in the menu of the bar: the search starts once the bar is itself again, since its counter takes the place of the button the menu came from
   const picked = useRef<QueueMode | null>(null)
   const queue = useQueue()
@@ -62,6 +61,8 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
           </NavbarAction>
         ) : (
           <NavbarActionMenu
+            // Wide enough for the line of each kind to be one line, in every language
+            className="w-72"
             onClosed={() => {
               const mode = picked.current
               picked.current = null
@@ -78,12 +79,7 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
                 picked.current = mode
               }}
             />
-            {/* A custom game is a table of the visitor's own: the space of the page that opens one, as the button "Create" of the head */}
-            <DropdownMenuItem asChild className="items-start py-2.5">
-              <a href={`#${CREATE_ANCHOR}`} data-cta="create_table" data-cta-game={slug}>
-                <KindRow icon={SlidersHorizontalIcon} name={words.play.custom} hint={page.createDescription} />
-              </a>
-            </DropdownMenuItem>
+            <CustomItem slug={slug} />
           </NavbarActionMenu>
         )}
         {ageDialog}
@@ -101,11 +97,14 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
         // A press opens the menu: it is the item picked that starts the search
         onSearch={() => {}}
         onCancel={leaveQueue}
+        className={className}
         around={(button) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
               <KindItems onPick={(mode) => void search(mode)} />
+              {/* The head has no "Create" on a phone: the menu leads there */}
+              <CustomItem slug={slug} className="sm:hidden" />
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -128,6 +127,18 @@ function KindItems({ onPick }: { onPick: (mode: QueueMode) => void }) {
       <KindRow icon={ICONS[kind]} name={words.modes[kind]} hint={words.modeHints[kind]} />
     </DropdownMenuItem>
   ))
+}
+
+/** A custom game is a table of the visitor's own: the space of the page that opens one, as the button "Create" of the head. */
+function CustomItem({ slug, className }: { slug: string; className?: string }) {
+  const words = useUiWords()
+  return (
+    <DropdownMenuItem asChild className={cn("items-start py-2.5", className)}>
+      <a href={`#${CREATE_ANCHOR}`} data-cta="create_table" data-cta-game={slug}>
+        <KindRow icon={SlidersHorizontalIcon} name={words.play.custom} hint={words.modeHints.custom} />
+      </a>
+    </DropdownMenuItem>
+  )
 }
 
 /** A kind of table in the menu: its icon, its name and a line that says what it is. */

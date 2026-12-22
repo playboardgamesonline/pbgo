@@ -9,7 +9,7 @@ export type UiWords = {
   paces: Record<Pace, string>
   /** The two kinds of play, and what each does. */
   modes: Record<QueueMode, string>
-  modeHints: Record<QueueMode, string>
+  modeHints: Record<QueueMode | "custom", string>
   /** A stretch of time in the unit that fits ("4 min", "2 h 05", "3 d"). */
   minutes: (n: number) => string
   hoursMinutes: (h: number, m: string) => string
@@ -278,7 +278,7 @@ export type SocialWords = {
 export const UI_WORDS: UiWords = {
   paces: { none: "No timer", slow: "Slow", normal: "Normal", fast: "Fast", async: "Async" },
   modes: { ranked: "Ranked", normal: "Normal" },
-  modeHints: { ranked: "Counts for your rank. No helpers.", normal: "Doesn't change your rank." },
+  modeHints: { ranked: "Compete and level up your rank.", normal: "Play casual games for fun.", custom: "Set your own table and rules." },
   minutes: (n) => `${n} min`,
   hoursMinutes: (h, m) => `${h} h ${m}`,
   days: (n) => `${n} d`,

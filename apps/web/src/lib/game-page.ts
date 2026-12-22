@@ -81,6 +81,23 @@ function rulebooks(links: Partial<Record<Locale, string | null>>, locale: Locale
   })
 }
 
+/** French puts a space before "!", "?", ":", ";" and "»", and after "«": one that does not break, so that a mark never starts a line alone. The other languages have none. */
+export function tidySpaces(text: string, language: string): string {
+  return language === "fr" ? text.replace(/ (?=[!?:;»])/g, "\u00a0").replace(/« /g, "«\u00a0") : text
+}
+
+/** The credits with one line for the roles that the very same people have ("Designer, Artist"): the labels are not drawn, so two lines would show the same names twice. */
+export function mergeCredits(lines: GameFact[]): GameFact[] {
+  const merged: GameFact[] = []
+  const names = (line: GameFact) => line.values.map((value) => value.text).join("\n")
+  for (const line of lines) {
+    const same = merged.findIndex((other) => names(other) === names(line) && [...other.values, ...line.values].every((value) => value.href === undefined))
+    if (same === -1) merged.push(line)
+    else merged[same] = { ...line, label: `${merged[same]!.label}, ${line.label}` }
+  }
+  return merged
+}
+
 /** The game's page on BoardGameGeek and the icon that draws its link: both come from its id there, so a game has both or neither. */
 function bggLink(game: CatalogEntry["game"]): GamePage["bgg"] {
   const href = bggUrl(game)
@@ -116,7 +133,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     slug: entry.slug,
     name: game.name,
     live: entry.live,
-    description,
+    description: description && { ...description, text: tidySpaces(description.text, description.language) },
     players: playersLabel(game.players, page) ?? null,
     minPlayers: game.players?.min ?? null,
     maxPlayers: game.players?.max ?? null,
@@ -124,7 +141,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     complexity: game.complexity === null ? null : words.table.complexity(game.complexity.toFixed(1)),
     age: game.age === null ? null : words.table.ages(game.age),
     categories: game.categories.map((name) => ({ name, label: categoryName(name, page), href: hrefIn(`/games?${new URLSearchParams({ category: name })}`, page) })),
-    facts: [...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])].map((line) => ({ ...line, label: creditLabel(line.label, page) })),
+    facts: mergeCredits([...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])].map((line) => ({ ...line, label: creditLabel(line.label, page) }))),
     publisherSites: game.publishers.flatMap(({ name, url }) => (url ? [{ name, href: url }] : [])),
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),

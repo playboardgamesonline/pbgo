@@ -1,6 +1,6 @@
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getAccount } from "@pbgo/accounts/server"
-import { NEWSLETTER_CONSENT } from "../../../../lib/newsletter"
+import { consentIn, NEWSLETTER_CONSENTS } from "../../../../lib/consents"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../server/api"
 import { isMissingTable } from "../../../../server/db-error"
 import { claimSignupNewsletter, readNewsletter, subscribeNewsletter, withdrawNewsletter } from "../../../../server/newsletter"
@@ -27,7 +27,7 @@ export const GET = handle(async (request: Request) => {
 
 /**
  * `POST /api/hub/newsletter`: a signed-in member turns the newsletter on (`{ "on": true, "source": "settings" }`, the switch of the settings, or `"source": "signup"`, the box of the sign-up claimed once the address is confirmed, which subscribes only an account whose sign-up ticked it) or off (`"on": false`). The
- * request must come from this site, and the words agreed to are the server's (`NEWSLETTER_CONSENT`), never the browser's. An account with no confirmed address cannot get it (409 `NEWSLETTER_NO_EMAIL`). 401 `NOT_SIGNED_IN`, 503
+ * request must come from this site, and the words agreed to are the server's (`NEWSLETTER_CONSENTS`, in the language of the page: `locale`), never the browser's. An account with no confirmed address cannot get it (409 `NEWSLETTER_NO_EMAIL`). 401 `NOT_SIGNED_IN`, 503
  * `NEWSLETTER_UNAVAILABLE` where migration 0031 is not applied; the demo account writes nothing. The answer is `{ "on": true | false }`.
  */
 export const POST = handle(async (request: Request) => {
@@ -35,7 +35,7 @@ export const POST = handle(async (request: Request) => {
   await rateLimit(null, request, "newsletter")
   const account = await getAccount()
   if (!account) throw new ApiError("NOT_SIGNED_IN", 401)
-  const { on, source } = await readJson<{ on?: unknown; source?: unknown }>(request)
+  const { on, source, locale } = await readJson<{ on?: unknown; source?: unknown; locale?: unknown }>(request)
   if (typeof on !== "boolean") throw new ApiError("NEWSLETTER_INVALID")
   if (isDemoAccount(account)) return { on }
   if (!on) {
@@ -43,9 +43,9 @@ export const POST = handle(async (request: Request) => {
     return { on: false }
   }
   // The box of the sign-up is claimed from the account's metadata, where the sign-up wrote it: a browser cannot make a consent of the sign-up out of nothing
-  if (source === "signup") return { on: await unlessMissing(() => claimSignupNewsletter(account.id, NEWSLETTER_CONSENT)) }
+  if (source === "signup") return { on: await unlessMissing(() => claimSignupNewsletter(account.id)) }
   if (!account.email) throw new ApiError("NEWSLETTER_NO_EMAIL", 409)
   const email = account.email
-  await unlessMissing(() => subscribeNewsletter({ userId: account.id, email }, "settings", NEWSLETTER_CONSENT))
+  await unlessMissing(() => subscribeNewsletter({ userId: account.id, email }, "settings", consentIn(NEWSLETTER_CONSENTS, locale)))
   return { on: true }
 })

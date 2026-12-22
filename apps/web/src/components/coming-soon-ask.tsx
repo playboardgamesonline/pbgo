@@ -5,16 +5,16 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Notification01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { GAME_ALERT_CONSENT, GUEST_GAME_ALERT_CONSENT } from "@pbgo/core/lib/game-alerts"
+import { consentIn, GAME_ALERT_CONSENTS, GUEST_GAME_ALERT_CONSENTS } from "@pbgo/core/lib/consents"
 import { Button } from "@pbgo/ui/platform/button"
 import { Input } from "@pbgo/ui/platform/input"
-import { useGamePageTexts } from "@/lib/i18n/site-locale"
+import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { useGameAlert } from "@/lib/use-game-alert"
 
 /**
  * The button of a game that is not live, at the foot of the space that opens a table: it asks for the game, as the head's button does (`GameAlertButton`), and shares its state (`useGameAlert`). Every press counts the game as wanted (`game_wanted`: which games to add first). A signed-in member asks to be e-mailed the day it is
- * live ("Notify me when it's live", `POST /api/hub/game-alerts`), with the words they agree to under it (`GAME_ALERT_CONSENT`, kept with the request), and a second press takes it back; the button reads first whether they asked already. A guest has
- * no address yet: the press says it was heard, then a field takes an address for the e-mail (`POST /api/hub/game-alerts/guest`: Loops e-mails it a link to confirm it first, `GUEST_GAME_ALERT_CONSENT`), or a link offers to sign in.
+ * live ("Notify me when it's live", `POST /api/hub/game-alerts`), with the words they agree to under it (`GAME_ALERT_CONSENTS`, kept with the request), and a second press takes it back; the button reads first whether they asked already. A guest has
+ * no address yet: the press says it was heard, then a field takes an address for the e-mail (`POST /api/hub/game-alerts/guest`: Loops e-mails it a link to confirm it first, `GUEST_GAME_ALERT_CONSENTS`), or a link offers to sign in.
  * "Coming soon" stays under the label.
  */
 export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: boolean }) {
@@ -49,6 +49,7 @@ export function GameAlertFollowUp({ alert, signedIn, className }: { alert: Retur
   const { on, sent, pending, error } = alert
   const pathname = usePathname()
   const [email, setEmail] = useState("")
+  const locale = useSiteLocale()
   const t = useGamePageTexts()
 
   function submit(event: React.FormEvent) {
@@ -59,7 +60,7 @@ export function GameAlertFollowUp({ alert, signedIn, className }: { alert: Retur
 
   return (
     <>
-      {signedIn && !on && on !== null && <p className={`text-xs text-muted-foreground ${className ?? "text-center"}`}>{GAME_ALERT_CONSENT}</p>}
+      {signedIn && !on && on !== null && <p className={`text-xs text-muted-foreground ${className ?? "text-center"}`}>{consentIn(GAME_ALERT_CONSENTS, locale)}</p>}
       {!signedIn && on && !sent && (
         <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-2">
           <div className="flex gap-2">
@@ -70,7 +71,7 @@ export function GameAlertFollowUp({ alert, signedIn, className }: { alert: Retur
             </Button>
           </div>
           <p className={`text-xs text-muted-foreground ${className ?? "text-center"}`}>
-            {GUEST_GAME_ALERT_CONSENT} {t.orSignIn[0]}
+            {consentIn(GUEST_GAME_ALERT_CONSENTS, locale)} {t.orSignIn[0]}
             <Link className="underline underline-offset-3 hover:text-foreground" href={`/login?next=${encodeURIComponent(pathname)}`}>
               {t.orSignIn[1]}
             </Link>

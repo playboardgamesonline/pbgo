@@ -148,7 +148,8 @@ export function SiteHeader() {
   return (
     <>
       <NewGameNotice pathname={pathname} />
-      <Navbar className={cn("fixed inset-x-0 top-0 z-40", member && appMode && "max-md:[&>div]:px-3")}>
+      {/* On a phone a game's page has one bar, its own (`GamePhoneBar`), which has the sign-in of a visitor who has no account */}
+      <Navbar className={cn("fixed inset-x-0 top-0 z-40", member && appMode && "max-md:[&>div]:px-3", !member && "max-md:[body:has([data-slot=game-phone-bar])_&]:hidden")}>
         <div className="flex min-w-0 items-center gap-2">
           {back && (
             <NavbarBack asChild className={cn("max-sm:hidden", member && appMode && isGamePage(pathname) && "max-md:hidden")}>

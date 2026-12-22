@@ -27,7 +27,7 @@ export function ProfileAbout({ details, className, locale = "en" }: { details: P
           </CardContent>
         </Card>
       )}
-      <LanguageChips languages={languages} />
+      <LanguageChips languages={languages} locale={locale} />
     </section>
   )
 }

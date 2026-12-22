@@ -11,6 +11,7 @@ import { Label } from "@pbgo/ui/platform/label"
 import { Switch } from "@pbgo/ui/platform/switch"
 import { SettingsGroup } from "@/components/settings-page"
 import { changing, failureOf } from "@/lib/settings-change"
+import { aidWords } from "@/lib/i18n/aids"
 import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
 
@@ -54,13 +55,14 @@ export function AidSwitches({ rows, initial, demo }: { rows: readonly AidRow[]; 
 
 function AidRowItem({ row, on, onChange }: { row: AidRow; on: boolean; onChange: (on: boolean) => void }) {
   const id = useId()
+  const words = aidWords(row, useSiteLocale())
   return (
     <Item>
       <ItemContent>
         <ItemTitle>
-          <Label htmlFor={id}>{row.label}</Label>
+          <Label htmlFor={id}>{words.label}</Label>
         </ItemTitle>
-        <ItemDescription>{row.description}</ItemDescription>
+        <ItemDescription className="line-clamp-none">{words.description}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <Switch id={id} checked={on} onCheckedChange={onChange} />

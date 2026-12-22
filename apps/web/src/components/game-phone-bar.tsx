@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft02Icon, BookOpen01Icon, ExternalLinkIcon, InformationCircleIcon, Medal01Icon, MoreHorizontalIcon, Share03Icon, ShoppingBag01Icon, Store01Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft02Icon, BookOpen01Icon, ExternalLinkIcon, InformationCircleIcon, Login03Icon, Medal01Icon, MoreHorizontalIcon, Notification01Icon, Share03Icon, ShoppingBag01Icon, Store01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
@@ -11,16 +11,20 @@ import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
 import { Navbar, NavbarAction, NavbarActionMenu, NavbarIsland } from "@pbgo/ui/platform/navbar"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
+import { cn } from "@pbgo/ui/utils"
+import { HEAD_ACTION, useHeadActionGone } from "@/lib/head-action"
+import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { GAME_MENU_TEXTS } from "@/lib/i18n/game-menu"
 import { hrefIn, localizedPath } from "@/lib/i18n/locales"
 import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import type { GameRulebook } from "@/lib/game-page"
+import { useGameAlert } from "@/lib/use-game-alert"
 import { useFavorite } from "./game-favorite-mark"
 import { PlayButton } from "./play-button"
 
-// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button and a custom game, `PlayButton`; a game to come has none) and the menu of the game, either of which the capsule turns into (`NavbarActionMenu`). In the installed app's look (a member, behind the flag
-// `web-app-install`) it is the bar of the page, fixed, in place of the row of the member's picture, their friends and the offer to install (`GamePhoneBar`, under `md`). Anybody else keeps the site's bar, which has the sign-in, and has the same two islands at the top of the head,
-// which go with the page (`GamePhoneRow`, under `sm`: from there the navbar has the way back and the row of buttons has the mark).
+// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button, `PlayButton`), which comes in once the big button of the head has gone up out of sight (`useHeadActionGone`), or, for a game to come, a bell that asks to be told when it is live (`AlertAction`),
+// and the menu of the game; the capsule turns into the menu of Play or of the game (`NavbarActionMenu`). It is the one bar of the page, fixed (`GamePhoneBar`, under `md`): for a visitor who is not signed in, in place of the site's bar, whose sign-in is then a row of the menu (`SiteHeader` leaves when this bar is there, by its
+// `data-slot`), and for a member behind the flag `web-app-install`, in place of the row of their picture, their friends and the offer to install. A member without the flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`).
 // The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's, the shop's page and BoardGameGeek's, each only when the
 // Studio has it. The rules open the rulebook in the visitor's language, else the first one the game has. The buttons of the head have neither the rules nor the mark on a phone.
 
@@ -40,18 +44,20 @@ export type GameMenuProps = {
   signedIn: boolean
 }
 
-/** Whether the page has the bar of the app: a signed-in member, behind the flag. */
+/** Whether the bar of the page is this one: a visitor who is not signed in (or whose session the browser has not read yet, as the server draws the page), and a member behind the flag. */
 function useAppBar(): boolean {
   const flag = useFeatureFlag("webAppInstall")
-  return useAccount().status === "signed-in" && flag
+  return useAccount().status !== "signed-in" || flag
 }
 
 export function GamePhoneBar(props: GameMenuProps) {
   if (!useAppBar()) return null
   return (
-    <Navbar className="fixed inset-x-0 top-0 z-40 md:hidden [&>div]:px-3">
-      <Islands {...props} />
-    </Navbar>
+    <div data-slot="game-phone-bar" className="contents">
+      <Navbar className="fixed inset-x-0 top-0 z-40 md:hidden [&>div]:px-3">
+        <Islands {...props} fixed />
+      </Navbar>
+    </div>
   )
 }
 
@@ -65,12 +71,14 @@ export function GamePhoneRow(props: GameMenuProps) {
   )
 }
 
-function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, bgg, played, signedIn }: GameMenuProps) {
+function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, bgg, played, signedIn, fixed = false }: GameMenuProps & { /** The islands stay as the page scrolls: they have a Play of their own */ fixed?: boolean }) {
+  const headGone = useHeadActionGone()
   const locale = useSiteLocale()
   const page = useGamePageTexts()
   const t = GAME_MENU_TEXTS[locale]
   const linkCopied = useUiWords().social.linkCopied
   const [rulebook] = rulebooks
+  // Whether the menu has rows under its tiles, besides the way in
   const rows = (signedIn && played) || publisherSites.length > 0 || shop !== null || bgg !== null
 
   // The phone's own share sheet, else the address is copied. A sheet the visitor closes is not a failure
@@ -102,7 +110,13 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
         </NavbarAction>
       </NavbarIsland>
       <NavbarIsland>
-        {live && <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} />}
+        {live && fixed && (
+          // Next to the big button of the head it would be a second Play: it unfolds once that one is out of sight
+          <div inert={!headGone} className={cn("flex overflow-hidden transition-[max-width,opacity] duration-slow ease-standard", headGone ? "max-w-32" : "max-w-0 opacity-0")}>
+            <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} />
+          </div>
+        )}
+        {!live && <AlertAction slug={slug} signedIn={signedIn} />}
         <NavbarActionMenu
           trigger={
             <NavbarAction aria-label={t.more}>
@@ -139,9 +153,48 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
           ))}
           {shop && <SiteRow href={shop} icon={ShoppingBag01Icon} label={page.buy} data-cta="buy" data-cta-game={slug} />}
           {bgg && <SiteRow href={bgg} icon={InformationCircleIcon} label={t.bgg} />}
+          {/* This bar stands for the site's, where a visitor who is not signed in finds the way in */}
+          {!signedIn && (
+            <>
+              {rows && <DropdownMenuSeparator />}
+              <DropdownMenuItem asChild className="py-2.5">
+                <Link href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(`/game/${slug}`, locale))}`}>
+                  <HugeiconsIcon icon={Login03Icon} strokeWidth={2} aria-hidden="true" />
+                  {CHROME_TEXTS[locale].signIn}
+                </Link>
+              </DropdownMenuItem>
+            </>
+          )}
         </NavbarActionMenu>
       </NavbarIsland>
     </>
+  )
+}
+
+/**
+ * The bell of a game to come, where a live game has Play: a press asks for the e-mail of its launch, the same alert and state as the big button of the head (`useGameAlert`). A member's press is the whole of it: the bell turns into a tick, a message says so, and a second press takes it back.
+ * A guest leaves their address, in the field that opens under the big button, so the page goes there.
+ */
+function AlertAction({ slug, signedIn }: { slug: string; signedIn: boolean }) {
+  const t = useGamePageTexts()
+  const { on, pending, press } = useGameAlert(slug, signedIn)
+  const asked = signedIn && on === true
+
+  const ask = async () => {
+    if (!signedIn) {
+      if (!on) await press()
+      document.getElementById(HEAD_ACTION)?.scrollIntoView({ block: "center" })
+      return
+    }
+    const problem = await press()
+    if (problem) toast.error(problem)
+    else if (!asked) toast.success(t.willEmail)
+  }
+
+  return (
+    <NavbarAction aria-label={asked ? t.willEmail : t.notifyLive} title={asked ? t.soonStop : undefined} aria-pressed={signedIn ? asked : undefined} disabled={on === null || pending} data-cta="game_alert" data-cta-game={slug} onClick={() => void ask()}>
+      <HugeiconsIcon icon={asked ? Tick02Icon : Notification01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+    </NavbarAction>
   )
 }
 
