@@ -1,12 +1,11 @@
 "use client"
 
 import { useEffect, useSyncExternalStore } from "react"
-import { FAVORITES_MAX } from "@pbgo/accounts"
 
-// The favourite games of the member who is signed in, the ones their profile shows (`favorite_games`, five at most): read once a page asks for them (`GET /api/hub/profile`) and shared by every star of the page,
-// changed by a star with the profile's own route (`POST /api/hub/profile`). A visitor who is not signed in has none and sees no star.
+// The favourite games of the member who is signed in, the ones they starred, as many as they like (`starred_games`): read once a page asks for them (`GET /api/hub/favorites`) and shared by every star of the page, changed by a star
+// (`POST /api/hub/favorites`). They are not the five games their profile shows, which they pick in the Edit profile window. A visitor who is not signed in has none and sees no star, and neither does anybody while the favourites cannot be read.
 
-type State = { status: "unknown" | "guest" | "member"; slugs: readonly string[] }
+type State = { status: "unknown" | "none" | "member"; slugs: readonly string[] }
 
 let state: State = { status: "unknown", slugs: [] }
 let asked = false
@@ -25,40 +24,34 @@ async function load() {
   if (asked) return
   asked = true
   try {
-    const response = await fetch("/api/hub/profile", { cache: "no-store" })
-    if (!response.ok) return set({ status: "guest", slugs: [] })
-    const body = (await response.json()) as { favoriteGames?: string[] }
-    set({ status: "member", slugs: Array.isArray(body.favoriteGames) ? body.favoriteGames : [] })
+    const response = await fetch("/api/hub/favorites", { cache: "no-store" })
+    if (!response.ok) return set({ status: "none", slugs: [] })
+    const body = (await response.json()) as { favorites?: string[] }
+    set({ status: "member", slugs: Array.isArray(body.favorites) ? body.favorites : [] })
   } catch {
     asked = false
   }
 }
 
-/** The member's favourite games, and whether the visitor is a member at all (a guest's cards have no star). */
+/** The member's favourite games, and whether there are stars to draw at all (a guest's pages have none). */
 export function useFavoriteGames(): State {
   useEffect(() => void load(), [])
   return useSyncExternalStore(subscribe, () => state, () => SERVER)
 }
 
-/** What the change of a favourite came to: done, refused because the favourites are full, or not saved. */
-export type FavoriteChange = "ok" | "full" | "failed"
+const withStar = (slugs: readonly string[], slug: string, on: boolean): string[] => (on ? [slug, ...slugs.filter((one) => one !== slug)] : slugs.filter((one) => one !== slug))
 
-/** Adds a game to the favourites, at their end, or takes it out: drawn at once, put back when the server refuses it. */
-export async function toggleFavorite(slug: string): Promise<FavoriteChange> {
-  const before = state.slugs
-  const on = before.includes(slug)
-  if (!on && before.length >= FAVORITES_MAX) return "full"
-  const slugs = on ? before.filter((one) => one !== slug) : [...before, slug]
-  set({ ...state, slugs })
+/** Adds a game to the favourites or takes it out: drawn at once, put back when the server refuses it. Whether it was saved. */
+export async function toggleFavorite(slug: string): Promise<boolean> {
+  const on = !state.slugs.includes(slug)
+  set({ ...state, slugs: withStar(state.slugs, slug, on) })
   try {
-    const response = await fetch("/api/hub/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ favoriteGames: slugs }) })
-    if (response.ok) return "ok"
+    const response = await fetch("/api/hub/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game: slug, on }) })
+    if (response.ok) return true
   } catch {
-    // Told below, like a refusal
+    // Told by the star, like a refusal
   }
-  set({ ...state, slugs: before })
-  return "failed"
+  // Only this game is put back: another star may have been pressed meanwhile
+  set({ ...state, slugs: withStar(state.slugs, slug, !on) })
+  return false
 }
-
-/** The favourites as the profile's editor saved them, so that the stars of the page follow it. */
-export const setFavoriteGames = (slugs: readonly string[]) => set({ status: "member", slugs })

@@ -276,6 +276,14 @@ export async function readMemberGameOrder(userId: string, limit = 200): Promise<
   return [...new Set(((data ?? []) as Row[]).map((row) => String(joined(row.game_results).game)))]
 }
 
+/** The slug of each game the member finished since a day (an ISO date), once for each time they played it, the latest first: how often they play a game lately. */
+export async function readMemberRecentPlays(userId: string, since: string, limit = 200): Promise<string[]> {
+  if (!USER_ID.test(userId)) return []
+  const { data, error } = await supabaseAdmin().from("game_participants").select("finished_at, game_results!inner(game)").eq("user_id", userId).gte("finished_at", since).order("finished_at", { ascending: false }).limit(limit)
+  if (error) throw error
+  return ((data ?? []) as Row[]).map((row) => String(joined(row.game_results).game))
+}
+
 /** What a member has done in a game: their totals (`player_stats`) and, once they have rated a game, the rank their points read as. */
 export type MemberGameTotals = {
   game: string

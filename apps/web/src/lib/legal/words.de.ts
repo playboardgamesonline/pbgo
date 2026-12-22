@@ -27,7 +27,7 @@ export const PRIVACY_DE = privacyDoc(
         items: [
           "**Anmeldung.** Ihre E-Mail-Adresse oder das, was Google, Discord oder Steam mit uns teilen (eine Kennung, Ihr Name und Ihr Bild). Ihr Passwort sehen wir nie.",
           "**Ihr Profil.** Ihr Benutzername, Ihr Bild und Ihr Level sowie das, was Sie hinzufügen möchten. Es ist öffentlich; Sie können Ihren Spielverlauf ausblenden.",
-          "**Ihre Spiele.** Ihre Ergebnisse, Ränge und Zahlen in jedem Spiel.",
+          "**Ihre Spiele.** Ihre Ergebnisse, Ränge und Zahlen in jedem Spiel sowie die Spiele, die Sie zu Ihren Favoriten hinzufügen.",
           "**Ihre Einstellungen.** Ihre Vorlieben und, falls Sie sie angeben, Ihr Land und Ihr Geburtsdatum. Ihr Geburtsdatum wird nur für Spiele mit Altersgrenze abgefragt und anderen Spielern nie angezeigt.",
           "**Freunde und Nachrichten.** Ihre Freunde, Ihre Gruppen und Ihre Nachrichten. Nur Sie und Ihr Freund sehen eine Nachricht, aber Nachrichten sind nicht Ende-zu-Ende-verschlüsselt.",
           "**Sicherheit.** Ihre Sitzungen und ein Protokoll Ihrer Anmeldungen, mit Ihrer IP-Adresse.",
@@ -147,7 +147,7 @@ export const PRIVACY_DE = privacyDoc(
     contact: { title: "Kontakt", text: "Bei Fragen zu dieser Erklärung oder zu Ihren Daten schreiben Sie an [[mail]]. Wir antworten innerhalb eines Monats." },
   },
   units,
-  "2026-12-21",
+  "2026-12-22",
 )
 
 export const TERMS_DE = termsDoc(
