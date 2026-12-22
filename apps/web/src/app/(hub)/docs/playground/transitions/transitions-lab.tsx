@@ -161,7 +161,10 @@ export function TransitionsLab() {
           <Logo className="h-6" />
         </NavbarBrand>
         <h1 className="font-heading text-xl">Transitions lab</h1>
-        <Link href="/docs/playground/motion" className="ml-auto text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <Link href="/docs/playground/ambience" className="ml-auto text-sm text-muted-foreground transition-colors hover:text-foreground">
+          Ambience lab
+        </Link>
+        <Link href="/docs/playground/motion" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
           Motion lab
         </Link>
       </header>
