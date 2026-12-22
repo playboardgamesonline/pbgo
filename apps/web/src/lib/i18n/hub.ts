@@ -96,7 +96,7 @@ const en: HubTexts = {
     metaTitle: "Your favorite board games in your browser, free, no download",
     metaDescription:
       "Play board and card games online in your browser, on a computer, phone or tablet, with no download and for free, with friends and players from around the world. Pick a game, open a table, share the link.",
-    perks: ["Free to play", "No download", "No sign-up needed", "Mobile friendly"],
+    perks: ["Free to play", "No download", "No sign-up needed", "Computer, tablet & mobile"],
     gamesByKind: "Games by kind",
     seeAll: "See all",
     seeAllOf: (shelf) => `See all ${shelf.toLowerCase()}`,
@@ -207,7 +207,7 @@ const fr: HubTexts = {
     metaTitle: "Tes jeux de société préférés dans ton navigateur, gratuits, sans téléchargement",
     metaDescription:
       "Joue à des jeux de société et de cartes en ligne dans ton navigateur, sur ordinateur, mobile ou tablette, gratuitement et sans téléchargement, avec tes amis et des joueurs du monde entier. Choisis un jeu, ouvre une table, partage le lien.",
-    perks: ["Gratuit", "Sans téléchargement", "Sans inscription", "Mobile et tablette"],
+    perks: ["Gratuit", "Sans téléchargement", "Sans inscription", "Ordinateur, tablette & mobile"],
     gamesByKind: "Les jeux par genre",
     seeAll: "Tout voir",
     seeAllOf: (shelf) => `Voir tous les ${shelf.toLowerCase()}`,
@@ -339,7 +339,7 @@ const es: HubTexts = {
     metaTitle: "Tus juegos de mesa favoritos en el navegador, gratis y sin descargas",
     metaDescription:
       "Juega a juegos de mesa y de cartas en línea desde el navegador, en ordenador, móvil o tableta, gratis y sin descargas, con tus amigos y con jugadores de todo el mundo. Elige un juego, abre una mesa y comparte el enlace.",
-    perks: ["Gratis", "Sin descargas", "Sin registro", "Móvil y tableta"],
+    perks: ["Gratis", "Sin descargas", "Sin registro", "Ordenador, tableta y móvil"],
     gamesByKind: "Juegos por tipo",
     seeAll: "Ver todo",
     seeAllOf: (shelf) => `Ver todos: ${shelf.toLowerCase()}`,
@@ -471,7 +471,7 @@ const de: HubTexts = {
     metaTitle: "Deine liebsten Brettspiele im Browser, kostenlos, ohne Download",
     metaDescription:
       "Spiele Brett- und Kartenspiele online im Browser, auf Computer, Handy oder Tablet, kostenlos und ohne Download, mit Freunden und Spielern aus aller Welt. Wähle ein Spiel, eröffne einen Tisch, teile den Link.",
-    perks: ["Kostenlos", "Kein Download", "Keine Anmeldung nötig", "Handy und Tablet"],
+    perks: ["Kostenlos", "Kein Download", "Keine Anmeldung nötig", "Computer, Tablet und Handy"],
     gamesByKind: "Spiele nach Art",
     seeAll: "Alle ansehen",
     seeAllOf: (shelf) => `Alle ansehen: ${shelf}`,
@@ -602,7 +602,7 @@ const zh: HubTexts = {
     title: ["在线畅玩", "你最爱的桌游{cards}"],
     metaTitle: "在浏览器里畅玩你最爱的桌游，免费，无需下载",
     metaDescription: "在浏览器里在线玩桌游和卡牌游戏，电脑、手机和平板都能玩，免费且无需下载，与朋友和来自世界各地的玩家一起。选一款游戏，开一张牌桌，分享链接即可。",
-    perks: ["免费畅玩", "无需下载", "无需注册", "手机和平板可玩"],
+    perks: ["免费畅玩", "无需下载", "无需注册", "电脑、平板和手机"],
     gamesByKind: "按类型浏览游戏",
     seeAll: "查看全部",
     seeAllOf: (shelf) => `查看全部${shelf}`,
@@ -704,7 +704,7 @@ const ja: HubTexts = {
     metaTitle: "好きなボードゲームをブラウザで、無料・ダウンロード不要",
     metaDescription:
       "ボードゲームやカードゲームをブラウザでオンラインプレイ。パソコン、スマホ、タブレットで、無料でダウンロード不要、友だちや世界中のプレイヤーと遊べます。ゲームを選んでテーブルを開き、リンクを共有するだけ。",
-    perks: ["無料で遊べる", "ダウンロード不要", "登録不要", "スマホ・タブレット対応"],
+    perks: ["無料で遊べる", "ダウンロード不要", "登録不要", "パソコン・タブレット・スマホ"],
     gamesByKind: "ジャンル別のゲーム",
     seeAll: "すべて見る",
     seeAllOf: (shelf) => `${shelf}をすべて見る`,
@@ -829,7 +829,7 @@ const ru: HubTexts = {
     metaTitle: "Любимые настольные игры в браузере, бесплатно и без скачивания",
     metaDescription:
       "Играй в настольные и карточные игры онлайн прямо в браузере, на компьютере, телефоне или планшете, бесплатно и без скачивания, с друзьями и игроками со всего мира. Выбери игру, открой стол и поделись ссылкой.",
-    perks: ["Бесплатно", "Без скачивания", "Без регистрации", "На телефоне и планшете"],
+    perks: ["Бесплатно", "Без скачивания", "Без регистрации", "Компьютер, планшет и телефон"],
     gamesByKind: "Игры по жанрам",
     seeAll: "Смотреть все",
     seeAllOf: (shelf) => `Смотреть все: ${shelf.toLowerCase()}`,
@@ -964,7 +964,7 @@ const ar: HubTexts = {
     title: ["العب ألعاب الطاولة", "المفضلة لديك {cards}عبر الإنترنت"],
     metaTitle: "ألعاب الطاولة المفضلة لديك في متصفحك، مجانًا ودون تنزيل",
     metaDescription: "العب ألعاب الطاولة والورق عبر الإنترنت في متصفحك، على الحاسوب أو الهاتف أو الجهاز اللوحي، مجانًا ودون تنزيل، مع أصدقائك ومع لاعبين من حول العالم. اختر لعبة، وافتح طاولة، وشارك الرابط.",
-    perks: ["مجانية", "دون تنزيل", "دون تسجيل", "على الهاتف والجهاز اللوحي"],
+    perks: ["مجانية", "دون تنزيل", "دون تسجيل", "الحاسوب والجهاز اللوحي والهاتف"],
     gamesByKind: "الألعاب حسب النوع",
     seeAll: "عرض الكل",
     seeAllOf: (shelf) => `عرض كل ${shelf}`,
@@ -1093,7 +1093,7 @@ const bn: HubTexts = {
     metaTitle: "তোমার প্রিয় বোর্ড গেম ব্রাউজারে, বিনামূল্যে, ডাউনলোড ছাড়াই",
     metaDescription:
       "ব্রাউজারেই অনলাইনে বোর্ড গেম আর কার্ড গেম খেলো, কম্পিউটার, ফোন বা ট্যাবলেটে, বিনামূল্যে আর ডাউনলোড ছাড়াই, বন্ধুদের সঙ্গে আর সারা বিশ্বের খেলোয়াড়দের সঙ্গে। একটা গেম বেছে নাও, টেবিল খোলো, লিংক শেয়ার করো।",
-    perks: ["বিনামূল্যে", "ডাউনলোড লাগে না", "সাইন-আপ লাগে না", "ফোন আর ট্যাবলেটেও"],
+    perks: ["বিনামূল্যে", "ডাউনলোড লাগে না", "সাইন-আপ লাগে না", "কম্পিউটার, ট্যাবলেট আর ফোন"],
     gamesByKind: "ধরন অনুযায়ী গেম",
     seeAll: "সব দেখো",
     seeAllOf: (shelf) => `সব ${shelf} দেখো`,
@@ -1221,7 +1221,7 @@ const hi: HubTexts = {
     metaTitle: "आपके पसंदीदा बोर्ड गेम ब्राउज़र में, मुफ़्त, बिना डाउनलोड",
     metaDescription:
       "बोर्ड और कार्ड गेम अपने ब्राउज़र में ऑनलाइन खेलें, कंप्यूटर, फ़ोन या टैबलेट पर, मुफ़्त और बिना डाउनलोड के, दोस्तों और दुनिया भर के खिलाड़ियों के साथ। एक गेम चुनें, टेबल खोलें, लिंक शेयर करें।",
-    perks: ["मुफ़्त", "डाउनलोड की ज़रूरत नहीं", "साइन-अप की ज़रूरत नहीं", "फ़ोन और टैबलेट पर भी"],
+    perks: ["मुफ़्त", "डाउनलोड की ज़रूरत नहीं", "साइन-अप की ज़रूरत नहीं", "कंप्यूटर, टैबलेट और फ़ोन"],
     gamesByKind: "तरह के हिसाब से गेम",
     seeAll: "सभी देखें",
     seeAllOf: (shelf) => `सभी ${shelf} देखें`,
@@ -1349,7 +1349,7 @@ const pt: HubTexts = {
     metaTitle: "Seus jogos de tabuleiro favoritos no navegador, grátis e sem download",
     metaDescription:
       "Jogue jogos de tabuleiro e de cartas online no navegador, no computador, celular ou tablet, de graça e sem download, com seus amigos e jogadores do mundo todo. Escolha um jogo, abra uma mesa e compartilhe o link.",
-    perks: ["Grátis", "Sem download", "Sem cadastro", "Celular e tablet"],
+    perks: ["Grátis", "Sem download", "Sem cadastro", "Computador, tablet e celular"],
     gamesByKind: "Jogos por tipo",
     seeAll: "Ver tudo",
     seeAllOf: (shelf) => `Ver todos: ${shelf.toLowerCase()}`,
@@ -1480,7 +1480,7 @@ const ko: HubTexts = {
     title: ["좋아하는 보드게임을", "{cards}온라인으로"],
     metaTitle: "좋아하는 보드게임을 브라우저에서, 무료로, 다운로드 없이",
     metaDescription: "보드게임과 카드게임을 브라우저에서 온라인으로 즐기세요. 컴퓨터, 휴대폰, 태블릿 어디서나 무료이고 다운로드도 필요 없으며, 친구들과 전 세계 플레이어와 함께할 수 있어요. 게임을 고르고, 테이블을 열고, 링크를 공유하세요.",
-    perks: ["무료", "다운로드 없음", "가입 필요 없음", "휴대폰·태블릿 지원"],
+    perks: ["무료", "다운로드 없음", "가입 필요 없음", "컴퓨터·태블릿·휴대폰"],
     gamesByKind: "종류별 게임",
     seeAll: "모두 보기",
     seeAllOf: (shelf) => `${shelf} 모두 보기`,
