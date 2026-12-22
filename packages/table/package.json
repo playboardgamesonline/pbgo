@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./motion": "./src/motion/motion.ts",
     "./transitions": "./src/transitions/settings.ts",
-    "./ambience": "./src/ambience/settings.ts"
+    "./ambience": "./src/ambience/settings.ts",
+    "./framed": "./src/table/framed.ts"
   },
   "scripts": {
     "test": "vitest run",

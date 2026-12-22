@@ -77,4 +77,3 @@ export const AMBIENCE_FIELDS = {
 export const MOTES_MOST = 200
 
 /** What the lab and the board it frames say to each other (`remote.ts`) */
-export type { AmbienceMessage } from "./remote"

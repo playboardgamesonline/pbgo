@@ -56,9 +56,20 @@ export type SandboxRequest =
   | { op: "takeBack"; table: SandboxTable; viewer: string }
   /** Plays for the players the game waits for (`ids`, by default the first of them): an absent player's move */
   | { op: "playFor"; table: SandboxTable; viewer: string; ids?: string[] }
+  /** Plays for everybody up to the last move before the round ends (or the game, in a game of one round) */
+  | { op: "roundEnd"; table: SandboxTable; viewer: string }
+  /** Plays the next move, whoever's it is, the one of the clock between two rounds included */
+  | { op: "next"; table: SandboxTable; viewer: string }
   | { op: "debug"; table: SandboxTable; viewer: string; command: string }
   | { op: "tick"; table: SandboxTable; viewer: string }
   | { op: "load"; table: SandboxTable; viewer: string; saved: unknown }
+
+/** A moment of the game that a made-up table plays when the page that frames it asks (the transitions lab): the opening of a new deal, the end of the round, the end of the game */
+export const SANDBOX_MOMENTS = ["opening", "roundEnd", "end"] as const
+export type SandboxMoment = (typeof SANDBOX_MOMENTS)[number]
+
+/** What the transitions lab says to the made-up table it shows in a frame */
+export type SandboxPlayMessage = { type: "pbgo:play"; moment: SandboxMoment }
 
 export type SandboxAnswer = { table: SandboxTable; game: PublicGame }
 
@@ -95,6 +106,9 @@ export function sandboxSearch(setup: SandboxSetup): string {
   if (setup.seat !== 0) params.set("seat", String(setup.seat))
   return `?${params.toString()}`
 }
+
+/** The most moves played to reach the end of a round */
+export const SANDBOX_ROUND_TURNS = 600
 
 /** The made-up players of a table of `count` seats */
 export const sandboxPlayers = (count: number): PublicPlayer[] =>
