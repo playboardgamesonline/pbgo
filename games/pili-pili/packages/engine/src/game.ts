@@ -1,5 +1,5 @@
 import { breakDeadline, type GameDefinition, startTimer, systemAction } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step, takeBack } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
 import { isOver, lookSeconds, progress, waitingFor } from "./machine"
@@ -35,6 +35,8 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, PiliPili
   apply: (state, action) => step(state, action).state,
   // What each move did, for the platform to keep in the log of the table: the state holds none
   step,
+  // What a player may take back for a few seconds at a normal table: never a move that showed anybody a card
+  takeBack,
   view: (state, playerId) => playerView(state, playerId),
   isOver,
   // The most Pilis of a player over the 6 that end the game

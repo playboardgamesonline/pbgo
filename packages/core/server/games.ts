@@ -4,6 +4,7 @@ import type { GameEntry, PlayableGame } from "../lib/binding"
 import { type PublicGame, type PublicPlayer, type GameStatus, UPDATE_EVENT, gameChannel } from "../lib/game-types"
 import { DEFAULT_LOCALE, type Locale } from "../lib/i18n"
 import type { TableSettings } from "../lib/table-settings"
+import { publicTakeBack, type TakeBackRecord } from "../lib/take-back"
 import { sanityClient } from "../sanity/client"
 import { trackAnonymously } from "./analytics"
 import { ApiError } from "./api"
@@ -13,6 +14,7 @@ import { type LoggedStep, type LogWrite, readLog, viewLogged, writeLog } from ".
 import { expirePatch, readyExpired, readyIds, readyLeft } from "./ready"
 import { supabaseAdmin } from "./supabase"
 import { isSeated, seatedPlayers } from "./table-rules"
+import { readTakeBack } from "./take-back"
 import { publicTakeover } from "./takeover"
 
 /** A table, as stored in `games` (one table per game and code: `(game, code)` is the key). */
@@ -256,7 +258,7 @@ export function newGame(game: PlayableGame, row: GameRow, data?: unknown, now = 
  * The table as `playerId` sees it. `waitingFor`, `present` and `takeovers` are public information, identical for every viewer
  * except that the viewer counts as present (their request is being served right now; `markSeen` records it after the response).
  */
-export function publicGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now(), steps: readonly LoggedStep[] = []): PublicGame {
+export function publicGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now(), steps: readonly LoggedStep[] = [], lastMove: TakeBackRecord | null = null): PublicGame {
   const { GAME } = game.binding
   // A player who left the game is no longer a member of the table: they see it as anybody does, and they are not present for the takeover (PLT-120)
   const member = isSeated(row, playerId)
@@ -285,6 +287,7 @@ export function publicGame(game: PlayableGame, row: GameRow, playerId: string | 
     waitingFor,
     present,
     takeovers,
+    takeBack: playing ? publicTakeBack(lastMove, row.version, member ? playerId : null, now) : null,
     version: row.version,
     progress: row.state ? progressOf(GAME, row.state) : null,
     updatedAt: row.updated_at ?? null,
@@ -295,10 +298,11 @@ export function publicGame(game: PlayableGame, row: GameRow, playerId: string | 
 }
 
 /**
- * The table as `playerId` sees it, with its log: `publicGame` after a read of the log of the table. Every route that answers a player with the table goes through it. A game that says nothing of what its moves did, and a table with no
+ * The table as `playerId` sees it, with its log and the move that can be taken back: `publicGame` after a read of the log of the table, and, just after a move in a game that lets one be taken back, of that move (`readTakeBack`). Every route that answers a player with the table goes through it. A game that says nothing of what its moves did, and a table with no
  * game in it yet, have no log and cost no read.
  */
 export async function servedGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now()): Promise<PublicGame> {
-  const steps = game.binding.GAME.step && row.state ? await readLog(game.slug, row.code) : []
-  return publicGame(game, row, playerId, now, steps)
+  const { GAME } = game.binding
+  const [steps, lastMove] = await Promise.all([GAME.step && row.state ? readLog(game.slug, row.code) : [], GAME.takeBack ? readTakeBack(game.slug, row, now) : null])
+  return publicGame(game, row, playerId, now, steps, lastMove)
 }

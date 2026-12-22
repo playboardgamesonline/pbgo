@@ -1,9 +1,10 @@
 import "server-only"
-import { beginOf, deadlineOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
+import { beginOf, canTakeBack, deadlineOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
 import type { PlayableGame } from "../lib/binding"
 import type { PublicGame } from "../lib/game-types"
 import { SANDBOX_CODE, SANDBOX_MAX_TURNS, type SandboxSetup, type SandboxStep, type SandboxTable, sandboxPlayers } from "../lib/sandbox"
 import { gameOptions, type OptionSettings } from "../lib/settings"
+import { mayTakeBack } from "../lib/take-back"
 import { isAdmin } from "./admin"
 import { ApiError } from "./api"
 import { restoreState } from "./debug-table"
@@ -97,6 +98,7 @@ export function sandboxTableOf(game: PlayableGame, value: unknown): SandboxTable
     version: table.version,
     steps: Array.isArray(table.steps) ? table.steps.slice(-LOG_TAIL) : [],
     seed: typeof table.seed === "number" ? table.seed : 0,
+    ...(table.lastMove && typeof table.lastMove === "object" ? { lastMove: table.lastMove } : {}),
   }
 }
 
@@ -106,8 +108,22 @@ export function sandboxAction(game: PlayableGame, table: SandboxTable, viewer: s
   if (!action.type || !(GAME.clientActions as readonly string[]).includes(action.type)) throw new ApiError("INVALID_ACTION")
   if (table.over) throw new ApiError("GAME_OVER", 409)
   const due = playDueSafely(GAME, table.state, now)
-  const step = stepOf(GAME, due.state, { ...action, type: action.type, playerId: viewer, at: now })
-  return moved(game, table, step.state, [...due.events, ...step.events])
+  const played = { ...action, type: action.type, playerId: viewer, at: now }
+  const step = stepOf(GAME, due.state, played)
+  const next = moved(game, table, step.state, [...due.events, ...step.events])
+  // As `offer_take_back` of a real table: the move that follows one taken back is final
+  const last = table.lastMove
+  const final = !!last?.taken && last.player === viewer && last.version === table.version
+  if (due.applied || final || !canTakeBack(GAME, table.state, played, step.state)) return next
+  return { ...next, lastMove: { player: viewer, version: next.version, at: now, taken: false, state: table.state } }
+}
+
+/** The last move of `viewer` taken back, as the route of a real table does it (`POST …/take-back`) */
+export function sandboxTakeBack(game: PlayableGame, table: SandboxTable, viewer: string, now = Date.now()): SandboxTable {
+  const last = table.lastMove
+  if (!last || !mayTakeBack(last, table.version, viewer, now)) throw new ApiError("NOTHING_TO_TAKE_BACK", 409)
+  const back = moved(game, { ...table, steps: table.steps.filter((step) => step.version !== last.version) }, last.state)
+  return { ...back, lastMove: { player: viewer, version: back.version, at: now, taken: true, state: null } }
 }
 
 /** Plays for players the game waits for (by default the first of them), as the server plays for an absent player */
@@ -170,5 +186,5 @@ export function sandboxView(game: PlayableGame, table: SandboxTable, viewer: str
     created_at: at,
   }
   const seat = table.players.some((player) => player.id === viewer) ? viewer : table.players[0]!.id
-  return publicGame(game, row, seat, now, table.steps as LoggedStep[])
+  return publicGame(game, row, seat, now, table.steps as LoggedStep[], table.lastMove ?? null)
 }

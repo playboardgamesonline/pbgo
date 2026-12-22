@@ -13,6 +13,7 @@ import {
   submit,
 } from "@pbgo/engine-kit"
 import { JOKER_MAX, JOKER_MIN } from "./catalogue"
+import type { Mission } from "./missions"
 import {
   type Ctx,
   betRefusal,
@@ -231,4 +232,14 @@ export function step(state: State, action: Action): PiliPiliStep {
   else perform(ctx, action)
   rest(ctx, at)
   return close(ctx)
+}
+
+/** The missions that hide cards or choices from their own players until they are played: nothing is taken back there. */
+const HIDING: readonly Mission["kind"][] = ["blind", "forehead", "three-seconds", "together"]
+
+/** A bet or a card played may be taken back while its step goes on: the last bet and the last card of a trick can set off what the mission does. With a mission that hides the hands, nothing is. */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  if (action.type !== "bet" && action.type !== "play") return false
+  if (HIDING.some((kind) => isKind(before, kind))) return false
+  return after.stage === before.stage && after.rng === before.rng && after.deck.length === before.deck.length
 }

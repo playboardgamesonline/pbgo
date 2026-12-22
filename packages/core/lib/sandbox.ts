@@ -1,5 +1,6 @@
 import type { OptionValues } from "@pbgo/engine-kit"
 import type { PublicGame, PublicPlayer } from "./game-types"
+import type { TakeBackRecord } from "./take-back"
 
 /**
  * The preview of a game in play (`/<slug>/preview/play`): a made-up table, played in the browser against the game's real engine, with no database, no account and nobody else. The whole table travels with each request (`SandboxTable`):
@@ -31,6 +32,8 @@ export type SandboxTable = {
   steps: SandboxStep[]
   /** The seed the game was dealt from: the same seed and the same turns give the same table */
   seed: number
+  /** The last move, when its player can take it back, with the state from before it (`game_take_back` of a real table) */
+  lastMove?: TakeBackRecord & { state: unknown }
 }
 
 /** What a made-up table is opened with, read from the address of the page (`sandboxParams`) */
@@ -50,6 +53,7 @@ export type SandboxRequest =
   | { op: "new"; setup: SandboxSetup }
   | { op: "view"; table: SandboxTable; viewer: string }
   | { op: "action"; table: SandboxTable; viewer: string; action: { type: string } & Record<string, unknown> }
+  | { op: "takeBack"; table: SandboxTable; viewer: string }
   /** Plays for the players the game waits for (`ids`, by default the first of them): an absent player's move */
   | { op: "playFor"; table: SandboxTable; viewer: string; ids?: string[] }
   | { op: "debug"; table: SandboxTable; viewer: string; command: string }

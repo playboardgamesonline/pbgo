@@ -51,6 +51,7 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   CODE_UNAVAILABLE: "Couldn't open the table, try again.",
   CONNECTION_LOST: "The connection was lost. Check your network and try again.",
   STALE_MOVE: "The table has moved on since this move.",
+  NOTHING_TO_TAKE_BACK: "This move can no longer be undone.",
   CONFLICT: "Someone played at the same time, try again.",
   DEBUG_DISABLED: "Debug is disabled on this server (DEBUG_GAMES=1).",
   INVALID_STATE: "This state can't be loaded into this table.",
@@ -186,6 +187,8 @@ function buildApi(slug: string) {
     ready: (code: string) => post(`${games}/${code}/ready`),
     /** `base`: the version of the table the move was made for, sent with the second try of a move whose answer was lost (`createMoveSender`): the server refuses it if the table has moved since */
     action: (code: string, action: { type: string } & Record<string, unknown>, base?: number) => post(`${games}/${code}/action`, base === undefined ? action : { ...action, base }),
+    /** Takes the player's last move back, while the table says it can be (`PublicGame.takeBack`) */
+    takeBack: (code: string) => post(`${games}/${code}/take-back`),
     /** The countdown of the table's deadline came to 0 (`PublicGame.deadlineInMs`): the server plays the deadline if it has passed, and answers with the table as it is then */
     tick: (code: string) => post(`${games}/${code}/tick`),
     replay: (code: string) => post(`${games}/${code}/replay`),

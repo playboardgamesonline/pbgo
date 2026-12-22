@@ -190,3 +190,8 @@ export function step(state: State, action: Action): DnupStep {
   rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }
+
+/** Every action of a turn may be taken back while the round goes on: all the cards are dealt, and those that change hands lay face up. */
+export function takeBack(_before: State, action: Action, after: State): boolean {
+  return action.type !== "deal" && action.type !== "nextRound" && !isRoundOver(after)
+}

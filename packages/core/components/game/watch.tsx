@@ -82,6 +82,7 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
       start: same,
       ready: same,
       action: same,
+      takeBack: same,
       tick: same,
       replay: same,
       rank: async () => ({ ...NO_RANK_CHANGE, recorded: true }),

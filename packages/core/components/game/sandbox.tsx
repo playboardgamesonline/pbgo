@@ -18,6 +18,9 @@ import { useBoardBusy } from "./use-move-clock"
 /** How long a made-up player takes to play once the board has played the last move out (`useBoardBusy`), in milliseconds */
 const BOT_DELAY_MS = 1400
 
+/** The same after a move that the player looked from can take back: long enough to try the button, which a move of anybody else puts away */
+const BOT_DELAY_TAKE_BACK_MS = 3500
+
 /** A debug command's name as a label: `princessInHand` → "Princess in hand" */
 const labelOf = (command: string) => {
   const words = command.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase()
@@ -80,6 +83,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       start: current,
       ready: current,
       action: (_code, action) => send({ op: "action", action } as SandboxRequest),
+      takeBack: () => send({ op: "takeBack" } as SandboxRequest),
       tick: () => send({ op: "tick" } as SandboxRequest),
       replay: () => send({ op: "debug", command: "start" } as SandboxRequest),
       rank: async () => ({ ...NO_RANK_CHANGE, recorded: true }),
@@ -98,11 +102,12 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   const othersKey = others.join(",")
   // a made-up player waits for the board to play the last move out, a reveal read to its end, as a person would
   const boardBusy = useBoardBusy()
+  const offered = game.takeBack?.state === "open"
   useEffect(() => {
     if (!bots || !othersKey || boardBusy) return
-    const timer = setTimeout(() => void send({ op: "playFor", ids: othersKey.split(",") } as SandboxRequest).catch((e: Error) => setError(e.message)), BOT_DELAY_MS)
+    const timer = setTimeout(() => void send({ op: "playFor", ids: othersKey.split(",") } as SandboxRequest).catch((e: Error) => setError(e.message)), offered ? BOT_DELAY_TAKE_BACK_MS : BOT_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [bots, othersKey, boardBusy, game.version, send])
+  }, [bots, othersKey, boardBusy, game.version, offered, send])
 
   /** A new table for this setup; the address says it, so that it opens again as it is */
   const deal = useCallback(

@@ -90,6 +90,13 @@ export type GameDefinition<State, Action extends PlayerAction, View, SetupData =
    * Play an action through `stepOf()`, never through `apply` or `step` directly: it works for a game with or without a log.
    */
   step?: (state: State, action: Action) => Step<State, Event>
+  /**
+   * Whether the player who made `action` may take it back: the state goes back to `before`, as if nothing had been played. Optional: a game without it lets nobody take a move back.
+   * - Only a move that told nobody anything new: no card drawn, turned over or dealt, no secret choice shown, no round ended. Whoever takes a move back must not know more than before making it (`takeBackProblems` checks it in the tests of the game).
+   * - It looks at what the move did (`before`, `after`), not only at its type: the same card played may end a turn that draws three more.
+   * - The clock, who has played since and whether the table is ranked are the platform's to judge. A game that is over is never asked. Read it through `canTakeBack()`, never directly.
+   */
+  takeBack?(before: State, action: Action, after: State): boolean
   view: (state: State, playerId: string | null) => View
   isOver: (state: State) => boolean
   /**

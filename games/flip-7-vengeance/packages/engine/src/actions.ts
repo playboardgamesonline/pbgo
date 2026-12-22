@@ -168,3 +168,9 @@ export function step(state: State, action: Action): VengeanceStep {
   rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }
+
+/** To stay, or to use a card held, may be taken back while the round goes on and as long as it turned no card over. */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  if (action.type === "hit" || action.type === "deal" || action.type === "nextRound") return false
+  return after.stack.length > 0 && after.rng === before.rng && after.deck.length === before.deck.length
+}
