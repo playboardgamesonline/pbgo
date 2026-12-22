@@ -33,7 +33,7 @@ type MultiSelectProps = Omit<React.ComponentProps<"div">, "onChange" | "role" | 
   "aria-label": string
   /** What the counter says, from how many are picked and how many can be: "2 of 5". */
   counter?: (count: number, max: number) => string
-  /** What to suggest under the field, the best first: the `value` of an option, and a small mark that stands after its name if it wants one (the star of a favourite). The ones that are picked, or that are no option, are left out. */
+  /** What to suggest under the field, the best first: the `value` of an option, and a small mark that stands after its name if it wants one (the mark of a favourite). The ones that are picked, or that are no option, are left out. */
   suggestions?: readonly { value: string; mark?: React.ReactNode }[]
   /** What names the line of the suggestions: "Suggestions". */
   suggestionsLabel?: string

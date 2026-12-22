@@ -2,8 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react"
 
-// The favourite games of the member who is signed in, the ones they starred, as many as they like (`starred_games`): read once a page asks for them (`GET /api/hub/favorites`) and shared by every star of the page, changed by a star
-// (`POST /api/hub/favorites`). They are not the five games their profile shows, which they pick in the Edit profile window. A visitor who is not signed in has none and sees no star, and neither does anybody while the favourites cannot be read.
+// The favourite games of the member who is signed in, the ones they starred, as many as they like (`starred_games`): read once a page asks for them (`GET /api/hub/favorites`) and shared by every mark of the page, changed by a mark
+// (`POST /api/hub/favorites`). They are not the five games their profile shows, which they pick in the Edit profile window. A visitor who is not signed in has none and sees no mark, and neither does anybody while the favourites cannot be read.
 
 type State = { status: "unknown" | "none" | "member"; slugs: readonly string[] }
 
@@ -33,7 +33,7 @@ async function load() {
   }
 }
 
-/** The member's favourite games, and whether there are stars to draw at all (a guest's pages have none). */
+/** The member's favourite games, and whether there are marks to draw at all (a guest's pages have none). */
 export function useFavoriteGames(): State {
   useEffect(() => void load(), [])
   return useSyncExternalStore(subscribe, () => state, () => SERVER)
@@ -49,9 +49,9 @@ export async function toggleFavorite(slug: string): Promise<boolean> {
     const response = await fetch("/api/hub/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game: slug, on }) })
     if (response.ok) return true
   } catch {
-    // Told by the star, like a refusal
+    // Told by the mark, like a refusal
   }
-  // Only this game is put back: another star may have been pressed meanwhile
+  // Only this game is put back: another mark may have been pressed meanwhile
   set({ ...state, slugs: withStar(state.slugs, slug, !on) })
   return false
 }
