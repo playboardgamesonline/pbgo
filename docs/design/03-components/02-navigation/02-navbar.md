@@ -13,7 +13,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarEnd` | The right island: the account |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
 | `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, Play and the menu at its right |
-| `NavbarActionMenu` | The menu of a button of an island: the island itself grows into it, from its place and its size, aligned with its end, and goes back the same way. `trigger` is the `NavbarAction`, the children are `DropdownMenuItem`s |
+| `NavbarActionMenu` | The menu of a button of an island: the island itself grows into it, from its place and its size, aligned with its end, and goes back the same way (`MorphMenu` of `@pbgo/ui/platform/morph-menu`, which any button can turn into: a game's Play). `trigger` is the `NavbarAction`, the children are `DropdownMenuItem`s |
 | `NavbarBrand` | The home's button around the `Logo` |
 | `NavbarTabs` | The tabs, next to the brand in the same island |
 | `NavbarTab` | One tab, a link. `current` marks the page the visitor is in |

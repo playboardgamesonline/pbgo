@@ -45,7 +45,7 @@ export function ComingSoonAsk({ slug, signedIn }: { slug: string; signedIn: bool
 }
 
 /** What comes under a button that asks for a game to come: the words a member agrees to before they press it; for a guest who pressed it, the field of their address, then the line that says to look at their inbox; and an error. */
-export function GameAlertFollowUp({ alert, signedIn, className }: { alert: ReturnType<typeof useGameAlert>; signedIn: boolean; className?: string }) {
+export function GameAlertFollowUp({ alert, signedIn, words = true, className }: { alert: ReturnType<typeof useGameAlert>; signedIn: boolean; /** The words a member agrees to are written before the press. Without them, the button says them in its answer */ words?: boolean; className?: string }) {
   const { on, sent, pending, error } = alert
   const pathname = usePathname()
   const [email, setEmail] = useState("")
@@ -60,7 +60,7 @@ export function GameAlertFollowUp({ alert, signedIn, className }: { alert: Retur
 
   return (
     <>
-      {signedIn && !on && on !== null && <p className={`text-xs text-muted-foreground ${className ?? "text-center"}`}>{consentIn(GAME_ALERT_CONSENTS, locale)}</p>}
+      {words && signedIn && !on && on !== null && <p className={`text-xs text-muted-foreground ${className ?? "text-center"}`}>{consentIn(GAME_ALERT_CONSENTS, locale)}</p>}
       {!signedIn && on && !sent && (
         <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-2">
           <div className="flex gap-2">

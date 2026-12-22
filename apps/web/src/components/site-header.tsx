@@ -14,6 +14,7 @@ import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, 
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { hrefIn, localeOfPath, localizedPath } from "@/lib/i18n/locales"
 import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
 import { SiteSocial } from "@/components/site-social"
@@ -68,6 +69,9 @@ const addressOf = (pathname: string) => (pathname === "/index" ? "/" : pathname)
 
 /** Whether the address is a game's page on the hub: `/game/<slug>`, or `/<slug>`, the game's own address, which shows the same page (a rewrite, PLT-106). */
 const isGamePage = (pathname: string) => pathname.startsWith("/game/") || findGame(pathname.replace(/^\/|\/$/g, "")) !== null
+
+/** The game's page that the page which opens a table belongs to (`/game/skyjo/new`), or null for any other address. */
+const gameOfNewTable = (pathname: string) => /^(\/game\/[^/]+)\/new$/.exec(pathname)?.[1] ?? null
 
 /** Whether the address is the page of a shelf of games, `/games/party`: under the Games tab, with the way back to the games like a game's page. */
 const isShelfPage = (pathname: string) => pathname.startsWith("/games/")
@@ -144,6 +148,8 @@ export function SiteHeader() {
   const member = account.status === "signed-in"
   // A game's page and a shelf's have the way back to the games in an island of its own, at the left of the first one, from `sm`: on a phone the bar has no room for it next to the dock, and the head of the page has the way back itself
   const back = isGamePage(pathname) || isShelfPage(pathname)
+  // The page that opens a table is a step of the game's page: the way back leads there, and a phone has no tab bar under its button
+  const newTableOf = gameOfNewTable(pathname)
 
   return (
     <>
@@ -153,7 +159,7 @@ export function SiteHeader() {
         <div className="flex min-w-0 items-center gap-2">
           {back && (
             <NavbarBack asChild className={cn("max-sm:hidden", member && appMode && isGamePage(pathname) && "max-md:hidden")}>
-              <Link href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
+              <Link href={newTableOf ? localizedPath(newTableOf, locale) : hrefIn("/games", locale)} aria-label={newTableOf ? undefined : t.backToGames} title={newTableOf ? GAME_PAGE_TEXTS[locale].back : t.backToGames}>
                 <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
               </Link>
             </NavbarBack>
@@ -229,7 +235,7 @@ export function SiteHeader() {
         </div>
       </Navbar>
       {member && appMode && <PhoneTopFade />}
-      {member && appMode && (
+      {member && appMode && !newTableOf && (
         <NavbarTabBar aria-label={t.mainNav}>
           {MEMBER_TABS.map((tab) => (
             <NavbarTabBarItem key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
