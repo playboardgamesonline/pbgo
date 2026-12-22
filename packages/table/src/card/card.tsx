@@ -54,9 +54,9 @@ export type CardProps = {
   /** Drawn over everything else, the blooms of other cards included */
   above?: boolean
   /**
-   * How the card stands for the player: `base`, `interactive` (can be chosen now), `selected` (picked), `disabled`, `out`, or `hover` and `pressed` to force them. The table draws the state itself: a bloom of light in the game's colours (`UI_THEME.card`), the lift and the growth of
-   * a card under the pointer or picked, the dip of a pressed one, the dark of a disabled one. It raises an `interactive` card to `hover` and `pressed` from the pointer and the keyboard, so a game wires none of it. Without a state the card has none: it only reports the pointer
-   * and the game lifts and lights it with `gloss`. A card that can be pressed (`interactive`, `selected`) takes `onPress`, and only such a card does: one in any other state lets the pointer by
+   * How the card stands for the player: `base`, `ready` (can be picked before the turn comes, with no light), `interactive` (can be chosen now), `selected` (picked), `disabled`, `out`, or `hover` and `pressed` to force them. The table draws the state itself: a bloom of light in the game's colours (`UI_THEME.card`), the lift and the growth of
+   * a card under the pointer or picked, the dip of a pressed one, the dark of a disabled one. It raises an `interactive` or a `ready` card to `hover` and `pressed` from the pointer and the keyboard, so a game wires none of it. Without a state the card has none: it only reports the pointer
+   * and the game lifts and lights it with `gloss`. A card that can be pressed (`ready`, `interactive`, `selected`) takes `onPress`, and only such a card does: one in any other state lets the pointer by
    */
   state?: CardState
   /** The card was pressed: a click, a tap, or Enter or Space on its keyboard stand-in. A card in a state takes it only while it can be pressed; one with no state takes a click or a tap alone, with no light and no key */

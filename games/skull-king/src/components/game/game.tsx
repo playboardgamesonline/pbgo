@@ -13,6 +13,7 @@ import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/c
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
+import { usePlayAhead } from "@pbgo/core/components/game/use-play-ahead"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -114,8 +115,17 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
 
+  // A card picked before the viewer's turn is played by itself when it comes, if the lead suit still allows it
+  const ahead = usePlayAhead<number>({
+    phase: step.kind === "play" ? "turn" : step.kind === "ahead" ? "ahead" : "closed",
+    busy: busy || sending || held,
+    allowed: (card) => step.kind === "play" && step.playable.includes(card),
+    play: (card) => void send({ type: "play", card }),
+  })
+
   /** What the viewer does: a bid, a card, the next round dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
+    ahead.clear()
     if (await sendMove(action)) setPicked(NO_CHOICE)
   }
 
@@ -230,7 +240,12 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
         sending={sending}
         step={step}
         choice={choice}
-        onChoice={setPicked}
+        onChoice={(next) => {
+          ahead.clear()
+          setPicked(next)
+        }}
+        ahead={ahead.picked}
+        onAhead={ahead.press}
         timeline={timeline}
         playing={playing}
         busy={busy}

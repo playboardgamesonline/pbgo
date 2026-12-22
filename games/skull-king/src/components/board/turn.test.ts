@@ -57,16 +57,29 @@ describe("the bids", () => {
 describe("the cards of the hand", () => {
   const playing = () => run(open(), "bids")
 
-  it("can be played by the player of the turn, the cards the lead suit forbids dark, and nothing to do off their turn", () => {
+  it("can be played by the player of the turn, the cards the lead suit forbids dark, and stand as they are off their turn", () => {
     const state = run(run(open(9), "lastRound"), "bids")
     const view = viewOf(state)
     const step = stepOf(view)
     expect(step.kind).toBe("play")
     for (const face of view.me!.hand) expect(handState(step, NO_CHOICE, face), face.type).toBe(view.me!.playable.includes(face.id) ? "interactive" : "disabled")
     const other = GAME.view(state, PLAYERS.map((player) => player.id).find((id) => id !== view.me!.id)!)
-    expect(stepOf(other)).toEqual({ kind: "none" })
     for (const face of other.me!.hand) expect(handState(stepOf(other), NO_CHOICE, face)).toBe("base")
     expect(handState(step, NO_CHOICE, view.me!.hand[0]!, true)).toBe("base")
+  })
+
+  it("can be picked ahead by a player who has not played to the trick yet, but for the Tigress, who asks what she is played as", () => {
+    const state = run(run(run(open(9), "lastRound"), "bids"), "tigressInHand")
+    const leader = waitingPlayers(GAME, state)[0]!
+    const others = PLAYERS.map((player) => player.id).filter((id) => id !== leader)
+    for (const id of others) {
+      const view = GAME.view(state, id)
+      expect(stepOf(view)).toEqual({ kind: "ahead", cards: view.me!.hand.filter((face) => face.type !== "tigress").map((face) => face.id) })
+    }
+    const view = GAME.view(state, leader)
+    const card = view.me!.hand.find((face) => view.me!.playable.includes(face.id) && face.type !== "tigress")!
+    const after = GAME.apply(state, { type: "play", playerId: leader, card: card.id })
+    expect(stepOf(GAME.view(after, leader))).toEqual({ kind: "none" })
   })
 
   it("play the card pressed, the lead suit named by the ticker when there is one (p. 7)", () => {
