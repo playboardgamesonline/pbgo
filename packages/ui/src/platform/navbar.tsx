@@ -74,7 +74,7 @@ function NavbarIsland({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, the share button and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
+ * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, Play and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
  */
 function NavbarAction({ className, asChild = false, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "button"

@@ -12,7 +12,7 @@ import type { GameRulebook } from "@/lib/game-page"
 // a press opens a small menu with a row for each language, the visitor's first (`rulebooks` of `lib/game-page.ts`). A rulebook opens in a new tab, which the arrow of a menu's row says. The picto is named "Rules" for a screen reader and for the pointer (`aria-label`, `title`).
 // The language's code is a chip that a screen reader does not read (the link carries the `lang`, and the title is in that language: "Règles du jeu - Flip 7"). A game with no rulebook has no button at all. It is a client component for the menu alone.
 
-export function RulesButton({ slug, rulebooks, label = "Rules" }: { slug: string; rulebooks: readonly GameRulebook[]; label?: string }) {
+export function RulesButton({ slug, rulebooks, label = "Rules", className }: { slug: string; rulebooks: readonly GameRulebook[]; label?: string; className?: string }) {
   const [only] = rulebooks
   if (!only) return null
   // A rulebook opens in another tab, and counts once, whichever language it is in
@@ -22,7 +22,7 @@ export function RulesButton({ slug, rulebooks, label = "Rules" }: { slug: string
 
   if (rulebooks.length === 1) {
     return (
-      <Button variant="outline" size="icon-xl" asChild>
+      <Button variant="outline" size="icon-xl" className={className} asChild>
         <a href={only.href} target="_blank" rel="noopener noreferrer" lang={only.language} aria-label={label} title={label} onClick={count}>
           {book}
         </a>
@@ -33,7 +33,7 @@ export function RulesButton({ slug, rulebooks, label = "Rules" }: { slug: string
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon-xl" aria-label={label} title={label}>
+        <Button variant="outline" size="icon-xl" className={className} aria-label={label} title={label}>
           {book}
         </Button>
       </DropdownMenuTrigger>

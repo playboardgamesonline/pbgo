@@ -1,11 +1,12 @@
 "use client"
 
-import { ArrowDown01Icon, DiceIcon, PlayIcon, TrophyIcon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
-import { QueueButton } from "@pbgo/ui/platform/queue"
+import { NavbarAction } from "@pbgo/ui/platform/navbar"
+import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
@@ -24,7 +25,7 @@ const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play" }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The round button of the page's bar on a phone (`GamePhoneBar`): the icon alone, the same menu, and the time waited with a cross while it searches */ compact?: boolean }) {
   const words = useUiWords()
   const queue = useQueue()
   const account = useAccount()
@@ -45,6 +46,44 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     }
   }
 
+  const around = (button: React.ReactElement) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
+      <DropdownMenuContent align={compact ? "end" : "start"} sideOffset={compact ? 10 : undefined} className="w-72">
+        {KINDS.map((kind) => (
+          <DropdownMenuItem key={kind} onSelect={() => void search(kind)} className="items-start py-2.5">
+            <HugeiconsIcon icon={ICONS[kind]} strokeWidth={2} aria-hidden="true" className="mt-0.5" />
+            <span className="flex flex-col items-start gap-0.5">
+              <span className="text-base">{words.modes[kind]}</span>
+              <span className="text-sm text-muted-foreground">{words.modeHints[kind]}</span>
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  if (compact) {
+    return (
+      <>
+        {waiting ? (
+          <NavbarAction aria-label={words.queue.stop} onClick={() => void leaveQueue()} className="w-auto gap-1.5 px-3 text-sm">
+            <QueueTimer seconds={seconds} />
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" aria-hidden="true" />
+          </NavbarAction>
+        ) : (
+          around(
+            <NavbarAction aria-label={label} disabled={disabled}>
+              <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+            </NavbarAction>
+          )
+        )}
+        {ageDialog}
+        {nicknameDialog}
+      </>
+    )
+  }
+
   return (
     <>
       <QueueButton
@@ -54,22 +93,7 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
         // A press opens the menu: it is the item picked that starts the search
         onSearch={() => {}}
         onCancel={leaveQueue}
-        around={(button) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72">
-              {KINDS.map((kind) => (
-                <DropdownMenuItem key={kind} onSelect={() => void search(kind)} className="items-start py-2.5">
-                  <HugeiconsIcon icon={ICONS[kind]} strokeWidth={2} aria-hidden="true" className="mt-0.5" />
-                  <span className="flex flex-col items-start gap-0.5">
-                    <span className="text-base">{words.modes[kind]}</span>
-                    <span className="text-sm text-muted-foreground">{words.modeHints[kind]}</span>
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        around={around}
       >
         <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
         {label}
