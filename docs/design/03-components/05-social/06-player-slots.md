@@ -9,7 +9,7 @@ player-slots
 ```
 
 - A place that nobody has is a circle with a plus in it, with the thin outline and the background of a free slot of the row of games, open whatever else the zone holds. A press opens a panel (`picker`): the [friend picker](04-invite-friend.md#as-a-panel), the friends right away, with no menu in front of them.
-- A person is their picture with the [dot of their presence](03-the-dots-of-presence.md), their name under it ("You" for the visitor) and a crown on the one who leads. A name that does not fit under the picture is cut. An invitation that has not been answered is a faint picture with a dashed outline.
+- A person is their picture with the [dot of their presence](03-the-dots-of-presence.md), their name under it ("You" for the visitor) and, over the one who leads, the gold crown of the tables (`Crown`, `@pbgo/ui/platform/crown`: a picture of the 3D crown of a board, the same over the host of a table). A name that does not fit under the picture is cut. An invitation that has not been answered is a faint picture with a dashed outline.
 - A press on a person opens their menu (`menu`), when the page has one for them: their profile and, for the leader, the lead and the way out of the group.
 - `size` is how many places there are, which the page says: `placesFor` for a group, the seats of the game for a table of one's own. The row has no label: what it is says itself.
 - It decides nothing: who is in the row, how many places it has and what a press does are the page's. The order the places fill in is `layoutRow` of `@pbgo/ui/play-zone`, which is tested as it is.

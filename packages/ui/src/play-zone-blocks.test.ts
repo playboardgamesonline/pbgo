@@ -167,7 +167,7 @@ describe("the row of players", () => {
 
   it("crowns the one who leads and marks the dot of their presence, and has no label of its own", () => {
     const html = row({ players: [you, ann], size: 5 })
-    expect(html.match(/<svg[^>]*>(?:(?!<\/svg>).)*<\/svg>/gs)?.length ?? 0).toBeGreaterThan(1)
+    expect(html.match(/data-slot="crown"/g)).toHaveLength(1)
     expect(html).toContain('data-status="online"')
     expect(html).not.toMatch(/<h\d/)
     expect(html).toContain('aria-label="Players"')

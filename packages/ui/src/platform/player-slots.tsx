@@ -1,12 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { CrownIcon, PlusSignIcon } from "@hugeicons/core-free-icons"
+import { PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { initials, type FriendStatus } from "../friends"
 import { layoutRow, SLOT_LINE_NARROW, SLOT_LINE_WIDE, slotColumns } from "../play-zone"
 import { cn } from "../utils"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
+import { Crown } from "./crown"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./dropdown-menu"
 import { PresenceDot } from "./friends-panel"
 import { useUiWords } from "./ui-words"
@@ -132,7 +133,7 @@ function Person({ player, menu, disabled }: { player: SlotPlayer; menu?: (player
     <>
       <span className="relative block w-full">
         {player.leader && (
-          <HugeiconsIcon icon={CrownIcon} strokeWidth={2} aria-hidden="true" className="absolute -top-3 left-1/2 z-10 size-5 -translate-x-1/2" />
+          <Crown className="absolute -top-3 left-1/2 z-10 size-6 -translate-x-1/2" />
         )}
         {entries ? (
           <DropdownMenu>
