@@ -108,6 +108,9 @@ export type SceneProps = {
   step: Step
   choice: Choice
   onChoice: (choice: Choice) => void
+  /** The card picked before the viewer's turn, by its id, and the press that picks it or puts it back */
+  ahead: number | null
+  onAhead: (card: number) => void
   /** What the last move did and when, from the log (`timelineOf`): the cards that came into the trick, the bid cards that came to a seat, the tricks gathered, the round dealt, and the card that won the trick lying in the middle */
   timeline: Timeline
   /** The last move is one this board watched come (`playing` of `useMoveClock`), and it is still playing out (`busy`): a table that was opened or reloaded is drawn as it is, and nothing flies */
@@ -163,7 +166,7 @@ function BandLight({ band, state }: { band: number; state: CardState }) {
 const TRICK_DROP = "trick"
 const TRICK_ROOM = 0.6
 
-function World({ view, catalog, pointsText, onAction, sending: busy, step, choice, onChoice, timeline: told, playing, busy: moving, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, pointsText, onAction, sending: busy, step, choice, onChoice, ahead, onAhead, timeline: told, playing, busy: moving, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -279,10 +282,12 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const trickLit = dropLit(dragState, TRICK_DROP, undefined)
   /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn it only lifts under the pointer */
   const handCard = (face: Face, local: (pose: Pose) => Pose): ZoneCard => {
-    const state = shown(handState(step, choice, face, busy))
+    const state = step.kind === "play" && ahead === face.id ? "selected" : shown(handState(step, choice, face, busy))
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }
+    // Before the viewer's turn a press picks the card to play when it comes, with no light on the hand (`ready`): the one picked rises as a picked card does, and stays up on the turn until it goes by itself
+    if (step.kind === "ahead" && !busy && step.cards.includes(face.id)) return { ...base, state: ahead === face.id ? "selected" : "ready", onPress: () => onAhead(face.id), ariaLabel: fill(words.playNamed, { card: named(face) }) }
     if (state === "base") return { ...base, ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return {
