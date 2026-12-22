@@ -3,6 +3,7 @@ import type { LocalRow } from "../lib/local-hours"
 import { type DirectoryPlayer, mergeDirectory } from "../lib/player-directory"
 import { CONFIG } from "@pbgo/analytics/config"
 import { gameOfPath } from "../lib/gamemaster-stats"
+import { type BoardSession, type RunFinish, type RunStart } from "../lib/table-runs"
 
 /**
  * The gamemaster's reads of PostHog (`/gamemaster`): visitors, pages, the events of the games and the searches, and the errors of the
@@ -342,4 +343,32 @@ export async function loadPostHogUsage(): Promise<PostHogUsage> {
   ])
   const start = new Date()
   return { events: num(events[0]?.[0]), exceptions: num(events[0]?.[1]), recordings: num(recordings[0]?.[0]), since: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1)).toISOString() }
+}
+
+/** The games that began in the last `hours` and in the `hours` before them, with their ends and, for the last `hours`, the sessions on their boards (`lib/table-runs.ts`). */
+export type TableRunRows = { starts: RunStart[]; finishes: RunFinish[]; sessions: BoardSession[]; replays: { host: string; project: string } }
+
+export async function loadTableRuns(hours: number): Promise<TableRunRows> {
+  const h = Math.round(hours)
+  const ttl = 5 * 60_000
+  // The ends of the games of the last hours can come up to six hours after the end of the period before
+  const twice = `timestamp > now() - interval ${2 * h} hour`
+  const [starts, finishes, boards, recordings] = await Promise.all([
+    hogql(`select toUnixTimestamp(timestamp), properties.game, properties.group, properties.players from events where event = 'game_started' and ${twice} and {filters} order by timestamp limit 5000`, ttl),
+    hogql(`select toUnixTimestamp(timestamp), properties.game, properties.group from events where event = 'game_finished' and ${twice} and {filters} order by timestamp limit 10000`, ttl),
+    hogql(
+      `select $session_id, extract(properties.$pathname, '^/([a-z0-9-]+)/game/'), toUnixTimestamp(min(timestamp)), toUnixTimestamp(max(timestamp)), any(person.properties.username) from events where timestamp > now() - interval ${h + 1} hour and properties.$pathname like '/%/game/:code' and $session_id != '' and {filters} group by 1, 2 limit 10000`,
+      ttl,
+    ),
+    hogql(`select session_id, toUnixTimestamp(min(min_first_timestamp)) from raw_session_replay_events where min_first_timestamp > now() - interval ${h + 2} hour group by session_id limit 20000`, ttl),
+  ])
+  const recorded = new Map(recordings.map(([id, from]) => [String(id), num(from)]))
+  return {
+    starts: starts.flatMap(([at, game, group, players]) => (str(game) ? [{ at: num(at), game: str(game)!, group: str(group), players: num(players) }] : [])),
+    finishes: finishes.flatMap(([at, game, group]) => (str(game) ? [{ at: num(at), game: str(game)!, group: str(group) }] : [])),
+    sessions: boards.flatMap(([id, game, first, last, name]) =>
+      str(id) && str(game) ? [{ id: String(id), game: String(game), first: num(first), last: num(last), name: str(name), recordedFrom: recorded.get(String(id)) ?? null }] : [],
+    ),
+    replays: { host: apiHost(), project: project()! },
+  }
 }
