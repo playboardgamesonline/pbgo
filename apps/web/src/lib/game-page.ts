@@ -46,6 +46,8 @@ export type GamePage = {
   categories: GameCategory[]
   /** The credits one after the other: a line for each role somebody has on the game (designers, artists…), then the publishers, then the year it came out ("Released 2024": a year is all the Studio's date says for sure); only the lines that have a value. */
   facts: GameFact[]
+  /** The publishers of the game that have a website, each with its address: the menu of the page on a phone leads there. Empty: it has no such row. */
+  publisherSites: { name: string; href: string }[]
   /** One per language the game has a rulebook in, the visitor's language first. Empty: the page has no button for the rules. */
   rulebooks: GameRulebook[]
   /** The game's page on BoardGameGeek, with BoardGameGeek's icon (an address on this site: the server finds it there). Null when the Studio has no id for the game there: the page has no such button. */
@@ -123,6 +125,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     age: game.age === null ? null : words.table.ages(game.age),
     categories: game.categories.map((name) => ({ name, label: categoryName(name, page), href: hrefIn(`/games?${new URLSearchParams({ category: name })}`, page) })),
     facts: [...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])].map((line) => ({ ...line, label: creditLabel(line.label, page) })),
+    publisherSites: game.publishers.flatMap(({ name, url }) => (url ? [{ name, href: url }] : [])),
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
     shop: game.buyUrl,

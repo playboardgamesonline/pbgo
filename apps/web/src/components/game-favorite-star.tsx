@@ -8,7 +8,7 @@ import { FAVORITE_TEXTS } from "@/lib/i18n/favorites"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** Whether a game is a favourite of the member, what its star says and what a press on it does. */
-function useFavorite(slug: string) {
+export function useFavorite(slug: string) {
   const { status, slugs } = useFavoriteGames()
   const words = FAVORITE_TEXTS[useSiteLocale()]
   const on = slugs.includes(slug)

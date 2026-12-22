@@ -55,7 +55,7 @@ const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
  * and a toast tells who joined or left the group (`useGroupNews`). While the visitor looks for a game (the button of a game's page, `lib/matchmaking.ts`), the closed bar has a small pill for it before the games, and the panel a card at the top, over the tabs. Joining a friend's
  * table is not drawn: a table's code never reaches a friend, and the group is how people play together (the demo account's buttons call the routes, which say it is done). A visitor with no friend at a game has the button that invites a friend in the bar, which copies the address of the sign-in, where a friend can come and sign in.
  */
-export function SiteSocial({ account, game, phone = false }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode; /** A phone's row in place of the closed dock under `md` (the flag `web-app-install`): the picture, which opens the panel, what the friends are doing (`FriendsRow`) and the offer to install the web app */ phone?: boolean }) {
+export function SiteSocial({ account, game, phone = false, phoneRow = true }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode; /** A phone's row in place of the closed dock under `md` (the flag `web-app-install`): the picture, which opens the panel, what the friends are doing (`FriendsRow`) and the offer to install the web app */ phone?: boolean; /** Whether that row is drawn: a game's page has a bar of its own on a phone (`GamePhoneBar`), and none of it */ phoneRow?: boolean }) {
   const social = useSocial(account)
   const locale = useSiteLocale()
   const t = SOCIAL_TEXTS[locale]
@@ -155,7 +155,7 @@ export function SiteSocial({ account, game, phone = false }: { account: Account;
 
   return (
     <>
-      {phone && !open && (
+      {phone && phoneRow && !open && (
         // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens the panel, what the friends are doing, then the offer to install the app
         <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 md:hidden">
           {/* A page with a search screen (Games, Tables, Tournaments) gives the whole row to its search field: no picture, no capsule */}

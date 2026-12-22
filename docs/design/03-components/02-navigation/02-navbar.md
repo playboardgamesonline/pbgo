@@ -12,6 +12,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
+| `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, the share button and the menu at its right |
 | `NavbarBrand` | The home's button around the `Logo` |
 | `NavbarTabs` | The tabs, next to the brand in the same island |
 | `NavbarTab` | One tab, a link. `current` marks the page the visitor is in |
