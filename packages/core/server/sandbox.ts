@@ -2,7 +2,7 @@ import "server-only"
 import { beginOf, canTakeBack, deadlineOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
 import type { PlayableGame } from "../lib/binding"
 import type { PublicGame } from "../lib/game-types"
-import { SANDBOX_CODE, SANDBOX_MAX_TURNS, type SandboxSetup, type SandboxStep, type SandboxTable, sandboxPlayers } from "../lib/sandbox"
+import { SANDBOX_CODE, SANDBOX_MAX_TURNS, SANDBOX_ROUND_TURNS, type SandboxSetup, type SandboxStep, type SandboxTable, sandboxPlayers } from "../lib/sandbox"
 import { gameOptions, type OptionSettings } from "../lib/settings"
 import { mayTakeBack } from "../lib/take-back"
 import { isAdmin } from "./admin"
@@ -54,6 +54,27 @@ function playTurns(game: PlayableGame, table: SandboxTable, turns: number): Sand
   }
   return current
 }
+
+/** The round a table is in, as its view says it (`round`, or Odin's `deal`): undefined for a game of one round */
+function roundOf(game: PlayableGame, table: SandboxTable): unknown {
+  const view = game.binding.GAME.view(table.state, table.players[0]!.id) as { round?: unknown; deal?: unknown }
+  return view.round ?? view.deal
+}
+
+/** The table one move before its round ends (or its game, whichever comes first), played for everybody: the next move (`sandboxNext`) ends it */
+export function sandboxRoundEnd(game: PlayableGame, table: SandboxTable): SandboxTable {
+  const round = roundOf(game, table)
+  let current = table
+  for (let i = 0; i < SANDBOX_ROUND_TURNS; i++) {
+    const next = playTurns(game, current, 1)
+    if (next === current || next.over || roundOf(game, next) !== round) break
+    current = next
+  }
+  return current
+}
+
+/** The next move, whoever's it is, the one of the clock between two rounds included */
+export const sandboxNext = (game: PlayableGame, table: SandboxTable): SandboxTable => playTurns(game, table, 1)
 
 /** Runs one command of the game's debug panel (`GAME.debug`); `INVALID_ACTION` for a name the game does not have */
 function runDebug(game: PlayableGame, table: SandboxTable, command: string): SandboxTable {

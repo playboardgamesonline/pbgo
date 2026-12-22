@@ -14,6 +14,8 @@ Every aid is a concept of the kit, worded once and never after a game: its words
 | `discard-view` | Discard pile | The cards of the discard pile, in a small window over it when you point at it | no |
 | `unplayable-cards` | Unplayable cards | The cards of your hand that cannot be played now are greyed out | no |
 
+An aid in `PAUSED_AIDS` (same file) is drawn in no game and has no switch anywhere, whatever a game declares and a player chose: `card-powers` for now. Taking it out of the list brings it back everywhere.
+
 An aid never plays nor counts for the player: it shows what the rules let them look at, never which move to make, a chance or a score worked out for them. A move that can be made is not lit as a help (greying the cards the rules forbid is allowed, as `unplayable-cards`: a press on one would be refused anyway), and no odds, cards left by kind, live score or goal is shown (the owner, 2026-12-15: that is cheating). The number of cards in the draw pile is the pile's own count, written under it. A sorted hand is no aid either: it is the default of every board.
 
 ## The window over the discard pile
