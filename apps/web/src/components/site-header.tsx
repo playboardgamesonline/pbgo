@@ -151,7 +151,7 @@ export function SiteHeader() {
       <Navbar className={cn("fixed inset-x-0 top-0 z-40", member && appMode && "max-md:[&>div]:px-3")}>
         <div className="flex min-w-0 items-center gap-2">
           {back && (
-            <NavbarBack asChild className="max-sm:hidden">
+            <NavbarBack asChild className={cn("max-sm:hidden", member && appMode && isGamePage(pathname) && "max-md:hidden")}>
               <Link href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
                 <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
               </Link>
@@ -212,7 +212,8 @@ export function SiteHeader() {
         <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
             <SiteLocaleProvider locale={locale}>
-              <SiteSocial account={account.account} phone={appMode} />
+              {/* On a phone a game's page has its own bar in the app (`GamePhoneBar`: the way back, the share button and the menu) */}
+              <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} />
             </SiteLocaleProvider>
           ) : (
             <NavbarEnd>

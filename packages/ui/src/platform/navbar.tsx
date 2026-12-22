@@ -74,6 +74,21 @@ function NavbarIsland({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
+ * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, the share button and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
+ */
+function NavbarAction({ className, asChild = false, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "button"
+  return (
+    <Comp
+      data-slot="navbar-action"
+      type={asChild ? undefined : "button"}
+      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted", className)}
+      {...props}
+    />
+  )
+}
+
+/**
  * The way back, in an island of its own at the left of the first one, on a page that belongs to a list (a game's page, to the games): an arrow in a square button as high as the tabs, as quiet as a tab and with the same fill under the pointer. Give the link an `aria-label`;
  * `className` is the island's. The island takes its place in the row (the first one moves right by its width and the gap), so the page that has one puts both in a group (`flex items-center gap-2`) at the left of the bar, and leaves the island out where the bar is too narrow for it.
  */
@@ -427,4 +442,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarIsland }
