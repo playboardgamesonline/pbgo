@@ -5,6 +5,7 @@ import { TURNED_STYLE, usePhoneTurn } from "./phone-turn"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { OptionValues } from "@pbgo/engine-kit"
 import { cn } from "@pbgo/ui/utils"
+import { afterRoundMoment } from "../../lib/round-moment"
 import { playSound } from "../../lib/sound"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
 import { Chat } from "./chat"
@@ -113,12 +114,21 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
   const current = paused ? null : (queue[0] ?? null)
   // The last announcement of each kind, for the "Play" button of its folder in the debug panel
   const last = useRef<Partial<Record<string, { text: string; subtitle?: string; seats?: SeatAvatarInput[] }>>>({})
+  // What waits for the end of a round to play out (`afterRoundMoment`), called off when the screen goes
+  const held = useRef(new Set<() => void>())
+  useEffect(() => {
+    const waiting = held.current
+    return () => waiting.forEach((off) => off())
+  }, [])
   const announce = useCallback((text: string, type: T, options: { subtitle?: string; sound?: string; seats?: SeatAvatarInput[]; replace?: T[]; first?: boolean } = {}) => {
     last.current[type] = { text, subtitle: options.subtitle, seats: options.seats }
     // A kind that is not drawn (`shown`: the start, the turn) plays its sound and is read out, and draws nothing
     if (latest.current[type]?.shown === false) {
-      if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
-      setSpoken([text, options.subtitle].filter(Boolean).join(". "))
+      const off = afterRoundMoment(() => {
+        if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
+        setSpoken([text, options.subtitle].filter(Boolean).join(". "))
+      })
+      held.current.add(off)
       if (options.replace) setQueue((q) => q.filter((x) => !options.replace!.includes(x.type)))
       return
     }

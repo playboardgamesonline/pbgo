@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber"
 import { createContext, useContext, useMemo, useRef, useState } from "react"
 import { type Group, type Texture } from "three"
+import { startRoundMoment } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { cardGeometry, type CardSize } from "../card/geometry"
 
@@ -65,14 +66,16 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
       if (gone.length >= r.least) {
         const deck = moments?.deck?.at ?? (to ? { x: to.position.x, z: to.position.z, scale: to.scale } : undefined)
         const plan = later(packPlan(gone.length, { x: 0, z: 0, scale: gone[0]!.scale.x }, r, deck), r.look)
-        if (moments) holdDeal(moments, performance.now() / 1000 + (plan.length + r.pause) / Math.max(0.05, MOTION_CLOCK.scale))
+        const lasts = (plan.length + r.pause) / Math.max(0.05, MOTION_CLOCK.scale)
+        if (moments) holdDeal(moments, performance.now() / 1000 + lasts)
+        startRoundMoment(lasts)
         setPack({
           key: ++counter,
           size: gone[0]!.look.size,
           plan,
           cards: gone.map((o) => ({ key: `swept-${String(o.id)}`, front: o.look.front, back: o.look.back, from: { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.x } })),
         })
-      }
+      } else startRoundMoment(0)
       return
     }
     seenRound.current = round

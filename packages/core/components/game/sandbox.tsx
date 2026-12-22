@@ -51,10 +51,11 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   const [error, setError] = useState<string | null>(null)
   // A deal that opens as a game that begins does: the table is shown as one that is starting until its board is loaded
   const [starting, setStarting] = useState(false)
-  // The last move before a round ends is on the table: the next one ends it
-  const [ending, setEnding] = useState(false)
   // A move to show is being looked for: the made-up players wait
   const [searching, setSearching] = useState(false)
+  // The version of the table at the last move before its round ends, when that is asked: the next move ends it, the clock's between two rounds or this page's
+  const [lastMove, setLastMove] = useState<number | null>(null)
+  const ending = lastMove === game.version
   const table = useRef<SandboxTable>(initial.table)
   // The seat looked from, for the calls of the API, which are made once: changed with `viewer`, by `deal` and `lookFrom`
   const viewerRef = useRef(viewer)
@@ -140,7 +141,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
         viewerRef.current = seat
         setViewer(seat)
         setStarting(opens)
-        setEnding(false)
+        setLastMove(null)
         setGeneration((g) => g + 1)
         window.history.replaceState(null, "", `${window.location.pathname}${sandboxSearch({ ...next, seed })}`)
         return answer
@@ -207,9 +208,10 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   useEffect(() => {
     if (!ending || boardBusy) return
     const timer = setTimeout(() => {
-      void send({ op: "next" } as SandboxRequest)
-        .catch((e: Error) => setError(e.message))
-        .finally(() => setEnding(false))
+      void send({ op: "next" } as SandboxRequest).catch((e: Error) => {
+        setError(e.message)
+        setLastMove(null)
+      })
     }, LAST_LOOK_MS)
     return () => clearTimeout(timer)
   }, [ending, boardBusy, game.version, send])
@@ -235,8 +237,8 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       // A game that is over ends again from the table it was opened with
       if (table.current.over) await deal(initialSetup)
       try {
-        await send((moment === "roundEnd" ? { op: "roundEnd" } : { op: "debug", command: "over" }) as SandboxRequest)
-        setEnding(moment === "roundEnd")
+        const next = await send((moment === "roundEnd" ? { op: "roundEnd" } : { op: "debug", command: "over" }) as SandboxRequest)
+        setLastMove(moment === "roundEnd" ? next.version : null)
       } catch (e) {
         setError((e as Error).message)
       }

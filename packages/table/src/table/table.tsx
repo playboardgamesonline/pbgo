@@ -2,11 +2,13 @@
 
 import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/debug-controls"
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
+import { startRoundMoment } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Ambience } from "../ambience/ambience"
 import { useFramedTable } from "./framed"
+import { RoundContext } from "./round-context"
 import type { Ambience as AmbienceSettings } from "../ambience/settings"
 import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
 import { openingIntro } from "../transitions/opening"
@@ -122,6 +124,9 @@ function EmptyPress({ onPress }: { onPress?: () => void }) {
   )
 }
 
+/** The most seconds a new round waits for the table to say whether the cards of the last one gather */
+const ROUND_NOTICE = 0.5
+
 /** Mounts once everything beside it in the `Suspense` boundary is in, which is when the table is loaded */
 function Loaded({ onLoaded }: { onLoaded?: () => void }) {
   const reported = useRef(false)
@@ -147,6 +152,13 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const drag = useMemo(() => createDragStore(), [])
   // The entrance zooms and turns the whole view, so reduced motion always wins over the game
   const reduced = usePrefersReducedMotion()
+  // A new round: the cards of the last one may be about to gather (`Sweep` says so on its next frame, and for how long), so what says whose turn it is waits from this very draw
+  const lastRound = useRef(round)
+  useLayoutEffect(() => {
+    if (round !== undefined && lastRound.current !== undefined && round !== lastRound.current && !reduced) startRoundMoment(ROUND_NOTICE)
+    lastRound.current = round
+  }, [round, reduced])
+  useEffect(() => () => startRoundMoment(0), [])
   // Loads the panel's tools when they are asked for (and listens to Shift+D); the panel itself is the board's `DebugSlot`. Both do nothing on the production deployment
   useDebugTools()
   const debugging = useDebugRequested()
@@ -178,7 +190,9 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
               {photo && <SharePhoto settings={photo} />}
               <OpeningProvider held={held}>
                 <CameraSettingsContext.Provider value={camera}>
-                  <PlateScaleContext.Provider value={plates}>{children}</PlateScaleContext.Provider>
+                  <PlateScaleContext.Provider value={plates}>
+                    <RoundContext.Provider value={round}>{children}</RoundContext.Provider>
+                  </PlateScaleContext.Provider>
                 </CameraSettingsContext.Provider>
               </OpeningProvider>
               <Sweep to={sweepTo} round={round} />

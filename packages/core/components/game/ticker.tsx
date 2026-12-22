@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import { Fragment, useEffect, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
+import { useRoundMoment } from "../../lib/round-moment"
 import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
 import { shortName } from "../../lib/short-name"
@@ -261,16 +262,27 @@ export function Ticker({
   const { game, color } = useGame()
   const waiting = idle ?? (game.status === "over" ? t("gameOver") : t("waiting"))
   const me = game.meId
+  // The table puts the round away: the game is in the next one already, and the banner stays on the round that is over until the deal
+  const putAway = useRoundMoment()
+  const [over, setOver] = useState<TickerBreak | null>(null)
+  if (rest && (rest.round !== over?.round || rest.unit !== over?.unit)) setOver(rest)
+  const kept = !rest && putAway ? over : null
   const mine = me && waitingFor?.includes(me) ? me : null
   const several = waitingFor && !mine && waitingFor.length > 1 ? waitingFor : null
-  const turn = waitingFor ? (mine ?? (waitingFor.length === 1 ? waitingFor[0]! : null)) : activePlayerId
+  const breakLine = ({ round, unit }: TickerBreak) => (unit ? t("unitOver", { unit }) : t("roundOver", { number: round }))
+  const now = waitingFor ? (mine ?? (waitingFor.length === 1 ? waitingFor[0]! : null)) : activePlayerId
+  // The game waits for nobody while the last move of a round plays out on the table: the banner stays on the player who made it, and never falls back to the words of a table that is being set
+  const [played, setPlayed] = useState<string | null>(null)
+  if (now && now !== played) setPlayed(now)
+  const turn = now ?? (!idle && !several && game.status === "playing" ? played : null)
   return (
     <TickerView
-      headKey={rest ? `rest-${rest.round}` : several ? several.join(",") : (turn ?? waiting)}
+      headKey={rest || kept ? `rest-${(rest ?? kept)!.round}` : several ? several.join(",") : (turn ?? waiting)}
       avatar={
         rest ? (
           <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
         ) : (
+          !kept &&
           turn && (
             // the picture of the player whose turn it is, ringed in their colour: it says whose turn it is before a word is read. A grid, so that the ring hugs the round picture (an inline box adds the line's height under it and the ring went oval)
             <span className="grid shrink-0 place-items-center rounded-full p-0.5 leading-none ring-2 short:hidden" style={{ "--tw-ring-color": color(turn) } as React.CSSProperties}>
@@ -279,8 +291,8 @@ export function Ticker({
           )
         )
       }
-      accent={!rest && turn ? color(turn) : undefined}
-      line={rest ? (rest.unit ? t("unitOver", { unit: rest.unit }) : t("roundOver", { number: rest.round })) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
+      accent={!rest && !kept && turn ? color(turn) : undefined}
+      line={rest || kept ? breakLine((rest ?? kept)!) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={prompt}
       showPrompt={showPrompt}
       info={status || undefined}
