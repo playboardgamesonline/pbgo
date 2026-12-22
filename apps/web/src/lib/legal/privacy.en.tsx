@@ -24,7 +24,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
   description: `What personal data ${SITE_NAME} collects, why, who sees it, how long it is kept and what you can do about it.`,
-  updated: "2026-12-21",
+  updated: "2026-12-22",
   draft: true,
   intro: (
     <P>
@@ -67,7 +67,7 @@ export const PRIVACY_EN: LegalDoc = {
                 <Lead>Your profile.</Lead> Your username, picture and level, and what you choose to add. It is public; you can hide your game history.
               </>,
               <>
-                <Lead>Your games.</Lead> Your results, ranks and figures in each game.
+                <Lead>Your games.</Lead> Your results, ranks and figures in each game, and the games you add to your favorites.
               </>,
               <>
                 <Lead>Your settings.</Lead> Your preferences and, if you give them, your country and your date of birth. Your date of birth is only asked for games with an age limit and is never shown to

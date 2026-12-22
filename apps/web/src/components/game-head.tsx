@@ -11,6 +11,7 @@ import type { GamePage } from "@/lib/game-page"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { hrefIn } from "@/lib/i18n/locales"
 import { GameAlertButton } from "./game-alert-button"
+import { GameFavoriteButton } from "./game-favorite-star"
 import { GameCredits } from "./game-credits"
 import { CREATE_ANCHOR } from "./game-play"
 import { PlayButton } from "./play-button"
@@ -20,7 +21,7 @@ import { RulesButton } from "./rules-button"
 // (the one place where game art is dimmed: a logo is otherwise drawn straight on its background). On it, in a column at the left as tall as the head, which is 92% of the screen, and 80% of it from `lg` (taller when its text needs more; the cookie banner floats over it and takes no room), everything at its foot, with the room that keeps the top of the next section showing under the head (the way back to the games' list is the navbar's from `sm`, an island at the left of its main block; on a phone, where the bar has no room for it, a text link "Back" is at the top of the column, kept 4rem from the rest): the game's logo in place of its name (the name, written, for a game
 // that has no logo; either way the heading reads "Play <name> online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live, or "Beta" for a live game when its registry entry says `beta` (`isBetaGame`)), under them the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
 // controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space under the head that opens a lobby (`CREATE_ANCHOR`, set by `GamePlay`); and, as a picto, the rules (`RulesButton`: a link
-// to the rulebook, or a menu of languages that a press opens). What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
+// to the rulebook, or a menu of languages that a press opens) and, for a member, the star that makes the game a favourite (`GameFavoriteButton`; on a phone, where the row has no room for it, it is at the right of the "Back" link). What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
 // Under the buttons come the credits of the game, quiet (`GameCredits`). A game that is not live has, in place of "Play" and "Create a table", one button that asks to be told when it is live (`GameAlertButton`, the same alert as the button of the space under the head), and keeps the rules.
 // Nothing stands in for what is missing: a game with no background has a plain head.
 
@@ -76,10 +77,13 @@ export function GameHead({ slug, name, live, description, players, duration, com
       <div aria-hidden="true" className="absolute inset-0 -z-10 sm:hidden" style={{ backgroundImage: FADE_PHONE }} />
 
       <div className="mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
-        <Link href={hrefIn("/games", locale)} aria-label={t.backLabel} className="mt-2 inline-flex items-center gap-1.5 self-start text-sm text-foreground underline-offset-4 hover:underline sm:hidden">
-          <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
-          {t.back}
-        </Link>
+        <div className="mt-2 flex items-center justify-between sm:hidden">
+          <Link href={hrefIn("/games", locale)} aria-label={t.backLabel} className="inline-flex items-center gap-1.5 text-sm text-foreground underline-offset-4 hover:underline">
+            <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
+            {t.back}
+          </Link>
+          {signedIn && <GameFavoriteButton slug={slug} />}
+        </div>
 
         <div className="flex flex-col items-start gap-6">
           <h1 className={hero.logo ? undefined : "font-heading text-4xl md:text-6xl"}>
@@ -158,11 +162,13 @@ export function GameHead({ slug, name, live, description, players, duration, com
                 </a>
               </Button>
               <RulesButton slug={slug} rulebooks={rulebooks} label={t.rules} />
+              {signedIn && <GameFavoriteButton slug={slug} className="max-sm:hidden" />}
             </div>
           ) : (
             // A game to come has nothing to play or to open: one button asks to be told when it is live, and the rules stay
             <GameAlertButton slug={slug} signedIn={signedIn}>
               <RulesButton slug={slug} rulebooks={rulebooks} label={t.rules} />
+              {signedIn && <GameFavoriteButton slug={slug} className="max-sm:hidden" />}
             </GameAlertButton>
           )}
 

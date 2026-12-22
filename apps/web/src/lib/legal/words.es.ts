@@ -27,7 +27,7 @@ export const PRIVACY_ES = privacyDoc(
         items: [
           "**Inicio de sesión.** Su dirección de correo electrónico, o lo que Google, Discord o Steam nos comparten (un identificador, su nombre y su foto). Nunca vemos su contraseña.",
           "**Su perfil.** Su nombre de usuario, su foto y su nivel, y lo que usted decida añadir. Es público; puede ocultar su historial de partidas.",
-          "**Sus partidas.** Sus resultados, rangos y cifras en cada juego.",
+          "**Sus partidas.** Sus resultados, rangos y cifras en cada juego, y los juegos que añade a sus favoritos.",
           "**Sus ajustes.** Sus preferencias y, si los indica, su país y su fecha de nacimiento. Su fecha de nacimiento solo se pide para los juegos con límite de edad y nunca se muestra a otros jugadores.",
           "**Amigos y mensajes.** Sus amigos, sus grupos y sus mensajes. Solo usted y su amigo ven un mensaje, pero los mensajes no están cifrados de extremo a extremo.",
           "**Seguridad.** Sus sesiones y un registro de sus inicios de sesión, con su dirección IP.",
@@ -147,7 +147,7 @@ export const PRIVACY_ES = privacyDoc(
     contact: { title: "Contacto", text: "Para cualquier pregunta sobre esta política o sobre sus datos, escriba a [[mail]]. Respondemos en el plazo de un mes." },
   },
   units,
-  "2026-12-21",
+  "2026-12-22",
 )
 
 export const TERMS_ES = termsDoc(

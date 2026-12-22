@@ -36,6 +36,9 @@ export const DEMO_ACCOUNT: Account = {
 /** The tag of the demo account, which is in no database. */
 export const DEMO_TAG = 1
 
+/** The games the demo account starred, made up like the rest: games of the hub's catalog, some of them on its profile and some not, so that the stars and the suggestions of the Edit profile window can be seen. */
+export const DEMO_STARRED: readonly string[] = ["trio", "hanabi", "odin", "skull-king"]
+
 /** Whether an account is the demo account of development: its id is not a UUID, which is what every id of Supabase Auth is, so no real account can have it. */
 export const isDemoAccount = (account: Pick<Account, "id">): boolean => account.id === DEMO_ACCOUNT.id
 

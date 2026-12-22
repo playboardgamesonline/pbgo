@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { figuresOf, mostRecent, ordinal, perGame, playedGameOf, recentOf, statsFrom, statsOf, type FinishedGame, type PlayedGame } from "./games"
+import { figuresOf, mostRecent, ordinal, perGame, playedGameOf, recentOf, statsFrom, statsOf, suggestedGames, type FinishedGame, type PlayedGame } from "./games"
 
 const game = (id: string, slug: string, name: string, state: PlayedGame["state"], result?: PlayedGame["result"]): PlayedGame => ({
   id,
@@ -267,5 +267,30 @@ describe("ordinal", () => {
     [111, "111th"],
   ])("writes %i as %s", (rank, written) => {
     expect(ordinal(rank)).toBe(written)
+  })
+})
+
+describe("suggestedGames", () => {
+  const totals = [
+    { slug: "courtisans", played: 40 },
+    { slug: "skyjo", played: 12 },
+    { slug: "hanabi", played: 3 },
+    { slug: "odin", played: 0 },
+  ]
+
+  it("always has every starred game, ahead of the games that are only played", () => {
+    expect(suggestedGames({ starred: ["trio", "hanabi"], totals, recentPlays: [] })).toEqual(["hanabi", "trio", "courtisans", "skyjo"])
+  })
+
+  it("puts what is played lately before what was played the most in all", () => {
+    expect(suggestedGames({ starred: [], totals, recentPlays: ["skyjo", "hanabi", "hanabi"] })).toEqual(["hanabi", "skyjo", "courtisans"])
+  })
+
+  it("keeps the order of the stars, the latest first, between games that were never played", () => {
+    expect(suggestedGames({ starred: ["trio", "dnup", "pili-pili"], totals: [], recentPlays: [] })).toEqual(["trio", "dnup", "pili-pili"])
+  })
+
+  it("suggests nothing to a member who starred and played nothing", () => {
+    expect(suggestedGames({ starred: [], totals: [{ slug: "odin", played: 0 }], recentPlays: [] })).toEqual([])
   })
 })

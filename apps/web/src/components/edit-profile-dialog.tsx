@@ -1,8 +1,7 @@
 "use client"
 
-import { setFavoriteGames } from "@/lib/favorite-games"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useMemo, useState, type FormEvent } from "react"
 import {
   BIO_MAX,
   DISPLAY_NAME_MAX,
@@ -28,6 +27,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import type { ComboboxOption } from "@pbgo/ui/platform/combobox"
 import { CountedTextarea } from "@pbgo/ui/platform/counted-textarea"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
+import { FavoriteStarIcon } from "@pbgo/ui/platform/favorite-star"
 import { Field, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
 import { MultiSelect } from "@pbgo/ui/platform/multi-select"
@@ -38,8 +38,10 @@ import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
 import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
+import { FAVORITE_TEXTS } from "@/lib/i18n/favorites"
 import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
+import type { GameSuggestion } from "@/lib/game-suggestions"
 import { rememberOwnHandle } from "@/lib/use-own-handle"
 
 /** What a select cannot say with an empty value: no pronouns. */
@@ -56,7 +58,7 @@ type Saved = { nickname: string; tag: number } & ProfileDetails
 const sameCity = (a: ProfileCity | null, b: ProfileCity | null): boolean => a?.name === b?.name && a?.country === b?.country
 
 /**
- * The Edit profile window of a member's own profile (`/me/profile` and their public page): their username and tag, their pronouns (a list), where they are (`LocationField`: a city, searched at Geoapify and never typed, or a country alone), up to five favourite games of the catalog (with their covers), a short bio and the languages they speak (`LanguagesField`: chips). One Save sends
+ * The Edit profile window of a member's own profile (`/me/profile` and their public page): their username and tag, their pronouns (a list), where they are (`LocationField`: a city, searched at Geoapify and never typed, or a country alone), up to five games of the catalog that their profile shows (with their covers; the ones they starred and the ones they play the most are suggested, and come first in the list), a short bio and the languages they speak (`LanguagesField`: chips). One Save sends
  * what changed, and only that, to `POST /api/hub/profile`, which keeps it whole or not at all: the pair that somebody else has is told in place and nothing else is changed. The window closes on Save and the page behind it is drawn again (on the public page, the new
  * address when the pair changed). The account keeps a copy of the username for the navbar (`saveNickname`). The picture is the provider's and is not edited here. `address` says which page the member is on.
  */
@@ -65,6 +67,7 @@ export function EditProfileDialog({
   tag,
   details,
   games,
+  suggestions,
   countries,
   cities,
   demo,
@@ -75,6 +78,8 @@ export function EditProfileDialog({
   details: ProfileDetails
   /** Every game of the catalog, as a favourite can be picked: its slug, its name and its small cover. */
   games: readonly ComboboxOption[]
+  /** The games to suggest for the profile, the best first: the ones the member starred, then the ones they play. */
+  suggestions: readonly GameSuggestion[]
   countries: readonly { code: string; name: string }[]
   /** The search of a city is on (the server has the key of Geoapify): without it the Location field searches countries only. */
   cities: boolean
@@ -82,7 +87,10 @@ export function EditProfileDialog({
   address: "me" | "player"
 }) {
   const router = useRouter()
-  const editLabel = PROFILE_TEXTS[useSiteLocale()].editProfile
+  const locale = useSiteLocale()
+  const editLabel = PROFILE_TEXTS[locale].editProfile
+  const favoritesLabel = PROFILE_TEXTS[locale].favorites
+  const words = FAVORITE_TEXTS[locale]
   const session = useAccount()
   const [saved, setSaved] = useState<Saved>({ nickname, tag, ...details })
   const [open, setOpen] = useState(false)
@@ -96,6 +104,13 @@ export function EditProfileDialog({
   const [languages, setLanguages] = useState<string[]>(details.languages)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+
+  // The suggestions open the list of the games too, in their order, ahead of the rest of the catalog
+  const orderedGames = useMemo(() => {
+    const place = new Map(suggestions.map(({ slug }, index) => [slug, index]))
+    return [...games].sort((a, b) => (place.get(a.value) ?? place.size) - (place.get(b.value) ?? place.size))
+  }, [games, suggestions])
+  const suggested = useMemo(() => suggestions.map(({ slug, starred }) => ({ value: slug, mark: starred ? <FavoriteStarIcon on className="size-3.5 shrink-0 text-piece-red" /> : undefined })), [suggestions])
 
   const checkedName = checkNickname(name)
   const checkedTag = checkTag(tagValue)
@@ -161,8 +176,6 @@ export function EditProfileDialog({
       // The account menu and the head of the panel say the new pair at once
       if (session.status === "signed-in") rememberOwnHandle(session.account.id, { nickname: next.nickname, tag: next.tag })
     }
-    // The stars of the cards of the page follow the favourites the member just picked
-    if (edit.favoriteGames !== undefined) setFavoriteGames(next.favoriteGames)
     trackClient("profile_updated", {
       nickname: edit.nickname !== undefined,
       tag: edit.tag !== undefined,
@@ -295,20 +308,23 @@ export function EditProfileDialog({
               </Field>
 
               <Field>
-                <FieldLabel id="profile-favorites-label">Favorite board games</FieldLabel>
+                <FieldLabel id="profile-favorites-label">{favoritesLabel}</FieldLabel>
                 <MultiSelect
-                  options={games}
+                  options={orderedGames}
                   value={favorites}
                   onValueChange={(next) => {
                     setFavorites(next)
                     setError(null)
                   }}
                   max={FAVORITES_MAX}
-                  placeholder="Add a board game"
-                  searchPlaceholder="Search games..."
-                  empty="No game matches."
+                  placeholder={words.pick}
+                  searchPlaceholder={words.search}
+                  empty={words.noMatch}
+                  counter={(count, max) => `${count}/${max}`}
+                  suggestions={suggested}
+                  suggestionsLabel={words.suggestions}
                   disabled={pending}
-                  aria-label="Favorite board games"
+                  aria-label={favoritesLabel}
                 />
               </Field>
 
