@@ -17,7 +17,7 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 // content, with its points under it as before. A fragment: the parts are the card's own children, and the label of the card, if it has one, is the caller's.
 
 /** The bar of a rank and the words that say it: how full it is (the points over the 100 of a division; empty where they are not known, full at Legend), the points over what it takes ("36/100", null where not known) and the sentence a screen reader gets. */
-export function rankBarOf(rank: Rank | null, progress: { points: number; needed: number } | null, t: GamePageTexts = GAME_PAGE_TEXTS.en): { value: number; points: string | null; text: string } {
+function rankBarOf(rank: Rank | null, progress: { points: number; needed: number } | null, t: GamePageTexts = GAME_PAGE_TEXTS.en): { value: number; points: string | null; text: string } {
   const known = progress && progress.needed > 0 ? progress : null
   return {
     value: known ? Math.min(100, Math.max(0, (known.points / known.needed) * 100)) : rank?.tier === "Legend" ? 100 : 0,

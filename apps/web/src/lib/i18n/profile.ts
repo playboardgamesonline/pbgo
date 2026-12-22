@@ -61,7 +61,6 @@ export type ProfileTexts = {
   history: string
   noFinishedTitle: string
   noFinishedText: string
-  rankPoints: (game: string) => string
   noRankTitle: string
   noRankText: string
   ranks: string
@@ -125,7 +124,6 @@ const en: ProfileTexts = {
   history: "History",
   noFinishedTitle: "No finished game yet",
   noFinishedText: "Once a game is over, its result, its rank and who you played against are kept here.",
-  rankPoints: (game) => `${game}: rank points`,
   noRankTitle: "No rank yet",
   noRankText: "Your rank on each game is shown here once you have played ranked.",
   ranks: "Ranks",
@@ -189,7 +187,6 @@ const fr: ProfileTexts = {
   history: "Historique",
   noFinishedTitle: "Pas encore de partie terminée",
   noFinishedText: "Quand une partie est finie, son résultat, ton rang et tes adversaires sont gardés ici.",
-  rankPoints: (game) => `${game} : points de rang`,
   noRankTitle: "Pas encore de rang",
   noRankText: "Ton rang dans chaque jeu s'affiche ici dès que tu as joué en classé.",
   ranks: "Rangs",
@@ -253,7 +250,6 @@ const es: ProfileTexts = {
   history: "Historial",
   noFinishedTitle: "Aún no hay partidas terminadas",
   noFinishedText: "Cuando una partida termina, su resultado, tu rango y tus rivales se guardan aquí.",
-  rankPoints: (game) => `${game}: puntos de rango`,
   noRankTitle: "Aún sin rango",
   noRankText: "Tu rango en cada juego aparece aquí cuando hayas jugado clasificatorias.",
   ranks: "Rangos",
@@ -317,7 +313,6 @@ const de: ProfileTexts = {
   history: "Verlauf",
   noFinishedTitle: "Noch keine beendete Partie",
   noFinishedText: "Ist eine Partie vorbei, werden hier Ergebnis, Rang und Gegner gespeichert.",
-  rankPoints: (game) => `${game}: Rangpunkte`,
   noRankTitle: "Noch kein Rang",
   noRankText: "Dein Rang in jedem Spiel erscheint hier, sobald du gewertet gespielt hast.",
   ranks: "Ränge",
@@ -381,7 +376,6 @@ const zh: ProfileTexts = {
   history: "历史",
   noFinishedTitle: "还没有完成的对局",
   noFinishedText: "对局结束后，结果、段位和对手都会保存在这里。",
-  rankPoints: (game) => `${game}：段位积分`,
   noRankTitle: "还没有段位",
   noRankText: "参加排位赛后，你在每个游戏中的段位会显示在这里。",
   ranks: "段位",
@@ -445,7 +439,6 @@ const ja: ProfileTexts = {
   history: "履歴",
   noFinishedTitle: "終了したゲームはまだありません",
   noFinishedText: "ゲームが終わると、結果、ランク、対戦相手がここに残ります。",
-  rankPoints: (game) => `${game}：ランクポイント`,
   noRankTitle: "まだランクがありません",
   noRankText: "ランク戦を遊ぶと、各ゲームのランクがここに表示されます。",
   ranks: "ランク",
@@ -516,7 +509,6 @@ const ru: ProfileTexts = {
   history: "История",
   noFinishedTitle: "Пока нет завершённых партий",
   noFinishedText: "Когда партия заканчивается, её результат, твой ранг и соперники сохраняются здесь.",
-  rankPoints: (game) => `${game}: очки ранга`,
   noRankTitle: "Пока нет ранга",
   noRankText: "Твой ранг в каждой игре появится здесь, когда ты сыграешь рейтинговую партию.",
   ranks: "Ранги",
@@ -580,7 +572,6 @@ const ar: ProfileTexts = {
   history: "السجل",
   noFinishedTitle: "لا توجد لعبة منتهية بعد",
   noFinishedText: "عندما تنتهي لعبة، تُحفظ هنا نتيجتها وتصنيفك ومن لعبت ضدهم.",
-  rankPoints: (game) => `${game}: نقاط التصنيف`,
   noRankTitle: "لا تصنيف بعد",
   noRankText: "يظهر تصنيفك في كل لعبة هنا بعد أن تلعب مباراة مصنّفة.",
   ranks: "التصنيفات",
@@ -644,7 +635,6 @@ const bn: ProfileTexts = {
   history: "ইতিহাস",
   noFinishedTitle: "এখনও কোনো খেলা শেষ হয়নি",
   noFinishedText: "খেলা শেষ হলে তার ফল, তোমার র‍্যাঙ্ক আর প্রতিপক্ষরা এখানে থাকে।",
-  rankPoints: (game) => `${game}: র‍্যাঙ্ক পয়েন্ট`,
   noRankTitle: "এখনও কোনো র‍্যাঙ্ক নেই",
   noRankText: "র‍্যাঙ্কড খেললে প্রতিটি গেমে তোমার র‍্যাঙ্ক এখানে দেখা যাবে।",
   ranks: "র‍্যাঙ্ক",
@@ -708,7 +698,6 @@ const hi: ProfileTexts = {
   history: "इतिहास",
   noFinishedTitle: "अभी कोई पूरा गेम नहीं",
   noFinishedText: "गेम खत्म होने पर उसका नतीजा, तुम्हारी रैंक और विरोधी यहाँ रखे जाते हैं।",
-  rankPoints: (game) => `${game}: रैंक अंक`,
   noRankTitle: "अभी कोई रैंक नहीं",
   noRankText: "रैंक्ड खेलने के बाद हर गेम में तुम्हारी रैंक यहाँ दिखेगी।",
   ranks: "रैंक",
@@ -772,7 +761,6 @@ const pt: ProfileTexts = {
   history: "Histórico",
   noFinishedTitle: "Nenhuma partida terminada ainda",
   noFinishedText: "Quando uma partida acaba, o resultado, sua classificação e seus adversários ficam guardados aqui.",
-  rankPoints: (game) => `${game}: pontos de classificação`,
   noRankTitle: "Sem classificação ainda",
   noRankText: "Sua classificação em cada jogo aparece aqui depois que você jogar ranqueado.",
   ranks: "Classificações",
@@ -836,7 +824,6 @@ const ko: ProfileTexts = {
   history: "기록",
   noFinishedTitle: "아직 끝난 게임이 없어요",
   noFinishedText: "게임이 끝나면 결과, 랭크, 상대가 여기에 남아요.",
-  rankPoints: (game) => `${game}: 랭크 점수`,
   noRankTitle: "아직 랭크가 없어요",
   noRankText: "랭크 게임을 하면 각 게임의 랭크가 여기에 표시돼요.",
   ranks: "랭크",
