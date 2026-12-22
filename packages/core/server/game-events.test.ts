@@ -14,6 +14,7 @@ import { POST as ready } from "../routes/api/games/[code]/ready/route"
 import { POST as replay } from "../routes/api/games/[code]/replay/route"
 import { GET as read } from "../routes/api/games/[code]/route"
 import { postStart } from "../routes/api/games/[code]/start/route"
+import { POST as takeBack } from "../routes/api/games/[code]/take-back/route"
 import { POST as takeover } from "../routes/api/games/[code]/takeover/route"
 import { POST as tick } from "../routes/api/games/[code]/tick/route"
 import { postGame } from "../routes/api/games/route"
@@ -81,6 +82,10 @@ const h = vi.hoisted(() => ({
   log: [] as Array<{ game: string; code: string; version: number; entries: unknown[] }>,
   /** The code that the calls on `game_log` fail with instead of working; null: they work */
   logError: null as string | null,
+  /** The row of `game_take_back` (migration 0036), the last move that its player can take back */
+  lastMove: null as { version: number; player: string; state: unknown; taken: boolean; made_at: string } | null,
+  /** Whether the table counts for the ratings (`games.ranked`), which `offer_take_back` reads */
+  ranked: false,
   /** How many times the log of a table was read */
   logReads: 0,
   /** What the database was asked, in order: `log` when a move is written to the log, `notify` when the players of the table are told */
@@ -151,7 +156,7 @@ vi.mock("./supabase", () => {
     }
     private run() {
       if (h.logError) return { data: null, error: { code: h.logError } }
-      const mine = h.log.filter((row) => row.game === this.filters.game && row.code === this.filters.code)
+      const mine = h.log.filter((row) => row.game === this.filters.game && row.code === this.filters.code && (this.filters.version === undefined || row.version === this.filters.version))
       if (this.kind === "delete") {
         h.log = h.log.filter((row) => !mine.includes(row))
         return { data: null, error: null }
@@ -200,8 +205,24 @@ vi.mock("./supabase", () => {
       return { error: null }
     },
   }
+  class LastMove extends Filters {
+    async maybeSingle() {
+      return { data: structuredClone(h.lastMove), error: null }
+    }
+  }
+  const takeBackTable = { select: () => new LastMove() }
+  /** `offer_take_back` and `mark_taken_back`, as the migration has them (`supabase/tests/take_back.sql` tests the real ones) */
+  const lastMoveCalls: Record<string, (args: Record<string, unknown>) => void> = {
+    offer_take_back: ({ p_version, p_player, p_state }) => {
+      if (h.ranked || (h.lastMove?.taken && h.lastMove.player === p_player && h.lastMove.version === Number(p_version) - 1)) return
+      h.lastMove = { version: Number(p_version), player: String(p_player), state: structuredClone(p_state), taken: false, made_at: new Date().toISOString() }
+    },
+    mark_taken_back: ({ p_version }) => {
+      h.lastMove = { ...h.lastMove!, version: Number(p_version), state: null, taken: true, made_at: new Date().toISOString() }
+    },
+  }
   const db = {
-    from: (table: string) => (table === "game_log" ? logTable : gamesTable),
+    from: (table: string) => (table === "game_log" ? logTable : table === "game_take_back" ? takeBackTable : gamesTable),
     channel: () => ({
       httpSend: async () => {
         h.order.push("notify")
@@ -210,6 +231,10 @@ vi.mock("./supabase", () => {
     }),
     rpc: async (name: string, args: Record<string, unknown>) => {
       h.rpcCalls.push({ name, args })
+      if (lastMoveCalls[name]) {
+        lastMoveCalls[name](args)
+        return { data: null, error: null }
+      }
       return name === "busy_seats" ? { data: h.busy, error: null } : { data: null, error: { message: `function public.${name} does not exist` } }
     },
   }
@@ -397,6 +422,8 @@ beforeEach(() => {
   h.counted.mockClear()
   h.log = []
   h.logError = null
+  h.lastMove = null
+  h.ranked = false
   h.logReads = 0
   h.order.length = 0
   h.busy = []
@@ -1364,6 +1391,74 @@ describe("the log of a table", () => {
     } finally {
       complain.mockRestore()
     }
+  })
+})
+
+describe("a move taken back", () => {
+  // The game lets its players take back any move but the one that shows a card (turn 2)
+  const kind = gameOf({ ...logged.binding.GAME!, takeBack: (before: TestState) => before.turn !== 2 } as AnyGameDefinition)
+  const move = (player: string) => {
+    h.playerId = player
+    return call(action, { type: "move" }, CODE, kind)
+  }
+  const back = (player: string | null) => {
+    h.playerId = player
+    return call(takeBack, {}, CODE, kind)
+  }
+  const seenBy = async (player: string | null) => {
+    h.playerId = player
+    return ((await (await call(read, {}, CODE, kind)).json()) as { takeBack: unknown }).takeBack
+  }
+  const refused = async (response: Response) => [response.status, ((await response.json()) as { error: string }).error]
+
+  it("puts the table back as it was before the move, as a new version, without the lines of the move, and tells everybody", async () => {
+    playing(["p1", "p2"], 0)
+    const before = structuredClone(stored().state)
+    expect(await (await move("p1")).json()).toMatchObject({ version: 8, takeBack: { playerId: "p1", state: "open" } })
+    // Only the player who moved is told that they can
+    expect(await seenBy("p2")).toBeNull()
+    const answer = await back("p1")
+    expect(answer.status).toBe(200)
+    expect(await answer.json()).toMatchObject({ version: 9, log: [], takeBack: { playerId: "p1", state: "taken" } })
+    expect(stored().state).toEqual(before)
+    expect(await seenBy("p2")).toMatchObject({ playerId: "p1", state: "taken" })
+    expect(h.rpcCalls.at(-1)).toEqual({ name: "mark_taken_back", args: { p_game: SLUG, p_code: CODE, p_version: 9, p_player: "p1" } })
+  })
+
+  it("is refused once somebody has moved, to another player, to nobody, and once the time has passed", async () => {
+    playing(["p1", "p2"], 0)
+    await move("p1")
+    expect(await refused(await back("p2"))).toEqual([409, "NOTHING_TO_TAKE_BACK"])
+    expect(await refused(await back(null))).toEqual([401, "UNKNOWN_PLAYER"])
+    h.lastMove!.made_at = new Date(Date.now() - 60_000).toISOString()
+    expect(await refused(await back("p1"))).toEqual([409, "NOTHING_TO_TAKE_BACK"])
+    h.lastMove!.made_at = new Date().toISOString()
+    // A write that wins the race: what it did stays
+    race(() => ({}))
+    expect(await refused(await back("p1"))).toEqual([409, "NOTHING_TO_TAKE_BACK"])
+    expect((stored().state as TestState).turn).toBe(1)
+  })
+
+  it("happens once: the move that follows is final", async () => {
+    playing(["p1", "p2"], 0)
+    await move("p1")
+    await back("p1")
+    expect(await (await move("p1")).json()).toMatchObject({ version: 10, takeBack: null })
+    expect(await refused(await back("p1"))).toEqual([409, "NOTHING_TO_TAKE_BACK"])
+  })
+
+  it("is never offered on a ranked table, for a move the game says no to, for the move that ends the game, or by a game that says nothing", async () => {
+    const offers = () => h.rpcCalls.filter((entry) => entry.name === "offer_take_back").length
+    playing(["p1", "p2"], 0)
+    h.ranked = true
+    expect(((await (await move("p1")).json()) as { takeBack: unknown }).takeBack).toBeNull()
+    expect(offers()).toBe(1)
+    playing(["p1", "p2"], 2)
+    await move("p1")
+    h.playerId = "p1"
+    playing(["p1", "p2"], 0)
+    await call(action, { type: "move" }, CODE, logged)
+    expect(offers()).toBe(1)
   })
 })
 

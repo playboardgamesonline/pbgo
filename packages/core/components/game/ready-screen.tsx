@@ -16,6 +16,7 @@ import { useDeadline } from "../../lib/use-deadline"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
 import { BoardBoundary } from "./board-boundary"
 import { StartScreen } from "./start-screen"
+import { TableLineProvider } from "./table-line"
 import { useSkin, useText, useWords } from "../skin-provider"
 
 /** Tries to say "I'm ready" this many times before leaving it to the next change of the table */
@@ -136,6 +137,7 @@ export function BoardEntry({
   const lifted = state === "lifted"
   const opening = openingOf()
   const rows = useMemo(() => loadingRows({ players: game.players, ready: game.ready, reported: others, meId, own }), [game.players, game.ready, others, meId, own])
+  const line = useMemo(() => ({ onUpdate, receivedAt }), [onUpdate, receivedAt])
   if (!Game) return null
   const ready = rows.filter((row) => row.ready).length
 
@@ -144,7 +146,9 @@ export function BoardEntry({
       {/* Nothing under the screen can be reached by the keyboard either */}
       <div className="contents" inert={!lifted}>
         <BoardBoundary onRestart={reload}>
-          <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+          <TableLineProvider value={line}>
+            <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+          </TableLineProvider>
         </BoardBoundary>
       </div>
       <MotionConfig reducedMotion="user">

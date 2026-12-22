@@ -35,7 +35,6 @@ What the framework does not provide, and what holds instead. The first table is 
 | Action parameters declared with their types and bounds | | An engine validates the fields of an action by hand, and the conformance test sends it junk of its own making; BGA's platform checks `IntParam`, `StringParam`… before the game code runs |
 | The legal actions of a seat, declared by the engine in one form | | Each game puts what its board needs in its view (Flip 7: `phase.targets`); nothing tests that what a view offers is accepted by `apply` |
 | Declared statistics (ids, types, "not started" apart from zero) | PLT-13 | Flip 7 counts busts and Flip 7s in its state; the results carry none, so the history and the achievements cannot read them |
-| Undo of a move | | Nothing: the engine could give it cheaply (the previous state and the stream are one JSON), but it tells what other players saw, a product decision |
 | A bar of progress in the HUD | | `GAME.progress` reaches the browser as `PublicGame.progress`; nothing draws it yet |
 
 ## What the board tools leave out

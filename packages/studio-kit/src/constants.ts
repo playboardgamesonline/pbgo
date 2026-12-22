@@ -88,6 +88,8 @@ export const UI_TEXTS = [
   { key: "unitOver", group: "game", title: "What a game calls a round is over, in the game's own word ({unit}: \"Hand 3\")", fr: "{unit} terminée" },
   { key: "gameOver", group: "game", title: "Game over (ticker)", fr: "Fin de la partie" },
   { key: "leave", group: "game", title: "Leave button", fr: "Quitter" },
+  { key: "takeBack", group: "game", title: "Undo a move: button", fr: "Annuler" },
+  { key: "tookBack", group: "game", title: "Undo a move: what the others read ({player})", fr: "{player} a repris son coup" },
   { key: "takeoverPrompt", group: "game", title: "Absent player: prompt", fr: "{name} ne répond plus ?" },
   { key: "takeoverButton", group: "game", title: "Absent player: button", fr: "Jouer à sa place" },
   { key: "replay", group: "game", title: "Replay button", fr: "Rejouer" },

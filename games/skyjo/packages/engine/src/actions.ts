@@ -173,3 +173,12 @@ export function step(state: State, action: Action): SkyjoStep {
   rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return closeStep(ctx)
 }
+
+/**
+ * The discard taken, the drawn card thrown away and a card placed on one that was face up may be taken back while the round goes on. A card drawn, turned over or placed on a hidden one showed its player something.
+ */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  if (after.stage.kind === "between") return false
+  if (action.type === "take" || action.type === "discard") return true
+  return action.type === "place" && before.stage.kind === "place" && gridOf(before, before.stage.seat)[action.position]?.up === true
+}

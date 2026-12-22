@@ -18,6 +18,7 @@ import { TablePlayers } from "./table-players"
 import { PromptHost } from "./prompt-host"
 import { useAidsSync } from "./aids"
 import { CardHintHost } from "./card-hint-host"
+import { TakeBack } from "./take-back"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
 export { groupTurns, PlayerName, Ticker, type HistoryTurn } from "./ticker"
@@ -80,6 +81,7 @@ export function GameHud({
             <TableCorner className="ml-auto" gameCode={game.code} options={game.options} onLeave={onLeave} />
           </header>
           <CardHintHost />
+          <TakeBack />
           <div className="pointer-events-auto contents">{overlay}</div>
         </div>
         <Chat />

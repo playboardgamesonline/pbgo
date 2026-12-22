@@ -12,8 +12,8 @@ import { supabaseAdmin } from "./supabase"
 /** The most lines of the log that a player is sent: the history on the screen and what a board plays are the last of them. */
 export const LOG_TAIL = 60
 
-/** What a move adds to the log of its table. `reset` empties it first: a new game on the same table starts a new log. */
-export type LogWrite = { entries?: readonly LogEntry<unknown>[]; reset?: boolean }
+/** What a move adds to the log of its table. `reset` empties it first: a new game on the same table starts a new log. `drop` is the version of a move that was taken back: what it said goes with it. */
+export type LogWrite = { entries?: readonly LogEntry<unknown>[]; reset?: boolean; drop?: number }
 
 /** The entries that one move said, as they are kept: `version` is the version of the table that the move produced. */
 export type LoggedStep = { version: number; entries: readonly LogEntry<unknown>[] }
@@ -30,6 +30,10 @@ export async function writeLog(slug: string, code: string, version: number, log:
     const db = supabaseAdmin()
     if (log.reset) {
       const { error } = await db.from("game_log").delete().eq("game", slug).eq("code", code)
+      if (error) throw error
+    }
+    if (log.drop !== undefined) {
+      const { error } = await db.from("game_log").delete().eq("game", slug).eq("code", code).eq("version", log.drop)
       if (error) throw error
     }
     if (log.entries?.length) {
