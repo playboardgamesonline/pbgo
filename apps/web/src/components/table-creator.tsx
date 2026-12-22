@@ -36,7 +36,7 @@ export function TableCreator({
   languages,
   signedIn,
   flat = false,
-  doneHref,
+  sheet = false,
   className,
 }: {
   slug: string
@@ -52,8 +52,8 @@ export function TableCreator({
   signedIn: boolean
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean
-  /** The space is a page of its own: where the visitor goes once the table is open (their lobby), and the button that opens it stays at the foot of the window. */
-  doneHref?: string
+  /** The space is alone in a sheet, on a phone (`CreateSheet`), which leaves once the table is open (`LeaveCreate`): the button that opens it, a big one, stays at the foot of the sheet. */
+  sheet?: boolean
   className?: string
 }) {
   const router = useRouter()
@@ -77,9 +77,7 @@ export function TableCreator({
       // What the lobby was set to before it existed: the engine keeps its own options (sent right after the table exists); who may join, the speed and the seats went with the table
       const options = settings ? engineOptionsOf(settings, { expansions: [...expansions.map(({ id }) => id), ...modes.map(({ id }) => id)], helpers: helpers.map(({ id }) => id) }, Object.keys(table.options)) : {}
       if (Object.keys(options).length > 0) await guard(() => api.options(table.code, options)).catch(fail)
-      // In place of this page, so that going back from the lobby is the page before it
-      if (doneHref) router.replace(doneHref)
-      else router.refresh()
+      router.refresh()
     } catch (error) {
       fail(error)
       setOpening(false)
@@ -107,9 +105,9 @@ export function TableCreator({
           <LobbySettings expansions={expansions} helpers={helpers} modes={modes} pace="normal" editable onChange={setSettings} onLockedPick={(_id, locked) => void demand(ageRefusalOf(locked.kind))} />
         </div>
       </CardContent>
-      <CardFooter className={doneHref && "sticky bottom-0 z-10 bg-linear-to-t from-background from-60% to-transparent pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]"}>
+      <CardFooter className={sheet ? "sticky bottom-0 z-10 bg-linear-to-t from-background from-60% to-transparent pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]" : undefined}>
         {live ? (
-          <Button size="xl" className="w-full" disabled={opening} onClick={open}>
+          <Button size={sheet ? "2xl" : "xl"} className="w-full" disabled={opening} onClick={open}>
             {label}
           </Button>
         ) : (

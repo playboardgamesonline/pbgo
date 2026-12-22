@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@pbgo/ui/platform/toggle-group"
 import { SeatAvatar } from "@pbgo/ui/platform/table-card"
 import { UserCard } from "@pbgo/ui/platform/user-card"
 import { seatsOf } from "@pbgo/ui/tables"
+import { BottomSheetDemo } from "./bottom-sheet-demo"
 import { CookieBannerDemo } from "./cookie-banner-demo"
 import { MenuDemo } from "./menu-demo"
 import { SatisfactionSurveyDemo } from "./satisfaction-survey-demo"
@@ -17,6 +18,19 @@ import { FriendRequestReceivedDemo, FriendRequestSentDemo, GameInvitationDemo, G
 import { Frame } from "./text"
 
 const ROW = "flex flex-wrap items-center gap-3"
+
+function BottomSheetDefault() {
+  return (
+    <Frame className={ROW} code={`<BottomSheet open={open} onClose={() => setOpen(false)} title="Create a table">
+  …
+  <div className="sticky bottom-0 mt-auto p-6">
+    <Button size="2xl" className="w-full">Open a table</Button>
+  </div>
+</BottomSheet>`}>
+      <BottomSheetDemo />
+    </Frame>
+  )
+}
 
 function DialogDefault() {
   return (
@@ -310,6 +324,7 @@ function SatisfactionSurveyComment() {
 
 export const overlaysSpecimens: Specimens = {
   "dialog-default": DialogDefault,
+  "bottom-sheet-default": BottomSheetDefault,
   "dropdown-menu-rows": DropdownMenuRows,
   "popover-header-and-chips": PopoverHeaderAndChips,
   "hover-card-a-players-card": HoverCardAPlayersCard,

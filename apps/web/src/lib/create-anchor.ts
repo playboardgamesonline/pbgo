@@ -5,6 +5,3 @@ export const CREATE_ANCHOR = "create-a-game"
 
 /** The page that opens a table of a game, under `lg`, where the game's page has no room for the space beside its tables: `/game/skyjo/new`, `/fr/game/skyjo/new`. A table's code has six characters, so none is `new` (`create` could be one). */
 export const createTablePath = (slug: string, locale: SiteLocale): string => localizedPath(`/game/${slug}/new`, locale)
-
-/** The game's page at the visitor's lobby. */
-export const lobbyPath = (slug: string, locale: SiteLocale): string => `${localizedPath(`/game/${slug}`, locale)}#${CREATE_ANCHOR}`

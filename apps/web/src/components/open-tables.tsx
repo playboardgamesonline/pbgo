@@ -5,6 +5,7 @@ import { trackClient } from "@pbgo/analytics/client"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
+import { DesertScene } from "@pbgo/ui/platform/desert-scene"
 import { LobbyDetail, LobbyMainButton, type LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
 import { TableEntries, TableEntry, type TableEntryProps } from "@pbgo/ui/platform/table-entry"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
@@ -132,8 +133,8 @@ export function OpenTables({
             ) : (
               <Empty className="h-full p-6">
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} aria-hidden="true" />
+                  <EmptyMedia>
+                    <DesertScene />
                   </EmptyMedia>
                   <EmptyTitle>{emptyTitle}</EmptyTitle>
                   <EmptyDescription>{emptyDescription}</EmptyDescription>
@@ -174,7 +175,7 @@ export function OpenTables({
         </div>
       </div>
       {creates && createHref && (
-        <CreateLink slug={slug} size="xl" className="mt-4 w-full lg:hidden">
+        <CreateLink slug={slug} variant="outline" size="xl" className="mt-4 w-full lg:hidden">
           <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
           {t.createTitle}
         </CreateLink>

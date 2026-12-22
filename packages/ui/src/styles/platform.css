@@ -214,6 +214,26 @@
   }
 }
 
+/* The tumbleweed of an empty list (`DesertScene`), in the units of its drawing: it crosses from the left to the right, then rests out of sight, and hops as it goes. */
+@keyframes tumbleweed-cross {
+  from {
+    transform: translateX(-180px);
+  }
+  65%,
+  to {
+    transform: translateX(100px);
+  }
+}
+
+@keyframes tumbleweed-hop {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+
 @utility ranked-gold {
   color: var(--piece-ink);
   background-color: var(--piece-gold);
