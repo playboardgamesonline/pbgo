@@ -2,6 +2,8 @@
 
 A card hint says what a card does: the power of the card a player looks at, in the game's words, told above the viewer's hand while the card is under the pointer or picked. A player who has not read the rules learns there what a noble, an assassin, a Pirate or a Mermaid does, at the moment they hold it. It is for a card that has a power; a card that is only a number or a colour says nothing, and so does a card whose face prints its text in full. It is not an instruction either: what to do now is a sentence of the ticker, and the hint only tells what the card is ([Whose turn it is](03-seats.md#whose-turn-it-is)).
 
+The card hints are paused: no game draws them for now, and no player sees a switch for them. `card-powers` is in `PAUSED_AIDS` of `@pbgo/core/lib/aids`; taking it out of the list brings them back in every game. The boards keep giving their cards a `hint`.
+
 ## The parts of a card hint
 
 | Part | What it is | Where it comes from |

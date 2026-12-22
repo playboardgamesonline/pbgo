@@ -58,6 +58,15 @@ export type Aid = keyof typeof AIDS
 /** Whether an id is an aid of the kit's list (every aid a game declares must be). */
 export const isAid = (aid: string): aid is Aid => Object.hasOwn(AIDS, aid)
 
+/**
+ * The aids the kit draws in no game for now, whatever a game declares and a player chose: nothing on the board, no switch in a game's menu nor in the settings. The games keep what they give them, and an id taken out of this list is back
+ * everywhere, with the choice each player had made. The owner took the card powers off on 2026-12-23.
+ */
+export const PAUSED_AIDS: readonly Aid[] = ["card-powers"]
+
+/** Whether the kit draws an aid at all (`PAUSED_AIDS`). */
+export const isAidDrawn = (aid: string): boolean => !PAUSED_AIDS.some((paused) => paused === aid)
+
 /** The key under which a device keeps the aids its player switched off, in `localStorage`: the same list as the account's (`pbgo_aids_off`), for a guest, and for a member a copy of their account's. */
 export const AIDS_STORAGE_KEY = "pbgo:aids-off"
 
@@ -74,8 +83,8 @@ export function aidsFromStorage(raw: string | null): AidsOff {
 /** An aid as the settings list it: its id, what it is called and what it does, in English (the platform's settings), never naming a game. */
 export type AidRow = { id: string; label: string; description: string }
 
-/** Every aid that one of the given games draws, once each, in the order of `AIDS`, as the platform's settings list them: concepts, with no game named (there will be many). */
+/** Every aid that one of the given games draws, once each (never a paused one), in the order of `AIDS`, as the platform's settings list them: concepts, with no game named (there will be many). */
 export function aidRowsOf(games: readonly (readonly string[] | undefined)[]): AidRow[] {
   const all = new Set(games.flatMap((aids) => aids ?? []))
-  return (Object.keys(AIDS) as Aid[]).filter((id) => all.has(id)).map((id) => ({ id, label: AIDS[id].label, description: AIDS[id].description }))
+  return (Object.keys(AIDS) as Aid[]).filter((id) => all.has(id) && isAidDrawn(id)).map((id) => ({ id, label: AIDS[id].label, description: AIDS[id].description }))
 }

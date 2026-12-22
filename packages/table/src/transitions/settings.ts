@@ -1,7 +1,7 @@
 import type { Field } from "../debug/settings"
 
 /**
- * The transitions of every game, in one place: the opening of a table, the end of a round, the end of a game and a moment of the game told at the top of the screen. One object for all the games, which the boards read and never change: a game
+ * The transitions of every game, in one place: the opening of a table, the end of a round and the end of a game. One object for all the games, which the boards read and never change: a game
  * gives places (where its pack is, who won), never durations. The numbers keep the kit's motion language (`MOTION`, Supple: its travel curve, no bounce). Tuned on the transitions lab of the docs (`/docs/playground/transitions`).
  */
 export const CELEBRATIONS = ["confetti", "coins", "petals", "streamers", "fireworks", "none"] as const
@@ -77,14 +77,6 @@ export const TRANSITIONS = {
     /** Seconds the moment lasts before the end screen comes */
     hold: 7,
   },
-  /** A moment of the game, told at the top of the screen in the line of "your turn" */
-  event: {
-    duration: 1.8,
-    /** The words it may have, at most */
-    words: 3,
-    /** It waits for the cards that are moving to land */
-    waitForCards: true,
-  },
 }
 
 /** The knobs of the lab, by section */
@@ -130,10 +122,5 @@ export const TRANSITION_FIELDS = {
     count: ["pieces", 0, 400, 10],
     duration: ["falls for (s)", 1, 15, 0.5],
     hold: ["before the end screen (s)", 1, 15, 0.1],
-  },
-  event: {
-    duration: ["duration (s)", 0.6, 4, 0.1],
-    words: ["words at most", 1, 6, 1],
-    waitForCards: "waits for the cards",
   },
 } satisfies { [K in keyof typeof TRANSITIONS]: Partial<Record<keyof (typeof TRANSITIONS)[K], Field>> }
