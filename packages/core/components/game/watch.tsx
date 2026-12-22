@@ -59,9 +59,7 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
   }, [read])
 
   useEffect(() => {
-    const stop = subscribeToGame(SLUG, initial.code, (v) => {
-      if (v > version.current) void reload()
-    })
+    const stop = subscribeToGame(SLUG, initial.code, { onUpdate: (v) => v > version.current && void reload() })
     const poll = setInterval(() => {
       if (document.visibilityState === "visible") void reload()
     }, POLL_MS)

@@ -12,6 +12,7 @@ import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-ov
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -77,7 +78,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send: sendMove, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked (`turn.ts`): the Tigress, while they say what she is played as. A pick that no longer fits the view (the turn passed) is dropped
   const [picked, setPicked] = useState<Choice>(NO_CHOICE)
   const choice = validChoice(view, picked)
@@ -115,16 +116,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
 
   /** What the viewer does: a bid, a card, the next round dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-      setPicked(NO_CHOICE)
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
+    if (await sendMove(action)) setPicked(NO_CHOICE)
   }
 
   // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a round that ended before the break existed, and so has no clock, is still dealt by the next dealer's board (`step.kind === "deal"`)

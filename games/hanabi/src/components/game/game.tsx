@@ -13,6 +13,7 @@ import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/c
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -93,7 +94,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const { busy, playing } = useMoveClock(timeline, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked (`turn.ts`): the table draws the cards for it, and the ticker and the row at the foot of the screen say what to do with it, so it is held here, above both. A pick that no longer fits the view (the card left the hand, the turn
   // passed, the lid is empty) is dropped
   const [picked, setPicked] = useState<Pick>(NO_PICK)
@@ -135,19 +136,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       .debug(game.code, command)
       .then(onUpdate)
       .catch((e: Error) => toast.error(e.message))
-  }
-
-  /** What the viewer does: a piece of information given, a card played or discarded, a card of their hand moved or shifted. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
-  async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
   }
 
   // The commands of the game: folders of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there

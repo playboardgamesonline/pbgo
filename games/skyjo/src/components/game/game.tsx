@@ -11,6 +11,7 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -90,7 +91,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const { busy, playing } = useMoveClock(timeline, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
   const played = useRef<number | null>(null)
 
@@ -188,18 +189,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: t("pointsShort", { points: 12 }) })),
     }),
   })
-
-  async function send(action: { type: string } & Record<string, unknown>) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
 
   // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a table that was counted before the break existed, and so has no clock, is still dealt by its dealer's board
   const dealDue = phase.kind === "between" && !phase.clock && phase.dealer === meId && !busy && !sending && !held

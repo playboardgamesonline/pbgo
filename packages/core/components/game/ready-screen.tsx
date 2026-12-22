@@ -14,6 +14,7 @@ import { checkWords, collectiveProgress, type CurtainState, curtainState, type L
 import { openingLength, openingOf } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
+import { BoardBoundary } from "./board-boundary"
 import { StartScreen } from "./start-screen"
 import { useSkin, useText, useWords } from "../skin-provider"
 
@@ -142,7 +143,9 @@ export function BoardEntry({
     <>
       {/* Nothing under the screen can be reached by the keyboard either */}
       <div className="contents" inert={!lifted}>
-        <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+        <BoardBoundary onRestart={reload}>
+          <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+        </BoardBoundary>
       </div>
       <MotionConfig reducedMotion="user">
         <AnimatePresence>
