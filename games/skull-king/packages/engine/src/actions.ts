@@ -1,5 +1,5 @@
 import { EngineError, type PlayerAction, isNextRound, startBreak, allSubmitted, cleanChoice, cleanNumber, noteEvent, playerAt, seatOf, submit } from "@pbgo/engine-kit"
-import { type Ctx, cardsOf, close, firstLeaderOf, isOver, nextToPlayOf, open, playableOf, stageOf, typeOf } from "./machine"
+import { type Ctx, cardsOf, close, firstLeaderOf, isOver, isScored, nextToPlayOf, open, playableOf, stageOf, typeOf } from "./machine"
 import { DECLARATIONS } from "./scoring"
 import { dealRound, place, run, showBids } from "./round"
 import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type SkullKingStep, type State } from "./types"
@@ -107,4 +107,11 @@ export function step(state: State, action: Action): SkullKingStep {
   else perform(ctx, action)
   rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
+}
+
+/**
+ * A card played may be taken back while the round goes on, unless Graybeard's ghost turned a card over after it. A bid is not taken back: it can be made again until the last one is in, which shows them all.
+ */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  return action.type === "play" && !isScored(after) && after.ghost.length === before.ghost.length
 }

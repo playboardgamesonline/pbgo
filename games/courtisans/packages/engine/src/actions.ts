@@ -118,3 +118,10 @@ export function step(state: State, action: Action): CourtisansStep {
   else playCard(ctx, seat, parsed)
   return close(ctx)
 }
+
+/**
+ * A card played may be taken back while the turn goes on: the card that ends the turn draws three more, which its player has seen. An assassin's victim comes back with it.
+ */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  return action.type === "playCard" && after.deck.length === before.deck.length && !isOver(after)
+}

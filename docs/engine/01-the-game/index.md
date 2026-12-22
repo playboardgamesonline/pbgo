@@ -14,5 +14,6 @@ What every game has, whatever its rules: players, turns and phases, actions, an 
 - [Views](10-views.md): what each player sees, and what is kept back.
 - [The contract](11-the-contract.md): `GameDefinition`, field by field.
 - [Events and the log](12-events-and-the-log.md): what each move says happened, how the platform keeps it and what a board does with it.
+- [Taking a move back](13-taking-a-move-back.md): which moves a player can undo, for how long, and what the platform does with it.
 
 What lies on the table is in [Components](../02-components/index.md).

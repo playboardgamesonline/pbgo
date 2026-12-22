@@ -5,7 +5,7 @@ import { loadSettings } from "../../../lib/settings-server"
 import { ApiError, handle, readJson } from "../../../server/api"
 import { loadSetupData } from "../../../server/games"
 import { rateLimit } from "../../../server/rate-limit"
-import { sandboxAction, sandboxAllowed, sandboxDebug, sandboxLoad, sandboxNew, sandboxPlayFor, sandboxTableOf, sandboxTick, sandboxView } from "../../../server/sandbox"
+import { sandboxAction, sandboxAllowed, sandboxDebug, sandboxLoad, sandboxNew, sandboxPlayFor, sandboxTableOf, sandboxTakeBack, sandboxTick, sandboxView } from "../../../server/sandbox"
 
 /**
  * `POST /gamemaster/api/<slug>/sandbox`: the made-up table of the preview of a game in play (`lib/sandbox.ts`). The browser sends the table whole with what it asks (`SandboxRequest`), the engine plays it, and the answer is the table that
@@ -32,6 +32,8 @@ export const POST = handle(async (request: Request, { game }: GamemasterRouteCon
         return table
       case "action":
         return sandboxAction(game, table, viewer, body.action ?? {})
+      case "takeBack":
+        return sandboxTakeBack(game, table, viewer)
       case "playFor":
         return sandboxPlayFor(game, table, Array.isArray(body.ids) ? body.ids : undefined)
       case "tick":

@@ -1,5 +1,5 @@
 import { breakDeadline, type GameDefinition } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step, takeBack } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
 import { isOver, progress, waitingFor } from "./machine"
@@ -24,6 +24,8 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, SkyjoEve
   apply: (state, action) => step(state, action).state,
   // What each move did, for the platform to keep in the log of the table: the state holds none
   step,
+  // What a player may take back for a few seconds at a normal table: never a move that showed anybody a card
+  takeBack,
   view: (state, playerId) => playerView(state, playerId),
   isOver,
   // The highest total over the target: the platform shows it as how far the game has come

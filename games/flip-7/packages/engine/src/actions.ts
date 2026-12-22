@@ -121,3 +121,8 @@ export function step(state: State, action: Action): Flip7Step {
   rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }
+
+/** To stay, or to give an action card, may be taken back while the round goes on and as long as it turned no card over. */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  return (action.type === "stay" || action.type === "target") && after.stack.length > 0 && after.rng === before.rng && after.deck.length === before.deck.length
+}

@@ -5,6 +5,7 @@ import { isSharedErrorCode } from "./errors"
 
 export * from "./conformance"
 export * from "./simulate"
+export { takeBackProblems } from "./take-back"
 
 // For the tests of a game, never for its engine: this file reads the disk, and the app never imports it (`@pbgo/engine-kit/testing`).
 

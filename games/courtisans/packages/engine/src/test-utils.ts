@@ -1,8 +1,9 @@
-import { type PlayerInfo } from "@pbgo/engine-kit"
+import { type PlayerInfo, type Rng } from "@pbgo/engine-kit"
 import { CATALOGUE, type CardKey, type Family, type Role, cardKey } from "./catalogue"
-import { typeOf } from "./machine"
+import { activePlayerId, typeOf } from "./machine"
 import { setupGame } from "./setup"
-import type { Level, PlayZone, State } from "./types"
+import type { Action, Level, PlayZone, State, Target } from "./types"
+import { playerView } from "./view"
 
 /**
  * Helpers shared by the tests. They build states and check invariants; the rules are never written again here (the one exception is the scoring in `scoring.test.ts`, written a second time on purpose).
@@ -145,4 +146,27 @@ export function problems(state: State): string[] {
   if (everyoneRead && someoneHolds && state.hands[state.active]!.length === 0) found.push("the player who is up holds no card")
   if (state.missions.some((own) => new Set(own).size !== own.length)) found.push("a player holds the same mission twice")
   return found
+}
+
+// --- Playing at random
+
+/** A random legal move, picked through the public view only (a card of the hand, a free zone, a level or an opponent, a victim that is not a guard). */
+export function randomMove(state: State, rng: Rng): Action {
+  const active = activePlayerId(state)!
+  const view = playerView(state, active)
+  const hand = view.me!.hand
+  const picked = hand[Math.floor(rng() * hand.length)]!
+  const zone = view.availableZones[Math.floor(rng() * view.availableZones.length)]!
+  const opponents = view.players.filter((player) => player.id !== active)
+  const target: Target =
+    zone === "table"
+      ? { zone: "table", level: rng() < 0.5 ? "up" : "down" }
+      : { zone: "domain", playerId: zone === "domain" ? active : opponents[Math.floor(rng() * opponents.length)]!.id }
+  let victimId: number | undefined
+  if (picked.role === "assassin" && rng() < 0.8) {
+    const cards = target.zone === "table" ? view.table.map((placement) => placement.card) : view.players.find((player) => player.id === target.playerId)!.domain
+    const victims = cards.filter((visible) => visible.role !== "guard")
+    victimId = victims[Math.floor(rng() * victims.length)]?.id
+  }
+  return { type: "playCard", playerId: active, cardId: picked.id, target, ...(victimId === undefined ? {} : { victimId }) }
 }
