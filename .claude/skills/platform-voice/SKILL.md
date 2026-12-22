@@ -23,6 +23,7 @@ Then, for each detail you were about to write, ask: **would a player care, or te
 - Factual with a pinch of fun, never dry and never all jokes: a few exclamation marks, a playful turn here and there. News are fun to read, and it shows.
 - Say "the platform" (FR « la plateforme »), not "the site". "Play in your browser" / « sur navigateur » is fine for how it is played.
 - Short. Shorter than the first draft, always. One idea per paragraph, few paragraphs.
+- Say the feature, never how to operate it ("with your account, add the games you love to your favorites", not "click the star, it turns red"): the picture shows that. A paragraph is two full sentences.
 - Concrete over grand. No "revolutionary", "seamless", "experience", no marketing superlatives.
 - French uses "tu". Other languages use their own informal address where it is natural.
 - "We" for the platform is fine in news and e-mails; About speaks in the first person ("I").

@@ -190,7 +190,7 @@ const isWide = (part: Extract<Part, { kind: "split" }>) => part.visuals.some((v)
 
 /** A text of a news, in the page's language, its links leading to the pages in that language. */
 function Text({ section, locale, className }: { section: TextSection; locale: SiteLocale; className?: string }) {
-  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-base sm:text-lg [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
+  return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-balance text-base sm:text-lg [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
 }
 
 /** `/news/<slug>` in a language: a wide head (the day and the time of a read, the title, large, and the summary, at the left of the page, then the cover across the page and a short thick line under it), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
@@ -218,7 +218,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                 <time dateTime={article.publishedAt}>{newsDay(article.publishedAt, locale)}</time> · {t.minutes(readingMinutesOf(article, locale))}
               </span>
               <h1 className="font-heading text-4xl leading-[1.05] tracking-tight whitespace-pre-line text-balance md:text-6xl lg:text-[4.25rem]">{inLanguage(article.title, locale)}</h1>
-              {excerpt && <p className="max-w-5xl text-lg text-pretty text-muted-foreground">{excerpt}</p>}
+              {excerpt && <p className="max-w-5xl text-lg text-balance text-muted-foreground">{excerpt}</p>}
             </header>
           </div>
           {/* The cover, under the head, a little wider than the text, then a short thick line that sets it apart from the body */}
@@ -268,7 +268,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
             <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-8 px-gutter pt-16 text-center">
               {article.sections.slice(close).map((section, i) =>
                 section.kind === "text" ? (
-                  <Text key={section.key || i} section={section} locale={locale} className="[&_h2]:text-balance" />
+                  <Text key={section.key || i} section={section} locale={locale} />
                 ) : section.kind === "media" ? (
                   <div key={section.key || i} className="w-full max-w-lg">
                     <Media section={section} locale={locale} inline />
