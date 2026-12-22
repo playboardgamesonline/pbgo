@@ -12,7 +12,7 @@ empty-icon-message-and-action
 
 ## Nobody at the table
 
-A list of tables with none in it has a drawing in place of the icon, a desert out of a western (`DesertScene`, `@pbgo/ui/platform/desert-scene`), in the greys of the text. Its tumbleweed rolls by, and lies still when the visitor asks for less motion.
+A list of tables with none in it has a drawing in place of the icon, a desert out of a western (`DesertScene`, `@pbgo/ui/platform/desert-scene`), in the greys of the text. Its tumbleweed rolls by, and lies still when the visitor asks for less motion. When to draw one, and how, is in [Illustrations](../../02-foundations/10-illustrations.md).
 
 ```specimen
 empty-desert
