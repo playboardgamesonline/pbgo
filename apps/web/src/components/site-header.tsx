@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useState } from "react"
+import { Fragment, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft02Icon, Cards01Icon, Home01Icon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
@@ -86,6 +86,26 @@ function currentOf(pathname: string): SiteCurrent | null {
   if (isGamePage(pathname) || isShelfPage(pathname)) return "games"
   if (pathname === "/news" || pathname.startsWith("/news/")) return "whatsNew"
   return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? null
+}
+
+function subscribeToScroll(listener: () => void) {
+  window.addEventListener("scroll", listener, { passive: true })
+  return () => window.removeEventListener("scroll", listener)
+}
+
+/**
+ * The page's black behind a member's top row on a phone, fading out under it, once the page has scrolled: what goes under the row (the friends' capsules, the search field) no longer mixes with their words. At the top of a page there is nothing
+ * under the row and it is not drawn, so the art of a game's head stays whole.
+ */
+function PhoneTopFade() {
+  const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 8, () => false)
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="phone-top-fade"
+      className={cn("pointer-events-none fixed inset-x-0 top-0 z-30 h-navbar bg-linear-to-b from-background from-60% to-transparent transition-opacity duration-slow ease-standard md:hidden", !scrolled && "opacity-0")}
+    />
+  )
 }
 
 /**
@@ -206,6 +226,7 @@ export function SiteHeader() {
           )}
         </div>
       </Navbar>
+      {member && appMode && <PhoneTopFade />}
       {member && appMode && (
         <NavbarTabBar aria-label={t.mainNav}>
           {MEMBER_TABS.map((tab) => (
