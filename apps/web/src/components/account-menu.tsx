@@ -1,6 +1,6 @@
 "use client"
 
-import { Download04Icon, ExternalLinkIcon, Logout03Icon, Medal01Icon, Settings02Icon, SparklesIcon, UserIcon } from "@hugeicons/core-free-icons"
+import { Download04Icon, ExternalLinkIcon, InformationCircleIcon, Logout03Icon, Medal01Icon, Settings02Icon, SparklesIcon, UserIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -34,7 +34,7 @@ const UNDER: Place = { side: "bottom", align: "end", sideOffset: 4, alignOffset:
 
 /**
  * The menu of the account, which opens from its trigger (`children`: a button, the visitor's picture): at the top, their picture, big, with the dot of their presence, their name with its tag (`OwnName`) and the
- * word that says it, then, each with its icon, the pages of their account, a section of the site (What's new, the changelog, and the row that installs the web app, where the browser can: `useInstallApp`) and Sign out. Sign out is a form that posts to `/logout`, never a link: nothing but a click may end a session. It opens under the picture, to its
+ * word that says it, then, each with its icon, the pages of their account, a section of the site (What's new, the changelog, About in the installed app, which has no footer, and the row that installs the web app, where the browser can: `useInstallApp`) and Sign out. Sign out is a form that posts to `/logout`, never a link: nothing but a click may end a session. It opens under the picture, to its
  * end, in the bar of the navbar; and, where the picture is the head of a side panel that is open (`beside`: what the panel is, a selector the trigger is inside of), it opens beside the panel instead, to
  * its left, overlapping it by 16px (the edge of what the panel holds) and 12px under its top, as the Riot Client's does. Where it goes is read as it opens: the panel is where it is then.
  *
@@ -115,6 +115,14 @@ export function AccountMenu({ account, beside, game, children }: { account: Acco
             <Link href={hrefIn("/changelog", locale)} {...away}>
               <RowIcon icon={SparklesIcon} />
               {CHROME_TEXTS[locale].tabs.whatsNew}
+              {arrow}
+            </Link>
+          </DropdownMenuItem>
+          {/* The installed app has no footer, and a member's bar has no About tab: the page is reached from here */}
+          <DropdownMenuItem asChild className="hidden standalone:flex">
+            <Link href={hrefIn("/about", locale)} {...away}>
+              <RowIcon icon={InformationCircleIcon} />
+              {CHROME_TEXTS[locale].tabs.about}
               {arrow}
             </Link>
           </DropdownMenuItem>

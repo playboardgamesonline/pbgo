@@ -9,8 +9,9 @@ import { GameCard } from "@pbgo/ui/platform/game-card"
 import { ListPageHeader } from "@/components/list-page-header"
 import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
-import { localizedPath, type SiteLocale } from "@/lib/i18n/locales"
+import { hrefIn, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { localizedMetadata } from "@/lib/i18n/metadata"
 import { SITE_URL } from "@/site"
 
@@ -41,6 +42,7 @@ export async function ShelfView({ theme, locale }: { theme: string; locale: Site
   const shelf = await shelfOf(theme, locale)
   if (!shelf) notFound()
   const { page, games } = shelf
+  const words = GAME_PAGE_TEXTS[locale]
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -49,7 +51,7 @@ export async function ShelfView({ theme, locale }: { theme: string; locale: Site
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(shelfJsonLd(SITE_URL, page, games.map(({ entry }) => entry), localizedPath(`/games/${page.slug}`, locale))) }}
       />
       <main className="flex-1">
-        <ListPageHeader title={page.heading} description={page.description} />
+        <ListPageHeader title={page.heading} description={page.description} back={{ href: hrefIn("/games", locale), label: words.backLabel, text: words.back }} />
         <section aria-label={page.heading} className="w-full px-gutter pt-10 pb-section">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {games.map(({ entry }) => (

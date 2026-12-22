@@ -11,6 +11,8 @@ import { DEMO_BLOCKED } from "@/lib/demo-data"
 import { socialOf } from "@/lib/social-state"
 import { CONTACT } from "@/site"
 import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
+import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { hrefIn } from "@/lib/i18n/locales"
 import { memberLocale } from "@/lib/i18n/member-locale"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,12 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The Data & Privacy section of the settings: what the other players see (the profile is public by default, and the member can hide their game history: PLT-16), the players they blocked (PLT-23: each with the button that lifts the block, read on the server, and the empty state), and
- * their data: the Privacy Policy, and a copy of what is held on them, which is asked for by e-mail as the policy says. The choice to hide the history is kept in the account and copied to the member's profile (PLT-39): the public profile then shows other players no games, records or ranks.
+ * their data: the Privacy Policy, the Terms of Use (the installed app has no footer to lead to them), and a copy of what is held on them, which is asked for by e-mail as the policy says. The choice to hide the history is kept in the account and copied to the member's profile (PLT-39): the public profile then shows other players no games, records or ranks.
  */
 export default async function PrivacySettingsPage() {
   const account = await requireAccount("/me/settings/privacy")
   const demo = isDemoAccount(account)
-  const t = SETTINGS_TEXTS[await memberLocale()]
+  const locale = await memberLocale()
+  const t = SETTINGS_TEXTS[locale]
   const blocked = demo ? DEMO_BLOCKED : ((await socialOf(account))?.blocked ?? [])
 
   return (
@@ -49,7 +52,18 @@ export default async function PrivacySettingsPage() {
           </ItemContent>
           <ItemActions>
             <Button asChild variant="outline">
-              <Link href="/privacy">{t.read}</Link>
+              <Link href={hrefIn("/privacy", locale)}>{t.read}</Link>
+            </Button>
+          </ItemActions>
+        </Item>
+        <Item>
+          <ItemContent>
+            <ItemTitle>{CHROME_TEXTS[locale].legal.termsOfUse}</ItemTitle>
+            <ItemDescription>{t.termsOfUseHelp}</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Button asChild variant="outline">
+              <Link href={hrefIn("/terms", locale)}>{t.read}</Link>
             </Button>
           </ItemActions>
         </Item>
