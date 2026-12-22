@@ -6,9 +6,9 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { trackClient, useFeatureFlag } from "@pbgo/analytics/client"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
+import { DropdownMenuItem, DropdownMenuSeparator } from "@pbgo/ui/platform/dropdown-menu"
 import { FavoriteStarIcon } from "@pbgo/ui/platform/favorite-star"
-import { Navbar, NavbarAction, NavbarIsland } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarAction, NavbarActionMenu, NavbarIsland } from "@pbgo/ui/platform/navbar"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { GAME_MENU_TEXTS } from "@/lib/i18n/game-menu"
@@ -18,7 +18,7 @@ import type { GameRulebook } from "@/lib/game-page"
 import { useFavorite } from "./game-favorite-star"
 import { PlayButton } from "./play-button"
 
-// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button, `PlayButton`; a game to come has none) and the menu of the game. In the installed app's look (a member, behind the flag
+// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button and a custom game, `PlayButton`; a game to come has none) and the menu of the game, either of which the capsule turns into (`NavbarActionMenu`). In the installed app's look (a member, behind the flag
 // `web-app-install`) it is the bar of the page, fixed, in place of the row of the member's picture, their friends and the offer to install (`GamePhoneBar`, under `md`). Anybody else keeps the site's bar, which has the sign-in, and has the same two islands at the top of the head,
 // which go with the page (`GamePhoneRow`, under `sm`: from there the navbar has the way back and the row of buttons has the star).
 // The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's, the shop's page and BoardGameGeek's, each only when the
@@ -103,51 +103,50 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
       </NavbarIsland>
       <NavbarIsland>
         {live && <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} />}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <NavbarActionMenu
+          trigger={
             <NavbarAction aria-label={t.more}>
               <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
             </NavbarAction>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={10} className="w-72 max-w-[calc(100vw-1.5rem)]">
-            <div className="flex">
-              {rulebook && (
-                <DropdownMenuItem asChild className={TILE}>
-                  <a href={rulebook.href} target="_blank" rel="noopener noreferrer" onClick={() => trackClient("rules_opened", { game: slug })}>
-                    <HugeiconsIcon icon={BookOpen01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-                    {page.rules}
-                  </a>
-                </DropdownMenuItem>
-              )}
-              {signedIn && <FavoriteTile slug={slug} text={t.favorite} />}
-              <DropdownMenuItem className={TILE} onSelect={() => void share()}>
-                <HugeiconsIcon icon={Share03Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-                {t.share}
-              </DropdownMenuItem>
-            </div>
-            {rows && <DropdownMenuSeparator />}
-            {signedIn && played && (
-              <DropdownMenuItem asChild className="py-2.5">
-                <Link href={`/me/career?game=${slug}`}>
-                  <HugeiconsIcon icon={Medal01Icon} strokeWidth={2} aria-hidden="true" />
-                  {t.history}
-                </Link>
+          }
+        >
+          <div className="flex">
+            {rulebook && (
+              <DropdownMenuItem asChild className={TILE}>
+                <a href={rulebook.href} target="_blank" rel="noopener noreferrer" onClick={() => trackClient("rules_opened", { game: slug })}>
+                  <HugeiconsIcon icon={BookOpen01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+                  {page.rules}
+                </a>
               </DropdownMenuItem>
             )}
-            {publisherSites.map((site) => (
-              <SiteRow key={site.href} href={site.href} icon={Store01Icon} label={t.publisher(site.name)} />
-            ))}
-            {shop && <SiteRow href={shop} icon={ShoppingBag01Icon} label={page.buy} data-cta="buy" data-cta-game={slug} />}
-            {bgg && <SiteRow href={bgg} icon={InformationCircleIcon} label={t.bgg} />}
-          </DropdownMenuContent>
-        </DropdownMenu>
+            {signedIn && <FavoriteTile slug={slug} text={t.favorite} />}
+            <DropdownMenuItem className={TILE} onSelect={() => void share()}>
+              <HugeiconsIcon icon={Share03Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+              {t.share}
+            </DropdownMenuItem>
+          </div>
+          {rows && <DropdownMenuSeparator />}
+          {signedIn && played && (
+            <DropdownMenuItem asChild className="py-2.5">
+              <Link href={`/me/career?game=${slug}`}>
+                <HugeiconsIcon icon={Medal01Icon} strokeWidth={2} aria-hidden="true" />
+                {t.history}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {publisherSites.map((site) => (
+            <SiteRow key={site.href} href={site.href} icon={Store01Icon} label={t.publisher(site.name)} />
+          ))}
+          {shop && <SiteRow href={shop} icon={ShoppingBag01Icon} label={page.buy} data-cta="buy" data-cta-game={slug} />}
+          {bgg && <SiteRow href={bgg} icon={InformationCircleIcon} label={t.bgg} />}
+        </NavbarActionMenu>
       </NavbarIsland>
     </>
   )
 }
 
 /** A tile at the top of the menu: its icon over its word, the tiles sharing the width. */
-const TILE = "min-w-0 flex-1 flex-col justify-center gap-1.5 px-1 py-3 text-center"
+const TILE = "min-w-0 flex-1 flex-col justify-center gap-1.5 px-1 py-3 text-center text-xs"
 
 /** The favourite of a member: the star, filled when the game is one of theirs. The menu stays open, so that the star is seen to change. Nothing when the favourites cannot be read. */
 function FavoriteTile({ slug, text }: { slug: string; text: string }) {

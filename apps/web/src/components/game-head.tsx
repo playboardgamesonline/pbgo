@@ -13,7 +13,7 @@ import { GameAlertButton } from "./game-alert-button"
 import { GameFavoriteButton } from "./game-favorite-star"
 import { GameCredits } from "./game-credits"
 import { GamePhoneRow, type GameMenuProps } from "./game-phone-bar"
-import { CREATE_ANCHOR } from "./game-play"
+import { CREATE_ANCHOR } from "@/lib/create-anchor"
 import { PlayButton } from "./play-button"
 import { RulesButton } from "./rules-button"
 
