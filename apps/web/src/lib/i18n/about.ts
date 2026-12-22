@@ -44,7 +44,7 @@ export const ABOUT_TEXTS: Record<SiteLocale, AboutTexts> = {
       "J'ai fait ce site pour jouer avec mes amis quand on ne peut pas s'asseoir autour de la même table. Je voulais retrouver la sensation d'une vraie soirée jeux : les cartes en main, la table, et le « allez, une dernière » de fin de soirée.",
       "Je voulais des règles automatisées, et pouvoir jouer gratuitement avec mes amis ou avec des joueurs du monde entier, comme sur [Board Game Arena]. Et je voulais aussi la 3D, la sensation d'être vraiment autour d'une table, comme dans [Tabletop Simulator].",
       "Alors j'ai créé une plateforme pour jouer à mes jeux préférés, en gardant les choses simples. Tout se passe dans le navigateur : tu partages un lien, tes amis cliquent dessus et vous voilà à table. Pas de compte à créer, rien à installer.",
-      "C'est un side project, et il n'est pas officiel : les jeux appartiennent à leurs auteurs et à leurs éditeurs. Mon but, c'est de travailler avec eux pour le rendre officiel.",
+      "C'est un side project, et il n'est pas officiel : les jeux appartiennent à leurs auteurs et à leurs éditeurs. Mon but est de travailler avec eux pour le rendre officiel.",
     ],
     changelog: "Voir toutes les nouveautés",
     publisher: { line: "Vous êtes un éditeur ? J'adorerais échanger avec vous.", button: "Me contacter" },
