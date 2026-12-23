@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft02Icon, BookOpen01Icon, ExternalLinkIcon, InformationCircleIcon, Login03Icon, Medal01Icon, MoreHorizontalIcon, Notification01Icon, Share03Icon, ShoppingBag01Icon, Store01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft02Icon, BookOpen01Icon, ExternalLinkIcon, InformationCircleIcon, Login03Icon, Medal01Icon, MoreHorizontalIcon, Notification01Icon, Share03Icon, Store01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
@@ -25,7 +25,7 @@ import { PlayButton } from "./play-button"
 // The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button, `PlayButton`), or, for a game to come, a bell that asks to be told when it is live (`AlertAction`),
 // and the menu of the game; the capsule turns into the menu of Play or of the game (`NavbarActionMenu`). It is the one bar of the page, fixed (`GamePhoneBar`, under `md`): for a visitor who is not signed in, in place of the site's bar, whose sign-in is then a row of the menu (`SiteHeader` leaves when this bar is there, by its
 // `data-slot`), and for a member behind the flag `web-app-install`, in place of the row of their picture, their friends and the offer to install. A member without the flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`).
-// The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's, the shop's page and BoardGameGeek's, each only when the
+// The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's and BoardGameGeek's, each only when the
 // Studio has it. The rules open the rulebook in the visitor's language, else the first one the game has. The buttons of the head have neither the rules nor the mark on a phone.
 
 export type GameMenuProps = {
@@ -37,7 +37,6 @@ export type GameMenuProps = {
   /** The visitor's language first. */
   rulebooks: readonly GameRulebook[]
   publisherSites: readonly { name: string; href: string }[]
-  shop: string | null
   bgg: string | null
   /** The visitor has finished a game of it: their history has something to show. */
   played: boolean
@@ -71,14 +70,14 @@ export function GamePhoneRow(props: GameMenuProps) {
   )
 }
 
-function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, bgg, played, signedIn }: GameMenuProps) {
+function Islands({ slug, name, live, refusal, rulebooks, publisherSites, bgg, played, signedIn }: GameMenuProps) {
   const locale = useSiteLocale()
   const page = useGamePageTexts()
   const t = GAME_MENU_TEXTS[locale]
   const linkCopied = useUiWords().social.linkCopied
   const [rulebook] = rulebooks
   // Whether the menu has rows under its tiles, besides the way in
-  const rows = (signedIn && played) || publisherSites.length > 0 || shop !== null || bgg !== null
+  const rows = (signedIn && played) || publisherSites.length > 0 || bgg !== null
 
   // The phone's own share sheet, else the address is copied. A sheet the visitor closes is not a failure
   const share = async () => {
@@ -145,7 +144,6 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, shop, b
           {publisherSites.map((site) => (
             <SiteRow key={site.href} href={site.href} icon={Store01Icon} label={t.publisher(site.name)} />
           ))}
-          {shop && <SiteRow href={shop} icon={ShoppingBag01Icon} label={page.buy} data-cta="buy" data-cta-game={slug} />}
           {bgg && <SiteRow href={bgg} icon={InformationCircleIcon} label={t.bgg} />}
           {/* This bar stands for the site's, where a visitor who is not signed in finds the way in */}
           {!signedIn && (

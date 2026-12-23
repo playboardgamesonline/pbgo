@@ -52,8 +52,6 @@ export type GamePage = {
   rulebooks: GameRulebook[]
   /** The game's page on BoardGameGeek, with BoardGameGeek's icon (an address on this site: the server finds it there). Null when the Studio has no id for the game there: the page has no such button. */
   bgg: { href: string; icon: string } | null
-  /** A shop's page for the game, which the page links to under its credits. Null when the Studio has none: the page has no such link. */
-  shop: string | null
   /** The pictures of the head: the game's background, drawn across the whole width of the page behind it, and its logo, drawn in place of its name. A picture the game does not have is left out: the head writes the name, and has no art. */
   hero: { logo?: string; background?: string }
   /** The aids that a player may have while they play, in the order the Studio lists them: a row each in the settings of a lobby. Empty: the settings have no helpers. */
@@ -145,7 +143,6 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     publisherSites: game.publishers.flatMap(({ name, url }) => (url ? [{ name, href: url }] : [])),
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
-    shop: game.buyUrl,
     hero: heroPicture(game),
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
     modes: game.modes.map((mode) => modeOption(mode, textLocale)),

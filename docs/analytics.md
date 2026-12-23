@@ -46,7 +46,7 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 | `table_setting_changed` | browser | game, setting, visibility | Do hosts open their tables to everyone? |
 | `public_table_clicked` | browser | game, from | Which lists lead to a table? |
 | `list_searched` | browser | list, with_text, filters, results, sort | Do visitors search, filter, sort? Do they find something? After a one second pause, never the text |
-| `game_page_clicked` | browser | game, target | Do visitors create a table or buy the game from a game's page? |
+| `game_page_clicked` | browser | game, target | Do visitors create a table from a game's page? |
 | `app_install_clicked`, `app_installed` | browser | platform, way | How many press Install the app, and how many installs does a Chromium browser report? See "The web app" |
 | `game_opened_from_hub`, `invite_link_copied`, `rules_opened`, `language_changed`, `cookie_consent` | browser | see `events.ts` | Which cards are opened, are invitations and rules used, which languages, how many accept? |
 
