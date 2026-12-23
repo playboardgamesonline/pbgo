@@ -24,69 +24,30 @@ export function setPhotoCapture(fn: Capture) {
 /** Canvas with the table at this size, or null when the board shown has no photo. */
 export const captureGamePhoto = (width: number, height: number) => capture?.(width, height) ?? null
 
+/** Takes a picture of the table alone, seen from above, `width` by `height` pixels: a data URL, or null when it cannot */
+type TableCapture = (width: number, height: number) => string | null
+
+let table: TableCapture | null = null
+const tableListeners = new Set<() => void>()
+
 /**
- * The cloth of the table, which the end screen lays on its card: the picture of its mat as the board baked it without its grain and its wear (its colour and its motif, one tile), and a tile of its own texture (its felt, grain, wear, velvet or weave) on its colour. The surface of the
- * table registers it while it is mounted; `useTableCloth` reads it.
+ * Registers what photographs the table with nothing on it (its cloth and its motif, lit as they are, seen from above, no card and no plate),
+ * which the end screen lays behind its card; returns the function that takes it back (effect cleanup). A table whose look changes registers a new one, so that the picture is taken again.
  */
-export type TableCloth = { motif: string; texture: string }
-
-let cloth: TableCloth | null = null
-const clothListeners = new Set<() => void>()
-
-/** Registers the pictures of the table's cloth (data URLs); returns the function that takes them back (effect cleanup). */
-export function setTableCloth(next: TableCloth) {
-  cloth = next
-  clothListeners.forEach((listener) => listener())
+export function setTableCapture(fn: TableCapture) {
+  table = fn
+  tableListeners.forEach((listener) => listener())
   return () => {
-    if (cloth !== next) return
-    cloth = null
-    clothListeners.forEach((listener) => listener())
+    if (table !== fn) return
+    table = null
+    tableListeners.forEach((listener) => listener())
   }
 }
 
-const subscribeCloth = (listener: () => void) => {
-  clothListeners.add(listener)
-  return () => void clothListeners.delete(listener)
+const subscribeTable = (listener: () => void) => {
+  tableListeners.add(listener)
+  return () => void tableListeners.delete(listener)
 }
 
-/** The cloth of the table on the screen, or null when the board has none (a plain table, or no board). */
-export const useTableCloth = () => useSyncExternalStore(subscribeCloth, () => cloth, () => null)
-
-/**
- * The cloth with its motif made plain: every pixel pushed away from the tile's mean colour by `gain`, so that the lines a table draws faintly (to stay calm under the cards) read clearly where the end screen lays the cloth, while its colour stays the
- * table's. Resolves to a PNG data URL, or to the cloth as it was when it cannot be read.
- */
-/** How far a lifted motif stands from its cloth's colour (the deviation of its pixels, out of 255), and the most a faint one is pushed */
-const MOTIF_CONTRAST = 14
-const MOTIF_MAX_GAIN = 8
-
-export function liftMotif(url: string, gain = 2, adapt = true): Promise<string> {
-  return new Promise((resolve) => {
-    const image = new Image()
-    image.onload = () => {
-      const canvas = document.createElement("canvas")
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const ctx = canvas.getContext("2d")
-      if (!ctx || canvas.width === 0) return resolve(url)
-      ctx.drawImage(image, 0, 0)
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      const data = pixels.data
-      const mean = [0, 0, 0]
-      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) mean[c]! += data[i + c]!
-      const count = data.length / 4
-      for (let c = 0; c < 3; c++) mean[c]! /= count
-      // A faint motif is pushed harder than a marked one, so that every table's reads about as clearly
-      let spread = 0
-      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) spread += (data[i + c]! - mean[c]!) ** 2
-      const deviation = Math.sqrt(spread / (count * 3))
-      const push = adapt && deviation > 0 ? Math.min(MOTIF_MAX_GAIN, Math.max(gain, MOTIF_CONTRAST / deviation)) : gain
-      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) data[i + c] = mean[c]! + (data[i + c]! - mean[c]!) * push
-      ctx.putImageData(pixels, 0, 0)
-      resolve(canvas.toDataURL("image/png"))
-    }
-    image.onerror = () => resolve(url)
-    image.src = url
-  })
-}
-
+/** What photographs the table on the screen, or null when there is no board. */
+export const useTableCapture = () => useSyncExternalStore(subscribeTable, () => table, () => null)

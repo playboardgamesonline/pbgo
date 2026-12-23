@@ -9,7 +9,7 @@ import { useText } from "../skin-provider"
 import { copyImage, shareFile, canShare, downloadFile } from "./sharing"
 
 const BUTTON =
-  "inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl px-6 font-display text-lg tracking-wide transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98]"
+  "inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl px-6 text-lg transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98]"
 const WHITE = "bg-foreground text-background shadow-[0_10px_30px_rgb(0_0_0/55%)]"
 const OUTLINE = "border border-foreground/60 text-foreground hover:bg-foreground/10"
 
@@ -43,9 +43,9 @@ export function SharePreview({ file, text, onClose }: { file: File | null; text:
 
   return (
     <Dialog open={!!file} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="w-[min(94vw,56rem)] max-w-none gap-5 rounded-3xl border-[0.5px] border-accent-game/50 bg-surface-dark p-6 text-foreground sm:max-w-none">
+      <DialogContent className="brand-type w-[min(94vw,56rem)] max-w-none gap-5 rounded-3xl border-[0.5px] border-accent-game/50 bg-surface-dark p-6 text-foreground sm:max-w-none">
         <div>
-          <DialogTitle className="font-display text-2xl tracking-wide">{t("shareResult")}</DialogTitle>
+          <DialogTitle className="font-heading text-2xl tracking-(--tracking-tight)">{t("shareResult")}</DialogTitle>
           <DialogDescription className="mt-1 text-foreground/65">{text}</DialogDescription>
         </div>
         {url && (

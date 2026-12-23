@@ -76,11 +76,10 @@ export const buttonTheme = (theme?: UiTheme["button"]): ButtonTheme => over(DEFA
 
 export type GameOverTheme = Required<NonNullable<UiTheme["gameOver"]>>
 
-/** What the game over looked like before games could tune it: the skin's surface with a faint line of its ink, rounded corners, a cream polaroid. */
+/** What the game over looked like before games could tune it: the skin's surface with a faint line of its ink, a cream polaroid. */
 export const DEFAULT_GAME_OVER_THEME: GameOverTheme = {
   surface: "color-mix(in oklab, var(--surface) 62%, black)",
   border: "color-mix(in oklab, var(--foreground) 16%, transparent)",
-  radius: "2rem",
   ink: "var(--foreground)",
   accent: "var(--accent-game)",
   frame: "#f3ecd6",
@@ -97,7 +96,6 @@ export function gameOverStyle(theme: GameOverTheme): CSSProperties {
   return {
     background: theme.surface,
     borderColor: theme.border,
-    borderRadius: theme.radius,
     color: theme.ink,
     "--go-accent": theme.accent,
     "--go-frame": theme.frame,
