@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const RECENT_GAMES = 10
 
 /**
- * A member's public profile (PLT-39, PLT-111). Anybody can open it. It uses the same parts as `/me/profile` (`ProfileHeader`, `ProfileSections`). Another visitor sees no games when the member hides them, and never a list of friends: only the member, on their own profile, has the Friends zone (`profilePage`). An address that no member goes by is the hub's 404. `?from=` is for analytics.
+ * A member's public profile (PLT-39, PLT-111). Anybody can open it. It uses the same parts as `/me/profile` (`ProfileHeader`, `ProfileSections`). Another visitor sees the head alone of a private profile unless they are friends, no games and no activity when the member keeps them private, and never a list of friends: only the member, on their own profile, has the Friends zone (`profilePage`). An address that no member goes by is the hub's 404. `?from=` is for analytics.
  * The head has the button that makes friends (PLT-23): for a visitor who is not signed in, Add friend leads to the sign-in and back here; for a member, `AddFriendButton`, which says whether they are friends, a request waits, or the other member had asked first. The member's own profile has Edit profile, which opens the window that edits it.
  */
 export default async function PlayerPage({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ from?: string | string[] }> }) {
@@ -35,13 +35,13 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
   const viewer = await getAccount()
   const profile = await profilePage(handle, viewer, RECENT_GAMES)
   if (!profile) notFound()
-  const { head, own, games, relation, friends } = profile
+  const { head, own, games, career, closed, relation, friends } = profile
   const locale = await memberLocale()
   const t = PROFILE_TEXTS[locale]
 
   return (
     <MemberLocale>
-      <AccountShell>
+      <AccountShell wide>
         <ProfileHeader head={head} locale={locale}>
           {own && viewer !== null && <EditProfileButton head={head} account={viewer} address="player" />}
           {!own && head.tag !== null && viewer === null && (
@@ -55,7 +55,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
           {!own && head.tag !== null && relation !== null && <AddFriendButton handle={{ nickname: head.nickname, tag: head.tag }} relation={relation} />}
         </ProfileHeader>
         <div className="mt-6">
-          <ProfileSections details={head.details} games={games} own={own} hideHistory={head.hideHistory} friends={friends} recent={RECENT_GAMES} timeFormat={viewer?.preferences.timeFormat} locale={locale} />
+          <ProfileSections details={head.details} games={games} career={career} closed={closed} own={own} hideHistory={head.hideHistory} privateProfile={head.privateProfile} friends={friends} recent={RECENT_GAMES} timeFormat={viewer?.preferences.timeFormat} locale={locale} />
         </div>
         <ProfileViewed own={own} hidden={games === null} from={profileSourceOf(typeof from === "string" ? from : null)} />
       </AccountShell>

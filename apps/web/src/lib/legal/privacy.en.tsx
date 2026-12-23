@@ -24,7 +24,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
   description: `What personal data ${SITE_NAME} collects, why, who sees it, how long it is kept and what you can do about it.`,
-  updated: "2026-12-22",
+  updated: "2026-12-23",
   draft: true,
   intro: (
     <P>
@@ -64,7 +64,7 @@ export const PRIVACY_EN: LegalDoc = {
                 <Lead>Sign-in.</Lead> Your e-mail address, or what Google, Discord or Steam share with us (an identifier, your name and your picture). We never see your password.
               </>,
               <>
-                <Lead>Your profile.</Lead> Your username, picture and level, and what you choose to add. It is public; you can hide your game history.
+                <Lead>Your profile.</Lead> Your username, picture and level, and what you choose to add. It is public; you can keep it for your friends and hide your activity.
               </>,
               <>
                 <Lead>Your games.</Lead> Your results, ranks and figures in each game, and the games you add to your favorites.

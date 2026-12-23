@@ -3,7 +3,7 @@ import type { LoaderContext } from "@pbgo/core/lib/binding"
 import { type Locale, translate } from "@pbgo/core/lib/i18n"
 import { isMissing, missing } from "@pbgo/core/lib/missing"
 import { fixedUrlFor, type SanityImageSource } from "@pbgo/core/sanity/image"
-import { type ClientCatalog, engineKeyOf, MISSING_CATALOG, NAMED_KEYS } from "../lib/catalog"
+import { type ClientCatalog, engineKeyOf, faceFor, MISSING_CATALOG, NAMED_KEYS } from "../lib/catalog"
 import { type Vocabulary, WORD_FIELDS } from "../lib/words"
 import { getCatalog } from "./catalog"
 
@@ -39,7 +39,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
     ] as const) {
       for (const card of cards) {
         const key = card.key ? engineKeyOf(type, card.key) : null
-        if (key && key in faces) faces[key] = url(card.image)
+        if (key && key in faces) faces[key] = url(faceFor(card, locale))
       }
     }
     const names = { ...MISSING_CATALOG.names }

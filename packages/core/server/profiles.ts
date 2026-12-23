@@ -22,7 +22,11 @@ export type ProfileRecord = {
 }
 
 /** A profile with what its member says of themselves: what the page of a profile is made of. The details are read apart from the record (`readProfileDetails`) wherever only the identity is needed, which is every other reader of the profiles. */
-export type ProfileWithDetails = ProfileRecord & { details: ProfileDetails }
+export type ProfileWithDetails = ProfileRecord & {
+  details: ProfileDetails
+  /** Their choice that only their friends see what the page says (`pbgo_private_profile`, which the database copies: migration 0037; false where it is not applied). */
+  privateProfile: boolean
+}
 
 /** A user of the database is a uuid. The development demo account (`id: "demo"`, in no database) is not one. */
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -70,7 +74,7 @@ export async function readProfileByHandle(handle: Handle): Promise<ProfileWithDe
   }
   const row = Array.isArray(data) ? (data[0] as Record<string, unknown> | undefined) : undefined
   const record = recordOf(row)
-  return record ? { ...record, details: detailsOf(row) } : null
+  return record ? { ...record, details: detailsOf(row), privateProfile: row?.private_profile === true } : null
 }
 
 /**

@@ -12,7 +12,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
-| `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, Play and the menu at its right |
+| `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, the favourite and the menu at its right |
 | `NavbarActionMenu` | The menu of a button of an island: the island itself grows into it, from its place and its size, aligned with its end, and goes back the same way (`MorphMenu` of `@pbgo/ui/platform/morph-menu`, which any button can turn into: a game's Play). `trigger` is the `NavbarAction`, the children are `DropdownMenuItem`s |
 | `NavbarBrand` | The home's button around the `Logo` |
 | `NavbarTabs` | The tabs, next to the brand in the same island |
@@ -20,7 +20,8 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarSeparator` | A hairline between two groups of tabs |
 | `NavbarMenu` | On a phone, the logo with a chevron: a button that unrolls the bar's links under the first island |
 | `NavbarTabBar`, `NavbarTabBarItem` | On a phone (under `md`), a member's tabs as one capsule fixed at the foot of the screen, icons only, the current one in a concentric fill (`current`), which follows a finger that slides along the bar. Give the tab that was pressed as the current one at once, not when its page has answered; it marks `<html data-tab-bar>`, so the page keeps `--spacing-tab-bar` free under it. Behind the flag `web-app-install` |
-| `FriendsRow` (`@pbgo/ui/platform/friends-row`) | On a phone, what the friends are doing, as glass capsules in a row that scrolls sideways: a game each (its picture, its name, "3 friends", their pictures), then the friends online with no game; a press does what the page decides (the social panel). Behind the flag `web-app-install` |
+| `NavbarActionBar` | On a phone (under `md`), what a page has to do first, at the place of the tab bar: buttons side by side, apart from each other, on the page's gutters (a game's page: Play, and the rules in a round button). The first is a `NavbarMainAction`; one after it is a `NavbarAction` with an icon alone in a `NavbarIsland` of its own. It keeps the same room under the page as the tab bar |
+| `NavbarMainAction` | The large button of that bar: a capsule as high as an island, which takes the width left, in the primary colour, or `quiet`, on glass, once what it does is under way (a search that counts, an alert that is on). It can be the trigger of a `MorphMenu`, which grows up from it |
 | `NavbarMenuItem`, `NavbarMenuSeparator` | One row of that menu (`current` with the bar's fill), and the hairline between two groups of rows |
 
 ## On the home, signed out

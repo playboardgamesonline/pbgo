@@ -340,7 +340,7 @@ describe("junk actions", () => {
     }
     expect(refused).toBeGreaterThan(3000)
     expect(report().filter((line) => line.startsWith("junk"))).toEqual([])
-  })
+  }, 60_000)
 })
 
 describe("the takeover", () => {

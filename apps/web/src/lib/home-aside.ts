@@ -7,6 +7,9 @@ import type { GameTournament } from "./game-activity"
 /** The latest article, as the card of the home says it: its title, its summary, the day it came out (`YYYY-MM-DD`), its cover when it has one, and where it opens. */
 export type HomeArticle = { id: string; title: string; summary: string; date: string; picture?: string; href: string }
 
+/** How many of the latest news the sheet of a phone's home lists (`PhoneNewsButton`). */
+export const PHONE_NEWS = 3
+
 /** A game, as a row of the open tournaments says it: its slug, its name and the picture of its tile (`gameThumb`). */
 export type AsideGame = { slug: string; name: string; picture?: string; logo?: string }
 

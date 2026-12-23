@@ -1,6 +1,6 @@
 import { EngineError, type PlayerAction, cleanChoice, cleanChoices, isNextRound, noteEvent, playerAt, seatOf, startBreak } from "@pbgo/engine-kit"
 import { discardCard, playOn, swapCards, takeCard } from "./effects"
-import { type Ctx, choiceOf, close, isOver, open, refuse, roundScore, seatOfCard, stayRefusal, stealable, waitingFor } from "./machine"
+import { type Ctx, choiceOf, close, isOver, open, refuse, roundScore, seatOfCard, stayRefusal, stealable, takeableNow, waitingFor } from "./machine"
 import { receive, run, startRound } from "./round"
 import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type FrameOf, type State, type VengeanceStep } from "./types"
 
@@ -55,9 +55,17 @@ export function chooseTarget(ctx: Ctx, by: string, target: unknown): void {
   run(ctx)
 }
 
-/** `by`, given a Steal, takes `card`: a card of the line of another player who has not busted (p. 10, open point 12). */
+/**
+ * `by` takes `card` with a Steal: a card of the line of another player who has not busted (p. 10, open point 12). The Steal was played on them, or
+ * they hold it and use it themselves, which plays it on them and takes the card in one move.
+ */
 export function steal(ctx: Ctx, by: string, card: unknown): void {
   const { s } = ctx
+  const held = s.stack.at(-1)
+  if (held?.kind === "resolve" && playerAt(s.seats, held.seat) === by && takeableNow(s, held).length > 0) {
+    cleanChoice(card, takeableNow(s, held))
+    playOn(ctx, held, held.seat)
+  }
   const frame = s.stack.at(-1)
   if (frame?.kind !== "steal" || playerAt(s.seats, frame.seat) !== by) throw refuse("steal")
   takeCard(ctx, frame, cleanChoice(card, stealable(s, frame.seat)))

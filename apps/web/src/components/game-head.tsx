@@ -17,7 +17,7 @@ import { PlayButton } from "./play-button"
 import { RulesButton } from "./rules-button"
 
 // The head of a game's page, the first thing a visitor sees: the game's own background across the whole width of the page, from the very top (the navbar is over it), the art fading into the page under the text, from the left, where the text is, and at the foot, where the page goes on
-// (the one place where game art is dimmed: a logo is otherwise drawn straight on its background). On it, in a column at the left as tall as the head, which is 92% of the screen, and 80% of it from `lg` (taller when its text needs more; the cookie banner floats over it and takes no room), everything at its foot, with the room that keeps the top of the next section showing under the head (the way back to the games' list is the navbar's from `sm`, an island at the left of its main block; on a phone it is a round button at the top left, with Play and the menu of the game at the top right: `GamePhoneBar`, `GamePhoneRow`): the game's logo in place of its name (the name, written, for a game
+// (the one place where game art is dimmed: a logo is otherwise drawn straight on its background). On it, in a column at the left as tall as the head, which is 92% of the screen, and 80% of it from `lg` (taller when its text needs more; the cookie banner floats over it and takes no room), everything at its foot, with the room that keeps the top of the next section showing under the head (the way back to the games' list is the navbar's from `sm`, an island at the left of its main block; on a phone it is a round button at the top left, with the favourite and the menu of the game at the top right: `GamePhoneBar`, `GamePhoneRow`): the game's logo in place of its name (the name, written, for a game
 // that has no logo; either way the heading reads "Play <name> online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live, or "Beta" for a live game when its registry entry says `beta` (`isBetaGame`)), under them the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
 // controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space that opens a lobby, beside the tables or, under `lg`, in a sheet (`CreateLink`); and, as a picto, the rules (`RulesButton`: a link
 // to the rulebook, or a menu of languages that a press opens) and, for a member, the mark that makes the game a favourite (`GameFavoriteButton`). On a phone the head has none of them: the bar at the top of the page has Play, whose menu has the custom game, or the bell of a game to come, and the menu of the game has the rules and the mark. What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
@@ -44,8 +44,8 @@ const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 // On a phone the text takes the whole width and most of the height, over the brightest of the art: a second fade from the foot, over the whole head, keeps the description readable
 const FADE_PHONE = easedFade("to top", 1, 1.6)
 
-export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
-  /** What the two islands at the top of the page on a phone need: the way back, Play and the menu (`GamePhoneRow`; the page draws `GamePhoneBar` with the same). */
+export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg"> & {
+  /** What the two islands at the top of the page on a phone need: the way back, the favourite and the menu (`GamePhoneRow`; the page draws `GamePhoneBar` with the same). */
   menu: GameMenuProps
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
   ageRefusal?: AgeRefusal | null
@@ -55,7 +55,7 @@ export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "descripti
   locale?: PageLocale
 }
 
-export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, shop, menu, ageRefusal = null, signedIn = false, locale = "en" }: GameHeadProps) {
+export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, menu, ageRefusal = null, signedIn = false, locale = "en" }: GameHeadProps) {
   const figures = [
     { icon: UserMultipleIcon, text: players },
     { icon: HourglassIcon, text: duration },
@@ -68,16 +68,16 @@ export function GameHead({ slug, name, live, description, players, duration, com
   return (
     <div data-slot="game-head" className="relative isolate overflow-hidden">
       {hero.background && (
-        // The first picture of the page, and its largest: it loads at once
+        // The first picture of the page, and its largest: it loads at once. A pixel short of the foot, where a rounded edge would show it under the fade as a line
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={hero.background} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 -z-20 size-full object-cover" />
+        <img src={hero.background} alt="" fetchPriority="high" decoding="async" className="absolute inset-x-0 top-0 -z-20 h-[calc(100%-1px)] w-full object-cover" />
       )}
       {/* The art fades into the page, darker where the text is: from the left, and at the foot, where the head meets the next section. Both fades ease in and out, so no edge shows */}
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_LEFT }} />
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_FOOT }} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 sm:hidden" style={{ backgroundImage: FADE_PHONE }} />
 
-      <div className="mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
+      <div className="mx-auto flex min-h-[calc(100svh*0.92)] md:min-h-[calc(100svh*0.72)] lg:min-h-[calc(100svh*0.92)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pt-[calc(var(--spacing-navbar)+8rem)] md:pb-14">
         <GamePhoneRow {...menu} />
 
         <div className="mt-auto flex flex-col items-start gap-6">
@@ -165,7 +165,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
             </GameAlertButton>
           )}
 
-          <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} label={t.credits} buy={t.buy} className="mt-6" />
+          <GameCredits slug={slug} facts={facts} bgg={bgg} label={t.credits} className="mt-6" />
         </div>
       </div>
     </div>

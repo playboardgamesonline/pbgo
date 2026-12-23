@@ -8,9 +8,10 @@ import { CATEGORIES, type CategoryKey, NAMED_CATEGORIES, titleOf } from "./const
 const ICONS = { number: NumberIcon, special: SparklesIcon, action: BoltIcon, modifier: RemoveIcon }
 
 // One document per card of a category (a 7, the Lucky 13, a Steal, a −4…): 27 cards for the 108 of the box. Every copy of a card shares its
-// picture, so a card holds one picture. Drop it on the "Visual" field, or let the seed place the art files (docs/content-pipeline.md).
+// picture. The words printed on the cards are not the same in every edition, so a card holds two: "Visual" is the French one, "Visual (English)"
+// the one shown in every other language. Drop them on the fields, or let the seed place the art files (docs/content-pipeline.md).
 // Flip 7's form, card for card (the skill `game-sanity-create`): no Rule field, no description under a field, an English game key,
-// the quantity second to last and the visual last. A card named by its figure (a 7, a −4, the ÷2) has no name to translate: the figure is the
+// the quantity second to last and the visuals last. A card named by its figure (a 7, a −4, the ÷2) has no name to translate: the figure is the
 // key. The special number cards and the action cards, named by words, carry a name in the four languages and an effect: what the card does,
 // told above the hand while the card is looked at (the kit's card hint).
 const cardCategory = (category: CategoryKey) => {
@@ -28,6 +29,7 @@ const cardCategory = (category: CategoryKey) => {
         : []),
       defineField({ name: "quantity", title: "Quantity", type: "number", validation: (r) => r.required().integer().min(1) }),
       defineField({ name: "image", title: "Visual", type: "image" }),
+      defineField({ name: "imageEn", title: "Visual (English)", type: "image" }),
     ],
     orderings: [{ name: "categoryOrder", title: "Order in the category", by: [{ field: "order", direction: "asc" }] }],
     preview: {

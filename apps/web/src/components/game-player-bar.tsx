@@ -47,7 +47,7 @@ export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "a
         action={
           recent.length > 0 && (
             <Button variant="outline" size="sm" asChild>
-              <Link href={`/me/career?game=${slug}`}>
+              <Link href={`/me/career?game=${slug}#history`}>
                 {t.seeHistory}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </Link>

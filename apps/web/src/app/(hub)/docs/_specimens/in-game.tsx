@@ -16,6 +16,7 @@ import { AnnouncementSpecimen } from "./announcement-specimen"
 import { GameOverSpecimen } from "./game-over-specimen"
 import { RoundBreakSpecimen } from "./round-break-specimen"
 import { InfoMomentSpecimen } from "./info-moment-specimen"
+import { BetMomentSpecimen } from "./bet-moment-specimen"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
 import { Frame, Snippet } from "./text"
 
@@ -333,6 +334,16 @@ async function InfoMoments() {
   )
 }
 
+/** The bet moment, in the look of the two games of the banner */
+async function BetMoments() {
+  const looks = (await Promise.all(BANNER_SLUGS.map(lookOf))).filter((look): look is GameLook => look !== null)
+  return (
+    <Frame>
+      <BetMomentSpecimen looks={looks} />
+    </Frame>
+  )
+}
+
 export const inGameSpecimens: Specimens = {
   "game-themes": GameThemes,
   "seat-label": SeatLabels,
@@ -342,4 +353,5 @@ export const inGameSpecimens: Specimens = {
   "turn-banner": TurnBanners,
   "round-break": RoundBreaks,
   "info-moments": InfoMoments,
+  "bet-moment": BetMoments,
 }

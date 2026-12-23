@@ -1,11 +1,12 @@
 import "server-only"
-import { perGame, recentOf, statsOf, type Account } from "@pbgo/accounts"
+import { perGame, statsOf, type Account } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
-import { expansionsOf } from "@pbgo/catalog"
+import { expansionsOf, pictureRatio, pictureUrl } from "@pbgo/catalog"
 import { getCatalog } from "@pbgo/catalog/server"
+import { careerOf } from "@pbgo/core/lib/career"
 import { memberGamesOf, NO_GAMES, type MemberGames, type MemberRank } from "@pbgo/core/lib/member-games"
-import { readMemberGameOrder, readMemberGames, readMemberTotals } from "@pbgo/core/server/standings"
-import { DEMO_GAMES } from "./demo-data"
+import { readMemberCareer, readMemberGames, readMemberTotals, type MemberCareer } from "@pbgo/core/server/standings"
+import { DEMO_GAMES, demoTableSeats } from "./demo-data"
 
 export type { MemberGames, MemberRank }
 
@@ -13,10 +14,15 @@ export type { MemberGames, MemberRank }
 // `@pbgo/core/server/standings` and put together by `@pbgo/core/lib/member-games`); the development account (`@pbgo/accounts/demo`) has made-up ones, so that the pages can be seen whole where there is no database. A database that cannot be read, or
 // that has not got the games yet, answers the same as a member who has played nothing, with the cause in the log: the pages draw their empty states.
 
-// The development account has played a few games, and rates two of them
+/** How wide the image CDN is asked for a logo of the navigation: under 6rem, four times that for a dense screen. */
+const LOGO_WIDTH = 384
+
+// The development account rates four of the games it plays
 const DEMO_RANKS: readonly MemberRank[] = [
+  { slug: "skyjo", name: "Skyjo", rank: { tier: "Diamond", division: 1 }, progress: { points: 58, needed: 100 } },
   { slug: "courtisans", name: "Courtisans", rank: { tier: "Gold", division: 2 }, progress: { points: 36, needed: 100 } },
   { slug: "hanabi", name: "Hanabi", rank: { tier: "Silver", division: 3 }, progress: { points: 71, needed: 100 } },
+  { slug: "love-letter", name: "Love Letter", rank: { tier: "Bronze", division: 1 }, progress: { points: 12, needed: 100 } },
 ]
 
 const DEMO: MemberGames = { games: DEMO_GAMES, stats: statsOf(DEMO_GAMES), perGame: perGame(DEMO_GAMES), ranks: DEMO_RANKS }
@@ -42,16 +48,32 @@ export async function memberGames(account: Pick<Account, "id">, limit: number, g
   }
 }
 
+/** The logo of each of these games that has one in the catalog, by slug, with its shape (width over height), sized for a row of the career's navigation. */
+export async function gameLogos(slugs: readonly string[]): Promise<Record<string, { url: string; ratio: number | null }>> {
+  const { entries } = await getCatalog()
+  return Object.fromEntries(
+    slugs.flatMap((slug) => {
+      const game = entries.find((entry) => entry.slug === slug)?.game
+      const logo = game ? pictureUrl(game, "logo", LOGO_WIDTH) : null
+      return logo ? [[slug, { url: logo, ratio: pictureRatio(logo) }]] : []
+    }),
+  )
+}
+
 /**
- * The games this member finished, by slug, the one they played last first: the order of the career's row of games, which does not change with the game the career is narrowed to (`readMemberGameOrder`). The development account's come from its made-up games, and a database
- * that cannot be read answers none, so that the row keeps the order of their figures (`mostRecent`).
+ * What the career says beside the history: the activity of the last weeks, the average place, the longest run of wins and the people the member plays with (`readMemberCareer`), over every game or over one. The development account's is made of its made-up games, and a database that cannot
+ * be read answers what a member who has played nothing has, with the cause in the log.
  */
-export async function recentGames(account: Pick<Account, "id">): Promise<readonly string[]> {
-  if (isDemoAccount(account)) return recentOf(DEMO_GAMES)
+export async function memberCareer(account: Pick<Account, "id">, game?: string): Promise<MemberCareer> {
+  if (isDemoAccount(account)) {
+    const { seats, others, people } = demoTableSeats(game)
+    const career = careerOf(seats, others, { now: new Date(), partners: 5 })
+    return { ...career, partners: career.partners.flatMap(({ userId, ...figures }) => (people.has(userId) ? [{ ...figures, ...people.get(userId)! }] : [])) }
+  }
   try {
-    return await readMemberGameOrder(account.id)
+    return await readMemberCareer(account.id, game)
   } catch (error) {
-    console.error("The order of the games of a member could not be read", error)
-    return []
+    console.error("The career of a member could not be read", error)
+    return { ...careerOf([], [], { now: new Date(), partners: 0 }), partners: [] }
   }
 }

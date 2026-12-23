@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The Data & Privacy section of the settings: what the other players see (the profile is public by default, and the member can hide their game history: PLT-16), the players they blocked (PLT-23: each with the button that lifts the block, read on the server, and the empty state), and
- * their data: the Privacy Policy, the Terms of Use (the installed app has no footer to lead to them), and a copy of what is held on them, which is asked for by e-mail as the policy says. The choice to hide the history is kept in the account and copied to the member's profile (PLT-39): the public profile then shows other players no games, records or ranks.
+ * The Data & Privacy section of the settings: what the other players see (the profile and the activity are public by default; a private profile is for the friends, a private activity for the member alone: PLT-16), the players they blocked (PLT-23: each with the button that lifts the block, read on the server, and the empty state), and
+ * their data: the Privacy Policy, the Terms of Use (the installed app has no footer to lead to them), and a copy of what is held on them, which is asked for by e-mail as the policy says. The two choices are kept in the account and copied to the member's profile (PLT-39), which the public profile reads before it shows anything.
  */
 export default async function PrivacySettingsPage() {
   const account = await requireAccount("/me/settings/privacy")
@@ -33,13 +33,8 @@ export default async function PrivacySettingsPage() {
   return (
     <SettingsPage title={t.nav.privacy}>
       <SettingsGroup title={t.yourProfile}>
-        <PreferenceRow
-          name="hideHistory"
-          title={t.hideHistory}
-          description={t.hideHistoryHelp}
-          initial={account.preferences.hideHistory}
-          demo={demo}
-        />
+        <PreferenceRow name="privateProfile" title={t.profileVisibility} description={t.profileVisibilityHelp} words={{ off: t.public, on: t.private }} initial={account.preferences.privateProfile} demo={demo} />
+        <PreferenceRow name="hideHistory" title={t.activityVisibility} description={t.activityVisibilityHelp} words={{ off: t.public, on: t.private }} initial={account.preferences.hideHistory} demo={demo} />
       </SettingsGroup>
       <SettingsGroup title={t.blocked}>
         <BlockedPlayers blocked={blocked} />

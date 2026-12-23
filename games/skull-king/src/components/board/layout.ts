@@ -276,7 +276,7 @@ export function ghostFrom(line: Line, chairs: number, count: number): Pose {
 }
 
 /**
- * The middle of the table: the trick, a line of the cards in the order they were played, the pictogram of the lead suit in its middle, and while the players bid the viewer's bid cards across it. It lies well above the bottom band of the window that the
+ * The middle of the table: the trick, a line of the cards in the order they were played, the pictogram of the lead suit before its first card, and while the players bid the viewer's bid cards across it. It lies well above the bottom band of the window that the
  * banner of the cookie settings covers, and clear of the plates and the play areas of every table: `layout.test.ts` and `camera.test.ts` hold both. The table writes no sentence: what to do is said by the ticker.
  */
 export const MIDDLE = {
@@ -320,9 +320,19 @@ export function trickBox(chairs: number): TableBox {
   return { minX: -half, maxX: half, minZ: MIDDLE.z - card.height / 2 - lean, maxZ: MIDDLE.z + card.height / 2 + lean }
 }
 
-/** Where the pictogram of the lead suit lies: in the middle of the trick, flat, and how big it is */
+/** The pictogram of the lead suit beside the trick: how wide it is and its gap from the first card, as shares of a card on the table */
+const LEAD = { size: 0.6, gap: 0.12 }
+
+/** Where the pictogram of the lead suit lies: flat at the left end of the line of the trick, before the first card, where no card covers it, and how big it is */
 export function leadSpot(chairs: number): { x: number; z: number; size: number } {
-  return { x: 0, z: MIDDLE.z, size: 0.7 * cardScaleOf(chairs) }
+  const size = LEAD.size * cardScaleOf(chairs)
+  return { x: trickBox(chairs).minX - LEAD.gap * cardScaleOf(chairs) - size / 2, z: MIDDLE.z, size }
+}
+
+/** The square the pictogram of the lead suit covers at a table of `chairs` chairs */
+export function leadBox(chairs: number): TableBox {
+  const { x, z, size } = leadSpot(chairs)
+  return { minX: x - size / 2, maxX: x + size / 2, minZ: z - size / 2, maxZ: z + size / 2 }
 }
 
 /** The bid cards the viewer is given while they bid, by kind: the one that prints 0 to 4, the one that prints 5 to 9, and the two face down of a bid of ten, laid crosswise */
