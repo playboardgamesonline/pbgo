@@ -123,6 +123,12 @@ export function targetsOf(s: State, frame: FrameOf<"resolve">): number[] {
   return seatsInPlay(s).filter((seat) => !steal || stealable(s, seat).length > 0)
 }
 
+/** The cards the holder of a `resolve` frame may take at once, playing on themselves the Steal they hold: none with any other card, or when they cannot steal (they have busted, or no other line holds a card). */
+export function takeableNow(s: State, frame: FrameOf<"resolve">): number[] {
+  const card = typeOf(s, frame.card)
+  return card.kind === "action" && card.effect === "steal" && targetsOf(s, frame).includes(frame.seat) ? stealable(s, frame.seat) : []
+}
+
 /**
  * What the holder of the card of a `resolve` frame chooses: the player it is played on (a Modifier card, a Just One More, a Flip Four, a Steal),
  * the two cards a Swap exchanges, or the card a Discard sends away.
