@@ -43,6 +43,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, sortHand, type TableCelebration } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -81,6 +82,9 @@ import {
 import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("skull-king")
 
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
@@ -564,7 +568,7 @@ export function Scene(props: SceneProps) {
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

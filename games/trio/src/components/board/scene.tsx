@@ -32,6 +32,7 @@ import {
   Zone,
   CardFocus,
   type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -62,6 +63,9 @@ import {
 import { dealSeconds, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { type ClientAction, handAction, placeAction, pressableHands, pressablePlaces } from "./turn"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("trio")
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -373,7 +377,7 @@ export function Scene(props: SceneProps) {
     [back],
   )
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

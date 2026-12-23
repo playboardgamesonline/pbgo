@@ -2,6 +2,7 @@
 
 import type { CardFace, PlayerView, PublicCell, PublicSeat } from "@skyjo/engine"
 import { ActionLabel, CARD_BODY, CARD_MOTION, CardLook, cardRise, type CardState, dropLit, effectiveState, rectShape, useDragState, useDropZones, useHandDrag, NO_TOUCH, Pile, pileAboveAt, pileFootprint, PlayerSeat, type Pose, SCREEN_HAND_SETTINGS, ScreenHand, screenHandLayout, type Spot, Table, TABLE_VIGNETTE, type Touch, useSequence, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -11,6 +12,9 @@ import { CARD, cardScaleOf, cellOrigin, cellPlace, cellPose, chairsOf, discardPo
 import { cardKey, cellKey, type Entrance, HELD_KEY, type Origin, PACE_FIELDS, PACE_SETTINGS, type Removal } from "./pacing"
 import { ThrownColumn } from "./thrown-column"
 import { CARD_SIZE, SKYJO_SURFACE, useFaces } from "./textures"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("skyjo")
 
 /** The most cards under the top of the discard that are drawn: a deeper pile looks no different */
 const DISCARD_DEPTH = 8
@@ -393,7 +397,7 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The mat is data, from the colours of the game's settings: the table bakes the mosaic once and lights its middle
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

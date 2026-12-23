@@ -47,6 +47,7 @@ import {
   Shake,
   useCount,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import { cardName, isModifier } from "../../lib/cards"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -81,6 +82,9 @@ import {
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("flip-7-vengeance")
 
 /** The table: Flip 7's, the fans of its box on a linen weave, in a bluer teal with one fan in five in the red of the Vengeance box (the owner, 2026-12-23) */
 const TABLE_SURFACE = gameCloth("#14606b", { kind: "fans", line: "#2f98a6", accent: "#d2503f", across: 10, opacity: 0.15 })
@@ -407,7 +411,7 @@ export function Scene(props: SceneProps) {
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

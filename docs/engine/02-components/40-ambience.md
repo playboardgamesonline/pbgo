@@ -40,7 +40,7 @@ The light of the place a game is played in, and what floats in its air: the pane
 | `blinds` | The low sun through the slats of a blind | Dust |
 | `snow` | A pale sky through branches | Snow |
 
-A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.window, color: "#ffd0a0" }`.
+A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.window, color: "#ffd0a0" }`. The light of each live game is kept in one list, `TABLE_LOOKS` (`@pbgo/table/table-lights`), by its slug: its board lays it (`<Table ambience={tableLight("odin")}>`) and the lab starts from it.
 
 | Setting | What it is |
 | --- | --- |

@@ -41,6 +41,7 @@ import {
   useUnplayable,
   sortHand,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
@@ -50,8 +51,11 @@ import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./paci
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
-/** The table: the wood of the publisher's own rules video, warm planks drawn with tapered veins (the owner, 2026-12-23), and the screen vignette */
-const ODIN_SURFACE = { ...gameCloth("#c4873f", null, "boards"), tile: 20 }
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("odin")
+
+/** The table: the thick boards of a long house in a warm oak, laid away from the viewer so that they run with the table (the owner, 2026-12-23), and the screen vignette */
+const ODIN_SURFACE = { ...gameCloth("#bd854a", null, "planks"), turn: 90 }
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -312,7 +316,7 @@ export function Scene(props: SceneProps) {
     return onTable(discard.x, discard.z, { face: "down", y: 0.2, scale: cardScaleOf(chairs) })
   }, [chairs])
   return (
-    <Table round={props.view.deal} camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
+    <Table round={props.view.deal} camera={camera} ambience={LIGHT} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

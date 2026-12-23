@@ -53,6 +53,7 @@ import {
   type TableCelebration,
   useEye,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
@@ -67,6 +68,9 @@ import { nameable } from "./guess-hints"
 import { GuessRow } from "./guess-row"
 import { useMedallions } from "./medallions"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressDeck, pressGuess, pressMiddle, pressPlayer, type Press, type Step, stepOf } from "./turn"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("love-letter")
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 15
@@ -511,7 +515,7 @@ export function Scene(props: SceneProps) {
   const back = useMatPicture(props.catalog.backUrl)
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS, back), [theme.surface, theme.surfaceDark, theme.accent, back])
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

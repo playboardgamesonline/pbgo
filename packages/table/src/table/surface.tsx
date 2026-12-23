@@ -46,6 +46,8 @@ export type SurfaceProps = {
   resolution?: number
   /** How many world units one repeat of the picture covers (default `SURFACE_TILE`) */
   tile?: number
+  /** How far the layers and the relief are turned on the table, in degrees (default 0): 90 lays boards away from the viewer, as the cards of the seats beside them stand */
+  turn?: number
   /** A pool of light on the table: lit at its middle and darker toward the edges, drawn on the table and under everything, so the cards and the plates are not darkened by it. It is added to the colour and the picture, so the picture shows through everywhere alike */
   light?: SurfaceLight
   /** The table drawn as a material lit in a matcap, with the relief of a cloth: it catches the light where it faces it and darkens where it turns away, the same on every board and with no light in the scene. The layers, if any, are laid over the material and darken it (`SurfaceMatcap`) */
@@ -79,7 +81,7 @@ export type Fabric = { layers?: readonly MatLayer[]; matcap?: SurfaceMatcap }
 
 /**
  * The fabrics a game's table can be made of, picked for the game's world and each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15). `weave` a fine linen baked under the motif (`TABLE_WEAVE`, the owner's pick for Flip 7);
- * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `metal` a dark brushed plate with a few shallow dents; `planks` the thick, worn boards of an old table; `boards` wood as an illustrator draws it, planks with tapered veins and a few knots, for a game whose art is flat drawing: spread it with a `tile` of about 20; `wood` clean boards baked
+ * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `metal` a dark brushed plate with a few shallow dents; `planks` the thick, worn boards of an old table; `wood` clean boards baked
  * under the motif (`TABLE_WOOD`) under a soft varnish
  */
 export const TABLE_FABRICS = {
@@ -88,8 +90,7 @@ export const TABLE_FABRICS = {
   velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
   glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
   metal: { matcap: { neutral: false, cloth: "metal", weave: 16, relief: 1, shade: 0.6, sheen: 0.09, tightness: 5 } },
-  planks: { layers: [{ kind: "wood", strength: 0.42, ...PLANKS }], matcap: { neutral: true, cloth: "planks", weave: 10, relief: 0.7, shade: 0.45, sheen: 0.05, tightness: 5 } },
-  boards: { layers: [{ kind: "boards", line: "#4f301c", opacity: 0.66 }, { kind: "grain", strength: 0.25 }], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.04, tightness: 4 } },
+  planks: { layers: [{ kind: "wood", strength: 0.26, ...PLANKS }], matcap: { neutral: true, cloth: "planks", weave: 10, relief: 0.4, shade: 0.35, sheen: 0.05, tightness: 5 } },
   wood: { layers: [TABLE_WOOD], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.06, tightness: 6 } },
 } as const satisfies Record<string, Fabric>
 
@@ -176,7 +177,7 @@ export function Surface({ vignette, camera, ...props }: SurfaceProps & { vignett
   const vignetteKey = vignette ? JSON.stringify(vignette) : ""
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `vignetteKey` is `vignette` as text: a board may make it again on every render
   const withVignette = useCallback((material: Material | null) => void (material && vignette && vignetteTable(material, vignette)), [vignetteKey])
-  const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, light, matcap } = { ...props, ...FLOOR_OVERRIDE }
+  const { color, layers, resolution = MAT_SIZE, tile = SURFACE_TILE, turn = 0, light, matcap } = { ...props, ...FLOOR_OVERRIDE }
   const matcapKey = matcap ? JSON.stringify({ ...matcap, picture: undefined }) : ""
   const far = useThree((s) => (s.camera as PerspectiveCamera).far)
   const width = far * REACH
@@ -201,14 +202,14 @@ export function Surface({ vignette, camera, ...props }: SurfaceProps & { vignett
   return (
     <>
       <color attach="background" args={[color]} />
-      {camera && <TablePhoto settings={camera} look={`${color}|${key}|${matcapKey}|${vignetteKey}|${tile}`} />}
+      {camera && <TablePhoto settings={camera} look={`${color}|${key}|${matcapKey}|${vignetteKey}|${tile}|${turn}`} />}
       {light && <Pool light={light} table={color} />}
       {(picture || matcap) && <fog attach="fog" args={[color, far * FOG_START, far]} />}
       {matcap ? (
-        <MatcapPlane color={color} matcap={matcap} picture={picture} width={width} vignette={withVignette} vignetteKey={vignetteKey} />
+        <MatcapPlane color={color} matcap={matcap} picture={picture} width={width} turn={turn} vignette={withVignette} vignetteKey={vignetteKey} />
       ) : (
         picture && (
-          <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
+          <mesh rotation={[-Math.PI / 2, 0, (turn * Math.PI) / 180]} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
             <planeGeometry args={[width, width]} />
             <meshBasicMaterial key={vignetteKey} ref={withVignette} map={picture} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET} polygonOffsetUnits={POLYGON_OFFSET} />
           </mesh>
@@ -222,7 +223,7 @@ export function Surface({ vignette, camera, ...props }: SurfaceProps & { vignett
 const NEUTRAL = "#ffffff"
 
 /** The plane of the table in a matcap: the lit sphere painted from the table's colour (or the game's own), the relief of the cloth repeating every `weave` world units, and the baked layers over it */
-function MatcapPlane({ color, matcap, picture, width, vignette, vignetteKey }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number; vignette: (material: Material | null) => void; vignetteKey: string }) {
+function MatcapPlane({ color, matcap, picture, width, turn, vignette, vignetteKey }: { color: string; matcap: SurfaceMatcap; picture: CanvasTexture | null; width: number; turn: number; vignette: (material: Material | null) => void; vignetteKey: string }) {
   const { picture: own, shade, sheen, tightness, light, relief, weave, soft, seed, cloth: kind, threads, neutral } = { ...MATCAP_DEFAULTS, ...matcap, ...MATCAP_OVERRIDE }
   const lit = neutral && picture ? NEUTRAL : color
   const lightKey = `${light.x},${light.y},${light.z}`
@@ -236,7 +237,7 @@ function MatcapPlane({ color, matcap, picture, width, vignette, vignetteKey }: {
   useEffect(() => () => cloth?.dispose(), [cloth])
   const scale = useMemo(() => new Vector2(relief, relief), [relief])
   return (
-    <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
+    <mesh rotation={[-Math.PI / 2, 0, (turn * Math.PI) / 180]} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
       <planeGeometry args={[width, width]} />
       <meshMatcapMaterial
         key={`${cloth ? "relief" : "flat"}-${picture ? "picture" : "bare"}-${vignetteKey}`}

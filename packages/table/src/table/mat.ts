@@ -4,7 +4,6 @@ import { velvetField, weaveField } from "./cloth-field"
 import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
 import { type WearOptions, wearField } from "./wear-field"
-import { BOARDS_SEED, drawnBoards } from "./board-lines"
 import { WOOD_SEED, type WoodOptions, woodField } from "./wood-field"
 import { type MotifInk, motifInk } from "./motif-ink"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
@@ -53,8 +52,6 @@ export type MatLayer =
   | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
   /** Wooden boards (`WoodOptions`): rows of planks across the repeat, their joints staggered, each board a hair lighter or darker than the next, with its growth lines, fine fibres along it and a thin dark seam. Clean: no knot, no stain, no scratch. `strength` 0 to 1 is how deep it reads (default 0.5). The colour of the mat is the wood's: bake it at 1024 pixels or more */
   | ({ kind: "wood"; strength?: number; seed?: number; opacity?: number } & WoodOptions)
-  /** Wooden boards as an illustrator draws them (`drawnBoards`): `planks` rows across the repeat (default 9), a dark seam between two, `veins` thin tapered lines along each (default 6) and a small knot here and there, all in `line`. `tones` is how far one plank is lighter or darker than the next (a share of white or black, default 0.05) */
-  | ({ kind: "boards"; line: string; planks?: number; veins?: number; tones?: number; seed?: number } & Laid)
   /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. `accent` is the colour of a few of them, one in five, spread evenly */
   | ({ kind: "fans"; line: string; accent?: string; across?: number; width?: number } & Laid)
   /** Targets in a quincunx, each a ring, a finer ring inside it and a dot at its centre, as the rings of a game's art: `across` targets in one repeat (default 8), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low */
@@ -311,32 +308,6 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
         image.data[o + 2] = b * gain + lb
       }
       ctx.putImageData(image, 0, 0)
-      return
-    }
-    case "boards": {
-      const { tones, lines } = drawnBoards(layer.seed ?? BOARDS_SEED, layer)
-      const [canvas, boards] = scratch(size)
-      const high = size / tones.length
-      tones.forEach((tone, row) => {
-        ctx.fillStyle = tone > 0 ? "#fff" : "#000"
-        ctx.globalAlpha = Math.abs(tone) * (layer.tones ?? 0.05)
-        ctx.fillRect(0, row * high, size, high)
-      })
-      ctx.globalAlpha = 1
-      boards.fillStyle = layer.line
-      for (const { kind, points } of lines) {
-        boards.globalAlpha = kind === "seam" ? 1 : kind === "knot" ? 0.6 : 0.62
-        // The outline of the line, there along its top and back along its bottom, drawn again a repeat away on every side
-        for (const dx of [-1, 0, 1]) {
-          for (const dy of [-1, 0, 1]) {
-            boards.beginPath()
-            for (const { x, y, half } of points) boards.lineTo((x + dx) * size, (y + dy - half) * size)
-            for (const { x, y, half } of points.toReversed()) boards.lineTo((x + dx) * size, (y + dy + half) * size)
-            boards.fill()
-          }
-        }
-      }
-      laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
       return
     }
     case "fans": {
