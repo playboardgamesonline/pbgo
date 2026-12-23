@@ -1,13 +1,11 @@
 "use client"
 
 import { type CardFace, type Color, type Face, partsOf, VALUES } from "@hanabi/engine"
-import { Button } from "@pbgo/ui/game/button"
 import { cn } from "@pbgo/ui/utils"
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import type { CSSProperties, ReactNode } from "react"
 import { cardName, type ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { sameTold, type Told } from "../board/turn"
+import type { Told } from "../board/turn"
 import { useNumerals } from "./numerals"
 
 /** The row at the foot of the screen, in the layer of the HUD, above the room of the cookie banner, clear of the chat at the bottom right: the buttons of a card of the viewer's hand that is picked, at the right of the hand */
@@ -21,10 +19,8 @@ type ClueProps = {
   colors: readonly Color[]
   /** The one kind of information a bonus tile gives (5 Flamboyants), the other row left out; both rows otherwise */
   only?: "color" | "value" | null
-  /** What is chosen so far */
-  told: Told | null
-  onTell: (told: Told) => void
-  onGive: () => void
+  /** Gives the colour or the value pressed to the teammate, at once */
+  onGive: (told: Told) => void
 }
 
 /** A picture used as the mask of what it is set on, fitted in it and centred */
@@ -35,26 +31,23 @@ const maskOf = (url: string): CSSProperties => {
 
 /**
  * What to tell a teammate picked on the table, drawn in front of their hand (`TableOverlay` of the board), so that the pointer does not cross the screen (the owner, 2026-12-07): the five colours on one row, each its pictogram filled with the colour of its
- * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), on a pane of faint white over a soft blur of the table (the owner, 2026-12-09). The cards a choice points at stand out on
- * the table and the others are dimmed; the button that gives it shows once one is chosen
+ * numbers, as the owner's faces print it, the five values on the row under it, each the numeral the owner's cards print (`useNumerals`), each option on a dark tint of its own, with no pane, no outline and no blur round the whole (the owner, 2026-12-09, then 2026-12-20). A press on a choice gives it at once, with no button
+ * to confirm it (the owner, 2026-12-20)
  */
-export function ClueBar({ catalog, player, colors, only = null, told, onTell, onGive }: ClueProps) {
+export function ClueBar({ catalog, player, colors, only = null, onGive }: ClueProps) {
   const { words, suits } = catalog
   const numerals = useNumerals(catalog)
   const option = (choice: Told, label: string, content: ReactNode, key: string) => {
-    const chosen = sameTold(told, choice)
     return (
       <button
         key={key}
         type="button"
         data-clue={key}
-        aria-pressed={chosen}
         aria-label={label}
-        onClick={() => onTell(choice)}
+        onClick={() => onGive(choice)}
         className={cn(
-          "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/8 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
+          "group relative flex size-11 shrink-0 items-center justify-center rounded-full bg-black/55 outline-none transition-[background-color,transform] duration-200 ease-out motion-reduce:transition-none",
           "focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/18 active:scale-95",
-          chosen && "bg-foreground/30 hover:bg-foreground/30",
         )}
       >
         {content}
@@ -62,7 +55,7 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
     )
   }
   return (
-    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 rounded-[1.75rem] bg-foreground/10 p-3 ring-1 ring-foreground/15 backdrop-blur-md">
+    <div data-clue-bar role="group" aria-label={fill(words.tellTeammate, { player })} className="flex flex-col items-center gap-2 p-3">
       {only !== "value" && (
         <div className="flex items-center gap-2">
           {colors.map((color) => {
@@ -105,50 +98,6 @@ export function ClueBar({ catalog, player, colors, only = null, told, onTell, on
           })}
         </div>
       )}
-      {told !== null && (
-        <button
-          type="button"
-          data-clue-give
-          onClick={onGive}
-          className="mt-1 h-9 w-full rounded-full bg-foreground/15 font-display text-sm tracking-wide text-foreground outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-foreground/60 hover:bg-foreground/25"
-        >
-          {words.give}
-        </button>
-      )}
-    </div>
-  )
-}
-
-type HandProps = {
-  catalog: ClientCatalog
-  /** Whether the card picked has a place to its left and to its right, and whether it is shifted out of line */
-  left: boolean
-  right: boolean
-  shifted: boolean
-  disabled: boolean
-  onMove: (by: -1 | 1) => void
-  onShift: () => void
-}
-
-/** The buttons of a card of the viewer's hand that is picked, at any moment of a game that runs: one place to the left, one place to the right, out of line or back in it (2019 booklet, p. 7). None of them is a move of a turn: they cost nothing */
-export function HandBar({ catalog, left, right, shifted, disabled, onMove, onShift }: HandProps) {
-  const { words } = catalog
-  return (
-    <div className={HAND_ROW}>
-      <div data-hand-bar role="group" aria-label={words.moveOwnCard} className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-background/80 p-2 shadow-lg backdrop-blur">
-        <Button data-hand-move="left" variant="secondary" size="lg" disabled={disabled || !left} onClick={() => onMove(-1)} aria-label={words.moveLeft} title={words.moveLeft}>
-          <ChevronLeftIcon />
-          <span className="font-display">{words.moveLeft}</span>
-        </Button>
-        <Button data-hand-move="right" variant="secondary" size="lg" disabled={disabled || !right} onClick={() => onMove(1)} aria-label={words.moveRight} title={words.moveRight}>
-          <span className="font-display">{words.moveRight}</span>
-          <ChevronRightIcon />
-        </Button>
-        <Button data-hand-shift variant="secondary" size="lg" disabled={disabled} onClick={onShift} aria-label={shifted ? words.unshift : words.shift} title={shifted ? words.unshift : words.shift}>
-          {shifted ? <ArrowDownIcon /> : <ArrowUpIcon />}
-          <span className="font-display">{shifted ? words.unshift : words.shift}</span>
-        </Button>
-      </div>
     </div>
   )
 }

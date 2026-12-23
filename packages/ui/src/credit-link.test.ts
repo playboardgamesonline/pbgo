@@ -37,6 +37,18 @@ describe("CreditLink", () => {
     expect(html).toContain("Libellud")
   })
 
+  it("ends with the arrow of a link that opens another site, after the name and hidden from a screen reader", () => {
+    const html = render({ icon: undefined })
+    expect(html).toContain('data-slot="credit-link-arrow"')
+    expect(html.indexOf("Libellud")).toBeLessThan(html.indexOf("credit-link-arrow"))
+  })
+
+  it("draws a logo with no plate under it", () => {
+    const html = render({ logo: { url: "https://cdn.example/logo-100x50.png", ratio: 2 } })
+    expect(html).not.toContain("bg-foreground")
+    expect(html).toContain("width:40px")
+  })
+
   it("keeps the class it is given", () => {
     expect(render({ className: "text-sm" })).toContain("text-sm")
   })

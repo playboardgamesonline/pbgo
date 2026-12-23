@@ -1,7 +1,8 @@
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getAccount } from "@pbgo/accounts/server"
 import { isMissingTable } from "../../../../server/db-error"
-import { GAME_ALERT_CONSENT, isAlertSlug, type GameAlert } from "../../../../lib/game-alerts"
+import { consentIn, GAME_ALERT_CONSENTS } from "../../../../lib/consents"
+import { isAlertSlug, type GameAlert } from "../../../../lib/game-alerts"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../server/api"
 import { readGameAlerts, requestGameAlert, withdrawGameAlert } from "../../../../server/game-alerts"
 import { rateLimit } from "../../../../server/rate-limit"
@@ -36,7 +37,7 @@ export const getGameAlerts = (names: GameNames) =>
 
 /**
  * `POST /api/hub/game-alerts`: a signed-in member asks for the e-mail of a game to come (`{ "game": "root", "on": true }`, from its page) or takes the request back (`"on": false`, from its page or the settings). The request must come from this site.
- * The words the member agrees to are the ones the button shows (`GAME_ALERT_CONSENT`), kept with the request from here: never what the browser says. A game the catalog does not list is 404 `GAME_ALERT_UNKNOWN`, a game that is live
+ * The words the member agrees to are the ones the button shows (`GAME_ALERT_CONSENTS`, in the language of the page: `locale`), kept with the request from here: never what the browser says. A game the catalog does not list is 404 `GAME_ALERT_UNKNOWN`, a game that is live
  * already 409 `GAME_ALREADY_LIVE` (there is nothing to wait for). 401 `NOT_SIGNED_IN`, 503 `GAME_ALERTS_UNAVAILABLE` where migration 0030 is not applied; the demo account writes nothing. The answer is `{ "on": true | false }`.
  */
 export const postGameAlert = (names: GameNames) =>
@@ -45,7 +46,7 @@ export const postGameAlert = (names: GameNames) =>
     await rateLimit(null, request, "gameAlert")
     const account = await getAccount()
     if (!account) throw new ApiError("NOT_SIGNED_IN", 401)
-    const { game, on, source } = await readJson<{ game?: unknown; on?: unknown; source?: unknown }>(request)
+    const { game, on, source, locale } = await readJson<{ game?: unknown; on?: unknown; source?: unknown; locale?: unknown }>(request)
     if (!isAlertSlug(game) || typeof on !== "boolean") throw new ApiError("GAME_ALERT_INVALID")
     if (!on) {
       if (!isDemoAccount(account)) await unlessMissing(() => withdrawGameAlert(account.id, game))
@@ -54,6 +55,6 @@ export const postGameAlert = (names: GameNames) =>
     const entry = (await names([game])).get(game)
     if (!entry) throw new ApiError("GAME_ALERT_UNKNOWN", 404)
     if (entry.live) throw new ApiError("GAME_ALREADY_LIVE", 409)
-    if (!isDemoAccount(account)) await unlessMissing(() => requestGameAlert(account.id, game, source === "settings" ? "settings" : "game-page", GAME_ALERT_CONSENT))
+    if (!isDemoAccount(account)) await unlessMissing(() => requestGameAlert(account.id, game, source === "settings" ? "settings" : "game-page", consentIn(GAME_ALERT_CONSENTS, locale)))
     return { on: true }
   })

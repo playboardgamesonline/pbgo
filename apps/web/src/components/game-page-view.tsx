@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getAccount } from "@pbgo/accounts/server"
-import { gameJsonLd, localePath, playLine, serializeJsonLd, type PageLocale } from "@pbgo/catalog/seo"
+import { gameJsonLd, playLine, serializeJsonLd, type PageLocale } from "@pbgo/catalog/seo"
 import { tierOf, type Viewer } from "@pbgo/core/lib/table-settings"
 import { normalizeCode } from "@pbgo/core/server/code"
 import { visitorLanguage } from "@pbgo/core/server/table-settings"
@@ -10,6 +10,7 @@ import { ScrollRow } from "@pbgo/ui/platform/scroll-row"
 import { playerRange } from "@pbgo/ui/tables"
 import { GameHead } from "@/components/game-head"
 import { GameLeaderboard } from "@/components/game-leaderboard"
+import { GamePhoneBar } from "@/components/game-phone-bar"
 import { GamePlay } from "@/components/game-play"
 import { GamePlayerBar } from "@/components/game-player-bar"
 import { GameTournaments } from "@/components/game-tournaments"
@@ -34,7 +35,7 @@ import { SITE_URL } from "@/site"
 // Search engines: robots.txt does not cover `/game/<slug>` (it keeps crawlers out of `/*/game/`, the tables), so the page says itself
 // whether it may be indexed, in its `robots` meta (`game.seo.indexable`: a live game follows the registry's flag, a game to come needs a
 // description in its game in the Studio), and carries its JSON-LD only when it may. The rule and the metadata are `@pbgo/catalog/seo`.
-// The page is found by the phrase "Play <name> Online": it is its title, its heading (`GameHead`) and the start of its description, and a last line under the similar games, the same for every game, starts with it (`playLine`).
+// The page is found by the phrase "Play <name> online": it is its title, its heading (`GameHead`) and the start of its description, and a last line under the similar games, the same for every game, starts with it (`playLine`).
 
 // The same page is the page of a table (`/game/<slug>/<code>`, `code` given): the link of a table that waits for players, which the game's table page sends to (`GamePage` of core). It is the page of the game with that table picked in its list, so that the
 // visitor sees who sits at it and sits down (`GamePlay`, `linked`); it is not indexed and has no JSON-LD (`GameTablePage`).
@@ -77,6 +78,9 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   const linked = table !== null && viewerTable?.code !== table ? await getTable(game.slug, table, seatsMax) : null
   if (table !== null && viewerTable?.code !== table && !linked) notFound()
 
+  // What the bar of the page on a phone needs, or the row that stands for it at the top of the head: the way back, Play and the menu of the game
+  const menu = { slug: game.slug, name: game.name, live, refusal: ages.game?.refusal ?? null, rulebooks: game.rulebooks, publisherSites: game.publisherSites, shop: game.shop, bgg: game.bgg?.href ?? null, played: history.length > 0, signedIn: account !== null }
+
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (
     // The page in another language (`/fr/game/<slug>`) has its `lang` and `dir` from the layout of `intl/[lang]`, which wraps it
@@ -85,6 +89,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(gameJsonLd(game.seo, SITE_URL)) }} />
       )}
 
+      <GamePhoneBar {...menu} />
       <GameHead
         locale={locale}
         slug={game.slug}
@@ -101,6 +106,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         facts={game.facts}
         bgg={game.bgg}
         shop={game.shop}
+        menu={menu}
         ageRefusal={ages.game?.refusal ?? null}
         signedIn={account !== null}
       />
@@ -109,7 +115,10 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         {/* Under the head, in this order: the visitor's cards, then the tables and the space to play (the head's "Create a table" leads to the space), then the tournaments and the leaderboard side by side. A game that is not live has the space and the tournaments: there is nothing to play, so no cards and no board. The credits are in the head */}
         <div className="flex flex-col gap-section">
           {live && stats && <GamePlayerBar slug={game.slug} stats={stats} recent={history} expansions={expansions} timeFormat={timeFormat} locale={locale} />}
-          <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} modes={game.modes} signedIn={account !== null} viewer={viewer} anchored locale={locale} />
+          {/* On a narrow screen the tables come first */}
+          <div className="max-lg:order-first">
+            <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} modes={game.modes} signedIn={account !== null} viewer={viewer} anchored locale={locale} />
+          </div>
           {/* The public tables come and go as hosts open them and people sit down: the page asks for them again now and then, while it is in view */}
           {live && <LiveRefresh />}
           {live ? (
@@ -129,29 +138,18 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
           // that play both (`rankRelated`, docs/catalog.md), nine at most (`RELATED_MAX`). One row of cards, like the home's, that scrolls sideways, under the title "Similar games". Their cards carry no `data-game`: analytics counts the games opened from the home, not from here
           <ScrollRow title={t.similar} scrollLabels={{ back: HUB_TEXTS[locale].scroll.back(t.similar), forward: HUB_TEXTS[locale].scroll.forward(t.similar) }} className="mt-section">
             {game.related.map(({ slug, card }) => (
-              <GameCard key={slug} {...card} />
+              // As backgrounds, not <img>s: Google picks a result's thumbnail among a page's pictures, and showed a similar game's cover beside this one (Time Bomb beside Trio)
+              <GameCard key={slug} {...card} backdrop />
             ))}
           </ScrollRow>
         )}
 
         {/* The last line of the page, for search engines and for whoever reads it: it starts with the phrase the page is found by (`playLine`), is the same for every game, live or not, is centred and quiet: the size of the footer's text and a little dimmer than the credits. Nothing above it moves for it */}
         <p className="mx-auto mt-section max-w-2xl text-balance text-center text-sm text-foreground/60">{playLine({ name: game.name, players: game.seo.players, locale })}</p>
-        {/* The page in its other language, when the game has one: the way a visitor, and a crawler, find it from this one (the `hreflang` of the head says the same to search engines) */}
-        {code === null && game.seo.locales.length > 1 && (
-          <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center text-sm text-foreground/60">
-            {game.seo.locales
-              .filter((other) => other !== locale)
-              .map((other) => (
-                <a key={other} href={localePath(`/game/${game.slug}`, other)} hrefLang={other} lang={other} className="underline-offset-4 hover:underline">
-                  {GAME_PAGE_TEXTS[other].thisPage}
-                </a>
-              ))}
-          </p>
-        )}
       </main>
 
-      {/* 3rem more above the footer than the other pages give it, so that its text is not close to the page's last line */}
-      <SiteFooter className="mt-12" locale={locale} />
+      {/* 3rem more above the footer than the other pages give it (1rem on a phone, where the footer's row has no padding above it: 3rem with the main's own 2rem), so that its text is not close to the page's last line */}
+      <SiteFooter className="mt-4 sm:mt-12" locale={locale} />
     </div>
   )
 }

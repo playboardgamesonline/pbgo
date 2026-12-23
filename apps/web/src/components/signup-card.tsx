@@ -5,7 +5,7 @@ import Link from "next/link"
 import { AFTER_SIGN_IN, DISPLAY_NAME_MAX, PASSWORD_MIN, RESEND_SECONDS, checkSignup, signInProviderOf, type AnyProvider, type SignupFields, type SignupProblems } from "@pbgo/accounts"
 import { signInWith, signUpWithPassword } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
-import { NEWSLETTER_CONSENT } from "@pbgo/core/lib/newsletter"
+import { consentIn, NEWSLETTER_CONSENTS } from "@pbgo/core/lib/consents"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { Checkbox } from "@pbgo/ui/platform/checkbox"
@@ -201,7 +201,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
             <div className="flex items-start gap-3">
               <Checkbox id="signup-newsletter" name="newsletter" checked={newsletter} onCheckedChange={(value) => setNewsletter(value === true)} disabled={off} className="mt-0.5" />
               <Label htmlFor="signup-newsletter" className="text-sm font-normal leading-snug text-muted-foreground">
-                {NEWSLETTER_CONSENT}
+                {consentIn(NEWSLETTER_CONSENTS, locale)}
               </Label>
             </div>
             <Button type="submit" size="xl" className="w-full" disabled={off}>

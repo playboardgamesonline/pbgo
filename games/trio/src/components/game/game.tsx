@@ -13,6 +13,7 @@ import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/c
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -91,7 +92,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const moment = playing && busy ? momentOf(view, timeline.ending) : null
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<ClientAction>(game, onUpdate)
   const previous = useRef<{ turn: string | null; over: boolean } | null>(null)
 
   const meId = view.me
@@ -126,19 +127,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       .debug(game.code, command)
       .then(onUpdate)
       .catch((e: Error) => toast.error(e.message))
-  }
-
-  /** What the viewer does: a card revealed. One card at a time: nothing can be pressed until the answer comes and the card has landed, and a refusal is a toast */
-  async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
   }
 
   // The commands of the game: folders of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there

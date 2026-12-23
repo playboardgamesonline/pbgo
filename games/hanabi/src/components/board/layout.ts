@@ -1,4 +1,4 @@
-import { boxOfRect, HOTSPOT_HIT_Y, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfRect, cornersOfSeenCard, type DropShape, HOTSPOT_HIT_Y, polygonShape, seenCardsOfPoses, type SeenCard, SEEN_PADDING, byPlayers, centreOf, cornersOfBox, type Field, frameBoxOfPoses, joinBoxes, onAxis, onTable, type OverlayAnchor, padBox, type Plate, plateBelow, plateBoxOf, platePlace, plateQuad as plateQuadOf, plateWidth, pointInFrame, readableTurn, type Pose, SEAT_SETTINGS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 import { Euler, Quaternion, Vector3 } from "three"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
@@ -7,8 +7,8 @@ export type SeatSpot = Required<Spot>
 /** A place on the table, in world units: x to the right, z toward the viewer */
 export type Place = { x: number; z: number }
 
-/** The width and height of a card of the game, in world units: the owner's faces and back are 350 by 1000 (7:20), a tall, narrow card */
-export const CARD = { width: 0.7, height: 2 }
+/** The width and height of a card of the game, in world units: the owner's faces and back are 350 by 1000 (7:20), a tall, narrow card; the corners rounded as the owner's art rounds them (30 of 350), so that no edge of the card shows past its picture */
+export const CARD = { width: 0.7, height: 2, radius: (0.7 * 30) / 350 }
 
 /** The tilt of the camera from the vertical, in degrees (`CAMERA` of `camera.ts` stands at it) */
 export const VIEW_TILT = 46
@@ -31,16 +31,18 @@ const between = (chairs: number, two: number, five: number) => byPlayers(chairs,
  * and the blue tokens.
  */
 export const LAYOUT_SETTINGS = {
-  /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
+  /** The ellipse the lines of the other players start on, for a table of two and for a table of five (in between, in steps). How far the camera stands is not a knob: it is fitted to the window (`fitCamera`). At two, the player across sits nearer the middle, not pressed against the top of the window (the owner, 2026-12-21) */
   radiusX2: 6,
   radiusX5: 8,
-  radiusZ2: 7.4,
+  radiusZ2: 5.6,
   radiusZ5: 8.9,
   /** The ellipse of a table of three, which sits the two others on either side of the middle, near it (the owner, 2026-12-08: too much room at three; 2026-12-16: the two others too far from the table) */
   radiusX3: 8.2,
   radiusZ3: 4.9,
   /** How far to the sides the two players beside the viewer sit at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-14: too far from the middle at four) */
   radiusX4: 4.5,
+  /** How far across the player in front of the viewer sits at a table of four: nearer the middle than the ellipse of two to five would put them (the owner, 2026-12-21: very far from the table at four) */
+  radiusZ4: 4.9,
   /** Where the player after the viewer sits, in degrees clockwise from the viewer's seat as the camera sees the table (0: in front, 90: the viewer's left, 180: straight across), for a table of three to five players (two sit across). It is also how far from the viewer the first and the last of the others keep */
   first3: 140,
   first4: 88,
@@ -68,6 +70,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   radiusX3: ["ring radius x · 3 players", 3, 16, 0.1],
   radiusZ3: ["ring radius z · 3 players", 2, 12, 0.1],
   radiusX4: ["ring radius x · 4 players", 2, 14, 0.1],
+  radiusZ4: ["ring radius z · 4 players", 2, 12, 0.1],
   first3: ["first other · 3 players", 90, 180, 1],
   first4: ["first other · 4 players", 50, 180, 1],
   first5: ["first other · 5 players", 40, 180, 1],
@@ -89,10 +92,8 @@ export const MIDDLE = {
   x: 0.7,
   /** The size of the cards of the middle (fireworks, discard pile, draw pile), a share of the card of the kit */
   cardScale: 0.7,
-  /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (a hint of the cards under it), and the z of the top edge of the first card */
-  fireworks: { pitch: 1.3, step: 0.13, top: -2.65 },
-  /** A firework's burst, laid above its column when the firework is complete: its width, and how far above the top edge of the column it lies */
-  burst: { width: 0.6, above: 0.35 },
+  /** The fireworks: the distance between two columns, as a share of a card's width; how far each card of a firework lies below the one before it, as a share of its height (none: each card lies right on the one before it, the owner, 2026-12-20), and the z of the top edge of the first card */
+  fireworks: { pitch: 1.3, step: 0, top: -0.9 },
   /** The piles on the left: the gap between the draw pile and the discard pile, between the discard pile and the first firework, and between them and the place of the 5 Flamboyants under them (past the count of the draw pile) */
   piles: { gap: 0.25, before: 0.7, under: 0.75 },
   /** The row under the fireworks: how far under their fullest foot it lies; the blue tokens (their diameter, the gap between two slots, across and down); the Error tiles (the gap between the tokens and them, their width) */
@@ -108,7 +109,7 @@ export function seats(ids: readonly string[], meId: string | null): Map<string, 
   const viewer = ids.indexOf(meId ?? "")
   const three = ids.length + (viewer < 0 ? 1 : 0) === 3
   const players4 = ids.length + (viewer < 0 ? 1 : 0) === 4
-  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : players4 ? R.radiusX4 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
+  const ring = ringOf(ids.length, { radiusX: three ? R.radiusX3 : players4 ? R.radiusX4 : [R.radiusX2, R.radiusX5], radiusZ: three ? R.radiusZ3 : players4 ? R.radiusZ4 : [R.radiusZ2, R.radiusZ5], players: PLAYERS, first: { 2: 180, 3: R.first3, 4: R.first4, 5: R.first5 }, viewerZ: R.viewerZ, me: viewer < 0 ? null : viewer })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
 
@@ -227,6 +228,40 @@ export function seenHand(line: Line, chairs: number, eye: { x: number; y: number
   return fullHands(chairs, line.seat).flatMap((poses) => seenCardsOfPoses(poses, WITH_NOTES, line.seat, eye, HOTSPOT_HIT_Y, SEEN_PADDING / 2))
 }
 
+/** A place of the viewer's own hand that one of its cards is let go on: the slot `position` of the row, in line, or out of it (`shifted`), and the area of the table under the pointer that means it */
+export type HandDrop = { position: number; shifted: boolean; shape: DropShape }
+
+/** How far above its slot a card let go still counts as shifted out of line, as a share of a card's height: the area of the shift reaches over the top of the cards */
+export const SHIFT_REACH = 0.6
+
+/**
+ * Where the viewer lets a card of their own hand go to move it in the row or shift it out of line, by dragging it: for each of the `n` slots, the area of the table that the camera sees the card standing in (in line), and the one it sees above it (out of
+ * line), with room round. A pointer meets the table behind a card that stands, so an area is what the card covers seen from the camera's `eye` (`seenCardsOfPoses`), on the table. The areas out of line come first: where two lie on one another the later
+ * one, in line, is the one asked for (the zones of the kit). Nothing without an eye
+ */
+export function ownHandDrops(n: number, chairs: number, seat: SeatSpot, eye: { x: number; y: number; z: number } | null): HandDrop[] {
+  if (!eye || n === 0) return []
+  const height = CARD.height * handScaleOf(chairs)
+  const level = handPoses(n, chairs, [], seat, true)
+  // each slot as wide as the room it takes in the row, so that the areas of two cards side by side meet
+  const slot = { width: CARD.width * (1 + LAYOUT_SETTINGS.handGap), height: CARD.height }
+  const seen = (pose: Pose) => seenCardsOfPoses([pose], slot, seat, eye, 0)[0]
+  const area = (pose: Pose) => {
+    const card = seen(pose)
+    return card ? polygonShape(cornersOfSeenCard(card, seat).map((corner): [number, number] => [corner.x, corner.z])) : null
+  }
+  const up = (pose: Pose, by: number): Pose => ({ ...pose, position: pose.position.clone().add(new Vector3(0, by, 0)) })
+  const out = level.flatMap((pose, position): HandDrop[] => {
+    const shape = area(up(pose, height * SHIFT_REACH))
+    return shape ? [{ position, shifted: true, shape }] : []
+  })
+  const inLine = level.flatMap((pose, position): HandDrop[] => {
+    const shape = area(pose)
+    return shape ? [{ position, shifted: false, shape }] : []
+  })
+  return [...out, ...inLine]
+}
+
 /** The line of the player in `seat` at a table of `chairs` chairs, whether they are the viewer or not */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const R = LAYOUT_SETTINGS
@@ -273,17 +308,14 @@ const fireworksFoot = () => MIDDLE.fireworks.top + middleCard().height * (1 + 4 
 export function fireworkPoses(column: number, count: number, columns: number = BASE_COLUMNS): Pose[] {
   const { height } = middleCard()
   const F = MIDDLE.fireworks
-  return Array.from({ length: count }, (_, i) => onTable(fireworkX(column, columns), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `firework:${column}:${i}`, leanAmplitude: 0.02 }))
+  return Array.from({ length: count }, (_, i) => onTable(fireworkX(column, columns), F.top + height / 2 + i * F.step * height, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale }))
 }
 
-/** Where the burst of a complete firework lies: above its column */
-export const burstPlace = (column: number, columns: number = BASE_COLUMNS): Place & { width: number } => ({ x: fireworkX(column, columns), z: MIDDLE.fireworks.top - MIDDLE.burst.above, width: MIDDLE.burst.width })
-
-/** The box of the fireworks at their fullest, with the bursts above them: what a press counts in to play a card */
+/** The box of the fireworks at their fullest: what a press counts in to play a card */
 export function fireworksBox(columns: number = BASE_COLUMNS): TableBox {
   const { width } = middleCard()
   const F = MIDDLE.fireworks
-  return { minX: fireworkX(0, columns) - width / 2, maxX: fireworkX(columns - 1, columns) + width / 2, minZ: F.top - MIDDLE.burst.above - MIDDLE.burst.width / 2, maxZ: fireworksFoot() }
+  return { minX: fireworkX(0, columns) - width / 2, maxX: fireworkX(columns - 1, columns) + width / 2, minZ: F.top, maxZ: fireworksFoot() }
 }
 
 /** Where the discard pile lies: on the left of the fireworks, its top edge level with theirs (the owner, 2026-12-09) */
@@ -351,7 +383,7 @@ export function dealtFrom(columns: number = BASE_COLUMNS): Pose {
   return onTable(deck.x, deck.z, { y: 1.2, face: "down", scale: MIDDLE.cardScale })
 }
 
-/** The boxes of the middle of the table, in the world: the fireworks with their bursts, the discard pile, the Error tiles, the draw pile with its count under it, the tokens and the place of the 5 Flamboyants */
+/** The boxes of the middle of the table, in the world: the fireworks, the discard pile, the Error tiles, the draw pile with its count under it, the tokens and the place of the 5 Flamboyants */
 export function middleBoxes(columns: number = BASE_COLUMNS): TableBox[] {
   const { width, height } = middleCard()
   const deck = deckPlace(columns)

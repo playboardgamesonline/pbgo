@@ -12,10 +12,16 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
+| `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, Play and the menu at its right |
+| `NavbarActionMenu` | The menu of a button of an island: the island itself grows into it, from its place and its size, aligned with its end, and goes back the same way (`MorphMenu` of `@pbgo/ui/platform/morph-menu`, which any button can turn into: a game's Play). `trigger` is the `NavbarAction`, the children are `DropdownMenuItem`s |
 | `NavbarBrand` | The home's button around the `Logo` |
 | `NavbarTabs` | The tabs, next to the brand in the same island |
 | `NavbarTab` | One tab, a link. `current` marks the page the visitor is in |
 | `NavbarSeparator` | A hairline between two groups of tabs |
+| `NavbarMenu` | On a phone, the logo with a chevron: a button that unrolls the bar's links under the first island |
+| `NavbarTabBar`, `NavbarTabBarItem` | On a phone (under `md`), a member's tabs as one capsule fixed at the foot of the screen, icons only, the current one in a concentric fill (`current`); it marks `<html data-tab-bar>`, so the page keeps `--spacing-tab-bar` free under it. Behind the flag `web-app-install` |
+| `FriendsRow` (`@pbgo/ui/platform/friends-row`) | On a phone, what the friends are doing, as glass capsules in a row that scrolls sideways: a game each (its picture, its name, "3 friends", their pictures), then the friends online with no game; a press does what the page decides (the social panel). Behind the flag `web-app-install` |
+| `NavbarMenuItem`, `NavbarMenuSeparator` | One row of that menu (`current` with the bar's fill), and the hairline between two groups of rows |
 
 ## On the home, signed out
 
@@ -43,9 +49,9 @@ navbar-moving
 
 ## The islands
 
-- Each container is a glass island (`border glass shadow-surface`), a rounded square and not a capsule. It takes the pointer back from the bar.
-- What an island holds is one step less round, the island's radius less its padding, so the corners stay concentric. `NavbarEnd` makes its buttons that radius too, so the page does not have to remember it.
-- The bar spans the window, not `max-w-page`, so the islands sit on its edges.
+- Each container is a glass island (`border glass shadow-surface`), a capsule (`rounded-full`: a true arc, which the superellipse corners of the platform leave alone). It takes the pointer back from the bar.
+- What an island holds is a capsule too (its tabs, the fill behind the current one, the buttons of `NavbarEnd`), so the ends stay concentric and the page does not have to remember it.
+- The bar spans the window, not `max-w-page`, so the islands sit on its edges: 24px from them, 32px from `md`, the side margin of the signed-in home, whose card and column the islands line up with.
 
 ## Placing the bar
 
@@ -53,6 +59,7 @@ The bar is `fixed` at the top so it stays in view. The page leaves `pt-navbar` u
 
 ## Tabs and groups
 
-- The tabs leave the first island on a narrow screen, where the account needs the room: only the logo is left.
+- The tabs leave the first island on a narrow screen, where the account needs the room. Under `md` the logo becomes `NavbarMenu`: a press unrolls a glass island under the first one with the front page and every tab, one row each, in their groups, the current one with the fill. Escape, a press outside or a choice closes it. The page draws `NavbarBrand` with `max-md:hidden` next to it, so each width has one of the two.
+- `NavbarIconTab` is a tab drawn as its icon alone, its name in `title` and for a screen reader, the current one writing its name beside the icon on the fill: the bar of a signed-in member (Home, Games, Tables, Tournaments, Career), which has no logo, the Home tab taking its place.
 - `NavbarSeparator` splits the tabs for playing from the ones about the site, which leave the bar sooner, where there is no room for them next to the dock of a signed-in visitor.
 - The links are plain `<a>` (`@pbgo/ui` is framework-free): a page passes its router's link with `asChild`.

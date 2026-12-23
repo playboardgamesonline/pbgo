@@ -3,14 +3,14 @@ import type { Rank } from "../ranks"
 import { cn } from "../utils"
 import { CRESTS } from "./rank-crests"
 
-// The emblem of a rank: the picture that stands for its tier, next to its name. The crests are the owner's to hand over, one SVG a tier (`rank-crests.tsx`: Grandmaster's is there, the others are to come): a tier that has one is drawn by it, as it is, with no tile behind it. A tier that has not has the stand-in, the first letter
-// of the tier on a tile, the way an expansion with no picture has the initials of its name, and a player with no rank a plain dashed frame. It is decorative (the name of the rank is written beside it) and 4rem wide unless it is given another size.
+// The emblem of a rank: the picture that stands for its tier, next to its name. Every tier has its crest, the owner's (`rank-crests.tsx`, one SVG a tier), drawn as it is, with no tile behind it; a division does not change it. A player with no rank has a plain dashed frame with a "?" in it,
+// the stand-in the tiers had before their crests. It is decorative (the name of the rank is written beside it) and 4rem wide unless it is given another size. On a game's screen, whose stylesheet is not the platform's, it is given the colours of the crests as its style (`CREST_COLOURS`).
 
 function RankEmblem({ rank, className, ...props }: Omit<React.ComponentProps<"span">, "children"> & { rank: Rank | null }) {
-  const Crest = rank ? CRESTS[rank.tier] : undefined
-  if (Crest) {
+  if (rank) {
+    const Crest = CRESTS[rank.tier]
     return (
-      <span data-slot="rank-emblem" aria-hidden="true" className={cn("flex size-16 shrink-0 items-center justify-center", className)} {...props}>
+      <span data-slot="rank-emblem" data-tier={rank.tier} aria-hidden="true" className={cn("flex size-16 shrink-0 items-center justify-center", className)} {...props}>
         <Crest className="size-full" />
       </span>
     )
@@ -19,10 +19,10 @@ function RankEmblem({ rank, className, ...props }: Omit<React.ComponentProps<"sp
     <span
       data-slot="rank-emblem"
       aria-hidden="true"
-      className={cn("flex size-16 shrink-0 items-center justify-center rounded-2xl font-heading text-3xl", rank ? "bg-muted" : "border border-dashed text-muted-foreground", className)}
+      className={cn("flex size-16 shrink-0 items-center justify-center rounded-2xl border border-dashed font-heading text-3xl text-muted-foreground", className)}
       {...props}
     >
-      {rank ? rank.tier.charAt(0) : "?"}
+      ?
     </span>
   )
 }

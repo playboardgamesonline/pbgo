@@ -1,15 +1,31 @@
 import type { ReactNode } from "react"
+import Link from "next/link"
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "@pbgo/ui/utils"
 
 /**
  * The head of a page of the navbar that lists something (Games, Tables, Tournaments): its title, big and centred at the top of the page (`page-title`: 8rem on a desktop), a few words under it when the page has something to say first
  * (`description`), and then the search bar of what the page lists, which is `children` (`PageSearch`, with the filters of the page: they differ from one page to the next; Pricing and About, which list nothing to search, have none), on the page's black, flat. `pt-navbar` keeps the title clear of the fixed bar, whose backdrop runs under it. The results are the next section of the page, with the id `results` that the search scrolls to.
  * `className` is the room round the title and what it holds, and `titleClassName` the title's own (the career, whose content is dense, has its title higher, a size smaller and more room under it).
+ * With `searchScreen`, a member's phone with the tab bar (`data-tab-bar`, the flag `web-app-install`) draws no head at all: the search is a screen of its own, opened by a round button at the top right (`PhoneSearch`), and the page starts with what it lists.
+ * `phoneHead="none"` is the same for a page with nothing to search (the career, whose tab says where the member is): its title is left to a screen reader. On the other pages the head only stands closer to the row there.
+ * `back` is the way back to the list the page belongs to (a shelf's, to the games), a text link at the top of the page on a phone, where the bar has no room for its island.
  */
-export function ListPageHeader({ title, description, className, titleClassName, children }: { title: string; description?: string; className?: string; titleClassName?: string; children?: ReactNode }) {
+/** The head of a page whose search is a screen of its own on a member's phone (`PhoneSearch`): not drawn, and only the room of the fixed row of the member's picture is left above the page */
+const SCREEN = "max-md:[html[data-tab-bar]_&]:pt-20 max-md:[html[data-tab-bar]_&]:[&>div]:hidden"
+const NO_HEAD = "max-md:[html[data-tab-bar]_&]:pt-20 max-md:[html[data-tab-bar]_&]:[&>div]:sr-only"
+
+export function ListPageHeader({ title, description, className, titleClassName, searchScreen = false, phoneHead, back, children }: { title: string; description?: string; className?: string; titleClassName?: string; searchScreen?: boolean; phoneHead?: "none"; back?: { href: string; label: string; text: string }; children?: ReactNode }) {
   return (
-    <section className="pt-navbar">
-      <div className={cn("mx-auto flex w-full max-w-page flex-col items-center gap-8 px-gutter pt-section pb-12 text-center", className)}>
+    <section className={cn("pt-navbar", searchScreen && SCREEN, phoneHead === "none" && NO_HEAD)}>
+      {back && (
+        <Link href={back.href} aria-label={back.label} className="mx-gutter mt-2 inline-flex items-center gap-1.5 text-sm text-foreground underline-offset-4 hover:underline sm:hidden">
+          <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" aria-hidden="true" />
+          {back.text}
+        </Link>
+      )}
+      <div className={cn("mx-auto flex w-full max-w-page flex-col items-center gap-8 px-gutter pt-section pb-12 text-center max-md:[html[data-tab-bar]_&]:pt-8", className)}>
         <div className="flex flex-col items-center gap-4">
           <h1 className={cn("page-title", titleClassName)}>{title}</h1>
           {description && <p className="max-w-2xl text-lg text-muted-foreground">{description}</p>}

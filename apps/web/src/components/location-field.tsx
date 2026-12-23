@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { cityText, countryName, isCountryCode, type ProfileCity } from "@pbgo/accounts"
 import { optionMatches } from "@pbgo/ui/match-options"
 import { SearchSelect } from "@pbgo/ui/platform/search-select"
+import { EDIT_PROFILE_TEXTS } from "@/lib/i18n/edit-profile"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 
 /** A city as the server's search sends it. */
 type Found = { name: string; country: string; region: string | null }
@@ -59,6 +61,8 @@ export function LocationField({
   disabled: boolean
   onChange: (place: Place) => void
 }) {
+  const locale = useSiteLocale()
+  const t = EDIT_PROFILE_TEXTS[locale]
   const [results, setResults] = useState<Found[]>([])
   const [query, setQuery] = useState("")
   const [loading, setLoading] = useState(false)
@@ -106,10 +110,10 @@ export function LocationField({
     }, PAUSE_MS)
   }
 
-  const here = city !== null ? cityText(city) : country !== null ? countryName(country) : undefined
+  const here = city !== null ? cityText(city, locale) : country !== null ? countryName(country, locale) : undefined
   const value = city !== null ? `city|${city.country}|${city.name}|` : country !== null ? countryKey(country) : null
   // Among cities a country says it is one; in a list of countries alone there is nothing to say
-  const countryOptions = (list: readonly { code: string; name: string }[], among: boolean) => list.map((entry) => ({ value: countryKey(entry.code), label: entry.name, ...(among ? { description: "Country" } : {}) }))
+  const countryOptions = (list: readonly { code: string; name: string }[], among: boolean) => list.map((entry) => ({ value: countryKey(entry.code), label: entry.name, ...(among ? { description: t.country } : {}) }))
 
   function pick(next: string | null) {
     if (next === null) return onChange({ country: null, city: null })
@@ -122,10 +126,10 @@ export function LocationField({
     if (found) onChange({ country: found.country, city: { name: found.name, country: found.country } })
   }
 
-  const common = { id, className: "ph-mask", selectedLabel: here, value, onValueChange: pick, placeholder: "Not set", clearLabel: "Clear", disabled, "aria-label": "Location" }
+  const common = { id, className: "ph-mask", selectedLabel: here, value, onValueChange: pick, placeholder: t.notSet, clearLabel: t.clear, disabled, "aria-label": t.location }
 
   // Without the search of a city the field is a search among the countries, which the list filters itself
-  if (!cities) return <SearchSelect {...common} options={countryOptions(countries, false)} searchPlaceholder="Search countries..." empty="No country matches." />
+  if (!cities) return <SearchSelect {...common} options={countryOptions(countries, false)} searchPlaceholder={t.searchCountries} empty={t.noCountry} />
 
   const matching = query.trim() === "" ? [] : countries.filter((entry) => optionMatches(entry.name, query)).slice(0, COUNTRIES_SHOWN)
   return (
@@ -134,16 +138,16 @@ export function LocationField({
         {...common}
         options={[
           ...countryOptions(matching, true),
-          ...results.map((found) => ({ value: cityKey(found), label: found.name, description: [found.region, countryName(found.country)].filter(Boolean).join(", ") })),
+          ...results.map((found) => ({ value: cityKey(found), label: found.name, description: [found.region, countryName(found.country, locale)].filter(Boolean).join(", ") })),
         ]}
         onQueryChange={search}
         loading={loading}
-        searchPlaceholder="Search cities or countries..."
-        prompt="Type the first letters of your city or your country."
-        empty={failed ? "Cities can't be searched right now." : "No city or country matches."}
+        searchPlaceholder={t.searchPlaces}
+        prompt={t.typePlace}
+        empty={failed ? t.citiesOff : t.noPlace}
       />
       <p className="text-xs text-muted-foreground">
-        Cities by{" "}
+        {t.citiesBy}{" "}
         <a className={LINK} href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">
           Geoapify
         </a>{" "}

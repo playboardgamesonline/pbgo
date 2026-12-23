@@ -1,22 +1,23 @@
 "use client"
 
-import { createContext, useContext, useEffect, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react"
 import { sameAidsOff } from "@pbgo/accounts/aids"
 import { saveAidsOff, useAccount } from "@pbgo/accounts/client"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import type { OptionValues } from "@pbgo/engine-kit"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { Switch } from "@pbgo/ui/platform/switch"
-import { AIDS, isAid, isAidOn } from "../../lib/aids"
+import { AIDS, isAid, isAidDrawn, isAidOn } from "../../lib/aids"
 import { aidsOffNow, keepAidsWith, setAid, useAidsOff, writeDeviceAids } from "../../lib/aids-store"
 import { useBinding } from "../../lib/binding-context"
 import { useText } from "../skin-provider"
 
 const GameAidsContext = createContext<readonly string[]>([])
 
-/** Gives the screen of a game the aids it has (`aids` of its entry in the registry: the kit's it draws, then its own), which the app's layout of a game reads from the registry, since core never reads it. */
+/** Gives the screen of a game the aids it has (`aids` of its entry in the registry: the kit's it draws, then its own), which the app's layout of a game reads from the registry, since core never reads it. A paused aid (`PAUSED_AIDS`) is left out. */
 export function GameAidsProvider({ aids, children }: { aids: readonly string[] | undefined; children: ReactNode }) {
-  return <GameAidsContext.Provider value={aids ?? []}>{children}</GameAidsContext.Provider>
+  const drawn = useMemo(() => (aids ?? []).filter(isAidDrawn), [aids])
+  return <GameAidsContext.Provider value={drawn}>{children}</GameAidsContext.Provider>
 }
 
 /** The aids of the game shown, the kit's first: none outside a game's screen. */

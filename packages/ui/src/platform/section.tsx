@@ -6,14 +6,14 @@ import { buttonVariants } from "./button"
 // A block of a hub page: what it shows, and the way to the page of its tab. The home is a stack of them (popular games, tables and tournaments in
 // progress, what's new). They carry no visible title: what they show says what they are (the cards of games, the rows of tables), and a
 // screen reader gets an `sr-only` heading. They are as wide as the window between their `px-gutter` margins (64px on a desktop), with no `max-w-page`, so the
-// cards of a list fill a desktop screen, and keep `pb-section` between them.
+// cards of a list fill a desktop screen, and keep `pb-section` between them. On a phone their margins are wider than the page's (24px, not 16px), so that a row of cards does not run along the edges of the screen.
 
 /** The block itself: name it with `aria-labelledby`, pointing at an `sr-only` heading, or with an `aria-label`. */
 function Section({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-slot="section"
-      className={cn("flex w-full flex-col gap-4 px-gutter pb-section", className)}
+      className={cn("flex w-full flex-col gap-4 px-gutter pb-section max-sm:[--gutter:1.5rem]", className)}
       {...props}
     />
   )

@@ -27,7 +27,7 @@ export const PRIVACY_PT = privacyDoc(
         items: [
           "**Login.** Seu endereço de e-mail, ou o que o Google, o Discord ou a Steam compartilham conosco (um identificador, seu nome e sua foto). Nunca vemos sua senha.",
           "**Seu perfil.** Seu nome de usuário, sua foto e seu nível, e o que você escolher acrescentar. Ele é público; você pode ocultar seu histórico de partidas.",
-          "**Suas partidas.** Seus resultados, ranques e números em cada jogo.",
+          "**Suas partidas.** Seus resultados, ranques e números em cada jogo, e os jogos que você adiciona aos favoritos.",
           "**Suas configurações.** Suas preferências e, se você os informar, seu país e sua data de nascimento. Sua data de nascimento só é pedida para jogos com limite de idade e nunca é mostrada a outros jogadores.",
           "**Amigos e mensagens.** Seus amigos, seus grupos e suas mensagens. Só você e seu amigo veem uma mensagem, mas as mensagens não são criptografadas de ponta a ponta.",
           "**Segurança.** Suas sessões e um registro dos seus logins, com seu endereço IP.",
@@ -93,7 +93,7 @@ export const PRIVACY_PT = privacyDoc(
       choicesText: "Eles lembram suas preferências (seu idioma, suas configurações de exibição, seu som, os avisos que você fechou) por um ano, ou até você limpar os dados do navegador.",
       statsSub: "Estatísticas",
       statsOn:
-        "Seja qual for sua escolha, contamos as visitas e o que acontece nas mesas, sem nada no seu dispositivo que acompanhe você. Só se você aceitar guardamos um identificador no seu dispositivo e gravamos algumas visitas, com o que você digita mascarado. Se você recusar, nada é guardado.",
+        "Seja qual for sua escolha, contamos as visitas e o que acontece nas mesas, sem nada no seu dispositivo que acompanhe você. Só se você aceitar guardamos um identificador no seu dispositivo e gravamos algumas visitas, com o que você digita mascarado. Se você recusar, nada é guardado. Se você aceitou e está conectado, esse identificador fica ligado à sua conta, para que possamos ativar uma novidade para você antes de todos.",
       statsOff: "Os tabuleiros dos jogos contam as visitas de forma anônima, sem cookie.",
       change: "Você pode mudar sua resposta a qualquer momento com [[consent|este link]].",
       browser: "Você também pode apagar os cookies nas configurações do seu navegador.",
@@ -147,7 +147,7 @@ export const PRIVACY_PT = privacyDoc(
     contact: { title: "Contato", text: "Para qualquer pergunta sobre esta política ou sobre seus dados, escreva para [[mail]]. Respondemos em até um mês." },
   },
   units,
-  "2026-12-17",
+  "2026-12-22",
 )
 
 export const TERMS_PT = termsDoc(

@@ -64,6 +64,15 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 - **No instruction is written.** The banner says whose turn it is and the state the table cannot show; what to do is said by what lights up. (Courtisans is the one exception the owner made.)
 - **Cards that cannot be played** are darkened by the kit's rule (`useUnplayable`); nothing that decides for the player is ever shown.
 
+- **A move is sent with `useMoves`** (`@pbgo/core/components/game/use-moves`), never with a call of the API of its own: a double press sends one move, a move whose answer was lost is made sure of without ever being played twice, and a refusal is a toast that also reads the table again. `sending` says a move is on its way, and `send` resolves to true when the table took it, which is when a board lets go of what was picked.
+
+## What holds when something breaks
+
+- **An error of the board** does not take the page with it: the platform draws the board again from the table as it is, by itself the first time, with a button when it stops again within twenty seconds (`BoardBoundary`). The game is on the server, so nothing is lost.
+- **A table that goes blank** (a phone that comes back from the background, a graphics card that resets) is drawn on a new canvas (`GraphicsGuard` of the `Table`). A board keeps nothing in the canvas that the view and the log do not say.
+- **A device that cannot keep up** is given fewer pixels, a step at a time and never back (`FRAME_BUDGET`).
+- **A page that comes back** (woken up, back online, its channel open again) reads the table at once (`useLiveGame`).
+
 ## The moments
 
 - The opening ritual, the deal, the pack between two rounds, the camera to the winner and the fall at the end are the kit's (`round` and `celebration` of the `Table`): a game wires them, never redraws them ([Transitions](../02-components/38-transitions.md)).

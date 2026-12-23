@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next"
+import { PREFIXED_LOCALES } from "@/lib/i18n/locales"
 import { SITE_URL } from "@/site"
 
 /**
@@ -9,10 +10,13 @@ import { SITE_URL } from "@/site"
  * crawlers (the longest rule wins, so it beats `/api/`). A game has no home of its own (`/<slug>` shows its hub page). The hub's game pages (`/game/<slug>`) stay
  * crawlable even when not indexable yet: their `noindex` meta keeps them out of results, and a crawler has to fetch the page to read it. A table on the hub
  * (`/game/<slug>/<code>`, the platform's page of a table that waits for players) is never crawled, like the tables of the games (`/<slug>/game/<code>`).
+ * The rule of the games' tables (any first segment, then `game/`) also matches a game's page in another language (`/fr/game/trio`), so each
+ * language opens its own (`/fr/game/`: the longest rule wins, so it beats the tables' rule), while a table under a language
+ * (`/fr/game/trio/<code>`) stays shut: the rule with a segment after `game/` is longer still.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: ["/", "/api/catalog/"], disallow: ["/api/", "/ingest/", "/gamemaster", "/login", "/signup", "/*/login", "/*/signup", "/logout", "/auth/", "/me", "/settings", "/home", "/player/", "/*/preview", "/*/game/", "/game/*/"] }],
+    rules: [{ userAgent: "*", allow: ["/", "/api/catalog/", ...PREFIXED_LOCALES.map((locale) => `/${locale}/game/`)], disallow: ["/api/", "/ingest/", "/gamemaster", "/login", "/signup", "/*/login", "/*/signup", "/logout", "/auth/", "/me", "/settings", "/home", "/player/", "/*/preview", "/*/game/", "/game/*/", "/*/game/*/"] }],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   }

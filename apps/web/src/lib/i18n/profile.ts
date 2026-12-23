@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
 // The words of a member's profile (their own, `/me/profile`, and anybody's, `/player/<handle>`) and of their career (`/me/career`), in each language of the hub. These pages have no
-// `/<lang>` address: they are in the language of the visitor's settings (`memberLocale`). The rank names, the pronouns and the names of the spoken languages stay as the platform writes them.
+// `/<lang>` address: they are in the language of the visitor's settings (`memberLocale`). The rank names and the pronouns stay as the platform writes them.
 
 export type ProfileTexts = {
   /** The `<title>` of a public profile (never the name: the analytics read the title). */

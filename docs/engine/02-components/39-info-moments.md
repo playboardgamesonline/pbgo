@@ -15,7 +15,7 @@ info-moments
 - **Nothing on a reload.** The lines of the log that were there when the board opened (a late join, a reload) and those that came behind the start screen say nothing.
 - **A word Sanity does not have yet shows nothing.** A player never reads `[missing: …]`: the moment is skipped until the word is published.
 
-It moves in the kit's motion language (Supple, [Motion](./36-motion.md)): it rises 14 px into place on the travel curve and leaves fading upward; under reduced motion it only fades. It is written in the screen's display font and the table's ink, with the halo of the text of the table (`table-ink`) over a soft shade of the table's colour that has no edge, so that it reads over the cards; a figure is written in the display font the game uploaded, and it is read out in a polite live region.
+It moves in the kit's motion language (Supple, [Motion](./36-motion.md)): it rises 14 px into place on the travel curve and leaves fading upward; under reduced motion it only fades. It is written in the screen's display font and the table's ink, with the halo of the text of the table (`table-ink`) and no shade behind it (a board keeps the band at the top clear of its cards with `NOTICE_ROOM`); a figure is written in the display font the game uploaded, and it is read out in a polite live region.
 
 ## In a board
 

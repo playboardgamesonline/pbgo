@@ -1,15 +1,20 @@
 "use client"
 
-import { ArrowDown01Icon, DiceIcon, PlayIcon, TrophyIcon } from "@hugeicons/core-free-icons"
+import { useRef } from "react"
+import Link from "next/link"
+import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
-import { QueueButton } from "@pbgo/ui/platform/queue"
+import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
+import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
+import { NavbarAction, NavbarActionMenu } from "@pbgo/ui/platform/navbar"
+import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { useAgeGate } from "./age-gate"
+import { useCreateHref } from "@/lib/create-table"
 import { useSitDown } from "./sit-down"
 
 // The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the two kinds of table, Normal and Ranked, each with a line that says what it is, and the one picked starts the search: it sits the visitor
@@ -24,8 +29,10 @@ const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play" }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The round button of the page's bar on a phone (`GamePhoneBar`): the icon alone, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
   const words = useUiWords()
+  // The kind picked in the menu of the bar: the search starts once the bar is itself again, since its counter takes the place of the button the menu came from
+  const picked = useRef<QueueMode | null>(null)
   const queue = useQueue()
   const account = useAccount()
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
@@ -45,6 +52,46 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     }
   }
 
+  // The search starts once the menu is the button again, since it is the button that becomes the counter
+  const closed = () => {
+    const mode = picked.current
+    picked.current = null
+    if (mode) void search(mode)
+  }
+
+  if (compact) {
+    return (
+      <>
+        {waiting ? (
+          <NavbarAction aria-label={words.queue.stop} onClick={() => void leaveQueue()} className="w-auto gap-1.5 px-3 text-sm">
+            <QueueTimer seconds={seconds} />
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" aria-hidden="true" />
+          </NavbarAction>
+        ) : (
+          <NavbarActionMenu
+            // Wide enough for the line of each kind to be one line, in every language
+            className="w-72"
+            onClosed={closed}
+            trigger={
+              <NavbarAction aria-label={label} disabled={disabled}>
+                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+              </NavbarAction>
+            }
+          >
+            <KindItems
+              onPick={(mode) => {
+                picked.current = mode
+              }}
+            />
+            <CustomItem slug={slug} />
+          </NavbarActionMenu>
+        )}
+        {ageDialog}
+        {nicknameDialog}
+      </>
+    )
+  }
+
   return (
     <>
       <QueueButton
@@ -55,20 +102,14 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
         onSearch={() => {}}
         onCancel={leaveQueue}
         around={(button) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72">
-              {KINDS.map((kind) => (
-                <DropdownMenuItem key={kind} onSelect={() => void search(kind)} className="items-start py-2.5">
-                  <HugeiconsIcon icon={ICONS[kind]} strokeWidth={2} aria-hidden="true" className="mt-0.5" />
-                  <span className="flex flex-col items-start gap-0.5">
-                    <span className="text-base">{words.modes[kind]}</span>
-                    <span className="text-sm text-muted-foreground">{words.modeHints[kind]}</span>
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          // The button itself turns into the menu, as wide as it is where it takes the width of a phone
+          <MorphMenu trigger={button} onClosed={closed} className="w-(--radix-dropdown-menu-trigger-width) min-w-80">
+            <KindItems
+              onPick={(mode) => {
+                picked.current = mode
+              }}
+            />
+          </MorphMenu>
         )}
       >
         <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
@@ -77,6 +118,42 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
       </QueueButton>
       {ageDialog}
       {nicknameDialog}
+    </>
+  )
+}
+
+/** The two kinds of table, a row each. */
+function KindItems({ onPick }: { onPick: (mode: QueueMode) => void }) {
+  const words = useUiWords()
+  return KINDS.map((kind) => (
+    <DropdownMenuItem key={kind} onSelect={() => onPick(kind)} className="items-start py-2.5">
+      <KindRow icon={ICONS[kind]} name={words.modes[kind]} hint={words.modeHints[kind]} />
+    </DropdownMenuItem>
+  ))
+}
+
+/** A custom game is a table of the visitor's own: the space that opens one, as the button "Create" of the head. */
+function CustomItem({ slug }: { slug: string }) {
+  const words = useUiWords()
+  const href = useCreateHref(slug)
+  return (
+    <DropdownMenuItem asChild className="items-start py-2.5">
+      <Link href={href} data-cta="create_table" data-cta-game={slug}>
+        <KindRow icon={SlidersHorizontalIcon} name={words.play.custom} hint={words.modeHints.custom} />
+      </Link>
+    </DropdownMenuItem>
+  )
+}
+
+/** A kind of table in the menu: its icon, its name and a line that says what it is. */
+function KindRow({ icon, name, hint }: { icon: IconSvgElement; name: string; hint: string }) {
+  return (
+    <>
+      <HugeiconsIcon icon={icon} strokeWidth={2} aria-hidden="true" className="mt-0.5" />
+      <span className="flex flex-col items-start gap-0.5">
+        <span className="text-base">{name}</span>
+        <span className="text-sm text-muted-foreground">{hint}</span>
+      </span>
     </>
   )
 }

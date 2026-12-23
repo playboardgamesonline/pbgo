@@ -48,6 +48,26 @@ export function GameShelves({ games, locale = "en" }: { games: readonly Searched
   )
 }
 
+/** How many games the row of the most popular ones holds. */
+export const POPULAR_COUNT = 10
+
+/** The most popular games, in the order of the catalog (its hotness, `order` in the Studio: what Trending sorts by), the live ones first: the first row of `/games`, over the shelves, under the word of that order. */
+export function PopularGames({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+  const t = HUB_TEXTS[locale]
+  const popular = games.slice(0, POPULAR_COUNT)
+  if (popular.length === 0) return null
+  const title = t.sort.trending
+  return (
+    <Section aria-label={title} className="pt-6 pb-0">
+      <ScrollRow title={title} scrollLabels={{ back: t.scroll.back(title), forward: t.scroll.forward(title) }} data-shelf="popular">
+        {popular.map(({ slug, live, props }) => (
+          <GameCard key={slug} {...props} data-game={live ? slug : undefined} />
+        ))}
+      </ScrollRow>
+    </Section>
+  )
+}
+
 /**
  * A section with nothing to list yet (the tables and the tournaments in progress, what's new): an empty state that says what is to come
  * (`COMING_SOON`, the words of the page of its tab too), and the way to that page under it, centred. The rows of tables, or the cards of

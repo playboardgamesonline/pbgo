@@ -83,7 +83,7 @@ export { aspectScale, CAMERA_FIELDS, CAMERA_INTRO, type CameraIntro, type Camera
 export { useEye, useSeenBox } from "./table/eye"
 export { ScreenHand, type ScreenHandView, type ScreenPointer } from "./table/screen-hand"
 export { HandAction, type HandActionProps } from "./table/hand-action"
-export { keepInside, type OverlayAnchor, TableOverlay, type TableOverlayProps } from "./table/table-overlay"
+export { keepInside, type OverlayAnchor, slideInside, TableOverlay, type TableOverlayProps } from "./table/table-overlay"
 export { HAND_ACTION_SETTINGS, type HandActionPlace, type HandActionSettings, handActionPlace } from "./table/hand-action-layout"
 export {
   SCREEN_HAND_FIELDS,
@@ -97,7 +97,7 @@ export {
   screenMiddleLayout,
   screenViewOf,
 } from "./table/screen-hand-layout"
-export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, PLATFORM_HUD, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
+export { type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, NOTICE_ROOM, PLATFORM_HUD, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
 export type { CardId } from "./table/memory"
@@ -167,3 +167,4 @@ export { type Footprint, LABEL_HEIGHT, LABEL_ROOM } from "./floor/label-look"
 export { Playmat, type PlaymatCloth, type PlaymatProps } from "./table/playmat"
 export { PLAYMAT, type Unroll, type UnrollTiming } from "./table/playmat-look"
 export { cardMotionOf, cardStatesOf, type Curve, flightOf, MOTION, MOTION_CARD_MOTION, MOTION_CARD_STATES, MOTION_CLOCK, MOTION_FLIGHT, MOTION_STYLES, type MotionStyle, type MotionStyleName, motionDt, type Spring, staggerOf } from "./motion/motion"
+export { type Ambience, type AmbienceLight, type AmbienceMotes, type AmbienceName, AMBIENCES, AMBIENCE_FIELDS, AMBIENCE_LIGHTS, AMBIENCE_MOTES, NO_AMBIENCE } from "./ambience/settings"

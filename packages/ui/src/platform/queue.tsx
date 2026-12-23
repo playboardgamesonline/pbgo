@@ -317,5 +317,5 @@ function QueuePill({ game, mode, progress, seconds, onCancel, className, ...prop
   )
 }
 
-export { PartyWait, QueueButton, QueueCard, QueueInviteHint, QueuePill }
+export { PartyWait, QueueButton, QueueCard, QueueInviteHint, QueuePill, QueueTimer }
 export type { PartyWaitProps, QueueButtonProps, QueueCardProps, QueueInvite, QueuePillProps }

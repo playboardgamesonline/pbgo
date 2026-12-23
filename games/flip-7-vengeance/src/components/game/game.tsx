@@ -13,6 +13,7 @@ import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/c
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -91,7 +92,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   useLogSounds<VengeanceEvent>({ cues: (line) => cuesOf(line, timeline.settle) })
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
   const played = useRef<number | null>(null)
 
@@ -200,18 +201,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: t("pointsShort", { points: 12 }) })),
     }),
   })
-
-  async function send(action: { type: string } & Record<string, unknown>) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
 
   const history = useMemo(() => {
     const events = log.map((line) => line.event)

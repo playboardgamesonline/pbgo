@@ -52,8 +52,13 @@ export function createDriver(env: DriverEnv) {
   let applied: Mode | undefined
   /** The player of the table on screen, identified once the SDK may keep an identity. */
   let pendingId: string | null = null
+  /** What the person of `pendingId` says of itself (`$set`), also given to the feature flags at once: a signed-in member's `member_id`. */
+  let pendingPerson: Record<string, string> | undefined
   let identified: string | null = null
   let queued: Array<(posthog: PostHog) => void> = []
+  /** Who waits for the feature flags (`flag`): told once PostHog has answered, and each time it answers again. */
+  const flagListeners = new Set<() => void>()
+  const notifyFlags = () => flagListeners.forEach((listener) => listener())
 
   /** Sends an event now, or once the SDK is ready. Never throws. */
   function capture(event: string, properties: Record<string, unknown>, options: TrackOptions = {}): void {
@@ -91,11 +96,18 @@ export function createDriver(env: DriverEnv) {
         queued = []
         for (const send of waiting) send(posthog)
         identifyIfReady()
+        try {
+          posthog.onFeatureFlags(notifyFlags)
+        } catch (error) {
+          env.warn(error)
+        }
       })
       .catch((error: unknown) => {
         failed = true
         queued = []
         env.warn(error)
+        // The SDK will not come: the flags are known to be off, and whoever waited for them hears it
+        notifyFlags()
       })
   }
 
@@ -135,7 +147,11 @@ export function createDriver(env: DriverEnv) {
   function identifyIfReady(): void {
     if (!client || applied !== "accepted" || pendingId === null || identified === pendingId) return
     try {
-      client.identify(pendingId)
+      if (pendingPerson) {
+        client.identify(pendingId, pendingPerson)
+        // A new person's properties reach PostHog's flags only once its events are processed: given here, a flag that targets them answers on this page
+        client.setPersonPropertiesForFlags(pendingPerson)
+      } else client.identify(pendingId)
       identified = pendingId
     } catch (error) {
       env.warn(error)
@@ -180,12 +196,37 @@ export function createDriver(env: DriverEnv) {
     },
 
     /**
+     * Whether a feature flag of PostHog (`flags.ts`) is on for this visitor: null while PostHog has not answered (the SDK is loading, or its request is on its way), then true or false. Off (false) where the page does not report (no
+     * configuration, the gamemaster, a preview) and where the SDK cannot load (blocked): a feature behind a flag never shows by default. Flags are asked for whatever the visitor answered to the banner, under the
+     * anonymous identifier of the page when they did not accept (nothing is kept on the device for it).
+     */
+    flag(key: string): boolean | null {
+      if (failed || !active()) return false
+      if (!client) return null
+      try {
+        const value = client.isFeatureEnabled(key)
+        return value === undefined ? null : value
+      } catch (error) {
+        env.warn(error)
+        return false
+      }
+    },
+
+    /** Calls `listener` whenever the answer of `flag` may have changed; the return stops it. */
+    onFlags(listener: () => void): () => void {
+      flagListeners.add(listener)
+      return () => flagListeners.delete(listener)
+    },
+
+    /**
      * Ties the events of a visitor who accepted to the player they are at this table. The id is the one the server already uses
      * for its own events (the player id of the game, which the table gives as `meId`), so the two sides line up. Held until the
-     * visitor accepts.
+     * visitor accepts. On the hub, a signed-in member is identified by their account's id, with `person` saying it (`member_id`), so that a
+     * feature flag that targets their account answers on every page, not only once they sat at a table.
      */
-    identify(id: string): void {
+    identify(id: string, person?: Record<string, string>): void {
       pendingId = id
+      pendingPerson = person
       identifyIfReady()
     },
   }

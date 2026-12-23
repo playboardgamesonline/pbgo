@@ -97,7 +97,7 @@ export { LEVEL_FIRST_STEP, LEVEL_STEP_GROWTH, levelOf, levelProgress, xpToReach 
 export type { Level } from "./level"
 export { BIO_LINE_BREAKS_MAX, BIO_MAX, FAVORITES_MAX, PRONOUNS, bioCharactersLeft, checkBio, cityOfRequest, cityText, cleanBio, detailsOf, favoriteGamesOf, hasProfileDetails, isGameSlug, isPronouns, isSpokenLanguage, noProfileDetails, parseProfileEdit, pronounsLabel, spokenLanguageName, spokenLanguagesOf } from "./profile-details"
 export type { ProfileCity, ProfileDetails, ProfileEdit, Pronouns } from "./profile-details"
-export { figuresOf, mostPlayed, mostRecent, ordinal, perGame, playedGameOf, recentOf, statsFrom, statsOf } from "./games"
+export { figuresOf, mostPlayed, mostRecent, ordinal, perGame, playedGameOf, recentOf, statsFrom, statsOf, suggestedGames } from "./games"
 export type { FinishedGame, GameFigures, GameStats, GameTotals, OpponentRecord, PlayedGame } from "./games"
 export { supabaseAuthConfig } from "./config"
 export type { AuthEnv, SupabaseAuthConfig } from "./config"

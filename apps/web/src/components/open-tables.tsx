@@ -5,11 +5,14 @@ import { trackClient } from "@pbgo/analytics/client"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
+import { DesertScene } from "@pbgo/ui/platform/desert-scene"
 import { LobbyDetail, LobbyMainButton, type LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
 import { TableEntries, TableEntry, type TableEntryProps } from "@pbgo/ui/platform/table-entry"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
 import { ArrowRight01Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { cn } from "@pbgo/ui/utils"
+import { CreateLink } from "./create-link"
 import { useInviteFriend } from "./invitation-actions"
 import { useJoinTable } from "./join-table"
 import { useGamePageTexts } from "@/lib/i18n/site-locale"
@@ -17,7 +20,7 @@ import { useGamePageTexts } from "@/lib/i18n/site-locale"
 // The open tables of a game and the panel that goes with them, in one container: a card with two sides, on the left the tables as rows, on the right the panel, which shows the details of the row that is selected. The visitor's own table is the first row, whatever it
 // is (a lobby they opened or joined, or a game they play), and it is the selected one when nothing else is picked, so that the panel shows it; a visitor who sits at no table has no row of their own and the panel is the space to open one (`lobby`). A press on another row picks it
 // and a second press, the button of the details, or Escape puts it down, which gives the panel back to the visitor's own table. The panel is a step lighter than the container (`--card-bar`, opaque) and casts a light shadow on the list (`shadow-float`, from `lg`: the list is above it, so the shadow falls behind the rows); the row that is selected has the same grey and runs into the panel, over the shadow, so that the two read as one: the list says which, and the panel what.
-// Both sides are as tall as the container, which the panel's content sets (the list takes that height and adds nothing to it, `lg:h-0 lg:min-h-full`), and the list scrolls inside, with no scrollbar beside the panel (a fade at its foot says there is more), so that the row that is selected can run into it. On a narrow screen the panel is above the list, so a row that is picked brings it into view. Which rows there are,
+// Both sides are as tall as the container, which the panel's content sets (the list takes that height and adds nothing to it, `lg:h-0 lg:min-h-full`), and the list scrolls inside, with no scrollbar beside the panel (a fade at its foot says there is more), so that the row that is selected can run into it. On a narrow screen the panel is above the list, and is not drawn while it has only the space to open a table to show (`creates`: a button under the list leads to the page that is that space), so a row that is picked brings it into view. Which rows there are,
 // and what they say, is the page's (`GamePlay`). The title, "Tables" with the number of rows in a pill, stands over the container, as the titles of the page's other sections do. The page may give the panel a name to be reached by (`lobbyId`: the button at the top of a game's page that creates a game leads to it); the specimens do not, since a name is one per page.
 
 // What the row that is selected wears from `lg`, when the panel is beside the list. It has the grey of the panel and runs into it, over the room that the list keeps at its right (the padding that it takes there keeps what it says where it was), with no
@@ -40,6 +43,7 @@ export function OpenTables({
   signedIn,
   rows,
   lobby,
+  creates = false,
   createHref,
   emptyTitle,
   emptyDescription,
@@ -53,6 +57,8 @@ export function OpenTables({
   rows: readonly OpenTableRow[]
   /** What the panel shows when no row is picked: it is rendered by the server (the visitor's own table, or the space to open one), and draws no surface of its own (`flat`). */
   lobby: ReactNode
+  /** `lobby` is the space to open a table, on a page that has another way to it under `lg`: there the list stands alone, with one button under it that leads to the page that opens a table (`CreateLink`), for a game that has tables (`createHref`). */
+  creates?: boolean
   /** Where a table is opened: the empty state has a button that leads there. None: a game where no table can be opened has no button. */
   createHref?: string
   emptyTitle: string
@@ -93,7 +99,8 @@ export function OpenTables({
     // Another visitor's table, picked in the list (not the visitor's own, and not put down again)
     if (next !== null) trackClient("public_table_clicked", { game: slug, from: "game_page" })
     // Under `lg` the panel is above the list: bring it into view
-    if (next !== null && !window.matchMedia("(min-width: 1024px)").matches) panel.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" })
+    // (once it is drawn: it is not while it has only the space to open a table to show)
+    if (next !== null && !window.matchMedia("(min-width: 1024px)").matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }))
   }
 
   return (
@@ -126,14 +133,14 @@ export function OpenTables({
             ) : (
               <Empty className="h-full p-6">
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} aria-hidden="true" />
+                  <EmptyMedia>
+                    <DesertScene />
                   </EmptyMedia>
                   <EmptyTitle>{emptyTitle}</EmptyTitle>
                   <EmptyDescription>{emptyDescription}</EmptyDescription>
                 </EmptyHeader>
                 {createHref && (
-                  <EmptyContent>
+                  <EmptyContent className={cn(creates && "max-lg:hidden")}>
                     <Button variant="outline" asChild>
                       <a href={createHref}>{t.openTable}</a>
                     </Button>
@@ -143,7 +150,7 @@ export function OpenTables({
             )}
           </div>
         </div>
-        <div id={panelId} ref={panel} aria-live="polite" className="relative z-10 order-first min-h-0 scroll-mt-navbar bg-(--card-bar) lg:order-none lg:col-span-5 lg:shadow-float xl:col-span-4">
+        <div id={panelId} ref={panel} aria-live="polite" className={cn("relative z-10 order-first min-h-0 scroll-mt-navbar bg-(--card-bar) lg:order-none lg:col-span-5 lg:shadow-float xl:col-span-4", creates && !picked && "max-lg:hidden")}>
           {picked ? (
             <LobbyDetail
               key={picked.id}
@@ -167,6 +174,12 @@ export function OpenTables({
           )}
         </div>
       </div>
+      {creates && createHref && (
+        <CreateLink slug={slug} variant="outline" size="xl" className="mt-4 w-full lg:hidden">
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
+          {t.createTitle}
+        </CreateLink>
+      )}
       {dialogs}
       {picker.dialog}
     </section>

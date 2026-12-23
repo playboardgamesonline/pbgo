@@ -15,13 +15,16 @@ function supabase() {
   return client
 }
 
-export function subscribeToGame(slug: string, code: string, onUpdate: (version: number) => void): () => void {
+/** `onUpdate` hears the version of each write of the table; `onOpen` is called each time the channel opens, the first time and after every cut */
+export function subscribeToGame(slug: string, code: string, { onUpdate, onOpen }: { onUpdate: (version: number) => void; onOpen?: () => void }): () => void {
   const sb = supabase()
   if (!sb) return () => {}
   const channel = sb
     .channel(gameChannel(slug, code))
     .on("broadcast", { event: UPDATE_EVENT }, ({ payload }) => onUpdate((payload as { version: number }).version))
-    .subscribe()
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") onOpen?.()
+    })
   return () => {
     sb.removeChannel(channel)
   }

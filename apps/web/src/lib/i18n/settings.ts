@@ -49,6 +49,7 @@ export type SettingsTexts = {
   yourData: string
   privacyPolicy: string
   privacyPolicyHelp: string
+  termsOfUseHelp: string
   read: string
   copy: string
   copyHelp: string
@@ -98,6 +99,7 @@ const en: SettingsTexts = {
   yourData: "Your data",
   privacyPolicy: "Privacy Policy",
   privacyPolicyHelp: "What we keep, why, for how long and who receives it.",
+  termsOfUseHelp: "What you agree to when you play here.",
   read: "Read",
   copy: "A copy of your data",
   copyHelp: "Ask for what we hold about you, in a usable format.",
@@ -147,6 +149,7 @@ const fr: SettingsTexts = {
   yourData: "Tes données",
   privacyPolicy: "Politique de confidentialité",
   privacyPolicyHelp: "Ce qu'on garde, pourquoi, combien de temps et qui le reçoit.",
+  termsOfUseHelp: "Ce que tu acceptes en jouant ici.",
   read: "Lire",
   copy: "Une copie de tes données",
   copyHelp: "Demande ce qu'on a sur toi, dans un format utilisable.",
@@ -196,6 +199,7 @@ const es: SettingsTexts = {
   yourData: "Tus datos",
   privacyPolicy: "Política de privacidad",
   privacyPolicyHelp: "Qué guardamos, por qué, durante cuánto tiempo y quién lo recibe.",
+  termsOfUseHelp: "Lo que aceptas al jugar aquí.",
   read: "Leer",
   copy: "Una copia de tus datos",
   copyHelp: "Pide lo que tenemos sobre ti, en un formato que puedas usar.",
@@ -245,6 +249,7 @@ const de: SettingsTexts = {
   yourData: "Deine Daten",
   privacyPolicy: "Datenschutzerklärung",
   privacyPolicyHelp: "Was wir speichern, warum, wie lange und wer es erhält.",
+  termsOfUseHelp: "Womit du einverstanden bist, wenn du hier spielst.",
   read: "Lesen",
   copy: "Eine Kopie deiner Daten",
   copyHelp: "Frag an, was wir über dich haben, in einem nutzbaren Format.",
@@ -294,6 +299,7 @@ const zh: SettingsTexts = {
   yourData: "你的数据",
   privacyPolicy: "隐私政策",
   privacyPolicyHelp: "我们保存什么、为什么、保存多久以及谁会收到。",
+  termsOfUseHelp: "在这里游戏时你所同意的内容。",
   read: "阅读",
   copy: "你的数据副本",
   copyHelp: "以可用的格式索取我们保存的关于你的数据。",
@@ -343,6 +349,7 @@ const ja: SettingsTexts = {
   yourData: "あなたのデータ",
   privacyPolicy: "プライバシーポリシー",
   privacyPolicyHelp: "何を保存し、なぜ、どれくらいの期間、誰が受け取るか。",
+  termsOfUseHelp: "ここで遊ぶときに同意する内容。",
   read: "読む",
   copy: "データのコピー",
   copyHelp: "私たちが保有するあなたのデータを、使える形式で請求できます。",
@@ -392,6 +399,7 @@ const ru: SettingsTexts = {
   yourData: "Твои данные",
   privacyPolicy: "Политика конфиденциальности",
   privacyPolicyHelp: "Что мы храним, зачем, как долго и кто это получает.",
+  termsOfUseHelp: "С чем ты соглашаешься, играя здесь.",
   read: "Читать",
   copy: "Копия твоих данных",
   copyHelp: "Запроси то, что мы о тебе храним, в удобном формате.",
@@ -441,6 +449,7 @@ const ar: SettingsTexts = {
   yourData: "بياناتك",
   privacyPolicy: "سياسة الخصوصية",
   privacyPolicyHelp: "ما نحتفظ به، ولماذا، ولأي مدة، ومن يتلقاه.",
+  termsOfUseHelp: "ما توافق عليه عند اللعب هنا.",
   read: "قراءة",
   copy: "نسخة من بياناتك",
   copyHelp: "اطلب ما نحتفظ به عنك، بتنسيق قابل للاستخدام.",
@@ -490,6 +499,7 @@ const bn: SettingsTexts = {
   yourData: "তোমার ডেটা",
   privacyPolicy: "গোপনীয়তা নীতি",
   privacyPolicyHelp: "আমরা কী রাখি, কেন, কতদিন আর কে তা পায়।",
+  termsOfUseHelp: "এখানে খেললে তুমি যাতে সম্মতি দাও।",
   read: "পড়ো",
   copy: "তোমার ডেটার একটি কপি",
   copyHelp: "তোমার সম্পর্কে আমাদের কাছে যা আছে, ব্যবহারযোগ্য ফরম্যাটে চাও।",
@@ -539,6 +549,7 @@ const hi: SettingsTexts = {
   yourData: "तुम्हारा डेटा",
   privacyPolicy: "गोपनीयता नीति",
   privacyPolicyHelp: "हम क्या रखते हैं, क्यों, कितने समय तक और किसे मिलता है।",
+  termsOfUseHelp: "यहाँ खेलते समय आप जिन बातों से सहमत होते हैं।",
   read: "पढ़ें",
   copy: "तुम्हारे डेटा की कॉपी",
   copyHelp: "हमारे पास तुम्हारे बारे में जो है, उपयोगी फ़ॉर्मेट में माँगो।",
@@ -588,6 +599,7 @@ const pt: SettingsTexts = {
   yourData: "Seus dados",
   privacyPolicy: "Política de privacidade",
   privacyPolicyHelp: "O que guardamos, por quê, por quanto tempo e quem recebe.",
+  termsOfUseHelp: "O que você aceita ao jogar aqui.",
   read: "Ler",
   copy: "Uma cópia dos seus dados",
   copyHelp: "Peça o que temos sobre você, num formato que dê para usar.",
@@ -637,6 +649,7 @@ const ko: SettingsTexts = {
   yourData: "내 데이터",
   privacyPolicy: "개인정보 처리방침",
   privacyPolicyHelp: "무엇을, 왜, 얼마나 오래 보관하고 누가 받는지.",
+  termsOfUseHelp: "여기서 플레이할 때 동의하는 내용.",
   read: "읽기",
   copy: "내 데이터 사본",
   copyHelp: "우리가 가진 내 정보를 쓸 수 있는 형식으로 요청해요.",
