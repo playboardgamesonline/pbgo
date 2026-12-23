@@ -25,7 +25,7 @@ function platformToken(name: string): string {
   const value = declaredOnPlatform(name)
   if (!value) throw new Error(`${name} is not declared on .platform`)
   // A dark step takes a hue where a page asks for one (`--tint`), and has none where no page does: it is read as it is then
-  return value.replace(/calc\(var\(--tint, 0\) \* 0\.\d+\) var\(--tint-hue, 0\)/, "0 0")
+  return value.replace(/calc\((0\.\d+) - var\(--tint, 0\) \* 0\.\d+\)/, "$1").replace(/calc\(var\(--tint, 0\) \* 0\.\d+\) var\(--tint-hue, 0\)/, "0 0")
 }
 
 /** Value of `--name` in Tailwind's default theme, e.g. `--color-neutral-950` → `oklch(14.5% 0 none)`. */

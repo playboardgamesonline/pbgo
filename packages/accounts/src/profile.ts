@@ -93,11 +93,13 @@ export function tagOfRequest(value: unknown): number | null {
 }
 
 /**
- * What a visitor sees of a member's profile: `own` when the visitor is the member, and `showGames` when the games, records and ranks are shown to them. A member who hides them (`hideHistory`) shows them to nobody but themselves. A guest and the demo account are never the member. The page asks this before it reads a single game.
+ * What a visitor sees of a member's profile: `own` when the visitor is the member, `showProfile` when they see what the page says and not only who the member is, and `showGames` when the games, records, ranks and activity are shown to them. A private profile (`privateProfile`) is for the member and
+ * their friends (`friend`: the visitor is one), and a member whose activity is private (`hideHistory`) shows it to nobody but themselves, a friend included. A guest and the demo account are never the member. The page asks this before it reads a single game.
  */
-export function profileViewOf(owner: { userId: string; hideHistory: boolean }, viewer: { id: string } | null): { own: boolean; showGames: boolean } {
+export function profileViewOf(owner: { userId: string; hideHistory: boolean; privateProfile: boolean }, viewer: { id: string } | null, friend = false): { own: boolean; showProfile: boolean; showGames: boolean } {
   const own = viewer !== null && viewer.id === owner.userId
-  return { own, showGames: own || !owner.hideHistory }
+  const showProfile = own || !owner.privateProfile || (viewer !== null && friend)
+  return { own, showProfile, showGames: own || (showProfile && !owner.hideHistory) }
 }
 
 /** A member's own handle as the browser holds it, from what `GET /api/hub/profile` answers: the nickname of their profile and their tag, which is null where the database has no profile for them (the name stands alone). */

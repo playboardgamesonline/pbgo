@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ComponentProps } from "react"
 import Link from "next/link"
-import { ArrowRight01Icon, News01Icon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, SparklesIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { AvatarCount } from "@pbgo/ui/platform/avatar"
 import { BottomSheet } from "@pbgo/ui/platform/bottom-sheet"
@@ -96,7 +96,7 @@ export function PhoneNewsButton() {
           keepSeen(latest.id)
         }}
       >
-        <HugeiconsIcon icon={News01Icon} strokeWidth={2} className="size-5.5" aria-hidden="true" />
+        <HugeiconsIcon icon={SparklesIcon} strokeWidth={2} className="size-5.5" aria-hidden="true" />
         {fresh && <span aria-hidden="true" className="absolute top-0 right-0 size-3 rounded-full bg-destructive ring-2 ring-(color:--cutout)" />}
       </RowButton>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={t.whatsNew} showTitle>

@@ -5,7 +5,7 @@ import { requireAccount } from "@pbgo/accounts/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { AccountShell } from "@/components/account-shell"
-import { CareerActivity, CareerGames, CareerOverview, CareerPartners, CareerSection } from "@/components/career-parts"
+import { CareerGames, CareerOverview, CareerSection } from "@/components/career-parts"
 import { CareerViews } from "@/components/career-views"
 import { GameFilter } from "@/components/game-filter"
 import { GameRecord } from "@/components/game-record"
@@ -35,8 +35,8 @@ function byDay(games: readonly PlayedGame[]): { day: string; games: PlayedGame[]
 
 /**
  * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`), in a page wider than the other pages of an account. At its top, clear of the bar, a row of buttons, one for each game they finished (`GameFilter`, in the order they were played in, the latest first, whichever game the career is
- * narrowed to: `recentGames`), narrows everything under it to a game: `?game=<slug>`; it stays under the bar from `md` while the page scrolls. Then (`CareerViews`) the overview (the rank, the level, the share of games won, four figures), the games they play the most, the calendar of the last two months, the people they play with and the history of
- * the games they finished, by day. On a phone the history is a view of its own, beside the figures: `?view=history` (the link of a game's page, "See history") opens on it. With one game played there is nothing to narrow to, and the figures are that game's. The member's level is in the overview, and in the row of their picture on a phone with the tab
+ * narrowed to: `recentGames`), narrows everything under it to a game: `?game=<slug>`; it stays under the bar from `md` while the page scrolls. Then (`CareerViews`) the overview (the rank, the level, the share of games won, four figures), and, side by side from `md`, the games they play the most and the history of the games they finished, by day.
+ * The calendar of what they played and the people they play with are on their profile. On a phone the history is a view of its own, beside the figures: `?view=history` (the link of a game's page, "See history") opens on it. With one game played there is nothing to narrow to, and the figures are that game's. The member's level is in the overview, and in the row of their picture on a phone with the tab
  * bar (`PhoneCorner`). The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
  */
 export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[]; view?: string | string[] }> }) {
@@ -69,18 +69,8 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
             initial={view === "history" ? "history" : "stats"}
             label={t.career}
             names={{ stats: t.stats, history: t.history }}
-            stats={
-              <>
-                <CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level.level} career={career} locale={locale} />
-                {selected === null && <CareerGames perGame={perGame} ranks={ranks} locale={locale} />}
-              </>
-            }
-            aside={
-              <>
-                <CareerActivity activity={career.activity} locale={locale} />
-                <CareerPartners partners={career.partners} locale={locale} />
-              </>
-            }
+            overview={<CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level.level} career={career} locale={locale} />}
+            games={selected === null ? <CareerGames perGame={perGame} ranks={ranks} locale={locale} /> : null}
             history={
               <CareerSection title={t.history}>
                 <div className="flex flex-col gap-6">

@@ -36,7 +36,7 @@ How the tokens above are built. A component never uses `bg-neutral-*` (a test re
 
 The ramp has no tint of its own and is a little darker than Tailwind's in its darkest steps, so that the page is a true black. `theme.test.ts` keeps it that way, and `PLATFORM_THEME_COLOR` (`@pbgo/ui/theme`) copies the page's black for the browser.
 
-A game's page is the exception: it sets `--tint` (how much, 0 to 1) and `--tint-hue` on the root, and the four darkest steps lean to the hue of the game's background, so that the page goes on from its art. The lightness does not move, so the contrasts stay the same. No other page sets them.
+A game's page is the exception: it sets `--tint` (how much, 0 to 1) and `--tint-hue` on the root, and the four darkest steps lean to the hue of the game's background, so that the page goes on from its art. The hue is a hint: the page stays a deep black, a little darker than the platform's as it takes the hue, so the contrasts of the text only grow. No other page sets them.
 
 ```specimen
 colors-neutral-ramp

@@ -2,7 +2,7 @@
 
 import { useHomeTexts } from "@/lib/i18n/site-locale"
 import { useEffect, useRef, useState } from "react"
-import { News01Icon } from "@hugeicons/core-free-icons"
+import { SparklesIcon } from "@hugeicons/core-free-icons"
 import type { TimeFormat } from "@pbgo/accounts"
 import { cn } from "@pbgo/ui/utils"
 import { fitAside, ROWS_MAX, type AsideMeasure, type HomeArticle, type HomeTable, type HomeTournament } from "@/lib/home-aside"
@@ -65,7 +65,7 @@ export function HomeAside({ article, tables, tournaments, timeFormat = "auto", c
         <h2 id="whats-new" className="font-heading text-lg">
           {t.whatsNew}
         </h2>
-        {article ? <ArticleCard article={article} /> : <EmptyBlock title={t.nothingNew} icon={News01Icon} />}
+        {article ? <ArticleCard article={article} /> : <EmptyBlock title={t.nothingNew} icon={SparklesIcon} />}
       </section>
       <HomeLists tables={tables} tournaments={tournaments} perPage={perPage} timeFormat={timeFormat} className="lg:min-h-46 lg:grow lg:basis-0" />
     </aside>
