@@ -13,16 +13,16 @@ type Look = { place: AmbienceName } & Partial<Ambience>
 
 /** The light proposed for each game: the place of its world, laid for its own table */
 const LOOKS: Record<string, Look> = {
-  courtisans: { place: "window", color: "#6fe3d0", strength: 0.55, shade: 0.45, rays: 0.3, size: 46, x: -3, z: 3, count: 140, glow: 1, moteSize: 1.6 },
-  "flip-7": { place: "water", strength: 0.16, shade: 0.5, rays: 0.3, size: 17, blur: 1, motes: "dust", count: 80, glow: 0.8, moteSize: 1.5 },
-  "flip-7-vengeance": { place: "blinds", strength: 0.45, shade: 0.5, rays: 0.45, size: 40, blur: 2, count: 120, glow: 1, moteSize: 1.6 },
-  skyjo: { place: "lamp", strength: 0.22, shade: 0.52, rays: 0.3, size: 36, motes: "dust", count: 80, glow: 0.8, moteSize: 1.5 },
-  "love-letter": { place: "roses", color: "#ff9d92", strength: 0.42, shade: 0.5, rays: 0.42, size: 38, blur: 1.5, x: 3, z: 3, count: 12, moteSize: 1 },
-  odin: { place: "hearth", strength: 0.7, shade: 0.4, count: 70 },
-  dnup: { place: "lamp", shade: 0.5, rays: 0.3, motes: "dust", count: 80, glow: 0.8, moteSize: 1.5 },
-  hanabi: { place: "cherry", strength: 0.7, shade: 0.5, rays: 0.4, size: 40, blur: 1.5, motes: "dust", count: 110, glow: 1, moteSize: 1.6, moteColor: "#d6dfff" },
-  trio: { place: "courtyard", color: "#efe6ee", strength: 0.62, shade: 0.75, rays: 0.55, size: 34, blur: 1.5, x: 1, z: -4, count: 120, glow: 1, moteSize: 1.8 },
-  "skull-king": { place: "ship", shade: 0.5, rays: 0.42, size: 30, blur: 3, count: 140, glow: 1, moteSize: 1.6 },
+  courtisans: { place: "window", color: "#6fe3d0", strength: 0.55, shade: 0.45, rays: 0.5, size: 46, x: -3, z: 3, angle: -38, count: 340, glow: 1, moteSize: 2.4 },
+  "flip-7": { place: "lamp", color: "#fff0cc", strength: 0.2, shade: 0.5, rays: 0.4, size: 38, x: 4, z: 5, motes: "dust", count: 300, glow: 1, moteSize: 1.2, moteColor: "#ffe9b8" },
+  "flip-7-vengeance": { place: "blinds", strength: 0.45, shade: 0.5, rays: 0.4, size: 40, blur: 2, count: 320, glow: 1, moteSize: 1.2 },
+  skyjo: { place: "lamp", strength: 0.22, shade: 0.52, rays: 0.4, size: 36, x: 3, z: 4, motes: "dust", count: 300, glow: 1, moteSize: 1.2 },
+  "love-letter": { place: "roses", color: "#ff9d92", strength: 0.42, shade: 0.5, rays: 0.38, size: 38, blur: 1.5, x: 3, z: 3, count: 12, moteSize: 1 },
+  odin: { place: "hearth", strength: 0.7, shade: 0.4, x: 11, z: 8, count: 70 },
+  dnup: { place: "lamp", strength: 0.6, shade: 0.35, rays: 0.3, x: 3, z: 4, motes: "dust", count: 300, glow: 1, moteSize: 1.2 },
+  hanabi: { place: "cherry", strength: 0.7, shade: 0.5, rays: 0.4, size: 40, blur: 1.5, motes: "dust", count: 320, glow: 1, moteSize: 1.2, moteColor: "#d6dfff" },
+  trio: { place: "courtyard", color: "#efe6ee", strength: 0.62, shade: 0.75, rays: 0.36, size: 34, blur: 1.5, x: 1, z: -4, count: 340, glow: 1, moteSize: 1.2 },
+  "skull-king": { place: "ship", shade: 0.5, rays: 0.42, size: 30, blur: 3, count: 340, glow: 1, moteSize: 1.2 },
 }
 
 const GAMES = LAB_GAMES.filter((game) => game.slug in LOOKS)

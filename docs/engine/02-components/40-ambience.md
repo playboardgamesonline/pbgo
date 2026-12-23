@@ -8,6 +8,8 @@ The light of the place a game is played in, and what floats in its air: the pane
 - **Natural.** The light passes through what stands in the way of a real one: a window, a blind, a tree. Never through a drawing, a logo or a card of the game: the owner refused it (2026-12-23).
 - **Discreet.** A light is felt before it is seen (the owner, 2026-12-23). It lies large, `size` well past the table, so that a pane or a branch crosses the board rather than a whole window or plant standing on it, and out of focus (`blur`), so that its detail cannot be read. A shadow always lets light through. It is the cloth's colour that is seen first: a light close to that colour keeps it saturated, one far from it turns it grey.
 - **The table is dark, the air is lit.** Out of the light the cloth is darker than its own colour (`shade`), which is what makes the light, its rays and its dust seen without a stronger light. The rays are beams told apart from one another, never a veil over the whole table.
+- **One light, behind the viewer.** The light of every table comes from over it, behind the viewer and to their right (`LIGHT_FROM`): the rays, the cards and the dust are all lit from there (the owner, 2026-12-23).
+- **The rays are the gobo's.** A ray is the light of the openings it passes through, so it stands over the patches it makes on the cloth. They are few, wide and faint, as the shapes on the cloth are, and it is the dust they light that shows them: out of a ray, dust is hardly seen.
 - **The motif stays.** The printed motif of the table is the game's own and shows under every light: it is the shadow that gives way, larger and fainter.
 - **Slow.** Nothing comes round to where it was at a pace the eye can learn. A player who looks for it sees it, one who plays does not.
 - **One place for each game.** Two games that are played one after the other do not have the same shadow. The place is the game's world, and its light never says anything of the game: no change of light for a turn or a round.
@@ -49,7 +51,7 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 | `size`, `x`, `z`, `angle` | How wide it lies, where, and how far it is turned |
 | `blur` | How far out of focus it is, in 256ths of its size: 0 draws the panes and the leaves, 8 leaves only where the light and the shade are |
 | `sway`, `speed` | How much it moves, and how fast: 1 is the kit's own |
-| `rays` | The beams of the light in the air, which fan out from the far left corner of the table and drift slowly, 0 to 1 |
+| `rays` | The beams of the light in the air, which fan out from the near right of the table and drift slowly, 0 to 1 |
 | `motes`, `count`, `glow`, `moteSize`, `moteColor` | What floats (`none`, `dust`, `embers`, `fireflies`, `snow`, `petals`), how many, how bright, how big, and its colour |
 
 ## How it is drawn

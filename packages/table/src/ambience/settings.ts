@@ -93,11 +93,11 @@ export const AMBIENCE_FIELDS = {
   sway: ["movement", 0, 3, 0.05],
   speed: ["speed", 0, 3, 0.05],
   rays: ["rays in the air", 0, 1, 0.01],
-  count: ["motes: how many", 0, 200, 1],
+  count: ["motes: how many", 0, 400, 1],
   glow: ["motes: brightness", 0, 1, 0.01],
   moteSize: ["motes: size", 0.3, 3, 0.05],
 } as const satisfies Partial<Record<keyof Ambience, Readonly<Field>>>
 
 /** The most motes a table ever has */
-export const MOTES_MOST = 200
+export const MOTES_MOST = 400
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { metalHeights, plankHeights } from "./hard-field"
+import { plushHeights } from "./plush-field"
 
 const SIZE = 128
 
@@ -23,6 +24,7 @@ function steps(heights: Float32Array) {
 describe.each([
   ["metal", metalHeights],
   ["planks", plankHeights],
+  ["plush", plushHeights],
 ])("the table of %s", (_, heights) => {
   it("is the same for everybody, and has a relief", () => {
     const one = heights(SIZE, 11)

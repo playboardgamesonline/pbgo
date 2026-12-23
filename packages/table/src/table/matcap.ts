@@ -25,7 +25,7 @@ export type SurfaceMatcap = {
   soft?: number
   /** The seed of the relief: another seed is another cloth of the same kind */
   seed?: number
-  /** What the relief is (`metal`, a brushed plate with a few dents, and `planks`, thick boards in step with the `wood` layer of `PLANKS`, are hard tables): `grain`, matted fibres (a felt, or a velvet when soft), or `weave`, the threads of a plain weave going over and under one another */
+  /** What the relief is (`metal`, a brushed plate with a few dents, and `planks`, thick boards in step with the `wood` layer of `PLANKS`, are hard tables): `grain`, matted fibres (a felt, or a velvet when soft), `plush`, a velvet laid over something soft, in broad swells and a few long folds, or `weave`, the threads of a plain weave going over and under one another */
   cloth?: ReliefKind
   /** Threads across one repeat of the relief, for a `weave` */
   threads?: number
@@ -54,7 +54,7 @@ export const MATCAP_SIZE = 256
 /** Pixels across one repeat of the relief */
 export const RELIEF_SIZE = 512
 
-/** The same for a hard table, whose repeat covers a good part of the board */
+/** The same for a hard table or a laid velvet, whose repeat covers a good part of the board */
 const HARD_SIZE = 1024
 
 /** How steep the relief is baked: the material's `normalScale`, which is `relief`, scales it after */
@@ -95,7 +95,7 @@ export function matcapTexture(own: MatSource | undefined, paint: MatcapPaint): T
 
 /** The relief of a cloth as a normal map that repeats with no seam, `repeats` times across the plane it is laid on. The caller disposes of it */
 export function reliefTexture(seed: number, soft: number, repeats: number, cloth: ReliefKind = "grain", threads = 32): DataTexture {
-  const size = cloth === "metal" || cloth === "planks" ? HARD_SIZE : RELIEF_SIZE
+  const size = cloth === "metal" || cloth === "planks" || cloth === "plush" ? HARD_SIZE : RELIEF_SIZE
   const pixels = fromBottom(normalPixels(reliefHeights(size, seed, soft, cloth, threads), size, RELIEF_DEPTH), size)
   const texture = new DataTexture(pixels, size, size, RGBAFormat)
   texture.colorSpace = NoColorSpace

@@ -40,6 +40,7 @@ import {
   Table,
   type Touch,
   useLettering,
+  useMatPicture,
   useSettings,
   useViewport,
   Zone,
@@ -506,8 +507,9 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card picked that picks a player waits for that player: a press on the empty table puts it back, as pressing it again or pressing another card does
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
-  // The mat is data, the kit lays it (`matOf`): a wine velvet with a light lattice woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
-  const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
+  // The mat is data, the kit lays it (`matOf`): a laid wine velvet with the leaf of the card back embroidered in gold here and there, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
+  const back = useMatPicture(props.catalog.backUrl)
+  const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS, back), [theme.surface, theme.surfaceDark, theme.accent, back])
   return (
     <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
