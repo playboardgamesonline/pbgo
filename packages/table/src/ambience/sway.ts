@@ -31,6 +31,11 @@ export function swayAt(light: AmbienceLight, t: number, sway: number): Sway {
     case "cherry":
       // branches held at one side: they rock from there, all together
       return { ...still, x: sway * gust * 0.16 * wave(5.3), z: sway * gust * 0.12 * wave(7.1, 1), turn: sway * gust * 0.012 * wave(6.1, 2), bright: 1 - sway * 0.07 * (1 + wave(13)) }
+    case "roses":
+      return { ...still, x: sway * gust * 0.12 * wave(6.7), z: sway * gust * 0.09 * wave(8.3, 1), turn: sway * gust * 0.009 * wave(7.7, 2), bright: 1 - sway * 0.06 * (1 + wave(15)) }
+    case "nopal":
+      // thick plants that the wind does not move: only the sun dims a little
+      return { ...still, x: sway * gust * 0.03 * wave(7.9), bright: 1 - sway * 0.08 * (1 + wave(19)) }
     case "lantern":
       return { ...still, x: sway * (0.85 * wave(6.8) + 0.2 * wave(19)), z: sway * 0.3 * wave(8.6, 1.2), turn: sway * 0.05 * wave(11, 0.5), bright: 1 + sway * 0.035 * (wave(1.9) + wave(0.83, 2)) }
     case "hearth":

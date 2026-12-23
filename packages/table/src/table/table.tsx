@@ -2,10 +2,11 @@
 
 import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/debug-controls"
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
+import { RailContext } from "@pbgo/core/lib/use-rail"
 import { startRoundMoment } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { lazy, type ReactNode, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Ambience } from "../ambience/ambience"
 import { goboDraws } from "../ambience/gobo"
 import { useFramedTable } from "./framed"
@@ -145,6 +146,8 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  */
 export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
   const framed = useFramedTable()
+  // The column of information at the right of a game's screen: the board is centred beside it, and the table goes on under it
+  const rail = useContext(RailContext)
   const ambience = framed.ambience === undefined ? ownAmbience : (framed.ambience ?? undefined)
   const cloth = useMemo(() => (ambience && goboDraws(ambience.light) ? plainCloth(surface) : surface), [ambience, surface])
   const celebration = framed.celebration ? { ...ownCelebration, ...framed.celebration } : ownCelebration
@@ -187,15 +190,17 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
           <DragContext.Provider value={drag}>
             <Suspense fallback={null}>
               <GameEnd live={live} base={camera} celebration={celebration} />
-              <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced && redrawn === 0} held={held} />
+              <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced && redrawn === 0} held={held} rail={rail} />
               {lights && <Lights {...(lights === true ? {} : lights)} />}
               {photo && <SharePhoto settings={photo} />}
               <OpeningProvider held={held}>
-                <CameraSettingsContext.Provider value={camera}>
-                  <PlateScaleContext.Provider value={plates}>
-                    <RoundContext.Provider value={round}>{children}</RoundContext.Provider>
-                  </PlateScaleContext.Provider>
-                </CameraSettingsContext.Provider>
+                <RailContext.Provider value={rail}>
+                  <CameraSettingsContext.Provider value={camera}>
+                    <PlateScaleContext.Provider value={plates}>
+                      <RoundContext.Provider value={round}>{children}</RoundContext.Provider>
+                    </PlateScaleContext.Provider>
+                  </CameraSettingsContext.Provider>
+                </RailContext.Provider>
               </OpeningProvider>
               <Sweep to={sweepTo} round={round} />
               {debugging && (

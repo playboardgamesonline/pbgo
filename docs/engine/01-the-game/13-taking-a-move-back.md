@@ -1,6 +1,6 @@
 # Taking a move back
 
-In a normal game, a player who has just moved has six seconds to undo it, with a button at the foot of the screen, by their hand and at the left of the chat (at the top on a phone held sideways, whose foot is all hand), or Ctrl/⌘ Z. The engine says which moves can be undone; the platform does the rest, and a board has nothing to write.
+In a normal game, a player who has just moved has six seconds to undo it, with a button at the foot of the screen, at the left of the chat, against the edge of the information column (at the top on a phone held sideways, whose foot is all hand), or Ctrl/⌘ Z. The engine says which moves can be undone; the platform does the rest, and a board has nothing to write.
 
 ## In the engine
 

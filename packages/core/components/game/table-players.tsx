@@ -20,11 +20,11 @@ export function TablePlayers({ className }: { className?: string }) {
   const scores = new Map((view.standings ?? []).map((standing) => [standing.playerId, standing.score]))
   const anyWaiting = game.status !== "over" && game.waitingFor.length > 0
   return (
-    <div className={cn("group/players flex w-fit max-w-64 flex-col pr-2 font-sans text-foreground", className)}>
-      <h2 id={titleId} className="-mr-[0.18em] text-right font-display text-sm leading-tight tracking-[0.18em] text-foreground/70 uppercase short:text-xs">
+    <div className={cn("group/players flex w-fit max-w-64 flex-col pr-2 font-sans text-foreground rail:w-full rail:max-w-none rail:pr-0", className)}>
+      <h2 id={titleId} className="-mr-[0.18em] text-right font-display text-sm leading-tight tracking-[0.18em] text-foreground/70 uppercase short:text-xs rail:sr-only">
         {t("players")}
       </h2>
-      <div aria-hidden className="mt-2 h-px w-full bg-gradient-to-l from-foreground/40 to-transparent short:mt-1.5" />
+      <div aria-hidden className="mt-2 h-px w-full bg-gradient-to-l from-foreground/40 to-transparent short:mt-1.5 rail:hidden" />
       <ul aria-labelledby={titleId} className="flex flex-col">
         {game.players.map((player) => {
           const away = !game.present.includes(player.id)
@@ -35,7 +35,7 @@ export function TablePlayers({ className }: { className?: string }) {
               <PlayerCard player={player} away={away} me={me} host={player.id === game.hostId}>
                 <div
                   className={cn(
-                    "pointer-events-auto flex items-center gap-3 py-2.5 snug:justify-end snug:py-1.5 transition-opacity hover:opacity-100 motion-reduce:transition-none short:py-2",
+                    "pointer-events-auto flex items-center gap-3 py-2.5 snug:justify-end snug:py-1.5 transition-opacity hover:opacity-100 motion-reduce:transition-none short:py-2 rail:py-1.5",
                     away ? "opacity-50" : anyWaiting && !game.waitingFor.includes(player.id) && "opacity-70",
                   )}
                 >

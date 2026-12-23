@@ -72,8 +72,10 @@ export function ScreenHand({
     camera.updateMatrixWorld()
     g.position.copy(camera.position)
     g.quaternion.copy(camera.quaternion)
-    const m = (camera as PerspectiveCamera).projectionMatrix.elements
-    const next = screenViewOf({ m00: m[0]!, m11: m[5]! }, settings.distance)
+    // The edges are the board's: with a column of information beside it the lens sees more of the table at the right (`centreInBoard`), and the hand keeps to the board
+    const { projectionMatrix, aspect } = camera as PerspectiveCamera
+    const m11 = projectionMatrix.elements[5]!
+    const next = screenViewOf({ m00: m11 / aspect, m11 }, settings.distance)
     const changed = !view || Math.abs(next.halfWidth - view.halfWidth) > 1e-3 || Math.abs(next.halfHeight - view.halfHeight) > 1e-3 || next.distance !== view.distance || view.still !== still
     const current = changed || !view ? { ...next, still, local } : view
     if (changed) setView(current)

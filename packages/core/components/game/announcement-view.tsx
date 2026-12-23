@@ -263,7 +263,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
       aria-hidden
       data-hud="announcement"
       className={cn(
-        "pointer-events-none absolute inset-0 z-40 flex justify-center",
+        "pointer-events-none absolute inset-0 z-40 flex justify-center rail:pr-(--rail)",
         // the 9 % of the screen's height of `vh(9)`, written for Tailwind
         r.above ? "items-start pt-[max(calc(var(--vh,1vh)*9),env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]" : "items-center",
       )}

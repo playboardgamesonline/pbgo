@@ -18,7 +18,7 @@ The banner floats over everything and moves nothing (the owner's rule, said on 2
 
 The Tailwind variant `short` (in `packages/core/styles/game.css`) is keyed on the viewport height, because a phone held sideways is wide but short. The HUD uses it and a game's overlays should too. The hub does not define it. To check a table on a phone held sideways, hide the `DesktopOnly` wall with injected CSS in the browser, never in the code.
 
-The variant `snug` is a small window of a computer or a tablet (up to 800 px high or 1280 px wide), where the table comes under the corners of the HUD: the log rests at its last lines, and the list of the players shows their pictures and scores alone. Both open whole under the pointer or the keyboard. It never applies to a phone.
+The variant `rail` is a window with the information column ([Screens and game flow](../04-in-game/01-screens-and-game-flow.md#the-information-column)). The variant `snug` is a window of a computer or a tablet that has no room for it, where the table comes under the corners of the HUD: the log rests at its last lines, and the list of the players shows their pictures and scores alone. Both open whole under the pointer or the keyboard. It never applies to a phone.
 
 ## Motion
 

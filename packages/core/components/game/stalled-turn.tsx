@@ -102,7 +102,7 @@ export function StalledTurn({
           exit={{ opacity: 0, y: -travel(motionMode, 20) }}
           transition={{ duration: fade(motionMode, 0.3), ease: EASE_STANDARD }}
           className={cn(
-            "absolute top-[max(1.25rem,env(safe-area-inset-top))] left-1/2 z-30 flex max-w-[calc(100vw-3rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-black/60 py-2 pr-2 pl-5 text-sm whitespace-nowrap text-foreground shadow-lg backdrop-blur",
+            "absolute top-[max(1.25rem,env(safe-area-inset-top))] left-[calc((100%-var(--rail,0px))/2)] z-30 flex max-w-[calc(100%-var(--rail,0px)-3rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-black/60 py-2 pr-2 pl-5 text-sm whitespace-nowrap text-foreground shadow-lg backdrop-blur",
             "short:top-[max(0.75rem,env(safe-area-inset-top))] short:left-[8.5rem] short:max-w-[calc(100vw-30rem)] short:translate-x-0 short:flex-col short:items-stretch short:gap-1.5 short:rounded-2xl short:p-2 short:text-xs",
           )}
         >

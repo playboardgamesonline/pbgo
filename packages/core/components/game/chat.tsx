@@ -173,8 +173,11 @@ export function Chat({ className }: { className?: string }) {
         open ? "short:w-[min(26rem,calc(100vw-2rem))]" : "short:w-72",
         // The dock of the social panel opens over this corner (20rem wide, 1.5rem from the edge): the chat steps aside to its left
         "group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[22.5rem]",
+        // In the column of information: at its foot, as wide as it
+        "rail:right-6 rail:w-[calc(var(--rail)-1.5rem)]",
         className,
       )}
+      data-chat-shown={(messages.length > 0 && (history || recent)) || undefined}
       onPointerEnter={() => setActive(true)}
       onPointerLeave={() => setActive(false)}
     >
@@ -193,7 +196,7 @@ export function Chat({ className }: { className?: string }) {
           </motion.span>
         ))}
       </div>
-      <div className={cn("relative h-60 [mask-image:linear-gradient(to_bottom,transparent_0%,black_55%)]", open ? "short:h-32" : "short:h-24")}>
+      <div className={cn("relative h-60 [mask-image:linear-gradient(to_bottom,transparent_0%,black_55%)]", open ? "short:h-32" : "short:h-24", "rail:h-40")}>
       <ul
         ref={list}
         aria-live="polite"

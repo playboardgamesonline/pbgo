@@ -131,7 +131,7 @@ export const DOMAIN_EXTRA = 2 * OFFSET + 0.16
  * meet the ones across in the corners
  */
 const ACROSS = -9.4
-const SIDE = 13
+const SIDE = 12.2
 const SIDE_Z = -1.5
 const FRONT = 5.4
 

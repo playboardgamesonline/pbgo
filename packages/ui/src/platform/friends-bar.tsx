@@ -56,6 +56,8 @@ type FriendsBarProps = Omit<React.ComponentProps<"div">, "children"> & {
   onShareLink?: () => void
   /** What that button says: "Invite a friend", then, for a moment after it was pressed, what it did. */
   shareLabel?: string
+  /** The connected friends alone, without the games they are in: the bar of a game's screen, as wide as the column of information under it. */
+  facesOnly?: boolean
   /** Whether the link was just copied: the button shows a tick. */
   shared?: boolean
 }
@@ -163,13 +165,14 @@ function FriendsBar({
   onShareLink,
   shareLabel: givenLabel,
   shared = false,
+  facesOnly = false,
   className,
   ...props
 }: FriendsBarProps) {
   const s = useUiWords().social
   const shareLabel = givenLabel ?? s.inviteFriend
   // Kept for as long as the friends are the same ones: the panel below compares the game it draws with the one it drew before
-  const games = React.useMemo(() => gamesOf(friends).slice(0, MAX_GAMES), [friends])
+  const games = React.useMemo(() => (facesOnly ? [] : gamesOf(friends).slice(0, MAX_GAMES)), [friends, facesOnly])
   const bar = React.useRef<HTMLDivElement>(null)
   const touched = React.useRef(false)
   // One panel for all the pills: it moves from a game to the next and says what is about the one under the pointer. A press on the bar is not a press away from the panel: the pill decides

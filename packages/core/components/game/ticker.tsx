@@ -84,7 +84,7 @@ function WaitingLabel({ playerIds }: { playerIds: readonly string[] }) {
 }
 
 /** The history fades out at the bottom, and at the top once it has scrolled, so that a line is never cut off sharp */
-const fadeOf = (scrolled: boolean) => `linear-gradient(to bottom, ${scrolled ? "transparent 0%, black 12%" : "black 0%"}, black 55%, transparent 100%)`
+const fadeOf = (scrolled: boolean) => `linear-gradient(to bottom, ${scrolled ? "transparent 0%, black 12%" : "black 0%"}, black var(--log-solid, 55%), transparent 100%)`
 
 /** One turn of the history as the view draws it: the colour of its player's seat, their name, and what they did */
 export type TickerTurn = { key: string | number; color: string | undefined; name: React.ReactNode; entries: { key: string | number; node: React.ReactNode }[] }
@@ -128,21 +128,36 @@ export function TickerView({
   motionMode: Motion
 }) {
   const [scrolled, setScrolled] = useState(false)
+  const hasShownPrompt = showPrompt && hasPrompt(prompt)
   const enter = { duration: fade(motionMode, 0.25), ease: EASE_STANDARD }
   return (
-    <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2">
+    <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2 rail:contents">
       <PromptLine prompt={prompt} />
-      <motion.div key={headKey} initial={{ opacity: 0, y: -travel(motionMode, 6) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="flex items-center gap-3">
-        {avatar}
-        <div className="flex min-w-0 flex-col gap-2 short:gap-1.5">
-          <p className="font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base">{line}</p>
-          {showPrompt && hasPrompt(prompt) && (
-            <motion.p key={typeof prompt === "string" ? prompt : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={enter} aria-hidden className="text-sm leading-snug text-foreground/85 short:text-xs">
-              {prompt}
-            </motion.p>
-          )}
-          {info && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs">{info}</div>}
-        </div>
+      <motion.div
+        key={headKey}
+        initial={{ opacity: 0, y: -travel(motionMode, 6) }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={enter}
+        // the picture beside two lines; in the column of information the second one has its whole width, under the picture
+        className={cn("items-center gap-x-3 gap-y-2 rail:order-1 rail:gap-y-3 short:flex short:flex-col short:items-start short:gap-1.5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
+      >
+        {avatar && <div className={cn("short:hidden", (info || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
+        <p className="min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-xl rail:leading-tight">{line}</p>
+        {hasShownPrompt && (
+          <motion.p
+            key={typeof prompt === "string" ? prompt : undefined}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={enter}
+            aria-hidden
+            title={typeof prompt === "string" ? prompt : undefined}
+            // one line, whatever it says: a player who knows the game reads it at a glance
+            className="max-w-full truncate text-sm leading-snug text-foreground/70 short:text-xs rail:col-span-2 rail:text-[0.8125rem] rail:tracking-[-0.015em] rail:max-[1359px]:text-xs"
+          >
+            {prompt}
+          </motion.p>
+        )}
+        {info && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs rail:col-span-2 rail:gap-x-3 rail:text-[0.8125rem]">{info}</div>}
       </motion.div>
       <motion.div
         key={`line-${headKey}`}
@@ -150,7 +165,7 @@ export function TickerView({
         initial={{ opacity: 0, scaleX: motionMode === "reduced" ? 1 : 0.2 }}
         animate={{ opacity: 1, scaleX: 1 }}
         transition={{ duration: fade(motionMode, 0.45), ease: EASE_STANDARD }}
-        className="h-px w-64 max-w-full origin-left short:w-48"
+        className="h-px w-64 max-w-full origin-left short:w-48 rail:order-2 rail:mt-4 rail:mb-3 rail:w-full"
         style={{ backgroundImage: `linear-gradient(to right, ${accent ?? "color-mix(in oklab, var(--foreground) 40%, transparent)"}, transparent)` }}
       />
       {turns.length > 0 && (
@@ -161,7 +176,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:order-4 rail:mt-4 rail:max-h-none rail:min-h-0 rail:w-full rail:max-w-none rail:flex-1 rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:80%] rail:hover:max-h-none rail:focus-visible:max-h-none")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >

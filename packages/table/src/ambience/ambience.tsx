@@ -3,7 +3,7 @@
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
-import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector2 } from "three"
+import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector2 } from "three"
 import { motionDt } from "../motion/motion"
 import { seeded } from "../transitions/pack"
 import { gobo, goboRepeats, goboSize } from "./gobo"
@@ -78,6 +78,7 @@ const FLOATS: Record<Exclude<AmbienceMotes, "none">, { high: number; rise: numbe
   embers: { high: 7, rise: 0.75, wander: 0.7, blink: 0, size: 0.06, inLight: 0 },
   fireflies: { high: 2.6, rise: 0, wander: 2.4, blink: 1, size: 0.11, inLight: 0 },
   snow: { high: 9, rise: -0.6, wander: 1.1, blink: 0, size: 0.09, inLight: 0 },
+  petals: { high: 8, rise: -0.42, wander: 1.5, blink: 0, size: 0.5, inLight: 0 },
 }
 
 const MOTES_VERTEX = /* glsl */ `
@@ -92,7 +93,10 @@ uniform float size;
 uniform float pixels;
 uniform vec2 from;
 uniform float near;
+uniform float petal;
 varying float vShine;
+varying vec3 vTurn;
+varying float vLit;
 varying float vSoft;
 ${LIGHT_IN_AIR}
 void main() {
@@ -109,10 +113,23 @@ void main() {
   float beat = 0.5 + 0.5 * sin(time * (0.5 + seed.w * 0.5) + seed.x * 90.0);
   float lit = mix(1.0, 0.12 + 0.88 * lightAt(p.xz + litLean * p.y), inLight);
   vShine = ends * lit * mix(0.65 + 0.35 * beat, pow(beat, 5.0), blink) * (0.35 + 0.65 * seed.w);
+  // a petal comes down in swings that shorten as it nears the table, lies there a while, then is gone; each one falls somewhere else than the last
+  float life = seed.y + time * rise * pace / high;
+  float fall = max(0.0, fract(life) - 0.3) / 0.7;
+  float again = floor(life) * 0.37;
+  float swing = fall * 11.0 + seed.w * 40.0;
+  vec3 down = vec3((fract(seed.x + again) - 0.5) * 26.0 + wander * fall * sin(swing) + fall * 4.0, fall * high + 0.03, (fract(seed.z + again) - 0.5) * 18.0 - 2.0 + 0.6 * wander * fall * cos(swing * 0.8));
+  p = mix(p, down, petal);
+  vShine = mix(vShine, (smoothstep(0.0, 0.1, fract(life)) * (1.0 - smoothstep(0.85, 1.0, fract(life)))), petal);
+  vLit = 0.6 + 0.4 * lightAt(p.xz);
+  vTurn = vec3(cos(swing * 0.6), sin(swing * 0.6), 0.6 + 0.35 * abs(sin(swing * 0.5 + seed.x * 9.0)));
   vec4 view = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
+  // a petal that lies on the table is drawn upright: its depth is taken a little nearer the eye, or the cloth in front of it would hide its lower half
+  vec4 nearer = projectionMatrix * (view + vec4(0.0, 0.0, 0.6 * petal, 0.0));
+  gl_Position.z = nearer.z / nearer.w * gl_Position.w;
   // a few are out of focus: larger, and fainter by as much
-  float blur = seed.z > 0.86 ? 2.6 : 1.0;
+  float blur = seed.z > 0.86 && petal < 0.5 ? 2.6 : 1.0;
   vSoft = blur > 1.0 ? 0.0 : 1.0;
   vShine /= blur;
   gl_PointSize = max(1.5, size * blur * (0.6 + 0.8 * seed.w) * pixels / -view.z);
@@ -121,12 +138,25 @@ void main() {
 const MOTES_FRAGMENT = /* glsl */ `
 uniform vec3 tint;
 uniform float strength;
+uniform float petal;
 varying float vShine;
 varying float vSoft;
+varying vec3 vTurn;
+varying float vLit;
 void main() {
+  if (petal > 0.5) {
+    // seen at the tilt it falls at: a drop, notched at its wide end, darker toward its foot
+    vec2 at = (gl_PointCoord - 0.5) * 2.2;
+    at = vec2(at.x * vTurn.x - at.y * vTurn.y, (at.x * vTurn.y + at.y * vTurn.x) / vTurn.z);
+    float wide = 0.86 * sqrt(max(0.0, 1.0 - at.y * at.y)) * (0.8 + 0.2 * at.y);
+    float edge = wide - abs(at.x) - 0.16 * smoothstep(0.7, 1.0, at.y) * (1.0 - smoothstep(0.0, 0.3, abs(at.x)));
+    float shape = smoothstep(0.0, 0.09, edge) * vShine * strength;
+    gl_FragColor = vec4(tint * (0.8 + 0.16 * at.y + 0.08 * at.x) * vLit * shape, shape);
+    return;
+  }
   float r = length(gl_PointCoord - 0.5) * 2.0;
   float round = mix(1.0 - smoothstep(0.5, 1.0, r), pow(max(0.0, 1.0 - r), 1.6), vSoft);
-  gl_FragColor = vec4(tint * round * vShine * strength, 1.0);
+  gl_FragColor = vec4(tint * round * vShine * strength, 0.0);
 }`
 
 function plateTexture(light: AmbienceSettings["light"]): DataTexture {
@@ -194,10 +224,15 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
         pixels: { value: 1 },
         from: { value: new Vector2() },
         near: { value: 0 },
+        petal: { value: 0 },
       },
       vertexShader: MOTES_VERTEX,
       fragmentShader: MOTES_FRAGMENT,
-      blending: AdditiveBlending,
+      // what shines adds its light (no alpha), a petal covers what it falls in front of
+      blending: CustomBlending,
+      blendEquation: AddEquation,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
     })
     const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
     return { floor, sheen, air, points }
@@ -264,6 +299,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     u.pixels!.value = (height * density) / 0.6
     u.from!.value.set(a.x, a.z)
     u.near!.value = a.motes === "embers" ? 1 : 0
+    u.petal!.value = a.motes === "petals" ? 1 : 0
     live.current.cloud.setDrawRange(0, Math.min(MOTES_MOST, a.count))
   })
 

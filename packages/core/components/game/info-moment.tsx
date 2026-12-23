@@ -227,7 +227,7 @@ export function useInfoMoments<E>({
   return (
     <>
       <div
-        className="pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4"
+        className="pointer-events-none absolute right-(--rail,0px) left-0 z-20 flex justify-center px-4"
         style={{
           top: `${placeTop(current?.place) * 100}%`,
           transform: "translateY(-50%)",
