@@ -3,16 +3,13 @@
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
-import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector2 } from "three"
+import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, SrcAlphaFactor, Vector2, ZeroFactor } from "three"
 import { motionDt } from "../motion/motion"
 import { seeded } from "../transitions/pack"
 import { gobo, goboRepeats, goboSize } from "./gobo"
 import { type Ambience as AmbienceSettings, type AmbienceMotes, MOTES_MOST } from "./settings"
 import { swayAt } from "./sway"
 import { lightRead, TABLE_LIGHT } from "./table-light"
-
-/** How high the air that catches the light is over the table, in world units */
-const AIR = 7
 
 /** How large the plane of the light and of the air is: past everything the camera sees */
 const REACH = 90
@@ -39,37 +36,43 @@ varying vec3 vAt;
 uniform vec3 tint;
 uniform float strength;
 uniform float grain;
+uniform float shade;
 ${LIGHT}
 ${DITHER}
 void main() {
   float fade = 1.0 - smoothstep(24.0, 40.0, length(vAt.xz));
-  gl_FragColor = vec4(tint * lightAt(vAt.xz) * strength * fade + dither(gl_FragCoord.xy) * grain, 1.0);
+  float light = lightAt(vAt.xz);
+  // what the light adds, and in the alpha how much of the cloth is left where it does not reach
+  gl_FragColor = vec4(tint * light * strength * fade + dither(gl_FragCoord.xy) * grain, 1.0 - shade * (1.0 - 0.45 * min(1.0, light) * fade));
 }`
 
 /** The share of the light that a table sends back whatever its colour, as the nap of a cloth does: without it a dark table would hide the light, which only multiplies it */
 const SHEEN = 0.075
 
-/** The light in the air along the way from the eye to the table: a few steps through it, each asking the plate whether the light passes there */
+/** Where the rays come from, on the plane of the table: past its far left corner, out of sight, the way the light leans (`LEAN`) */
+const SOURCE = [-17, -30] as const
+
+/**
+ * The rays of the light in the air: beams that fan out from the light over the table, each as wide as what it came through, that part and join slowly and are gone before the near edge. Seen from above, a light that is only followed through the air is a
+ * haze and no beam is told from the next, so the beams are drawn as the eye remembers them. They end where the light ends
+ */
 const RAYS = /* glsl */ `
 varying vec3 vAt;
 uniform vec3 tint;
 uniform float strength;
-uniform float air;
-${LIGHT_IN_AIR}
+uniform float time;
 ${DITHER}
-const int STEPS = 14;
 void main() {
-  vec3 way = normalize(vAt - cameraPosition);
-  float start = dither(gl_FragCoord.xy) + 0.5;
-  float sum = 0.0;
-  for (int i = 0; i < STEPS; i++) {
-    float high = air * (float(i) + start) / float(STEPS);
-    vec3 p = vAt + way * ((high - vAt.y) / way.y);
-    sum += lightAt(p.xz + litLean * high) * (1.0 - high / air);
-  }
-  sum /= float(STEPS);
-  float fade = 1.0 - smoothstep(16.0, 30.0, length(vAt.xz));
-  gl_FragColor = vec4(tint * sum * strength * fade, 1.0);
+  vec2 way = vAt.xz - vec2(${SOURCE.map((v) => v.toFixed(1)).join(", ")});
+  float far = length(way);
+  float turn = atan(way.x, way.y);
+  float wide = 0.5 + 0.5 * sin(turn * 23.0 + time * 0.045 + 1.4 * sin(turn * 9.0 - time * 0.03));
+  float thin = 0.5 + 0.5 * sin(turn * 57.0 - time * 0.07 + 2.0 * sin(turn * 15.0 + time * 0.02));
+  float beam = smoothstep(0.25, 1.0, wide) * (0.62 + 0.38 * thin);
+  // the fan opens over the table and has no edge of its own
+  float fan = smoothstep(-0.1, 0.2, turn) * (1.0 - smoothstep(0.75, 1.1, turn));
+  float fade = 1.0 - smoothstep(18.0, 47.0, far);
+  gl_FragColor = vec4(tint * beam * fan * fade * strength + dither(gl_FragCoord.xy) * 0.004, 1.0);
 }`
 
 /** How each kind of thing that floats moves: how high it goes, how fast it rises (or falls), how far it wanders, how long a life is (0: none, it is always there), and how large it is */
@@ -196,18 +199,20 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     const base = { transparent: true, depthWrite: false, toneMapped: false } as const
     const floor = new ShaderMaterial({
       ...base,
-      uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.02 } },
+      uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.02 }, shade: { value: 0 } },
       vertexShader: VERTEX,
       fragmentShader: FLOOR,
       blending: CustomBlending,
       blendEquation: AddEquation,
       blendSrc: DstColorFactor,
-      blendDst: OneFactor,
+      blendDst: SrcAlphaFactor,
+      blendSrcAlpha: ZeroFactor,
+      blendDstAlpha: OneFactor,
       polygonOffset: true,
       polygonOffsetFactor: 2,
       polygonOffsetUnits: 2,
     })
-    const air = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, air: { value: AIR } }, vertexShader: VERTEX, fragmentShader: RAYS, blending: AdditiveBlending })
+    const air = new ShaderMaterial({ ...base, uniforms: { tint: { value: [1, 1, 1] }, strength: { value: 0 }, time: { value: 0 } }, vertexShader: VERTEX, fragmentShader: RAYS, blending: AdditiveBlending })
     const points = new ShaderMaterial({
       ...base,
       uniforms: {
@@ -234,7 +239,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
       blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
     })
-    const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
+    const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 }, shade: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
     return { floor, sheen, air, points }
   }, [])
   useEffect(
@@ -284,10 +289,12 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     TABLE_LIGHT.litCards.value = lit ? a.cards : 0
     floor.uniforms.tint!.value = tint
     floor.uniforms.strength!.value = a.strength
+    floor.uniforms.shade!.value = a.shade
     sheen.uniforms.tint!.value = tint
     sheen.uniforms.strength!.value = a.strength * SHEEN
     air.uniforms.tint!.value = tint
-    air.uniforms.strength!.value = a.rays * 0.5
+    air.uniforms.strength!.value = a.rays * 0.5 * sway.bright
+    air.uniforms.time!.value = t * a.sway
     if (a.motes === "none") return
     const kind = FLOATS[a.motes]
     const u = points.uniforms
