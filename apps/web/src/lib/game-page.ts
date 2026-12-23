@@ -1,6 +1,6 @@
 import "server-only"
 import { cache } from "react"
-import { bggIconUrl, bggUrl, creditLines, pickLocalized, pictureRatio, registryRow, sizedPictureUrl, releaseYear, type CatalogEntry, type CreditLine, type GameMode } from "@pbgo/catalog"
+import { bggIconUrl, bggUrl, creditLines, pickLocalized, pictureRatio, registryRow, sizedPictureUrl, releaseYear, type CatalogEntry, type CreditLine, type GameMode, type Tint } from "@pbgo/catalog"
 import { gameSeo, type GameSeo, type PageLocale } from "@pbgo/catalog/seo"
 import { getCatalog } from "@pbgo/catalog/server"
 import { LOCALES, type Locale } from "@pbgo/core/lib/i18n"
@@ -54,6 +54,8 @@ export type GamePage = {
   bgg: { href: string; icon: string } | null
   /** The pictures of the head: the game's background, drawn across the whole width of the page behind it, and its logo, drawn in place of its name. A picture the game does not have is left out: the head writes the name, and has no art. */
   hero: { logo?: string; background?: string }
+  /** What the blacks of the page lean to, from the colours of the background (`tintOf` of the catalog): null, the page is the platform's black. */
+  tint: Tint | null
   /** The aids that a player may have while they play, in the order the Studio lists them: a row each in the settings of a lobby. Empty: the settings have no helpers. */
   helpers: HelperOption[]
   /** The modes of the game, one choice among them (Trio: Simple or Spicy), in the order the Studio lists them, the first being the default: a card each in the settings of a lobby, keyed by the engine's option. Empty: the settings have no modes. */
@@ -144,6 +146,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
     hero: heroPicture(game),
+    tint: game.tint,
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
     modes: game.modes.map((mode) => modeOption(mode, textLocale)),
     related: entry.related.flatMap((slug) => {

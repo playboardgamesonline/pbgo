@@ -3,7 +3,7 @@
 import { Fragment, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowLeft02Icon, Cards01Icon, Home01Icon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
+import { ArrowLeft02Icon, Cards01Icon, PlayIcon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { useFeatureFlag } from "@pbgo/analytics/client"
 import { useAccount } from "@pbgo/accounts/client"
@@ -41,11 +41,11 @@ const TABS = [
 const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
 
 /**
- * The bar of a signed-in member, from `md`: the home and the tabs for playing and their career as icons, the one of the page they are on written out beside its icon (`NavbarIconTab`), and no logo (the home is the first tab). Their profile is their picture in the dock,
+ * The bar of a signed-in member, from `md`: the home, which is where they play and says so ("Play"), and the tabs for playing and their career as icons, the one of the page they are on written out beside its icon (`NavbarIconTab`), and no logo (the home is the first tab). Their profile is their picture in the dock,
  * and what's new and About are in the account menu and the footer. A phone has the logo's menu, with every tab, whoever the visitor is.
  */
 const MEMBER_TABS: readonly { id: "home" | "games" | "tables" | "tournaments" | "career"; href: string; icon: IconSvgElement }[] = [
-  { id: "home", href: "/", icon: Home01Icon },
+  { id: "home", href: "/", icon: PlayIcon },
   { id: "games", href: "/games", icon: Cards01Icon },
   { id: "tables", href: "/tables", icon: MeetingRoomIcon },
   { id: "tournaments", href: "/tournaments", icon: TrophyIcon },
@@ -122,7 +122,7 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
   const shown = pressed?.id ?? current
   const Tab = foot ? NavbarTabBarItem : NavbarIconTab
   const items = MEMBER_TABS.map((tab) => (
-    <Tab key={tab.id} asChild current={tab.id === shown} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
+    <Tab key={tab.id} asChild current={tab.id === shown} icon={tab.icon} label={tab.id === "home" ? t.play : t.tabs[tab.id]}>
       <Link
         href={hrefIn(tab.href, locale)}
         onClick={(event) => {
@@ -237,7 +237,7 @@ export function SiteHeader() {
         <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
             <SiteLocaleProvider locale={locale}>
-              {/* On a phone a game's page has its own bar in the app (`GamePhoneBar`: the way back, Play and the menu) */}
+              {/* On a phone a game's page has its own bar in the app (`GamePhoneBar`: the way back, the favourite and the menu) */}
               <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} />
             </SiteLocaleProvider>
           ) : (
@@ -253,7 +253,8 @@ export function SiteHeader() {
         </div>
       </Navbar>
       {member && appMode && <PhoneTopFade />}
-      {member && appMode && <MemberTabs address={address} current={current} locale={locale} foot />}
+      {/* A game's page has its own bar there: Play and the rules (`GameFootBar`) */}
+      {member && appMode && !isGamePage(pathname) && <MemberTabs address={address} current={current} locale={locale} foot />}
     </>
   )
 }

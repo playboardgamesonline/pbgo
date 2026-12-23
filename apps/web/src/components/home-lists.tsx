@@ -22,7 +22,7 @@ import { TournamentRow } from "./tournament-row"
 
 // The block under what's new in the right column of the signed-in home: the open tables on its first page and the open tournaments on its second, two pages that scroll sideways with a dot under them for each (`Pager`), under one heading that names the page in view and leads to
 // the page of its tab ("See all"). Each page shows the first rows of its list, as many as the column's height lets it (`perPage`, which `HomeAside` measures: `fitAside`), the rest being the page of its tab; a page with nothing on it says so, in a frame. The block is what is left
-// of the column's height from `xl`; the dots are under the rows, at the foot of the list and not of the card, which the block need not reach.
+// of the column's height from `lg`; the dots are under the rows, at the foot of the list and not of the card, which the block need not reach.
 
 /** The pictures of the people seated at a table, overlapping, the first seated on top. */
 function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
@@ -95,7 +95,7 @@ export function HomeLists({ tables, tournaments, perPage, timeFormat = "auto", c
           </Link>
         </Button>
       </div>
-      <div data-slot="aside-lists" className="flex min-h-0 flex-col xl:grow xl:basis-0">
+      <div data-slot="aside-lists" className="flex min-h-0 flex-col lg:grow lg:basis-0">
         <Pager
           className="gap-2"
           label={`${t.openTables}, ${t.openTournaments}`}

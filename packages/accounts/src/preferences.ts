@@ -28,6 +28,8 @@ export const PREFERENCE_KEYS = {
   emailFriendRequests: "pbgo_email_friend_requests",
   /** Their game history is hidden from the other players: it is public by default (PLT-16). */
   hideHistory: "pbgo_hide_history",
+  /** Their profile is for their friends: the others see who they are and nothing else. It is public by default. */
+  privateProfile: "pbgo_private_profile",
   /** How the times on their pages are written: 12-hour, 24-hour, or as the page's language does. */
   timeFormat: "pbgo_time_format",
   /** Whether the site's animations are reduced, whatever their device says. */
@@ -44,6 +46,7 @@ export type Preferences = {
   notifyNewGames: boolean
   emailFriendRequests: boolean
   hideHistory: boolean
+  privateProfile: boolean
   timeFormat: TimeFormat
   reduceMotion: ReduceChoice
   reduceTransparency: ReduceChoice
@@ -53,7 +56,7 @@ export type Preferences = {
 export type SwitchPreferenceName = { [Name in PreferenceName]: Preferences[Name] extends boolean ? Name : never }[PreferenceName]
 
 /** What a preference is until the member sets it. */
-export const DEFAULT_PREFERENCES: Preferences = { notifyTurn: true, notifyInvites: true, notifyNewGames: true, emailFriendRequests: true, hideHistory: false, timeFormat: "auto", reduceMotion: "auto", reduceTransparency: "auto" }
+export const DEFAULT_PREFERENCES: Preferences = { notifyTurn: true, notifyInvites: true, notifyNewGames: true, emailFriendRequests: true, hideHistory: false, privateProfile: false, timeFormat: "auto", reduceMotion: "auto", reduceTransparency: "auto" }
 
 /** The `hourCycle` option of an `Intl.DateTimeFormat` that a choice sets: the clock of 12 hours or of 24, and nothing for Automatic, which leaves it to the language the formatter writes in. */
 export function hourCycleOf(format: TimeFormat): "h12" | "h23" | undefined {
@@ -85,6 +88,7 @@ export function preferencesOf(user: WithMetadata): Preferences {
     notifyNewGames: flag("notifyNewGames"),
     emailFriendRequests: flag("emailFriendRequests"),
     hideHistory: flag("hideHistory"),
+    privateProfile: flag("privateProfile"),
     timeFormat: isTimeFormat(timeFormat) ? timeFormat : DEFAULT_PREFERENCES.timeFormat,
     reduceMotion: isReduceChoice(reduceMotion) ? reduceMotion : DEFAULT_PREFERENCES.reduceMotion,
     reduceTransparency: isReduceChoice(reduceTransparency) ? reduceTransparency : DEFAULT_PREFERENCES.reduceTransparency,

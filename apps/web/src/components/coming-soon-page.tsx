@@ -33,8 +33,8 @@ export function ComingSoonPage({
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1">
-        <ListPageHeader title={title} searchScreen={search !== undefined}>{search}</ListPageHeader>
-        <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section">
+        <ListPageHeader title={title} tab searchScreen={search !== undefined}>{search}</ListPageHeader>
+        <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section md:pt-4">
           <Empty className="border">
             <EmptyHeader>
               <EmptyTitle>{heading}</EmptyTitle>

@@ -36,3 +36,6 @@ export const gameDate = (iso: string, format: TimeFormat = "auto", locale = "en"
 
 /** "October 2026": since when an account exists. */
 export const monthOf = (iso: string, locale = "en"): string => new Intl.DateTimeFormat(tagOf(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso))
+
+/** "Wednesday 23 December": the day of a history (an ISO date), in UTC as the dates of its games are. */
+export const dayLabel = (day: string, locale = "en"): string => new Intl.DateTimeFormat(tagOf(locale), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day))

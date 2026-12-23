@@ -33,7 +33,6 @@ import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } 
 import { SearchBarOverflowFilters } from "@pbgo/ui/platform/search-bar-overflow"
 import { SearchBarFilters, SearchBarGroup, SearchBarIcon, SearchBarSegment, SearchBarStepper, SearchBarValue } from "@pbgo/ui/platform/search-bar"
 import { Slider } from "@pbgo/ui/platform/slider"
-import { useGameSearch } from "@/components/game-search"
 import { categoryIcon } from "@/lib/category-icons"
 import { categoryName } from "@/lib/i18n/hub"
 import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
@@ -320,8 +319,8 @@ export function MoreFilters({
 }
 
 /**
- * Every filter of a games search in the second line of its `box` bar, at its left: the category first, then the players, the duration, the complexity and the age. The home holds
- * its own picks (`HomeSearch`), `/games` those of its search (`SearchFilters`).
+ * Every filter of a games search in the second line of its `box` bar, at its left: the category first, then the players, the duration, the complexity and the age. It is the home's (`HomeSearch`):
+ * `/games` has its filters as pills (`GamePills`).
  */
 export function InlineFilters({ categories, filter, onFilterChange }: { categories: readonly string[]; filter: GameFilter; onFilterChange: (next: GameFilter) => void }) {
   const t = useHubTexts().filters
@@ -337,10 +336,4 @@ export function InlineFilters({ categories, filter, onFilterChange }: { categori
       }}
     />
   )
-}
-
-/** Every filter of the search of the page (`GameSearch`), for the second line of its bar. */
-export function SearchFilters() {
-  const { categories, filter, pick } = useGameSearch()
-  return <InlineFilters categories={categories} filter={filter} onFilterChange={pick} />
 }
