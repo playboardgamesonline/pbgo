@@ -2,7 +2,7 @@
 
 Module: `@pbgo/ui/platform/social-dock`, `@pbgo/ui/platform/social-panel`
 
-The dock (`SocialDock`) is a bar while it is closed and a side panel while it is open: one glass surface that grows and shrinks between the two. The bar holds the games the friends are in, the account's picture and the button of the panel (the slots `games`, `profile` and `toggle`). When the dock opens, the bar becomes the header of the panel and the panel (`SocialPanel`) is under it. With `pictureOnly` the closed bar is a circle with the picture alone, for the screen of a game on a phone, where the menu of the picture has the row that opens the panel. With less motion asked for, it changes at once.
+The dock (`SocialDock`) is a bar while it is closed and a side panel while it is open: one glass surface that grows and shrinks between the two. The bar holds the games the friends are in, the account's picture and the button of the panel (the slots `games`, `profile` and `toggle`). When the dock opens, the bar becomes the header of the panel and the panel (`SocialPanel`) is under it. With `pictureOnly` the closed bar is a circle with the picture alone, for the screen of a game on a phone, where the menu of the picture has the row that opens the panel. With less motion asked for, it changes at once. On a phone, on the hub, the panel is not in the dock: it is in the member's own space, a [side view](../03-overlays/09-side-view.md) that their picture opens, with a button that goes back in place of the button of the panel.
 
 ```specimen
 social-dock
