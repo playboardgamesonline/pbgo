@@ -65,7 +65,7 @@ export const AMBIENCES = {
   /** A courtyard in Mexico in the late sun: a prickly pear and an agave stand between the table and the light */
   courtyard: { light: "nopal", color: "#ffd9a6", strength: 0.75, cards: 0.7, size: 30, x: 0, z: -0.5, angle: 0, sway: 1, speed: 1, rays: 0.04, motes: "dust", count: 40, glow: 0.6, moteSize: 1, moteColor: "#ffe9c8" },
   /** By a window where a rose climbs: its stems over the table, and a petal that falls now and then */
-  roses: { light: "roses", color: "#ffd2c0", strength: 0.75, cards: 0.7, size: 30, x: 0, z: -0.5, angle: 0, sway: 1, speed: 1, rays: 0.04, motes: "petals", count: 9, glow: 1, moteSize: 1, moteColor: "#ff8298" },
+  roses: { light: "roses", color: "#ffd2c0", strength: 0.75, cards: 0.7, size: 30, x: 0, z: -0.5, angle: 0, sway: 1, speed: 1, rays: 0.04, motes: "petals", count: 6, glow: 1, moteSize: 0.8, moteColor: "#e0506e" },
   /** A lamp hung low over the middle of the table, still: a clean pool of light, for a table whose own material is what there is to see */
   lamp: { light: "hearth", color: "#eef2ff", strength: 0.9, cards: 0.6, size: 30, x: 0, z: 0, angle: 0, sway: 0, speed: 1, rays: 0, motes: "none", count: 0, glow: 0.6, moteSize: 1, moteColor: "#ffffff" },
   /** A room in the evening: the low sun through the slats of a blind */

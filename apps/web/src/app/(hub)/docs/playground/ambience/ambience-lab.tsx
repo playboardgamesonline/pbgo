@@ -13,7 +13,7 @@ type Look = { place: AmbienceName } & Partial<Ambience>
 
 /** The light proposed for each game: the place of its world, laid for its own table */
 const LOOKS: Record<string, Look> = {
-  courtisans: { place: "window", color: "#b8f0e0", strength: 0.36, rays: 0.04, size: 32, x: -2, z: -1 },
+  courtisans: { place: "window", color: "#6fe3d0", strength: 0.5, rays: 0.03, size: 32, x: -2, z: -1 },
   "flip-7": { place: "water", strength: 0.16, size: 12 },
   "flip-7-vengeance": { place: "blinds" },
   skyjo: { place: "lamp", strength: 0.22, size: 36 },
@@ -21,7 +21,7 @@ const LOOKS: Record<string, Look> = {
   odin: { place: "hearth", strength: 0.7 },
   dnup: { place: "lamp" },
   hanabi: { place: "cherry" },
-  trio: { place: "courtyard", strength: 0.65 },
+  trio: { place: "courtyard", color: "#efe6ee", strength: 0.68, size: 22, z: -2 },
   "skull-king": { place: "ship", size: 24 },
 }
 
