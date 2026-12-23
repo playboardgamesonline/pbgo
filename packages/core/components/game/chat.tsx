@@ -173,8 +173,8 @@ export function Chat({ className }: { className?: string }) {
         open ? "short:w-[min(26rem,calc(100vw-2rem))]" : "short:w-72",
         // The dock of the social panel opens over this corner (20rem wide, 1.5rem from the edge): the chat steps aside to its left
         "group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[22.5rem]",
-        // In the column of information: at its foot, as wide as it
-        "rail:right-6 rail:w-[calc(var(--rail)-1.5rem)]",
+        // Under the column of information, a little wider than it: a sentence needs more room than a score
+        "rail:right-6 rail:w-[calc(var(--rail)+3rem)]",
         className,
       )}
       data-chat-shown={(messages.length > 0 && (history || recent)) || undefined}

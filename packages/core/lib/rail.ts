@@ -1,13 +1,13 @@
 /**
- * The column of information of a game's screen: on a computer or a tablet held sideways, the right of the window is the platform's (the social dock, whose turn it is, the players with their scores, the log and the chat), laid on the table with no
+ * The column of information of a game's screen: on a computer or a tablet held sideways, the right of the window is the platform's (the social dock, the players with their scores and the crown of the turn, the log and the chat), laid on the table with no
  * card behind it, and the board is centred in what is left. A phone and a window held upright have no room for it: their information stands in the corners, over the table.
  *
  * One place says how wide it is, for the HUD that draws in it (`GameHud`) and for the table that keeps out of it (`useViewport` and the `Table` of `@pbgo/table`).
  */
 export const RAIL = {
-  /** How wide what it holds is, in pixels: in a wide window as wide as the open social panel, which opens over it */
-  wide: 320,
-  narrow: 272,
+  /** How wide what it holds is, in pixels: no wider than a name and a score ask for, so that the board keeps the window */
+  wide: 224,
+  narrow: 200,
   /** The width of a window from which it is `wide` */
   wideFrom: 1360,
   /** The air at its right, between it and the edge of the window */

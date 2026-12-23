@@ -24,7 +24,7 @@ import { PlayerName } from "./ticker"
 const BY_THE_CHAT = cn(
   "pointer-events-none absolute right-[24.25rem] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex transition-[right] duration-slow ease-standard motion-reduce:transition-none",
   "group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[45.5rem]",
-  "rail:right-[calc(var(--rail)+1.25rem)] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[calc(var(--rail)+22.5rem)]",
+  "rail:right-[calc(var(--rail)+5.75rem)] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[calc(var(--rail)+26.75rem)]",
   "short:inset-x-0 short:top-(--notice) short:bottom-auto short:-translate-y-1/2 short:justify-center",
 )
 

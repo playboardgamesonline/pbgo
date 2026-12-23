@@ -3,14 +3,15 @@
 import { motion } from "motion/react"
 import { Fragment, useEffect, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
-import { usePlayHeld } from "../../lib/round-moment"
 import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
+import { useRail } from "../../lib/use-rail"
 import { shortName } from "../../lib/short-name"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
 import { hasPrompt, PromptLine } from "./prompt-line"
+import { useTurnHeld } from "./turn-held"
 import { BreakRing, ROUND_BREAK_SECONDS } from "./round-break"
 
 /** One turn of the history: its author and the actions shown (each action is rendered by the game). */
@@ -107,6 +108,7 @@ export function TickerView({
   turns,
   sentences = false,
   low = false,
+  crowned = false,
   historyLabel,
   motionMode,
 }: {
@@ -124,6 +126,8 @@ export function TickerView({
   sentences?: boolean
   /** The log rests at its last lines alone, as it does in a small window: a table of three, whose player on the left sits right under it */
   low?: boolean
+  /** The main line says whose turn it is: in the column of information the crown of the players' list says it, so the picture and the line are not drawn there, and the line is read out alone */
+  crowned?: boolean
   historyLabel: string
   motionMode: Motion
 }) {
@@ -139,10 +143,10 @@ export function TickerView({
         animate={{ opacity: 1, y: 0 }}
         transition={enter}
         // the picture beside two lines; in the column of information the second one has its whole width, under the picture
-        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1 rail:gap-y-3 short:flex short:flex-col short:items-start short:gap-1.5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
+        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-2 rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || info || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
       >
-        {avatar && <div className={cn("short:hidden", (info || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
-        <p className="min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-xl rail:leading-tight">{line}</p>
+        {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (info || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
+        <p className={cn("min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-base rail:leading-tight", crowned && "rail:sr-only")}>{line}</p>
         {hasShownPrompt && (
           <motion.p
             key={typeof prompt === "string" ? prompt : undefined}
@@ -151,8 +155,8 @@ export function TickerView({
             transition={enter}
             aria-hidden
             title={typeof prompt === "string" ? prompt : undefined}
-            // one line, whatever it says: a player who knows the game reads it at a glance
-            className="max-w-full truncate text-sm leading-snug text-foreground/70 short:text-xs rail:col-span-2 rail:text-[0.8125rem] rail:tracking-[-0.015em] rail:max-[1359px]:text-xs"
+            // one line: a player who knows the game reads it at a glance. The column is narrower than the longest of them, which goes on a second line there and is never cut
+            className="max-w-full truncate text-sm leading-snug text-foreground/70 short:text-xs rail:col-span-2 rail:text-[0.8125rem] rail:text-balance rail:whitespace-normal"
           >
             {prompt}
           </motion.p>
@@ -165,7 +169,7 @@ export function TickerView({
         initial={{ opacity: 0, scaleX: motionMode === "reduced" ? 1 : 0.2 }}
         animate={{ opacity: 1, scaleX: 1 }}
         transition={{ duration: fade(motionMode, 0.45), ease: EASE_STANDARD }}
-        className="h-px w-64 max-w-full origin-left short:w-48 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-2 rail:mt-4 rail:mb-3 rail:w-full"
+        className="h-px w-64 max-w-full origin-left short:w-48 rail:hidden"
         style={{ backgroundImage: `linear-gradient(to right, ${accent ?? "color-mix(in oklab, var(--foreground) 40%, transparent)"}, transparent)` }}
       />
       {turns.length > 0 && (
@@ -176,7 +180,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-4 rail:max-h-none rail:min-h-0 rail:w-full rail:max-w-none rail:flex-1 rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:80%] rail:hover:max-h-none rail:focus-visible:max-h-none")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-full rail:max-w-none rail:shrink rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
@@ -224,21 +228,6 @@ function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: b
   return <BreakRing seconds={ROUND_BREAK_SECONDS} left={left} className="short:hidden" />
 }
 
-/** How long after the start screen goes the banner still waits, in milliseconds: the table takes a few frames to say that it opens (`usePlayHeld`), and the turn must not show between the two */
-const OPENING_NOTICE_MS = 600
-
-/** Whether the game is behind its start screen, or has just left it */
-function useStarting(starting: boolean): boolean {
-  const [late, setLate] = useState(starting)
-  if (starting && !late) setLate(true)
-  useEffect(() => {
-    if (starting || !late) return
-    const timer = window.setTimeout(() => setLate(false), OPENING_NOTICE_MS)
-    return () => window.clearTimeout(timer)
-  }, [starting, late])
-  return starting || late
-}
-
 /**
  * Top-left of the screen, in the game's look: the state of the game, laid straight on the table with no card behind it. Whose turn it is, with that player's picture; what the game says besides (`status`: the round, what ends the game, as rows of
  * `TurnInfo`); then the history (newest first, fading out as it goes down).
@@ -256,6 +245,8 @@ function useStarting(starting: boolean): boolean {
  * A game whose lines already say who did it (`Ben plays Duke`, `You play…`) gives `sentences`, and the ticker puts no nickname in front of them.
  *
  * In the break between two rounds (`rest`) it is nobody's turn: the ring of the break takes the place of the picture and the line says which round is over (`docs/design/04-in-game/10-turn-and-round-end.md`).
+ *
+ * In the column of information (`lib/rail`) the crown that turns beside a player of the list says whose turn it is: the picture and the turn line are not drawn there, only what holds for the round and the lines of a table where nobody plays (it opens, a round is over). The log rests under it at its last turns and scrolls.
  *
  * It is text over the table: the head lets the pointer through to the table, and the history scrolls under the pointer (its box is as wide as its widest line, with no scrollbar), with nothing to fold. On a short viewport (a phone held sideways) it has
  * less height.
@@ -293,12 +284,11 @@ export function Ticker({
   const t = useText()
   const motionMode = useMotion()
   const { game, color } = useGame()
+  const rail = useRail()
   const waiting = idle ?? (game.status === "over" ? t("gameOver") : t("waiting"))
   const me = game.meId
   // Nobody may play yet. The table puts a round away and deals the next one: the game is in that one already, and the banner stays on the round that is over. The table opens: it is nobody's turn, and the banner says so until the last card is dealt
-  const playHeld = usePlayHeld()
-  const starting = useStarting(game.status === "starting")
-  const held = starting || (playHeld && game.status === "playing")
+  const held = useTurnHeld()
   const [over, setOver] = useState<TickerBreak | null>(null)
   if (rest && (rest.round !== over?.round || rest.unit !== over?.unit)) setOver(rest)
   // A rematch opens on the same screen: the last round of the game before it is not said again
@@ -313,9 +303,12 @@ export function Ticker({
   const [played, setPlayed] = useState<string | null>(null)
   if (now && now !== played) setPlayed(now)
   const turn = opening ? null : (now ?? (!idle && !several && game.status === "playing" ? played : null))
+  const crowned = !rest && !kept && !opening && game.status === "playing" && !!(several || turn)
   return (
     <TickerView
-      headKey={rest || kept ? `rest-${(rest ?? kept)!.round}` : opening ? waiting : several ? several.join(",") : (turn ?? waiting)}
+      crowned={crowned}
+      // in the column the head only holds the round while a turn runs: it does not play its entrance again at each turn
+      headKey={crowned && rail > 0 ? "turn" : rest || kept ? `rest-${(rest ?? kept)!.round}` : opening ? waiting : several ? several.join(",") : (turn ?? waiting)}
       avatar={
         rest ? (
           <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
