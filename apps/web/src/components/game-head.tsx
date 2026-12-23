@@ -44,7 +44,7 @@ const FADE_FROM_FOOT = easedFade("to top", 1, 0.8)
 // On a phone the text takes the whole width and most of the height, over the brightest of the art: a second fade from the foot, over the whole head, keeps the description readable
 const FADE_PHONE = easedFade("to top", 1, 1.6)
 
-export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg" | "shop"> & {
+export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "description" | "players" | "duration" | "complexity" | "age" | "categories" | "rulebooks" | "hero" | "facts" | "bgg"> & {
   /** What the two islands at the top of the page on a phone need: the way back, Play and the menu (`GamePhoneRow`; the page draws `GamePhoneBar` with the same). */
   menu: GameMenuProps
   /** What the visitor has to do before they may play this game, when it asks for an age (PLT-125): the buttons that look for a table ask first, so that a member is asked for their date of birth before the search begins. None: they may. */
@@ -55,7 +55,7 @@ export type GameHeadProps = Pick<GamePage, "slug" | "name" | "live" | "descripti
   locale?: PageLocale
 }
 
-export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, shop, menu, ageRefusal = null, signedIn = false, locale = "en" }: GameHeadProps) {
+export function GameHead({ slug, name, live, description, players, duration, complexity, age, categories, rulebooks, hero, facts, bgg, menu, ageRefusal = null, signedIn = false, locale = "en" }: GameHeadProps) {
   const figures = [
     { icon: UserMultipleIcon, text: players },
     { icon: HourglassIcon, text: duration },
@@ -165,7 +165,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
             </GameAlertButton>
           )}
 
-          <GameCredits slug={slug} facts={facts} bgg={bgg} shop={shop} label={t.credits} buy={t.buy} className="mt-6" />
+          <GameCredits slug={slug} facts={facts} bgg={bgg} label={t.credits} className="mt-6" />
         </div>
       </div>
     </div>
