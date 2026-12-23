@@ -437,8 +437,10 @@ export type GameOverCardProps = {
   pattern?: string | null;
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
   crown: CrownMark;
-  /** The name of the game, the small line over the title. Absent: no line. */
+  /** The name of the game, in a small pill over the title: what `cover` says to a screen reader, and what is drawn while the game has none. Absent: no line. */
   game?: string;
+  /** The address of the game's cover (4:3), drawn in the place of its name. */
+  cover?: string | null;
   /** How the game ended for the visitor. */
   summary: Summary;
   /** The places from the first to the last: the players who share a rank share a place, and a table that plays together has a single one. */
@@ -726,6 +728,26 @@ function SharePicture({
 /** How the picture of the table goes down into the card's own dark colour: clear at the top, gone at the foot, on an eased curve so that no edge shows */
 const TABLE_FADE = "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/0.92)_20%,rgb(0_0_0/0.68)_42%,rgb(0_0_0/0.34)_66%,rgb(0_0_0/0.1)_86%,transparent)]";
 
+/** The game at the top of the card: its cover, whole (4:3), or its name in a pill for a game that has none or whose cover did not load. A short window has no room for it */
+function GameMark({ name, cover }: { name: string; cover?: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (cover && failed !== cover)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- the address leads to the image CDN, which sizes the picture itself
+      <img
+        src={cover}
+        alt={name}
+        onError={() => setFailed(cover)}
+        className="mb-1.5 aspect-[4/3] h-16 shrink-0 self-center rounded-xl object-cover shadow-[0_6px_18px_rgb(0_0_0/0.35)] ring-1 ring-white/15 short:hidden"
+      />
+    );
+  return (
+    <p className="ph-mask shrink-0 self-center rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white short:hidden">
+      {name}
+    </p>
+  );
+}
+
 /** The round button that sits on the foot of the card, half on it and half off. */
 const ROUND =
   "grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
@@ -740,6 +762,7 @@ export function GameOverCard({
   theme,
   seat,
   game,
+  cover,
   table,
   pattern,
   crown,
@@ -942,11 +965,7 @@ export function GameOverCard({
       )}
 
       <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-2 short:px-4 short:pt-3 short:pb-10">
-        {game && (
-          <p className="ph-mask shrink-0 self-center rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white short:hidden">
-            {game}
-          </p>
-        )}
+        {game && <GameMark name={game} cover={cover} />}
 
         {/* The pages of the card: the result, then the scores and the history, each with its own head. The result gives the card its height and stays in place, unseen, while another page fills its room and scrolls inside it, so that the card never changes size */}
         <div

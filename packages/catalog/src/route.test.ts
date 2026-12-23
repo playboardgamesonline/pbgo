@@ -169,12 +169,11 @@ describe("a picture that is not there", () => {
     expect(w.web.requests).toEqual([])
   })
 
-  it("has no address for the cover of a game, even when it has one: it came after the old addresses, and a page draws it from the image CDN itself", async () => {
+  it("sends the cover of a game to the image CDN, for the end screen of a board, which knows the game by its slug alone", async () => {
     const w = await world({ games: [withPictures(PLANNED.slug)] })
     const response = await w.ask(PLANNED.slug, "cover")
-    expect(response.status).toBe(404)
-    expect(response.headers.get("cache-control")).toBe(SHORT)
-    expect(w.web.requests).toEqual([])
+    expect(response.status).toBe(308)
+    expect(response.headers.get("location")).toBe(pictures.cover)
   })
 
   it.each([

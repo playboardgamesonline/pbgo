@@ -183,6 +183,12 @@ describe("the head and the places", () => {
     expect(html).not.toContain("drop-shadow(")
   })
 
+  it("draws the cover of the game in the place of its name", () => {
+    const html = markup({ game: "Love Letter", cover: "/api/catalog/love-letter/cover" })
+    expect(html).toMatch(/<img[^>]*src="\/api\/catalog\/love-letter\/cover"[^>]*alt="Love Letter"/)
+    expect(html).not.toContain(">Love Letter<")
+  })
+
   it("lies on the picture of the table, clear at the top and fading into its own colour, and on the skin's pattern when there is none", () => {
     const html = markup({ table: "data:image/jpeg;base64,AAAA", pattern: "/p.png" })
     expect(html).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/jpeg;base64,AAAA\)/)

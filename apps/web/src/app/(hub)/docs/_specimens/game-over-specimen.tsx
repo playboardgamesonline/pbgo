@@ -312,6 +312,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         shareImage={`/api/catalog/${look.slug}/background`}
                         pointsOf={rank === "gain" || rank === "loss" ? pointsByPlace(results) : undefined}
                         game={look.name}
+                        cover={`/api/catalog/${look.slug}/cover`}
                         crown={(size) => <Crown className={cn("fill-current text-current", size)} />}
                         summary={summaryOf(results, ME)}
                         places={placesFor(look)}
