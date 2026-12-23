@@ -20,7 +20,6 @@ export function swayAt(light: AmbienceLight, t: number, sway: number): Sway {
     case "canopy":
     case "palm":
     case "bamboo":
-    case "canes":
       return {
         x: sway * gust * 0.2 * wave(4.7),
         z: sway * gust * 0.13 * wave(6.1, 1),

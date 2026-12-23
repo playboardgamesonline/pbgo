@@ -24,7 +24,7 @@ export function matOf({ surface, surfaceDark }: { surface: string; surfaceDark: 
   return {
     ...TABLE_FABRICS.velvet,
     color: mixed(surfaceDark, "#000000", EDGE_DARKER),
-    layers: typeof document === "undefined" ? [] : [{ kind: "velvet", strength: 0.8, patches: 4 }],
+    layers: typeof document === "undefined" ? [] : [{ kind: "velvet", strength: 0.3, patches: 4 }],
     resolution: TILE_PIXELS,
     tile: TILE_WORLD,
     light: { center: mixed(surface, "#000000", MIDDLE_DARKER), radius },

@@ -40,8 +40,8 @@ float lightAt(vec2 p) {
 }`
 
 /** How dark a card is out of the light and how much of the light's colour it takes in it, when the ambience lights the cards in full (`cards` at 1) */
-const CARD_SHADE = 0.55
-const CARD_TINT = 0.45
+const CARD_SHADE = 0.3
+const CARD_TINT = 0.3
 
 /** The share of it that a card close to the eye takes (the viewer's hand, a card that is read): enough to be in the same place as the table, never enough to be hard to read */
 const HAND_SHARE = 0.45

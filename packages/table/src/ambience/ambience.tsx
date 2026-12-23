@@ -38,12 +38,16 @@ const FLOOR = /* glsl */ `
 varying vec3 vAt;
 uniform vec3 tint;
 uniform float strength;
+uniform float grain;
 ${LIGHT}
 ${DITHER}
 void main() {
   float fade = 1.0 - smoothstep(24.0, 40.0, length(vAt.xz));
-  gl_FragColor = vec4(tint * lightAt(vAt.xz) * strength * fade + dither(gl_FragCoord.xy) * 0.02, 1.0);
+  gl_FragColor = vec4(tint * lightAt(vAt.xz) * strength * fade + dither(gl_FragCoord.xy) * grain, 1.0);
 }`
+
+/** The share of the light that a table sends back whatever its colour, as the nap of a cloth does: without it a dark table would hide the light, which only multiplies it */
+const SHEEN = 0.075
 
 /** The light in the air along the way from the eye to the table: a few steps through it, each asking the plate whether the light passes there */
 const RAYS = /* glsl */ `
@@ -138,7 +142,7 @@ function plateTexture(light: AmbienceSettings["light"]): DataTexture {
 
 /**
  * The ambience of a table (`AMBIENCES`): the light of its place on the cloth, multiplied with it as a real light is, so that the motif shows through; the rays of that light in the air; and what floats over the table, the dust shining where it crosses the light. All of
- * it is drawn by the graphics card from the time alone: three draws, no work for the page on a frame. The cards are lit by the same light, as much as `cards` says (`TABLE_LIGHT`), a hand held at the screen less; the air is over the table and under a hand held at the screen. A visitor who asks for less motion has the light, still, and nothing that floats;
+ * it is drawn by the graphics card from the time alone: four draws, no work for the page on a frame. The cards are lit by the same light, as much as `cards` says (`TABLE_LIGHT`), a hand held at the screen less; the air is over the table and under a hand held at the screen. A visitor who asks for less motion has the light, still, and nothing that floats;
  * `rays` false leaves the air out, for a device that cannot keep up. It takes no press.
  */
 export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings; rays?: boolean }) {
@@ -162,7 +166,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     const base = { transparent: true, depthWrite: false, toneMapped: false } as const
     const floor = new ShaderMaterial({
       ...base,
-      uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 } },
+      uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.02 } },
       vertexShader: VERTEX,
       fragmentShader: FLOOR,
       blending: CustomBlending,
@@ -195,11 +199,13 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
       fragmentShader: MOTES_FRAGMENT,
       blending: AdditiveBlending,
     })
-    return { floor, air, points }
+    const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
+    return { floor, sheen, air, points }
   }, [])
   useEffect(
     () => () => {
       made.floor.dispose()
+      made.sheen.dispose()
       made.air.dispose()
       made.points.dispose()
     },
@@ -231,7 +237,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     if (!reduced) time.current += motionDt(Math.min(dt, 0.1)) * a.speed
     const t = time.current
     const sway = swayAt(a.light, t, a.sway)
-    const { floor, air, points } = live.current.made
+    const { floor, sheen, air, points } = live.current.made
     const tint = colorOf(a.color)
     TABLE_LIGHT.litSlide.value.set(sway.x, sway.z, sway.x2, sway.z2)
     TABLE_LIGHT.litMiddle.value.set(a.x, a.z)
@@ -243,6 +249,8 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     TABLE_LIGHT.litCards.value = lit ? a.cards : 0
     floor.uniforms.tint!.value = tint
     floor.uniforms.strength!.value = a.strength
+    sheen.uniforms.tint!.value = tint
+    sheen.uniforms.strength!.value = a.strength * SHEEN
     air.uniforms.tint!.value = tint
     air.uniforms.strength!.value = a.rays * 0.5
     if (a.motes === "none") return
@@ -262,6 +270,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
   return (
     <>
       {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.003} renderOrder={-1} raycast={() => null} material={made.floor} geometry={ground} />}
+      {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.004} renderOrder={-1} raycast={() => null} material={made.sheen} geometry={ground} />}
       {lit && rays && ambience.rays > 0 && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.4} renderOrder={20} raycast={() => null} material={made.air} geometry={ground} />
       )}

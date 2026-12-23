@@ -4,8 +4,9 @@ The light of the place a game is played in, and what floats in its air: the pane
 
 ## The rules
 
-- **On the cloth and on the cards.** The light multiplies the cloth, as a real light does, so the motif shows through. It lies on the cards of the table too, as much as `cards` says: a card is darker out of the light and never brighter in it, so a white face never burns. The viewer's hand, held at the screen, stays as it is.
+- **On the cloth and on the cards.** The light multiplies the cloth, as a real light does, and a dark cloth sends a little of it back, so that the light is seen there too. It lies on the cards of the table too, as much as `cards` says: a card is a little darker out of the light and never brighter in it, so a white face never burns and the cards stay the brightest things on the table. The viewer's hand, held at the screen, stays as it is.
 - **Natural.** The light passes through what stands in the way of a real one: a window, a blind, a tree. Never through a drawing, a logo or a card of the game: the owner refused it (2026-12-23).
+- **One drawing at a time.** Under a light that draws something (panes, branches, leaves), the table leaves out its printed motif (`plainCloth`): a motif under the shadow of a branch is two drawings, and neither can be read. A plain pool (`hearth`, `ship`, `lamp`) keeps it.
 - **Slow.** Nothing comes round to where it was at a pace the eye can learn. A player who looks for it sees it, one who plays does not.
 - **One place for each game.** Two games that are played one after the other do not have the same shadow. The place is the game's world, and its light never says anything of the game: no change of light for a turn or a round.
 - **Less motion.** A visitor who asks for less motion has the light, still, and nothing that floats.
@@ -29,7 +30,7 @@ The light of the place a game is played in, and what floats in its air: the pane
 | `palms` | The sun through the fronds of a palm | Nothing |
 | `bamboo` | The moon through a bamboo grove | Fireflies |
 | `cherry` | The branches of a cherry tree in blossom, from one side | Nothing |
-| `patio` | The sun between the canes of a roof | Dust |
+| `lamp` | A lamp hung low over the middle, still: a clean pool of light, for a table whose material is what there is to see | Nothing |
 | `blinds` | The low sun through the slats of a blind | Dust |
 | `snow` | A pale sky through branches | Snow |
 
@@ -37,7 +38,7 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 
 | Setting | What it is |
 | --- | --- |
-| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `water`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `canes`, `blinds` |
+| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `water`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `blinds` |
 | `color`, `strength` | The colour of the light, and how much brighter the cloth is in it (at 1, twice as bright) |
 | `cards` | How much the light lies on the cards too, 0 to 1 |
 | `size`, `x`, `z`, `angle` | How wide it lies, where, and how far it is turned |
@@ -47,4 +48,4 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 
 ## How it is drawn
 
-Three draws of the graphics card, and no work for the page on a frame. The shapes of the light are painted by arithmetic (`gobo`), with no picture to load, and its movement is a few slow waves (`swayAt`). The cards read the same light in their own material (`TABLE_LIGHT`).
+Four draws of the graphics card, and no work for the page on a frame. The shapes of the light are painted by arithmetic (`gobo`), with no picture to load, and its movement is a few slow waves (`swayAt`). The cards read the same light in their own material (`TABLE_LIGHT`).

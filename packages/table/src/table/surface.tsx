@@ -65,6 +65,12 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
   return { color, layers: [...layers, ...motifs], ...(matcap && { matcap }), resolution: 2048, tile: 10 }
 }
 
+/** What is printed on a cloth, by the kind of its layer: the rest of the layers are the cloth */
+const PRINTS = new Set<MatLayer["kind"]>(["motif", "lattice", "grid", "fans", "rings"])
+
+/** A table with nothing printed on it, for a light that draws on it: a motif under the shadow of a branch is two drawings, one over the other, and neither can be read */
+export const plainCloth = (surface: SurfaceProps): SurfaceProps => ({ ...surface, layers: surface.layers?.filter((layer) => !PRINTS.has(layer.kind)) })
+
 /**
  * The fabric of every game's table: a fine, even weave of the cloth's own colour, seen from where the players sit (the owner, 2026-12-15: no fingerprints, scuffs, rings or hairs on a table, the felt and the wear made it look dirty). `gameCloth` lays it
  * under the motif; a board that builds its own cloth lays it too
@@ -87,8 +93,8 @@ export const TABLE_FABRICS = {
   felt: { matcap: { neutral: true, cloth: "grain", weave: 0.6, relief: 0.45, soft: 0, shade: 0.3, sheen: 0.02, tightness: 3 } },
   velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
   glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
-  metal: { matcap: { neutral: false, cloth: "metal", weave: 16, relief: 1, shade: 0.85, sheen: 0.16, tightness: 9 } },
-  planks: { layers: [{ kind: "wood", strength: 0.95, ...PLANKS }], matcap: { neutral: true, cloth: "planks", weave: 10, relief: 1, shade: 0.55, sheen: 0.05, tightness: 5 } },
+  metal: { matcap: { neutral: false, cloth: "metal", weave: 16, relief: 1, shade: 0.6, sheen: 0.09, tightness: 5 } },
+  planks: { layers: [{ kind: "wood", strength: 0.42, ...PLANKS }], matcap: { neutral: true, cloth: "planks", weave: 10, relief: 0.7, shade: 0.45, sheen: 0.05, tightness: 5 } },
   wood: { layers: [TABLE_WOOD], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.06, tightness: 6 } },
 } as const satisfies Record<string, Fabric>
 

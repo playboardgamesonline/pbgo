@@ -4,7 +4,7 @@ import { WOOD_SEED, woodField, type WoodOptions } from "./wood-field"
 // The relief of the hard tables: a plate of metal, brushed and dented here and there, and thick boards. Pure, so that they are tested without a canvas.
 
 /** Dents in a repeat of the plate, about one for each player's place: a plate that has been used, not one that was beaten */
-const DENTS = 9
+const DENTS = 7
 
 /** The height of a plate of dark metal on a `size` by `size` square that repeats with no seam: the fine lines of its brushing, which run across it, and a few shallow dents with a soft rim */
 export function metalHeights(size: number, seed: number): Float32Array {
@@ -18,12 +18,12 @@ export function metalHeights(size: number, seed: number): Float32Array {
       const at = (x / size) * cells
       const i = Math.floor(at)
       const t = at - i
-      out[y * size + x] = 0.02 * (line[i]! * (1 - t) + line[(i + 1) % cells]! * t)
+      out[y * size + x] = 0.045 * (line[i]! * (1 - t) + line[(i + 1) % cells]! * t)
     }
   }
   for (let n = 0; n < DENTS; n++) {
     const [cx, cy] = [random() * size, random() * size]
-    const radius = size * (0.012 + 0.026 * random() ** 1.5)
+    const radius = size * (0.007 + 0.014 * random() ** 1.5)
     const long = 1 + random() * 0.9
     const turn = random() * Math.PI
     const deep = 0.5 + random() * 0.5
@@ -45,7 +45,7 @@ export function metalHeights(size: number, seed: number): Float32Array {
 }
 
 /** How the boards of a hewn table are cut: few and thick, each as long as a repeat */
-export const PLANKS = { planks: 4, boards: 1, rings: 6 } satisfies WoodOptions
+export const PLANKS = { planks: 6, boards: 1, rings: 4 } satisfies WoodOptions
 
 /** The share of a board, from each of its long edges, that is worn round */
 const WORN = 0.07

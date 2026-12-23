@@ -7,6 +7,7 @@ import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Ambience } from "../ambience/ambience"
+import { goboDraws } from "../ambience/gobo"
 import { useFramedTable } from "./framed"
 import { RoundContext } from "./round-context"
 import type { Ambience as AmbienceSettings } from "../ambience/settings"
@@ -29,7 +30,7 @@ import { Sweep } from "./sweep"
 import { GameEnd, MomentsProvider, type TableCelebration } from "../transitions/moments"
 import type { Pose } from "../pose"
 import { SharePhoto } from "./share-photo"
-import { Surface, type SurfaceProps } from "./surface"
+import { plainCloth, Surface, type SurfaceProps } from "./surface"
 import type { Vignette } from "./table-vignette"
 
 export type { Vignette } from "./table-vignette"
@@ -145,6 +146,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
 export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
   const framed = useFramedTable()
   const ambience = framed.ambience === undefined ? ownAmbience : (framed.ambience ?? undefined)
+  const cloth = useMemo(() => (ambience && goboDraws(ambience.light) ? plainCloth(surface) : surface), [ambience, surface])
   const celebration = framed.celebration ? { ...ownCelebration, ...framed.celebration } : ownCelebration
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
@@ -176,7 +178,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const canvas = (
     <Canvas key={redrawn} id={id} style={{ background: surface.color }} gl={{ preserveDrawingBuffer: true }} dpr={[1, density]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
-      <Surface {...surface} vignette={vignette} camera={camera} />
+      <Surface {...cloth} vignette={vignette} camera={camera} />
       <EmptyPress onPress={onEmptyPress} />
       {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
       <GraphicsGuard onLost={redraw} onSlow={lighten} />

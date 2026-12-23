@@ -4,7 +4,7 @@ import type { Field } from "../debug/settings"
  * The ambience of a table: the light of the place the game is played in (a window, leaves over a garden, a ship's lantern, palms, the slats of a blind), which lies on the cloth and, as much as `cards` says, on the cards, the rays it draws through the air, and what
  * floats in it. Always slow and faint: a player who looks for it sees it, one who plays does not. Tuned on the ambience lab of the docs (`/docs/playground/ambience`).
  */
-export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "water", "hearth", "canopy", "palm", "bamboo", "cherry", "canes", "blinds"] as const
+export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "water", "hearth", "canopy", "palm", "bamboo", "cherry", "blinds"] as const
 export type AmbienceLight = (typeof AMBIENCE_LIGHTS)[number]
 
 export const AMBIENCE_MOTES = ["none", "dust", "embers", "fireflies", "snow"] as const
@@ -62,8 +62,8 @@ export const AMBIENCES = {
   bamboo: { light: "bamboo", color: "#a9c4ff", strength: 0.7, cards: 0.7, size: 17, x: 0, z: 0, angle: 14, sway: 1, speed: 1, rays: 0.05, motes: "fireflies", count: 14, glow: 0.9, moteSize: 1.4, moteColor: "#ffd98a" },
   /** By a cherry tree in blossom at nightfall: its branches reach over the table from one side */
   cherry: { light: "cherry", color: "#d6dfff", strength: 1, cards: 0.7, size: 28, x: 0, z: 0, angle: 0, sway: 1, speed: 1, rays: 0.04, motes: "none", count: 0, glow: 0.6, moteSize: 1, moteColor: "#ffd9e0" },
-  /** A patio at noon: the sun between the canes of its roof */
-  patio: { light: "canes", color: "#ffe0a6", strength: 0.85, cards: 0.7, size: 22, x: 0, z: 0, angle: -32, sway: 1, speed: 1, rays: 0.05, motes: "dust", count: 40, glow: 0.6, moteSize: 1.1, moteColor: "#fff0d6" },
+  /** A lamp hung low over the middle of the table, still: a clean pool of light, for a table whose own material is what there is to see */
+  lamp: { light: "hearth", color: "#eef2ff", strength: 0.9, cards: 0.6, size: 30, x: 0, z: 0, angle: 0, sway: 0, speed: 1, rays: 0, motes: "none", count: 0, glow: 0.6, moteSize: 1, moteColor: "#ffffff" },
   /** A room in the evening: the low sun through the slats of a blind */
   blinds: { light: "blinds", color: "#ffd0a0", strength: 0.7, cards: 0.75, size: 26, x: 0, z: -1, angle: -14, sway: 1, speed: 1, rays: 0.06, motes: "dust", count: 50, glow: 0.6, moteSize: 1.1, moteColor: "#ffe2c0" },
   /** Outside, in the cold: a pale sky through bare branches, a little snow */

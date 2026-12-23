@@ -166,6 +166,15 @@ export function readableTurn(yaw = 0): number {
   return Math.cos(yaw) < NEAR_SEAT ? Math.PI : 0
 }
 
+/**
+ * How much of the crown's height the lettering of the plate gives way by while it is its player's turn, 0 to 1, for a plate turned by `turn` on the table: the crown stands over the avatar, up the screen, and where the name runs up the screen too (a player at the left of the table) it would stand on it.
+ * Everywhere else it is 0: the name goes beside the avatar or down from it
+ */
+export function crownRoom(turn: number): number {
+  const up = Math.min(1, Math.max(0, (Math.sin(turn) - 0.3) / 0.45))
+  return up * up * (3 - 2 * up)
+}
+
 /** How near to the viewer's own way a seat faces (the cosine of its yaw) past which its plate keeps the way of its frame (`readableTurn`): the viewer's seat, and only the seats almost beside them */
 export const NEAR_SEAT = 0.8
 

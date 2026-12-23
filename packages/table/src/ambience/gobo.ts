@@ -11,7 +11,10 @@ export const GOBO_SIZE = 256
 export const goboSize = (light: AmbienceLight) => (light === "cherry" ? 640 : GOBO_SIZE)
 
 /** Whether the shape repeats over the table, rather than lying once in its middle */
-export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo", "canes"].includes(light)
+export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo"].includes(light)
+
+/** Whether the light draws something on the table (panes, branches, bulbs), rather than being a plain pool */
+export const goboDraws = (light: AmbienceLight) => light !== "none" && light !== "hearth" && light !== "lantern"
 
 export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
   const field = new Float32Array(size * size)
@@ -25,9 +28,8 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
   if (light === "canopy") paintCanopy(field, size)
   if (light === "palm") paintLayers(field, size, 61, 5, paintPalm)
   if (light === "cherry") paintCherry(field, size)
-  if (light === "canes") paintCanes(field, size)
   if (light === "bamboo") paintLayers(field, size, 83, 4, paintBamboo)
-  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, canes: 1.4, blinds: 2 }[light] * scale
+  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, blinds: 2 }[light] * scale
   const done = soft > 0 ? blur(field, size, Math.max(1, Math.round(soft)), goboRepeats(light)) : field
   return Uint8Array.from(done, (v) => Math.round(255 * Math.min(1, Math.max(0, v))))
 }
@@ -291,28 +293,6 @@ function paintCherry(field: Float32Array, size: number) {
       const r = (Math.abs((i + 0.5) / size - 0.5) ** 3 + Math.abs((j + 0.5) / size - 0.5) ** 3) ** (1 / 3)
       field[j * size + i] = field[j * size + i]! * (0.35 + 0.65 * soft[j * size + i]!) * (1 - smooth(0.3, 0.48, r))
     }
-}
-
-/** The roof of a patio: canes laid side by side, no two as thick nor as far apart, and the beams that carry them. It repeats */
-function paintCanes(field: Float32Array, size: number) {
-  const random = seeded(23)
-  const unit = size / 256
-  const gaps = Array.from({ length: 21 }, () => ({ cane: 5 + random() * 3.4, gap: 2 + random() * 5.5 }))
-  const whole = gaps.reduce((sum, one) => sum + one.cane + one.gap, 0)
-  field.fill(1)
-  const shade = shader(field, size)
-  let from = 0
-  for (const { cane, gap } of gaps) {
-    const half = (cane / whole) * size * 0.5
-    const middle = ((from + cane / 2) / whole) * size
-    const [phase, waves] = [random() * Math.PI * 2, 1 + Math.floor(random() * 2)]
-    for (let x = 0; x < size; x++) {
-      const y = middle + unit * 0.9 * Math.sin((x / size) * Math.PI * 2 * waves + phase)
-      for (let b = -half; b <= half; b += 0.5) shade(x, y + b, 0.06)
-    }
-    from += cane + gap
-  }
-  for (const beam of [0.2, 0.7]) for (let y = 0; y < size; y++) for (let b = -5 * unit; b <= 5 * unit; b++) shade(beam * size + b, y, 0)
 }
 
 /** Under a tall tree: each gap between its leaves draws the round image of the sun, large and faint or small and clear, in drifts where the tree is thin. It repeats */

@@ -79,7 +79,7 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step, stepOf } from "./turn"
 
 /** The table: a plate of dark metal, brushed, with a few shallow dents and nothing drawn on it (the owner, 2026-12-23) */
-const SURFACE = gameCloth("#29282d", null, "metal")
+const SURFACE = gameCloth("#1f1f25", null, "metal")
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
