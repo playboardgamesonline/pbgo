@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from "react"
 import { initialsOf, tagText } from "@pbgo/accounts"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Dialog, DialogContent, DialogTitle } from "@pbgo/ui/platform/dialog"
+import { useInSpace } from "@/components/member-space"
 import { SettingsNav } from "@/components/settings-nav"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
 import { SETTINGS_TEXTS } from "@/lib/i18n/settings"
@@ -15,12 +16,13 @@ import { useSiteLocale } from "@/lib/i18n/site-locale"
  * The settings of a signed-in member as a window, the way the apps the owner pointed to have them: the sidebar at the left (the member's name, which leads to their profile, the sections and Sign out), the section at its right, a close button at its
  * top right, and the page behind it dimmed. The window is the same wherever it comes from. `over` says whether it opens over the page the member was on (a link from the account menu, intercepted by `@modal`, the hub's or, over a game's board, the game's: the page stays under it and closing goes
  * back to it) or is the page itself (the address was typed, a link of an e-mail opened it, the page was reloaded: there is nothing under it, and closing leads to the front page, which sends a member to their home). The sections are the pages
- * under `/me/settings`, so a link can lead straight to one. It is centred in the whole window and keeps its size whatever the consent banner does: the banner floats over it (`docs/design/03-components/03-overlays/06-cookie-banner.md`). A slot keeps what it showed when the page changes under it, so the window draws nothing once the address is no longer the settings' (a link of the sidebar to the profile, for one).
+ * under `/me/settings`, so a link can lead straight to one. It is centred in the whole window and keeps its size whatever the consent banner does: the banner floats over it (`docs/design/03-components/03-overlays/06-cookie-banner.md`). On a phone with the web app's look the sections are a screen of the member's space instead (`MemberSpace`), when a link of the hub opens them. A slot keeps what it showed when the page changes under it, so the window draws nothing once the address is no longer the settings' (a link of the sidebar to the profile, for one).
  */
 export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { nickname: string; /** The member's tag, which the head of the window says after their name; null where it is not known. */ tag?: number | null; avatarUrl: string | null; over: boolean; children: ReactNode }) {
   const router = useRouter()
   const t = SETTINGS_TEXTS[useSiteLocale()]
   const pathname = usePathname()
+  const inSpace = useInSpace()
   const content = useRef<HTMLDivElement>(null)
 
   function onOpenChange(open: boolean) {
@@ -30,6 +32,16 @@ export function SettingsModal({ nickname, tag, avatarUrl, over, children }: { ni
   }
 
   if (!pathname.startsWith(SETTINGS_PATH) && !pathname.startsWith(`${GAME_SETTINGS_PATH}/`)) return null
+
+  // On a phone the settings are a screen of the member's space, which has the way back and the title
+  if (inSpace) {
+    return (
+      <>
+        <SettingsNav className="shrink-0 border-b px-4 pt-1 pb-3" />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-6 pb-[calc(--spacing(8)+env(safe-area-inset-bottom))]">{children}</div>
+      </>
+    )
+  }
 
   return (
     <Dialog open onOpenChange={onOpenChange}>

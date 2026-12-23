@@ -16,6 +16,8 @@ import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath } from "@/lib/i18n/locales"
 import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
+import { SPACE_PATH, useSayPageUnder } from "@/lib/member-space"
+import { SETTINGS_PATH } from "@/lib/settings-paths"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -123,10 +125,11 @@ function PhoneTopFade() {
  */
 export function SiteHeader() {
   const address = addressOf(usePathname())
-  // The settings are a window over the page the visitor was on, and the address is then the settings': while it is open the bar keeps what that page marks (the state is adjusted while rendering, not in an effect)
+  // The settings are a window over the page the visitor was on, and so is a member's space on a phone, and the address is then theirs: while one is open the bar keeps what that page marks (the state is adjusted while rendering, not in an effect)
   const [under, setUnder] = useState(address)
-  const settings = address.startsWith("/me/settings")
+  const settings = address.startsWith(SETTINGS_PATH) || address === SPACE_PATH
   if (!settings && under !== address) setUnder(address)
+  useSayPageUnder(under)
   // A page under a language's prefix (`/fr/about`, `/fr/game/skyjo`) has the bar in that language, and the bar reads the rest of its address as the English page's
   const { locale: addressLocale, path: pathname } = localeOfPath(settings ? under : address)
   // The member's own pages keep one address and are in the language they picked (`memberLocale`), and so is the bar over them

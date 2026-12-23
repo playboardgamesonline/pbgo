@@ -2,16 +2,15 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { initialsOf, type Account } from "@pbgo/accounts"
 import { DEMO_ACCOUNT } from "@pbgo/accounts/demo"
 import type { Friend } from "@pbgo/ui/friends"
 import { Avatar, AvatarCount, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
-import { Button } from "@pbgo/ui/platform/button"
 import { ChatWindow } from "@pbgo/ui/platform/chat-window"
 import { FriendsBar } from "@pbgo/ui/platform/friends-bar"
 import { FriendsRow } from "@pbgo/ui/platform/friends-row"
-import { ArrowRight01Icon, Download01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons"
+import { Download01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
 import { PanelPresence } from "@pbgo/ui/platform/panel-presence"
@@ -28,8 +27,8 @@ import { AccountMenu } from "@/components/account-menu"
 import { InstallAppDialog, useInstallApp } from "@/components/install-app"
 import { LevelBadge } from "@/components/level-badge"
 import { usePhoneCorner } from "@/components/phone-corner"
-import { GAME_MENU_TEXTS } from "@/lib/i18n/game-menu"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
 import { changeFriends, useFriendActions } from "@/components/friend-actions"
 import { useReceivedRequestToasts } from "@/components/friend-toasts"
@@ -43,6 +42,8 @@ import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
 import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
+import { SPACE_PATH, useMemberPhone, useOfferSocial } from "@/lib/member-space"
+import { useMatches } from "@/lib/use-matches"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
 import { OpenTableCapsule, useHomeTables } from "./home-open-tables"
@@ -50,21 +51,6 @@ import { PhoneSearchField, usePhoneSearchOffer } from "./phone-search"
 
 /** A phone, upright or sideways: the compact layout of the games (`short`, `packages/core/styles/game.css`) and the screens before the board, which stand upright. */
 const SMALL_SCREEN = "(max-height: 30rem), (max-width: 48rem)"
-
-/** A window under `md`, where the row of the member's picture stands in place of the closed dock. */
-const UNDER_MD = "(max-width: 47.99rem)"
-
-function useMatches(media: string): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia(media)
-      query.addEventListener("change", notify)
-      return () => query.removeEventListener("change", notify)
-    },
-    () => window.matchMedia(media).matches,
-    () => false,
-  )
-}
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
 const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
@@ -113,9 +99,9 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   // On the screen of a game held on a phone the closed dock is the picture alone: the panel is opened from its menu
   const smallScreen = useMatches(SMALL_SCREEN)
   const pictureOnly = game !== undefined && smallScreen
-  // On a phone the member's space is a view of its own that comes from the right (`SideView`), and not the dock grown into a panel. A link followed from it (the profile, the settings) closes it
-  const underMd = useMatches(UNDER_MD)
-  const asView = phone && game === undefined && underMd
+  // On a phone the friends are a view of their own that comes from the right (`SideView`), and not the dock grown into a panel. A link followed from it closes it
+  const memberPhone = useMemberPhone()
+  const asView = game === undefined && memberPhone
   // A conversation opened in the view leaves with it: on a phone it would cover the page and its tab bar
   const closeView = () => {
     setOpen(false)
@@ -183,10 +169,12 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   const chatFriend = chatWith && (social.friends.find((friend) => friend.id === chatWith.id) ?? chatWith)
   const thread = useChatThread(preview ? null : chatFriend, { active: chatOpen, onGone: () => setChatOpen(false) })
   // The panel on its friends tab: what the "+N" of the bar opens
-  const showFriends = () => {
+  const showFriends = useCallback(() => {
     setTab("friends")
     setOpen(true)
-  }
+  }, [])
+  // The member's space on a phone has the button that opens them, with what waits there
+  useOfferSocial(waiting, showFriends)
   // A press on a connected friend of the bar opens their conversation
   const showFriend = (friend: Friend) => openChat(friend)
   const send = (friend: Friend, text: string) =>
@@ -230,7 +218,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
       shareLabel={copied ? words.social.linkCopied : words.social.inviteFriend}
     />
   )
-  // The conversation that is open: over the page or, on a phone, over the member's space while that is what is open, since a view holds the pointer and the focus
+  // The conversation that is open: over the page or, on a phone, over the friends while that is what is open, since a view holds the pointer and the focus
   const chat = (
     <PanelPresence
       open={chatOpen}
@@ -261,19 +249,19 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   return (
     <>
       {phone && phoneRow && (asView || !open) && (
-        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens their space over the page (`SideView`), what the friends are doing, then the offer to install the app
+        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens their space over the page (`MemberSpace`), what the friends are doing, which opens the friends, then the offer to install the app
         <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 md:hidden">
-          <button
-            type="button"
+          <Link
+            href={SPACE_PATH}
+            scroll={false}
             aria-label={t.accountOf(account.nickname, waiting)}
-            onClick={showFriends}
             className="pointer-events-auto shrink-0 rounded-full p-0.5 ring-2 ring-foreground outline-none focus-visible:ring-ring"
           >
             <Avatar size="lg" className="[--cutout:var(--background)]">
               {picture}
               <AvatarCount count={waiting} />
             </Avatar>
-          </button>
+          </Link>
           {/* A page with a search screen (Games, Tables, Tournaments) has its search field in place of the capsules and the offer to install */}
           {search ? (
             <PhoneSearchField label={search.label} placeholder={search.placeholder} />
@@ -356,28 +344,11 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
         <SideView
           open={open}
           onClose={closeView}
-          title={t.accountOf(account.nickname, waiting)}
+          title={PROFILE_TEXTS[locale].friends}
+          showTitle
           backLabel={GAME_PAGE_TEXTS[locale].back}
-          action={
-            <AccountMenu account={account} onLeave={closeView}>
-              <Button variant="secondary" size="icon-lg" className="size-12 rounded-full" aria-label={GAME_MENU_TEXTS[locale].more}>
-                <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-5.5" />
-              </Button>
-            </AccountMenu>
-          }
           over={chat}
         >
-          <Link href="/me/profile" onClick={closeView} className="mx-4 mb-4 flex min-w-0 items-center gap-4 rounded-2xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:bg-muted/50">
-            <Avatar size="xl">
-              {picture}
-              <PresenceDot status="online" />
-            </Avatar>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <OwnName account={account} className="text-xl leading-tight font-strong text-foreground" />
-              <span className="text-sm text-muted-foreground">{t.online}</span>
-            </span>
-            <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </Link>
           {panel}
         </SideView>
       )}

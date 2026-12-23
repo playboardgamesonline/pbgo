@@ -42,7 +42,7 @@ const UNDER: Place = { side: "bottom", align: "end", sideOffset: 4, alignOffset:
  * On the screen of a game (`game`: the rows of the game, which core draws, see `HudMenu`) they come first, under the head and above the pages of the account, which then open in a new tab: a click on one must not take the
  * visitor away from the table they are playing at. The settings are the exception: they open as a window over the board, at the address that the games' window answers (`GAME_SETTINGS_PATH`), and closing it leaves the board as it was.
  */
-export function AccountMenu({ account, beside, game, onFriends, onLeave, children }: { account: Account; beside?: string; game?: ReactNode; /** Opens the panel of the friends: a row of its own where the bar has no button for it (the screen of a game on a phone) */ onFriends?: () => void; /** The menu is in the member's own space on a phone (`SideView`), which says who they are: the menu has no head, and a page picked closes the space, even the page they are on */ onLeave?: () => void; children: ReactNode }) {
+export function AccountMenu({ account, beside, game, onFriends, children }: { account: Account; beside?: string; game?: ReactNode; /** Opens the panel of the friends: a row of its own where the bar has no button for it (the screen of a game on a phone) */ onFriends?: () => void; children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const locale = useSiteLocale()
   const t = SETTINGS_TEXTS[locale]
@@ -72,23 +72,19 @@ export function AccountMenu({ account, beside, game, onFriends, onLeave, childre
           {children}
         </DropdownMenuTrigger>
         <DropdownMenuContent side={place.side} align={place.align} sideOffset={place.sideOffset} alignOffset={place.alignOffset} className="w-72">
-          {!onLeave && (
-            <>
-              <DropdownMenuLabel className="flex flex-col items-start gap-3 px-2 pt-2 pb-1.5">
-                <Avatar size="xl">
-                  {account.avatarUrl && <AvatarImage src={account.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-                  <AvatarFallback>{initialsOf(account.nickname)}</AvatarFallback>
-                  <PresenceDot status="online" />
-                </Avatar>
-                <span className="flex max-w-full flex-col gap-0.5">
-                  <OwnName account={account} className="text-base text-foreground" />
-                  <span className="truncate text-xs">{t.menu.online}</span>
-                  <span className="truncate text-xs">{account.email ?? (account.provider ? t.menu.signedInWith(PROVIDER_NAMES[account.provider]) : t.menu.demo)}</span>
-                </span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-            </>
-          )}
+          <DropdownMenuLabel className="flex flex-col items-start gap-3 px-2 pt-2 pb-1.5">
+            <Avatar size="xl">
+              {account.avatarUrl && <AvatarImage src={account.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+              <AvatarFallback>{initialsOf(account.nickname)}</AvatarFallback>
+              <PresenceDot status="online" />
+            </Avatar>
+            <span className="flex max-w-full flex-col gap-0.5">
+              <OwnName account={account} className="text-base text-foreground" />
+              <span className="truncate text-xs">{t.menu.online}</span>
+              <span className="truncate text-xs">{account.email ?? (account.provider ? t.menu.signedInWith(PROVIDER_NAMES[account.provider]) : t.menu.demo)}</span>
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
           {game && (
             <>
               {game}
@@ -102,28 +98,28 @@ export function AccountMenu({ account, beside, game, onFriends, onLeave, childre
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
-            <Link href="/me/profile" {...away} onClick={onLeave}>
+            <Link href="/me/profile" {...away}>
               <RowIcon icon={UserIcon} />
               {t.menu.profile}
               {arrow}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/me/career" {...away} onClick={onLeave}>
+            <Link href="/me/career" {...away}>
               <RowIcon icon={Medal01Icon} />
               {t.menu.career}
               {arrow}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href={`${game ? GAME_SETTINGS_PATH : SETTINGS_PATH}/account`} onClick={onLeave}>
+            <Link href={`${game ? GAME_SETTINGS_PATH : SETTINGS_PATH}/account`}>
               <RowIcon icon={Settings02Icon} />
               {t.settings}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href={hrefIn("/changelog", locale)} {...away} onClick={onLeave}>
+            <Link href={hrefIn("/changelog", locale)} {...away}>
               <RowIcon icon={SparklesIcon} />
               {CHROME_TEXTS[locale].tabs.whatsNew}
               {arrow}
@@ -131,7 +127,7 @@ export function AccountMenu({ account, beside, game, onFriends, onLeave, childre
           </DropdownMenuItem>
           {/* The installed app has no footer, and a member's bar has no About tab: the page is reached from here */}
           <DropdownMenuItem asChild className="hidden standalone:flex">
-            <Link href={hrefIn("/about", locale)} {...away} onClick={onLeave}>
+            <Link href={hrefIn("/about", locale)} {...away}>
               <RowIcon icon={InformationCircleIcon} />
               {CHROME_TEXTS[locale].tabs.about}
               {arrow}

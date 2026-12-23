@@ -16,12 +16,14 @@ const PUSHED = { distance: 120, velocity: 500 }
 /**
  * A view of its own that slides over the whole screen of a phone from its right edge, as a phone's app opens the next screen (the member's own space, from their picture): a round button at the top left goes back, and so do Escape and pushing the view to the right with a finger. `action` is what the
  * page puts at the other end of that line (the menu of the account), and `over` what lies over the view and inside it (a conversation). What it holds fills the rest of the screen and scrolls inside itself. `open` is the page's: the view asks to close (`onClose`) and leaves the way it came once `open` is
- * false. With less motion it fades.
+ * false (`onClosed`). With less motion it fades.
  */
 function SideView({
   open,
   onClose,
+  onClosed,
   title,
+  showTitle = false,
   backLabel,
   action,
   over,
@@ -30,8 +32,11 @@ function SideView({
 }: {
   open: boolean
   onClose: () => void
-  /** What the view is, for a screen reader. */
+  /** The view has left. */
+  onClosed?: () => void
+  /** What the view is, for a screen reader, and in the middle of its top line with `showTitle`. */
   title: string
+  showTitle?: boolean
   /** What the button that goes back says to a screen reader. */
   backLabel: string
   action?: React.ReactNode
@@ -47,7 +52,7 @@ function SideView({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <MotionPreference>
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={onClosed}>
           {open && (
             <DialogPrimitive.Portal forceMount key="view">
               <DialogPrimitive.Overlay forceMount asChild>
@@ -77,8 +82,8 @@ function SideView({
                   dragElastic={{ left: 0, right: 1 }}
                   onDragEnd={release}
                 >
-                  <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
-                  <div data-slot="side-view-bar" className="flex shrink-0 items-center justify-between px-3 pt-6 pb-2">
+                  <div data-slot="side-view-bar" className="relative flex shrink-0 items-center justify-between px-3 pt-6 pb-2">
+                    <DialogPrimitive.Title className={showTitle ? "absolute inset-x-20 top-6 flex h-12 items-center justify-center truncate text-lg" : "sr-only"}>{title}</DialogPrimitive.Title>
                     <DialogPrimitive.Close asChild>
                       <Button variant="secondary" size="icon-lg" className="size-12 rounded-full" aria-label={backLabel}>
                         <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-5.5" />
