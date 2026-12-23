@@ -196,6 +196,7 @@ export const GAMES = [
     slug: "pili-pili",
     name: "Pili Pili",
     tagline: "Pili Pili, online with friends.",
+    players: { min: 2, max: 8 },
     sanityProjectId: "psdhn66g",
     aids: ["card-powers", "unplayable-cards"],
     live: true,

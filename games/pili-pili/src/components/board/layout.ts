@@ -159,6 +159,8 @@ export type Line = {
 
 /** How far behind the hand the light of a player who can be chosen reaches: a hand stands, so a side player's leans out of the box it stands on */
 const PRESS_PAD = 0.5
+/** The light's room round the words of the plate, which the line of the light would cross without it */
+const PLATE_PAD = 0.18
 
 /** The line of the player in `seat` at a table of `chairs` chairs: the plate stands above the hand */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
@@ -167,7 +169,7 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const plate = plateAbove(hand, settings)
   const plateBox = plateBoxOf(plate, settings)
   const press = joinBoxes([viewer ? { ...plateBox } : hand, plateBox])!
-  return { seat, viewer, hand, plate, plateBox, press: { ...press, maxZ: press.maxZ + (viewer ? 0 : PRESS_PAD) } }
+  return { seat, viewer, hand, plate, plateBox, press: { ...press, minX: press.minX - PLATE_PAD, maxX: press.maxX + PLATE_PAD, minZ: press.minZ - PLATE_PAD, maxZ: press.maxZ + (viewer ? 0 : PRESS_PAD) } }
 }
 
 /** The line of every player, by id */

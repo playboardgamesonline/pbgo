@@ -142,7 +142,7 @@ None blocking. The board will need a way to show the look's hourglass from `view
 
 ### Doubtful
 - A card played blind is sent with the Joker's strongest value (56, 0 with Reversed): the player cannot see whether it is the Joker.
-- No `check-board.config.mjs` yet.
+- `pnpm check:board pili-pili` passes (2, 3 and 4 players, `check-board.config.mjs`); it presses a card and the trick, the bet being a row of buttons of the page.
 
 ## Content
 - **Lists** (Studio sidebar after the shared singletons): Cards (`card`: Game key, Visual; 56 documents `card-n-1`…`card-n-55`, `card-joker`; no name: the Joker's is the `joker` word of the board), Mission cards (`mission`: Game key, Name, Effect, Visual; 36 documents `mission-<key>`). `game` in two tabs: Card backs (`cardBack`, `missionBack`, the default tab) and Pilis (`piliCounter`). `texts` replaces the shared one with a Board tab of the 42 `WORD_FIELDS`.

@@ -139,6 +139,8 @@ export async function launchBrowser({ reducedMotion = false, liftCors = false, b
     "--disable-renderer-backgrounding",
     "--disable-backgrounding-occluded-windows",
     ...(found.shell ? [] : ["--headless=new"]),
+    // Chromium does not start as root with its sandbox: a cloud session's container runs as root, and the page is our own dev server
+    ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
     "about:blank",
   ]
   const child = spawn(found.path, flags, { stdio: "ignore" })

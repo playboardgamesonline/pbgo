@@ -35,6 +35,7 @@ import {
   useDropZones,
   useHandDrag,
   useLettering,
+  useSequence,
   useSettings,
   useUnplayable,
   useViewport,
@@ -189,19 +190,29 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   const winning = view.lastTrick && view.lastTrick.plays.some((play) => play.card.id === told.lastWinner) ? told.lastWinner : null
   const lying = view.trick.length === 0 ? (view.lastTrick?.plays ?? []) : []
   const onTrick = [...lying, ...view.trick]
+  // While a card is ready to be played its place is pressed (the zone under the cards), so a card lying there takes no press of its own
   const trick = onTrick.map((play, order) => {
     const front = faces.face(play.card.type)
     const origin = originOf(play.card.id)
     return {
       pose: trickPose(order, onTrick.length, players, play.card.id, chairs),
-      card: hold({ key: play.card.id, id: play.card.id, front, back: faces.back, shadow: false, ...(origin ? { from: origin } : {}), ...(play.card.id === winning ? { state: "selected" as const } : {}), onPress: () => (playReady(step, choice) && !sending ? apply(pressTrick(view, step, choice)) : zoom(play.card.id, front)), ariaLabel: play.value === undefined ? cardName(play.card) : `${cardName(play.card)} · ${play.value}` }),
+      card: hold({ key: play.card.id, id: play.card.id, front, back: faces.back, shadow: false, ...(origin ? { from: origin } : {}), ...(play.card.id === winning ? { state: "selected" as const } : {}), ...(playReady(step, choice) && !sending ? {} : { onPress: () => zoom(play.card.id, front) }), ariaLabel: play.value === undefined ? cardName(play.card) : `${cardName(play.card)} · ${play.value}` }),
     }
   })
-  // The tricks gathered with the last move: each card lies where it was until its trick sets out, then flies face down to its winner, where it is put aside
-  const gathered = (timeline && moving ? timeline.gathers : []).flatMap((gather) => {
-    const winner = placed.get(gather.winner)
+  // The tricks gathered with the last move: each card lies where it was until its trick sets out (`useSequence`, the kit's clock of a state that changes on a clock), then flies face down to its winner, where it is put aside
+  const gathers = timeline && moving ? timeline.gathers : []
+  const sequence = useSequence({
+    active: gathers.length > 0,
+    start: { set: 0 },
+    final: { set: gathers.length },
+    steps: gathers.map((gather, i) => [gather.at * 1000, { set: i + 1 }] as const),
+    key: timeline?.v ?? 0,
+  })
+  const setOut = sequence.state?.set ?? gathers.length
+  const gathered = gathers.flatMap((gather, g) => {
+    const winner = g < setOut ? placed.get(gather.winner) : undefined
     return gather.plays.map((play, order) => ({
-      pose: winner ? { ...gatheredTo(winner.seat, chairs), delay: gather.at } : trickPose(order, gather.plays.length, players, play.card.id, chairs),
+      pose: winner ? gatheredTo(winner.seat, chairs) : trickPose(order, gather.plays.length, players, play.card.id, chairs),
       card: { key: `gathered-${play.card.id}`, id: play.card.id, front: faces.face(play.card.type), back: faces.back, shadow: false } satisfies ZoneCard,
     }))
   })

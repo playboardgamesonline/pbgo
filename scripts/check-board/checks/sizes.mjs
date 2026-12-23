@@ -47,7 +47,8 @@ export async function sizes(ctx, seats) {
         }
         if (!still.settled) env.warn(`${name} ${size}: the board never stood still`)
         if (metrics.scrollsSideways) env.warn(`${name} ${size}: the page scrolls sideways (${metrics.scrollWidth} px wide in a ${metrics.innerWidth} px window)`)
-        for (const p of pressables.filter((item) => !item.reachable)) {
+        // The surface of the table takes a press too (a click beside everything lays a card back), just under its height 0: it is no control, and a card that lies in the exact middle covers its centre
+        for (const p of pressables.filter((item) => !item.reachable && !(item.world?.[1] < 0))) {
           // every control must be reachable in the first window, the laptop; in a smaller one the table may legitimately lie under the platform's boxes
           const message = `${name} ${size}: a control (${p.path}, at ${p.world?.map((v) => Math.round(v * 10) / 10).join(", ")}) cannot be pressed: ${p.why}`
           if (size === `${reference[0]}x${reference[1]}`) env.fail(message)
