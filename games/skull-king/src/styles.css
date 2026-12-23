@@ -1,3 +1,18 @@
 /* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
 @import "@pbgo/core/styles/game.css";
 @source ".";
+
+/* The booklet's lettering: IM Fell DW Pica SC, the font of its headings (SIL Open Font License), and EB Garamond for its text, the free Garamond in place of Garamond Premier Pro, whose web licence is Adobe's. The one weight of the title font stands for all of them, so that no browser thickens it. A font uploaded in the gamemaster (Visual) wins. */
+@font-face {
+  font-family: "Skull King Title";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource/im-fell-dw-pica-sc/files/im-fell-dw-pica-sc-latin-400-normal.woff2") format("woff2");
+  /* its figures are old ones, whose 1 reads as an I: a score, a bid and their signs are in EB Garamond */
+  unicode-range: U+0020-002A, U+002E-002F, U+003A-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+
+:root {
+  --font-body: "EB Garamond Variable", Georgia, serif;
+  --font-title: "Skull King Title", var(--font-body);
+}

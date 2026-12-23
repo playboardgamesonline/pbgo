@@ -41,6 +41,8 @@
 /* Game theme: defaults, overridden at runtime by the admin settings (inline style on <html>) */
 :root {
   --radius: 0.75rem;
+  /* How much larger the title font is set in the lists of the screen, for a game whose own is so narrow that it reads small beside the text */
+  --display-scale: 1;
   --font-body: ui-rounded, "Avenir Next", "Nunito", system-ui, -apple-system, sans-serif;
   --font-title: var(--font-body);
 
@@ -70,7 +72,8 @@
 
 /* Utilities that only games have (the other tokens are mapped by platform.css) */
 @theme inline {
-  --font-display: var(--font-title);
+  /* `--font-digits`: a game whose title font draws its figures as signs names another one for them, a family that holds the figures alone, with its comma (`"Odin Figures",`) */
+  --font-display: var(--font-digits,) var(--font-title);
   --color-surface: var(--surface);
   --color-surface-dark: var(--surface-dark);
   --color-accent-game: var(--accent-game);

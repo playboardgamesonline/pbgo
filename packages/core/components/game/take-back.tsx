@@ -15,6 +15,7 @@ import { useMotion } from "../../lib/use-motion"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { InfoMomentView } from "./info-moment"
+import { NoticeShade } from "./notice-shade"
 import { PlayerAvatar } from "./player-seat"
 import { useTableLine } from "./table-line"
 import { PlayerName } from "./ticker"
@@ -23,7 +24,7 @@ import { PlayerName } from "./ticker"
 const BY_THE_CHAT = cn(
   "pointer-events-none absolute right-[24.25rem] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex transition-[right] duration-slow ease-standard motion-reduce:transition-none",
   "group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[45.5rem]",
-  "rail:right-[calc(var(--rail)+1.25rem)] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[calc(var(--rail)+22.5rem)]",
+  "rail:right-[calc(var(--rail)+5.75rem)] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[calc(var(--rail)+26.75rem)]",
   "short:inset-x-0 short:top-(--notice) short:bottom-auto short:-translate-y-1/2 short:justify-center",
 )
 
@@ -58,6 +59,7 @@ export function TakeBack() {
       <div className={BY_THE_CHAT} style={{ "--notice": `${INFO_MOMENT.top * 100}%` } as React.CSSProperties}>
         <AnimatePresence>{offered && <TakeBackButton key={`open-${version}`} code={game.code} inMs={shown.inMs} onUpdate={line.onUpdate} />}</AnimatePresence>
       </div>
+      <NoticeShade show={!!taken} />
       <div className="pointer-events-none absolute right-(--rail,0px) left-0 z-30 flex -translate-y-1/2 justify-center px-4" style={{ top: `${INFO_MOMENT.top * 100}%` }}>
         <AnimatePresence>
           {taken && (

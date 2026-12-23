@@ -3,14 +3,16 @@
 import { motion } from "motion/react"
 import { Fragment, useEffect, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
-import { useRoundMoment } from "../../lib/round-moment"
 import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
+import { useRail } from "../../lib/use-rail"
 import { shortName } from "../../lib/short-name"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
+import { OneLine } from "./one-line"
 import { hasPrompt, PromptLine } from "./prompt-line"
+import { useTurnHeld } from "./turn-held"
 import { BreakRing, ROUND_BREAK_SECONDS } from "./round-break"
 
 /** One turn of the history: its author and the actions shown (each action is rendered by the game). */
@@ -86,6 +88,9 @@ function WaitingLabel({ playerIds }: { playerIds: readonly string[] }) {
 /** The history fades out at the bottom, and at the top once it has scrolled, so that a line is never cut off sharp */
 const fadeOf = (scrolled: boolean) => `linear-gradient(to bottom, ${scrolled ? "transparent 0%, black 12%" : "black 0%"}, black var(--log-solid, 55%), transparent 100%)`
 
+/** The rows of the information of the turn on their one line: a quiet dot between two of them */
+const INFO_ROWS = "[&>div>*+*]:before:mr-[0.1em] [&>div>*+*]:before:text-foreground/40 [&>div>*+*]:before:content-['·']"
+
 /** One turn of the history as the view draws it: the colour of its player's seat, their name, and what they did */
 export type TickerTurn = { key: string | number; color: string | undefined; name: React.ReactNode; entries: { key: string | number; node: React.ReactNode }[] }
 
@@ -103,10 +108,13 @@ export function TickerView({
   line,
   prompt,
   showPrompt = false,
+  promptPicture,
   info,
   turns,
   sentences = false,
   low = false,
+  crowned = false,
+  column = false,
   historyLabel,
   motionMode,
 }: {
@@ -119,45 +127,56 @@ export function TickerView({
   prompt?: React.ReactNode
   /** Draw `prompt` under the main line too (`showPrompt` of `Ticker`) */
   showPrompt?: boolean
+  /** A picture of the game at the head of the prompt that is drawn (`promptPicture` of `Ticker`) */
+  promptPicture?: string | null
   info?: React.ReactNode
   turns: TickerTurn[]
   sentences?: boolean
   /** The log rests at its last lines alone, as it does in a small window: a table of three, whose player on the left sits right under it */
   low?: boolean
+  /** The main line says whose turn it is: in the column of information the crown of the players' list says it, so the picture and the line are not drawn there, and the line is read out alone */
+  crowned?: boolean
+  /** It is drawn in the column of information: what holds for the round comes first there, over the players, and stays where it is while the lines under them come and go */
+  column?: boolean
   historyLabel: string
   motionMode: Motion
 }) {
   const [scrolled, setScrolled] = useState(false)
   const hasShownPrompt = showPrompt && hasPrompt(prompt)
+  const inHead = column ? undefined : info
   const enter = { duration: fade(motionMode, 0.25), ease: EASE_STANDARD }
   return (
     <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2 rail:contents">
       <PromptLine prompt={prompt} />
+      {column && info && <div className="mb-3 has-[>div>div:empty]:hidden font-display text-[length:calc(0.9375rem*var(--display-scale,1))] leading-none group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1"><OneLine className={INFO_ROWS}>{info}</OneLine></div>}
       <motion.div
         key={headKey}
         initial={{ opacity: 0, y: -travel(motionMode, 6) }}
         animate={{ opacity: 1, y: 0 }}
         transition={enter}
         // the picture beside two lines; in the column of information the second one has its whole width, under the picture
-        className={cn("items-center gap-x-3 gap-y-2 rail:order-1 rail:gap-y-3 short:flex short:flex-col short:items-start short:gap-1.5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
+        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:items-end rail:justify-end rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)] rail:grid-cols-[auto_fit-content(100%)]" : "flex flex-col items-start")}
       >
-        {avatar && <div className={cn("short:hidden", (info || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
-        <p className="min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-xl rail:leading-tight">{line}</p>
+        {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (inHead || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
+        <p className={cn("min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-base rail:leading-tight", crowned && "rail:sr-only")}>{line}</p>
         {hasShownPrompt && (
-          <motion.p
+          <motion.div
             key={typeof prompt === "string" ? prompt : undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={enter}
             aria-hidden
-            title={typeof prompt === "string" ? prompt : undefined}
-            // one line, whatever it says: a player who knows the game reads it at a glance
-            className="max-w-full truncate text-sm leading-snug text-foreground/70 short:text-xs rail:col-span-2 rail:text-[0.8125rem] rail:tracking-[-0.015em] rail:max-[1359px]:text-xs"
+            // one line: a player who knows the game reads it at a glance. `OneLine` shrinks the longest of them to the width of the column
+            className="w-full max-w-full text-sm leading-snug text-foreground/80 short:text-xs rail:col-span-2"
           >
-            {prompt}
-          </motion.p>
+            <OneLine>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a picture of the board, already loaded by it and served as it is */}
+              {promptPicture && <img src={promptPicture} alt="" className="h-[1.7em] w-auto shrink-0 rounded-[0.18em]" />}
+              <span>{prompt}</span>
+            </OneLine>
+          </motion.div>
         )}
-        {info && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs rail:col-span-2 rail:gap-x-3 rail:text-[0.8125rem]">{info}</div>}
+        {inHead && <OneLine className={cn("font-display text-sm leading-none short:text-xs", INFO_ROWS)}>{inHead}</OneLine>}
       </motion.div>
       <motion.div
         key={`line-${headKey}`}
@@ -165,7 +184,7 @@ export function TickerView({
         initial={{ opacity: 0, scaleX: motionMode === "reduced" ? 1 : 0.2 }}
         animate={{ opacity: 1, scaleX: 1 }}
         transition={{ duration: fade(motionMode, 0.45), ease: EASE_STANDARD }}
-        className="h-px w-64 max-w-full origin-left short:w-48 rail:order-2 rail:mt-4 rail:mb-3 rail:w-full"
+        className="h-px w-64 max-w-full origin-left short:w-48 rail:hidden"
         style={{ backgroundImage: `linear-gradient(to right, ${accent ?? "color-mix(in oklab, var(--foreground) 40%, transparent)"}, transparent)` }}
       />
       {turns.length > 0 && (
@@ -176,11 +195,11 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:order-4 rail:mt-4 rail:max-h-none rail:min-h-0 rail:w-full rail:max-w-none rail:flex-1 rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:80%] rail:hover:max-h-none rail:focus-visible:max-h-none")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-[max(12rem,78%)] rail:self-end rail:max-w-full rail:shrink rail:border-t rail:border-accent-game/30 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
-          <ol className="flex flex-col items-start gap-2.5 text-sm leading-snug short:gap-1.5 short:text-xs">
+          <ol className="flex flex-col items-start rail:items-end gap-2.5 text-sm leading-snug short:gap-1.5 short:text-xs">
             {turns.map((turn, index) => {
               // One move is one line; several are listed under the player's name. The entries keep their place in the list when a second one comes, so the first does not play its entrance again
               const alone = turn.entries.length === 1
@@ -242,6 +261,8 @@ function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: b
  *
  * In the break between two rounds (`rest`) it is nobody's turn: the ring of the break takes the place of the picture and the line says which round is over (`docs/design/04-in-game/10-turn-and-round-end.md`).
  *
+ * In the column of information (`lib/rail`) the crown that turns beside a player of the list says whose turn it is: the picture and the turn line are not drawn there, only what holds for the round and the lines of a table where nobody plays (it opens, a round is over). The log rests under it at its last turns and scrolls, narrower than the scores above it, which are the full width of the column, and as wide as them in a small window. Every block there lies against the right edge, each turn of the log as wide as its own words, while the text inside a block still reads from the left.
+ *
  * It is text over the table: the head lets the pointer through to the table, and the history scrolls under the pointer (its box is as wide as its widest line, with no scrollbar), with nothing to fold. On a short viewport (a phone held sideways) it has
  * less height.
  */
@@ -251,6 +272,7 @@ export function Ticker({
   idle,
   prompt,
   showPrompt = false,
+  promptPicture,
   status,
   history,
   sentences = false,
@@ -267,6 +289,8 @@ export function Ticker({
    * banner writes no instruction in any other game. One short, fixed sentence of the game's words
    */
   showPrompt?: boolean
+  /** A picture of the game at the head of the prompt that is drawn: the back of its cards, a token */
+  promptPicture?: string | null
   /** The information of the turn beside the main line: rows of `TurnInfo` (the round, what ends the game) and, when a row cannot say it, a component of the game's own */
   status?: React.ReactNode
   history: HistoryTurn[]
@@ -278,13 +302,17 @@ export function Ticker({
   const t = useText()
   const motionMode = useMotion()
   const { game, color } = useGame()
+  const rail = useRail()
   const waiting = idle ?? (game.status === "over" ? t("gameOver") : t("waiting"))
   const me = game.meId
-  // The table puts the round away: the game is in the next one already, and the banner stays on the round that is over until the deal
-  const putAway = useRoundMoment()
+  // Nobody may play yet. The table puts a round away and deals the next one: the game is in that one already, and the banner stays on the round that is over. The table opens: it is nobody's turn, and the banner says so until the last card is dealt
+  const held = useTurnHeld()
   const [over, setOver] = useState<TickerBreak | null>(null)
   if (rest && (rest.round !== over?.round || rest.unit !== over?.unit)) setOver(rest)
-  const kept = !rest && putAway ? over : null
+  // A rematch opens on the same screen: the last round of the game before it is not said again
+  if (over && !rest && game.status === "over") setOver(null)
+  const kept = !rest && held ? over : null
+  const opening = held && !rest && !kept
   const mine = me && waitingFor?.includes(me) ? me : null
   const several = waitingFor && !mine && waitingFor.length > 1 ? waitingFor : null
   const breakLine = ({ round, unit }: TickerBreak) => (unit ? t("unitOver", { unit }) : t("roundOver", { number: round }))
@@ -292,10 +320,14 @@ export function Ticker({
   // The game waits for nobody while the last move of a round plays out on the table: the banner stays on the player who made it, and never falls back to the words of a table that is being set
   const [played, setPlayed] = useState<string | null>(null)
   if (now && now !== played) setPlayed(now)
-  const turn = now ?? (!idle && !several && game.status === "playing" ? played : null)
+  const turn = opening ? null : (now ?? (!idle && !several && game.status === "playing" ? played : null))
+  const crowned = !rest && !kept && !opening && game.status === "playing" && !!(several || turn)
   return (
     <TickerView
-      headKey={rest || kept ? `rest-${(rest ?? kept)!.round}` : several ? several.join(",") : (turn ?? waiting)}
+      crowned={crowned}
+      column={rail > 0}
+      // in the column the head draws no turn: it does not play its entrance again at each one
+      headKey={crowned && rail > 0 ? "turn" : rest || kept ? `rest-${(rest ?? kept)!.round}` : opening ? waiting : several ? several.join(",") : (turn ?? waiting)}
       avatar={
         rest ? (
           <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
@@ -310,9 +342,10 @@ export function Ticker({
         )
       }
       accent={!rest && !kept && turn ? color(turn) : undefined}
-      line={rest || kept ? breakLine((rest ?? kept)!) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
-      prompt={prompt}
+      line={rest || kept ? breakLine((rest ?? kept)!) : opening ? waiting : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
+      prompt={kept || opening ? null : prompt}
       showPrompt={showPrompt}
+      promptPicture={promptPicture}
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, color: color(entry.playerId), name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
       sentences={sentences}

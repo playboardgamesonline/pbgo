@@ -1,6 +1,6 @@
 # Moments of information
 
-What another player did **to the viewer** is said on the viewer's screen alone: a Guard that asks them for a King, an Assassin that takes a card of their domain, a teammate who tells them "red". It looks a little like a transition, and is none: one line laid on the table with no card or pill behind it, in the middle of the screen's width, under its top edge or in its middle, never over the whole screen and with no veil of its own. Who did it (their picture, their name in their colour), one short sentence, and what it is about when the table no longer shows it (the card that left; for a clue, how many cards and the colour or value as the cards print them).
+What another player did **to the viewer** is said on the viewer's screen alone: a Guard that asks them for a King, an Assassin that takes a card of their domain, a teammate who tells them "red". It looks a little like a transition, and is none: one line laid on the table with no card or pill behind it, in the middle of the screen's width, under its top edge or in its middle, never over the whole screen. Who did it (their picture, their name in their colour), one short sentence, and what it is about when the table no longer shows it (the card that left; for a clue, how many cards and the colour or value as the cards print them).
 
 ```specimen
 info-moments
@@ -15,7 +15,7 @@ info-moments
 - **Nothing on a reload.** The lines of the log that were there when the board opened (a late join, a reload) and those that came behind the start screen say nothing.
 - **A word Sanity does not have yet shows nothing.** A player never reads `[missing: …]`: the moment is skipped until the word is published.
 
-It moves in the kit's motion language (Supple, [Motion](./36-motion.md)): it rises 14 px into place on the travel curve and leaves fading upward; under reduced motion it only fades. It is written in the screen's display font and the table's ink, with the halo of the text of the table (`table-ink`) and no shade behind it (a board keeps the band at the top clear of its cards with `NOTICE_ROOM`); a figure is written in the display font the game uploaded, and it is read out in a polite live region.
+It moves in the kit's motion language (Supple, [Motion](./36-motion.md)): it rises 14 px into place on the travel curve and leaves fading upward; under reduced motion it only fades. It is a small line, not a title: written in the screen's display font (`text-lg`) and the table's ink, with the halo of the text of the table (`table-ink`), and what it is about is barely taller than the words. Behind it is the shade of every notice of the screen (`NoticeShade`, `NOTICE_SHADE` of `@pbgo/core/lib/announcement-settings`): the game's veil falling from the top edge to nothing, or a band of it around a line in the middle of the screen; a board that draws a picture of its own under the line darkens the table itself. The shade lies on the table alone, under the corners of the HUD and the column of information, and a move taken back and a turn that waits are told on it too. A board keeps the band at the top clear of its cards with `NOTICE_ROOM`. A figure is written in the display font the game uploaded, and it is read out in a polite live region.
 
 ## In a board
 

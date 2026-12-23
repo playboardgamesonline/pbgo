@@ -70,8 +70,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   // a viewer who is out of the round reads it on their plate, which says it of every player: the ticker says only what the table does not show
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.tokensToWin} values={{ count: view.target }} />
+      <TurnInfo picture={catalog.faces.princess} text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo text={catalog.words.tokensToWin} values={{ count: view.target }} />
     </>
   )
 }

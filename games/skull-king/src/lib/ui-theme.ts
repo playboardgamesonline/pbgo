@@ -6,6 +6,7 @@ import type { UiTheme } from "@pbgo/core/lib/binding"
  */
 export const UI_THEME: UiTheme = {
   motion: "calm",
+  lettering: { display: '"Skull King Title", "EB Garamond Variable"', body: '"EB Garamond Variable"' },
   announcement: {
     font: "var(--font-title)",
     color: "var(--foreground)",

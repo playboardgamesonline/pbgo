@@ -36,7 +36,7 @@ The blocks of the feel of a game, from the same table:
 
 | Column | The block | Read as | Page |
 | --- | --- | --- | --- |
-| Banner rows | The info of a turn as rows of the banner, an icon, a label and a value | `TurnInfo` of core | [Turn banner](../design/04-in-game/09-turn-banner.md) |
+| Banner rows | The info of a turn on one line of the banner, a picture of the game, a label and a value | `TurnInfo` of core | [Turn banner](../design/04-in-game/09-turn-banner.md) |
 | Break between rounds | The rest of six seconds after a round, ended by the clock, which deals | `startBreak` in the engine, `rest` of the `Ticker` | [The break between two rounds](02-components/20-timers.md#the-break-between-two-rounds) |
 | Pace | The beats every board shares | `PACE` in the game's `pacing.ts` | [Pace](02-components/33-pace.md) |
 | Reading a card | A card of the table clicked to be read, in 3D | `CardFocus` of the kit | [Reading a card](02-components/34-card-focus.md) |

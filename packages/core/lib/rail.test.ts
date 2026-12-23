@@ -3,8 +3,9 @@ import { RAIL, railWidth } from "./rail"
 
 describe("railWidth", () => {
   it("gives a computer its column, narrower in a small window", () => {
-    expect(railWidth({ width: 1440, height: 900 })).toBe(RAIL.wide + RAIL.margin)
-    expect(railWidth({ width: 1100, height: 700 })).toBe(RAIL.narrow + RAIL.margin)
+    expect(railWidth({ width: 1440, height: 900 })).toBe(230 + RAIL.margin)
+    expect(railWidth({ width: 1100, height: 700 })).toBe(RAIL.least + RAIL.margin)
+    expect(railWidth({ width: 2560, height: 1440 })).toBe(RAIL.most + RAIL.margin)
   })
   it("gives a phone and a window held upright none", () => {
     expect(railWidth({ width: 844, height: 390 })).toBe(0)

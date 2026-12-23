@@ -7,6 +7,7 @@ import type { UiTheme } from "@pbgo/core/lib/binding"
  */
 export const UI_THEME: UiTheme = {
   motion: "calm",
+  lettering: { display: '"Trio Title"', body: '"Inter Variable"' },
   announcement: {
     font: "var(--font-title)",
     color: "var(--foreground)",

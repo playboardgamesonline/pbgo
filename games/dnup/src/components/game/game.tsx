@@ -68,8 +68,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const phase = view.phase
   return (
     <>
-      <TurnInfo icon="round" text={words.round} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={view.areas === 2 ? words.roundsToWin : words.tokensToWin} values={{ count: view.target }} />
+      <TurnInfo picture={catalog.backUrl} text={words.round} values={{ number: view.round }} />
+      <TurnInfo text={view.areas === 2 ? words.roundsToWin : words.tokensToWin} values={{ count: view.target }} />
       {view.areas === 2 && phase.kind === "turn" && <TurnInfo text={words.playArea} values={{ number: phase.area + 1 }} />}
     </>
   )

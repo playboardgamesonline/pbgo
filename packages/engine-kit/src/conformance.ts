@@ -392,6 +392,7 @@ class Suite {
     }
     for (const viewer of [...ids, null, STRANGER]) this.checkView(state, stored, viewer, over.value, at)
     this.checkStandings(state, ids, at)
+    this.checkSharedScores(state, ids, at)
     this.checkProgress(state, at)
   }
 
@@ -415,6 +416,31 @@ class Suite {
       return
     }
     if (rows.some((row) => typeof row.score !== "number" || !Number.isFinite(row.score))) found.flag("a standing has a score that is not a finite number", at)
+  }
+
+  /**
+   * The scores that players have together, when the view says them (`sharedScores`): there for every viewer or for none, the same for each (a list that differs would tell a secret team), each holding players of the table in seat
+   * order, nobody in two of them, with finite numbers.
+   */
+  private checkSharedScores(state: unknown, ids: string[], at: string) {
+    const { game, found } = this
+    const seen: unknown[] = []
+    for (const viewer of [...ids, null]) {
+      const view = this.attempt(at, () => game.view(state, viewer) as { sharedScores?: unknown } | null)
+      if (view.ok && view.value?.sharedScores !== undefined) seen.push(view.value.sharedScores)
+    }
+    if (seen.length === 0) return
+    if (seen.length !== ids.length + 1) found.flag("the view carries shared scores for some viewers and not for others", at)
+    if (seen.some((scores) => !deepEqual(scores, seen[0]))) found.flag("the shared scores are not the same for every viewer", at)
+    const scores = seen[0] as { players?: unknown; score?: unknown; of?: unknown }[]
+    if (!Array.isArray(scores) || scores.some((shared) => !Array.isArray(shared?.players) || shared.players.length === 0)) {
+      found.flag("a shared score names no player", at)
+      return
+    }
+    const named = scores.flatMap((shared) => shared.players as string[])
+    if (new Set(named).size !== named.length) found.flag("a player is in two shared scores", at)
+    if (scores.some(({ players }) => !deepEqual(players, ids.filter((id) => (players as string[]).includes(id))))) found.flag("the players of a shared score are not players of the table in seat order", at)
+    if (scores.some(({ score, of }) => !Number.isFinite(score) || (of !== undefined && !Number.isFinite(of)))) found.flag("a shared score is not a finite number", at)
   }
 
   /** How far the game has come, when the definition says it (`progress`): a number from 0 to 100 at every state, and the same for the same state. */
@@ -604,7 +630,7 @@ class Suite {
  * - `setup`: a table it cannot play (no player, too few, too many, the same id twice, an empty id) is refused with `INVALID_PLAYERS`; a seed gives the same game.
  * - Whole games, for several table sizes, seeds and variants of each option, played with `autoPlayFor` until they end: at every step the state is plain JSON, `isOver` and `waitingFor`
  *   are sound (a list of the seated players, in seat order, nobody once the game is over), every view works for each seat, a spectator and a stranger, shows no result before the end and
- *   all of them at the end, and leaks none of the `secretsFor`; when a view carries `standings` they hold each player once, in seat order, with a finite score, the same for every viewer; the step does not write to the state it was given, gives the same state twice, plays the same once `jsonb` has reordered the keys,
+ *   all of them at the end, and leaks none of the `secretsFor`; when a view carries `standings` they hold each player once, in seat order, with a finite score, the same for every viewer, and `sharedScores` hold players of the table, nobody twice, the same for every viewer; the step does not write to the state it was given, gives the same state twice, plays the same once `jsonb` has reordered the keys,
  *   moves the game on, and never asks `Math.random` or `Date.now`; the results hold each player once, with ranks, winners and lines of score in order (a table that plays together, `coop`,
  *   wins or loses as one: every player at rank 1 with the table's score, and everybody among the winners or nobody).
  * - `progress`, when the definition has one: a number from 0 to 100 at every state, the same once `jsonb` has reordered the keys.

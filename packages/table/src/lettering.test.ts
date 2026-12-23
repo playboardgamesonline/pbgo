@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { LETTERING_WEIGHT, letteringOf } from "./lettering"
+import { lettering, LETTERING_WEIGHT, letteringOf } from "./lettering"
 import { PLATE_FONT } from "./seat/seat"
 import { TABLE_FONT } from "./seat/table-text"
 
@@ -26,6 +26,16 @@ describe("the lettering of the table", () => {
     expect(letteringOf({ fontDisplay: file, fontBody: file, fontAccent: file }).accent).toBe(`"Site Accent", "Site Title", ${PLATE_FONT}`)
     expect(letteringOf({ fontDisplay: file, fontBody: null, fontAccent: null }).accent).toBe(`"Site Title", ${PLATE_FONT}`)
     expect(letteringOf({ fontDisplay: null, fontBody: null, fontAccent: file }).accent).toBe(`"Site Accent", ${PLATE_FONT}`)
+  })
+
+  it("is the fonts the game brings itself, after the ones it uploaded", () => {
+    const own = { display: '"Pica"', body: '"Garamond"' }
+    expect(lettering({ display: false, body: false, own })).toMatchObject({ display: `"Pica", ${PLATE_FONT}`, body: `"Garamond", ${TABLE_FONT}`, accent: `"Pica", ${PLATE_FONT}` })
+    expect(lettering({ display: true, body: false, own }).display).toBe(`"Site Title", "Pica", ${PLATE_FONT}`)
+  })
+
+  it("writes the figures in the family the game names for them, before any other", () => {
+    expect(lettering({ display: true, body: false, own: { figures: '"Figures"' } }).display).toBe(`"Figures", "Site Title", ${PLATE_FONT}`)
   })
 
   it("is bold at 700", () => {

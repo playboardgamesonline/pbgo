@@ -348,6 +348,7 @@ function BoardContent({
             waitingFor={openingHolds ? undefined : game.waitingFor}
             prompt={myTurn && !openingHolds && !assassination ? turnPrompt(catalog.words, view.availableZones) : null}
             showPrompt
+            promptPicture={catalog.courtierBackUrl}
             history={history}
             sentences
           />

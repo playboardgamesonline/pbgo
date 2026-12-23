@@ -271,8 +271,8 @@ function Banner({ look }: { look: GameLook }) {
       line={<>{name("Ben", b)}&apos;s turn</>}
       info={
         <>
-          <TurnInfo icon="round" text="Round {number}" values={{ number: 3 }} />
-          <TurnInfo icon="goal" text="First to {points}" values={{ points: 200 }} />
+          <TurnInfo text="Round {number}" values={{ number: 3 }} />
+          <TurnInfo text="First to {points}" values={{ points: 200 }} />
           {/* a game's own component, beside the reference rows: the colours out of the deal */}
           <TurnInfo
             label="Out"
