@@ -162,8 +162,7 @@
    */
   --text-page-title: clamp(2.5rem, 16vw - 0.5rem, 8rem);
 
-  /* The one weight lighter than the platform's 600 that a text may have, 400: the finest print (`fine-print`). And the one weight heavier, 720 (`font-strong`): the title of the home (`display-title`) and the name of a person at the head of a profile (a variable font: Geist has every weight between 100 and 900) */
-  --font-weight-regular: 400;
+  /* The one weight other than the platform's 600 that a text may have, 720 (`font-strong`): the title of the home (`display-title`) and the name of a person at the head of a profile (a variable font: Geist has every weight between 100 and 900) */
   --font-weight-strong: 720;
 }
 
@@ -278,15 +277,14 @@
 }
 
 /*
- * The finest print of a page (`fine-print`), the footer's line on what the site is not: the smallest text, in a regular weight (400, lighter than the
- * platform's 600) and in a colour so dark (`foreground` at 20%) that it is found by whoever looks for it and read by nobody in passing. It is the one
- * text of the platform with a weight of its own besides the title and the display faces.
+ * The finest print of a page (`fine-print`), the footer's line on what the site is not: the smallest text, in the platform's
+ * weight (600) and in the colour of the footer's other texts (`muted-foreground`), so that everybody can read that the site is unofficial and that the
+ * games belong to their authors and publishers.
  */
 @utility fine-print {
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  font-weight: var(--font-weight-regular);
-  color: color-mix(in oklab, var(--foreground) 20%, transparent);
+  color: var(--muted-foreground);
 }
 
 /*
