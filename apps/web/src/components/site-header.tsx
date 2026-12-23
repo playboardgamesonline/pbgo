@@ -14,8 +14,10 @@ import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, 
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
-import { hrefIn, localeOfPath, localizedPath } from "@/lib/i18n/locales"
+import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
+import { SPACE_PATH, useSayPageUnder } from "@/lib/member-space"
+import { SETTINGS_PATH } from "@/lib/settings-paths"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -94,8 +96,9 @@ function subscribeToScroll(listener: () => void) {
 }
 
 /**
- * The page's black behind a member's top row on a phone, fading out under it, once the page has scrolled: what goes under the row (the friends' capsules, the search field) no longer mixes with their words. At the top of a page there is nothing
- * under the row and it is not drawn, so the art of a game's head stays whole.
+ * The page's black behind a member's top row on a phone, once the page has scrolled: whole at the very top of the screen and thinner all the way down to a little under the row, with no line where it starts, so that what scrolls dissolves on its way up and no longer mixes
+ * with the words of the row (the friends' capsules, the search field). It starts 6rem above the page, since an iPhone also draws what scrolls behind its status bar, over the top of what is fixed. At the top of a page there is nothing under the row and it is not drawn, so the
+ * art of a game's head stays whole.
  */
 function PhoneTopFade() {
   const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 8, () => false)
@@ -103,9 +106,33 @@ function PhoneTopFade() {
     <div
       aria-hidden="true"
       data-slot="phone-top-fade"
-      className={cn("pointer-events-none fixed inset-x-0 top-0 z-30 h-navbar bg-linear-to-b from-background from-60% to-transparent transition-opacity duration-slow ease-standard md:hidden", !scrolled && "opacity-0")}
+      className={cn("pointer-events-none fixed inset-x-0 -top-24 z-30 h-56 bg-[linear-gradient(to_bottom,var(--background)_6rem,color-mix(in_oklab,var(--background)_96%,transparent)_8.5rem,color-mix(in_oklab,var(--background)_84%,transparent)_10.5rem,color-mix(in_oklab,var(--background)_40%,transparent)_12.5rem,transparent)] transition-opacity duration-slow ease-standard md:hidden", !scrolled && "opacity-0")}
     />
   )
+}
+
+/**
+ * A member's tabs (`MEMBER_TABS`): the icons of the bar or, with `foot`, the bar at the foot of a phone. The tab they press is the current one at once, and its page comes when it answers: it holds until the address changes (the state is adjusted while rendering). The state is here and not in the
+ * header, so that a press draws the tabs again and nothing else.
+ */
+function MemberTabs({ address, current, locale, foot = false }: { address: string; current: SiteCurrent; locale: SiteLocale; foot?: boolean }) {
+  const t = CHROME_TEXTS[locale]
+  const [pressed, setPressed] = useState<{ id: SiteCurrent; from: string } | null>(null)
+  if (pressed && pressed.from !== address) setPressed(null)
+  const shown = pressed?.id ?? current
+  const Tab = foot ? NavbarTabBarItem : NavbarIconTab
+  const items = MEMBER_TABS.map((tab) => (
+    <Tab key={tab.id} asChild current={tab.id === shown} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
+      <Link
+        href={hrefIn(tab.href, locale)}
+        onClick={(event) => {
+          // A press that opens another tab or window of the browser leaves this page where it is
+          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setPressed({ id: tab.id, from: address })
+        }}
+      />
+    </Tab>
+  ))
+  return foot ? <NavbarTabBar aria-label={t.mainNav}>{items}</NavbarTabBar> : items
 }
 
 /**
@@ -122,10 +149,11 @@ function PhoneTopFade() {
  */
 export function SiteHeader() {
   const address = addressOf(usePathname())
-  // The settings are a window over the page the visitor was on, and the address is then the settings': while it is open the bar keeps what that page marks (the state is adjusted while rendering, not in an effect)
+  // The settings are a window over the page the visitor was on, and so is a member's space on a phone, and the address is then theirs: while one is open the bar keeps what that page marks (the state is adjusted while rendering, not in an effect)
   const [under, setUnder] = useState(address)
-  const settings = address.startsWith("/me/settings")
+  const settings = address.startsWith(SETTINGS_PATH) || address.startsWith(SPACE_PATH)
   if (!settings && under !== address) setUnder(address)
+  useSayPageUnder(under)
   // A page under a language's prefix (`/fr/about`, `/fr/game/skyjo`) has the bar in that language, and the bar reads the rest of its address as the English page's
   const { locale: addressLocale, path: pathname } = localeOfPath(settings ? under : address)
   // The member's own pages keep one address and are in the language they picked (`memberLocale`), and so is the bar over them
@@ -190,11 +218,7 @@ export function SiteHeader() {
               <Logo className="h-6" />
             </NavbarMenu>
             <NavbarTabs aria-label={t.mainNav}>
-              {member && MEMBER_TABS.map((tab) => (
-                <NavbarIconTab key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
-                  <Link href={hrefIn(tab.href, locale)} />
-                </NavbarIconTab>
-              ))}
+              {member && <MemberTabs address={address} current={current} locale={locale} />}
               {!member && tabs.map((tab, index) => {
                 const previous = tabs[index - 1]
                 // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
@@ -229,15 +253,7 @@ export function SiteHeader() {
         </div>
       </Navbar>
       {member && appMode && <PhoneTopFade />}
-      {member && appMode && (
-        <NavbarTabBar aria-label={t.mainNav}>
-          {MEMBER_TABS.map((tab) => (
-            <NavbarTabBarItem key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
-              <Link href={hrefIn(tab.href, locale)} />
-            </NavbarTabBarItem>
-          ))}
-        </NavbarTabBar>
-      )}
+      {member && appMode && <MemberTabs address={address} current={current} locale={locale} foot />}
     </>
   )
 }

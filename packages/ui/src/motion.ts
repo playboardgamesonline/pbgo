@@ -55,5 +55,5 @@ export const PLAYFUL = {
  */
 export const SPRING_TRAVEL = { type: "spring", stiffness: 520, damping: 42 } as const
 
-/** A sheet that comes up from the foot of a phone's screen, and leaves the way it came (`BottomSheet`): as an iPhone moves its own, quick to leave and with no bounce at the top, about 0.4 s. */
+/** A sheet that comes up from the foot of a phone's screen, and leaves the way it came (`BottomSheet`), or a view that comes from its right edge (`SideView`): as an iPhone moves its own, quick to leave and with no bounce at the top, about 0.4 s. */
 export const SPRING_SHEET = { type: "spring", stiffness: 360, damping: 38 } as const

@@ -4,8 +4,10 @@ A board looks like the game on a real table. So before a line of the scene is wr
 
 ## Look at a real table
 
+This is done early, before the forms and the art, by the skill `game-table-study`, which writes `table.md` in the game's folder: the views, the zones, the elements and the picture files the board needs. A game that has one starts here from the sketch.
+
 - Find the game being played: three photos at least, taken from above or from a seat, with every kind of component in sight and a hand held. The publisher's page and press kit first, then reviews and BoardGameGeek's image gallery of the game.
-- A digital version of the game, where one exists, is looked at too, for what it kept of the table and what it left out. It is a reference, never a model to copy.
+- A digital version of the game, where one exists, is looked at too, for what it kept of the table and what it left out. It is a reference, never a model to copy, and no file is taken from it.
 - The photos are references. Their links go in the game's `CLAUDE.md`, under "The table"; no photo is copied into the repo, into Sanity or onto the board.
 - From the photos, three things are written down in a sentence each: what a player has in front of them, what lies in the middle, and what a player holds.
 

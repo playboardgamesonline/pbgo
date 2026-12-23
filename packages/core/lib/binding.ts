@@ -125,14 +125,12 @@ export type UiTheme = {
     /** The quieter ones: Stay, Keep, Swap */
     neutral?: CardColor
   }
-  /** The end-of-game card (the podium, how it ended, the buttons): its surface, line, corners and colours */
+  /** The end-of-game card (the podium, how it ended, the buttons): its surface, line and colours. Its type and its corners are the platform's, the same in every game */
   gameOver?: {
-    /** Background of the card: any CSS `background` value, so a colour, a gradient or a texture (default: the skin's surface) */
+    /** Background of the card and of its Rematch button: a CSS colour, never a gradient, which the button cannot wear (default: the skin's surface, darker) */
     surface?: string
     /** Line around the card: a CSS colour (default: the skin's accent at 60%) */
     border?: string
-    /** Corner radius of the card: a CSS length (default: 1.5rem) */
-    radius?: string
     /** Colour of the text on the card, the score chips included: a CSS colour (default: the skin's foreground) */
     ink?: string
     /** Colour of the crown, of the winner's score and of the title of a win: a CSS colour (default: the skin's accent) */

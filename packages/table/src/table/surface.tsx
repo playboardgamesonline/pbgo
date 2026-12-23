@@ -5,41 +5,15 @@ import { useCallback, useEffect, useMemo } from "react"
 import { AdditiveBlending, CanvasTexture, type Material, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
 import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
-import { setTableCloth } from "@pbgo/core/lib/photo"
 import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
+import type { CameraSettings } from "./camera"
+import { TABLE_ITSELF, TablePhoto } from "./share-photo"
 import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
 import { PLANKS } from "./hard-field"
-import { litRelief, reliefHeights } from "./matcap-field"
-import { hexChannels } from "./grain-field"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
-
-/** The layers of a table that are its texture (the rest is its motif), and the size of the end screen's cloth in pixels */
-const CLOTH_LEAVES_OUT = new Set<MatLayer["kind"]>(["felt", "wear", "grain", "velvet", "weave", "wood"])
-const CLOTH_SIZE = 1024
-
-/**
- * The cloth that the end screen lays on its card, from a table's colour and layers: its motif alone and, under it, the table's own texture (its felt, grain, wear, velvet or weave on its colour), as the game has them, or the relief of its lit material (`matcap`) lit flat (`fabricPicture`). Null when
- * a picture cannot be read.
- */
-export function clothPictures(color: string, layers: readonly MatLayer[], matcap?: SurfaceMatcap): { motif: string; texture: string } | null {
-  const motif = pictureOf(bakeMat(color, layers.filter((layer) => !CLOTH_LEAVES_OUT.has(layer.kind)), CLOTH_SIZE))
-  // A table whose fabric is a lit material with no texture among its layers (`TABLE_FABRICS`: felt, velvet, glass) has its relief, lit flat, as the texture; a varnished wood keeps its baked boards
-  const own = layers.filter((layer) => CLOTH_LEAVES_OUT.has(layer.kind))
-  const texture = matcap && own.length === 0 ? fabricPicture(color, matcap, CLOTH_SIZE) : pictureOf(bakeMat(color, own, CLOTH_SIZE))
-  return motif && texture ? { motif, texture } : null
-}
-
-/** A baked picture as a data URL, the texture let go */
-function pictureOf(baked: ReturnType<typeof bakeMat>): string | null {
-  const canvas = baked.image as HTMLCanvasElement | undefined
-  const url = canvas?.toDataURL ? canvas.toDataURL("image/png") : null
-  baked.dispose()
-  return url
-}
-
 export type PoolGlow = {
   /** The colours of the wheel, going round once: give the first again at the end, so that the circle closes with no seam */
   colors: readonly string[]
@@ -120,50 +94,6 @@ export const TABLE_FABRICS = {
 
 export type TableFabric = keyof typeof TABLE_FABRICS
 
-/** Where the light of a flat fabric comes from: the far left of the table, low */
-const FLAT_LIGHT = { x: -0.6, y: -0.8, z: 0.8 }
-
-/** How far a flat fabric moves the colour at most, a share of it */
-const FLAT_STRENGTH = 0.35
-
-/**
- * A table's fabric as a flat picture of `size` pixels square, for a surface that cannot be lit (the end screen's card): the relief of `fabric` (a name of `TABLE_FABRICS`, or a surface's own `matcap`) lit from one side over `color`, as many repeats across as the table has across one tile of its
- * mat (`tile` world units, 10 for `gameCloth`), so that it lies at the scale of the motif baked at the same size. A data URL, or null where there is no canvas
- */
-export function fabricPicture(color: string, fabric: TableFabric | SurfaceMatcap = "weave", size = 1024, tile = 10): string | null {
-  if (typeof document === "undefined") return null
-  const own: Fabric = typeof fabric === "string" ? TABLE_FABRICS[fabric] : { matcap: fabric }
-  if (own.layers?.length || !own.matcap) {
-    const baked = bakeMat(color, own.layers ?? [], size)
-    const url = (baked.image as HTMLCanvasElement | undefined)?.toDataURL?.("image/png") ?? null
-    baked.dispose()
-    return url
-  }
-  const { weave, soft, seed, cloth, threads, relief } = { ...MATCAP_DEFAULTS, ...own.matcap }
-  const canvas = document.createElement("canvas")
-  const ctx = canvas.getContext("2d")
-  if (!ctx) return null
-  const [r, g, b] = hexChannels(color)
-  if (relief <= 0) {
-    canvas.width = canvas.height = size
-    ctx.fillStyle = color
-    ctx.fillRect(0, 0, size, size)
-    return canvas.toDataURL("image/png")
-  }
-  const repeats = Math.max(1, Math.round(tile / weave))
-  const per = Math.max(8, Math.round(size / repeats))
-  const gains = litRelief(reliefHeights(per, seed, soft, cloth, threads), per, 3 * relief, FLAT_LIGHT, FLAT_STRENGTH)
-  canvas.width = canvas.height = per * repeats
-  const image = ctx.createImageData(per, per)
-  for (let i = 0; i < per * per; i++) {
-    const gain = gains[i]!
-    image.data.set([r * gain, g * gain, b * gain, 255], i * 4)
-  }
-  ctx.putImageData(image, 0, 0)
-  for (let y = 0; y < repeats; y++) for (let x = 0; x < repeats; x++) if (x || y) ctx.drawImage(canvas, 0, 0, per, per, x * per, y * per, per, per)
-  return canvas.toDataURL("image/png")
-}
-
 /** World units one repeat of the picture covers unless told otherwise */
 export const SURFACE_TILE = 2
 
@@ -230,7 +160,7 @@ function Pool({ light, table }: { light: SurfaceLight; table: string }) {
   const map = useMemo(() => poolTexture(color, glow), [color, wheel])
   useEffect(() => () => map.dispose(), [map])
   return (
-    <mesh position={[at?.x ?? 0, LIGHT_Y, at?.z ?? 0]} rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
+    <mesh position={[at?.x ?? 0, LIGHT_Y, at?.z ?? 0]} rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
       <planeGeometry args={[radius * 2 * stretch, radius * 2]} />
       {/* Added to the table, not laid over it; and not fogged, which would add the table's colour to the far side of the pool */}
       <meshBasicMaterial map={map} blending={AdditiveBlending} transparent depthWrite={false} fog={false} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET - 2} polygonOffsetUnits={POLYGON_OFFSET - 2} />
@@ -238,8 +168,8 @@ function Pool({ light, table }: { light: SurfaceLight; table: string }) {
   )
 }
 
-/** The table the cards lie on, endless: its colour is the one the canvas is cleared to, so it reaches every way the camera can look, and a picture repeats over a plane far wider than the camera sees and fades into that colour. It takes no clicks. What the Floor folder of the debug panel changed lies over the props */
-export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vignette }) {
+/** The table the cards lie on, endless: its colour is the one the canvas is cleared to, so it reaches every way the camera can look, and a picture repeats over a plane far wider than the camera sees and fades into that colour. It takes no clicks. With the `camera` of the board, it gives the end screen its picture (`TablePhoto`). What the Floor folder of the debug panel changed lies over the props */
+export function Surface({ vignette, camera, ...props }: SurfaceProps & { vignette?: Vignette; camera?: CameraSettings }) {
   useSettingsVersion()
   // The vignette is laid on the material of the table when it is made: a new one for a new vignette
   const vignetteKey = vignette ? JSON.stringify(vignette) : ""
@@ -255,37 +185,29 @@ export function Surface({ vignette, ...props }: SurfaceProps & { vignette?: Vign
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says whether the colour, the layers or the resolution changed, and the layers are read from here only to bake them
   const baked = useMemo(() => (key ? bakeMat(color, layers ?? [], resolution) : null), [key])
   useEffect(() => () => baked?.dispose(), [baked])
-  // The picture of the cloth, for the end screen to lay on its card
-  useEffect(() => {
-    if (!key) return
-    // The end screen lays the cloth's motif alone: no grain (felt, velvet, weave) and no wear (the scuffs and rings that make a table lived-in read as dirt once the motif is lifted)
-    const pictures = clothPictures(color, layers ?? [], matcap)
-    if (pictures) return setTableCloth(pictures)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- baked again only when the mat or its material changes, which its key and the material's text say
-  }, [key, matcapKey])
-  const source = baked
   // The table's own copy of the baked picture, which wraps and repeats over the plane
   const picture = useMemo(() => {
-    if (!source) return null
-    const copy = source.clone()
+    if (!baked) return null
+    const copy = baked.clone()
     copy.wrapS = copy.wrapT = RepeatWrapping
     copy.repeat.set(repeat, repeat)
     copy.anisotropy = Math.max(copy.anisotropy, ANISOTROPY)
     copy.needsUpdate = true
     return copy
-  }, [source, repeat])
+  }, [baked, repeat])
   useEffect(() => () => picture?.dispose(), [picture])
 
   return (
     <>
       <color attach="background" args={[color]} />
+      {camera && <TablePhoto settings={camera} look={`${color}|${key}|${matcapKey}|${vignetteKey}|${tile}`} />}
       {light && <Pool light={light} table={color} />}
       {(picture || matcap) && <fog attach="fog" args={[color, far * FOG_START, far]} />}
       {matcap ? (
         <MatcapPlane color={color} matcap={matcap} picture={picture} width={width} vignette={withVignette} vignetteKey={vignetteKey} />
       ) : (
         picture && (
-          <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
+          <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
             <planeGeometry args={[width, width]} />
             <meshBasicMaterial key={vignetteKey} ref={withVignette} map={picture} toneMapped={false} polygonOffset polygonOffsetFactor={POLYGON_OFFSET} polygonOffsetUnits={POLYGON_OFFSET} />
           </mesh>
@@ -313,7 +235,7 @@ function MatcapPlane({ color, matcap, picture, width, vignette, vignetteKey }: {
   useEffect(() => () => cloth?.dispose(), [cloth])
   const scale = useMemo(() => new Vector2(relief, relief), [relief])
   return (
-    <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
+    <mesh rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null} userData={TABLE_ITSELF}>
       <planeGeometry args={[width, width]} />
       <meshMatcapMaterial
         key={`${cloth ? "relief" : "flat"}-${picture ? "picture" : "bare"}-${vignetteKey}`}

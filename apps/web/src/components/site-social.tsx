@@ -1,6 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { initialsOf, type Account } from "@pbgo/accounts"
 import { DEMO_ACCOUNT } from "@pbgo/accounts/demo"
 import type { Friend } from "@pbgo/ui/friends"
@@ -14,6 +16,7 @@ import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
 import { PanelPresence } from "@pbgo/ui/platform/panel-presence"
 import { QueuePill } from "@pbgo/ui/platform/queue"
 import { Separator } from "@pbgo/ui/platform/separator"
+import { SideView } from "@pbgo/ui/platform/side-view"
 import { SocialDock, SocialDockIdentity } from "@pbgo/ui/platform/social-dock"
 import { SocialPanel, SocialPanelToggle, type SocialTab } from "@pbgo/ui/platform/social-panel"
 import { queueGamesLabel, queueProgress } from "@pbgo/ui/queue"
@@ -22,6 +25,10 @@ import { unreadOf, type Conversation, type Message } from "@pbgo/ui/social"
 import { cn } from "@pbgo/ui/utils"
 import { AccountMenu } from "@/components/account-menu"
 import { InstallAppDialog, useInstallApp } from "@/components/install-app"
+import { LevelBadge } from "@/components/level-badge"
+import { usePhoneCorner } from "@/components/phone-corner"
+import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { INSTALL_TEXTS } from "@/lib/i18n/install"
 import { changeFriends, useFriendActions } from "@/components/friend-actions"
 import { useReceivedRequestToasts } from "@/components/friend-toasts"
@@ -35,6 +42,8 @@ import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
 import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
+import { SPACE_PATH, useMemberPhone, useOfferSocial } from "@/lib/member-space"
+import { useMatches } from "@/lib/use-matches"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
 import { OpenTableCapsule, useHomeTables } from "./home-open-tables"
@@ -42,18 +51,6 @@ import { PhoneSearchField, usePhoneSearchOffer } from "./phone-search"
 
 /** A phone, upright or sideways: the compact layout of the games (`short`, `packages/core/styles/game.css`) and the screens before the board, which stand upright. */
 const SMALL_SCREEN = "(max-height: 30rem), (max-width: 48rem)"
-
-function useSmallScreen(): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia(SMALL_SCREEN)
-      query.addEventListener("change", notify)
-      return () => query.removeEventListener("change", notify)
-    },
-    () => window.matchMedia(SMALL_SCREEN).matches,
-    () => false,
-  )
-}
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
 const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
@@ -100,13 +97,29 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   useGroupNews(preview ? null : account.id)
   const nothing = () => {}
   // On the screen of a game held on a phone the closed dock is the picture alone: the panel is opened from its menu
-  const smallScreen = useSmallScreen()
+  const smallScreen = useMatches(SMALL_SCREEN)
   const pictureOnly = game !== undefined && smallScreen
+  // On a phone the friends are a view of their own that comes from the right (`SideView`), and not the dock grown into a panel. A link followed from it closes it
+  const memberPhone = useMemberPhone()
+  const asView = game === undefined && memberPhone
+  // A conversation opened in the view leaves with it: on a phone it would cover the page and its tab bar
+  const closeView = () => {
+    setOpen(false)
+    setChatOpen(false)
+  }
+  const pathname = usePathname()
+  const [openedOn, setOpenedOn] = useState(pathname)
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname)
+    if (asView && open) closeView()
+  }
   // The phone's offer to install the web app, where the browser can and the site is not already the app (`useInstallApp`)
   const { way: installable, install } = useInstallApp()
   // On the home, the open tables the member can sit down at, which the row at the top offers when none of their friends is connected
   // A page with a search screen (Games, Tables, Tournaments: `PhoneSearch`) has its field after the picture, in place of what the friends are doing and of the offer to install the app
   const search = usePhoneSearchOffer()
+  // The career has the member's level at the top right, and neither the friends nor the offer to install the app
+  const corner = usePhoneCorner()
   const openTables = useHomeTables().filter((table) => table.joinable)
   const [installHelp, setInstallHelp] = useState(false)
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
@@ -156,10 +169,12 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   const chatFriend = chatWith && (social.friends.find((friend) => friend.id === chatWith.id) ?? chatWith)
   const thread = useChatThread(preview ? null : chatFriend, { active: chatOpen, onGone: () => setChatOpen(false) })
   // The panel on its friends tab: what the "+N" of the bar opens
-  const showFriends = () => {
+  const showFriends = useCallback(() => {
     setTab("friends")
     setOpen(true)
-  }
+  }, [])
+  // The member's space on a phone has the button that opens them, with what waits there
+  useOfferSocial(waiting, showFriends)
   // A press on a connected friend of the bar opens their conversation
   const showFriend = (friend: Friend) => openChat(friend)
   const send = (friend: Friend, text: string) =>
@@ -172,25 +187,88 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
     </>
   )
 
+  const panel = (
+    <SocialPanel
+      bare
+      id="social-panel"
+      queue={searching}
+      tab={tab}
+      onTabChange={setTab}
+      friends={social.friends}
+      gameIcon={gameIcon}
+      conversations={conversations}
+      requests={social.requests}
+      invitations={social.invitations}
+      onAnswerInvitation={(invitation, answer) => invitations.answer(invitation, answer)}
+      onOpenChat={openChat}
+      onViewProfile={friends.viewProfile}
+      onRemove={friends.remove}
+      onBlock={friends.block}
+      folded={folded}
+      onFoldedChange={(next) => {
+        setFolded(next)
+        writeFolded(next)
+      }}
+      onJoin={groups.askToJoin}
+      onInvite={groups.invite}
+      onNote={preview ? nothing : undefined}
+      onSendRequest={friends.sendRequest}
+      onAnswerRequest={friends.answer}
+      onShareLink={copy}
+      shareLabel={copied ? words.social.linkCopied : words.social.inviteFriend}
+    />
+  )
+  // The conversation that is open: over the page or, on a phone, over the friends while that is what is open, since a view holds the pointer and the focus
+  const chat = (
+    <PanelPresence
+      open={chatOpen}
+      from="bottom"
+      className={cn(
+        "fixed bottom-6 z-50 h-96 max-h-[calc(100svh-3rem)] transition-[right] duration-slow ease-standard",
+        "max-md:right-6 max-md:left-6 md:w-80",
+        open ? "md:right-[22.5rem]" : "md:right-6"
+      )}
+    >
+      {chatWith && chatFriend && (
+        <ChatWindow
+          className="h-full"
+          friend={chatFriend}
+          messages={preview ? (conversations.find((conversation) => conversation.friend.id === chatWith.id)?.messages ?? []) : thread.messages}
+          maxLength={MESSAGE_MAX_LENGTH}
+          onSend={(text) => (preview ? send(chatWith, text) : thread.send(text))}
+          onClose={() => setChatOpen(false)}
+          onJoin={groups.askToJoin}
+          onInvite={groups.invite}
+          onRemove={preview ? nothing : (friend) => friends.remove(friend)}
+          onBlock={preview ? nothing : (friend) => friends.block(friend)}
+        />
+      )}
+    </PanelPresence>
+  )
+
   return (
     <>
-      {phone && phoneRow && !open && (
-        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens the panel, what the friends are doing, then the offer to install the app
+      {phone && phoneRow && (asView || !open) && (
+        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens their space over the page (`MemberSpace`), what the friends are doing, which opens the friends, then the offer to install the app
         <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 md:hidden">
-          <button
-            type="button"
+          <Link
+            href={SPACE_PATH}
+            scroll={false}
             aria-label={t.accountOf(account.nickname, waiting)}
-            onClick={showFriends}
             className="pointer-events-auto shrink-0 rounded-full p-0.5 ring-2 ring-foreground outline-none focus-visible:ring-ring"
           >
             <Avatar size="lg" className="[--cutout:var(--background)]">
               {picture}
               <AvatarCount count={waiting} />
             </Avatar>
-          </button>
+          </Link>
           {/* A page with a search screen (Games, Tables, Tournaments) has its search field in place of the capsules and the offer to install */}
           {search ? (
             <PhoneSearchField label={search.label} placeholder={search.placeholder} />
+          ) : corner ? (
+            <div className="ml-auto">
+              <LevelBadge text={corner} />
+            </div>
           ) : (
             // The capsules run on under the button to install the app and fade out by its middle
             <div className="relative flex min-w-0 flex-1 items-center">
@@ -218,8 +296,8 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
       )}
       {phone && <InstallAppDialog way={installable} open={installHelp} onOpenChange={setInstallHelp} locale={locale} />}
       <SocialDock
-        open={open}
-        className={cn(phone && !open && "max-md:hidden")}
+        open={open && !asView}
+        className={cn(phone && (asView || !open) && "max-md:hidden")}
         pictureOnly={pictureOnly}
         games={
           <>
@@ -259,60 +337,21 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
         }
         toggle={<SocialPanelToggle ref={toggle} open={open} aria-controls="social-panel" onClick={() => setOpen((value) => !value)} />}
       >
-        <SocialPanel
-          bare
-          id="social-panel"
-          queue={searching}
-          tab={tab}
-          onTabChange={setTab}
-          friends={social.friends}
-          gameIcon={gameIcon}
-          conversations={conversations}
-          requests={social.requests}
-          invitations={social.invitations}
-          onAnswerInvitation={(invitation, answer) => invitations.answer(invitation, answer)}
-          onOpenChat={openChat}
-          onViewProfile={friends.viewProfile}
-          onRemove={friends.remove}
-          onBlock={friends.block}
-          folded={folded}
-          onFoldedChange={(next) => {
-            setFolded(next)
-            writeFolded(next)
-          }}
-          onJoin={groups.askToJoin}
-          onInvite={groups.invite}
-          onNote={preview ? nothing : undefined}
-          onSendRequest={friends.sendRequest}
-          onAnswerRequest={friends.answer}
-          onShareLink={copy}
-          shareLabel={copied ? words.social.linkCopied : words.social.inviteFriend}
-        />
+        {panel}
       </SocialDock>
-      <PanelPresence
-        open={chatOpen}
-        from="bottom"
-        className={cn(
-          "fixed bottom-6 z-50 h-96 max-h-[calc(100svh-3rem)] transition-[right] duration-slow ease-standard",
-          "max-md:right-6 max-md:left-6 md:w-80",
-          open ? "md:right-[22.5rem]" : "md:right-6"
-        )}
-      >
-        {chatWith && chatFriend && (
-          <ChatWindow
-            className="h-full"
-            friend={chatFriend}
-            messages={preview ? (conversations.find((conversation) => conversation.friend.id === chatWith.id)?.messages ?? []) : thread.messages}
-            maxLength={MESSAGE_MAX_LENGTH}
-            onSend={(text) => (preview ? send(chatWith, text) : thread.send(text))}
-            onClose={() => setChatOpen(false)}
-            onJoin={groups.askToJoin}
-            onInvite={groups.invite}
-            onRemove={preview ? nothing : (friend) => friends.remove(friend)}
-            onBlock={preview ? nothing : (friend) => friends.block(friend)}
-          />
-        )}
-      </PanelPresence>
+      {(!asView || !open) && chat}
+      {asView && (
+        <SideView
+          open={open}
+          onClose={closeView}
+          title={PROFILE_TEXTS[locale].friends}
+          showTitle
+          backLabel={GAME_PAGE_TEXTS[locale].back}
+          over={chat}
+        >
+          {panel}
+        </SideView>
+      )}
       {friends.dialog}
       {invitations.joining}
     </>

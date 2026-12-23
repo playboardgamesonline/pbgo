@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react"
 import { CreditCardIcon, Idea01Icon, Logout01Icon, LockIcon, Notification01Icon, PaletteIcon, TranslationIcon, UniversalAccessCircleIcon, UserIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "@pbgo/ui/utils"
+import { SPACE_ROW, SpaceRowContent, SpaceRows } from "@/components/space-rows"
 import { GAME_SETTINGS_PATH, SETTINGS_PATH } from "@/lib/settings-paths"
 import { BILLING_OPEN, NOTIFICATIONS_OPEN } from "@/site"
 import { SETTINGS_TEXTS, type SettingsTexts } from "@/lib/i18n/settings"
@@ -89,6 +90,33 @@ export function SettingsNav({ className }: { className?: string }) {
           <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} className="size-4 shrink-0" aria-hidden="true" />
           {t.signOut}
         </button>
+      </form>
+    </nav>
+  )
+}
+
+/**
+ * The same sections as a screen of the member's space on a phone (`/me/space/settings`), between their profile and a section: a card of rows for each group, then Sign out in a card of its own. A row opens its section as the next screen, so it adds an entry to the history and going back leads here.
+ */
+export function SettingsList() {
+  const t = SETTINGS_TEXTS[useSiteLocale()]
+  return (
+    <nav aria-label={t.settings} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(--spacing(8)+env(safe-area-inset-bottom))]">
+      {GROUPS.map((group, index) => (
+        <SpaceRows key={group.label ?? index} label={group.label ? t.nav[group.label] : undefined}>
+          {group.sections.filter((section) => section.open !== false).map((section) => (
+            <Link key={section.slug} href={`${SETTINGS_PATH}/${section.slug}`} scroll={false} className={SPACE_ROW}>
+              <SpaceRowContent icon={section.icon} label={t.nav[section.slug]} />
+            </Link>
+          ))}
+        </SpaceRows>
+      ))}
+      <form action="/logout" method="post">
+        <SpaceRows>
+          <button type="submit" className={cn(SPACE_ROW, "text-destructive")}>
+            <SpaceRowContent icon={Logout01Icon} label={t.signOut} leads={false} />
+          </button>
+        </SpaceRows>
       </form>
     </nav>
   )

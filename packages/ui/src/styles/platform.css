@@ -698,6 +698,31 @@
 
     --radius: 0.75rem;
 
+    /* Motion: what `transition`, `transition-colors`… use when no duration is given */
+    --default-transition-duration: var(--transition-duration-base);
+    --default-transition-timing-function: var(--ease-standard);
+
+    /* Layout rhythm, wider from the `sm` breakpoint (the side margin again from `lg`): thin side margins on a phone, 4rem (64px) on a desktop */
+    --gutter: 1rem;
+    --section: 4rem;
+
+    color-scheme: dark;
+    /* Scrollbars draw their thumb alone, on whatever is behind it: the track has no fill and no hairline. `scrollbar-color` is inherited, so this one declaration reaches every scroll area under the page's <html> and under the root of a portal (a menu, a select, a
+       dialog), which carries the class too. A component never sets it, and the size and the shape of the thumb stay the system's */
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    color: var(--foreground);
+
+    /* The hub is an app, not a document: its texts cannot be selected (a press and a drag over a card or a button selects nothing). What is typed or copied from is the exception, below */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /*
+   * The type and the corners of the platform, without its colours: `.platform` has them, and so does `.brand-type`, for what stands on a game's screen in the platform's hand but in the colours of the game (the end screen, its rating and
+   * its rematch request). The three font variables are set, so `font-sans`, `font-heading` and a game's `font-display` all read Geist inside it.
+   */
+  .platform,
+  .brand-type {
     /* Corner smoothing: the exponent of the curve of every rounded corner (`corner-shape`), 1 being the arc of a circle and 2 the squircle: a touch of it (1.5 squared the corners too much), so that a corner stays round and is a hair softer than an arc */
     --corner-smoothing: 1.2;
 
@@ -727,29 +752,12 @@
     --font-weight-semibold: 600;
     --font-weight-bold: 600;
 
-    /* Motion: what `transition`, `transition-colors`… use when no duration is given */
-    --default-transition-duration: var(--transition-duration-base);
-    --default-transition-timing-function: var(--ease-standard);
-
-    /* Layout rhythm, wider from the `sm` breakpoint (the side margin again from `lg`): thin side margins on a phone, 4rem (64px) on a desktop */
-    --gutter: 1rem;
-    --section: 4rem;
-
-    color-scheme: dark;
-    /* Scrollbars draw their thumb alone, on whatever is behind it: the track has no fill and no hairline. `scrollbar-color` is inherited, so this one declaration reaches every scroll area under the page's <html> and under the root of a portal (a menu, a select, a
-       dialog), which carries the class too. A component never sets it, and the size and the shape of the thumb stay the system's */
-    scrollbar-color: var(--scrollbar-thumb) transparent;
-    color: var(--foreground);
     font-family: var(--font-body);
     font-weight: 600;
     line-height: 1.45;
     letter-spacing: var(--tracking-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-
-    /* The hub is an app, not a document: its texts cannot be selected (a press and a drag over a card or a button selects nothing). What is typed or copied from is the exception, below */
-    -webkit-user-select: none;
-    user-select: none;
   }
 
   @media (min-width: 40rem) {
@@ -823,12 +831,16 @@
   /* Corner smoothing: every rounded corner is a superellipse and not an arc of a circle, the way iOS draws its continuous corners (`corner-shape`, in Chromium; where the property
      is not known the plain arc stays). A circle keeps its arc, since a superellipse would square it: a `rounded-full` (the avatars, their dots, the thumbs and tracks of the controls) and
      the ring an avatar draws around itself */
+  .brand-type,
+  .brand-type *,
   .platform,
   .platform * {
     corner-shape: superellipse(var(--corner-smoothing));
   }
 
   .platform [class~="rounded-full"],
+  .brand-type [class~="rounded-full"],
+  .brand-type[class~="rounded-full"],
   .platform [data-slot="avatar"]::after {
     corner-shape: round;
   }

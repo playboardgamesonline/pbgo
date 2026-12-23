@@ -1,6 +1,6 @@
 # Game themes
 
-Nothing on a game's screen is drawn with the platform tokens but its social dock: each game owns its universe, the table and the screen around it. The components are shared, logic and layout alike; a game tunes their look through its skin (its colors and fonts) and, where a part has a group, through `UI_THEME` in its binding (`motion`, `announcement`, `seat`, `gameOver`) ([the rules](../01-guidelines/04-in-game-rules.md)). Three parts are tuned by it (`UiTheme` in `lib/binding.ts`; `lib/ui-theme.ts` holds the defaults and `announcementTheme|seatTheme|gameOverTheme`): the announcements, the seat label and the end screen.
+Nothing on a game's screen is drawn with the platform tokens but its social dock: each game owns its universe, the table and the screen around it. The components are shared, logic and layout alike; a game tunes their look through its skin (its colors and fonts) and, where a part has a group, through `UI_THEME` in its binding (`motion`, `announcement`, `seat`, `gameOver`) ([the rules](../01-guidelines/04-in-game-rules.md)). Three parts are tuned by it (`UiTheme` in `lib/binding.ts`; `lib/ui-theme.ts` holds the defaults and `announcementTheme|seatTheme|gameOverTheme`): the announcements, the seat label and the end screen (its colours alone: its type and its corners are the platform's).
 
 Every specimen of these pages sits inside its game's tokens, two games side by side, and both sides use the same neutral sample copy, so that only the look differs.
 
