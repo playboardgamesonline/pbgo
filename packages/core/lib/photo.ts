@@ -24,15 +24,14 @@ export function setPhotoCapture(fn: Capture) {
 /** Canvas with the table at this size, or null when the board shown has no photo. */
 export const captureGamePhoto = (width: number, height: number) => capture?.(width, height) ?? null
 
-/** A picture of the table alone, as the window shows it: a data URL the size of the window it was taken in, in CSS pixels, and how light its middle is (0 black, 1 white), which says how much shade the text laid over it needs */
-export type TablePicture = { url: string; width: number; height: number; light: number }
-type TableCapture = () => TablePicture | null
+/** Takes a picture of the table alone, seen from above, `width` by `height` pixels: a data URL, or null when it cannot */
+type TableCapture = (width: number, height: number) => string | null
 
 let table: TableCapture | null = null
 const tableListeners = new Set<() => void>()
 
 /**
- * Registers what photographs the table with nothing on it (its cloth and its motif, lit as they are, no card and no plate),
+ * Registers what photographs the table with nothing on it (its cloth and its motif, lit as they are, seen from above, no card and no plate),
  * which the end screen lays behind its card; returns the function that takes it back (effect cleanup). A table whose look changes registers a new one, so that the picture is taken again.
  */
 export function setTableCapture(fn: TableCapture) {

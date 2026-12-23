@@ -183,13 +183,10 @@ describe("the head and the places", () => {
     expect(html).not.toContain("drop-shadow(")
   })
 
-  it("lies on the picture of the table at the scale of the window, shaded on a light table alone, and on the skin's pattern when there is none", () => {
-    const table = { url: "data:image/jpeg;base64,AAAA", width: 1280, height: 900 }
-    const dark = markup({ table: { ...table, light: 0.06 }, pattern: "/p.png" })
-    expect(dark).toContain("background-image:url(data:image/jpeg;base64,AAAA);background-size:1280px 900px")
-    expect(dark).toContain("opacity:0\"")
-    expect(dark).not.toContain("url(/p.png)")
-    expect(markup({ table: { ...table, light: 0.6 } })).toContain("opacity:1\"")
+  it("lies on the picture of the table, clear at the top and fading into its own colour, and on the skin's pattern when there is none", () => {
+    const html = markup({ table: "data:image/jpeg;base64,AAAA", pattern: "/p.png" })
+    expect(html).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/jpeg;base64,AAAA\)/)
+    expect(html).not.toContain("url(/p.png)")
     expect(markup({ pattern: "/p.png" })).toContain("url(/p.png)")
     expect(markup()).not.toContain("url(")
   })

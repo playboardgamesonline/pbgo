@@ -11,7 +11,7 @@ import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
-import { captureGamePhoto, type TablePicture, useTableCapture } from "../../lib/photo"
+import { captureGamePhoto, useTableCapture } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -42,6 +42,11 @@ export { winnerAnnouncement } from "../../lib/game-over"
 
 /** How long the window has kept its size before the table is photographed again, so that the canvas has its new size too */
 const RESIZE_SETTLE_MS = 300
+
+/** The picture of the table behind the card, in pixels: about the proportions of the card, at twice its size, upright or, in a short window (a phone held sideways), wide */
+const TABLE_PICTURE = { tall: { width: 900, height: 1200 }, short: { width: 900, height: 700 } } as const
+/** Up to this height of the window, in CSS pixels, the card is in its short layout */
+const SHORT_WINDOW = 480
 
 /**
  * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the winner at its head on the game's art and the others in rows, says how the game ended for
@@ -95,14 +100,17 @@ export function GameOver({
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
   // A guest has no rank to move and earns no experience: only a member asks for the points
   const rank = useRankChange(game.code, !!results && !!me?.tag)
-  // The table as the visitor sees it, with nothing on it: the background of the card. Taken in the next frame, once the board has drawn what it just changed, and again when the window has a new size (a phone turned)
+  // The table seen from above, with nothing on it: the background of the card. Taken in the next frame, once the board has drawn what it just changed, and again when the window has a new size (a phone turned)
   const captureTable = useTableCapture()
-  const [table, setTable] = useState<TablePicture | null>(null)
+  const [table, setTable] = useState<string | null>(null)
   const over = !!results
   useEffect(() => {
     if (!captureTable || !over) return
     let timer = 0
-    const take = () => setTable(captureTable())
+    const take = () => {
+      const { width, height } = window.innerHeight <= SHORT_WINDOW ? TABLE_PICTURE.short : TABLE_PICTURE.tall
+      setTable(captureTable(width, height))
+    }
     const frame = requestAnimationFrame(take)
     const onResize = () => {
       window.clearTimeout(timer)

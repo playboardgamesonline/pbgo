@@ -12,16 +12,14 @@ type Still = {
   /** The live camera, whose view is drawn again once the photo is taken */
   camera: Camera
   settings: CameraSettings
-  /** In CSS pixels; the picture has `density` pixels to each */
   width: number
   height: number
-  density?: number
   /** What is left out of the photo */
   hide: (object: Object3D) => boolean
 }
 
 /** The scene seen by a camera of its own, at the size asked for, without what `hide` leaves out; the canvas is left as it was */
-function takeStill({ gl, scene, camera, settings, width, height, density = 1, hide }: Still): HTMLCanvasElement {
+function takeStill({ gl, scene, camera, settings, width, height, hide }: Still): HTMLCanvasElement {
   // The photo sees as near and as far as the live camera does
   const { near, far } = camera as PerspectiveCamera
   const photo = new PerspectiveCamera(settings.fov, width / height, near, far)
@@ -37,10 +35,10 @@ function takeStill({ gl, scene, camera, settings, width, height, density = 1, hi
   const size = gl.getSize(new Vector2())
   const dpr = gl.getPixelRatio()
   const output = document.createElement("canvas")
-  output.width = Math.round(width * density)
-  output.height = Math.round(height * density)
+  output.width = width
+  output.height = height
   try {
-    gl.setPixelRatio(density)
+    gl.setPixelRatio(1)
     gl.setSize(width, height, false)
     gl.render(scene, photo)
     output.getContext("2d")!.drawImage(gl.domElement, 0, 0, output.width, output.height)
@@ -79,23 +77,23 @@ const draws = (object: Object3D) => DRAWN.some((kind) => kind in object)
 /** The mark of the meshes that are the table itself (`Surface`), the only ones left in the picture of the table */
 export const TABLE_ITSELF = { tableItself: true } as const
 
-/** How light the middle of a picture is, 0 to 1: its half in width and height drawn as one small square, whose channels are averaged as the eye weighs them */
-function lightOf(still: HTMLCanvasElement): number {
-  const small = document.createElement("canvas")
-  small.width = small.height = 8
-  const ctx = small.getContext("2d")!
-  ctx.drawImage(still, still.width / 4, still.height / 4, still.width / 2, still.height / 2, 0, 0, 8, 8)
-  const { data } = ctx.getImageData(0, 0, 8, 8)
+/**
+ * The picture of the table that the end screen keeps: how much wider and deeper the table is photographed than what is kept (`around`: more is a softer vignette in it), how much farther than the board's camera it is seen from (`back`), where the middle of the table, where its light
+ * is, lies in it, as a share of its height (`light`: near the top, the lit part of the card), and how bright that middle is at least, 0 to 1 (`bright`), a dark table being exposed longer, up to `exposure` times
+ */
+const TABLE_PICTURE = { around: 2, back: 1.3, light: 0.25, bright: 0.2, exposure: 2 } as const
+
+/** How bright a square of a picture is, 0 to 1, as the eye weighs its channels */
+function brightnessOf(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): number {
+  const { data } = ctx.getImageData(x, y, size, size)
   let sum = 0
   for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!
   return sum / (data.length / 4) / 255
 }
 
-/** The most pixels to a CSS pixel in the picture of the table */
-const TABLE_DENSITY = 2
-
 /**
- * Registers the picture of the table for the end screen (`setTableCapture`): what the window shows from the seat of the viewer, with nothing on the table. `look` says what the table looks like: another one is another picture
+ * Registers the picture of the table for the end screen (`setTableCapture`): the table with nothing on it, seen straight from above, from as far as the board's camera stands, with its pool of light and its vignette, and kept from a little above its middle down: lit at the top, darker toward the foot. `look` says what the
+ * table looks like: another one is another picture
  */
 export function TablePhoto({ settings, look }: { settings: CameraSettings; look: string }) {
   const gl = useThree((s) => s.gl)
@@ -104,12 +102,27 @@ export function TablePhoto({ settings, look }: { settings: CameraSettings; look:
 
   useEffect(
     () =>
-      setTableCapture(() => {
-        const { x: width, y: height } = gl.getSize(new Vector2())
-        if (!width || !height) return null
-        const density = Math.min(TABLE_DENSITY, window.devicePixelRatio || 1)
-        const still = takeStill({ gl, scene, camera, settings, width, height, density, hide: (o) => draws(o) && !o.userData.tableItself })
-        return { url: still.toDataURL("image/jpeg", 0.92), width, height, light: lightOf(still) }
+      setTableCapture((width, height) => {
+        const { around, back, light, bright, exposure } = TABLE_PICTURE
+        const above = { ...settings, distance: settings.distance * back, tilt: 0, yaw: 0, targetX: 0, targetZ: 0 }
+        const wide = Math.round(width * around)
+        const deep = Math.round(height * around)
+        const still = takeStill({ gl, scene, camera, settings: above, width: wide, height: deep, hide: (o) => draws(o) && !o.userData.tableItself })
+        const kept = document.createElement("canvas")
+        kept.width = width
+        kept.height = height
+        const ctx = kept.getContext("2d")!
+        const draw = () => ctx.drawImage(still, (width - wide) / 2, height * light - deep / 2)
+        draw()
+        // A dark table is exposed longer: the picture added to itself, so that its motif and its light read as they are, only brighter
+        const side = Math.round(Math.min(width, height) / 4)
+        const longer = Math.min(exposure, bright / Math.max(0.01, brightnessOf(ctx, Math.round((width - side) / 2), Math.round(height * light - side / 2), side)))
+        if (longer > 1) {
+          ctx.globalCompositeOperation = "lighter"
+          ctx.globalAlpha = longer - 1
+          draw()
+        }
+        return kept.toDataURL("image/jpeg", 0.92)
       }),
     [gl, scene, camera, settings, look],
   )

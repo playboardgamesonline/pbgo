@@ -36,7 +36,6 @@ import {
   type Summary,
 } from "../../lib/game-over";
 import { EASE_STANDARD, fade, travel, type Motion } from "../../lib/motion-preference";
-import type { TablePicture } from "../../lib/photo";
 import type { RankChange } from "../../lib/rank-change";
 import { rematchLine, type Rematch } from "../../lib/rematch";
 import {
@@ -432,8 +431,8 @@ export type GameOverCardProps = {
   theme: GameOverTheme;
   /** The game's look for the pictures of its players (`UI_THEME.seat` over its defaults, `seatTheme`). */
   seat: SeatTheme;
-  /** The table as the window shows it with nothing on it (`useTableCapture`): the background of the card, at the scale of the board behind it. Absent: the skin's pattern, faint, in its place. */
-  table?: TablePicture | null;
+  /** A picture of the table seen from above with nothing on it (`useTableCapture`): the background of the card, clear at the top and fading into its dark colour. Absent: the skin's pattern, faint, in its place. */
+  table?: string | null;
   /** The skin's pattern, faint on the card. */
   pattern?: string | null;
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
@@ -724,11 +723,8 @@ function SharePicture({
   );
 }
 
-/** The shade over the picture of a light table, a little at the top and more toward the foot, for the text to read on it. A dark table has none (`shadeOf`): its motif shows as it is on the board */
-const TABLE_SHADE = "bg-[linear-gradient(to_bottom,rgb(0_0_0/0.12),rgb(0_0_0/0.3)_35%,rgb(0_0_0/0.42))]";
-
-/** How much of the shade a table takes, 0 to 1, from how light it is: none up to a dark cloth (0.15), all of it from a clear one (0.4) */
-const shadeOf = (light: number) => Math.min(1, Math.max(0, (light - 0.15) / 0.25));
+/** How the picture of the table goes down into the card's own dark colour: clear at the top, gone at the foot, on an eased curve so that no edge shows */
+const TABLE_FADE = "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/0.92)_20%,rgb(0_0_0/0.68)_42%,rgb(0_0_0/0.34)_66%,rgb(0_0_0/0.1)_86%,transparent)]";
 
 /** The round button that sits on the foot of the card, half on it and half off. */
 const ROUND =
@@ -910,21 +906,12 @@ export function GameOverCard({
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
         >
-          {/* The background of the card is a picture of the table itself: its motif, its fabric and its light, at the very scale of the board behind the card */}
+          {/* The background of the card is a picture of the table itself, seen from above: its motif, its fabric and its light */}
           {table ? (
-            <>
-              <div
-                className="absolute inset-0 bg-center"
-                style={{
-                  backgroundImage: `url(${table.url})`,
-                  backgroundSize: `${table.width}px ${table.height}px`,
-                }}
-              />
-              <div
-                className={cn("absolute inset-0", TABLE_SHADE)}
-                style={{ opacity: shadeOf(table.light) }}
-              />
-            </>
+            <div
+              className={cn("absolute inset-0 bg-cover bg-top", TABLE_FADE)}
+              style={{ backgroundImage: `url(${table})` }}
+            />
           ) : (
             <div
               className="absolute inset-0 bg-[length:128px_128px] opacity-[0.12]"
