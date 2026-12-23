@@ -82,7 +82,7 @@ import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
 /** The table: Flip 7's, the fans of its box on a linen weave, in a bluer teal with one fan in five in the red of the Vengeance box (the owner, 2026-12-23) */
-const TABLE_SURFACE = gameCloth("#14606b", { kind: "fans", line: "#2f98a6", accent: "#d2503f", across: 10, opacity: 0.26 })
+const TABLE_SURFACE = gameCloth("#14606b", { kind: "fans", line: "#2f98a6", accent: "#d2503f", across: 10, opacity: 0.15 })
 const TABLE_VIGNETTE = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {

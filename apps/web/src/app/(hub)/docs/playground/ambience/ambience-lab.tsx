@@ -18,7 +18,7 @@ const LOOKS: Record<string, Look> = {
   "flip-7-vengeance": { place: "lamp", color: "#ffe0c4", strength: 0.13, shade: 0.5, rays: 0.4, size: 38, x: 4, z: 5, motes: "dust", count: 300, glow: 1, moteSize: 1.2, moteColor: "#ffb9a0" },
   skyjo: { place: "lamp", strength: 0.15, shade: 0.52, rays: 0.4, size: 36, x: 3, z: 4, motes: "dust", count: 300, glow: 1, moteSize: 1.2 },
   "love-letter": { place: "roses", color: "#ff9d92", strength: 0.42, shade: 0.5, rays: 0.38, size: 38, blur: 1.5, x: 3, z: 3, count: 12, moteSize: 1 },
-  odin: { place: "hearth", strength: 0.3, shade: 0.4, x: 11, z: 8, count: 70 },
+  odin: { place: "hearth", strength: 0.3, shade: 0.2, x: 11, z: 8, count: 70 },
   dnup: { place: "lamp", strength: 0.42, shade: 0.35, rays: 0.3, x: 3, z: 4, motes: "dust", count: 300, glow: 1, moteSize: 1.2 },
   hanabi: { place: "cherry", strength: 0.5, shade: 0.5, rays: 0.4, size: 40, blur: 1.5, motes: "dust", count: 320, glow: 1, moteSize: 1.2, moteColor: "#d6dfff" },
   trio: { place: "courtyard", color: "#efe6ee", strength: 0.44, shade: 0.75, rays: 0.36, size: 34, blur: 1.5, x: 1, z: -4, count: 340, glow: 1, moteSize: 1.2 },
