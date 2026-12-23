@@ -3,7 +3,7 @@
 import { motion } from "motion/react"
 import { Fragment, useEffect, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
-import { useRoundMoment } from "../../lib/round-moment"
+import { usePlayHeld } from "../../lib/round-moment"
 import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
 import { shortName } from "../../lib/short-name"
@@ -280,11 +280,15 @@ export function Ticker({
   const { game, color } = useGame()
   const waiting = idle ?? (game.status === "over" ? t("gameOver") : t("waiting"))
   const me = game.meId
-  // The table puts the round away: the game is in the next one already, and the banner stays on the round that is over until the deal
-  const putAway = useRoundMoment()
+  // Nobody may play yet. The table puts a round away and deals the next one: the game is in that one already, and the banner stays on the round that is over. The table opens: it is nobody's turn, and the banner says so until the last card is dealt
+  const playHeld = usePlayHeld()
+  const held = game.status === "starting" || (playHeld && game.status === "playing")
   const [over, setOver] = useState<TickerBreak | null>(null)
   if (rest && (rest.round !== over?.round || rest.unit !== over?.unit)) setOver(rest)
-  const kept = !rest && putAway ? over : null
+  // A rematch opens on the same screen: the last round of the game before it is not said again
+  if (over && !rest && game.status === "over") setOver(null)
+  const kept = !rest && held ? over : null
+  const opening = held && !rest && !kept
   const mine = me && waitingFor?.includes(me) ? me : null
   const several = waitingFor && !mine && waitingFor.length > 1 ? waitingFor : null
   const breakLine = ({ round, unit }: TickerBreak) => (unit ? t("unitOver", { unit }) : t("roundOver", { number: round }))
@@ -292,10 +296,10 @@ export function Ticker({
   // The game waits for nobody while the last move of a round plays out on the table: the banner stays on the player who made it, and never falls back to the words of a table that is being set
   const [played, setPlayed] = useState<string | null>(null)
   if (now && now !== played) setPlayed(now)
-  const turn = now ?? (!idle && !several && game.status === "playing" ? played : null)
+  const turn = opening ? null : (now ?? (!idle && !several && game.status === "playing" ? played : null))
   return (
     <TickerView
-      headKey={rest || kept ? `rest-${(rest ?? kept)!.round}` : several ? several.join(",") : (turn ?? waiting)}
+      headKey={rest || kept ? `rest-${(rest ?? kept)!.round}` : opening ? waiting : several ? several.join(",") : (turn ?? waiting)}
       avatar={
         rest ? (
           <BreakCountdown endsAt={rest.endsAt} stepped={motionMode === "reduced"} />
@@ -310,8 +314,8 @@ export function Ticker({
         )
       }
       accent={!rest && !kept && turn ? color(turn) : undefined}
-      line={rest || kept ? breakLine((rest ?? kept)!) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
-      prompt={prompt}
+      line={rest || kept ? breakLine((rest ?? kept)!) : opening ? waiting : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
+      prompt={kept || opening ? null : prompt}
       showPrompt={showPrompt}
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, color: color(entry.playerId), name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
