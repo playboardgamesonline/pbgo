@@ -146,6 +146,9 @@ export function InfoMomentView({
   );
 }
 
+/** Whether the lines that come after version `seen` say something to the viewer of the board that is drawn: null while no board is. The made-up table reads it to find a move to show (`SandboxClient`) */
+export const momentProbe: { says: ((log: readonly LogLine[], seen: number) => boolean) | null } = { says: null };
+
 /**
  * The moments of information of a board (`lib/info-moment.ts`): what another player did to the viewer, said on the viewer's screen alone, one at a time, each for `INFO_MOMENT.hold`. The board gives its log and `momentOf`, the moment of an event for this
  * viewer (null for most): the lines that come after the board opened are read as they come, a table opened or reloaded says nothing. A moment whose sentence Sanity does not have yet is not shown (no `[missing]` marker on a player's screen).
@@ -177,6 +180,21 @@ export function useInfoMoments<E>({
   useEffect(() => {
     latest.current = momentOf;
   });
+  // what this board would show of a log: a sentence that is published, of what somebody else did
+  const read = useRef((lines: readonly LogLine<E>[], since: number | null, meId: string | null) =>
+    freshMoments(lines, since, (event, line) => {
+      const moment = latest.current(event, line);
+      return moment && !isMissing(moment.text) && (!moment.by || moment.by !== meId) ? moment : null;
+    }),
+  );
+  useEffect(() => {
+    const says = (lines: readonly LogLine[], since: number) =>
+      read.current(lines as readonly LogLine<E>[], since, game.meId).length > 0;
+    momentProbe.says = says;
+    return () => {
+      if (momentProbe.says === says) momentProbe.says = null;
+    };
+  }, [game.meId]);
 
   useEffect(() => {
     const top = log.at(-1)?.v ?? 0;
@@ -184,14 +202,7 @@ export function useInfoMoments<E>({
     // the first reading is the history (a late join, a reload), and so is all that comes behind the start screen
     seen.current = top;
     if (held) return;
-    const fresh = freshMoments(log, before, (event, line) => {
-      const moment = latest.current(event, line);
-      return moment &&
-        !isMissing(moment.text) &&
-        (!moment.by || moment.by !== game.meId)
-        ? moment
-        : null;
-    });
+    const fresh = read.current(log, before, game.meId);
     if (fresh.length) setQueue((q) => enqueue(q, fresh, performance.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it reads what came since the last time: on a new log and when the start screen goes
   }, [log, held]);

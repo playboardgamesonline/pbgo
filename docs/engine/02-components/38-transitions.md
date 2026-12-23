@@ -1,6 +1,6 @@
 # Transitions
 
-The big moments of a game are the same in every game, in its own colours: the opening, the end of a round and the end of the game. Their numbers are one object, `TRANSITIONS` in `packages/table/src/transitions/settings.ts`, tuned in the [transitions lab](/docs/playground/transitions), which plays them on the real board of each live game, and fixed there once for all: a game never sets its own. They move in the motion language of the kit (Supple, [Motion](./36-motion.md)).
+The big moments of a game are the same in every game, in its own colours: the opening, the end of a round and the end of the game. Their numbers are one object, `TRANSITIONS` in `packages/table/src/transitions/settings.ts`, tuned in the [transitions lab](/docs/playground/transitions), which plays them on the real board of each live game, with the notices of a game (the turn that comes to the viewer, what another player does to them), and fixed there once for all: a game never sets its own. They move in the motion language of the kit (Supple, [Motion](./36-motion.md)).
 
 | Moment | What the table does | Kit |
 | --- | --- | --- |

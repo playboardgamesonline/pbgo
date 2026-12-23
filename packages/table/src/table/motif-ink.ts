@@ -35,13 +35,13 @@ export function boxBlur(field: Float32Array, width: number, height: number, radi
   return pass(pass(field, true), false)
 }
 
-/** The ink of each pixel of an RGBA picture of `width` by `height`, 0 to 1, read as `ink` says (`reach`: how far the surroundings of `edges` and `shade` go, as a share of the picture's smaller side); a pixel the picture leaves transparent has none */
-export function motifInk(rgba: Uint8ClampedArray, width: number, height: number, ink: MotifInk, levels?: readonly [number, number], reach?: number): Float32Array {
+/** The ink of each pixel of an RGBA picture of `width` by `height`, 0 to 1, read as `ink` says; a pixel the picture leaves transparent has none */
+export function motifInk(rgba: Uint8ClampedArray, width: number, height: number, ink: MotifInk, levels?: readonly [number, number]): Float32Array {
   const count = width * height
   const out = new Float32Array(count)
   const lum = new Float32Array(count)
   for (let i = 0; i < count; i++) lum[i] = luma(rgba[i * 4]!, rgba[i * 4 + 1]!, rgba[i * 4 + 2]!)
-  const blurred = ink === "edges" || ink === "shade" ? boxBlur(lum, width, height, Math.max(2, Math.round(Math.min(width, height) * (reach ?? 1 / 60)))) : null
+  const blurred = ink === "edges" || ink === "shade" ? boxBlur(lum, width, height, Math.max(2, Math.round(Math.min(width, height) / 60))) : null
   for (let i = 0; i < count; i++) {
     const [r, b, a] = [rgba[i * 4]!, rgba[i * 4 + 2]!, rgba[i * 4 + 3]! / 255]
     let value: number

@@ -1,10 +1,10 @@
 import type { Field } from "../debug/settings"
 
 /**
- * The ambience of a table: the light of the place the game is played in (a window, leaves over a garden, a ship's lantern, a pattern of the game itself), which lies on the cloth and, as much as `cards` says, on the cards, the rays it draws through the air, and what
+ * The ambience of a table: the light of the place the game is played in (a window, leaves over a garden, a ship's lantern, palms, the slats of a blind), which lies on the cloth and, as much as `cards` says, on the cards, the rays it draws through the air, and what
  * floats in it. Always slow and faint: a player who looks for it sees it, one who plays does not. Tuned on the ambience lab of the docs (`/docs/playground/ambience`).
  */
-export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "water", "hearth", "lamp", "blinds", "glass", "cutout"] as const
+export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "water", "hearth", "canopy", "palm", "bamboo", "blinds"] as const
 export type AmbienceLight = (typeof AMBIENCE_LIGHTS)[number]
 
 export const AMBIENCE_MOTES = ["none", "dust", "embers", "fireflies", "snow"] as const
@@ -15,7 +15,7 @@ export type Ambience = {
   light: AmbienceLight
   /** `#rrggbb`: the colour of the light, of its rays and of the dust in it */
   color: string
-  /** How much brighter the cloth is in the light, 0 to 2: at 1 it is twice as bright, at 2 four times (a very dark cloth), and its motif shows through */
+  /** How much brighter the cloth is in the light, 0 to 1: at 1 it is twice as bright, and its motif shows through */
   strength: number
   /** How much the light lies on the cards too, 0 to 1: they are darker out of it and take a little of its colour in it, never brighter than they are. The viewer's hand stays as it is */
   cards: number
@@ -45,32 +45,32 @@ export const NO_AMBIENCE: Ambience = { light: "none", color: "#ffffff", strength
 /** An ambience for each kind of place, which a game takes as it is or with a colour of its own */
 export const AMBIENCES = {
   /** A room in the afternoon: the panes of a tall window across the table, dust in the light */
-  window: { light: "window", color: "#ffdcae", strength: 0.9, cards: 0.4, size: 19, x: -1.5, z: -2, angle: -22, sway: 1, speed: 1, rays: 0.05, motes: "dust", count: 80, glow: 0.7, moteSize: 1.2, moteColor: "#fff0d6" },
+  window: { light: "window", color: "#ffdcae", strength: 0.9, cards: 0.3, size: 19, x: -1.5, z: -2, angle: -22, sway: 1, speed: 1, rays: 0.05, motes: "dust", count: 80, glow: 0.7, moteSize: 1.2, moteColor: "#fff0d6" },
   /** A garden at night: the moon through the leaves, a few fireflies */
-  garden: { light: "leaves", color: "#a9c8ff", strength: 0.5, cards: 0.4, size: 13, x: 0, z: 0, angle: 18, sway: 1, speed: 1, rays: 0.05, motes: "fireflies", count: 18, glow: 1, moteSize: 1.5, moteColor: "#ffd98a" },
+  garden: { light: "leaves", color: "#a9c8ff", strength: 0.5, cards: 0.3, size: 13, x: 0, z: 0, angle: 18, sway: 1, speed: 1, rays: 0.05, motes: "fireflies", count: 18, glow: 1, moteSize: 1.5, moteColor: "#ffd98a" },
   /** The hold of a ship: a lantern that swings on its hook, dust */
-  ship: { light: "lantern", color: "#ffb765", strength: 1, cards: 0.4, size: 27, x: 0, z: -2.2, angle: 12, sway: 1, speed: 1, rays: 0.05, motes: "dust", count: 70, glow: 0.7, moteSize: 1.2, moteColor: "#ffd9a0" },
+  ship: { light: "lantern", color: "#ffb765", strength: 1, cards: 0.3, size: 27, x: 0, z: -2.2, angle: 12, sway: 1, speed: 1, rays: 0.05, motes: "dust", count: 70, glow: 0.7, moteSize: 1.2, moteColor: "#ffd9a0" },
   /** A long house in winter: the fire at one side of the table, its embers */
-  hearth: { light: "hearth", color: "#ffab6b", strength: 1, cards: 0.4, size: 34, x: -10, z: -7, angle: 0, sway: 1, speed: 1, rays: 0, motes: "embers", count: 40, glow: 1, moteSize: 1.4, moteColor: "#ff9a4a" },
+  hearth: { light: "hearth", color: "#ffab6b", strength: 1, cards: 0.3, size: 34, x: -10, z: -7, angle: 0, sway: 1, speed: 1, rays: 0, motes: "embers", count: 40, glow: 1, moteSize: 1.4, moteColor: "#ff9a4a" },
   /** By the water: its reflections move over the table */
   water: { light: "water", color: "#bfeaff", strength: 0.32, cards: 0.15, size: 9, x: 0, z: 0, angle: 0, sway: 1, speed: 1, rays: 0, motes: "none", count: 0, glow: 0.5, moteSize: 1, moteColor: "#ffffff" },
-  /** Under a lamp hung over the table: one round pool, steady */
-  lamp: { light: "lamp", color: "#ffe6b8", strength: 0.55, cards: 0.4, size: 30, x: 0, z: -1, angle: 0, sway: 1, speed: 1, rays: 0, motes: "none", count: 0, glow: 0.5, moteSize: 1, moteColor: "#ffffff" },
-  /** An office at night: the street through the slats of a blind */
-  blinds: { light: "blinds", color: "#ffd0a0", strength: 0.7, cards: 0.4, size: 26, x: 0, z: -1, angle: -14, sway: 1, speed: 1, rays: 0.06, motes: "dust", count: 50, glow: 0.6, moteSize: 1.1, moteColor: "#ffe2c0" },
-  /** The sun through a leaded glass, whose panes are not all as clear */
-  glass: { light: "glass", color: "#f4ffd8", strength: 0.55, cards: 0.4, size: 22, x: 0, z: 0, angle: 12, sway: 1, speed: 1, rays: 0.08, motes: "none", count: 0, glow: 0.5, moteSize: 1, moteColor: "#ffffff" },
-  /** The sun through a pattern of the game itself, which the board gives (`cutout` of `Table`) */
-  cutout: { light: "cutout", color: "#ffe2b0", strength: 0.9, cards: 0.4, size: 22, x: 0, z: -1, angle: -12, sway: 1, speed: 1, rays: 0.08, motes: "dust", count: 60, glow: 0.7, moteSize: 1.2, moteColor: "#fff0d6" },
+  /** Under a tall tree in the afternoon: the round spots of the sun that its leaves let through */
+  orchard: { light: "canopy", color: "#ffdca0", strength: 0.75, cards: 0.3, size: 15, x: 0, z: 0, angle: 20, sway: 1, speed: 1, rays: 0.06, motes: "dust", count: 50, glow: 0.6, moteSize: 1.1, moteColor: "#fff0d6" },
+  /** Somewhere warm: the sun through the fronds of a palm */
+  palms: { light: "palm", color: "#ffe6b4", strength: 0.75, cards: 0.3, size: 19, x: 0, z: 0, angle: -20, sway: 1, speed: 1, rays: 0.05, motes: "none", count: 0, glow: 0.6, moteSize: 1, moteColor: "#fff0d6" },
+  /** A bamboo grove at night, under the moon */
+  bamboo: { light: "bamboo", color: "#a9c4ff", strength: 0.7, cards: 0.2, size: 17, x: 0, z: 0, angle: 14, sway: 1, speed: 1, rays: 0.05, motes: "fireflies", count: 14, glow: 0.9, moteSize: 1.4, moteColor: "#ffd98a" },
+  /** A room in the evening: the low sun through the slats of a blind */
+  blinds: { light: "blinds", color: "#ffd0a0", strength: 0.7, cards: 0.3, size: 26, x: 0, z: -1, angle: -14, sway: 1, speed: 1, rays: 0.06, motes: "dust", count: 50, glow: 0.6, moteSize: 1.1, moteColor: "#ffe2c0" },
   /** Outside, in the cold: a pale sky through bare branches, a little snow */
-  snow: { light: "leaves", color: "#eaf6ff", strength: 0.26, cards: 0.4, size: 17, x: 0, z: 0, angle: 40, sway: 0.6, speed: 0.8, rays: 0.12, motes: "snow", count: 60, glow: 0.7, moteSize: 1, moteColor: "#ffffff" },
+  snow: { light: "leaves", color: "#eaf6ff", strength: 0.26, cards: 0.3, size: 17, x: 0, z: 0, angle: 40, sway: 0.6, speed: 0.8, rays: 0.12, motes: "snow", count: 60, glow: 0.7, moteSize: 1, moteColor: "#ffffff" },
 } as const satisfies Record<string, Ambience>
 
 export type AmbienceName = keyof typeof AMBIENCES
 
 /** The knobs of an ambience, for the lab: its choices and its numbers (the colours have a picker of their own) */
 export const AMBIENCE_FIELDS = {
-  strength: ["light: strength", 0, 2, 0.01],
+  strength: ["light: strength", 0, 1, 0.01],
   cards: ["light: on the cards", 0, 1, 0.01],
   size: ["light: size", 4, 40, 0.5],
   x: ["light: across", -14, 14, 0.1],

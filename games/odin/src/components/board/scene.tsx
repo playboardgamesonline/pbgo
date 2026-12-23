@@ -40,7 +40,6 @@ import {
   type ZoneCard,
   useUnplayable,
   sortHand,
-  type Cutout,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -299,9 +298,6 @@ function World({ view, catalog, pointsText, onAction, busy, choice, step, onChoi
   )
 }
 
-/** What the light of an ambience passes through (the light `cutout`): the shields and the ravens of the back of the cards */
-const CUTOUT: Omit<Cutout, "url"> = { ink: "light", levels: [45, 90], crop: [0.08, 0.06, 0.84, 0.88], open: "ground", layout: { kind: "tile", across: 3, rows: 1 } }
-
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
@@ -317,9 +313,8 @@ export function Scene(props: SceneProps) {
     const { discard } = pilePlaces(chairs)
     return onTable(discard.x, discard.z, { face: "down", y: 0.2, scale: cardScaleOf(chairs) })
   }, [chairs])
-  const cutout = useMemo(() => ({ ...CUTOUT, url: props.catalog.backUrl }), [props.catalog.backUrl])
   return (
-    <Table cutout={cutout} round={props.view.deal} camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
+    <Table round={props.view.deal} camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

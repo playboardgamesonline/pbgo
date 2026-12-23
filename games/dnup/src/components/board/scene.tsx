@@ -46,7 +46,6 @@ import {
   type ZoneCard,
   plateScale,
   useUnplayable,
-  type Cutout,
 } from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -437,9 +436,6 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
 /** The table whose plates give the size of the plates of every table: five players, the fullest table of the game */
 const PLATES_AS_AT = 5
 
-/** What the light of an ambience passes through (the light `cutout`): the numbers of the back of the cards */
-const CUTOUT: Omit<Cutout, "url"> = { ink: "light", levels: [50, 120], open: "ink", layout: { kind: "row", across: 2, tall: 0.86, gap: 0.05 } }
-
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
@@ -454,9 +450,8 @@ export function Scene(props: SceneProps) {
   const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
-  const cutout = useMemo(() => ({ ...CUTOUT, url: props.catalog.backUrl }), [props.catalog.backUrl])
   return (
-    <Table cutout={cutout} round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

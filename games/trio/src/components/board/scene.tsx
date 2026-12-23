@@ -31,9 +31,7 @@ import {
   useViewport,
   Zone,
   CardFocus,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture,
-  type Cutout,
-} from "@pbgo/table"
+  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
 import { useDeferredValue, useMemo, useState } from "react"
 import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -361,9 +359,6 @@ const AREA_Y = 0.02
 /** How far the area of each end reaches past what the camera sees of the fan, in world units, on its four sides (left, right, toward the middle, away from it) */
 const AREA_PAD = [0.25, 0.25, 0.15, 0.25] as const
 
-/** What the light of an ambience passes through (the light `cutout`): the lace of the back of the cards, a paper banner hung in the sun three times over */
-const CUTOUT: Omit<Cutout, "url"> = { ink: "light", levels: [30, 70], open: "ground", layout: { kind: "row", across: 3, tall: 0.42, gap: 0.06 }, around: true }
-
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel edits
@@ -377,9 +372,8 @@ export function Scene(props: SceneProps) {
     () => gameCloth("#24242a", [{ kind: "lattice", line: "#55555e", diamonds: 12, width: 1.5, opacity: 0.25 }, back && { kind: "motif", picture: back, line: "#55555e", ink: "light", levels: [60, 145], crop: [282 / 378, 215 / 591, 42 / 378, 42 / 591], across: 12, rows: 24, offset: [-0.5, -0.5], scale: 0.7, opacity: 0.45, scatter: { gaps: 0.8, seed: 4 } }]),
     [back],
   )
-  const cutout = useMemo(() => ({ ...CUTOUT, url: props.catalog.backUrl }), [props.catalog.backUrl])
   return (
-    <Table cutout={cutout} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

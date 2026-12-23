@@ -5,9 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
 import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector2 } from "three"
 import { motionDt } from "../motion/motion"
-import { useMatPicture } from "../table/mat"
 import { seeded } from "../transitions/pack"
-import { CUTOUT_SIZE, type Cutout, cutoutPlate, cutoutRepeats } from "./cutout"
 import { GOBO_SIZE, gobo, goboRepeats } from "./gobo"
 import { type Ambience as AmbienceSettings, type AmbienceMotes, MOTES_MOST } from "./settings"
 import { swayAt } from "./sway"
@@ -127,19 +125,9 @@ void main() {
   gl_FragColor = vec4(tint * round * vShine * strength, 1.0);
 }`
 
-type Plate = { texture: DataTexture; twice: boolean }
-
-/** The plate of a light: the kit's, or the game's own pattern, null while its picture loads or when the board gives none */
-function plateOf(light: AmbienceSettings["light"], cutout: Cutout | undefined, picture: HTMLImageElement | null): Plate | null {
-  if (light === "none") return null
-  if (light !== "cutout") return { texture: plateTexture(gobo(light), GOBO_SIZE, goboRepeats(light)), twice: light === "leaves" || light === "water" }
-  const cut = cutout && cutoutPlate(cutout, picture)
-  return cut ? { texture: plateTexture(cut, CUTOUT_SIZE, cutoutRepeats(cutout)), twice: false } : null
-}
-
-function plateTexture(data: Uint8Array, size: number, repeats: boolean): DataTexture {
-  const texture = new DataTexture(data, size, size, RedFormat)
-  texture.wrapS = texture.wrapT = repeats ? RepeatWrapping : ClampToEdgeWrapping
+function plateTexture(light: AmbienceSettings["light"]): DataTexture {
+  const texture = new DataTexture(gobo(light), GOBO_SIZE, GOBO_SIZE, RedFormat)
+  texture.wrapS = texture.wrapT = goboRepeats(light) ? RepeatWrapping : ClampToEdgeWrapping
   texture.minFilter = LinearMipmapLinearFilter
   texture.magFilter = LinearFilter
   texture.generateMipmaps = true
@@ -149,26 +137,23 @@ function plateTexture(data: Uint8Array, size: number, repeats: boolean): DataTex
 
 /**
  * The ambience of a table (`AMBIENCES`): the light of its place on the cloth, multiplied with it as a real light is, so that the motif shows through; the rays of that light in the air; and what floats over the table, the dust shining where it crosses the light. All of
- * it is drawn by the graphics card from the time alone: three or four draws, no work for the page on a frame. The cards are lit by the same light, as much as `cards` says (`TABLE_LIGHT`), but a hand held at the screen is not; the air is over the table and under a hand held at the screen. A visitor who asks for less motion has the light, still, and nothing that floats;
+ * it is drawn by the graphics card from the time alone: three draws, no work for the page on a frame. The cards are lit by the same light, as much as `cards` says (`TABLE_LIGHT`), but a hand held at the screen is not; the air is over the table and under a hand held at the screen. A visitor who asks for less motion has the light, still, and nothing that floats;
  * `rays` false leaves the air out, for a device that cannot keep up. It takes no press.
  */
-export function Ambience({ ambience, cutout, rays = true }: { ambience: AmbienceSettings; cutout?: Cutout; rays?: boolean }) {
+export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings; rays?: boolean }) {
   const reduced = usePrefersReducedMotion()
   const { light, motes } = ambience
-  // the pattern of the board is only painted for the light that passes through it
-  const pattern = light === "cutout" ? cutout : undefined
-  const picture = useMatPicture(pattern?.url)
-  const plate = useMemo(() => plateOf(light, pattern, picture), [light, pattern, picture])
-  const lit = plate !== null
+  const lit = light !== "none"
+  const plate = useMemo(() => (lit ? plateTexture(light) : null), [light, lit])
   useEffect(() => {
-    TABLE_LIGHT.litPlate.value = plate?.texture ?? null
-    TABLE_LIGHT.litTwice.value = plate?.twice ? 1 : 0
+    TABLE_LIGHT.litPlate.value = plate
+    TABLE_LIGHT.litTwice.value = goboRepeats(light) ? 1 : 0
     return () => {
       TABLE_LIGHT.litPlate.value = null
       TABLE_LIGHT.litCards.value = 0
-      plate?.texture.dispose()
+      plate?.dispose()
     }
-  }, [plate])
+  }, [plate, light])
   const height = useThree((s) => s.size.height)
   const density = useThree((s) => s.viewport.dpr)
 
@@ -209,15 +194,11 @@ export function Ambience({ ambience, cutout, rays = true }: { ambience: Ambience
       fragmentShader: MOTES_FRAGMENT,
       blending: AdditiveBlending,
     })
-    const more = floor.clone()
-    // a clone has its own copy of every value: the light is the one of the page
-    Object.assign(more.uniforms, TABLE_LIGHT)
-    return { floor, more, air, points }
+    return { floor, air, points }
   }, [])
   useEffect(
     () => () => {
       made.floor.dispose()
-      made.more.dispose()
       made.air.dispose()
       made.points.dispose()
     },
@@ -249,7 +230,7 @@ export function Ambience({ ambience, cutout, rays = true }: { ambience: Ambience
     if (!reduced) time.current += motionDt(Math.min(dt, 0.1)) * a.speed
     const t = time.current
     const sway = swayAt(a.light, t, a.sway)
-    const { floor, more, air, points } = live.current.made
+    const { floor, air, points } = live.current.made
     const tint = colorOf(a.color)
     TABLE_LIGHT.litSlide.value.set(sway.x, sway.z, sway.x2, sway.z2)
     TABLE_LIGHT.litMiddle.value.set(a.x, a.z)
@@ -260,9 +241,7 @@ export function Ambience({ ambience, cutout, rays = true }: { ambience: Ambience
     TABLE_LIGHT.litTint.value = tint
     TABLE_LIGHT.litCards.value = lit ? a.cards : 0
     floor.uniforms.tint!.value = tint
-    floor.uniforms.strength!.value = Math.min(1, a.strength)
-    more.uniforms.tint!.value = tint
-    more.uniforms.strength!.value = Math.max(0, a.strength - 1)
+    floor.uniforms.strength!.value = a.strength
     air.uniforms.tint!.value = tint
     air.uniforms.strength!.value = a.rays * 0.5
     if (a.motes === "none") return
@@ -282,8 +261,6 @@ export function Ambience({ ambience, cutout, rays = true }: { ambience: Ambience
   return (
     <>
       {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.003} renderOrder={-1} raycast={() => null} material={made.floor} geometry={ground} />}
-      {/* a pass at most doubles what lies under it: a second one goes further, over a very dark cloth */}
-      {lit && ambience.strength > 1 && <mesh rotation-x={-Math.PI / 2} position-y={0.0035} renderOrder={-1} raycast={() => null} material={made.more} geometry={ground} />}
       {lit && rays && ambience.rays > 0 && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.4} renderOrder={20} raycast={() => null} material={made.air} geometry={ground} />
       )}

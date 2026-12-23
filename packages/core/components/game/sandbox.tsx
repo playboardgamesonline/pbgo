@@ -10,8 +10,9 @@ import { ApiClientError, type GameApi } from "../../lib/api"
 import { ApiOverrideProvider, useBinding } from "../../lib/binding-context"
 import type { PublicGame, SavedState } from "../../lib/game-types"
 import { NO_RANK_CHANGE } from "../../lib/rank-change"
-import { SANDBOX_MOMENTS, type SandboxAnswer, type SandboxMoment, type SandboxPlayMessage, type SandboxRequest, type SandboxSetup, type SandboxTable, SANDBOX_TURNS, sandboxSearch } from "../../lib/sandbox"
+import { SANDBOX_MOMENTS, type SandboxAnswer, type SandboxMoment, type SandboxPlayedMessage, type SandboxPlayMessage, type SandboxRequest, type SandboxSetup, SANDBOX_SEARCH, type SandboxTable, SANDBOX_TURNS, sandboxSearch } from "../../lib/sandbox"
 import { ContinueProvider } from "./continue-context"
+import { momentProbe } from "./info-moment"
 import { BoardEntry } from "./ready-screen"
 import { useBoardBusy } from "./use-move-clock"
 
@@ -23,6 +24,9 @@ const BOT_DELAY_TAKE_BACK_MS = 3500
 
 /** How long the last cards of a round are looked at before the move that ends it, in milliseconds */
 const LAST_LOOK_MS = 1200
+
+/** How long the board that is drawn again is left to load and settle before it plays the move that was looked for, in milliseconds */
+const SETTLE_MS = 2200
 
 /** A debug command's name as a label: `princessInHand` → "Princess in hand" */
 const labelOf = (command: string) => {
@@ -49,19 +53,28 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   const [starting, setStarting] = useState(false)
   // The last move before a round ends is on the table: the next one ends it
   const [ending, setEnding] = useState(false)
+  // A move to show is being looked for: the made-up players wait
+  const [searching, setSearching] = useState(false)
   const table = useRef<SandboxTable>(initial.table)
   // The seat looked from, for the calls of the API, which are made once: changed with `viewer`, by `deal` and `lookFrom`
   const viewerRef = useRef(viewer)
   // One request at a time, in order: a move of the viewer and a made-up player's turn never cross
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
+  const ask = useCallback(
+    async (body: SandboxRequest): Promise<SandboxAnswer> => {
+      const response = await fetch(`/gamemaster/api/${SLUG}/sandbox`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
+      const answer = (await response.json().catch(() => ({ error: "SERVER_ERROR" }))) as SandboxAnswer & { error?: string }
+      if (!response.ok) throw new ApiClientError(answer.error ?? "SERVER_ERROR")
+      return answer
+    },
+    [SLUG],
+  )
+
   const send = useCallback(
     (request: SandboxRequest): Promise<PublicGame> => {
       const run = queue.current.then(async () => {
-        const body = request.op === "new" ? request : { ...request, table: table.current, viewer: viewerRef.current }
-        const response = await fetch(`/gamemaster/api/${SLUG}/sandbox`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
-        const answer = (await response.json().catch(() => ({ error: "SERVER_ERROR" }))) as SandboxAnswer & { error?: string }
-        if (!response.ok) throw new ApiClientError(answer.error ?? "SERVER_ERROR")
+        const answer = await ask(request.op === "new" ? request : { ...request, table: table.current, viewer: viewerRef.current })
         table.current = answer.table
         setGame(answer.game)
         setReceivedAt(performance.now())
@@ -71,7 +84,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       queue.current = run.catch(() => {})
       return run
     },
-    [SLUG],
+    [ask],
   )
 
   const apply = useCallback((next: PublicGame) => {
@@ -111,10 +124,10 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   const boardBusy = useBoardBusy()
   const offered = game.takeBack?.state === "open"
   useEffect(() => {
-    if (!bots || starting || ending || !othersKey || boardBusy) return
+    if (!bots || searching || starting || ending || !othersKey || boardBusy) return
     const timer = setTimeout(() => void send({ op: "playFor", ids: othersKey.split(",") } as SandboxRequest).catch((e: Error) => setError(e.message)), offered ? BOT_DELAY_TAKE_BACK_MS : BOT_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [bots, starting, ending, othersKey, boardBusy, game.version, offered, send])
+  }, [bots, searching, starting, ending, othersKey, boardBusy, game.version, offered, send])
 
   /** A new table for this setup; the address says it, so that it opens again as it is */
   const deal = useCallback(
@@ -151,6 +164,45 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
     [send, setup],
   )
 
+  /**
+   * The move of another player that `is` looks for, played on the table as it would be in a game: the moves are tried behind the screen first, from this table and then from new deals, and the board is drawn as it stood before the move, then plays it. The
+   * made-up players wait meanwhile
+   */
+  const search = useCallback(
+    (is: (before: PublicGame, after: PublicGame) => boolean): Promise<boolean> => {
+      const run = queue.current.then(async () => {
+        const viewer = viewerRef.current
+        let from = await ask({ op: "view", table: table.current, viewer })
+        for (let deal = 0; deal < SANDBOX_SEARCH.deals; deal++) {
+          if (deal > 0 || from.table.over) {
+            const dealt = await ask({ op: "new", setup: { ...initialSetup, seed: null } })
+            from = await ask({ op: "view", table: dealt.table, viewer })
+          }
+          for (let move = 0; move < SANDBOX_SEARCH.moves && !from.table.over; move++) {
+            const next = await ask({ op: "next", table: from.table, viewer })
+            if (is(from.game, next.game)) {
+              // the board opens again on the table from before the move, with no animation of the moves that led to it
+              table.current = from.table
+              setGame(from.game)
+              setReceivedAt(performance.now())
+              setGeneration((g) => g + 1)
+              await new Promise((done) => setTimeout(done, SETTLE_MS))
+              table.current = next.table
+              setGame(next.game)
+              setReceivedAt(performance.now())
+              return true
+            }
+            from = next
+          }
+        }
+        return false
+      })
+      queue.current = run.catch(() => {})
+      return run
+    },
+    [ask, initialSetup],
+  )
+
   // The round that is asked to end does once the board has played its last cards out
   useEffect(() => {
     if (!ending || boardBusy) return
@@ -164,6 +216,20 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
 
   const play = useCallback(
     async (moment: SandboxMoment) => {
+      if (moment === "turn" || moment === "told") {
+        const waits = (one: PublicGame) => !!one.meId && one.waitingFor.length === 1 && one.waitingFor[0] === one.meId
+        const says = momentProbe.says
+        let found = false
+        setSearching(true)
+        try {
+          found = moment === "turn" ? await search((before, after) => !waits(before) && waits(after)) : !!says && (await search((before, after) => says(after.log, before.version)))
+        } catch (e) {
+          setError((e as Error).message)
+        }
+        setSearching(false)
+        const answer: SandboxPlayedMessage = { type: "pbgo:played", moment, found }
+        return window.parent.postMessage(answer, window.location.origin)
+      }
       const fresh = { ...setup, turns: 0, scenario: null }
       if (moment === "opening") return void (await deal(fresh, true))
       // A game that is over ends again from the table it was opened with
@@ -175,7 +241,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
         setError((e as Error).message)
       }
     },
-    [deal, send, setup, initialSetup],
+    [deal, search, send, setup, initialSetup],
   )
 
   // The moments are asked by the page of this site that frames the table (the transitions lab), and by nobody else
