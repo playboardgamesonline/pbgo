@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { type Camera, type Group, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three"
+import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useSettingsVersion } from "../debug/settings"
 import type { Pose } from "../pose"
 import { SCREEN_HAND_SETTINGS, type ScreenHandSettings, type ScreenView, screenViewOf } from "./screen-hand-layout"
@@ -53,6 +54,7 @@ export function ScreenHand({
   children: (view: ScreenHandView) => ReactNode
 }) {
   useSettingsVersion()
+  const still = usePrefersReducedMotion()
   const camera = useThree((three) => three.camera)
   const group = useRef<Group>(null)
   const [view, setView] = useState<ScreenHandView | null>(null)
@@ -72,8 +74,8 @@ export function ScreenHand({
     g.quaternion.copy(camera.quaternion)
     const m = (camera as PerspectiveCamera).projectionMatrix.elements
     const next = screenViewOf({ m00: m[0]!, m11: m[5]! }, settings.distance)
-    const changed = !view || Math.abs(next.halfWidth - view.halfWidth) > 1e-3 || Math.abs(next.halfHeight - view.halfHeight) > 1e-3 || next.distance !== view.distance
-    const current = changed || !view ? { ...next, local } : view
+    const changed = !view || Math.abs(next.halfWidth - view.halfWidth) > 1e-3 || Math.abs(next.halfHeight - view.halfHeight) > 1e-3 || next.distance !== view.distance || view.still !== still
+    const current = changed || !view ? { ...next, still, local } : view
     if (changed) setView(current)
     onFrame?.(current, pointer)
   })

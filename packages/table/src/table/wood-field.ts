@@ -1,6 +1,9 @@
 // The numbers behind a table of wooden boards: pure, so that they are tested without a canvas.
 import { seeded } from "./grain-field"
 
+/** The seed of the boards of a table, unless a layer gives its own */
+export const WOOD_SEED = 13
+
 /** How the boards of a `wood` layer are cut: `planks` rows across one repeat (default 5), each cut into `boards` boards along its length (default 2, their joints staggered from row to row), `rings` growth lines across a board (default 9) */
 export type WoodOptions = { planks?: number; boards?: number; rings?: number }
 

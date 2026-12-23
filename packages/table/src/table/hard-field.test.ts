@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { sandHeights, snowHeights } from "./ground-field"
+import { metalHeights, plankHeights } from "./hard-field"
 
 const SIZE = 128
 
@@ -21,13 +21,13 @@ function steps(heights: Float32Array) {
 }
 
 describe.each([
-  ["sand", sandHeights],
-  ["snow", snowHeights],
-])("the ground of %s", (_, heights) => {
+  ["metal", metalHeights],
+  ["planks", plankHeights],
+])("the table of %s", (_, heights) => {
   it("is the same for everybody, and has a relief", () => {
     const one = heights(SIZE, 11)
     expect(heights(SIZE, 11)).toEqual(one)
-    expect(Math.max(...one) - Math.min(...one)).toBeGreaterThan(0.5)
+    expect(Math.max(...one) - Math.min(...one)).toBeGreaterThan(0.2)
   })
   it("repeats with no seam", () => {
     const { inside, edge } = steps(heights(SIZE, 11))

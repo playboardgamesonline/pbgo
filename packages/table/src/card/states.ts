@@ -35,6 +35,9 @@ export const CARD_STATE_SETTINGS = {
   hoverBloom: 0.55,
   hoverLift: 0.05,
   hoverScale: 1,
+  /** How far a card under the pointer leans, in radians, the side the pointer is on dipping as if a finger lay there, and the seconds it takes to follow (`leanOf`). Small enough for a card of the table to keep its corners above the cloth */
+  hoverLean: 0.07,
+  leanSettle: 0.1,
   /** While the pointer is down on it: the brightest bloom, and the card goes back down and shrinks a little, as a button does */
   pressedBloom: 0.7,
   pressedScale: 0.97,
@@ -59,7 +62,7 @@ export const CARD_STATE_SETTINGS = {
   /** Seconds the bloom takes to go down, when it is dimmer in the new state: a light that goes slower than it comes leaves no flicker under a pointer that sweeps a hand (0: as `bloomSettle`) */
   bloomSettleOut: 0.2,
   /** Seconds the lift and the growth of a state take to settle: the card moves as a mechanism does when it is short, and drifts when it is long */
-  liftSettle: 0.42,
+  liftSettle: 0.34,
   /** How far the card overshoots its lift and its growth before it settles, 0 to 1: 0 glides there, a little springs there as a card that is snapped up */
   liftBounce: 0.25,
   /** The same two for a card that goes back down (to a lower lift, or a smaller growth): a card that is let go settles with no bounce, slower than it was snapped up (0: as `liftSettle` and `liftBounce`) */
@@ -75,6 +78,8 @@ export const CARD_STATE_FIELDS = {
   hoverBloom: ["hover: bloom", 0, 1, 0.01],
   hoverLift: ["hover: lift", 0, 0.6, 0.01],
   hoverScale: ["hover: scale", 0.8, 1.4, 0.01],
+  hoverLean: ["hover: lean (rad)", 0, 0.3, 0.005],
+  leanSettle: ["hover: lean settle (s)", 0.01, 0.6, 0.01],
   pressedBloom: ["pressed: bloom", 0, 1, 0.01],
   pressedScale: ["pressed: scale", 0.8, 1.4, 0.01],
   selectedBloom: ["picked: bloom", 0, 1, 0.01],
@@ -114,6 +119,17 @@ export const LAND_FLARE_SECONDS = 0.7
 export function landFlare(since: number): number {
   if (!(since >= 0) || since >= LAND_FLARE_SECONDS) return 0
   return (1 - since / LAND_FLARE_SECONDS) ** 2
+}
+
+/**
+ * How a card leans under the pointer: its turn about its own x and y, in radians. `u` and `v` say where the pointer is on the card, from -1 to 1 across it and up it; the side under the pointer goes away from the viewer, whichever face they see (`faceUp`). Flat when the
+ * pointer is on its middle, and for a card reached with the keyboard, which has no pointer on it.
+ */
+export function leanOf(at: { u: number; v: number } | null, faceUp: boolean, lean: number = CARD_STATE_SETTINGS.hoverLean): { x: number; y: number } {
+  if (!at || lean === 0) return { x: 0, y: 0 }
+  const side = faceUp ? 1 : -1
+  const clamp = (n: number) => Math.max(-1, Math.min(1, n))
+  return { x: -side * clamp(at.v) * lean + 0, y: side * clamp(at.u) * lean + 0 }
 }
 
 /** How far a card rises under the pointer or the keyboard focus, in world units: the share of its height that `hoverLift` says, at the scale it lies at. What names the card (an action label) rises as far with it */

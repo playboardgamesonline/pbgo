@@ -8,7 +8,7 @@ turn-banner
 
 ## The lines
 
-The head of the banner is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn beside it. The picture says whose turn it is before a word is read. The log follows close under it, quieter, its older lines fading.
+The head of the banner is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn beside it. The picture says whose turn it is before a word is read. Under it runs a hairline in that player's colour, drawn anew when the turn changes, the twin of the one under the title of the players at the other side of the screen. The log follows, quieter, its older lines fading.
 
 The font is the game's own (`font-display` for the turn line, the body font under it); the sizes, the weights and the spacing are the kit's, the same in every game. The text has no shadow.
 
@@ -16,7 +16,8 @@ The font is the game's own (`font-display` for the turn line, the body font unde
 | --- | --- |
 | Whose turn | The player's picture, then a sentence in sentence case, semibold, the player's name in their colour |
 | Information of the turn | Under the sentence, rows side by side: a pictogram, a quiet label, the value in semibold |
-| Log | A step smaller and quieter, a small picture of the player before each line |
+| Hairline | One pixel, from the player's colour to nothing |
+| Log | A step smaller; the last turn strong, the older ones fainter, each behind a thin bar in its player's colour |
 
 ## What to do is not written
 
@@ -50,4 +51,6 @@ Two pieces make it, given to `Ticker` as its `status`:
 
 Each game writes the sentences of its log itself, from its own events and in its own words. Its look is the kit's.
 
-The newest turn is on top, and the older ones fade. A turn of one move is one line: the player's picture, their name, what they did. A turn of several moves names the player once, then lists the moves under the name in the order they were played, hung on a thread that runs down from the player's picture, as the replies of a conversation are. While a turn goes on, each new move is added at the foot of its thread.
+The newest turn is on top, and the older ones fade. A turn of one move is one line: the player's name, what they did. A turn of several moves names the player once, then lists the moves under the name in the order they were played, behind one bar in the player's colour as tall as the turn. While a turn goes on, each new move is added at its foot. No picture is repeated in the log: the head and the list of the players have them.
+
+At rest the log is as tall as its last few turns. It opens under the pointer or the keyboard, and scrolls.

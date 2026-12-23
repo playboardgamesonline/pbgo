@@ -255,7 +255,6 @@ function Banner({ look }: { look: GameLook }) {
       {label}
     </span>
   )
-  const small = (label: string, color: string | undefined) => <Face color={color} name={label} className="size-[1.125rem] text-[0.5625rem]" />
   const lines = (...texts: string[]) => texts.map((node, key) => ({ key, node }))
   return (
     <TickerView
@@ -267,6 +266,7 @@ function Banner({ look }: { look: GameLook }) {
           <Face color={b} name="Ben" className="size-8 text-sm" />
         </span>
       }
+      accent={b}
       line={<>{name("Ben", b)}&apos;s turn</>}
       info={
         <>
@@ -282,9 +282,9 @@ function Banner({ look }: { look: GameLook }) {
         </>
       }
       turns={[
-        { key: "ben", avatar: small("Ben", b), name: name("Ben", b), entries: lines("draws a 7", "draws a 3", "plays Second Chance") },
-        { key: "ana", avatar: small("Ana", a), name: name("Ana", a), entries: lines("stays and banks 18") },
-        { key: "chloe", avatar: small("Chloé", c), name: name("Chloé", c), entries: lines("draws a 12", "draws a 12 and busts") },
+        { key: "ben", color: b, name: name("Ben", b), entries: lines("draws a 7", "draws a 3", "plays Second Chance") },
+        { key: "ana", color: a, name: name("Ana", a), entries: lines("stays and banks 18") },
+        { key: "chloe", color: c, name: name("Chloé", c), entries: lines("draws a 12", "draws a 12 and busts") },
       ]}
     />
   )

@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest"
-import { AT_REST, atRest, CARD_STATE_FIELDS, CARD_STATE_SETTINGS, CARD_STATES, type CardState, cardRise, effectiveState, haloSide, isPressable, missFlare, stateLook, type Touch } from "./states"
+import { AT_REST, atRest, CARD_STATE_FIELDS, CARD_STATE_SETTINGS, CARD_STATES, type CardState, cardRise, effectiveState, haloSide, isPressable, leanOf, missFlare, stateLook, type Touch } from "./states"
 
 const NONE: Touch = { hovered: false, focused: false, pressed: false }
+
+describe("leanOf", () => {
+  it("dips the side the pointer is on, away from the viewer, whichever face they see", () => {
+    expect(leanOf({ u: 1, v: 0 }, true, 0.1)).toEqual({ x: 0, y: 0.1 })
+    expect(leanOf({ u: 0, v: 1 }, true, 0.1)).toEqual({ x: -0.1, y: 0 })
+    expect(leanOf({ u: 1, v: 0 }, false, 0.1).y).toBe(-0.1)
+  })
+
+  it("lies flat with no pointer on it, and never leans further than its edge asks", () => {
+    expect(leanOf(null, true)).toEqual({ x: 0, y: 0 })
+    expect(leanOf({ u: 4, v: 0 }, true, 0.1).y).toBe(0.1)
+  })
+})
 
 describe("the state a card is drawn in", () => {
   it("is the one the game says, while nobody touches the card", () => {

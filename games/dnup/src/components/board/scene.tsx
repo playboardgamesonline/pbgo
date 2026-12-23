@@ -4,7 +4,6 @@ import type { Face, PlayerView, PublicSeat } from "@dnup/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   ActionLabel,
   Aura,
   type AuraLook,
@@ -35,7 +34,9 @@ import {
   ScreenHand,
   screenHandLayout,
   Stack,
+  gameCloth,
   Table,
+  TABLE_VIGNETTE,
   type TableBox,
   TABLE_ICONS,
   type Touch,
@@ -76,8 +77,8 @@ import { type From, type FromSet, PACE_FIELDS, PACE_SETTINGS, type Timeline } fr
 import { CARD_SIZE, useFaces } from "./textures"
 import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step, stepOf } from "./turn"
 
-/** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
-const POOL_RADIUS = 24
+/** The table: a plate of dark metal, brushed, with a few shallow dents and nothing drawn on it (the owner, 2026-12-23) */
+const SURFACE = gameCloth("#29282d", null, "metal")
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -437,7 +438,6 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
 const PLATES_AS_AT = 5
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel
   // edits this object: it is made again when the window or the number of players changes
@@ -446,12 +446,10 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of five, the fullest: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // The table is the settings' black of the box at its edge, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

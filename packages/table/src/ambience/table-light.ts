@@ -41,11 +41,14 @@ float lightAt(vec2 p) {
 
 /** How dark a card is out of the light and how much of the light's colour it takes in it, when the ambience lights the cards in full (`cards` at 1) */
 const CARD_SHADE = 0.55
-const CARD_TINT = 0.35
+const CARD_TINT = 0.45
+
+/** The share of it that a card close to the eye takes (the viewer's hand, a card that is read): enough to be in the same place as the table, never enough to be hard to read */
+const HAND_SHARE = 0.45
 
 /**
  * The light on a card: it only takes light away where the light does not pass, and tints it where it does, so that a white face never burns and a card in the light keeps its own colours. A card high over the table (the viewer's hand, a card
- * looked at closely) is out of it and stays as it is.
+ * looked at closely) takes a share of it.
  */
 export const CARD_LIGHT = {
   vertexHead: "varying vec3 vLit;",
@@ -53,7 +56,7 @@ export const CARD_LIGHT = {
   fragmentHead: `varying vec3 vLit;\nuniform vec3 litTint;\nuniform float litCards;\n${lightRead()}`,
   fragment: `if (litCards > 0.0) {
   float litOn = min(1.0, lightAt(vLit.xz + litLean * vLit.y));
-  float litHow = litCards * (1.0 - smoothstep(3.0, 5.5, vLit.y));
+  float litHow = litCards * mix(1.0, ${HAND_SHARE.toFixed(2)}, smoothstep(3.0, 5.5, vLit.y));
   gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(${(1 - CARD_SHADE).toFixed(2)}), mix(vec3(1.0), litTint, ${CARD_TINT.toFixed(2)}), litOn), litHow);
 }`,
 }

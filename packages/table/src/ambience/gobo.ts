@@ -7,8 +7,11 @@ import { seeded } from "../transitions/pack"
  */
 export const GOBO_SIZE = 256
 
+/** The pixels a shape is painted at: more for the blossoms of a cherry, which are small on the whole of its plate */
+export const goboSize = (light: AmbienceLight) => (light === "cherry" ? 640 : GOBO_SIZE)
+
 /** Whether the shape repeats over the table, rather than lying once in its middle */
-export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo"].includes(light)
+export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo", "canes"].includes(light)
 
 export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
   const field = new Float32Array(size * size)
@@ -21,8 +24,10 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
   if (light === "blinds") paintBlinds(field, size)
   if (light === "canopy") paintCanopy(field, size)
   if (light === "palm") paintLayers(field, size, 61, 5, paintPalm)
+  if (light === "cherry") paintCherry(field, size)
+  if (light === "canes") paintCanes(field, size)
   if (light === "bamboo") paintLayers(field, size, 83, 4, paintBamboo)
-  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, blinds: 2 }[light] * scale
+  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, canes: 1.4, blinds: 2 }[light] * scale
   const done = soft > 0 ? blur(field, size, Math.max(1, Math.round(soft)), goboRepeats(light)) : field
   return Uint8Array.from(done, (v) => Math.round(255 * Math.min(1, Math.max(0, v))))
 }
@@ -213,6 +218,101 @@ function paintBamboo(shade: Shade, random: Random, size: number, unit: number, c
       }
     }
   }
+}
+
+/** A limb from (`x`, `y`) toward `turn`, that thins from `wide` to a point over `long` and bends as a cherry's does, by small turns; `at` is told each step of it */
+function limb(shade: Shade, random: Random, x: number, y: number, turn: number, long: number, wide: number, at: (x: number, y: number, turn: number, t: number) => void) {
+  let way = turn
+  let bend = 0
+  for (let a = 0; a <= long; a += 0.5) {
+    const t = a / long
+    // it goes nearly straight, then turns a little at a knot, and always comes back to the way it grew
+    if (random() < 0.02) way += (random() - 0.5) * 0.5 + (turn - way) * 0.5
+    if (random() < 0.02) bend = (random() - 0.5) * 0.008
+    way += bend
+    const half = wide * (1 - 0.8 * t)
+    for (let b = -half; b <= half; b += 0.5) shade(x - Math.sin(way) * b, y + Math.cos(way) * b, 0)
+    at(x, y, way, t)
+    x += Math.cos(way) * 0.5
+    y += Math.sin(way) * 0.5
+  }
+}
+
+/** A cherry blossom seen from above: five round petals, notched at their tips, about a small heart */
+function blossom(shade: Shade, x: number, y: number, radius: number, turn: number) {
+  for (let j = -radius; j <= radius; j += 0.5)
+    for (let i = -radius; i <= radius; i += 0.5) {
+      const r = Math.hypot(i, j) / radius
+      const petal = Math.abs(((((Math.atan2(j, i) - turn) / (Math.PI * 2)) * 5 + 10) % 1) - 0.5) * 2
+      // 1 in the middle of a petal, 0 between two
+      const open = 1 - petal
+      if (r < 0.2 + 0.8 * Math.sin(Math.PI * Math.min(0.5, open * 0.72)) - 0.14 * smooth(0.82, 1, open)) shade(x + i, y + j, 0)
+    }
+}
+
+/** The branches of a cherry tree in blossom, which reach over the table from its left side: three of them near, sharp, and others behind, soft. It lies once: past its edges there is only light */
+function paintCherry(field: Float32Array, size: number) {
+  const random = seeded(12)
+  const unit = size / 256
+  const inside = (into: Float32Array): Shade => {
+    return (x, y, by) => {
+      const [i, j] = [Math.round(x), Math.round(y)]
+      if (i < 0 || j < 0 || i >= size || j >= size) return
+      into[j * size + i] = Math.min(into[j * size + i]!, by)
+    }
+  }
+  const branch = (shade: Shade, y: number, turn: number, long: number, wide: number, grown: number) => {
+    const flower = (x: number, y: number) => {
+      const away = random() * Math.PI * 2
+      const off = (2 + random() * 15) * unit * grown
+      blossom(shade, x + Math.cos(away) * off, y + Math.sin(away) * off, (5.2 + random() * 1.6) * unit * grown, random() * Math.PI)
+    }
+    limb(shade, random, -4, y, turn, long, wide, (x, y, way, t) => {
+      if (t > 0.35 && random() < 0.05 / unit) flower(x, y)
+      if (t < 0.22 || t > 0.92 || random() > 0.02 / unit) return
+      const side = random() < 0.5 ? -1 : 1
+      limb(shade, random, x, y, way + side * (0.45 + random() * 0.4), long * (0.2 + random() * 0.24), wide * 0.42 * (1 - 0.5 * t), (x, y, _, t) => {
+        if (t > 0.2 && random() < 0.055 / unit) flower(x, y)
+      })
+    })
+  }
+  const behind = new Float32Array(size * size).fill(1)
+  branch(inside(behind), 0.02 * size, 0.42, 150 * unit, 5 * unit, 1.4)
+  branch(inside(behind), 0.78 * size, -0.2, 170 * unit, 5 * unit, 1.4)
+  const soft = blur(behind, size, Math.max(1, Math.round(4 * unit)), false)
+  field.fill(1)
+  const near = inside(field)
+  branch(near, 0.2 * size, 0.06, 215 * unit, 4.2 * unit, 1)
+  branch(near, 0.56 * size, -0.1, 225 * unit, 4.6 * unit, 1)
+  branch(near, 0.99 * size, -0.42, 235 * unit, 5.4 * unit, 1)
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      // the light itself is a wide pool, that is gone before the edge of the plate
+      const r = (Math.abs((i + 0.5) / size - 0.5) ** 3 + Math.abs((j + 0.5) / size - 0.5) ** 3) ** (1 / 3)
+      field[j * size + i] = field[j * size + i]! * (0.35 + 0.65 * soft[j * size + i]!) * (1 - smooth(0.3, 0.48, r))
+    }
+}
+
+/** The roof of a patio: canes laid side by side, no two as thick nor as far apart, and the beams that carry them. It repeats */
+function paintCanes(field: Float32Array, size: number) {
+  const random = seeded(23)
+  const unit = size / 256
+  const gaps = Array.from({ length: 21 }, () => ({ cane: 5 + random() * 3.4, gap: 2 + random() * 5.5 }))
+  const whole = gaps.reduce((sum, one) => sum + one.cane + one.gap, 0)
+  field.fill(1)
+  const shade = shader(field, size)
+  let from = 0
+  for (const { cane, gap } of gaps) {
+    const half = (cane / whole) * size * 0.5
+    const middle = ((from + cane / 2) / whole) * size
+    const [phase, waves] = [random() * Math.PI * 2, 1 + Math.floor(random() * 2)]
+    for (let x = 0; x < size; x++) {
+      const y = middle + unit * 0.9 * Math.sin((x / size) * Math.PI * 2 * waves + phase)
+      for (let b = -half; b <= half; b += 0.5) shade(x, y + b, 0.06)
+    }
+    from += cane + gap
+  }
+  for (const beam of [0.2, 0.7]) for (let y = 0; y < size; y++) for (let b = -5 * unit; b <= 5 * unit; b++) shade(beam * size + b, y, 0)
 }
 
 /** Under a tall tree: each gap between its leaves draws the round image of the sun, large and faint or small and clear, in drifts where the tree is thin. It repeats */

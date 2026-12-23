@@ -17,6 +17,11 @@ function viewOf(fov: number, aspect: number, distance = SCREEN_HAND_SETTINGS.dis
 
 const VIEW = viewOf(34, 1.6)
 
+const roll = (pose: { quaternion: Quaternion }) => {
+  const up = new Vector3(0, 1, 0).applyQuaternion(pose.quaternion)
+  return Math.atan2(-up.x, up.y)
+}
+
 describe("the edges of the picture", () => {
   it("are where the lens says at the distance of the hand: its half height, and that times the aspect ratio for its half width", () => {
     expect(VIEW.halfHeight).toBeCloseTo(6 * Math.tan((17 * Math.PI) / 180), 6)
@@ -98,10 +103,6 @@ describe("the hand held at the bottom left", () => {
 
   it("is centred: a card alone stands straight, and the cards of a hand lean apart by the same angle on each side of its middle (the owner's, 2026-12-16)", () => {
     // the roll of a card in the picture: the angle of its own up direction away from the screen's up, positive when it leans to the left
-    const roll = (pose: { quaternion: Quaternion }) => {
-      const up = new Vector3(0, 1, 0).applyQuaternion(pose.quaternion)
-      return Math.atan2(-up.x, up.y)
-    }
     expect(roll(screenHandLayout(1, VIEW, CARD)[0]!)).toBeCloseTo(0, 6)
     for (const count of [2, 3, 5]) {
       const hand = screenHandLayout(count, VIEW, CARD)
@@ -112,11 +113,22 @@ describe("the hand held at the bottom left", () => {
     expect(SCREEN_HAND_SETTINGS.rotation.z).toBe(0)
   })
 
-  it("brings the card under the pointer forward, over its neighbours, and moves no other", () => {
+  it("brings the card under the pointer forward, over its neighbours, and opens the hand round it", () => {
     const flat = screenHandLayout(4, VIEW, CARD, SQUARE)
     const raised = screenHandLayout(4, VIEW, CARD, SQUARE, 2)
     expect(raised[2]!.position.z).toBeGreaterThan(flat[2]!.position.z + 0.05)
-    for (const i of [0, 1, 3]) expect(raised[i]!.position.distanceTo(flat[i]!.position)).toBe(0)
+    const moved = raised.map((pose, i) => pose.position.x - flat[i]!.position.x)
+    expect(moved[2]).toBeCloseTo(0, 6)
+    expect(moved[3]).toBeGreaterThan(0)
+    expect(moved[1]).toBeCloseTo(-moved[3]!, 6)
+    expect(moved[0]).toBeCloseTo(moved[1]! / 2, 6)
+    expect(Math.abs(roll(screenHandLayout(4, VIEW, CARD, undefined, 3)[3]!))).toBeLessThan(Math.abs(roll(screenHandLayout(4, VIEW, CARD)[3]!)))
+  })
+
+  it("moves no other card for a visitor who asks for less motion", () => {
+    const flat = screenHandLayout(4, VIEW, CARD, SQUARE)
+    const still = screenHandLayout(4, { ...VIEW, still: true }, CARD, SQUARE, 2)
+    for (const i of [0, 1, 3]) expect(still[i]!.position.distanceTo(flat[i]!.position)).toBe(0)
   })
 
   it("has no slot for no card", () => {

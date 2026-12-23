@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react"
 import { Fragment, useEffect, useState } from "react"
+import { cn } from "@pbgo/ui/utils"
 import { EASE_STANDARD, fade, type Motion, travel } from "../../lib/motion-preference"
 import { useMotion } from "../../lib/use-motion"
 import { shortName } from "../../lib/short-name"
@@ -84,19 +85,20 @@ function WaitingLabel({ playerIds }: { playerIds: readonly string[] }) {
 /** The history fades out at the bottom, and at the top once it has scrolled, so that a line is never cut off sharp */
 const fadeOf = (scrolled: boolean) => `linear-gradient(to bottom, ${scrolled ? "transparent 0%, black 12%" : "black 0%"}, black 55%, transparent 100%)`
 
-/** One turn of the history as the view draws it: the small picture of its player, their name, and what they did */
-export type TickerTurn = { key: string | number; avatar: React.ReactNode; name: React.ReactNode; entries: { key: string | number; node: React.ReactNode }[] }
+/** One turn of the history as the view draws it: the colour of its player's seat, their name, and what they did */
+export type TickerTurn = { key: string | number; color: string | undefined; name: React.ReactNode; entries: { key: string | number; node: React.ReactNode }[] }
 
 /**
  * The turn banner as plain markup, with no game behind it: the docs draw this very component (`docs/design/04-in-game`), and `Ticker` fills it from the table.
  *
- * Its head is one block: the picture of the player whose turn it is (`avatar`, ringed in their colour by who gives it), with the main line and, under it, the information of the turn (`info`, rows of `TurnInfo`) beside it. What the viewer has to do (`prompt`) is
- * not drawn (unless `showPrompt`): it is read out for visitors who do not see the screen. The history follows close under, quieter: a turn of one move is one line, a turn of several names its player once and hangs the moves on a thread that runs down from their picture, in the order they were
- * played. With `sentences`, the lines say who did it themselves and no name is put before them.
+ * Its head is one block: the picture of the player whose turn it is (`avatar`, ringed in their colour by who gives it), with the main line and, under it, the information of the turn (`info`, rows of `TurnInfo`) beside it. Under the head runs a hairline in that player's colour (`accent`), the twin of the one under the players' title at the other side of the screen: it is drawn anew when the turn changes. What the viewer has to do (`prompt`) is
+ * not drawn (unless `showPrompt`): it is read out for visitors who do not see the screen. The history follows under it, quieter: the last turn in full strength and the older ones fainter, each behind a thin bar in its player's colour as tall as the turn, so that who did what is seen without a second row of pictures. A turn of one move is one line, a turn of several names its
+ * player once and lists the moves under the name, in the order they were played. It is as tall as a few turns and opens under the pointer or the keyboard. With `sentences`, the lines say who did it themselves and no name is put before them.
  */
 export function TickerView({
   headKey,
   avatar,
+  accent,
   line,
   prompt,
   showPrompt = false,
@@ -109,6 +111,8 @@ export function TickerView({
   /** Changes when the main line says something else, so that it plays its entrance again */
   headKey: string
   avatar?: React.ReactNode
+  /** The colour of the player whose turn it is, for the hairline under the head; the table's ink when it is nobody's */
+  accent?: string
   line: React.ReactNode
   prompt?: React.ReactNode
   /** Draw `prompt` under the main line too (`showPrompt` of `Ticker`) */
@@ -122,20 +126,29 @@ export function TickerView({
   const [scrolled, setScrolled] = useState(false)
   const enter = { duration: fade(motionMode, 0.25), ease: EASE_STANDARD }
   return (
-    <div className="pointer-events-none flex w-full max-w-lg min-w-0 flex-col gap-4 font-sans text-foreground short:max-w-72 short:gap-2.5">
+    <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2">
       <PromptLine prompt={prompt} />
-      <motion.div key={headKey} initial={{ opacity: 0, y: -travel(motionMode, 6) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="flex items-center gap-2.5">
+      <motion.div key={headKey} initial={{ opacity: 0, y: -travel(motionMode, 6) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="flex items-center gap-3">
         {avatar}
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="font-display text-xl leading-none font-semibold tracking-[-0.01em] short:text-base">{line}</p>
+        <div className="flex min-w-0 flex-col gap-2 short:gap-1.5">
+          <p className="font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base">{line}</p>
           {showPrompt && hasPrompt(prompt) && (
             <motion.p key={typeof prompt === "string" ? prompt : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={enter} aria-hidden className="text-sm leading-snug text-foreground/85 short:text-xs">
               {prompt}
             </motion.p>
           )}
-          {info && <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm leading-none short:text-xs">{info}</div>}
+          {info && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs">{info}</div>}
         </div>
       </motion.div>
+      <motion.div
+        key={`line-${headKey}`}
+        aria-hidden
+        initial={{ opacity: 0, scaleX: motionMode === "reduced" ? 1 : 0.2 }}
+        animate={{ opacity: 1, scaleX: 1 }}
+        transition={{ duration: fade(motionMode, 0.45), ease: EASE_STANDARD }}
+        className="h-px w-64 max-w-full origin-left short:w-48"
+        style={{ backgroundImage: `linear-gradient(to right, ${accent ?? "color-mix(in oklab, var(--foreground) 40%, transparent)"}, transparent)` }}
+      />
       {turns.length > 0 && (
         <motion.div
           layout="position"
@@ -144,21 +157,18 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className="pointer-events-auto max-h-40 w-fit max-w-full overflow-y-auto pb-6 pl-[0.5625rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/50 short:max-h-24 short:pb-3 [&::-webkit-scrollbar]:hidden"
+          className="pointer-events-auto max-h-32 w-fit max-w-full overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
-          <ol className="flex flex-col items-start gap-2.5 text-sm leading-snug text-foreground/75 short:gap-1.5 short:text-xs">
-            {turns.map((turn) => {
-              // One move is one line with its player's picture before it; several hang on a thread under the picture. The entries keep their place in the list when a second one comes, so the first does not play its entrance again
+          <ol className="flex flex-col items-start gap-2.5 text-sm leading-snug short:gap-1.5 short:text-xs">
+            {turns.map((turn, index) => {
+              // One move is one line; several are listed under the player's name. The entries keep their place in the list when a second one comes, so the first does not play its entrance again
               const alone = turn.entries.length === 1
               return (
-                <motion.li key={turn.key} layout="position" initial={{ opacity: 0, y: -travel(motionMode, 8) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="flex max-w-full gap-2">
-                  <span className="flex shrink-0 flex-col items-center pt-px">
-                    {turn.avatar}
-                    {!alone && <span aria-hidden className="mt-1 w-px flex-1 rounded-full bg-foreground/25" />}
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-1">
+                <motion.li key={turn.key} layout="position" initial={{ opacity: 0, y: -travel(motionMode, 8) }} animate={{ opacity: 1, y: 0 }} transition={enter} className={cn("flex max-w-full gap-2.5 transition-colors duration-300 motion-reduce:transition-none", index === 0 ? "text-foreground/95" : "text-foreground/60")}>
+                  <span aria-hidden className={cn("my-0.5 w-0.5 shrink-0 rounded-full brightness-150 transition-opacity duration-300 motion-reduce:transition-none", index > 0 && "opacity-50")} style={{ background: turn.color }} />
+                  <span className="flex min-w-0 flex-col gap-0.5">
                     {!alone && !sentences && <span>{turn.name}</span>}
                     {turn.entries.map((entry) => (
                       <motion.span key={entry.key} initial={{ opacity: 0, y: -travel(motionMode, 6) }} animate={{ opacity: 1, y: 0 }} transition={enter} className="block min-w-0">
@@ -269,11 +279,12 @@ export function Ticker({
           )
         )
       }
+      accent={!rest && turn ? color(turn) : undefined}
       line={rest ? (rest.unit ? t("unitOver", { unit: rest.unit }) : t("roundOver", { number: rest.round })) : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={prompt}
       showPrompt={showPrompt}
       info={status || undefined}
-      turns={history.map((entry) => ({ key: entry.key, avatar: <PlayerAvatar playerId={entry.playerId} size="xs" className="size-[1.125rem]" />, name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
+      turns={history.map((entry) => ({ key: entry.key, color: color(entry.playerId), name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
       sentences={sentences}
       historyLabel={t("history")}
       motionMode={motionMode}

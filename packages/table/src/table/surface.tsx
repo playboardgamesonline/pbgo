@@ -10,6 +10,7 @@ import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
 import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
+import { PLANKS } from "./hard-field"
 import { litRelief, reliefHeights } from "./matcap-field"
 import { hexChannels } from "./grain-field"
 
@@ -104,7 +105,7 @@ export type Fabric = { layers?: readonly MatLayer[]; matcap?: SurfaceMatcap }
 
 /**
  * The fabrics a game's table can be made of, picked for the game's world and each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15). `weave` a fine linen baked under the motif (`TABLE_WEAVE`, the owner's pick for Flip 7);
- * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `wood` clean boards baked
+ * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `metal` a dark brushed plate with a few shallow dents; `planks` the thick, worn boards of an old table; `wood` clean boards baked
  * under the motif (`TABLE_WOOD`) under a soft varnish
  */
 export const TABLE_FABRICS = {
@@ -112,6 +113,8 @@ export const TABLE_FABRICS = {
   felt: { matcap: { neutral: true, cloth: "grain", weave: 0.6, relief: 0.45, soft: 0, shade: 0.3, sheen: 0.02, tightness: 3 } },
   velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
   glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
+  metal: { matcap: { neutral: false, cloth: "metal", weave: 16, relief: 1, shade: 0.85, sheen: 0.16, tightness: 9 } },
+  planks: { layers: [{ kind: "wood", strength: 0.95, ...PLANKS }], matcap: { neutral: true, cloth: "planks", weave: 10, relief: 1, shade: 0.55, sheen: 0.05, tightness: 5 } },
   wood: { layers: [TABLE_WOOD], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.06, tightness: 6 } },
 } as const satisfies Record<string, Fabric>
 

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react"
 import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector2 } from "three"
 import { motionDt } from "../motion/motion"
 import { seeded } from "../transitions/pack"
-import { GOBO_SIZE, gobo, goboRepeats } from "./gobo"
+import { gobo, goboRepeats, goboSize } from "./gobo"
 import { type Ambience as AmbienceSettings, type AmbienceMotes, MOTES_MOST } from "./settings"
 import { swayAt } from "./sway"
 import { lightRead, TABLE_LIGHT } from "./table-light"
@@ -126,7 +126,8 @@ void main() {
 }`
 
 function plateTexture(light: AmbienceSettings["light"]): DataTexture {
-  const texture = new DataTexture(gobo(light), GOBO_SIZE, GOBO_SIZE, RedFormat)
+  const size = goboSize(light)
+  const texture = new DataTexture(gobo(light, size), size, size, RedFormat)
   texture.wrapS = texture.wrapT = goboRepeats(light) ? RepeatWrapping : ClampToEdgeWrapping
   texture.minFilter = LinearMipmapLinearFilter
   texture.magFilter = LinearFilter
@@ -137,7 +138,7 @@ function plateTexture(light: AmbienceSettings["light"]): DataTexture {
 
 /**
  * The ambience of a table (`AMBIENCES`): the light of its place on the cloth, multiplied with it as a real light is, so that the motif shows through; the rays of that light in the air; and what floats over the table, the dust shining where it crosses the light. All of
- * it is drawn by the graphics card from the time alone: three draws, no work for the page on a frame. The cards are lit by the same light, as much as `cards` says (`TABLE_LIGHT`), but a hand held at the screen is not; the air is over the table and under a hand held at the screen. A visitor who asks for less motion has the light, still, and nothing that floats;
+ * it is drawn by the graphics card from the time alone: three draws, no work for the page on a frame. The cards are lit by the same light, as much as `cards` says (`TABLE_LIGHT`), a hand held at the screen less; the air is over the table and under a hand held at the screen. A visitor who asks for less motion has the light, still, and nothing that floats;
  * `rays` false leaves the air out, for a device that cannot keep up. It takes no press.
  */
 export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings; rays?: boolean }) {

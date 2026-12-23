@@ -28,6 +28,8 @@ The light of the place a game is played in, and what floats in its air: the pane
 | `orchard` | The round spots of the sun under a tall tree | Dust |
 | `palms` | The sun through the fronds of a palm | Nothing |
 | `bamboo` | The moon through a bamboo grove | Fireflies |
+| `cherry` | The branches of a cherry tree in blossom, from one side | Nothing |
+| `patio` | The sun between the canes of a roof | Dust |
 | `blinds` | The low sun through the slats of a blind | Dust |
 | `snow` | A pale sky through branches | Snow |
 
@@ -35,17 +37,13 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 
 | Setting | What it is |
 | --- | --- |
-| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `water`, `hearth`, `canopy`, `palm`, `bamboo`, `blinds` |
+| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `water`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `canes`, `blinds` |
 | `color`, `strength` | The colour of the light, and how much brighter the cloth is in it (at 1, twice as bright) |
 | `cards` | How much the light lies on the cards too, 0 to 1 |
 | `size`, `x`, `z`, `angle` | How wide it lies, where, and how far it is turned |
 | `sway`, `speed` | How much it moves, and how fast: 1 is the kit's own |
 | `rays` | How much of the light is seen in the air, 0 to 1 |
 | `motes`, `count`, `glow`, `moteSize`, `moteColor` | What floats (`none`, `dust`, `embers`, `fireflies`, `snow`), how many, how bright, how big, and its colour |
-
-## The ground
-
-The table can be set on something else than the cloth of its game: `GROUNDS` in `packages/table/src/table/ground.ts` has `sand`, a beach whose sand the wind rippled, and `snow`, a field by night. A ground is a colour and a relief lit as the cloth is, so every light falls on it, and it does not carry the motif of the game. It is dark enough for the names to be read on it. The ambience lab sets it on the real board of each game; no game has one.
 
 ## How it is drawn
 
