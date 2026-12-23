@@ -63,6 +63,12 @@ export async function runCheck(step: StepDefinition, ctx: { deps: CheckDeps; gam
       if (!existsSync(specPathsOf(deps.gamesDocs, state.slug).rules)) return { ok: false, lines: [`no spec was written (docs/games/${state.slug}/rules.md): the skill stopped before it, say what it asks`] }
       return verdict(await deps.exec("pnpm", ["check:rules", state.slug, "--name", state.name], { cwd: deps.repoRoot, timeoutMs: 60_000 }))
     }
+    case "table": {
+      if (!existsSync(game.tableStudy)) return { ok: false, lines: [`no table study was written (${tilde(game.tableStudy)}): the skill stopped before it, say what it asks`] }
+      // a game taken on without a rules spec is judged on the page alone
+      const { rules } = specPathsOf(deps.gamesDocs, state.slug)
+      return verdict(await deps.exec("pnpm", ["check:table", game.tableStudy, "--name", state.name, ...(existsSync(rules) ? ["--rules", rules] : [])], { cwd: deps.repoRoot, timeoutMs: 60_000 }))
+    }
     case "pictures":
       return verdict(await deps.exec("pnpm", ["catalog:pictures", state.slug], { cwd: deps.repoRoot, timeoutMs: 60_000 }))
     case "art":
