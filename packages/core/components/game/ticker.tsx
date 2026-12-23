@@ -224,6 +224,21 @@ function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: b
   return <BreakRing seconds={ROUND_BREAK_SECONDS} left={left} className="short:hidden" />
 }
 
+/** How long after the start screen goes the banner still waits, in milliseconds: the table takes a few frames to say that it opens (`usePlayHeld`), and the turn must not show between the two */
+const OPENING_NOTICE_MS = 600
+
+/** Whether the game is behind its start screen, or has just left it */
+function useStarting(starting: boolean): boolean {
+  const [late, setLate] = useState(starting)
+  if (starting && !late) setLate(true)
+  useEffect(() => {
+    if (starting || !late) return
+    const timer = window.setTimeout(() => setLate(false), OPENING_NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [starting, late])
+  return starting || late
+}
+
 /**
  * Top-left of the screen, in the game's look: the state of the game, laid straight on the table with no card behind it. Whose turn it is, with that player's picture; what the game says besides (`status`: the round, what ends the game, as rows of
  * `TurnInfo`); then the history (newest first, fading out as it goes down).
@@ -282,7 +297,8 @@ export function Ticker({
   const me = game.meId
   // Nobody may play yet. The table puts a round away and deals the next one: the game is in that one already, and the banner stays on the round that is over. The table opens: it is nobody's turn, and the banner says so until the last card is dealt
   const playHeld = usePlayHeld()
-  const held = game.status === "starting" || (playHeld && game.status === "playing")
+  const starting = useStarting(game.status === "starting")
+  const held = starting || (playHeld && game.status === "playing")
   const [over, setOver] = useState<TickerBreak | null>(null)
   if (rest && (rest.round !== over?.round || rest.unit !== over?.unit)) setOver(rest)
   // A rematch opens on the same screen: the last round of the game before it is not said again
