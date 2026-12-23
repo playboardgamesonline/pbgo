@@ -13,7 +13,6 @@ export const WORD_FIELDS = [
   "pilisLimit",
   "pilis",
   "betStatus",
-  "roundPilis",
   "joker",
   "bet",
   "jokerTitle",

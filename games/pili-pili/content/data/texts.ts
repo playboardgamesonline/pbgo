@@ -77,7 +77,6 @@ export const BOARD_WORDS: (Word & { key: string })[] = [
   { key: "pilisLimit", en: "{count} Pilis end the game", fr: "{count} Pilis terminent la partie", es: "{count} Pilis terminan la partida", de: "{count} Pilis beenden das Spiel" },
   { key: "pilis", en: "Pilis: {count}", fr: "Pilis : {count}", es: "Pilis: {count}", de: "Pilis: {count}" },
   { key: "betStatus", en: "Bet {bet} · won {tricks}", fr: "Pari {bet} · fait {tricks}", es: "Apuesta {bet} · ganadas {tricks}", de: "Vorhersage {bet} · Stiche {tricks}" },
-  { key: "roundPilis", en: "{count} Pilis this round", fr: "{count} Pilis cette manche", es: "{count} Pilis esta ronda", de: "{count} Pilis diese Runde" },
   { key: "joker", en: "the Joker", fr: "le Joker", es: "el Comodín", de: "Joker" },
   { key: "bet", en: "Bet", fr: "Parier", es: "Apostar", de: "Vorhersagen" },
   { key: "jokerTitle", en: "The Joker’s value", fr: "Valeur du Joker", es: "Valor del Comodín", de: "Wert des Jokers" },

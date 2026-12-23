@@ -49,19 +49,22 @@ export const PLAYERS: [number, number] = [2, 8]
  */
 export const LAYOUT_SETTINGS = {
   /** The ellipse the lines of the opponents start on. How far the camera stands is not a knob: it is fitted to the window (`fitCamera`) */
-  radiusX2: 4.6,
-  radiusX8: 6.8,
-  radiusZ2: 3.8,
-  radiusZ8: 5.8,
+  radiusX2: 4.4,
+  radiusX8: 6.2,
+  radiusZ2: 5,
+  radiusZ8: 5.3,
   /** How far toward the viewer the foot of their own line lies: further at a full table, whose side seats come down toward the viewer */
-  viewerZ2: 2.2,
-  viewerZ8: 7,
+  viewerZ2: 2.5,
+  viewerZ8: 3.6,
   /** The size of the cards that lie on the table (the trick and the Mission card), a share of a card of the game: the opponents' hands are 0.8 of it (`HELD_CARD_RATIO` of the kit) */
-  cardScale2: 0.95,
-  cardScale8: 0.72,
+  cardScale2: 1.15,
+  cardScale8: 0.95,
   /** The size of the plates: a small table is seen from nearer, so a plate of one size would look bigger there */
-  plateScale2: 0.72,
-  plateScale8: 1,
+  plateScale2: 0.78,
+  plateScale8: 0.9,
+  /** z of the middle of the trick: toward the viewer, so that the room between the viewer's name and the trick is close to the room between the players across and the Mission card */
+  trickZ2: 0,
+  trickZ8: 0.6,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -75,6 +78,8 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   cardScale8: ["card scale · 8 players", 0.3, 1.4, 0.01],
   plateScale2: ["plate size · 2 players", 0.3, 1.6, 0.01],
   plateScale8: ["plate size · 8 players", 0.3, 1.6, 0.01],
+  trickZ2: ["trick z · 2 players", -2, 3, 0.05],
+  trickZ8: ["trick z · 8 players", -2, 3, 0.05],
 }
 
 /** The chairs of a table: its players, and one more for a spectator, who has none in front */
@@ -152,13 +157,17 @@ export type Line = {
   press: TableBox
 }
 
+/** How far behind the hand the light of a player who can be chosen reaches: a hand stands, so a side player's leans out of the box it stands on */
+const PRESS_PAD = 0.5
+
 /** The line of the player in `seat` at a table of `chairs` chairs: the plate stands above the hand */
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const hand = viewer ? VIEWER_HAND : onAxis(joinBoxes(Array.from({ length: HAND_MAX }, (_, i) => frameBoxOfPoses(heldLayout(i + 1, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!)
   const settings = plateSettingsOf(chairs)
   const plate = plateAbove(hand, settings)
   const plateBox = plateBoxOf(plate, settings)
-  return { seat, viewer, hand, plate, plateBox, press: joinBoxes([viewer ? { ...plateBox } : hand, plateBox])! }
+  const press = joinBoxes([viewer ? { ...plateBox } : hand, plateBox])!
+  return { seat, viewer, hand, plate, plateBox, press: { ...press, maxZ: press.maxZ + (viewer ? 0 : PRESS_PAD) } }
 }
 
 /** The line of every player, by id */
@@ -180,19 +189,24 @@ export function tableLines(n: number, seated = true): Line[] {
  * sentence: what to do is said by the light of what can be pressed.
  */
 export const MIDDLE = {
-  /** z of the middle of the trick */
-  trickZ: 0,
   /** The most width the line of a trick spreads over, and the gap between two of its cards as a share of a card's width while it has the room */
   room: 5.2,
   gap: 0.12,
-  /** The gap between the Mission card and the trick, as a share of a card's height */
+  /** The gap between the Mission card and the trick, as a share of a card's height, and how much bigger than a card of the trick the Mission card is: it is the rule of the round, read from every seat */
   missionGap: 0.32,
+  missionScale: 1.2,
   /** The room kept round the trick in the zone a card is played into, in world units */
   pad: 0.4,
   /** The hourglass of the look: its height, as a share of a card's height, and the gap to the Mission card, a share of a card's width */
   timer: 0.75,
   timerGap: 0.5,
 }
+
+/** z of the middle of the trick at a table of `chairs` chairs */
+export const trickZOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.trickZ2, LAYOUT_SETTINGS.trickZ8)
+
+/** The size of the Mission card on a table of `chairs` chairs */
+const missionCard = (chairs: number) => ({ width: tableCard(chairs).width * MIDDLE.missionScale, height: tableCard(chairs).height * MIDDLE.missionScale })
 
 /** The size of a card that lies on a table of `chairs` chairs */
 export const tableCard = (chairs: number) => ({ width: CARD.width * cardScaleOf(chairs), height: CARD.height * cardScaleOf(chairs) })
@@ -203,45 +217,48 @@ export function trickStep(players: number, chairs = players): number {
   return players > 1 ? Math.min(card.width * (1 + MIDDLE.gap), (MIDDLE.room - card.width) / (players - 1)) : 0
 }
 
-/** Where card `order` of the trick lies at a table of `players` players: the line of a full trick centred, a hair turned by the card's id, a hair higher than the card before it */
-export function trickPose(order: number, players: number, id: number, chairs = players): Pose {
-  const x = (order - (players - 1) / 2) * trickStep(players, chairs)
-  return onTable(x, MIDDLE.trickZ, { y: 0.02 + order * 0.014, lean: `trick:${id}`, leanAmplitude: 0.03, scale: cardScaleOf(chairs) })
+/**
+ * Where card `order` of a trick of `count` cards lies at a table of `players` players: in a line in the order they were played, the line centred on the middle however many lie there, so that it opens from the middle as
+ * the players play; a hair turned by the card's id, a hair higher than the card before it
+ */
+export function trickPose(order: number, count: number, players: number, id: number, chairs = players): Pose {
+  const x = (order - (count - 1) / 2) * trickStep(players, chairs)
+  return onTable(x, trickZOf(chairs), { y: 0.02 + order * 0.014, lean: `trick:${id}`, leanAmplitude: 0.03, scale: cardScaleOf(chairs) })
 }
 
 /** The box of a full trick, with the room round it: the zone a card is played into */
 export function trickBox(players: number, chairs = players): TableBox {
   const card = tableCard(chairs)
   const half = ((players - 1) / 2) * trickStep(players, chairs) + card.width / 2 + MIDDLE.pad
-  return { minX: -half, maxX: half, minZ: MIDDLE.trickZ - card.height / 2 - MIDDLE.pad, maxZ: MIDDLE.trickZ + card.height / 2 + MIDDLE.pad }
+  return { minX: -half, maxX: half, minZ: trickZOf(chairs) - card.height / 2 - MIDDLE.pad, maxZ: trickZOf(chairs) + card.height / 2 + MIDDLE.pad }
 }
 
 /** Where the Mission card lies: beyond the trick, face up, in the middle */
 export function missionPose(chairs: number): Pose {
-  return onTable(0, missionZ(chairs), { scale: cardScaleOf(chairs) })
+  return onTable(0, missionZ(chairs), { scale: cardScaleOf(chairs) * MIDDLE.missionScale })
 }
 
 const missionZ = (chairs: number) => {
   const card = tableCard(chairs)
-  return MIDDLE.trickZ - card.height * (1 + MIDDLE.missionGap) - MIDDLE.pad / 2
+  return trickZOf(chairs) - card.height * (0.5 + MIDDLE.missionScale / 2 + MIDDLE.missionGap) - MIDDLE.pad / 2
 }
 
 /** The box of the Mission card with the hourglass beside it */
 export function missionBox(chairs: number): TableBox {
-  const card = tableCard(chairs)
+  const card = missionCard(chairs)
   const z = missionZ(chairs)
   return { minX: -card.width / 2, maxX: card.width / 2 + card.width * MIDDLE.timerGap + card.height * MIDDLE.timer * 0.6, minZ: z - card.height / 2, maxZ: z + card.height / 2 }
 }
 
 /** Where the hourglass of the look stands: on the right of the Mission card, and how tall it is */
 export function timerSpot(chairs: number): { x: number; z: number; size: number } {
-  const card = tableCard(chairs)
+  const card = missionCard(chairs)
   return { x: card.width / 2 + card.width * MIDDLE.timerGap, z: missionZ(chairs), size: card.height * MIDDLE.timer }
 }
 
 /** Where the cards are dealt from: above the middle of the table, face down */
 export function dealtFrom(chairs = FULL_TABLE): Pose {
-  return onTable(0, MIDDLE.trickZ, { y: 1.6, face: "down", scale: cardScaleOf(chairs) })
+  return onTable(0, trickZOf(chairs), { y: 1.6, face: "down", scale: cardScaleOf(chairs) })
 }
 
 /** Where a trick that is gathered goes: the foot of its winner's line, face down and small, where it is put aside (the viewer's own at the foot of the window) */

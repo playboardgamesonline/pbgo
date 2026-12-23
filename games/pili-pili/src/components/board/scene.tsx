@@ -1,6 +1,7 @@
 "use client"
 
 import type { Face, HandCard, PlayerView, PublicSeat } from "@pili-pili/engine"
+import { useGame } from "@pbgo/core/components/game/context"
 import { askNumber } from "@pbgo/core/components/game/prompt"
 import {
   boxShape,
@@ -41,7 +42,7 @@ import {
   type ZoneCard,
   ZoneGlow,
 } from "@pbgo/table"
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { nameOf } from "../../lib/history"
@@ -93,6 +94,8 @@ export type SceneProps = {
   deadlineAt: number | null
   held?: boolean
   onLoaded?: () => void
+  /** The Mission card is held up to be read, or laid back */
+  onReadMission?: (reading: boolean) => void
 }
 
 /** The zone of the trick, where a card of the hand is let go to play it, and the zone of a player, whom the cards picked go to or who is chosen */
@@ -113,19 +116,20 @@ function piliLineOf(player: PublicSeat, pili: Texture | null, words: ClientCatal
   return pili ? { tally: { texture: pili, count: player.pilis, cap: PILI_ROW } } : { line: fill(words.pilis, { count: player.pilis }) }
 }
 
-/** The Pilis the round that was just scored gave a player, for their plate: a Pili is a penalty, so it is drawn as points lost */
-function roundPilisOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): { roundPoints?: number; roundPointsText?: string } {
+/** The Pilis the round that was just scored gave a player, for their plate, before the row of all of theirs: "+2", "0", or "-1" when the Mission gave some back */
+function roundPilisOf(player: PublicSeat, view: PlayerView): { roundPoints?: number } {
   if (view.phase.kind !== "between" && view.phase.kind !== "over") return {}
   const pilis = view.sheet.at(-1)?.pilis[view.players.findIndex((other) => other.id === player.id)]
-  return pilis === undefined ? {} : { roundPoints: -pilis, roundPointsText: fill(words.roundPilis, { count: pilis }) }
+  return pilis === undefined ? {} : { roundPoints: pilis }
 }
 
-function World({ view, catalog, onAction, sending, step, timeline: told, playing, busy: moving, deadlineAt, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, onAction, sending, step, timeline: told, playing, busy: moving, deadlineAt, held: onStartScreen, onReadMission }: SceneProps) {
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const lettering = useLettering()
+  const { nickname } = useGame()
   const faces = useFaces(catalog)
   const { words } = catalog
   const meId = view.me?.id ?? null
@@ -184,11 +188,12 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   // The trick in the middle, a line in the order it was played; the last trick won lies there until the next card is played, its winning card lit
   const winning = view.lastTrick && view.lastTrick.plays.some((play) => play.card.id === told.lastWinner) ? told.lastWinner : null
   const lying = view.trick.length === 0 ? (view.lastTrick?.plays ?? []) : []
-  const trick = [...lying, ...view.trick].map((play, order) => {
+  const onTrick = [...lying, ...view.trick]
+  const trick = onTrick.map((play, order) => {
     const front = faces.face(play.card.type)
     const origin = originOf(play.card.id)
     return {
-      pose: trickPose(order, players, play.card.id, chairs),
+      pose: trickPose(order, onTrick.length, players, play.card.id, chairs),
       card: hold({ key: play.card.id, id: play.card.id, front, back: faces.back, shadow: false, ...(origin ? { from: origin } : {}), ...(play.card.id === winning ? { state: "selected" as const } : {}), onPress: () => (playReady(step, choice) && !sending ? apply(pressTrick(view, step, choice)) : zoom(play.card.id, front)), ariaLabel: play.value === undefined ? cardName(play.card) : `${cardName(play.card)} · ${play.value}` }),
     }
   })
@@ -196,7 +201,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   const gathered = (timeline && moving ? timeline.gathers : []).flatMap((gather) => {
     const winner = placed.get(gather.winner)
     return gather.plays.map((play, order) => ({
-      pose: winner ? { ...gatheredTo(winner.seat, chairs), delay: gather.at } : trickPose(order, players, play.card.id, chairs),
+      pose: winner ? { ...gatheredTo(winner.seat, chairs), delay: gather.at } : trickPose(order, gather.plays.length, players, play.card.id, chairs),
       card: { key: `gathered-${play.card.id}`, id: play.card.id, front: faces.face(play.card.type), back: faces.back, shadow: false } satisfies ZoneCard,
     }))
   })
@@ -268,6 +273,9 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   const look = view.look?.seconds ? view.look.seconds : null
   const timer = timerSpot(chairs)
   const mission = view.mission
+  // The Mission card prints pictures alone: held up, its words are written beside it (`CardNote`, drawn by the game's screen)
+  const reading = mission !== null && focus?.id === `mission-${view.round}`
+  useEffect(() => onReadMission?.(reading), [reading, onReadMission])
 
   return (
     <>
@@ -284,7 +292,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
               settings={plates}
               {...piliLineOf(player, faces.pili, words)}
               status={statusOf(player, view, words)}
-              {...roundPilisOf(player, view, words)}
+              {...roundPilisOf(player, view)}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight }}
               lineStyle={{ weight: lettering.weight }}
@@ -301,7 +309,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
             {targets.includes(player.id) && (
               <Hotspot
                 {...hotspotOf({ frame: line.seat, box: line.press })}
-                ariaLabel={fill(step.kind === "pass" || step.kind === "give" ? words.givePlayer : words.pickPlayer, { player: player.id })}
+                ariaLabel={fill(step.kind === "pass" || step.kind === "give" ? words.givePlayer : words.pickPlayer, { player: nickname(player.id) })}
                 onPress={() => apply(pressPlayer(step, choice, player.id))}
                 onTouch={(touch) => setTouches((now) => ({ ...now, [player.id]: touch }))}
               />
@@ -347,7 +355,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
       )}
       {look !== null && <Timer endsAt={deadlineAt} seconds={look} at={{ x: timer.x, z: timer.z }} size={timer.size} shadow={false} />}
 
-      <CardFocus card={focus ? { id: focus.id, front: focus.front, back: focus.back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
+      <CardFocus card={focus} size={CARD_SIZE} onClose={() => setFocus(null)} veil={reading ? 0.9 : undefined} />
     </>
   )
 }
@@ -361,18 +369,47 @@ function PlayerGlow({ line, state }: { line: Line; state: CardState }) {
 /** The value a hidden card is played with, for the tests: should it be the Joker */
 export { hiddenJokerValue }
 
-/** The colour of the table: the charcoal of the box (#1f2020) at 72 % of its lightness and saturation */
-const PILI_TABLE = "#161717"
+/** The colour of the table: the charcoal of the box, lighter than the box itself, since the cards of the game have black backs and black edges, which a table as dark as the box swallows */
+const PILI_TABLE = "#3a3d3e"
+
+/** Nine of the signs printed on the back of the cards, as crops of its picture (x, y, width and height, in pixels of 150 × 233): the sun, the bird, the eye, the drop… the signs that cover the box */
+const SIGNS = [
+  [45, 53, 26, 24],
+  [78, 155, 28, 30],
+  [12, 118, 24, 25],
+  [111, 121, 27, 30],
+  [11, 160, 28, 30],
+  [82, 17, 20, 28],
+  [46, 192, 26, 28],
+  [12, 15, 30, 24],
+  [77, 58, 28, 18],
+] as const
+
+/** The signs of the box strewn tone on tone in even rows, each a layer of its own on its place of a square of three by three */
+const signsOf = (picture: HTMLImageElement) =>
+  SIGNS.map(([x, y, width, height], i) => ({
+    kind: "motif" as const,
+    picture,
+    line: "#5a5e5f",
+    ink: "light" as const,
+    levels: [15, 80] as const,
+    crop: [x / 150, y / 233, width / 150, height / 233] as const,
+    across: 2,
+    rows: 2,
+    drop: 0,
+    offset: [(i % 3) / 3, Math.floor(i / 3) / 3] as const,
+    scale: 0.17,
+    opacity: 0.22,
+    scatter: { jitter: 0.03, sizes: [0.85, 1] as const, spin: 0.12, seed: 5 + i },
+  }))
 
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table: the charcoal of its box, a little deeper (#161717: the box front, #1f2020, at 72 % of its lightness and saturation, the owner's rule), on the fine weave of every game's table, with the game's
-  // chili (`piliCounter` of Sanity) strewn tone on tone at random sizes and turns, faint, as Hanabi strews its burst
-  const chili = useMatPicture(props.catalog.piliUrl)
-  const surface = useMemo(() => gameCloth(PILI_TABLE, chili && { kind: "motif", picture: chili, line: "#3a3c3c", ink: "dark", levels: [20, 160], across: 6, scale: 0.55, opacity: 0.1, scatter: { jitter: 0.5, sizes: [0.45, 1], spin: 0.9, gaps: 0.35, seed: 5 } }), [chili])
+  const back = useMatPicture(props.catalog.backUrl)
+  const surface = useMemo(() => gameCloth(PILI_TABLE, back && signsOf(back)), [back])
   return (
     <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>

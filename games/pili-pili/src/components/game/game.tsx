@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
 import { BetMoment, betValues } from "@pbgo/core/components/game/bet-moment"
+import { CardNote } from "@pbgo/core/components/game/card-note"
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
@@ -81,6 +82,9 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
   const { send, sending } = useMoves<ClientAction>(game, onUpdate)
 
+  const [readingMission, setReadingMission] = useState(false)
+  const mission = view.mission ? catalog.missions[view.mission.key] : null
+
   const meId = view.me?.id ?? null
   const phase = view.phase
   // The player the game waits for alone: who bets, plays a card or picks a player to swap with; nobody while every player chooses at once, between two rounds and once the game is over
@@ -101,8 +105,9 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       }
       return
     }
-    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.pilisLimit, { count: PILI_LIMIT }) })
-    else if (before && before.round !== view.round) announce(fill(words.roundNumber, { number: view.round }), "round")
+    // A round opens with its Mission named, since it changes the bets
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: mission?.name ?? fill(words.pilisLimit, { count: PILI_LIMIT }) })
+    else if (before && before.round !== view.round) announce(fill(words.roundNumber, { number: view.round }), "round", { subtitle: mission?.name })
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
@@ -248,6 +253,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          <CardNote note={readingMission && mission ? { title: mission.name, text: mission.effect } : null} />
           {/* The bet is a moment: on the viewer's turn to bet the numbers slide in at the top of the screen, a press bets at once; the ones the rules forbid stay in their place, off */}
           <BetMoment open={step.kind === "bet" && !held} values={step.kind === "bet" ? betValues(0, step.tricks) : []} {...(step.kind === "bet" ? { allowed: step.allowed } : {})} disabled={sending} label={words.bet} onPick={(amount) => void send({ type: "bet", amount })} />
           {moments}
@@ -270,6 +276,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
         deadlineAt={view.look ? deadlineAt : null}
         held={held}
         onLoaded={onLoaded}
+        onReadMission={setReadingMission}
       />
     </GameHud>
   )

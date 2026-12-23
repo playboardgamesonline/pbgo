@@ -19,6 +19,12 @@ export const UI_THEME: UiTheme = {
     ring: "var(--foreground)",
     font: "var(--font-title)",
   },
+  // The light of a card is the ink's, not the chili red of the accent: red light round black-edged cards is lost on the charcoal table
+  card: {
+    interactive: { color: "foreground", strength: 0.7 },
+    hover: { color: "foreground", strength: 1.1 },
+    pressed: { color: "accent", strength: 1.2 },
+  },
   gameOver: {
     surface: "color-mix(in oklab, var(--surface) 62%, black)",
     border: "color-mix(in oklab, var(--foreground) 16%, transparent)",

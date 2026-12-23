@@ -432,7 +432,6 @@ export type Texts = {
   pilisLimit?: LocaleString;
   pilis?: LocaleString;
   betStatus?: LocaleString;
-  roundPilis?: LocaleString;
   joker?: LocaleString;
   bet?: LocaleString;
   jokerTitle?: LocaleString;

@@ -127,12 +127,12 @@ They are seeded by `content/data/texts.ts`, with Spanish and German, and `conten
 None blocking. The board will need a way to show the look's hourglass from `view.look` and `deadlineInMs` (the kit's `Timer` does).
 
 ## Board
-- Table: the kit's `Table`, the cloth in the game's `surface` colour, no motif; seats from `SEAT_ARCS` (2 to 8); each player a plate (under the name a row of chilis, one per Pili, through the kit's `tally`: six at the most, the others written after them, "+2", a count that only the last round can reach; the count in words while Sanity has no chili; then the bet and tricks won as its status, minus the round's Pilis between rounds) and, for an opponent, a `HeldHand`; the camera fitted by `fitCamera`.
+- Table: the kit's `Table`, a cloth lighter than the charcoal of the box (`PILI_TABLE`: the cards are black, they were lost on a black table) with nine signs of the card back drawn faintly on it; seats from `SEAT_ARCS` (2 to 8); each player a plate (under the name a row of chilis, one per Pili, through the kit's `tally`: six at the most, the others written after them, "+2", a count that only the last round can reach; the count in words while Sanity has no chili; then the bet and tricks won as its status, the Pilis of the round between rounds, "+2") and, for an opponent, a `HeldHand`; the sizes and the radius follow the number of players (`layout.ts`, kept by `layout.test.ts`: nothing overlaps, a card of the trick is 70 px wide at least at 1440 × 900); the camera fitted by `fitCamera`, with the room of the bet row at the top (`betRoom`).
 - The viewer's hand: a `ScreenHand`, a little left of the middle of the screen (`anchor` -0.24, as Odin and dnup), cards sorted as the engine sends them; a press only picks a card (it rises), the place it goes to is pressed or the card is dragged there (`useHandDrag`).
 - Bet: a moment, not a button (the owner's word, 2026-12-17): on the viewer's turn to bet the row of numbers 0 to the cards dealt slides in at the top of the screen (`BetMoment` of `@pbgo/core/components/game/bet-moment`, mounted in `game.tsx`), round and borderless; a press bets at once; the bets the rules forbid stay in their place, off. Nothing on another player's turn. The words `betTitle` and `betDescription` of the window it replaced are gone from the board, the Studio and the seed (the Studio is to be deployed again, `pnpm go-live pili-pili`, for its form to lose them).
 - Avatars: round (`UI_THEME.seat.shape: "disc"`, as every other live game; the template's square stamps read as letter tiles). Play: a picked card, then the lit trick (`ZoneGlow`, `Hotspot`); the Joker asks its value 0 to 56 (`askNumber`); a hidden card (Blind) is played with the Joker's strongest value should it be the Joker.
 - Pass / Swap give: pick the cards, then the haloed neighbour; Partner and Swap pick: press a haloed player. Together uses the same trick and may be chosen again.
-- Middle: the trick in a line, the last trick won lit until the next card, then gathered to its winner; the Mission card face up beyond it (hint with its name and effect, `CardFocus` on a press), the kit's `Timer` beside it while `look` runs.
+- Middle: the trick in a line, the last trick won lit until the next card, then gathered to its winner; the Mission card face up beyond it (a press holds it up, `CardFocus`, with its name and effect at its right, `CardNote`; the announcement of a round names it too), the kit's `Timer` beside it while `look` runs.
 - Forehead and Cards face up: the opponents' hands turned face to the middle; the viewer's hidden cards (Three seconds, Blind, Forehead) are backs.
 - Moments of information: cards passed to the viewer, picked to swap, the card a swap gave, picked as a partner.
 - Card faces: `card` documents keyed `n-1`…`n-55` and `joker`, else the kit's stand-in with the number in its corners (the kit's new `corner`).
@@ -142,7 +142,7 @@ None blocking. The board will need a way to show the look's hourglass from `view
 
 ### Doubtful
 - A card played blind is sent with the Joker's strongest value (56, 0 with Reversed): the player cannot see whether it is the Joker.
-- At 8 players the trick packs its cards tightly; no `check-board.config.mjs` yet.
+- No `check-board.config.mjs` yet.
 
 ## Content
 - **Lists** (Studio sidebar after the shared singletons): Cards (`card`: Game key, Visual; 56 documents `card-n-1`…`card-n-55`, `card-joker`; no name: the Joker's is the `joker` word of the board), Mission cards (`mission`: Game key, Name, Effect, Visual; 36 documents `mission-<key>`). `game` in two tabs: Card backs (`cardBack`, `missionBack`, the default tab) and Pilis (`piliCounter`). `texts` replaces the shared one with a Board tab of the 42 `WORD_FIELDS`.

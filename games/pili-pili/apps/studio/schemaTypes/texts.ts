@@ -20,7 +20,6 @@ export const texts = createTexts(
     word("pilisLimit", "Announcement · the Pilis that end the game ({count})"),
     word("pilis", "Plate · a player's Pilis ({count})"),
     word("betStatus", "Plate · a player's bet and the tricks they won ({bet}, {tricks})"),
-    word("roundPilis", "Plate · what the round gave a player ({count})"),
     word("joker", "The Joker's name, spoken and on its stand-in"),
     word("bet", "Button · bet"),
     word("jokerTitle", "Window of the Joker · title"),
