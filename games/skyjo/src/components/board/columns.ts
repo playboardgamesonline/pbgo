@@ -70,11 +70,11 @@ export function removalSequence(v: number, removals: readonly Removal[]): { star
  * The stack the three cards of a column make: on the slot of the middle row of the column, each a little above the one under it, the card of the first row on top, which is how they lie on the discard when they land (`cards[0]` is its top). The cards lean a hair
  * each, a different way, so that the stack reads as three cards and not as one. In the frame of the seat; `shown` are the columns laid out while it forms (the column is among them).
  */
-export const STACK = { y: 0.1, step: 0.045, lean: 0.05 }
+export const STACK = { y: 0.1, step: 0.045 }
 
 export function stackPoses(column: number, scale: number, shown: readonly number[]): Pose[] {
   const x = columnSpot(column, scale, shown)
-  return Array.from({ length: ROWS }, (_, row) => onTable(x, 0, { y: STACK.y + (ROWS - 1 - row) * STACK.step, face: "up", scale, lean: `stack-${row}`, leanAmplitude: STACK.lean }))
+  return Array.from({ length: ROWS }, (_, row) => onTable(x, 0, { y: STACK.y + (ROWS - 1 - row) * STACK.step, face: "up", scale, lean: `stack-${row}` }))
 }
 
 /** A place in the world */

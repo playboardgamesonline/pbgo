@@ -210,7 +210,7 @@ export function trickStep(players: number, chairs = players): number {
 /** Where card `order` of the trick lies at a table of `players` players: the line of a full trick centred, a hair turned by the card's id (`lean`, the same on every client), a hair higher than the card before it */
 export function trickPose(order: number, players: number, id: string, chairs = players): Pose {
   const x = (order - (players - 1) / 2) * trickStep(players, chairs)
-  return onTable(x, MIDDLE.trickZ, { y: 0.02 + order * 0.014, lean: `trick:${id}`, leanAmplitude: 0.03, scale: cardScaleOf(chairs) })
+  return onTable(x, MIDDLE.trickZ, { y: 0.02 + order * 0.014, lean: `trick:${id}`, scale: cardScaleOf(chairs) })
 }
 
 /** The box of a full trick, with the room round it: the zone a card is played into */

@@ -3,9 +3,9 @@
 import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/debug-controls"
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
 import { RailContext } from "@pbgo/core/lib/use-rail"
-import { startRoundMoment } from "@pbgo/core/lib/round-moment"
+import { startRoundMoment, usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
-import { Canvas } from "@react-three/fiber"
+import { Canvas, useThree } from "@react-three/fiber"
 import { lazy, type ReactNode, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Ambience } from "../ambience/ambience"
 import { goboDraws } from "../ambience/gobo"
@@ -126,6 +126,14 @@ function EmptyPress({ onPress }: { onPress?: () => void }) {
   )
 }
 
+/** The canvas takes no pointer while nobody may play (the opening, a round put away, a deal): nothing lights up under it, nothing can be pressed or picked up */
+function PlayGate() {
+  const held = usePlayHeld()
+  const setEvents = useThree((three) => three.setEvents)
+  useEffect(() => setEvents({ enabled: !held }), [held, setEvents])
+  return null
+}
+
 /** The most seconds a new round waits for the table to say whether the cards of the last one gather */
 const ROUND_NOTICE = 0.5
 
@@ -183,6 +191,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...cloth} vignette={vignette} camera={camera} />
       <EmptyPress onPress={onEmptyPress} />
+      <PlayGate />
       {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
       <GraphicsGuard onLost={redraw} onSlow={lighten} />
       <MomentsProvider>

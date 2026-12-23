@@ -24,7 +24,7 @@ export function ActionLabelScene({ count, can, discard, onDraw, onTake }: { coun
   const [over, setOver] = useState(false)
   return (
     <Stage id="scene-action-label" camera={CAMERA} playIntro={false}>
-      <Pile frame={DRAW} count={count} size={CARD_SIZE} back={cardBack} scale={SCALE} limit={14} lean="draw" leanAmplitude={0.06} action={can ? { label: "Draw", onPress: onDraw, room: ROOM } : undefined} />
+      <Pile frame={DRAW} count={count} size={CARD_SIZE} back={cardBack} scale={SCALE} limit={14} lean="draw" action={can ? { label: "Draw", onPress: onDraw, room: ROOM } : undefined} />
       <Zone
         frame={DISCARD}
         layout={DISCARD_LAYOUT}

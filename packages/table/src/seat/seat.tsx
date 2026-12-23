@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { type ReactNode, useRef } from "react"
 import type { Group, Texture } from "three"
-import { useRoundMoment } from "@pbgo/core/lib/round-moment"
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { signed } from "@pbgo/core/lib/game-over"
@@ -285,7 +285,7 @@ export function PlayerSeat({ id, ...props }: { id: string } & Omit<SeatProps, "n
   // where the player sits, for the camera of the end of the game
   useSeatPlace(id, props.frame)
   const { active, away } = seatStateOf({ status: game.status, waitingFor: game.waitingFor, present: game.present, winners: view.results?.winners ?? [] }, id)
-  // nobody plays while the table puts the last round away
-  const putAway = useRoundMoment()
-  return <Seat nickname={nickname(id)} color={color(id)} imageUrl={avatarUrl(id)} theme={theme} active={active && !putAway} away={away} {...props} />
+  // nobody plays while the table opens, puts the last round away or deals: the crown comes with the play
+  const waiting = usePlayHeld()
+  return <Seat nickname={nickname(id)} color={color(id)} imageUrl={avatarUrl(id)} theme={theme} active={active && !waiting} away={away} {...props} />
 }
