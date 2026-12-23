@@ -201,6 +201,15 @@ export const GAMES = [
     live: false,
     indexable: false,
   },
+  {
+    slug: "secret-hitler",
+    name: "Secret Hitler",
+    tagline: "Secret Hitler, online with friends.",
+    sanityProjectId: "__SANITY_PROJECT_ID__",
+    live: false,
+    indexable: false,
+    aids: ["unplayable-cards"],
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
