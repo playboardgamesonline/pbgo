@@ -59,7 +59,7 @@ function RoundStatus() {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo icon="round" text={WORDS.roundNumber} values={{ number: view.round, count: view.options.rounds }} />
+      <TurnInfo text={WORDS.roundNumber} values={{ number: view.round, count: view.options.rounds }} />
       {view.options.inverse && <TurnInfo text={WORDS.lowestWins} />}
     </>
   )

@@ -38,6 +38,7 @@
 | `SetupArgs` | `{ players, options, seed?, data? }`: what `setup` and `setupStep` are given |
 | `StepHooks`, `DeadlineHooks`, `Settled` | The parts of a definition that the helpers of the kit read, `apply` and `step` to play an action (`stepOf`, `playStepFor`), and `isOver` and `nextDeadline` for the clock (`deadlineOf`, `settleDeadlines`), and what `settleDeadlines` gives back: the state after the deadlines it played, the entries they added to the log and how many it played |
 | `Results`, `PlayerResult` | The end of a game, in the view ([Results](06-victory.md#results)), and `outcomesOf`, which reads them as a win, a loss, a draw or a win or loss of the whole table for each player ([Outcomes](06-victory.md#outcomes)) |
+| `SharedScore` | `{ players, score, of? }`: what several players have together (the whole table, a team), in the view as `sharedScores`, for the same list |
 | `Standing` | `{ playerId, score }`: what a player has so far, in the view as `standings`, for the list of the players in the HUD ([Keeping the score](../02-components/09-score.md#keeping-the-score)) |
 | `Step`, `LogEntry` | What a move gives back when the game says what happened: the state and the events, each event with the players who read it in full and what the others read instead ([Events and the log](12-events-and-the-log.md)) |
 | `AnyGameDefinition` | `GameDefinition<any, any, any, any, any>`: what core, the registry and the kit's helpers hold |

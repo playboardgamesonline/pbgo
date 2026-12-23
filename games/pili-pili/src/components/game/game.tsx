@@ -58,9 +58,10 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.roundNumber} values={{ number: view.round }} />
-      <span className={view.phase.kind === "bet" && view.phase.player === view.me?.id ? "contents max-xl:hidden" : "contents"}>
-        <TurnInfo icon="goal" text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+      <TurnInfo picture={catalog.piliUrl} text={catalog.words.roundNumber} values={{ number: view.round }} />
+      {/* with no column of information, the bets need the room of this row in a narrow window */}
+      <span className={view.phase.kind === "bet" && view.phase.player === view.me?.id ? "contents max-xl:in-data-corners:hidden" : "contents"}>
+        <TurnInfo text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
       </span>
     </>
   )

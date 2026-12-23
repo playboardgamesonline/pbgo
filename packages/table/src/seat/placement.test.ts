@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { boxesOverlap, boxOfPoses, boxOfRect, centreOf } from "../box"
 import { row, seats } from "../layout"
-import { avatarOf, PLATE_LETTERS, plateAbove, plateBoxOf, plateOf, plateRow, plateWidth, SEAT_SETTINGS, scaledSeat, PLATE_SCALE_LEAST, plateScale } from "./placement"
+import { avatarOf, crownRoom, PLATE_LETTERS, plateAbove, plateBoxOf, plateOf, plateRow, plateWidth, SEAT_SETTINGS, scaledSeat, PLATE_SCALE_LEAST, plateScale } from "./placement"
 
 // Where the plate of a seat placed from its spot stands, worked out again from the settings: the spot of the ring stretched by the reach factors (the viewer's level with it), the name lifted and the info line dropped from its middle. The numbers the template's scene wrote
 // inline before the plate moved here are not pinned: the sizes were changed on purpose since, the way the pieces stand from the settings was not.
@@ -257,5 +257,14 @@ describe("plateScale", () => {
   it("leaves the plates alone when a distance is not known", () => {
     expect(plateScale({ distance: 0 }, { distance: 20 })).toBe(1)
     expect(plateScale({ distance: 12 }, { distance: Number.NaN })).toBe(1)
+  })
+})
+
+describe("the room of the crown", () => {
+  it("is made where the name runs up the screen, and nowhere else", () => {
+    expect(crownRoom(Math.PI / 2)).toBe(1)
+    for (const turn of [0, Math.PI, -Math.PI / 2, 0.25]) expect(crownRoom(turn)).toBe(0)
+    expect(crownRoom(0.6)).toBeGreaterThan(0)
+    expect(crownRoom(0.6)).toBeLessThan(1)
   })
 })

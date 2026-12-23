@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createMoveClock, type MoveClock, type Pace } from "../../lib/move-pace"
+import { usePlayHeld } from "../../lib/round-moment"
 
 /**
  * The clock of a board that holds back what a move ends with until the move has played out: `busy` is true from the render that receives the move until its time has passed, and `playing` says that the last move is one this board watched come, not
@@ -28,7 +29,8 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 export function useBoardBusy(): boolean {
-  return useSyncExternalStore(subscribe, () => boardsBusy > 0, () => false)
+  const held = usePlayHeld()
+  return useSyncExternalStore(subscribe, () => boardsBusy > 0, () => false) || held
 }
 
 export function useMoveClock(pace: Pace, held = false): { busy: boolean; playing: boolean; openedAt: number } {

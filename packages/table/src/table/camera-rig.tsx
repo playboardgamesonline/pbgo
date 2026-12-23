@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import type { PerspectiveCamera } from "three"
 import { ENTRANCE } from "../debug/overrides"
-import { CAMERA_INTRO, type CameraIntro, type CameraSettings, aspectScale, introRest, placeCamera } from "./camera"
+import { CAMERA_INTRO, type CameraIntro, type CameraSettings, aspectScale, centreInBoard, introRest, placeCamera } from "./camera"
 
 export type CameraRigProps = {
   /** Where the camera looks from. Read on every frame, so a game can change it live */
@@ -15,10 +15,12 @@ export type CameraRigProps = {
   playIntro?: boolean
   /** The entrance is on its way but waits (default false): the camera stands at the first frame of it until this turns false, and the entrance plays from there. Only means something with `playIntro` */
   held?: boolean
+  /** How much of the right of the canvas is not the board's, in pixels (default 0): the board is centred in what is left, and the table goes on under the rest */
+  rail?: number
 }
 
 /** Puts the camera where the settings say on every frame: backed off on a narrow screen, with the entrance on top while it plays */
-export function CameraRig({ settings, intro = CAMERA_INTRO, playIntro = true, held = false }: CameraRigProps) {
+export function CameraRig({ settings, intro = CAMERA_INTRO, playIntro = true, held = false, rail = 0 }: CameraRigProps) {
   const startedAt = useRef<number | null>(null)
   const replays = useRef(ENTRANCE.replays)
 
@@ -31,8 +33,11 @@ export function CameraRig({ settings, intro = CAMERA_INTRO, playIntro = true, he
     }
     if (!playIntro || held) startedAt.current = null
     else if (startedAt.current === null) startedAt.current = now
-    placeCamera(state.camera as PerspectiveCamera, settings, {
-      distanceScale: aspectScale(state.size.width / state.size.height),
+    const camera = state.camera as PerspectiveCamera
+    const board = Math.max(1, state.size.width - rail)
+    centreInBoard(camera, board, state.size.width, state.size.height)
+    placeCamera(camera, settings, {
+      distanceScale: aspectScale(board / state.size.height),
       rest: introRest(intro, startedAt.current, now, playIntro && held),
       intro,
     })

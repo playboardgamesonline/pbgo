@@ -4,7 +4,7 @@ import { velvetField, weaveField } from "./cloth-field"
 import { type FeltOptions, feltField } from "./felt-field"
 import { grainField, seeded } from "./grain-field"
 import { type WearOptions, wearField } from "./wear-field"
-import { type WoodOptions, woodField } from "./wood-field"
+import { WOOD_SEED, type WoodOptions, woodField } from "./wood-field"
 import { type MotifInk, motifInk } from "./motif-ink"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
 
@@ -292,7 +292,7 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       return
     }
     case "wood": {
-      const { kind: _kind, strength = 0.5, seed = 13, opacity = 1, ...options } = layer
+      const { kind: _kind, strength = 0.5, seed = WOOD_SEED, opacity = 1, ...options } = layer
       const field = woodField(size, seed, options)
       const depth = strength * clamp(opacity) * CLOTH_DEPTH
       const image = ctx.getImageData(0, 0, size, size)

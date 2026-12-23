@@ -89,7 +89,7 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
 
 /** The cloths of the tables of the two games drawn here, seen flat (Courtisans' lattice without its card back, Skyjo's tiles): a page of the docs has no board, which gives the card a picture of its table (`useTableCapture`). */
 const CLOTH_RECIPES = {
-  courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]),
+  courtisans: gameCloth("#00262e", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]),
   skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }),
 }
 

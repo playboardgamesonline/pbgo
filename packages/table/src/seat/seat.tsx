@@ -2,8 +2,11 @@
 
 import { useSeatPlace } from "../transitions/moments"
 import { OpeningEmerge } from "../transitions/opening-clock"
-import type { ReactNode } from "react"
-import type { Texture } from "three"
+import { useFrame } from "@react-three/fiber"
+import { easing } from "maath"
+import { type ReactNode, useRef } from "react"
+import type { Group, Texture } from "three"
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSeatTheme } from "@pbgo/core/components/game/seat-label"
 import { signed } from "@pbgo/core/lib/game-over"
@@ -16,9 +19,10 @@ import { DEBUG_VIEW } from "../debug/view"
 import { Picture } from "../floor/picture"
 import { pictureAspect } from "../floor/picture-look"
 import type { Spot } from "../layout"
+import { motionDt } from "../motion/motion"
 import { TurnCrown, type TurnMarker } from "./crown"
 import { usePlateScale } from "./plate-scale"
-import { avatarOf, type Plate, plateAbove, plateBelow, plateOf, plateRow, readableTurn, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
+import { avatarOf, crownRoom, type Plate, plateAbove, plateBelow, plateOf, plateRow, readableTurn, scaledSeat, SEAT_SETTINGS, type SeatSettings } from "./placement"
 import { SeatAvatarMesh } from "./seat-avatar-mesh"
 import { seatStateOf } from "./state"
 import { TableText, type TextStyle, useTextWidth } from "./table-text"
@@ -114,6 +118,18 @@ export type SeatProps = {
   children?: ReactNode
 }
 
+/** The room the lettering leaves the crown, in heights of the crown: a little air over it */
+const CROWN_ROOM = 1.25
+
+/** The lettering of a plate, that goes `aside` from the avatar along the plate to leave the crown its room, and comes back when the turn is over */
+function Lettering({ aside, children }: { aside: number; children: ReactNode }) {
+  const ref = useRef<Group>(null)
+  useFrame((_, dt) => {
+    if (ref.current) easing.damp(ref.current.position, "x", aside, 0.2, motionDt(dt))
+  })
+  return <group ref={ref}>{children}</group>
+}
+
 /**
  * The plate of a player at the table, one block that turns as one: the avatar at the left (always to the LEFT of the lettering, as the plate is read), and beside it the name with the info line under it, left-aligned (the score, then a status as plain text, side by side), and a
  * `trailing` slot to the right of the lettering. The avatar stands level with the middle of the two lines, or with the name when it stands alone. The turn crown stands centred above the avatar, as the camera sees it. Nothing lies under the plate: no light, no tint, in any state. The plate never
@@ -207,46 +223,48 @@ export function Seat({
                 <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
                 <TurnCrown show={active} size={crown} position={[0, 0, 0]} reach={avatar / 2 + S.crownGap} yaw={upright ? 0 : yaw} marker={turnMarker} />
               </group>
-              <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
-              {points !== "" && (
-                <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
-              )}
-              {tally?.texture &&
-                Array.from({ length: tallyShown }, (_, index) => (
-                  <Picture
-                    key={index}
-                    texture={tally.texture!}
-                    width={tallyWide}
-                    at={{ x: row.textX + tallyX + index * tallyStep + tallyWide / 2, z: plate.lineZ }}
-                    lift={TEXT_Y}
+              <Lettering aside={active ? crownRoom(yaw + turned) * (crown * CROWN_ROOM + S.crownGap) : 0}>
+                <TableText text={nameText} style={name} height={S.nameHeight} maxWidth={roomOf} position={[row.textX + nameWidth / 2, TEXT_Y, row.nameZ]} font={font} opacity={opacity} capsCentred />
+                {points !== "" && (
+                  <TableText text={points} style={lineStyleOf} height={pointsHeight} maxWidth={roomOf} position={[row.textX + pointsWidth / 2, TEXT_Y, plate.lineZ]} font={font} opacity={opacity * (roundPoints === 0 ? 0.5 : 1)} capsCentred />
+                )}
+                {tally?.texture &&
+                  Array.from({ length: tallyShown }, (_, index) => (
+                    <Picture
+                      key={index}
+                      texture={tally.texture!}
+                      width={tallyWide}
+                      at={{ x: row.textX + tallyX + index * tallyStep + tallyWide / 2, z: plate.lineZ }}
+                      lift={TEXT_Y}
+                      opacity={opacity * (points !== "" ? 0.6 : 1)}
+                    />
+                  ))}
+                {tallyMore !== "" && (
+                  <TableText
+                    text={tallyMore}
+                    style={lineStyleOf}
+                    height={S.lineHeight}
+                    maxWidth={roomOf}
+                    position={[row.textX + tallyX + tallyPictures + tallyMoreGap + tallyMoreWidth / 2, TEXT_Y, plate.lineZ]}
+                    font={font}
                     opacity={opacity * (points !== "" ? 0.6 : 1)}
+                    capsCentred
                   />
-                ))}
-              {tallyMore !== "" && (
-                <TableText
-                  text={tallyMore}
-                  style={lineStyleOf}
-                  height={S.lineHeight}
-                  maxWidth={roomOf}
-                  position={[row.textX + tallyX + tallyPictures + tallyMoreGap + tallyMoreWidth / 2, TEXT_Y, plate.lineZ]}
-                  font={font}
-                  opacity={opacity * (points !== "" ? 0.6 : 1)}
-                  capsCentred
-                />
-              )}
-              {info !== "" && (
-                <TableText
-                  text={info}
-                  style={lineStyleOf}
-                  height={S.lineHeight}
-                  maxWidth={infoRoom}
-                  position={[row.textX + infoX + infoWidth / 2, TEXT_Y, plate.lineZ]}
-                  font={font}
-                  opacity={opacity * (points !== "" ? 0.6 : 1)}
-                  capsCentred
-                />
-              )}
-              {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
+                )}
+                {info !== "" && (
+                  <TableText
+                    text={info}
+                    style={lineStyleOf}
+                    height={S.lineHeight}
+                    maxWidth={infoRoom}
+                    position={[row.textX + infoX + infoWidth / 2, TEXT_Y, plate.lineZ]}
+                    font={font}
+                    opacity={opacity * (points !== "" ? 0.6 : 1)}
+                    capsCentred
+                  />
+                )}
+                {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
+              </Lettering>
             </group>
           </group>
           {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above ?? below} />}
@@ -267,5 +285,7 @@ export function PlayerSeat({ id, ...props }: { id: string } & Omit<SeatProps, "n
   // where the player sits, for the camera of the end of the game
   useSeatPlace(id, props.frame)
   const { active, away } = seatStateOf({ status: game.status, waitingFor: game.waitingFor, present: game.present, winners: view.results?.winners ?? [] }, id)
-  return <Seat nickname={nickname(id)} color={color(id)} imageUrl={avatarUrl(id)} theme={theme} active={active} away={away} {...props} />
+  // nobody plays while the table opens, puts the last round away or deals: the crown comes with the play
+  const waiting = usePlayHeld()
+  return <Seat nickname={nickname(id)} color={color(id)} imageUrl={avatarUrl(id)} theme={theme} active={active && !waiting} away={away} {...props} />
 }

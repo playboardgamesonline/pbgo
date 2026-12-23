@@ -3,7 +3,7 @@ import { gobo, goboRepeats } from "./gobo"
 import { AMBIENCE_FIELDS, AMBIENCE_LIGHTS, AMBIENCES, MOTES_MOST } from "./settings"
 import { swayAt } from "./sway"
 
-const SIZE = 64
+const SIZE = 128
 
 describe("the plate the light passes through", () => {
   it("lets light through somewhere and stops it elsewhere, the same at each painting", () => {

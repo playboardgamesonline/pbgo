@@ -16,7 +16,7 @@ export type Pose = { position: Vector3; quaternion: Quaternion; scale: number; d
 | `FACE_UP`, `FACE_DOWN` | The two flat orientations: the front or the back to the sky |
 | `RESTING_HEIGHT` | The height of a card lying on the table, just above it, so its edge and shadow never fight with it |
 | `shifted(pose, offset)` | The same pose moved by an `Offset` (`x`, `y`, `z`): a card lifted under the pointer |
-| `lean(key, amplitude)` | A quaternion that turns about the vertical axis by at most `amplitude`, always the same for the same key on every client: a pile that looks stacked by hand, without `Math.random` |
+| `lean(key, amplitude)` | A quaternion that turns about the vertical axis by at most `amplitude`, always the same for the same key on every client. It is a hair, a third of a degree unless told otherwise (`LEAN`) and half a degree at the most whatever a game asks (`LEAN_MOST`): a pile looks laid by a careful hand, and no card is ever seen askew |
 | `hashRandom(key)` | A number between -1 and 1 that depends on the key alone (FNV-1a): the same on every render and for every player |
 
 | Option of `onTable` | Role |
@@ -24,7 +24,7 @@ export type Pose = { position: Vector3; quaternion: Quaternion; scale: number; d
 | `y` | The height of the card's centre; raise it by a small step per card to build a pile |
 | `face` | `"up"` or `"down"`; up by default |
 | `yaw` | The turn about the vertical axis, in radians |
-| `lean`, `leanAmplitude` | A key, and the size of the tilt it gives the card: a hair, always the same way |
+| `lean`, `leanAmplitude` | A key, and the size of the turn it gives the card (`LEAN` by default, never more than `LEAN_MOST`), always the same way |
 | `scale`, `delay` | The uniform scale (a pose cannot stretch a card), and the seconds before the card flies there |
 
 - A pose is data and the package never mutates one: `onTable` and `shifted` return new objects, and `onTable` never hands out `FACE_UP` or `FACE_DOWN` themselves, so a game may turn the pose it got.

@@ -1,3 +1,16 @@
 /* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
 @import "@pbgo/core/styles/game.css";
 @source ".";
+
+/* The lettering of Skyjo: Crimson Pro for the text, the free relative of Minion Pro, which its rulebook is set in, and Caudex for the titles, whose figures have the flared feet of the ones on the cards (both SIL Open Font License). The one weight of the title font stands for all of them, so that no browser thickens it. A font uploaded in the gamemaster (Visual) wins. */
+@font-face {
+  font-family: "Skyjo Title";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource/caudex/files/caudex-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Crimson Pro Variable", Georgia, serif;
+  --font-title: "Skyjo Title", var(--font-body);
+}

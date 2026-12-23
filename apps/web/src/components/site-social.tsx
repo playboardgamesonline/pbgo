@@ -276,6 +276,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
               onShareLink={copy}
               shareLabel={copied ? words.social.linkCopied : words.social.inviteFriend}
               shared={copied}
+              facesOnly={game !== undefined}
             />
             <Separator orientation="vertical" className="mx-1 h-6 self-center" />
           </>

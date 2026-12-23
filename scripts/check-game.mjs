@@ -140,9 +140,9 @@ const CHECKS = [
       const files = sources(src)
       const all = (pattern) => files.some((file) => pattern.test(read(g.dir, join("packages/engine/src", file))))
       const behind = []
-      // A view carries `standings` in its code, or says that the score is secret by design (the points of Courtisans are known at the end only) with a line `// standings: none, <why>`
-      const carries = files.some((file) => codeLines(read(g.dir, join("packages/engine/src", file))).some(([, code]) => /\bstandings\b/.test(code)))
-      if (!carries && !all(/^\s*\/\/\s*standings:\s*none\b/m)) behind.push("no `standings` in the view (the HUD lists no points): carry it, or say that the score is secret by design with a line `// standings: none, <why>` where the view is built")
+      // A view carries `standings` in its code (or `sharedScores`, for players who share a score: a table on one side, teams), or says that the score is secret by design (the points of Courtisans are known at the end only) with a line `// standings: none, <why>`
+      const carries = files.some((file) => codeLines(read(g.dir, join("packages/engine/src", file))).some(([, code]) => /\b(standings|sharedScores)\b/.test(code)))
+      if (!carries && !all(/^\s*\/\/\s*standings:\s*none\b/m)) behind.push("no `standings` in the view (the HUD lists no points): carry it, or `sharedScores` when players share a score, or say that the score is secret by design with a line `// standings: none, <why>` where the view is built")
       const definition = read(g.dir, "packages/engine/src/game.ts")
       if (!/^\s*progress\b/m.test(definition)) behind.push("no `progress` in the definition")
       if (!/^\s*step\b/m.test(definition)) behind.push("no `step` in the definition (the log of the turns stays empty)")

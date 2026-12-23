@@ -6,7 +6,13 @@ import type { Pose } from "../pose"
  * Where the picture's edges are at the distance the hand stands from the camera: half its width and half its height, in world units. The hand is laid in the camera's own frame (x to the right, y up, the camera looks down -z), so the edges of the screen are where these say
  * whatever the window and the view.
  */
-export type ScreenView = { distance: number; halfWidth: number; halfHeight: number }
+export type ScreenView = {
+  distance: number
+  halfWidth: number
+  halfHeight: number
+  /** The visitor asks for less motion: the hand does not open round the card under the pointer */
+  still?: boolean
+}
 
 /** `ScreenView` of a camera whose projection has `m00` and `m11` (the first and second diagonal elements of its projection matrix), for things `distance` in front of it */
 export function screenViewOf({ m00, m11 }: { m00: number; m11: number }, distance: number): ScreenView {
@@ -40,6 +46,9 @@ export const SCREEN_HAND_SETTINGS = {
   curve: 0.045,
   /** How far a card advances toward the camera while the pointer is on it, as a share of its height, so that it lies over the cards beside it */
   raise: 0.08,
+  /** How the hand opens round the card under the pointer: how far the cards beside it step aside, as a share of a card's width, each one after them half as far, and how much of its own turn in the fan it gives up (1: it stands straight) */
+  part: 0.12,
+  straighten: 0.6,
   /** How far a card that is picked rises, as a share of its height, so that its whole face, the text at its foot included, is read above the bottom edge (`picked` of `screenHandLayout`), and how far it moves to the right, as a share of its width, so that the first card is clear of the left edge */
   lift: 0.1,
   liftRight: 0.04,
@@ -63,6 +72,8 @@ export const SCREEN_HAND_FIELDS = {
   fan: ["fan", 0, 0.6, 0.005],
   curve: ["curve", 0, 0.3, 0.005],
   raise: ["advance under the pointer", 0, 0.6, 0.005],
+  part: ["cards beside it step aside", 0, 0.5, 0.005],
+  straighten: ["it straightens", 0, 1, 0.05],
   lift: ["rise of a card picked", 0, 0.8, 0.005],
   liftRight: ["shift right of a card picked", 0, 0.5, 0.005],
   room: ["room taken", 0.2, 1, 0.01],
@@ -93,7 +104,7 @@ export function screenHandFit(count: number, view: ScreenView, card: CardSize, S
 
 /**
  * The slots of a hand of `count` cards held at the bottom left of the screen, in the camera's own frame (x to the right, y up, the camera looks down -z): the poses of cards that stand `view.distance` in front of it. The first card is flush with the left edge of the picture
- * and the hand grows to the right, so the cards already in it stay where they are as others come. The card at index `raised` (-1: none) advances toward the camera so that it lies over its neighbours, and the cards at the indexes of `picked` rise by `lift` of their height, so that a card picked is read whole. Courtisans' hand, in `SCREEN_HAND_SETTINGS`.
+ * and the hand grows to the right, so the cards already in it stay where they are as others come. The card at index `raised` (-1: none) advances toward the camera so that it lies over its neighbours, straightens, and the cards beside it step aside (`part`, `straighten`), and the cards at the indexes of `picked` rise by `lift` of their height, so that a card picked is read whole. Courtisans' hand, in `SCREEN_HAND_SETTINGS`.
  */
 export function screenHandLayout(count: number, view: ScreenView, card: CardSize, S: ScreenHandSettings = SCREEN_HAND_SETTINGS, raised = -1, picked: readonly number[] = []): Pose[] {
   if (count <= 0) return []
@@ -104,11 +115,15 @@ export function screenHandLayout(count: number, view: ScreenView, card: CardSize
   // The middle of the hand: the first card's middle is half a card (less a hair that hangs past the edge) in from the left edge
   const anchored = S.anchor ?? null
   pivot.set(anchored !== null ? anchored * view.halfWidth : -view.halfWidth - width * 0.02 + width / 2 + ((count - 1) * step) / 2 + S.x * view.halfWidth + (S.inset ?? 0) * view.halfHeight, -view.halfHeight + height * S.y, -view.distance)
+  const opens = raised >= 0 && raised < count && !view.still
   return Array.from({ length: count }, (_, i) => {
     const t = i - (count - 1) / 2
     const rise = picked.includes(i) ? height * S.lift : 0
-    const position = new Vector3(t * step + (rise > 0 ? width * S.liftRight : 0), -Math.abs(t) * height * S.curve + rise, (i === raised || rise > 0 ? height * S.raise : 0) + i * 0.01).applyQuaternion(block).add(pivot)
-    const quaternion = new Quaternion().copy(block).multiply(roll.setFromEuler(euler.set(0, 0, -t * S.fan)))
+    // The hand opens round the card under the pointer: those on its right go right, those on its left go left, less and less the further they are
+    const beside = opens ? i - raised : 0
+    const aside = beside === 0 ? 0 : (Math.sign(beside) * width * (S.part ?? 0)) / 2 ** (Math.abs(beside) - 1)
+    const position = new Vector3(t * step + aside + (rise > 0 ? width * S.liftRight : 0), -Math.abs(t) * height * S.curve + rise, (i === raised || rise > 0 ? height * S.raise : 0) + i * 0.01).applyQuaternion(block).add(pivot)
+    const quaternion = new Quaternion().copy(block).multiply(roll.setFromEuler(euler.set(0, 0, -t * S.fan * (opens && i === raised ? 1 - (S.straighten ?? 0) : 1))))
     return { position, quaternion, scale }
   })
 }

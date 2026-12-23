@@ -6,6 +6,7 @@ import type { UiTheme } from "@pbgo/core/lib/binding"
  */
 export const UI_THEME: UiTheme = {
   motion: "calm",
+  lettering: { display: '"Skyjo Title"', body: '"Crimson Pro Variable"' },
   announcement: {
     font: "var(--font-title)",
     color: "var(--foreground)",

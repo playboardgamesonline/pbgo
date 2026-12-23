@@ -1,5 +1,6 @@
 import { MeshBasicMaterial } from "three"
 import { describe, expect, it } from "vitest"
+import { TABLE_LIGHT } from "../ambience/table-light"
 import { applyFold, foldable, GREY_SHADE } from "./fold"
 import { cardGeometry } from "./geometry"
 
@@ -54,6 +55,14 @@ describe("applyFold", () => {
     expect(shader.uniforms.uDir).toBe(uniforms.uDir)
     expect(shader.vertexShader).toContain("uniform float uFold;")
     expect(shader.vertexShader).toContain("transformed.z += uDir * uFold * uHalfH")
+  })
+
+  it("gives every card the one light of the table", () => {
+    const m = new MeshBasicMaterial()
+    applyFold(m, uniformsOf())
+    const shader = compile(m)
+    expect(shader.uniforms.litCards).toBe(TABLE_LIGHT.litCards)
+    expect(shader.uniforms.litPlate).toBe(TABLE_LIGHT.litPlate)
   })
 
   it("keeps the shader's own lines: it only adds to them", () => {

@@ -56,8 +56,8 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     mistakes: s.mistakes,
     turnsLeft: s.turnsLeft,
     score,
-    // The players share one score: the table's, beside every player (the owner's choice for the list of the players)
-    standings: s.seats.map((playerId) => ({ playerId, score })),
+    // The table's one score, once for everybody in the list of the players
+    sharedScores: [{ players: [...s.seats], score, of: topScore(s.options) }],
     results: results(s),
   }
 }

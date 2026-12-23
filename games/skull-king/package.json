@@ -19,6 +19,8 @@
     "deploy:studio": "pnpm --filter skull-king-studio run deploy"
   },
   "dependencies": {
+    "@fontsource-variable/eb-garamond": "catalog:",
+    "@fontsource/im-fell-dw-pica-sc": "catalog:",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",

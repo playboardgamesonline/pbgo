@@ -348,6 +348,7 @@ function BoardContent({
             waitingFor={openingHolds ? undefined : game.waitingFor}
             prompt={myTurn && !openingHolds && !assassination ? turnPrompt(catalog.words, view.availableZones) : null}
             showPrompt
+            promptPicture={catalog.courtierBackUrl}
             history={history}
             sentences
           />
@@ -359,7 +360,7 @@ function BoardContent({
                 initial={{ opacity: 0, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: "spring", stiffness: 160, damping: 20 }}
-                className="absolute inset-x-0 bottom-[14%] z-20 flex justify-center"
+                className="absolute right-(--rail) left-0 bottom-[14%] z-20 flex justify-center"
               >
                 <PrimaryButton onClick={confirmMissions} busy={confirming} waiting={waitingOthers} className="w-auto max-w-none px-10 whitespace-nowrap">
                   {waitingOthers ? t("missionsWaiting", { read: readCount, total: playerCount }) : catalog.missionsButtonText}

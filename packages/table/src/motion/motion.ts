@@ -75,7 +75,7 @@ export const MOTION_STYLES = {
     name: "Supple",
     hover: 0.05,
     select: 0.11,
-    rise: { settle: 0.42, bounce: 0.25 },
+    rise: { settle: 0.34, bounce: 0.25 },
     fall: { settle: 0.48, bounce: 0 },
     press: 0.97,
     light: { ...LIGHT, off: 0.2 },

@@ -83,7 +83,7 @@ export function Zone({ frame, layout, size, enter, stagger, cards, opening: join
   }
   return (
     <>
-      {drop && <PackShuffle cards={drop.cards} at={{ x: frame?.x ?? 0, z: frame?.z ?? 0 }} size={size} plan={drop.plan} onDone={() => setDrop(null)} />}
+      {drop && <PackShuffle cards={drop.cards} size={size} plan={drop.plan} onDone={() => setDrop(null)} />}
       {placed.map(({ target, from, waits }, i) => {
         const { key, hint: _hint, ...card } = cards[i]
         if (drop?.keys.has(key)) return null

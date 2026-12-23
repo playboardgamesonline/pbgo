@@ -57,7 +57,7 @@ export function Game(props: Props) {
 /** Under the main line of the ticker: the round going on and the rounds of a game */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  return <TurnInfo icon="round" text={view.round > view.rounds ? catalog.words.extraRound : catalog.words.roundOf} values={{ number: view.round, count: view.rounds }} />
+  return <TurnInfo picture={catalog.bids.back ?? catalog.backUrl} text={view.round > view.rounds ? catalog.words.extraRound : catalog.words.roundOf} values={{ number: view.round, count: view.rounds }} />
 }
 
 function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {

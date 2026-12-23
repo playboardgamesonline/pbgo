@@ -64,9 +64,16 @@ export type SandboxRequest =
   | { op: "tick"; table: SandboxTable; viewer: string }
   | { op: "load"; table: SandboxTable; viewer: string; saved: unknown }
 
-/** A moment of the game that a made-up table plays when the page that frames it asks (the transitions lab): the opening of a new deal, the end of the round, the end of the game */
-export const SANDBOX_MOMENTS = ["opening", "roundEnd", "end"] as const
+/** A moment of the game that a made-up table plays when the page that frames it asks (the transitions lab): the opening of a new deal, the end of the round, the end of the game,
+ * the turn that comes to the viewer, and what another player does to them (`useInfoMoments`) */
+export const SANDBOX_MOMENTS = ["opening", "roundEnd", "end", "turn", "told"] as const
 export type SandboxMoment = (typeof SANDBOX_MOMENTS)[number]
+
+/** The most moves played to find a moment that another player's move makes, and the most deals tried */
+export const SANDBOX_SEARCH = { moves: 40, deals: 3 } as const
+
+/** What the made-up table answers the lab that asked for a moment: whether it played it. A game with no such moment, or whose sentences are not published, does not */
+export type SandboxPlayedMessage = { type: "pbgo:played"; moment: SandboxMoment; found: boolean }
 
 /** What the transitions lab says to the made-up table it shows in a frame */
 export type SandboxPlayMessage = { type: "pbgo:play"; moment: SandboxMoment }

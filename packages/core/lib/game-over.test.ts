@@ -35,7 +35,7 @@ describe("winnerAnnouncement", () => {
 
   it("announces the winner with a phrase of the skin, then the names and the points", () => {
     const view = viewOf({ winners: ["b"], players: [result("a", 4, 2), result("b", 9, 1)] })
-    expect(winnerAnnouncement(game, view, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Bob · 9 pts", winners: ["b"] })
+    expect(winnerAnnouncement(game, view, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Bob\u2002·\u20029 pts", winners: ["b"] })
   })
 
   it("always reads the same line: the first of the phrases, never one drawn from a list", () => {
@@ -46,7 +46,7 @@ describe("winnerAnnouncement", () => {
 
   it("announces every winner of a tie, and a table that won together as a victory of the whole table", () => {
     const together = viewOf({ winners: ["a", "b"], players: [result("a", 12, 1), result("b", 12, 1)], coop: "won" })
-    expect(winnerAnnouncement(game, together, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Ada & Bob · 12 pts", winners: ["a", "b"] })
+    expect(winnerAnnouncement(game, together, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Ada & Bob\u2002·\u200212 pts", winners: ["a", "b"] })
   })
 
   it("announces a table that lost together as a defeat in the words it is given, with nobody to show and no phrase of victory", () => {

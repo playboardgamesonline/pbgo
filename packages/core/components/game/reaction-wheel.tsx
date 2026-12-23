@@ -105,8 +105,8 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
           else setOpen(true)
         }}
         className={cn(
-          "platform pointer-events-auto flex size-12 shrink-0 touch-none shadow-float cursor-pointer items-center justify-center rounded-full border glass text-foreground select-none transition-colors hover:bg-muted motion-reduce:transition-none [-webkit-touch-callout:none]",
-          open && "bg-muted",
+          "pointer-events-auto flex size-12 shrink-0 touch-none shadow-float cursor-pointer items-center justify-center rounded-full border border-foreground/20 bg-surface-dark/75 text-foreground backdrop-blur-md select-none transition-colors hover:bg-surface-dark motion-reduce:transition-none [-webkit-touch-callout:none]",
+          open && "bg-surface-dark",
         )}
       >
         <SmilePlusIcon className="size-5" strokeWidth={1.8} />
@@ -117,7 +117,7 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
             ref={wheel}
             role="menu"
             aria-label={t("chatReactions")}
-            className="platform pointer-events-auto absolute top-1/2 left-1/2 z-40 font-sans"
+            className="pointer-events-auto absolute top-1/2 left-1/2 z-40 font-sans"
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 1, transition: { duration: 0.2 } }}
@@ -141,8 +141,8 @@ export function ReactionWheelButton({ reactions: all, onReact, className }: { re
                   exit={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
                   transition={{ type: "spring", duration: 0.32, bounce: 0.2, delay: i * 0.018 }}
                   className={cn(
-                    "absolute flex cursor-pointer items-center justify-center rounded-full border glass text-xl shadow-float hover:bg-muted",
-                    on && "bg-muted",
+                    "absolute flex cursor-pointer items-center justify-center rounded-full border border-foreground/20 bg-surface-dark/90 text-xl shadow-float backdrop-blur-md hover:bg-surface-dark",
+                    on && "border-accent-game bg-surface-dark",
                   )}
                   style={{ left: -REACTION_ARC.item / 2, top: -REACTION_ARC.item / 2, width: REACTION_ARC.item, height: REACTION_ARC.item }}
                 >

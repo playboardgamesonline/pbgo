@@ -1,3 +1,19 @@
 /* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
 @import "@pbgo/core/styles/game.css";
 @source ".";
+
+/* The text of Odin is in Inter, in place of the rulebook's Helvetica Neue (SIL Open Font License). The titles are in Norse Bold, the rulebook's own, a file of the game's settings (`displayFontFile`): its licence lets a page embed it and forbids handing the file on, so it is never kept in this public repository. A font uploaded in the gamemaster (Visual) wins. */
+/* The figures of Norse are runes (its 0 is a small diamond): a score is in Inter, like the text */
+@font-face {
+  font-family: "Odin Figures";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+
+:root {
+  --display-scale: 1.12;
+  --font-digits: "Odin Figures",;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+}

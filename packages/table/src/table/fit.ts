@@ -3,8 +3,8 @@ import { aspectScale, type CameraSettings } from "./camera"
 
 const RAD = Math.PI / 180
 
-/** The size of a window, in pixels */
-export type Viewport = { width: number; height: number }
+/** The size of the part of the window a board is centred in, in pixels, and how much of the window the column of information takes beside it (`railWidth` of core; absent or 0: none, the information is in the corners, over the board) */
+export type Viewport = { width: number; height: number; rail?: number }
 
 /** A rectangle of the window, in pixels from its top left corner */
 export type Rect = { left: number; top: number; right: number; bottom: number }
@@ -47,7 +47,9 @@ export const NOTICE_ROOM = INFO_MOMENT.top * 2
 export const nearFit = (viewport: Viewport): { gap: number; air: number } => ({ gap: NEAR_CAMERA.gap * Math.min(viewport.width, viewport.height), air: NEAR_CAMERA.air })
 
 /** The boxes of the platform over a window, for a table of `players` players: the log of the turns, the list of the players and the message box. What `FitOptions.avoid` is for */
-export function hudBoxes({ width, height }: Viewport, players: number): Rect[] {
+export function hudBoxes({ width, height, rail = 0 }: Viewport, players: number): Rect[] {
+  // The column of information holds all three, beside the board
+  if (rail > 0) return []
   const { ticker, column, chat, gap } = PLATFORM_HUD
   return [
     { left: 0, top: 0, right: ticker.left + ticker.width + gap, bottom: ticker.top + ticker.height + gap },

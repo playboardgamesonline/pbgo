@@ -11,6 +11,7 @@ import type { CameraSettings } from "./camera"
 import { TABLE_ITSELF, TablePhoto } from "./share-photo"
 import { type Vignette, vignetteTable } from "./table-vignette"
 import { MATCAP_DEFAULTS, matcapTexture, reliefTexture, type SurfaceMatcap } from "./matcap"
+import { PLANKS } from "./hard-field"
 
 /** A faint wheel of colours that turns through a pool of light, as a conic gradient does: the card back of a game that is a rainbow lights its table so */
 export type PoolGlow = {
@@ -64,6 +65,12 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
   return { color, layers: [...layers, ...motifs], ...(matcap && { matcap }), resolution: 2048, tile: 10 }
 }
 
+/** What is printed on a cloth, by the kind of its layer: the rest of the layers are the cloth */
+const PRINTS = new Set<MatLayer["kind"]>(["motif", "lattice", "grid", "fans", "rings"])
+
+/** A table with nothing printed on it, for a light that draws on it: a motif under the shadow of a branch is two drawings, one over the other, and neither can be read */
+export const plainCloth = (surface: SurfaceProps): SurfaceProps => ({ ...surface, layers: surface.layers?.filter((layer) => !PRINTS.has(layer.kind)) })
+
 /**
  * The fabric of every game's table: a fine, even weave of the cloth's own colour, seen from where the players sit (the owner, 2026-12-15: no fingerprints, scuffs, rings or hairs on a table, the felt and the wear made it look dirty). `gameCloth` lays it
  * under the motif; a board that builds its own cloth lays it too
@@ -78,7 +85,7 @@ export type Fabric = { layers?: readonly MatLayer[]; matcap?: SurfaceMatcap }
 
 /**
  * The fabrics a game's table can be made of, picked for the game's world and each clean: no fingerprints, scuffs, rings or long hairs (the owner, 2026-12-15). `weave` a fine linen baked under the motif (`TABLE_WEAVE`, the owner's pick for Flip 7);
- * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `wood` clean boards baked
+ * `felt` a new wool felt, a fine relief matted tight; `velvet` a smooth pile with a broad, soft sheen that moves as the eye does; `glass` a smooth, glossy surface with no relief and a tight sheen, as glass or ice; `metal` a dark brushed plate with a few shallow dents; `planks` the thick, worn boards of an old table; `wood` clean boards baked
  * under the motif (`TABLE_WOOD`) under a soft varnish
  */
 export const TABLE_FABRICS = {
@@ -86,6 +93,8 @@ export const TABLE_FABRICS = {
   felt: { matcap: { neutral: true, cloth: "grain", weave: 0.6, relief: 0.45, soft: 0, shade: 0.3, sheen: 0.02, tightness: 3 } },
   velvet: { matcap: { neutral: true, cloth: "grain", weave: 2, relief: 0.6, soft: 3, shade: 0.55, sheen: 0.12, tightness: 1.2 } },
   glass: { matcap: { neutral: true, relief: 0, shade: 0.25, sheen: 0.16, tightness: 14 } },
+  metal: { matcap: { neutral: false, cloth: "metal", weave: 16, relief: 1, shade: 0.6, sheen: 0.09, tightness: 5 } },
+  planks: { layers: [{ kind: "wood", strength: 0.42, ...PLANKS }], matcap: { neutral: true, cloth: "planks", weave: 10, relief: 0.7, shade: 0.45, sheen: 0.05, tightness: 5 } },
   wood: { layers: [TABLE_WOOD], matcap: { neutral: true, relief: 0, shade: 0.2, sheen: 0.06, tightness: 6 } },
 } as const satisfies Record<string, Fabric>
 

@@ -2,6 +2,7 @@
 
 import { useThree } from "@react-three/fiber"
 import { createContext, useContext, useMemo } from "react"
+import { RailContext } from "@pbgo/core/lib/use-rail"
 import { seenBoxOfPoses, type TableBox } from "../box"
 import type { CardSize } from "../card/geometry"
 import { HOTSPOT_HIT_Y } from "../floor/hotspot"
@@ -18,7 +19,8 @@ export const CameraSettingsContext = createContext<CameraSettings | null>(null)
  */
 export function useEye(): { x: number; y: number; z: number } | null {
   const settings = useContext(CameraSettingsContext)
-  const width = useThree((state) => state.size.width)
+  const rail = useContext(RailContext)
+  const width = useThree((state) => state.size.width) - rail
   const height = useThree((state) => state.size.height)
   return useMemo(() => (settings && width > 0 && height > 0 ? eyeOf(settings, width / height) : null), [settings, width, height])
 }

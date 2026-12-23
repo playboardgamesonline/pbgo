@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { conformanceProblems, type ConformanceOptions, deepEqual, deepFreeze, jsonProblems, reorderKeys } from "./conformance"
-import type { AnyGameDefinition, GameDefinition, Results, Standing } from "./contract"
+import type { AnyGameDefinition, GameDefinition, Results, SharedScore, Standing } from "./contract"
 import { isSystemAction, systemAction } from "./deadline"
 import { EngineError } from "./errors"
 import type { LogEntry, Step } from "./log"
@@ -26,7 +26,7 @@ type State = {
   deadline?: number | null
 }
 type Roll = { type: "roll"; playerId: string; at?: number }
-type View = { scores: { id: string; points: number }[]; turn: string | null; me: { secret: string } | null; results: Results | null; standings?: Standing[] }
+type View = { scores: { id: string; points: number }[]; turn: string | null; me: { secret: string } | null; results: Results | null; standings?: Standing[]; sharedScores?: SharedScore[] }
 
 const OPTIONS: OptionDefinitions = {
   target: { type: "number", defaultValue: 12, min: 6, max: 30 },
@@ -355,6 +355,28 @@ describe("standings", () => {
   it("are there for every viewer, and the same for each", () => {
     expect(said(withStandings((standings, viewer) => (viewer === null ? undefined : standings)))).toContain("the view carries standings for some viewers and not for others")
     expect(said(withStandings((standings, viewer) => standings.map((standing) => ({ ...standing, score: standing.score + (viewer === standing.playerId ? 1 : 0) }))))).toContain("the standings are not the same for every viewer")
+  })
+})
+
+describe("shared scores", () => {
+  const withShared = (change: (state: State, viewer: string | null) => unknown) => broken({ view: (s, v) => ({ ...dash.view(s, v), sharedScores: change(s, v) as SharedScore[] }) })
+
+  it("have nothing said about them for a table that shares one score, or for teams", () => {
+    expect(said(withShared((s) => [{ players: s.seats, score: 3, of: 25 }]))).toBe("")
+    expect(said(withShared((s) => [{ players: s.seats.filter((_, i) => i % 2 === 0), score: 3 }, { players: s.seats.filter((_, i) => i % 2 === 1), score: 1 }]))).toBe("")
+  })
+
+  it("name players of the table, in seat order, nobody twice", () => {
+    expect(said(withShared(() => [{ players: [], score: 3 }]))).toContain("a shared score names no player")
+    expect(said(withShared((s) => [{ players: [...s.seats].reverse(), score: 3 }]))).toContain("not players of the table in seat order")
+    expect(said(withShared(() => [{ players: ["nobody"], score: 3 }]))).toContain("not players of the table in seat order")
+    expect(said(withShared((s) => [{ players: s.seats, score: 3 }, { players: s.seats.slice(0, 1), score: 1 }]))).toContain("a player is in two shared scores")
+  })
+
+  it("are finite, there for every viewer, and the same for each: a team told to its own players alone would be a leak", () => {
+    expect(said(withShared((s) => [{ players: s.seats, score: "3" }]))).toContain("a shared score is not a finite number")
+    expect(said(withShared((s, viewer) => (viewer === null ? undefined : [{ players: s.seats, score: 3 }])))).toContain("shared scores for some viewers and not for others")
+    expect(said(withShared((s, viewer) => [{ players: s.seats, score: viewer === s.seats[0] ? 1 : 3 }]))).toContain("the shared scores are not the same for every viewer")
   })
 })
 

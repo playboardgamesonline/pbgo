@@ -82,6 +82,25 @@ export function placeCamera(camera: PerspectiveCamera, settings: CameraSettings,
   }
 }
 
+/**
+ * Makes the middle of a picture `width` wide that of its first `board` pixels: the camera is that of a picture `board` wide, and sees more of the table at its right (an offset view). The pointer, the hand held on the screen and the overlays read the
+ * camera's own projection, so they follow. With no column (`board` as wide as the picture) the view is the plain one.
+ */
+export function centreInBoard(camera: PerspectiveCamera, board: number, width: number, height: number) {
+  const view = camera.view
+  if (board >= width) {
+    if (view?.enabled) {
+      camera.clearViewOffset()
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+    }
+    return
+  }
+  // The canvas gives the camera its own proportions again when it is resized: the aspect is checked with the view
+  if (view?.enabled && view.fullWidth === board && view.fullHeight === height && view.width === width && Math.abs(camera.aspect - board / height) < 1e-6) return
+  camera.setViewOffset(board, height, 0, 0, width, height)
+}
+
 /** Where the eye of the camera stands once its entrance is over, in the world, for a window of `aspect` (its width over its height): what `placeCamera` gives the live camera, for a board that follows a line of sight without the camera itself (`seenBoxOfPoses`) */
 export function eyeOf(settings: CameraSettings, aspect: number): { x: number; y: number; z: number } {
   const distance = settings.distance * aspectScale(aspect)

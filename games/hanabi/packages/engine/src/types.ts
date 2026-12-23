@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, SharedScore, Step } from "@pbgo/engine-kit"
 import type { BonusTile, Color, Face, RatingKey, Value } from "./catalogue"
 
 /**
@@ -194,8 +194,8 @@ export type PlayerView = {
   turnsLeft: number | null
   /** The table's score: the sum of the highest card of each firework (p. 6), 0 once the game is lost. */
   score: number
-  /** The table's score beside every player, in seat order: they share one score. */
-  standings: Standing[]
+  /** The table's score as the list of the players shows it: one for all of them, out of the most the table can reach. */
+  sharedScores: SharedScore[]
   results: HanabiResults | null
 }
 

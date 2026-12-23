@@ -51,6 +51,13 @@ export type Results = {
 export type Standing = { playerId: string; score: number }
 
 /**
+ * A score that several players have together, for the same list: the whole table in a game played on one side (Hanabi), or each team in a game of teams. The view carries `sharedScores` for every viewer, a player being
+ * in one of them at the most, `players` in seat order; the list then stands these players together with their one score, instead of the same number beside each. `of` is the most it can reach, when the game has one.
+ * Teams that are secret are never told here: only what everybody at the table knows.
+ */
+export type SharedScore = { players: string[]; score: number; of?: number }
+
+/**
  * `SetupData`: data loaded on the server before the game starts (e.g. missions from Sanity).
  * The game's server binding provides it through `loadSetupData`; without one it is `undefined`.
  *

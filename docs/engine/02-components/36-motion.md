@@ -12,9 +12,11 @@ A soft spring, a hair past its place and back, as a card held between two finger
 | --- | --- | --- |
 | Rise under the pointer | 5 % of the card's height | `hoverLift` |
 | Rise once picked | 11 % of the card's height | `selectedLift` |
+| Lean under the pointer | up to 4 degrees, the side the pointer is on dipping | `hoverLean`, `leanSettle` |
+| Cards beside it in the hand | step aside by 12 % of a card's width, half as far for each one after, and the card straightens | `part`, `straighten` of `SCREEN_HAND_SETTINGS` |
 | Growth | none (a card that grows hides the ones beside it) | `hoverScale`, `selectedScale` 1 |
 | Pressed | dips to 97 % | `pressedScale` |
-| Rising | spring, period 0.42 s, bounce 0.25 | `liftSettle`, `liftBounce` |
+| Rising | spring, period 0.34 s, bounce 0.25 | `liftSettle`, `liftBounce` |
 | Going back down | spring, period 0.48 s, no bounce | `liftSettleOut`, `liftBounceOut` |
 | Shine following the pointer | none | `gloss` 0 |
 
@@ -54,7 +56,7 @@ One colour for each meaning, from the game's `UI_THEME.card`: the accent says "y
 
 For a visitor who asks for less motion (their device, or Reduce motion in the settings):
 
-- A card under the pointer does not rise: the light alone says it (`reducedHoverLift` 0). A picked card keeps its rise: where it stands says it is picked.
+- A card under the pointer does not rise or lean, and the hand does not open: the light alone says it (`reducedHoverLift` 0). A picked card keeps its rise: where it stands says it is picked.
 - A card that would fly is where it lands at once, and lights up there for 0.7 s (`reducedJump` 1, `landFlare`): light, not movement.
 
 ## Tuning

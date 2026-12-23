@@ -19,6 +19,8 @@
     "deploy:studio": "pnpm --filter hanabi-studio run deploy"
   },
   "dependencies": {
+    "@fontsource-variable/nunito-sans": "catalog:",
+    "@fontsource/reggae-one": "catalog:",
     "@hanabi/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",

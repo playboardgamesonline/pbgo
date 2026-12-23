@@ -1,3 +1,4 @@
+import { LEAN_MOST } from "@pbgo/table"
 import type { CardFace, PublicCell } from "@skyjo/engine"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
@@ -263,7 +264,7 @@ describe("a stack at every seat of every table", () => {
               expect(there.position.x, label).toBeCloseTo(landing.x)
               expect(there.position.z, label).toBeCloseTo(landing.z)
               expect(there.scale, label).toBeCloseTo(landing.scale)
-              expect(Math.abs(there.yaw), label).toBeLessThanOrEqual(STACK.lean + 1e-6)
+              expect(Math.abs(there.yaw), label).toBeLessThanOrEqual(LEAN_MOST + 1e-6)
               // the first row is on top: the stack lands in the order the cards lie on the discard
               if (row > 0) expect(there.position.y, label).toBeLessThan(landedCard(plan, row - 1).position.y)
             }

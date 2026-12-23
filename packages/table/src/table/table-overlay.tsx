@@ -2,8 +2,9 @@
 
 import { Html } from "@react-three/drei"
 import { useFrame, useThree } from "@react-three/fiber"
-import { type ReactNode, useRef } from "react"
+import { type ReactNode, useContext, useRef } from "react"
 import { type Box, isTurned } from "@pbgo/core/lib/phone-turn"
+import { RailContext } from "@pbgo/core/lib/use-rail"
 
 export type OverlayAnchor = "center" | "top" | "bottom" | "left" | "right"
 
@@ -38,11 +39,14 @@ export function TableOverlay({ at, anchor = "center", children, name, inset = 12
   const box = useRef<HTMLDivElement>(null)
   const slide = useRef({ x: 0, y: 0 })
   const gl = useThree((state) => state.gl)
+  const rail = useContext(RailContext)
   // every frame, once the point is placed: how far the panel stands past an edge of the canvas, and it is slid back by as much
   useFrame(() => {
     const panel = box.current
     if (!panel) return
-    const { x, y } = slideInside(gl.domElement.getBoundingClientRect(), panel.getBoundingClientRect(), slide.current, inset, isTurned())
+    // the board's part of the canvas: the column of information beside it is not the overlay's (a turned phone has none)
+    const { left, top, width, height } = gl.domElement.getBoundingClientRect()
+    const { x, y } = slideInside({ left, top, width: width - rail, height }, panel.getBoundingClientRect(), slide.current, inset, isTurned())
     if (x === slide.current.x && y === slide.current.y) return
     slide.current = { x, y }
     panel.style.translate = `${x}px ${y}px`

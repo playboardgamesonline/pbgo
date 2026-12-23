@@ -25,6 +25,7 @@ import { fade, travel, type Motion } from "../../lib/motion-preference";
 import { useMotion } from "../../lib/use-motion";
 import { useGame } from "./context";
 import { PlayerAvatar } from "./player-seat";
+import { NoticeShade } from "./notice-shade";
 import { PlayerName } from "./ticker";
 
 export type { InfoMoment };
@@ -40,7 +41,7 @@ function Subject({ moment }: { moment: InfoMoment }) {
   return (
     <span aria-hidden className="flex shrink-0 items-center gap-2">
       {count !== undefined && count !== null && (
-        <span className="font-sans text-xl font-semibold tabular-nums short:text-base">
+        <span className="font-sans font-semibold tabular-nums">
           ×{count}
         </span>
       )}
@@ -49,13 +50,13 @@ function Subject({ moment }: { moment: InfoMoment }) {
         <img
           src={picture}
           alt=""
-          className="h-20 w-auto rounded-[0.35rem] object-contain short:h-14"
+          className="h-14 w-auto rounded-[0.25rem] object-contain short:h-11"
         />
       ) : mark ? (
         <MarkOf mark={mark} />
       ) : (
         <span
-          className="text-5xl leading-none font-bold tabular-nums short:text-4xl"
+          className="text-3xl leading-none font-bold tabular-nums short:text-2xl"
           style={{ fontFamily: FIGURE_FONT }}
         >
           {figure}
@@ -71,14 +72,14 @@ function MarkOf({ mark }: { mark: NonNullable<InfoMoment["mark"]> }) {
   if (!mark.src)
     return (
       <span
-        className="size-9 rounded-full short:size-7"
+        className="size-6 rounded-full short:size-5"
         style={{ background: color }}
       />
     );
   const shape = `url("${mark.src}") center / contain no-repeat`;
   return (
     <span
-      className="size-14 short:size-10"
+      className="size-8 short:size-7"
       style={{ background: color, mask: shape, WebkitMask: shape }}
     />
   );
@@ -97,7 +98,7 @@ function Sentence({ moment, name }: { moment: InfoMoment; name?: ReactNode }) {
 }
 
 /**
- * One moment, drawn: one line laid straight on the table, with no card or pill behind it (the owner's call, 2026-12-16), in the game's display font and ink with the halo of the text of the table (`table-ink`) and nothing behind it (no shade under the line: the owner, 2026-12-21; the camera keeps the band of the notices clear of the cards, `NOTICE_ROOM`): the picture of who did it, the sentence and what
+ * One moment, drawn: one line laid straight on the table, with no card or pill behind it (the owner's call, 2026-12-16), in the game's display font and ink with the halo of the text of the table (`table-ink`), on the shade of the announcements (`NoticeShade`, drawn by who shows it: the owner, 2026-12-23; the camera keeps the band of the notices clear of the cards, `NOTICE_ROOM`). It is small, a line and not a title, and what it is about is barely taller than the line: the picture of who did it, the sentence and what
  * it is about. Pure: no queue and no clock, so that the docs draw the same thing.
  */
 export function InfoMomentView({
@@ -135,7 +136,7 @@ export function InfoMomentView({
         transition: { duration: fade(mode, INFO_MOMENT.leave), ease },
       }}
       className={cn(
-        "relative isolate flex max-w-[min(40rem,calc(100vw-2rem))] items-center gap-4 font-display text-2xl leading-tight font-semibold text-foreground table-ink short:gap-3 short:text-lg",
+        "relative isolate flex max-w-[min(40rem,calc(100vw-2rem))] items-center gap-3 font-display text-lg leading-tight font-semibold text-foreground table-ink short:gap-2 short:text-base",
         className,
       )}
     >
@@ -145,6 +146,9 @@ export function InfoMomentView({
     </motion.div>
   );
 }
+
+/** Whether the lines that come after version `seen` say something to the viewer of the board that is drawn: null while no board is. The made-up table reads it to find a move to show (`SandboxClient`) */
+export const momentProbe: { says: ((log: readonly LogLine[], seen: number) => boolean) | null } = { says: null };
 
 /**
  * The moments of information of a board (`lib/info-moment.ts`): what another player did to the viewer, said on the viewer's screen alone, one at a time, each for `INFO_MOMENT.hold`. The board gives its log and `momentOf`, the moment of an event for this
@@ -177,6 +181,21 @@ export function useInfoMoments<E>({
   useEffect(() => {
     latest.current = momentOf;
   });
+  // what this board would show of a log: a sentence that is published, of what somebody else did
+  const read = useRef((lines: readonly LogLine<E>[], since: number | null, meId: string | null) =>
+    freshMoments(lines, since, (event, line) => {
+      const moment = latest.current(event, line);
+      return moment && !isMissing(moment.text) && (!moment.by || moment.by !== meId) ? moment : null;
+    }),
+  );
+  useEffect(() => {
+    const says = (lines: readonly LogLine[], since: number) =>
+      read.current(lines as readonly LogLine<E>[], since, game.meId).length > 0;
+    momentProbe.says = says;
+    return () => {
+      if (momentProbe.says === says) momentProbe.says = null;
+    };
+  }, [game.meId]);
 
   useEffect(() => {
     const top = log.at(-1)?.v ?? 0;
@@ -184,14 +203,7 @@ export function useInfoMoments<E>({
     // the first reading is the history (a late join, a reload), and so is all that comes behind the start screen
     seen.current = top;
     if (held) return;
-    const fresh = freshMoments(log, before, (event, line) => {
-      const moment = latest.current(event, line);
-      return moment &&
-        !isMissing(moment.text) &&
-        (!moment.by || moment.by !== game.meId)
-        ? moment
-        : null;
-    });
+    const fresh = read.current(log, before, game.meId);
     if (fresh.length) setQueue((q) => enqueue(q, fresh, performance.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it reads what came since the last time: on a new log and when the start screen goes
   }, [log, held]);
@@ -215,8 +227,13 @@ export function useInfoMoments<E>({
   const spoken = current ? splitPlayer(current.text) : null;
   return (
     <>
+      <NoticeShade
+        // a board that draws a picture of its own under the line (a share of the height) darkens the table itself
+        show={!!current && typeof current.place !== "number"}
+        middle={current?.place === "middle" ? INFO_MOMENT.middle : undefined}
+      />
       <div
-        className="pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4"
+        className="pointer-events-none absolute right-(--rail,0px) left-0 z-20 flex justify-center px-4"
         style={{
           top: `${placeTop(current?.place) * 100}%`,
           transform: "translateY(-50%)",

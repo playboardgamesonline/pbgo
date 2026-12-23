@@ -13,15 +13,15 @@ type Look = { place: AmbienceName } & Partial<Ambience>
 
 /** The light proposed for each game: the place of its world, laid for its own table */
 const LOOKS: Record<string, Look> = {
-  courtisans: { place: "window", strength: 1, rays: 0.16, size: 24, x: -2, z: -1 },
-  "flip-7": { place: "water" },
-  "flip-7-vengeance": { place: "water" },
-  skyjo: { place: "garden" },
-  "love-letter": { place: "window", size: 17, x: -1 },
-  odin: { place: "snow" },
-  dnup: { place: "window", color: "#ffe3f0", strength: 1, rays: 0.16, size: 21 },
-  hanabi: { place: "garden" },
-  trio: { place: "garden", color: "#dfe8ff", strength: 0.75 },
+  courtisans: { place: "window", color: "#b8f0e0", strength: 0.36, rays: 0.04, size: 32, x: -2, z: -1 },
+  "flip-7": { place: "water", strength: 0.16, size: 12 },
+  "flip-7-vengeance": { place: "blinds" },
+  skyjo: { place: "lamp", strength: 0.22, size: 36 },
+  "love-letter": { place: "roses", strength: 0.65, size: 26 },
+  odin: { place: "hearth", strength: 0.7 },
+  dnup: { place: "lamp" },
+  hanabi: { place: "cherry" },
+  trio: { place: "courtyard", strength: 0.65 },
   "skull-king": { place: "ship", size: 24 },
 }
 
@@ -31,7 +31,7 @@ const lookOf = (slug: string): Ambience => {
   return { ...AMBIENCES[place], ...own }
 }
 
-const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", water: "Water", snow: "Snow" }
+const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", water: "Water", orchard: "Under a tree", palms: "Palms", bamboo: "Bamboo", cherry: "Cherry tree", courtyard: "Courtyard", roses: "Roses", lamp: "Lamp", blinds: "Blind", snow: "Falling snow" }
 
 export function AmbienceLab({ boards }: { boards: string }) {
   const [game, setGame] = useState<LabGame>(GAMES[0]!)

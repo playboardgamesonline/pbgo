@@ -70,7 +70,7 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, label
 
 /**
  * The bet as a moment of the game, at the top of the screen: when it is the viewer's turn to bet the row of numbers slides down from the top edge, a press on one bets it at once, and the row goes back up. No button opens it and no sentence says what to do:
- * the numbers are the question. A board mounts it in the `overlay` of `GameHud` and opens it on the viewer's turn alone (nothing to press on someone else's turn); it stands over the top middle of the screen, between the turn banner and the corner of the
+ * the numbers are the question. A board mounts it in the `overlay` of `GameHud` and opens it on the viewer's turn alone (nothing to press on someone else's turn); it stands over the top middle of the board, between the turn banner (or the logo) and the
  * players, and the cookie banner floats over it like over the rest. Opt-in: a game that asks a bet in its own look (Skull King's bid cards) does not mount it.
  *
  * ```tsx
@@ -80,7 +80,7 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, label
 export function BetMoment({ open, className, ...row }: BetMomentProps & { open: boolean }) {
   const mode = useMotion()
   return (
-    <div className={cn("pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]", className)}>
+    <div className={cn("pointer-events-none absolute right-(--rail,0px) left-0 top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]", className)}>
       <AnimatePresence>{open && <BetMomentView key="bet" {...row} motion={mode} />}</AnimatePresence>
     </div>
   )

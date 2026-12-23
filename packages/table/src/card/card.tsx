@@ -2,6 +2,7 @@
 
 import { roundWait, useTableMoments } from "../transitions/moments"
 import { playSound } from "@pbgo/core/lib/sound"
+import { holdPlay, playHeld, usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
@@ -26,8 +27,8 @@ import { CARD_SETTINGS } from "./settings"
 import { keepsPointer, restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
 import { sinceMissedPress } from "./missed-press"
-import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, landFlare, type Lived, missFlare, stateLook } from "./states"
-import { motionDt } from "../motion/motion"
+import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, landFlare, leanOf, type Lived, missFlare, stateLook } from "./states"
+import { MOTION_CLOCK, motionDt } from "../motion/motion"
 import { glossTexture, haloTexture, shadowTexture } from "./textures"
 import { useCardBlooms } from "./theme"
 
@@ -100,6 +101,7 @@ export type CardProps = {
 const targetTmp = new Vector3()
 const scaleTmp = new Vector3()
 const normalTmp = new Vector3()
+const pointTmp = new Vector3()
 const toCamera = new Vector3()
 const quatTmp = new Quaternion()
 const riseTmp = new Vector3()
@@ -149,7 +151,7 @@ export function Card({
   gloss,
   shadow = true,
   above = false,
-  state,
+  state: asked,
   onPress: press,
   hidden = false,
   unseenWhileWaiting = false,
@@ -171,6 +173,9 @@ export function Card({
   const ref = useRef<Group>(null)
   const reduced = usePrefersReducedMotion()
   const blooms = useCardBlooms()
+  // While the table opens, puts a round away or deals, no card says whether it can be played: they all lie as any other, and light up or darken when the play opens
+  const waiting = usePlayHeld()
+  const state = waiting && asked !== undefined && asked !== "out" ? "base" : asked
   const stated = state !== undefined
   const onPress = hidden ? undefined : press
   const out = state === "out"
@@ -299,6 +304,8 @@ export function Card({
 
   // What the card looks like now, read as it leaves the table
   const unseen = useRef(false)
+  // Where the pointer is on the card, from its middle to its edges (-1 to 1), for its lean
+  const under = useRef<{ u: number; v: number } | null>(null)
   // A card dealt in the frame a round ends waits, unseen, for the end of the round to play out (`Sweep`): checked on its first frame, once the table has seen the round end
   const fresh = useRef(true)
   const moments = useTableMoments()
@@ -383,6 +390,8 @@ export function Card({
         unseen.current = true
         g.visible = false
       }
+      // A card that sets out while nobody may play is of the deal: the play opens once it has landed
+      if (flight.current && playHeld()) holdPlay((flight.current.duration - flight.current.t) / Math.max(0.05, MOTION_CLOCK.scale))
     }
     if (waitsHere.current > 0) {
       waitsHere.current -= dt
@@ -486,6 +495,18 @@ export function Card({
       bounce.value = still ? 0 : next.value
       bounce.velocity = still ? 0 : next.velocity
     }
+    // A card under the pointer leans the way the pointer lies on it, and comes back flat when it leaves; a card that is held or asked for less motion does not lean
+    const tilted = rise.current
+    if (tilted && (under.current || tilted.rotation.x !== 0 || tilted.rotation.y !== 0)) {
+      const leans = under.current && !reduced && !held && drawnRef.current === "hover"
+      g.getWorldQuaternion(quatTmp)
+      normalTmp.set(0, 0, 1).applyQuaternion(quatTmp)
+      toCamera.copy(camera.position).sub(g.getWorldPosition(scaleTmp))
+      const lean = leanOf(leans ? under.current : null, normalTmp.dot(toCamera) >= 0, cardLook.states.hoverLean)
+      easing.damp(tilted.rotation, "x", lean.x, cardLook.states.leanSettle, dt)
+      easing.damp(tilted.rotation, "y", lean.y, cardLook.states.leanSettle, dt)
+      if (!leans && Math.abs(tilted.rotation.x) + Math.abs(tilted.rotation.y) < 1e-4) tilted.rotation.set(0, 0, 0)
+    }
     // The rise of the card over its place: the state's lift and the hop of a turn, with the state's growth and the bounce of a landing about its middle, whichever way it faces. Its place on the table, and the memory of it, stay as they were
     const up = lived.current.lift * height + hop.current
     const grown = lived.current.scale * (1 + bounce.value)
@@ -529,7 +550,18 @@ export function Card({
         onHover?.(true)
         if (DEBUG_VIEW.inspector) inspector.enter(inspectKey, reading)
       }}
+      // Where the pointer is on the card, read against its place and not against the card that leans
+      onPointerMove={
+        pressable
+          ? (e) => {
+              if (!ref.current || e.pointerType === "touch") return
+              const at = ref.current.worldToLocal(pointTmp.copy(e.point))
+              under.current = { u: (2 * at.x) / width, v: (2 * at.y) / height }
+            }
+          : undefined
+      }
       onPointerOut={() => {
+        under.current = null
         setHovered(false)
         setTouched(false)
         onHover?.(false)

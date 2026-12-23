@@ -263,13 +263,15 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
       aria-hidden
       data-hud="announcement"
       className={cn(
-        "pointer-events-none absolute inset-0 z-40 flex justify-center",
+        "pointer-events-none absolute inset-0 flex justify-center rail:pr-(--rail)",
+        // the shade of a notice lies on the table alone, under the corners of the HUD and the column of information; a full veil covers them
+        !r.fadeGradient && "z-40",
         // the 9 % of the screen's height of `vh(9)`, written for Tailwind
         r.above ? "items-start pt-[max(calc(var(--vh,1vh)*9),env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]" : "items-center",
       )}
     >
       <motion.div
-        className="absolute inset-0"
+        className={cn("absolute inset-0", r.fadeGradient && "z-[1]")}
         style={veilStyle(r)}
         initial={{ opacity: 0 }}
         animate={{ opacity: r.dim ? r.overlay : 0 }}
@@ -287,7 +289,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
           <Confetti r={r} />
         </motion.div>
       )}
-      <div className="relative flex w-full flex-col items-center" style={{ gap: lineGap(r.lineGap), transform: r.offsetY ? `translateY(${vh(r.offsetY)})` : undefined }}>
+      <div className="relative z-40 flex w-full flex-col items-center" style={{ gap: lineGap(r.lineGap), transform: r.offsetY ? `translateY(${vh(r.offsetY)})` : undefined }}>
         {t.rule.show && <Hairline r={r} t={t} direction={1} />}
         <div className="flex max-w-full flex-col items-center gap-3 px-6 text-center text-balance uppercase" style={{ fontFamily: r.font }}>
           {!r.kicker && medallions}

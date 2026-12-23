@@ -170,18 +170,45 @@ catalogs:
     '@fontsource-variable/alegreya':
       specifier: ^5.3.0
       version: 5.3.0
+    '@fontsource-variable/crimson-pro':
+      specifier: ^5.3.0
+      version: 5.3.1
+    '@fontsource-variable/eb-garamond':
+      specifier: ^5.3.0
+      version: 5.3.1
     '@fontsource-variable/geist':
       specifier: ^5.3.0
       version: 5.3.0
     '@fontsource-variable/geist-mono':
       specifier: ^5.3.0
       version: 5.3.0
+    '@fontsource-variable/inter':
+      specifier: ^5.3.0
+      version: 5.3.2
+    '@fontsource-variable/nunito-sans':
+      specifier: ^5.3.0
+      version: 5.3.1
     '@fontsource/birthstone-bounce':
       specifier: ^5.3.0
       version: 5.3.0
+    '@fontsource/caudex':
+      specifier: ^5.3.0
+      version: 5.3.1
+    '@fontsource/im-fell-dw-pica-sc':
+      specifier: ^5.3.0
+      version: 5.3.1
     '@fontsource/jersey-15':
       specifier: ^5.3.0
       version: 5.3.0
+    '@fontsource/league-gothic':
+      specifier: ^5.3.0
+      version: 5.3.1
+    '@fontsource/reggae-one':
+      specifier: ^5.3.0
+      version: 5.3.2
+    '@fontsource/sansita':
+      specifier: ^5.3.0
+      version: 5.3.1
     '@fontsource/unifrakturmaguntia':
       specifier: ^5.3.0
       version: 5.3.0
@@ -910,6 +937,12 @@ importers:
       '@dnup/engine':
         specifier: workspace:*
         version: link:packages/engine
+      '@fontsource-variable/inter':
+        specifier: 'catalog:'
+        version: 5.3.2
+      '@fontsource/league-gothic':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@pbgo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -1518,6 +1551,12 @@ importers:
 
   games/hanabi:
     dependencies:
+      '@fontsource-variable/nunito-sans':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource/reggae-one':
+        specifier: 'catalog:'
+        version: 5.3.2
       '@hanabi/engine':
         specifier: workspace:*
         version: link:packages/engine
@@ -1797,6 +1836,9 @@ importers:
 
   games/odin:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: 'catalog:'
+        version: 5.3.2
       '@odin/engine':
         specifier: workspace:*
         version: link:packages/engine
@@ -2153,6 +2195,12 @@ importers:
 
   games/skull-king:
     dependencies:
+      '@fontsource-variable/eb-garamond':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource/im-fell-dw-pica-sc':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@pbgo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -2374,6 +2422,12 @@ importers:
 
   games/skyjo:
     dependencies:
+      '@fontsource-variable/crimson-pro':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource/caudex':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@pbgo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -2647,6 +2701,12 @@ importers:
 
   games/trio:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: 'catalog:'
+        version: 5.3.2
+      '@fontsource/sansita':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@pbgo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -4586,17 +4646,44 @@ packages:
   '@fontsource-variable/alegreya@5.3.0':
     resolution: {integrity: sha512-K+DFrm7tnqsG6di2w3eW/o4Ic6XNFLtZCKcPldeHEnE9f8uWy4llIp1CqQAu+ByI9MFfs1C7eLv4Rv84yEIerw==}
 
+  '@fontsource-variable/crimson-pro@5.3.1':
+    resolution: {integrity: sha512-4zhKBJpvsprqHtcjE2/0hgibncnMrOZ7t1zjGGoiDRnFzemRmtvdsLVmb9T5C8xEOtAzLjaKjSYk+TnoP/O+gA==}
+
+  '@fontsource-variable/eb-garamond@5.3.1':
+    resolution: {integrity: sha512-OY6UVQUBqX74jfIQaqS2uIYBEd7Qu1nubjHhh8nuZsXrYDNZYwd3yrXCue2t/0P79RgEDZkPGHLYjOmeaU2BRA==}
+
   '@fontsource-variable/geist-mono@5.3.0':
     resolution: {integrity: sha512-vBbuwDEo9AkrqADMXOrlAR3DFcJi4/JxeuU43FoiQERnNwsfXNnvxvReZG02cQKmyk4DZkZdBZX3oTDvy2zBAw==}
 
   '@fontsource-variable/geist@5.3.0':
     resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
 
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/nunito-sans@5.3.1':
+    resolution: {integrity: sha512-5J/sDtwpJ9AnX70ztj6ZhzG+AI6rzjrLqBjGYp/A4qxrCbJiU93+J5I6piwvrD6q/lAc9x7aRUaLtJ4hlniDag==}
+
   '@fontsource/birthstone-bounce@5.3.0':
     resolution: {integrity: sha512-DWJc8DWsge7yq6ir80ZSmEdTJglNzYCiSQ1GMkTJHe+OKgSJ9lE2pPRpkmirgIXmbiH6vlenRCwCs32G+wWY5A==}
 
+  '@fontsource/caudex@5.3.1':
+    resolution: {integrity: sha512-YBpqvSJ4jpi90C7tPWoHMeFnuWd+h54ncX2Mg1o3x07C3VMl1GMpwQknxBP2liC1cirp4h1PBUIPTKtx7Rokcg==}
+
+  '@fontsource/im-fell-dw-pica-sc@5.3.1':
+    resolution: {integrity: sha512-wrV9wW+XxNmXYxA+CXfNuKBe1j59VwUzjnaZQWJBF6H1kQL2eESArt3K72pKPD74MjXhw+3r5ugy4wJnLm4LXw==}
+
   '@fontsource/jersey-15@5.3.0':
     resolution: {integrity: sha512-S7k74/1Gr6g08m7lF1pNW3ey2GbPyfk5RzOx6xBTfTmjQUeAGaO/U3GsEZrY8BVi5dX0OAwHtvho8i3LaPyO0w==}
+
+  '@fontsource/league-gothic@5.3.1':
+    resolution: {integrity: sha512-X38XECnoYevTl8KQEa5XSXvlo7oab/JFmkT64sG5ZqQ8wSt5/gADtB4QB8ohJhbUVzjvKb6CdEywZQPRkkoqjA==}
+
+  '@fontsource/reggae-one@5.3.2':
+    resolution: {integrity: sha512-NAR5823qEpIXQlv4ymFesVzUs0F+idlGkY1TIVL0Oo43RDHYPe/RcjeGJ9ls0Cy+XuagEWLb7B7BNQMt6BFsKQ==}
+
+  '@fontsource/sansita@5.3.1':
+    resolution: {integrity: sha512-ZyMvrUWn5OemQbICpSSjueYdLpFnFcGrgdGxlEDsZs9O8LKFyFPrxR/ap6pERHHtxLUS5O5gILFvfQ+giKHuvw==}
 
   '@fontsource/unifrakturmaguntia@5.3.0':
     resolution: {integrity: sha512-z8NGOUeAu0T534Z8tEyuNbuUZsUiRoQKzg3gRB5sb2o2DipxEqmYQqHdlwxsbN0gpwhgcClKrCuB/AhVeY2UOQ==}
@@ -13516,13 +13603,31 @@ snapshots:
 
   '@fontsource-variable/alegreya@5.3.0': {}
 
+  '@fontsource-variable/crimson-pro@5.3.1': {}
+
+  '@fontsource-variable/eb-garamond@5.3.1': {}
+
   '@fontsource-variable/geist-mono@5.3.0': {}
 
   '@fontsource-variable/geist@5.3.0': {}
 
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/nunito-sans@5.3.1': {}
+
   '@fontsource/birthstone-bounce@5.3.0': {}
 
+  '@fontsource/caudex@5.3.1': {}
+
+  '@fontsource/im-fell-dw-pica-sc@5.3.1': {}
+
   '@fontsource/jersey-15@5.3.0': {}
+
+  '@fontsource/league-gothic@5.3.1': {}
+
+  '@fontsource/reggae-one@5.3.2': {}
+
+  '@fontsource/sansita@5.3.1': {}
 
   '@fontsource/unifrakturmaguntia@5.3.0': {}
 

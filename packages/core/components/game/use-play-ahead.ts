@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { type AheadPhase, keptAhead, PLAY_AHEAD_BEAT, pressAhead } from "../../lib/play-ahead"
+import { usePlayHeld } from "../../lib/round-moment"
 
 /**
  * Playing ahead, for a board whose move is one press (`lib/play-ahead.ts`): `picked` is what the viewer picked before their turn, which the board draws as it draws a card picked, `press` takes the press that picks or puts back, `clear` drops it when
@@ -20,7 +21,9 @@ export function usePlayAhead<P extends string | number>({ phase, busy, allowed, 
   useEffect(() => {
     latest.current = play
   })
-  const due = phase === "turn" && !busy ? picked : null
+  // a pick is not played while the table puts a round away or deals
+  const held = usePlayHeld()
+  const due = phase === "turn" && !busy && !held ? picked : null
   useEffect(() => {
     if (due === null) return
     const timer = setTimeout(() => {
