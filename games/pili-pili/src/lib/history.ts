@@ -43,7 +43,7 @@ export function sentenceOf(event: PiliPiliEvent, context: HistoryContext): strin
     case "swap":
       return fill(words.eventSwap, { player: nickname(event.with) })
     case "swapped":
-      return fill(words.eventSwapped, { players: event.players.map(nickname).join(", "), cards: event.cards ? event.cards.map((key) => nameOf(key, words)).join(", ") : "" })
+      return fill(words.eventSwapped, { players: event.players.map(nickname).join(", "), cards: event.cards ? `(${event.cards.map((key) => nameOf(key, words)).join(", ")})` : "" })
     case "scored":
       return fill(words.eventScored, { number: event.round, pilis: bySeat(event.pilis, context) })
     case "over":
