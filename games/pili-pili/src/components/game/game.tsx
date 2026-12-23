@@ -53,13 +53,15 @@ export function Game(props: Props) {
   )
 }
 
-/** Under the main line of the ticker: the round going on and the Pilis that end the game */
+/** Under the main line of the ticker: the round going on and the Pilis that end the game; on a phone held sideways the second gives its place to the numbers of the bet, up to eight of them at the top of the screen */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
       <TurnInfo icon="round" text={catalog.words.roundNumber} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+      <span className={view.phase.kind === "bet" && view.phase.player === view.me?.id ? "contents short:hidden" : "contents"}>
+        <TurnInfo icon="goal" text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+      </span>
     </>
   )
 }
