@@ -17,7 +17,7 @@ const root = JSON.parse(read("package.json")) as { scripts: Record<string, strin
 const commands = [...SKILL.matchAll(/`pnpm game-flow ([^`]+)`/g)].map((found) => found[1] ?? "")
 
 describe("the skill /add-game", () => {
-  it("is a skill of the GAME agent that names its ten steps", () => {
+  it("is a skill of the GAME agent that names its eleven steps", () => {
     expect(SKILL).toMatch(/^---\nname: add-game\ndescription: "\[GAME agent\] /)
     const description = /description: "([^"]+)"/.exec(SKILL)?.[1] ?? ""
     for (const step of STEPS) expect(description, step.skill).toContain(step.skill)
