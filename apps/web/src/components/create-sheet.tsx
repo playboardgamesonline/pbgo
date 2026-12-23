@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { BottomSheet } from "@pbgo/ui/platform/bottom-sheet"
-import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
 import { CREATE_ANCHOR } from "@/lib/create-anchor"
+import { showLobby } from "@/lib/create-table"
 import { directionOf } from "@/lib/i18n/locales"
 import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
@@ -12,9 +12,6 @@ import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 const NEW_TABLE = /^((?:\/[a-z]{2})?\/game\/[^/]+)\/new$/
 
 const LeaveContext = createContext<(() => void) | null>(null)
-
-/** Brings the lobby of the visitor into view, once the page is the one in view again. */
-const showLobby = () => window.setTimeout(() => document.getElementById(CREATE_ANCHOR)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }), 50)
 
 /**
  * The sheet in which a table of a game is opened on a phone (`/game/<slug>/new`), over the game's page. `over` says whether a link opened it over that page (the `@modal` slot of the hub: closing goes back to it) or its address was typed or reloaded (the page draws the game's page under it itself, and closing leads there).

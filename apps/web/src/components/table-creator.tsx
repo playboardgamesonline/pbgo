@@ -37,6 +37,7 @@ export function TableCreator({
   signedIn,
   flat = false,
   sheet = false,
+  bare = false,
   className,
 }: {
   slug: string
@@ -54,6 +55,8 @@ export function TableCreator({
   flat?: boolean
   /** The space is alone in a sheet, on a phone (`CreateSheet`), which leaves once the table is open (`LeaveCreate`): the button that opens it, a big one, stays at the foot of the sheet. */
   sheet?: boolean
+  /** The settings and the button alone, under a title that is the page's (`PlaySheet`): who may join is beside the number of players. */
+  bare?: boolean
   className?: string
 }) {
   const router = useRouter()
@@ -84,6 +87,7 @@ export function TableCreator({
     }
   }
 
+  const who = <LobbyAccess languages={languages} onChange={setAccess} />
   const label = (
     <>
       {t.openTable}
@@ -92,16 +96,16 @@ export function TableCreator({
   )
   return (
     <LobbyPanel flat={flat} className={className}>
-      <CardHeader>
-        <CardTitle className={TITLE}>{t.createTitle}</CardTitle>
-        <CardDescription className="text-base">{t.createDescription}</CardDescription>
-        <CardAction>
-          <LobbyAccess languages={languages} onChange={setAccess} />
-        </CardAction>
-      </CardHeader>
+      {!bare && (
+        <CardHeader>
+          <CardTitle className={TITLE}>{t.createTitle}</CardTitle>
+          <CardDescription className="text-base">{t.createDescription}</CardDescription>
+          <CardAction>{who}</CardAction>
+        </CardHeader>
+      )}
       <CardContent className="flex flex-col">
-        <div className="flex flex-col gap-6 border-t pt-6">
-          <LobbyPlayers range={range} defaultCount={defaultSeats(range.min, range.max)} onCountChange={setSeats} />
+        <div className={bare ? "flex flex-col gap-6" : "flex flex-col gap-6 border-t pt-6"}>
+          <LobbyPlayers range={range} defaultCount={defaultSeats(range.min, range.max)} onCountChange={setSeats} actions={bare ? who : undefined} />
           <LobbySettings expansions={expansions} helpers={helpers} modes={modes} pace="normal" editable onChange={setSettings} onLockedPick={(_id, locked) => void demand(ageRefusalOf(locked.kind))} />
         </div>
       </CardContent>
