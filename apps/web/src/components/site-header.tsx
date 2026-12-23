@@ -14,7 +14,7 @@ import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, 
 import { cn } from "@pbgo/ui/utils"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
-import { hrefIn, localeOfPath, localizedPath } from "@/lib/i18n/locales"
+import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
 import { SPACE_PATH, useSayPageUnder } from "@/lib/member-space"
 import { SETTINGS_PATH } from "@/lib/settings-paths"
@@ -112,6 +112,30 @@ function PhoneTopFade() {
 }
 
 /**
+ * A member's tabs (`MEMBER_TABS`): the icons of the bar or, with `foot`, the bar at the foot of a phone. The tab they press is the current one at once, and its page comes when it answers: it holds until the address changes (the state is adjusted while rendering). The state is here and not in the
+ * header, so that a press draws the tabs again and nothing else.
+ */
+function MemberTabs({ address, current, locale, foot = false }: { address: string; current: SiteCurrent; locale: SiteLocale; foot?: boolean }) {
+  const t = CHROME_TEXTS[locale]
+  const [pressed, setPressed] = useState<{ id: SiteCurrent; from: string } | null>(null)
+  if (pressed && pressed.from !== address) setPressed(null)
+  const shown = pressed?.id ?? current
+  const Tab = foot ? NavbarTabBarItem : NavbarIconTab
+  const items = MEMBER_TABS.map((tab) => (
+    <Tab key={tab.id} asChild current={tab.id === shown} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
+      <Link
+        href={hrefIn(tab.href, locale)}
+        onClick={(event) => {
+          // A press that opens another tab or window of the browser leaves this page where it is
+          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setPressed({ id: tab.id, from: address })
+        }}
+      />
+    </Tab>
+  ))
+  return foot ? <NavbarTabBar aria-label={t.mainNav}>{items}</NavbarTabBar> : items
+}
+
+/**
  * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in two capsule
  * containers kept apart, on the edges of the window: the logo and the tabs on the left, the account on the right, with nothing drawn between
  * them. A game's page has a third, the way back to the games, an island of its own at the left of the first one (`NavbarBack`, from `sm`). A page leaves `pt-navbar` under it, and an anchor
@@ -194,11 +218,7 @@ export function SiteHeader() {
               <Logo className="h-6" />
             </NavbarMenu>
             <NavbarTabs aria-label={t.mainNav}>
-              {member && MEMBER_TABS.map((tab) => (
-                <NavbarIconTab key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
-                  <Link href={hrefIn(tab.href, locale)} />
-                </NavbarIconTab>
-              ))}
+              {member && <MemberTabs address={address} current={current} locale={locale} />}
               {!member && tabs.map((tab, index) => {
                 const previous = tabs[index - 1]
                 // Between two groups, a hairline; the one after the member's tabs goes with them, so that where they are not drawn the first one stands between the tabs for playing and the ones about the site
@@ -233,15 +253,7 @@ export function SiteHeader() {
         </div>
       </Navbar>
       {member && appMode && <PhoneTopFade />}
-      {member && appMode && (
-        <NavbarTabBar aria-label={t.mainNav}>
-          {MEMBER_TABS.map((tab) => (
-            <NavbarTabBarItem key={tab.id} asChild current={tab.id === current} icon={tab.icon} label={tab.id === "home" ? t.home : t.tabs[tab.id]}>
-              <Link href={hrefIn(tab.href, locale)} />
-            </NavbarTabBarItem>
-          ))}
-        </NavbarTabBar>
-      )}
+      {member && appMode && <MemberTabs address={address} current={current} locale={locale} foot />}
     </>
   )
 }

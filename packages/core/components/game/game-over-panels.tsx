@@ -196,7 +196,7 @@ export function ScoresPanel({ places, winners, meId, scored, together, seat, cro
                   )}
                 </span>
                 <SeatLabel nickname={nickname} color={color} imageUrl={imageUrl} theme={seat} className="min-w-0 flex-1 gap-2.5 text-base font-semibold" nameClassName={seat.name === "seat" ? "brightness-150" : undefined}>
-                  {me && <span className="rounded-full bg-current/15 px-1.5 py-0.5 text-[0.6875rem] leading-none font-semibold">You</span>}
+                  {me && <span className="rounded-full bg-current/15 px-1.5 py-0.5 text-[0.6875rem] leading-none font-semibold">{t("youName")}</span>}
                   {place.label && <span className="truncate text-sm font-normal opacity-60">{place.label}</span>}
                 </SeatLabel>
                 {scored && (
@@ -244,7 +244,7 @@ export function HistoryPanel({ history, entries, meId, seat, sentences = false }
                 {face ?? <span className="size-6 shrink-0" />}
                 <p className="min-w-0 pt-px">
                   {!sentences && name}
-                  {!sentences && me && <span className="ml-1.5 text-sm opacity-60">(you)</span>}
+                  {!sentences && me && <span className="ml-1.5 text-sm opacity-60">{t("you")}</span>}
                   {single && <span className={cn("opacity-80", !sentences && "ml-1.5")}>{turn.entries[0]!.node}</span>}
                 </p>
               </div>

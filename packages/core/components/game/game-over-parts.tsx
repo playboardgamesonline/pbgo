@@ -1,7 +1,7 @@
 "use client"
 
 import { scoreLabelKey, type PlayerResult } from "@pbgo/engine-kit"
-import type { CSSProperties, ReactNode } from "react"
+import type { ReactNode } from "react"
 import { cn } from "@pbgo/ui/utils"
 import { signed, type GameOverEntry } from "../../lib/game-over"
 import { ENGLISH_WORDS, nameList, type Words } from "../../lib/words"
@@ -34,10 +34,6 @@ export const CROWN_STYLE = { color: "var(--go-accent)" } as const
 export const ACCENT = { color: "var(--go-accent)" } as const
 /** The medals of the first three places, the same in every game: gold, silver and bronze. */
 export const PODIUM_COLOURS = ["#f2c14e", "#c3ccd6", "#cd8b5a"] as const
-/** The font of the end screen, the same in every game: the platform's Geist, which the layout of a game loads. */
-export const GAME_OVER_FONT = '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif'
-/** The three font variables of a game, set to the end screen's font on whatever wears it. */
-export const GAME_OVER_FONTS = { "--font-body": GAME_OVER_FONT, "--font-title": GAME_OVER_FONT, "--font-display": GAME_OVER_FONT, fontFamily: GAME_OVER_FONT } as CSSProperties
 
 /** A small tile of the card: a score line, a mark. */
 export const CHIP = "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-current/15 bg-current/10 px-2.5 font-display text-xs font-bold tabular-nums"
