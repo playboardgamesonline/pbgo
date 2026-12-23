@@ -200,11 +200,11 @@ describe("the seed", () => {
     expect(ERROR_MESSAGES.map((message) => message.code)).toEqual(["MUST_FOLLOW_SUIT"])
   })
 
-  it("writes the victory phrase as a localeStringList in English and in French, which names the winner and their points, and leaves Spanish and German empty: the English is shown", () => {
+  it("writes the victory phrase as a localeStringList in the four languages, which names the winner and their points", () => {
     const phrases = buildTexts().victoryPhrases as { _type: string } & Record<string, string[]>
     expect(phrases._type).toBe("localeStringList")
-    expect(Object.keys(phrases).sort()).toEqual(["_type", "en", "fr"])
-    for (const language of ["en", "fr"] as const) {
+    expect(Object.keys(phrases).sort()).toEqual(["_type", ...LANGUAGE_IDS].sort())
+    for (const language of LANGUAGE_IDS) {
       expect(phrases[language]).toEqual(VICTORY_PHRASES[language])
       for (const phrase of phrases[language]!) expect(phrase, language).toMatch(/\{pseudo\}.*\{points\}/)
     }
@@ -234,12 +234,12 @@ describe("the suits", () => {
     for (const key of SUIT_KEYS) expect(SPEC_CARDS.get(SPEC_SUITS[key]), key).toBe(NUMBERS.length)
   })
 
-  it("are named as the booklet names them, the title of the Studio's list, with a French draft, and the Jolly Roger the same in every language", () => {
+  it("are named as the booklet names them, the title of the Studio's list, translated, and the Jolly Roger the same in every language", () => {
     for (const key of SUIT_KEYS) {
       const name = suitNameOf(key)
       expect(isWord(name) ? name.en : name, key).toBe(titleOf(SUITS, key))
     }
-    expect(suits.find((doc) => doc.key === "parrot")?.name).toEqual({ _type: "localeString", en: "Parrot", fr: "Perroquet" })
+    expect(suits.find((doc) => doc.key === "parrot")?.name).toEqual({ _type: "localeString", en: "Parrot", fr: "Perroquet", es: "Loro", de: "Papagei" })
     expect(suits.find((doc) => doc.key === "jolly-roger")?.name).toEqual({ _type: "localeString", fr: "Jolly Roger", en: "Jolly Roger", es: "Jolly Roger", de: "Jolly Roger" })
   })
 
@@ -289,11 +289,11 @@ describe("the special cards", () => {
     expect(specialNameOf("pirate-rosie")).toBe("Rosie D’ Laney")
   })
 
-  it("keep the names printed on the faces the same in every language, and give the Tigress and the Escape a French draft", () => {
+  it("keep the names printed on the faces the same in every language, and translate the Tigress and the Escape", () => {
     const proper: SpecialCardKey[] = ["pirate-rosie", "pirate-bendt", "pirate-rascal", "pirate-juanita", "pirate-harry", "skull-king", "mermaid-alyra", "mermaid-sirena"]
     expect(SPECIAL_CARD_KEYS.filter((key) => !isWord(specialNameOf(key)))).toEqual(proper)
-    expect(cards.find((card) => card.key === "tigress")?.name).toEqual({ _type: "localeString", en: "Tigress", fr: "Tigresse" })
-    expect(cards.find((card) => card.key === "escape")?.name).toEqual({ _type: "localeString", en: "Escape", fr: "Fuite" })
+    expect(cards.find((card) => card.key === "tigress")?.name).toEqual({ _type: "localeString", en: "Tigress", fr: "Tigresse", es: "Tigresa", de: "Tigerin" })
+    expect(cards.find((card) => card.key === "escape")?.name).toEqual({ _type: "localeString", en: "Escape", fr: "Fuite", es: "Huida", de: "Flucht" })
   })
 
   it("hold the key, the name, the effect and the copies, and nothing else: no Rule field", () => {
@@ -321,7 +321,7 @@ describe("the advanced cards", () => {
     expect(cards.map((card) => card.quantity)).toEqual(ADVANCED_CARD_KEYS.map((key) => ADVANCED_COPIES[key]))
   })
 
-  it("are named as the booklet names them, the title of the Studio's list, with a French draft", () => {
+  it("are named as the booklet names them, the title of the Studio's list, translated", () => {
     for (const key of ADVANCED_CARD_KEYS) {
       const name = advancedNameOf(key)
       expect(isWord(name), key).toBe(true)
@@ -404,14 +404,14 @@ describe("the settings", () => {
 })
 
 describe("every text", () => {
-  /** The names that are words of the game: English and a French draft, Spanish and German left empty on purpose. */
+  /** The names that are words of the game, translated in the four languages. */
   const WORD_PATHS = [
     ...SUIT_KEYS.filter((key) => isWord(suitNameOf(key))).map((key) => `${suitId(key)}.name`),
     ...SPECIAL_CARD_KEYS.filter((key) => isWord(specialNameOf(key))).map((key) => `${specialCardId(key)}.name`),
     ...ADVANCED_CARD_KEYS.map((key) => `${advancedCardId(key)}.name`),
   ]
 
-  /** The words of the engine, the message of its own code and the words of the board: English and a French draft, like the words of the game. */
+  /** The words of the engine, the message of its own code and the words of the board. */
   const TEXT_PATHS = [...ENGINE_TEXTS.map((_, i) => `texts.engineTexts[${i}].text`), ...ERROR_MESSAGES.map((_, i) => `texts.errorMessages[${i}].message`), ...BOARD_WORDS.map(({ key }) => `texts.${key}`)]
 
   it("is a name of a suit or a card, the description, the credits, a word of the engine, a message or a word of the board", () => {
@@ -428,7 +428,7 @@ describe("every text", () => {
     )
   })
 
-  it("is in the four languages, but the eight words of the game and the texts of the engine, which have English and a French draft and nothing else", () => {
+  it("is in the four languages, the eight words of the game included", () => {
     expect(WORD_PATHS).toEqual([
       "suit-parrot.name",
       "suit-map.name",
@@ -439,10 +439,7 @@ describe("every text", () => {
       "advanced-card-kraken.name",
       "advanced-card-white-whale.name",
     ])
-    for (const { path, value } of allLocaleObjects()) {
-      const languages = WORD_PATHS.includes(path) || TEXT_PATHS.includes(path) ? ["en", "fr"] : LANGUAGE_IDS
-      expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())
-    }
+    for (const { path, value } of allLocaleObjects()) expect(Object.keys(value).sort(), path).toEqual(["_type", ...LANGUAGE_IDS].sort())
   })
 
   it("has no space around it, no double space, no tab, and keeps a name on one line", () => {

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("./supabase", () => ({ supabaseAdmin: () => ({ rpc: mocks.rpc, from: mocks.from }) }))
 
-import { MEMBER_GAMES_MAX, readBoard, readHistory, readMemberGames, readMemberTotals, readPlayerStanding, readPlayerTotals } from "./standings"
+import { MEMBER_GAMES_MAX, readBoard, readHistory, readMemberCareer, readMemberGames, readMemberTotals, readPlayerStanding, readPlayerTotals } from "./standings"
 
 const USER = "0b9f6a52-8c0e-4d6e-9d53-4a1d2f6a7c11"
 
@@ -560,5 +560,31 @@ describe("readPlayerTotals", () => {
   it("throws what the database says", async () => {
     tables({ player_stats: [{ data: null, error: { message: "permission denied" } }] })
     await expect(readPlayerTotals([USER])).rejects.toEqual({ message: "permission denied" })
+  })
+})
+
+describe("readMemberCareer", () => {
+  const NOW = new Date("2026-12-23T10:00:00Z")
+
+  it("reads the member's seats of the game and the other accounts at those tables, and never sends an account's id", async () => {
+    const log = tables({
+      game_participants: [
+        { data: [{ game_result_id: "g1", outcome: "win", rank: 1, finished_at: "2026-12-22T20:00:00Z", game_results: { game: "skyjo", duration_s: 900 } }], error: null },
+        { data: [{ game_result_id: "g1", user_id: "ann-id", outcome: "loss", rank: 2 }], error: null },
+      ],
+    })
+    const career = await readMemberCareer(USER, "skyjo", NOW)
+    expect(log[0]?.calls).toContainEqual(["eq", ["game_results.game", "skyjo"]])
+    expect(log[1]?.calls).toContainEqual(["neq", ["user_id", USER]])
+    expect(career).toMatchObject({ averagePlace: 1, bestStreak: 1 })
+    expect(career.activity.filter((day) => day.games > 0)).toEqual([{ day: "2026-12-22", games: 1, wins: 1, seconds: 900 }])
+    expect(JSON.stringify(career)).not.toContain("ann-id")
+  })
+
+  it("asks nothing for an account that is in no database, and throws what the database says", async () => {
+    expect((await readMemberCareer("demo", undefined, NOW)).partners).toEqual([])
+    expect(mocks.from).not.toHaveBeenCalled()
+    tables({ game_participants: [{ data: null, error: { message: "down" } }] })
+    await expect(readMemberCareer(USER, undefined, NOW)).rejects.toMatchObject({ message: "down" })
   })
 })

@@ -122,24 +122,38 @@ describe("profileSourceOf", () => {
 describe("profileViewOf", () => {
   const ANN = "0b9f6a52-8c0e-4d6e-9d53-4a1d2f6a7c11"
   const BOB = "5c3e1d8a-1f2b-4c47-8a9e-6d0b7e2f4a90"
-  const open = { userId: ANN, hideHistory: false }
-  const hidden = { userId: ANN, hideHistory: true }
+  const open = { userId: ANN, hideHistory: false, privateProfile: false }
+  const hidden = { userId: ANN, hideHistory: true, privateProfile: false }
+  const closed = { userId: ANN, hideHistory: false, privateProfile: true }
 
   it("shows the games of a member who does not hide them to everybody, a guest included", () => {
-    expect(profileViewOf(open, null)).toEqual({ own: false, showGames: true })
-    expect(profileViewOf(open, { id: BOB })).toEqual({ own: false, showGames: true })
-    expect(profileViewOf(open, { id: ANN })).toEqual({ own: true, showGames: true })
+    expect(profileViewOf(open, null)).toEqual({ own: false, showProfile: true, showGames: true })
+    expect(profileViewOf(open, { id: BOB })).toEqual({ own: false, showProfile: true, showGames: true })
+    expect(profileViewOf(open, { id: ANN })).toEqual({ own: true, showProfile: true, showGames: true })
   })
 
   it("shows the games of a member who hides them to nobody but themselves", () => {
-    expect(profileViewOf(hidden, null)).toEqual({ own: false, showGames: false })
-    expect(profileViewOf(hidden, { id: BOB })).toEqual({ own: false, showGames: false })
-    expect(profileViewOf(hidden, { id: ANN })).toEqual({ own: true, showGames: true })
+    expect(profileViewOf(hidden, null)).toEqual({ own: false, showProfile: true, showGames: false })
+    expect(profileViewOf(hidden, { id: BOB })).toEqual({ own: false, showProfile: true, showGames: false })
+    expect(profileViewOf(hidden, { id: ANN })).toEqual({ own: true, showProfile: true, showGames: true })
+  })
+
+  it("shows a private profile to the member and their friends, and to nobody else", () => {
+    expect(profileViewOf(closed, null)).toEqual({ own: false, showProfile: false, showGames: false })
+    expect(profileViewOf(closed, null, true)).toEqual({ own: false, showProfile: false, showGames: false })
+    expect(profileViewOf(closed, { id: BOB })).toEqual({ own: false, showProfile: false, showGames: false })
+    expect(profileViewOf(closed, { id: BOB }, true)).toEqual({ own: false, showProfile: true, showGames: true })
+    expect(profileViewOf(closed, { id: ANN })).toEqual({ own: true, showProfile: true, showGames: true })
+  })
+
+  it("keeps a private activity from a friend too, on a private profile and on a public one", () => {
+    expect(profileViewOf({ ...closed, hideHistory: true }, { id: BOB }, true)).toEqual({ own: false, showProfile: true, showGames: false })
+    expect(profileViewOf(hidden, { id: BOB }, true)).toEqual({ own: false, showProfile: true, showGames: false })
   })
 
   it("never takes the development account for a member: its id is no account's", () => {
-    expect(profileViewOf(hidden, { id: "demo" })).toEqual({ own: false, showGames: false })
-    expect(profileViewOf(open, { id: "demo" })).toEqual({ own: false, showGames: true })
+    expect(profileViewOf(hidden, { id: "demo" })).toEqual({ own: false, showProfile: true, showGames: false })
+    expect(profileViewOf(open, { id: "demo" })).toEqual({ own: false, showProfile: true, showGames: true })
   })
 
   it("compares accounts exactly: an account that looks like the member's is not the member", () => {

@@ -16,9 +16,9 @@ const PULLED = { distance: 140, velocity: 600 }
 
 /**
  * A window that comes up from the foot of the screen over the page, almost as tall as it, for a task of its own on a phone (opening a table): the page stays under it, dimmed. A cross at the top right closes it, and so do Escape, a press on the page above it and pulling it down by its top.
- * What it holds scrolls inside it; a foot that is `sticky bottom-0` stays in view. `open` is the page's: the sheet asks to close (`onClose`) and leaves, down the way it came, once `open` is false (`onClosed`). With less motion it fades.
+ * What it holds scrolls inside it; a foot that is `sticky bottom-0` stays in view. `showTitle` writes what it is on its top line, and `over` is what lies over the sheet and inside it (a conversation). `open` is the page's: the sheet asks to close (`onClose`) and leaves, down the way it came, once `open` is false (`onClosed`). With less motion it fades.
  */
-function BottomSheet({ open, onClose, onClosed, title, className, children }: { open: boolean; onClose: () => void; onClosed?: () => void; /** What the sheet is, for a screen reader. */ title: string; className?: string; children: React.ReactNode }) {
+function BottomSheet({ open, onClose, onClosed, title, showTitle = false, over, className, children }: { open: boolean; onClose: () => void; onClosed?: () => void; /** What the sheet is, for a screen reader, and in the middle of its top line with `showTitle`. */ title: string; showTitle?: boolean; over?: React.ReactNode; className?: string; children: React.ReactNode }) {
   const words = useUiWords()
   const controls = useDragControls()
   const content = React.useRef<HTMLDivElement>(null)
@@ -63,7 +63,7 @@ function BottomSheet({ open, onClose, onClosed, title, className, children }: { 
                 >
                   <div data-slot="bottom-sheet-bar" onPointerDown={(event) => controls.start(event)} className="relative flex shrink-0 touch-none items-center justify-end pt-5 pr-4 pb-2">
                     <span aria-hidden="true" className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-foreground/20" />
-                    <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+                    <DialogPrimitive.Title className={showTitle ? "absolute inset-x-16 top-5 flex h-10 items-center justify-center truncate text-lg" : "sr-only"}>{title}</DialogPrimitive.Title>
                     <DialogPrimitive.Close asChild>
                       <Button variant="secondary" size="icon-lg" className="rounded-full" onPointerDown={(event) => event.stopPropagation()}>
                         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
@@ -74,6 +74,7 @@ function BottomSheet({ open, onClose, onClosed, title, className, children }: { 
                   <div data-slot="bottom-sheet-scroll" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
                     {children}
                   </div>
+                  {over}
                 </motion.div>
               </DialogPrimitive.Content>
             </DialogPrimitive.Portal>

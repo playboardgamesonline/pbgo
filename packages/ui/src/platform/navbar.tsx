@@ -75,7 +75,7 @@ function NavbarIsland({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, Play and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
+ * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, the favourite and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
  */
 function NavbarAction({ className, asChild = false, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "button"
@@ -229,6 +229,50 @@ function NavbarIconTab({
 }
 
 /** What the bar of a member's tabs tells its tabs while a finger slides along it: the tab under the finger, which is lit. No tab shows the fill then: the lens under the finger is it. Null when nothing slides. */
+/** The bars that are at the foot of a phone's screen: one may come before the last one has left. */
+let footBars = 0
+/** While a bar at the foot of the screen is mounted, `<html data-tab-bar>` says so, and the page keeps its room (`--spacing-tab-bar`). */
+function useFootRoom() {
+  React.useEffect(() => {
+    const root = document.documentElement
+    footBars += 1
+    root.dataset.tabBar = ""
+    return () => {
+      footBars -= 1
+      if (footBars === 0) delete root.dataset.tabBar
+    }
+  }, [])
+}
+
+/**
+ * What a page has to do first, at the foot of a phone's screen (under `md`), in place of the tabs (`NavbarTabBar`): buttons side by side, apart from each other, on the page's gutters. The first is the page's (`NavbarMainAction`), which takes the width; one after it is a round button of an island of its own (a `NavbarAction` in a `NavbarIsland`). The page keeps
+ * its room under it as for the tabs.
+ */
+function NavbarActionBar({ className, children, ...props }: React.ComponentProps<"div">) {
+  useFootRoom()
+  return (
+    <div data-slot="navbar-action-bar" className={cn("pointer-events-none fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 px-gutter md:hidden", className)} {...props}>
+      <div className="mx-auto flex max-w-96 items-center gap-2">{children}</div>
+    </div>
+  )
+}
+
+/** The large button of a `NavbarActionBar`, a capsule as high as an island, in the primary colour; `quiet`, on the glass of an island, once what it does is under way (a search that counts, an alert that is on). */
+function NavbarMainAction({ className, quiet = false, ...props }: React.ComponentProps<"button"> & { quiet?: boolean }) {
+  return (
+    <button
+      type="button"
+      data-slot="navbar-main-action"
+      className={cn(
+        "pointer-events-auto flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border px-5 text-base shadow-surface outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
+        quiet ? "glass text-foreground" : "border-transparent bg-primary text-primary-foreground hover:bg-primary/90",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
 const TabBarDrag = React.createContext<number | null>(null)
 /** The place of a tab in the bar, from the left. */
 const TabBarIndex = React.createContext(-1)
@@ -253,13 +297,7 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
   const lens = useMotionValue(0)
   const [target, setTarget] = React.useState<number | null>(null)
   const sliding = target !== null
-  React.useEffect(() => {
-    const root = document.documentElement
-    root.dataset.tabBar = ""
-    return () => {
-      delete root.dataset.tabBar
-    }
-  }, [])
+  useFootRoom()
 
   const tabs = () => Array.from(bar.current?.querySelectorAll<HTMLElement>("[data-slot=navbar-tab-bar-item]") ?? [])
   // The tab under a finger, or the nearest one when it is past the ends
@@ -445,4 +483,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarIsland }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarMainAction, NavbarIsland }

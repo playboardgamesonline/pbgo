@@ -2,13 +2,13 @@ import { createTexts } from "@pbgo/studio-kit"
 import { defineField } from "sanity"
 
 /**
- * A word of the board, one per language. The `title` names the placeholders that the board fills in: `{number}` (a round, the number of a card), `{count}` (the rounds of a game, the cards dealt, a bid), `{suit}` (the name of a suit), `{card}` (the name of a card),
+ * A word of the board, one per language. The `title` names the placeholders that the board fills in: `{number}` (a round, the number of a card), `{count}` (the rounds of a game, the cards dealt, a bid), `{tricks}` (the tricks a player took), `{suit}` (the name of a suit), `{card}` (the name of a card),
  * `{points}` (the points of a round, with their sign), `{player}` (Graybeard's ghost), `{players}`, `{winners}`, `{bids}` and `{scores}` (players, with their bids or their points).
  */
 const word = (name: string, title: string) => defineField({ name, title, type: "localeString", group: "board" })
 
 /**
- * Shared texts (interface labels, victory phrases, error messages, the words of the engine) and the words of Skull King's board: the announcements that are the game's own, the round for the ticker, what the ticker says to do, a player's bid and the points of
+ * Shared texts (interface labels, victory phrases, error messages, the words of the engine) and the words of Skull King's board: the announcements that are the game's own, the round for the ticker, what the ticker says to do, a player's bid, their tricks and the points of
  * a round on their plate, the window of the Tigress, the spoken names, Graybeard's ghost and the sentences of the history. The names are `WORD_FIELDS` of `src/lib/words.ts`, which `board-words.test.ts` keeps equal to this list.
  */
 export const texts = createTexts(
@@ -22,7 +22,8 @@ export const texts = createTexts(
     word("bidChange", "Ticker · the bid made, which another number changes until every bid is in ({count})"),
     word("playCard", "Ticker · play a card"),
     word("followSuit", "Ticker · play a card, the lead suit named ({suit})"),
-    word("bidStatus", "Status · a player's bid, once every bid is shown ({count})"),
+    word("bidStatus", "A player's bid card, spoken, once every bid is shown ({count})"),
+    word("tricksStatus", "Status · the tricks a player took this round over their bid ({tricks}, {count})"),
     word("roundPoints", "Status · the points of the round that was scored ({points})"),
     word("tigressHint", "Window of the Tigress · a Pirate or an Escape"),
     word("asPirate", "Window of the Tigress · played as a Pirate"),

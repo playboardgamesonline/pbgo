@@ -1,6 +1,6 @@
 import { playerAt } from "@pbgo/engine-kit"
 import { CARDS } from "./catalogue"
-import { canStay, choiceOf, faceOf, facesOf, isOver, keyOf, lineOf, roundScore, stealable, targetOf, totalsOf } from "./machine"
+import { canStay, choiceOf, faceOf, facesOf, isOver, keyOf, lineOf, roundScore, stealable, takeableNow, targetOf, totalsOf } from "./machine"
 import { results } from "./results"
 import type { PlayerView, PublicPhase, PublicSeat, State } from "./types"
 
@@ -13,7 +13,7 @@ function publicPhase(s: State): PublicPhase {
     const choice = choiceOf(s, top)
     switch (choice.kind) {
       case "target":
-        return { kind: "target", player, card, targets: choice.seats.map((seat) => playerAt(s.seats, seat)) }
+        return { kind: "target", player, card, targets: choice.seats.map((seat) => playerAt(s.seats, seat)), cards: takeableNow(s, top) }
       case "swap":
         return { kind: "swap", player, card, cards: [...choice.cards] }
       case "discard":

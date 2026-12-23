@@ -9,7 +9,7 @@ import { InlineFilters } from "@/components/search-filters"
 import { SAMPLE_CATEGORIES } from "./sample-categories"
 
 /**
- * The search with its filters as the home and `/games` draw it (a `box` bar: the field, then `InlineFilters` at the left of its second line, the category first, and the Search button at the right: the same
+ * The search with its filters as the home draws it (a `box` bar: the field, then `InlineFilters` at the left of its second line, the category first, and the Search button at the right: the same
  * components), on picks of its own: the stepper steps, the slider slides, the bars fill, the category list and the age menu open, and nothing is filtered. With `picked` it starts with a text and a pick of each kind.
  */
 export function FiltersSpecimen({ picked = false }: { picked?: boolean }) {

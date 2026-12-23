@@ -41,6 +41,8 @@ const notNarrow = () => false
 
 /** Where each pill starts to have room: the first always, the next ones from wider screens. */
 const SHOWN_FROM = ["", "max-[359px]:hidden", "max-[399px]:hidden"] as const
+/** Between `md` and `lg` (a tablet held upright) the navbar has the tabs beside the dock, and no room for the games too: the friends stay, whose dot says who is playing. */
+const NAVBAR_ROOM = "md:max-lg:[[data-slot=navbar]_&]:hidden"
 
 type FriendsBarProps = Omit<React.ComponentProps<"div">, "children"> & {
   friends: readonly Friend[]
@@ -275,7 +277,7 @@ function FriendsBar({
               aria-expanded={isOpen}
               aria-haspopup="true"
               data-open={isOpen ? "" : undefined}
-              className={cn(PILL, SHOWN_FROM[index])}
+              className={cn(PILL, SHOWN_FROM[index], NAVBAR_ROOM)}
               // A touch has no hover: it presses the pill, which opens its panel, and presses it again to close it
               onPointerEnter={(event) => {
                 if (event.pointerType !== "touch") card.show(`game:${item.game.slug}`, event.currentTarget, true)

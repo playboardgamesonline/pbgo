@@ -48,8 +48,13 @@ if (focus && !zoomableIds(drawn).includes(focus.id)) setFocus(null)
 | `card` | `{ id, front, back }`: the id the card has on the table, and its two faces; `null` when nothing is held up |
 | `size` | The size of the game's card |
 | `onClose` | Lays it back: a click on it, anywhere else, or Escape |
+| `veil` | How dark the table goes, `CARD_FOCUS.veil` by default: darker for a card whose words are written beside it |
 
 `CARD_FOCUS` holds its look: `size` (the card's height, a share of the picture's half height), `y` (how high its middle stands), `tilt` (how far it leans after the pointer) and `veil` (how dark the table goes). `Card` takes `hidden`: it keeps its slot, is not drawn and takes no pointer.
+
+## A card with words
+
+A card that only shows a pictogram is held up with its words at its right: `CardNote` of `@pbgo/core/components/game/card-note`, mounted over the board, takes the `title` and the `text` (`null` when nothing is held up) and says them to a screen reader. The board gives the focus a darker `veil` while they show. Pili Pili's Mission is one.
 
 ## Rules
 

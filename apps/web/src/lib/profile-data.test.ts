@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({ readProfileByHandle: vi.fn(), readProfileXp: vi.fn(), readRelation: vi.fn(), memberGames: vi.fn(), readFriendRoster: vi.fn() }))
+const mocks = vi.hoisted(() => ({ readProfileByHandle: vi.fn(), readProfileXp: vi.fn(), readRelation: vi.fn(), memberGames: vi.fn(), memberCareer: vi.fn(), readFriendRoster: vi.fn() }))
 
 vi.mock("server-only", () => ({}))
 vi.mock("@pbgo/core/server/profiles", () => ({ ensureProfile: vi.fn(), readProfileByHandle: mocks.readProfileByHandle, readProfileDetails: vi.fn(), readProfileXp: mocks.readProfileXp }))
 vi.mock("@pbgo/core/server/friends", () => ({ readRelation: mocks.readRelation }))
 vi.mock("@pbgo/core/server/friend-roster", () => ({ readFriendRoster: mocks.readFriendRoster, mostPlayedFirst: (a: { gamesPlayed: number | null }, b: { gamesPlayed: number | null }) => (b.gamesPlayed ?? -1) - (a.gamesPlayed ?? -1) }))
-vi.mock("./member-games", () => ({ memberGames: mocks.memberGames }))
+vi.mock("./member-games", () => ({ memberGames: mocks.memberGames, memberCareer: mocks.memberCareer }))
 
 import { noProfileDetails, type Account } from "@pbgo/accounts"
 import { DEMO_ACCOUNT, DEMO_TAG } from "@pbgo/accounts/demo"
@@ -17,12 +17,13 @@ const ME = "0b9f6a52-8c0e-4d6e-9d53-4a1d2f6a7c11"
 const ANN = "11111111-1111-4111-8111-111111111111"
 
 const account = (id: string): Account => ({ ...DEMO_ACCOUNT, id })
-const record = (userId: string, nickname: string, tag: number, over: Record<string, unknown> = {}) => ({ userId, nickname, tag, avatarUrl: null, hideHistory: false, createdAt: "2026-10-01T09:00:00.000Z", details: noProfileDetails(), ...over })
+const record = (userId: string, nickname: string, tag: number, over: Record<string, unknown> = {}) => ({ userId, nickname, tag, avatarUrl: null, hideHistory: false, privateProfile: false, createdAt: "2026-10-01T09:00:00.000Z", details: noProfileDetails(), ...over })
 const roster = [{ nickname: "Bob", tag: 2, avatarUrl: null, gamesPlayed: 12, winRate: 50, averagePlace: 2.4 }]
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset()
   mocks.memberGames.mockResolvedValue({ games: [], perGame: [], ranks: [] })
+  mocks.memberCareer.mockResolvedValue({ activity: [], partners: [] })
   mocks.readProfileXp.mockResolvedValue(0)
   mocks.readRelation.mockResolvedValue("none")
   mocks.readFriendRoster.mockResolvedValue(roster)
@@ -79,5 +80,36 @@ describe("the friends of a profile page", () => {
     const other = await profilePage({ nickname: "Ann", tag: 7 }, DEMO_ACCOUNT, 10)
     expect(other?.own).toBe(false)
     expect(other).not.toHaveProperty("friends")
+  })
+})
+
+describe("a private profile", () => {
+  const details = { ...noProfileDetails(), bio: "I play late", country: "FR" }
+  const handle = { nickname: "Ann", tag: 7 }
+
+  it("gives a visitor who is no friend the head alone, and asks the database for no game", async () => {
+    mocks.readProfileByHandle.mockResolvedValue(record(ANN, "Ann", 7, { privateProfile: true, details }))
+    for (const viewer of [null, account(ME)]) {
+      const page = await profilePage(handle, viewer, 10)
+      expect(page).toMatchObject({ closed: true, games: null, career: null, head: { nickname: "Ann", details: noProfileDetails() } })
+    }
+    expect(mocks.memberGames).not.toHaveBeenCalled()
+    expect(mocks.memberCareer).not.toHaveBeenCalled()
+  })
+
+  it("is whole for a friend, but for an activity that is private", async () => {
+    mocks.readRelation.mockResolvedValue("friends")
+    mocks.readProfileByHandle.mockResolvedValue(record(ANN, "Ann", 7, { privateProfile: true, details }))
+    expect(await profilePage(handle, account(ME), 10)).toMatchObject({ closed: false, head: { details }, games: { games: [] }, career: { partners: [] } })
+    mocks.readProfileByHandle.mockResolvedValue(record(ANN, "Ann", 7, { privateProfile: true, hideHistory: true, details }))
+    expect(await profilePage(handle, account(ME), 10)).toMatchObject({ closed: false, head: { details }, games: null, career: null })
+  })
+
+  it("stays closed where the database cannot say whether they are friends", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    mocks.readRelation.mockRejectedValue(new Error("the database is away"))
+    mocks.readProfileByHandle.mockResolvedValue(record(ANN, "Ann", 7, { privateProfile: true, details }))
+    expect((await profilePage(handle, account(ME), 10))?.closed).toBe(true)
+    error.mockRestore()
   })
 })

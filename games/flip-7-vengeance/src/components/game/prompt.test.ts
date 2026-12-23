@@ -35,12 +35,13 @@ const say = (view: PlayerView, swapFirst: number | null = null) => promptOf(view
 
 describe("what the viewer is told to do", () => {
   it("is where the card they hold goes, by the name of the card", () => {
-    expect(say(viewOf({ kind: "target", player: "a", card: face("flip-four", 9), targets: ["a", "b"] }))).toBe("Choose the player who gets Flip Four")
-    expect(say(viewOf({ kind: "target", player: "a", card: face("minus-6", 9), targets: ["b", "c"] }))).toBe("Choose the player who gets −6")
+    expect(say(viewOf({ kind: "target", player: "a", card: face("flip-four", 9), targets: ["a", "b"], cards: [] }))).toBe("Choose the player who gets Flip Four")
+    expect(say(viewOf({ kind: "target", player: "a", card: face("minus-6", 9), targets: ["b", "c"], cards: [] }))).toBe("Choose the player who gets −6")
   })
 
   it("is the card a Steal takes, the card a Discard sends away, and the two cards of a Swap, the second once the first is picked", () => {
     expect(say(viewOf({ kind: "steal", player: "a", card: face("steal", 9), cards: [1, 2] }))).toBe("Choose the card you steal")
+    expect(say(viewOf({ kind: "target", player: "a", card: face("steal", 9), targets: ["a", "b"], cards: [1, 2] }))).toBe("Choose the card you steal")
     expect(say(viewOf({ kind: "discard", player: "a", card: face("discard", 9), cards: [1, 2] }))).toBe("Choose the card to discard")
     const swap = viewOf({ kind: "swap", player: "a", card: face("swap", 9), cards: [1, 2] }, { b: [face("number-5", 1)], c: [face("lucky-13", 2)] })
     expect(say(swap)).toBe("Choose two cards of two players to swap")
@@ -54,7 +55,7 @@ describe("what the viewer is told to do", () => {
   })
 
   it("is nothing while another player is waited for, between two rounds, once the game is over and for a spectator", () => {
-    expect(say(viewOf({ kind: "target", player: "b", card: face("steal", 9), targets: ["a", "c"] }))).toBeNull()
+    expect(say(viewOf({ kind: "target", player: "b", card: face("steal", 9), targets: ["a", "c"], cards: [1] }))).toBeNull()
     expect(say(viewOf({ kind: "between", dealer: "a", clock: true }))).toBeNull()
     expect(say(viewOf({ kind: "over" }))).toBeNull()
     expect(say(viewOf({ kind: "steal", player: "a", card: face("steal", 9), cards: [1] }, {}, null))).toBeNull()
