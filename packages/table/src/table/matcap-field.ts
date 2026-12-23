@@ -1,12 +1,11 @@
 // The numbers behind a table drawn in a matcap: the lit sphere it is painted from and the relief of its cloth, as pixels. Pure, so that they are tested without a canvas or a GPU.
 
 import { weaveField } from "./cloth-field"
-import { plushHeights } from "./plush-field"
 import { grainField, hexChannels } from "./grain-field"
 import { metalHeights, plankHeights } from "./hard-field"
 
-/** What the relief of a table is: a cloth (matted fibres, a plain weave, or a velvet laid over something soft) or a hard table (a plate of metal, thick boards) */
-export type ReliefKind = "grain" | "weave" | "plush" | "metal" | "planks"
+/** What the relief of a table is: a cloth (matted fibres, or a plain weave) or a hard table (a plate of metal, thick boards) */
+export type ReliefKind = "grain" | "weave" | "metal" | "planks"
 
 /** How a sphere is painted into a matcap from one colour: the colour where the light falls square, darker toward the edge, and a soft sheen where it glances back */
 export type MatcapPaint = {
@@ -65,7 +64,6 @@ export function matcapPixels(size: number, paint: MatcapPaint): Uint8ClampedArra
 export function reliefHeights(size: number, seed: number, soft: number, cloth: ReliefKind = "grain", threads = 32): Float32Array {
   if (cloth === "metal") return metalHeights(size, seed)
   if (cloth === "planks") return plankHeights(size)
-  if (cloth === "plush") return plushHeights(size, seed)
   let field = cloth === "weave" ? weaveField(size, seed, threads) : grainField(size, seed)
   const radius = Math.max(0, Math.round(soft))
   if (radius === 0) return field

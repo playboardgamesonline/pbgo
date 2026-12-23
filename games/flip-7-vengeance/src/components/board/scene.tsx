@@ -4,7 +4,6 @@ import { type CardFace, cardType, isFlip7, type PlayerView, type PublicSeat } fr
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
-  FELT_MAT,
   CARD_BODY,
   CARD_MOTION,
   CardLook,
@@ -12,6 +11,7 @@ import {
   boxShape,
   type CardState,
   dropLit,
+  gameCloth,
   effectiveState,
   useDragState,
   useDropZones,
@@ -81,8 +81,9 @@ import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
 
-/** How far the pool of light of the table reaches, in world units: a little past the far seats of a table of eight. Past it the table is the plain colour it fades into */
-const POOL_RADIUS = 22
+/** The table: Flip 7's, the fans of its box on a linen weave, in a bluer teal with one fan in five in the red of the Vengeance box (the owner, 2026-12-23) */
+const TABLE_SURFACE = gameCloth("#14606b", { kind: "fans", line: "#2f98a6", accent: "#d2503f", across: 10, opacity: 0.26 })
+const TABLE_VIGNETTE = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
   view: PlayerView
@@ -385,7 +386,6 @@ const playerDrop = (id: string) => `player:${id}`
 const PLATES_AS_AT = 6
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the
   // debug panel edits this object: it is made again when the window or the number of players changes
@@ -394,10 +394,8 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // No mat (the owner's word, 2026-12-04): the table is its edge colour, flat and endless, and the pool of light the cards lie on is the only thing on it that changes: `surface` of the game's settings in the middle, falling away to `surfaceDark`
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -20,6 +20,14 @@ describe("the wooden boards of a table", () => {
     expect(darkRow(200)).toBe(true)
     expect(darkRow(100)).toBe(false)
   })
+  it("has no seam at all in one piece, inside it or where it repeats", () => {
+    const size = 512
+    const field = woodField(size, 13, { rings: 20, whole: true })
+    const mean = (y: number) => field.subarray(y * size, (y + 1) * size).reduce((sum, v) => sum + v, 0) / size
+    for (let y = 0; y < size; y++) expect(field.subarray(y * size, (y + 1) * size).every((v) => v === -1)).toBe(false)
+    const steps = Array.from({ length: size - 1 }, (_, y) => Math.abs(mean(y + 1) - mean(y)))
+    expect(Math.abs(mean(0) - mean(size - 1))).toBeLessThanOrEqual(Math.max(...steps))
+  })
   it("repeats with no seam: the last row is a seam as the first is, so a plank never runs across the wrap", () => {
     const size = 1000
     const field = woodField(size, 13, { planks: 5 })

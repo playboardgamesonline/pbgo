@@ -2,7 +2,7 @@ import { type MatLayer, type SurfaceProps, TABLE_FABRICS } from "@pbgo/table"
 import { Color } from "three"
 
 /**
- * The mat of the table: the wine velvet of a court cushion or a royal bed (the owner, 2026-12-23), laid in broad soft swells whose crests catch the light, with the leaf of the game's own card back embroidered here and there in a thin gold thread.
+ * The mat of the table: the wine velvet of a court cushion or a royal bed (the owner, 2026-12-23), laid flat, with a soft nap and no fold, with the leaf of the game's own card back embroidered here and there in a thin gold thread.
  */
 
 /** Pixels across one repeat of the mat, and world units it covers */
@@ -35,9 +35,9 @@ const WIDE = 196
 const TALL = 180
 
 /** Leaves across and down one repeat of the mat, each row half a step from the last, the size of a leaf in its place, and the strokes of the picture the thread follows, by how dark they are (0 to 255) */
-const ACROSS = 5
-const ROWS = 6
-const LEAF_SIZE = 0.35
+const ACROSS = 9
+const ROWS = 10
+const LEAF_SIZE = 0.36
 const THREAD = [54, 80] as const
 
 /** The leaf cut out of the picture of the card back, on nothing */
@@ -69,8 +69,8 @@ export function matOf({ surface, surfaceDark, accent }: { surface: string; surfa
   const cloth = mixed(surfaceDark, "#000000", EDGE_DARKER)
   const layers: MatLayer[] = []
   if (typeof document !== "undefined") {
-    layers.push({ kind: "velvet", strength: 0.4 })
+    layers.push({ kind: "velvet", strength: 0.22 })
     if (back) layers.push({ kind: "motif", picture: leafOf(back), ink: "dark", line: accent, levels: THREAD, across: ACROSS, rows: ROWS, scale: LEAF_SIZE, opacity: 0.4 })
   }
-  return { ...TABLE_FABRICS.plush, color: cloth, layers, resolution: TILE_PIXELS, tile: TILE_WORLD, light: { center: mixed(surface, "#000000", MIDDLE_DARKER), radius } }
+  return { ...TABLE_FABRICS.velvet, color: cloth, layers, resolution: TILE_PIXELS, tile: TILE_WORLD, light: { center: mixed(surface, "#000000", MIDDLE_DARKER), radius } }
 }
