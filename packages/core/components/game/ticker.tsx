@@ -155,7 +155,7 @@ export function TickerView({
         animate={{ opacity: 1, y: 0 }}
         transition={enter}
         // the picture beside two lines; in the column of information the second one has its whole width, under the picture
-        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
+        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:items-end rail:justify-end rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)] rail:grid-cols-[auto_fit-content(100%)]" : "flex flex-col items-start")}
       >
         {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (inHead || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
         <p className={cn("min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-base rail:leading-tight", crowned && "rail:sr-only")}>{line}</p>
@@ -195,11 +195,11 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-[max(12rem,78%)] rail:max-w-full rail:shrink rail:border-t rail:border-accent-game/30 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-[max(12rem,78%)] rail:self-end rail:max-w-full rail:shrink rail:border-t rail:border-accent-game/30 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
-          <ol className="flex flex-col items-start gap-2.5 text-sm leading-snug short:gap-1.5 short:text-xs">
+          <ol className="flex flex-col items-start rail:items-end gap-2.5 text-sm leading-snug short:gap-1.5 short:text-xs">
             {turns.map((turn, index) => {
               // One move is one line; several are listed under the player's name. The entries keep their place in the list when a second one comes, so the first does not play its entrance again
               const alone = turn.entries.length === 1
@@ -261,7 +261,7 @@ function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: b
  *
  * In the break between two rounds (`rest`) it is nobody's turn: the ring of the break takes the place of the picture and the line says which round is over (`docs/design/04-in-game/10-turn-and-round-end.md`).
  *
- * In the column of information (`lib/rail`) the crown that turns beside a player of the list says whose turn it is: the picture and the turn line are not drawn there, only what holds for the round and the lines of a table where nobody plays (it opens, a round is over). The log rests under it at its last turns and scrolls, narrower than the scores above it, which are the full width of the column, and as wide as them in a small window.
+ * In the column of information (`lib/rail`) the crown that turns beside a player of the list says whose turn it is: the picture and the turn line are not drawn there, only what holds for the round and the lines of a table where nobody plays (it opens, a round is over). The log rests under it at its last turns and scrolls, narrower than the scores above it, which are the full width of the column, and as wide as them in a small window. Every block there lies against the right edge, each turn of the log as wide as its own words, while the text inside a block still reads from the left.
  *
  * It is text over the table: the head lets the pointer through to the table, and the history scrolls under the pointer (its box is as wide as its widest line, with no scrollbar), with nothing to fold. On a short viewport (a phone held sideways) it has
  * less height.

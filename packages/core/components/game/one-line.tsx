@@ -35,7 +35,7 @@ export function OneLine({ children, className }: { children: React.ReactNode; cl
   }, [children])
   return (
     <div ref={box} className={cn("w-full min-w-0", className)}>
-      <div ref={line} className="flex w-max flex-wrap items-center gap-x-[0.5em] gap-y-1">
+      <div ref={line} className="flex w-max flex-wrap items-center rail:ml-auto gap-x-[0.5em] gap-y-1">
         {children}
       </div>
     </div>
