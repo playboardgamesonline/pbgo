@@ -27,11 +27,9 @@ describe("the pace of a move", () => {
     expect(timeline.settle).toBeCloseTo(PACE_SETTINGS.clue, 9)
   })
 
-  it("turns the Error tiles once the card of a mistake has gone to the discard pile, and lays the burst of a firework when it is completed", () => {
+  it("turns the Error tiles once the card of a mistake has gone to the discard pile", () => {
     const mistake = timelineOf([line(5, { kind: "mistake", by: "ana", card: card(3, "red-4"), mistakes: 1 })], 15)
     expect(mistake.mistakeAt).toBeGreaterThan(0)
-    const complete = timelineOf([line(6, { kind: "play", by: "ana", card: card(3, "red-5") }), line(6, { kind: "complete", color: "red", bonus: true })], 15)
-    expect(complete.bursts.get("red")).toBeCloseTo(PACE_SETTINGS.play, 9)
   })
 
   it("paces the last move only, and nothing at all for a visitor who asks for less motion", () => {

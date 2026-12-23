@@ -28,7 +28,7 @@ describe("the brief of a sub-agent", () => {
   it("holds the rules of the owner: no picture made, no account, no secret, no merge, nothing deleted that is not its own, no Linear, no state", () => {
     const brief = make(ENGINE_BOARD)
     for (const rule of [
-      "never make, edit, crop or upscale a picture",
+      "never make, redraw or upscale a picture",
       "Never create an account",
       "Never read or print a secret",
       "Never merge.",
@@ -88,9 +88,9 @@ describe("the brief of a sub-agent", () => {
     expect(checkWords(SCOUT, game)).toBe("`pnpm check:scout /assets/love-letter/scout.json --online` exits 0")
     expect(checkWords(RULES_SPEC, game)).toBe('`pnpm check:rules love-letter --name "Love Letter"` exits 0')
     expect(checkWords(GAME_NEW, game)).toBe("`pnpm check:game love-letter --stage scaffold --online` exits 0")
-    expect(checkWords(STEPS[5] ?? SCOUT, game)).toBe("`pnpm check:game love-letter --only content` exits 0")
-    expect(checkWords(STEPS[6] ?? SCOUT, game)).toContain("content:seed --dry-run --art-dir /assets/love-letter")
-    expect(checkWords(STEPS[3] ?? SCOUT, game)).toContain("pnpm catalog:pictures love-letter")
+    expect(checkWords(STEPS[6] ?? SCOUT, game)).toBe("`pnpm check:game love-letter --only content` exits 0")
+    expect(checkWords(STEPS[7] ?? SCOUT, game)).toContain("content:seed --dry-run --art-dir /assets/love-letter")
+    expect(checkWords(STEPS[4] ?? SCOUT, game)).toContain("pnpm catalog:pictures love-letter")
     expect(checkWords(CATALOG_ENTRY, game)).toContain("are published")
   })
 })

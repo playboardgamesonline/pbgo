@@ -46,7 +46,6 @@ type Images = {
   clueToken: HTMLImageElement | null
   mistakes: HTMLImageElement | null
   pictograms: Record<Color, HTMLImageElement | null>
-  bursts: Record<Color, HTMLImageElement | null>
   tiles: Record<BonusTile, HTMLImageElement | null>
 }
 
@@ -54,17 +53,16 @@ const loading = new Map<string, Promise<Images>>()
 
 /** The pictures of a catalog, decoded once for the page: the same catalog asked for again gets the promise it had. */
 function load(catalog: ClientCatalog): Promise<Images> {
-  const id = hashOf(JSON.stringify([catalog.faces, catalog.back, catalog.clueToken, catalog.mistakes, COLORS.map((color) => [catalog.suits[color].pictogram, catalog.suits[color].firework]), BONUS_TILES.map((tile) => catalog.tiles[tile].icon)]))
+  const id = hashOf(JSON.stringify([catalog.faces, catalog.back, catalog.clueToken, catalog.mistakes, COLORS.map((color) => [catalog.suits[color].pictogram]), BONUS_TILES.map((tile) => catalog.tiles[tile].icon)]))
   let promise = loading.get(id)
   if (!promise) {
     promise = (async () => {
-      const [faces, back, clueToken, mistakes, pictograms, bursts, tiles] = await Promise.all([
+      const [faces, back, clueToken, mistakes, pictograms, tiles] = await Promise.all([
         Promise.all(FACES.map(async (face) => [face, await decode(catalog.faces[face])] as const)),
         decode(catalog.back),
         decode(catalog.clueToken),
         decode(catalog.mistakes),
         Promise.all(COLORS.map(async (color) => [color, await decode(catalog.suits[color].pictogram)] as const)),
-        Promise.all(COLORS.map(async (color) => [color, await decode(catalog.suits[color].firework)] as const)),
         Promise.all(BONUS_TILES.map(async (tile) => [tile, await decode(catalog.tiles[tile].icon)] as const)),
       ])
       return {
@@ -73,7 +71,6 @@ function load(catalog: ClientCatalog): Promise<Images> {
         clueToken,
         mistakes,
         pictograms: Object.fromEntries(pictograms) as Images["pictograms"],
-        bursts: Object.fromEntries(bursts) as Images["bursts"],
         tiles: Object.fromEntries(tiles) as Images["tiles"],
       }
     })()
@@ -113,8 +110,6 @@ export type Art = {
   clueToken: Texture | null
   /** The Error tiles as they stand after `mistakes` mistakes (0 to 3): one of the four bands of the owner's picture, `null` while Sanity has none */
   mistakes: (mistakes: number) => Texture | null
-  /** The burst of a colour, laid above its firework when it is complete; `null` while Sanity has none */
-  burst: (color: Color) => Texture | null
   /** The picture of a bonus tile of 5 Flamboyants, face up; `null` while Sanity has none */
   tile: (tile: BonusTile) => Texture | null
   /** The notes of a card painted, with the width and the height they take on a card of the kit, or `null` when nothing was told about it */
@@ -204,7 +199,7 @@ function paintNotes(plan: NotesPlan, images: Images, catalog: ClientCatalog, sty
 }
 
 /**
- * The pictures of the table, from the catalog of Sanity: the faces, the back, the blue token, the Error tiles, the bursts, and the notes of the cards painted with the pictograms. It suspends until the pictures are all in, so the `Table` reports itself
+ * The pictures of the table, from the catalog of Sanity: the faces, the back, the blue token, the Error tiles and the notes of the cards painted with the pictograms. It suspends until the pictures are all in, so the `Table` reports itself
  * loaded (`onLoaded`) once the cards can be drawn: nothing shows a card half drawn. Every picture Sanity does not have shows as a stand-in with its key on it, or as the plain colour of what it lies on, so the gap stays in sight.
  */
 export function useArt(catalog: ClientCatalog, style: NoteStyle): Art {
@@ -218,10 +213,6 @@ export function useArt(catalog: ClientCatalog, style: NoteStyle): Art {
     back: images.back ? painted(`back:${images.back.src}`, CARD_SIZE, images.back, ACROSS) : standIn("back", CARD_SIZE, { label: missing("game.cardBack") }),
     clueToken: images.clueToken ? painted(`token:${images.clueToken.src}`, sizeOf(1), images.clueToken, 256) : null,
     mistakes: (mistakes) => (images.mistakes ? mistakesBand(images.mistakes, mistakes) : null),
-    burst: (color) => {
-      const image = images.bursts[color]
-      return image ? painted(`burst:${image.src}`, sizeOf(image.naturalWidth / image.naturalHeight), image, 256) : null
-    },
     tile: (tile) => {
       const image = images.tiles[tile]
       return image ? painted(`tile:${image.src}`, sizeOf(1), image, 256) : null

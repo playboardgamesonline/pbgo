@@ -13,15 +13,16 @@ const HEAD = "lg:[--head:14rem]"
  * centred, but a size smaller (the page title's size, kept under the scale's 7xl) and higher than theirs): the first part of the column, with the clearance under the bar that `main` has on the other pages in its own box. From `lg` that head is pinned under the bar
  * and the page scrolls under it: it is `--head` tall, which is also where what sticks under it sticks (`top-(--head)`), and the room that the other pages leave under their title is the margin of what follows (`mt-6` of the career), which scrolls away,
  * and the foot of the page is 3.5rem there, the room that what sticks keeps at the foot of the window too (a window lower than what sticks, the head and that foot is for what sticks to scroll inside, never for the end of the page to push it up
- * under the head); `wide` is wider than the others, but not as wide as the hub's pages (its rows would stretch with a gap in the middle).
+ * under the head). On a member's phone with the tab bar (`data-tab-bar`) the column starts right under the top row, and the career has no title there: its tab says it. `wide` is wider than the others, but not as wide as the hub's pages (its rows would stretch with a gap in the middle). `corner` is what the head has at its top right from `lg`, in line with the title and the right edge of the column (the member's level, on the career); under it the page places it itself.
  */
-export function AccountShell({ wide = false, title, children }: { wide?: boolean; title?: string; children: ReactNode }) {
+export function AccountShell({ wide = false, title, corner, children }: { wide?: boolean; title?: string; corner?: ReactNode; children: ReactNode }) {
   return (
     <main className={title ? HEAD : "pt-navbar"}>
-      <div className={cn("mx-auto w-full px-gutter pt-16 pb-section", wide ? "max-w-7xl" : "max-w-5xl", title && "lg:pb-14")}>
+      <div className={cn("mx-auto w-full px-gutter pt-16 pb-section max-md:[html[data-tab-bar]_&]:pt-0", wide ? "max-w-7xl" : "max-w-5xl", title && "lg:pb-14")}>
         {title && (
           <div className="lg:sticky lg:top-0 lg:z-20 lg:h-(--head) lg:bg-background">
-            <ListPageHeader title={title} className="pt-0 md:pb-20 lg:pb-11" titleClassName="text-[length:min(var(--text-page-title),var(--text-7xl))]" />
+            <ListPageHeader title={title} phoneHead="none" className="pt-0 md:pb-20 lg:pb-11" titleClassName="text-[length:min(var(--text-page-title),var(--text-7xl))]" />
+            {corner && <div className="absolute top-navbar right-0 max-lg:hidden">{corner}</div>}
           </div>
         )}
         {children}

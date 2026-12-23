@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { dragGoal, pointOnTable, withinReach } from "./reach"
+import { dragGoal, pointAtDepth, pointOnTable, withinReach } from "./reach"
 
 const BOX = { left: 0, top: 0, width: 100, height: 100 }
 
@@ -85,5 +85,30 @@ describe("the pose of a dragged thing", () => {
     expect(out.scale).toBeCloseTo(1.1, 10)
     // Its place is left alone
     expect(home.position.toArray()).toEqual([1, 0.03, 2])
+  })
+})
+
+describe("the point under the pointer at a depth", () => {
+  const view = camera([0, 10, 10], [0, 0, 0])
+
+  it("is as far from the camera, along the way it looks, as asked, and on the line from the eye through the pointer", () => {
+    const depth = Math.hypot(10, 10) / 2
+    const at = pointAtDepth(view, BOX, 50, 50, depth, false)!
+    // the middle of the canvas: halfway along the line to the middle of the table
+    expect(at.x).toBeCloseTo(0, 6)
+    expect(at.y).toBeCloseTo(5, 6)
+    expect(at.z).toBeCloseTo(5, 6)
+    // off the middle, the same depth along the way the camera looks, on the ray that meets the table under the pointer
+    const off = pointAtDepth(view, BOX, 80, 70, depth, false)!
+    const forward = view.getWorldDirection(new Vector3())
+    expect(new Vector3(off.x, off.y, off.z).sub(view.position).dot(forward)).toBeCloseTo(depth, 6)
+    const [tx, tz] = pointOnTable(view, BOX, 80, 70, 0, false)!
+    const toTable = new Vector3(tx, 0, tz).sub(view.position).normalize()
+    const toNear = new Vector3(off.x, off.y, off.z).sub(view.position).normalize()
+    expect(toNear.distanceTo(toTable)).toBeLessThan(1e-6)
+  })
+
+  it("is nothing on a canvas with no size", () => {
+    expect(pointAtDepth(view, { left: 0, top: 0, width: 0, height: 0 }, 0, 0, 5, false)).toBeNull()
   })
 })

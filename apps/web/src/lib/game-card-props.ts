@@ -1,7 +1,9 @@
+import { createElement } from "react"
 import { cardPicture, pictureUrl, type CatalogEntry, type CatalogGame } from "@pbgo/catalog"
 import { isNewGame } from "@pbgo/catalog/filter"
 import { isBetaGame } from "@pbgo/games/registry"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
+import { GameFavoriteMark } from "@/components/game-favorite-mark"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 
@@ -58,7 +60,22 @@ export function catalogCardProps(entry: CatalogEntry, locale: SiteLocale = "en")
     badges: { soon: card.soon, beta: card.beta },
     players: playersLabel(game.players, locale),
     duration: durationLabel(game.duration, locale),
+    short: { players: playersShort(game.players), duration: durationShort(game.duration) },
+    // The mark of a favourite, just right of the name, for a signed-in member (drawn in the browser, which knows who it is)
+    mark: createElement(GameFavoriteMark, { slug: entry.slug }),
   }
+}
+
+/** The players as a phone's card writes them, the same in every language, the icon saying what they are: "2–5", "2", "2+". */
+export function playersShort(players: { min: number; max: number | null } | undefined | null): string | undefined {
+  if (!players) return undefined
+  if (players.max === null) return `${players.min}+`
+  return players.max === players.min ? `${players.min}` : `${players.min}–${players.max}`
+}
+
+/** The duration as a phone's card writes it, in minutes with the sign of the minute: "20'". */
+export function durationShort(minutes: number | undefined | null): string | undefined {
+  return minutes == null ? undefined : `${minutes}'`
 }
 
 /** How wide the image CDN is asked for the picture of a suggestion of the search field: 96px, twice that for a dense screen. */

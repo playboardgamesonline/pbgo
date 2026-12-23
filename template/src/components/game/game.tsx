@@ -12,6 +12,7 @@ import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-ov
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -79,7 +80,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
   const { busy, playing } = useMoveClock(timeline, held && opening)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const previous = useRef<{ round: number; active: string | null; phase: string } | null>(null)
 
   const meId = view.me?.id ?? null
@@ -142,19 +143,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: t("pointsShort", { points: 12 }) })),
     }),
   })
-
-  /** What the viewer does: a card, a bid. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
-  async function send(action: { type: string } & Record<string, unknown>) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
 
   const history = useMemo(
     () =>

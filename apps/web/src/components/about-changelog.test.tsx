@@ -17,7 +17,7 @@ const ENTRIES: ChangelogEntry[] = [
   { id: "2026-12-17", date: "2026-12-17", hello: { en: "Hey!" }, text: { en: "We're open." }, bye: { en: "See you at the table." } },
 ]
 
-vi.mock("@pbgo/catalog/server", () => ({ getChangelog: async () => ENTRIES }))
+vi.mock("@pbgo/catalog/server", () => ({ getChangelog: async () => ENTRIES, getArticles: async () => [] }))
 // The footer reads the router (its language links), which a test has not: it is not what is compared here.
 vi.mock("@/components/site-footer", () => ({ SiteFooter: () => null }))
 

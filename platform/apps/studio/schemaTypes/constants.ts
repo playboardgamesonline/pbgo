@@ -36,6 +36,9 @@ export const TRANSLATED_FIELDS = {
   expansion: { names: "localizedName", description: "description", rules: "url", cover: "image", boxFront: "image" },
   category: { names: "localizedName" },
   changelogEntry: { hello: "string", text: "paragraph", bye: "string" },
+  article: { title: "string", excerpt: "paragraph", cover: "image" },
+  newsText: { text: "paragraph" },
+  newsMedia: { image: "image", caption: "string" },
   // An item of a game's `modes`, not a document: the seed and the migration, which go by the type of a document, never meet it
   gameMode: { names: "localizedName", description: "description" },
 } as const satisfies Record<string, Record<string, TranslatedKind>>

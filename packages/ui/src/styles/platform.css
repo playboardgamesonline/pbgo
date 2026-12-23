@@ -127,6 +127,8 @@
 
   /* Height of the fixed navbar: its two 3.5rem containers in 1.5rem of padding all around (`p-6`), so 1.5rem from the top and from the sides of the window and 1.5rem of air under them: `h-navbar`, and `pt-navbar` / `scroll-mt-navbar` on what sits under it */
   --spacing-navbar: 6.5rem;
+  /* Room that a member's tab bar takes at the foot of a phone's screen (`NavbarTabBar`): its 3.75rem, the 1.75rem under it and 1rem over the page, plus the home indicator. `pb-tab-bar`, and the body's padding while the bar is mounted */
+  --spacing-tab-bar: calc(6.5rem + env(safe-area-inset-bottom));
 
   /* Motion: `duration-fast`, `duration-base`, `duration-slow`, `ease-standard` */
   --transition-duration-fast: 100ms;
@@ -149,6 +151,10 @@
    * and 58% of a 1440 px screen. It sets no line-height: the title's own (`display-title`) is.
    */
   --text-display: clamp(2rem, 5.8vw + 0.9rem, 7rem);
+
+  /* The words drawn inside a small picture of a screen, as a browser's own label in the steps that install the web app (`InstallSteps`): 10px, a step under `text-xs`, and never a text to read on its own */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 1;
 
   /*
    * The title of a page that lists something (Games, Tables, Tournaments), `page-title`: one line, 8rem from a window of 850px and wider. Under that it follows the window (16vw less 0.5rem, 2.5rem at the least),
@@ -205,6 +211,26 @@
   }
   to {
     background-position: -30% 0;
+  }
+}
+
+/* The tumbleweed of an empty list (`DesertScene`), in the units of its drawing: it crosses from the left to the right, then rests out of sight, and hops as it goes. */
+@keyframes tumbleweed-cross {
+  from {
+    transform: translateX(-180px);
+  }
+  65%,
+  to {
+    transform: translateX(100px);
+  }
+}
+
+@keyframes tumbleweed-hop {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-7px);
   }
 }
 
@@ -625,9 +651,32 @@
     --piece-gold: oklch(0.82 0.15 88);
     --piece-ivory: oklch(0.96 0.02 85);
     --piece-ink: oklch(0.22 0.02 60);
-    /* The colours of the rank crests (`rank-crests.tsx`), exactly the owner's: Grandmaster's violet from the top of its shield to its foot, and the white and the grey of the light in the star of a crest */
+    /* The mark of a favourite game (`FavoriteMarkIcon`), the owner's pink: the top and the foot of its card, and the heart on it */
+    --favorite-top: #ff8acb;
+    --favorite-bottom: #ff2d92;
+    --favorite-heart: #ffffff;
+    /* The colours of the rank crests (`rank-crests.tsx`), exactly the owner's: the top and the foot of the fill of each tier (Legend's five stops from its top left to its foot), and the white and the grey of the light in the star of a crest. `crest-colours.ts` holds the same values for a game's screen */
+    --crest-apprentice-top: #525252;
+    --crest-apprentice-bottom: #292929;
+    --crest-bronze-top: #d1a66e;
+    --crest-bronze-bottom: #8c4500;
+    --crest-silver-top: #dce5e8;
+    --crest-silver-bottom: #8aa8b5;
+    --crest-gold-top: #f7f4cf;
+    --crest-gold-bottom: #f07e00;
+    --crest-platinum-top: #5aeded;
+    --crest-platinum-bottom: #109393;
+    --crest-diamond-top: #c9dbff;
+    --crest-diamond-bottom: #286efa;
+    --crest-master-top: #ff99ff;
+    --crest-master-bottom: #ff14ff;
     --crest-grandmaster-top: #aa80ff;
     --crest-grandmaster-bottom: #6214ff;
+    --crest-legend-1: #fdce71;
+    --crest-legend-2: #b1feb1;
+    --crest-legend-3: #64e9f5;
+    --crest-legend-4: #f0fef1;
+    --crest-legend-5: #ee5c9d;
     --crest-star-light: #ffffff;
     --crest-star-shade: #e0e0e0;
     /* What is cut out of a picture, the ring round a status dot: the colour of what the picture is on, the page's, or the grey of the container that `glass` makes */
@@ -809,4 +858,11 @@ html.platform {
 
 html.platform body[data-scroll-locked] {
   margin-right: 0 !important;
+}
+
+/* While a member's tab bar is at the foot of a phone's screen (`NavbarTabBar` sets `data-tab-bar` on `<html>`), the page ends above it */
+@media (width < 48rem) {
+  html[data-tab-bar] body {
+    padding-bottom: var(--spacing-tab-bar);
+  }
 }

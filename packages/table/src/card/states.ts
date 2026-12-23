@@ -1,10 +1,10 @@
 import type { Field } from "../debug/settings"
 
 /**
- * How a card stands for the player. The game says `base`, `interactive` (can be chosen now), `selected` (picked), `disabled` (cannot be chosen now, though others can) or `out` (its player is out of the round); the table raises an
- * `interactive` card to `hover` and `pressed` by itself, from the pointer and the keyboard, and draws each state's bloom of light and lift. A game may also say `hover` or `pressed`, for a card whose whole zone the pointer is over.
+ * How a card stands for the player. The game says `base`, `ready` (can be picked before the turn comes, `usePlayAhead`: it lies as `base` does, with no light, since the light says it is one's turn), `interactive` (can be chosen now), `selected` (picked), `disabled` (cannot be chosen now, though others can) or `out` (its player is out of the round); the table raises an
+ * `interactive` or a `ready` card to `hover` and `pressed` by itself, from the pointer and the keyboard, and draws each state's bloom of light and lift. A game may also say `hover` or `pressed`, for a card whose whole zone the pointer is over.
  */
-export const CARD_STATES = ["base", "interactive", "hover", "pressed", "selected", "disabled", "out"] as const
+export const CARD_STATES = ["base", "ready", "interactive", "hover", "pressed", "selected", "disabled", "out"] as const
 export type CardState = (typeof CARD_STATES)[number]
 
 /** What the visitor does to a card now: the pointer is over it, the keyboard focus is on it, the pointer is down on it */
@@ -22,7 +22,7 @@ export function effectiveState(state: CardState, touch: Touch): CardState {
 }
 
 /** Whether a card the game says is in this state can be pressed: it is chosen, picked, or about to be. Everything else lets the pointer by */
-export const isPressable = (state: CardState) => state === "interactive" || state === "hover" || state === "pressed" || state === "selected"
+export const isPressable = (state: CardState) => state === "ready" || state === "interactive" || state === "hover" || state === "pressed" || state === "selected"
 
 /**
  * What the table does for each state, read on every frame so the debug panel tunes it live. The bloom is a number from 0 to 1, how far it is lit, and the colour and the strength it is multiplied by come from the game's `UI_THEME.card`.
@@ -158,7 +158,7 @@ export function stateLook(state: CardState, S: typeof CARD_STATE_SETTINGS = CARD
       return { bloom: S.selectedBloom, lift: S.selectedLift, scale: S.selectedScale, dim: 0, theme: "selected" }
     case "disabled":
       return { bloom: 0, lift: 0, scale: 1, dim: S.disabledDim, theme: null }
-    // `base` lies as it is, and `out` is the grey of the card's own picture
+    // `base` and `ready` lie as they are, and `out` is the grey of the card's own picture
     default:
       return { bloom: 0, lift: 0, scale: 1, dim: 0, theme: null }
   }

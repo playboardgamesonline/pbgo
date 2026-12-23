@@ -54,9 +54,9 @@ export type CardProps = {
   /** Drawn over everything else, the blooms of other cards included */
   above?: boolean
   /**
-   * How the card stands for the player: `base`, `interactive` (can be chosen now), `selected` (picked), `disabled`, `out`, or `hover` and `pressed` to force them. The table draws the state itself: a bloom of light in the game's colours (`UI_THEME.card`), the lift and the growth of
-   * a card under the pointer or picked, the dip of a pressed one, the dark of a disabled one. It raises an `interactive` card to `hover` and `pressed` from the pointer and the keyboard, so a game wires none of it. Without a state the card has none: it only reports the pointer
-   * and the game lifts and lights it with `gloss`. A card that can be pressed (`interactive`, `selected`) takes `onPress`, and only such a card does: one in any other state lets the pointer by
+   * How the card stands for the player: `base`, `ready` (can be picked before the turn comes, with no light), `interactive` (can be chosen now), `selected` (picked), `disabled`, `out`, or `hover` and `pressed` to force them. The table draws the state itself: a bloom of light in the game's colours (`UI_THEME.card`), the lift and the growth of
+   * a card under the pointer or picked, the dip of a pressed one, the dark of a disabled one. It raises an `interactive` or a `ready` card to `hover` and `pressed` from the pointer and the keyboard, so a game wires none of it. Without a state the card has none: it only reports the pointer
+   * and the game lifts and lights it with `gloss`. A card that can be pressed (`ready`, `interactive`, `selected`) takes `onPress`, and only such a card does: one in any other state lets the pointer by
    */
   state?: CardState
   /** The card was pressed: a click, a tap, or Enter or Space on its keyboard stand-in. A card in a state takes it only while it can be pressed; one with no state takes a click or a tap alone, with no light and no key */
@@ -80,9 +80,9 @@ export type CardProps = {
    * Where the card is drawn while it is held at the point (`x`, `z`) of the table, in the card's own frame, written into `out`: for a card whose frame is not the table's, a card of a hand held on the screen (`ScreenHand`), which lies down on the table under the pointer as it is
    * dragged (`screen.local` turns a pose of the table into that frame). The pointer then holds the card by its middle. Default: the card's own `target`, lifted, under the pointer (`dragGoal`)
    */
-  heldPose?: (x: number, z: number, out: Pose, home: Pose) => Pose
+  heldPose?: (x: number, z: number, out: Pose, home: Pose, near?: { x: number; y: number; z: number } | null) => Pose
   /** Where the card is carried while another card is dragged and takes it along (a group of picked cards that follows the one held): a point of the table, or null while it is not carried. Read on every frame; the card is drawn there with `heldPose` */
-  carried?: () => { x: number; z: number } | null
+  carried?: () => { x: number; z: number; near?: { x: number; y: number; z: number } } | null
   /** The card is picked up */
   onDragStart?: () => void
   /** The card was let go, on a zone or on none: which, and where it lay. The card goes back to its `target`; the game changes the target in the same step when the drop does something */
@@ -102,6 +102,8 @@ const scaleTmp = new Vector3()
 const normalTmp = new Vector3()
 const toCamera = new Vector3()
 const quatTmp = new Quaternion()
+const riseTmp = new Vector3()
+const eyeTmp = new Vector3()
 
 // A target that moves farther than this in one go sends the card flying instead of gliding
 const JUMP = 4
@@ -223,6 +225,8 @@ export function Card({
     level: heldPose ? 0 : target.position.y,
     grab: heldPose ? "centre" : "keep",
     position: () => ref.current?.position ?? null,
+    // a card held in another frame is carried at the depth it was taken at first, under the pointer
+    ...(heldPose ? { world: () => (ref.current ? ref.current.getWorldPosition(new Vector3()) : null) } : {}),
     dropOn,
     onClick: pressable
       ? (e) => {
@@ -359,7 +363,7 @@ export function Card({
     if (!g) return
     // While the card is held it goes where the pointer has it, lifted; the rest of the time it goes to the place the game gives it
     const held = drag.held.current ?? carried?.() ?? null
-    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal, target) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
+    const aim = held ? (heldPose ? heldPose(held.x, held.z, goal, target, held.near) : dragGoal(goal, target, held.x, held.z, DRAG_SETTINGS.lift, DRAG_SETTINGS.grow)) : target
     if (!held && !flight.current && target.position.distanceTo(lastOne.current) > JUMP && g.position.distanceTo(target.position) > JUMP) start(g)
     lastOne.current.copy(aim.position)
 
@@ -487,7 +491,10 @@ export function Card({
     const grown = lived.current.scale * (1 + bounce.value)
     if (rise.current && (stated || moved.current || up !== 0 || grown !== 1)) {
       g.getWorldQuaternion(quatTmp)
-      rise.current.position.set(0, up, 0).applyQuaternion(quatTmp.invert())
+      // a card held by the pointer rises toward the camera, along the line from the eye through it, so that it stays under the pointer; one at its place rises straight up
+      if (held) g.getWorldPosition(riseTmp).negate().add(camera.getWorldPosition(eyeTmp)).normalize().multiplyScalar(up)
+      else riseTmp.set(0, up, 0)
+      rise.current.position.copy(riseTmp).applyQuaternion(quatTmp.invert())
       rise.current.scale.setScalar(grown)
       moved.current = up !== 0 || grown !== 1
     }

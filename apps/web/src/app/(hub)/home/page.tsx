@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getSessionState } from "@pbgo/accounts/server"
-import { plainText } from "@pbgo/catalog/articles"
+import { inLanguage, summaryOfArticle } from "@pbgo/catalog/articles"
 import { getArticles, getCatalog } from "@pbgo/catalog/server"
 import { NO_AGE_STATES } from "@pbgo/core/lib/age-rules"
 import { playerRange } from "@pbgo/ui/tables"
@@ -15,9 +15,13 @@ import { expansionOption } from "@/lib/game-activity-props"
 import { gamePicture } from "@/lib/game-card-props"
 import { gameThumb } from "@/lib/game-thumb"
 import { getHubFigures } from "@/lib/hub-stats"
-import { DEMO_ARTICLE, demoTournaments, openTournaments, type AsideGame } from "@/lib/home-aside"
+import { demoTables } from "@/lib/demo-data"
+import { DEMO_ARTICLE, demoTournaments, HOME_TABLES, openTournaments, type AsideGame, type HomeTable } from "@/lib/home-aside"
 import { memberGames } from "@/lib/member-games"
+import { openTables } from "@/lib/open-tables"
+import { ShareHomeTables } from "@/components/home-open-tables"
 import { HOME_TEXTS } from "@/lib/i18n/home"
+import { hrefIn } from "@/lib/i18n/locales"
 import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
 
 // The home of a signed-in member. The proxy sends a visitor who has a session from `/` to it, instead of leaving them on the public home (`apps/web/src/proxy.ts`), and a visitor
@@ -65,27 +69,34 @@ export default async function MemberHome() {
     })),
   )
 
-  // The right column: the latest article of the news (`getArticles`) and the tournaments that are open. No tournament is recorded yet (`getTournaments` lists none), so a member's column says so; the demo account of development has some made up (and an article while there is none), to look at it with something in it
+  // The right column: the latest article of the news (`getArticles`), the open tables (the public lobbies of every game, the newest first: `publicTableRows`) and the tournaments that are open. No tournament is recorded yet (`getTournaments` lists none), so a member's column says so; the demo account of development has some made up (and an article while there is none), to look at it with something in it
   const asideGames: AsideGame[] = playable.map((entry) => ({ slug: entry.slug, name: entry.game.name, ...gameThumb(entry.game) }))
   const demo = isDemoAccount(account)
+  const locale = await memberLocale()
   const latest = (await getArticles())[0]
   const article = latest
-    ? { id: latest.id, title: latest.title, summary: latest.excerpt || plainText(latest.body), date: latest.publishedAt.slice(0, 10), ...(latest.cover ? { picture: `${latest.cover}?w=640&h=360&fit=crop&auto=format` } : {}), href: `/news/${latest.slug}` }
+    ? { id: latest.id, title: inLanguage(latest.title, locale), summary: summaryOfArticle(latest, locale), date: latest.publishedAt.slice(0, 10), picture: `${inLanguage(latest.cover, locale)}?w=640&h=360&fit=crop&auto=format`, href: hrefIn(`/news/${latest.slug}`, locale) }
     : demo
       ? DEMO_ARTICLE
       : null
+  const tables: HomeTable[] = demo
+    ? demoTables(asideGames)
+    : await openTables(HOME_TABLES, asideGames)
   const tournaments = demo ? demoTournaments(asideGames, new Date()) : openTournaments(await Promise.all(asideGames.map(async (game) => ({ game, tournaments: await getTournaments(game.slug) }))))
 
   // The consent banner floats over the page, the play zone and the social panel included, and takes no room from it (the owner's call, 2026-12-10), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `xl`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does
-  const t = HOME_TEXTS[await memberLocale()]
+  const t = HOME_TEXTS[locale]
   return (
     <MemberLocale>
-      <div className="flex min-h-svh flex-col">
+      {/* On a phone with the tab bar of a member (`webAppInstall`, `data-tab-bar`), the page ends above the bar, the play zone takes the whole height under the navbar, and the column is not drawn: its news and its tables are the pages of their tabs */}
+      <div data-home-page="" className="flex min-h-svh flex-col max-md:[html[data-tab-bar]_&]:min-h-[calc(100svh-var(--spacing-tab-bar))]">
         <main className="flex flex-1 flex-col pt-navbar">
           <h1 className="sr-only">{t.title}</h1>
-          <div className="mb-4 flex flex-1 flex-col gap-6 px-gutter pt-4 pb-gutter xl:flex-row xl:gap-x-gutter">
+          {/* The row at the top of a phone's screen offers these tables when none of the member's friends is connected */}
+          <ShareHomeTables tables={tables} />
+          <div className="mb-4 flex flex-1 flex-col gap-6 px-6 pt-4 pb-gutter md:px-8 xl:flex-row xl:gap-x-gutter max-md:[html[data-tab-bar]_&]:my-0 max-md:[html[data-tab-bar]_&]:py-0">
             <HomePlay className="flex-1" figures={figures} games={games} account={{ id: account.id, nickname: account.nickname, avatarUrl: account.avatarUrl }} />
-            <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96" article={article} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
+            <HomeAside className="w-full xl:w-80 xl:shrink-0 2xl:w-96 max-md:[html[data-tab-bar]_&]:hidden" article={article} tables={tables} tournaments={tournaments} timeFormat={account.preferences.timeFormat} />
           </div>
         </main>
       </div>

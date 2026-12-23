@@ -23,7 +23,7 @@ export default async function ProfileLayout({ children }: Readonly<{ children: R
   return (
     <AccountShell>
       <ProfileHeader head={head} note={isDemoAccount(account) ? t.demoNote : undefined} locale={locale}>
-        <EditProfileButton head={head} demo={isDemoAccount(account)} address="me" />
+        <EditProfileButton head={head} account={account} address="me" />
         {handle && (
           <Button asChild variant="outline">
             <Link href={profilePath(handle, "account")}>{t.viewPublic}</Link>

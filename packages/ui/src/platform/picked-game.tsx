@@ -5,6 +5,7 @@ import { Add01Icon, Alert02Icon, Cancel01Icon, Settings02Icon } from "@hugeicons
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { Rank } from "../ranks"
 import { cn } from "../utils"
+import { Button } from "./button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./dialog"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card"
 import { RankBadge } from "./rank-badge"
@@ -45,8 +46,8 @@ function GameRank({ rank }: { rank?: Rank | null }) {
   if (!rank) return <span className="text-xs text-muted-foreground">{words.unranked}</span>
   return (
     <span className="flex items-center gap-1.5">
-      <RankEmblem rank={rank} className="size-5 rounded-md text-xs @max-[7.5rem]/tile:size-4" />
-      <RankBadge rank={rank} quiet />
+      <RankEmblem rank={rank} className="size-5 @max-[7.5rem]/tile:size-4" />
+      <RankBadge rank={rank} quiet crest={false} />
     </span>
   )
 }
@@ -72,13 +73,15 @@ type PickedGameProps = Omit<React.ComponentProps<"div">, "children"> &
     configured?: boolean
     /** Why the game cannot be played now: the tile is off, with a warning at its corner that says it on hover, and its settings do not open. */
     unavailable?: string
+    /** On a phone (under `md`), the bare tile of the owner's mock-up: no cross and no gear on the picture, whose press still opens the settings, and the cross is a "take out" button at the foot of that window. */
+    compact?: boolean
   }
 
 /**
  * A game that is in the search: its picture, its name, its rank when the search is for the rank, a cross, a black circle over the top right corner of the picture, that takes it out, and, with `config`, the settings that a press on the picture opens. They are in a `Dialog`, a window
  * with the game's name in its title and the same width as the settings of a lobby, which scrolls when the settings are taller than the screen.
  */
-function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loading = "lazy", config, configured = false, unavailable, className, ...props }: PickedGameProps) {
+function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loading = "lazy", config, configured = false, unavailable, compact = false, className, ...props }: PickedGameProps) {
   const words = useUiWords().play
   const frame = (
     <span className={cn("relative block aspect-4/3 w-full overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[opacity,filter] duration-fast", CORNERS, unavailable !== undefined && "opacity-50 grayscale")}>
@@ -86,7 +89,7 @@ function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loa
     </span>
   )
   return (
-    <div data-slot="picked-game" data-unavailable={unavailable !== undefined ? "" : undefined} className={cn("@container/tile relative flex min-w-0 flex-col gap-3", className)} {...props}>
+    <div data-slot="picked-game" data-unavailable={unavailable !== undefined ? "" : undefined} className={cn("@container/tile relative flex min-w-0 flex-col gap-3", compact && "max-md:gap-1.5", className)} {...props}>
       {config !== undefined && unavailable === undefined ? (
         <Dialog>
           <DialogTrigger asChild>
@@ -94,7 +97,7 @@ function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loa
               {frame}
               <span
                 aria-hidden="true"
-                className="absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-md bg-background/70 text-foreground backdrop-blur-sm transition-opacity duration-fast group-hover/config:opacity-100 group-focus-visible/config:opacity-100 group-data-[state=open]/config:opacity-100 [@media(hover:hover)]:opacity-0 @max-[7.5rem]/tile:size-6"
+                className={cn("absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-md bg-background/70 text-foreground backdrop-blur-sm transition-opacity duration-fast group-hover/config:opacity-100 group-focus-visible/config:opacity-100 group-data-[state=open]/config:opacity-100 [@media(hover:hover)]:opacity-0 @max-[7.5rem]/tile:size-6", compact && "max-md:hidden")}
               >
                 <HugeiconsIcon icon={Settings02Icon} strokeWidth={2} className="size-4 @max-[7.5rem]/tile:size-3.5" />
               </span>
@@ -106,6 +109,12 @@ function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loa
               <DialogTitle>{name} settings</DialogTitle>
             </DialogHeader>
             {config}
+            {compact && onRemove && (
+              // Taking the game out takes its tile away, and the window with it
+              <Button variant="secondary" className="md:hidden" onClick={onRemove}>
+                {words.takeOut(name)}
+              </Button>
+            )}
           </DialogContent>
         </Dialog>
       ) : (
@@ -132,12 +141,12 @@ function PickedGame({ name, picture, logo, showRank = false, rank, onRemove, loa
           type="button"
           aria-label={words.takeOut(name)}
           onClick={onRemove}
-          className="absolute -top-2 -right-2 z-10 flex size-6 items-center justify-center rounded-full bg-background ring-1 ring-foreground/30 transition-shadow duration-fast outline-none hover:ring-foreground/60 focus-visible:ring-2 focus-visible:ring-ring @max-[7.5rem]/tile:-top-1.5 @max-[7.5rem]/tile:-right-1.5 @max-[7.5rem]/tile:size-5"
+          className={cn("absolute -top-2 -right-2 z-10 flex size-6 items-center justify-center rounded-full bg-background ring-1 ring-foreground/30 transition-shadow duration-fast outline-none hover:ring-foreground/60 focus-visible:ring-2 focus-visible:ring-ring @max-[7.5rem]/tile:-top-1.5 @max-[7.5rem]/tile:-right-1.5 @max-[7.5rem]/tile:size-5", compact && "max-md:hidden")}
         >
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.5} aria-hidden="true" className="size-4 @max-[7.5rem]/tile:size-3.5" />
         </button>
       )}
-      <span className="flex min-h-10.5 min-w-0 flex-col items-center gap-0.5 px-1 text-center">
+      <span className={cn("flex min-h-10.5 min-w-0 flex-col items-center gap-0.5 px-1 text-center", compact && !showRank && "max-md:min-h-0")}>
         <span className={cn("max-w-full truncate text-sm @max-[7.5rem]/tile:text-xs", unavailable !== undefined && "text-muted-foreground")}>{name}</span>
         {showRank && <GameRank rank={rank} />}
       </span>

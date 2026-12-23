@@ -51,14 +51,15 @@ describe("the pager", () => {
     expect(page).toContain("snap-start")
   })
 
-  it("takes the height it is given, and cuts what a page holds over it", () => {
-    const html = pager(["one", "two"], { className: "flex-1" })
-    expect(/<div[^>]*data-slot="pager"[^>]*class="[^"]*\bmin-h-0\b[^"]*\bflex-1\b/.test(html)).toBe(true)
+  it("is as tall as the page in view, never past the height it is given, and cuts what a page holds over it", () => {
+    const html = pager(["one", "two"])
+    expect(/<div[^>]*data-slot="pager"[^>]*class="[^"]*\bmin-h-0\b/.test(html)).toBe(true)
     const track = /<div[^>]*data-slot="pager-track"[^>]*>/.exec(html)?.[0] ?? ""
     expect(track).toContain("min-h-0")
-    expect(track).toContain("flex-1")
+    expect(track).not.toContain("flex-1")
+    expect(track).toContain("items-start")
     expect(track).toContain("overflow-y-hidden")
-    expect(/<div[^>]*data-slot="pager-page"[^>]*>/.exec(html)?.[0]).toContain("h-full")
+    expect(/<div[^>]*data-slot="pager-page"[^>]*>/.exec(html)?.[0]).not.toContain("h-full")
   })
 
   it("is empty of pages and of dots when it has none", () => {

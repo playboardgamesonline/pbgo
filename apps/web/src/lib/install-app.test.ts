@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { installPlatform, installWay, type InstallCaps } from "./install-app"
+import { installPlatform, installWay, iosShareBehindMore, type InstallCaps } from "./install-app"
 
 const UA = {
   chromeMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   safariMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
   oldSafariMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Safari/605.1.15",
+  iphone26: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+  firefoxAndroid: "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0",
   iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
   chromeIphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1",
   firefoxMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0",
@@ -37,9 +39,23 @@ describe("installWay", () => {
     expect(installWay(caps({ userAgent: UA.safariMac, maxTouchPoints: 5 }))).toBe("ios")
   })
 
+  it("tells an Android browser that has not offered its window which menu to open", () => {
+    expect(installWay(caps({ userAgent: UA.android, maxTouchPoints: 5 }))).toBe("android")
+    expect(installWay(caps({ userAgent: UA.firefoxAndroid, maxTouchPoints: 5 }))).toBe("android")
+    expect(installWay(caps({ userAgent: UA.android, maxTouchPoints: 5, promptable: true }))).toBe("prompt")
+  })
+
   it("tells Safari 17 and later on a Mac to use Add to Dock, and an older one where the menus are", () => {
     expect(installWay(caps({ userAgent: UA.safariMac }))).toBe("mac-safari")
     expect(installWay(caps({ userAgent: UA.oldSafariMac }))).toBe("other")
+  })
+})
+
+describe("iosShareBehindMore", () => {
+  it("is Safari 26 and later, whose Share button is behind •••, and no other browser of an iPhone", () => {
+    expect(iosShareBehindMore(UA.iphone26)).toBe(true)
+    expect(iosShareBehindMore(UA.iphone)).toBe(false)
+    expect(iosShareBehindMore(UA.chromeIphone)).toBe(false)
   })
 })
 

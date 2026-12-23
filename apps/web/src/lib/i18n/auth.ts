@@ -3,7 +3,7 @@ import type { SiteLocale } from "./locales"
 // The words of the sign-in and the sign-up (`/login`, `/signup`, and `/fr/login`…), in each language of the hub: the two cards, the step of the code that confirms the address, the second step of the
 // sign-in (an authenticator app's code) and the row of the providers. The frame of the page (the legal links and the fine print of its foot) is the footer's, `CHROME_TEXTS`. What the server answers
 // when a sign-in or a sign-up is refused (a wrong password, an address that is not valid) comes from `@pbgo/accounts`, in English for now, and so does the sentence of the newsletter's box, which is kept
-// with the consent as it was agreed to (`NEWSLETTER_CONSENT`). A sentence that holds a link is three parts: what comes before the link, the link's words and what comes after.
+// with the consent as it was agreed to (`NEWSLETTER_CONSENTS`). A sentence that holds a link is three parts: what comes before the link, the link's words and what comes after.
 
 /** A sentence around a link: the words before it, the link's own and the words after it. */
 export type AroundLink = readonly [before: string, link: string, after: string]

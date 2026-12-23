@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
 // The words of a member's profile (their own, `/me/profile`, and anybody's, `/player/<handle>`) and of their career (`/me/career`), in each language of the hub. These pages have no
-// `/<lang>` address: they are in the language of the visitor's settings (`memberLocale`). The rank names, the pronouns and the names of the spoken languages stay as the platform writes them.
+// `/<lang>` address: they are in the language of the visitor's settings (`memberLocale`). The rank names and the pronouns stay as the platform writes them.
 
 export type ProfileTexts = {
   /** The `<title>` of a public profile (never the name: the analytics read the title). */
@@ -61,13 +61,12 @@ export type ProfileTexts = {
   history: string
   noFinishedTitle: string
   noFinishedText: string
-  rankPoints: (game: string) => string
   noRankTitle: string
   noRankText: string
   ranks: string
   stats: string
   ranksAndStats: string
-  stat: { played: string; ranked: string; wins: string; winRate: string; time: string; most: string }
+  stat: { played: string; wins: string; time: string }
 }
 
 const en: ProfileTexts = {
@@ -125,13 +124,12 @@ const en: ProfileTexts = {
   history: "History",
   noFinishedTitle: "No finished game yet",
   noFinishedText: "Once a game is over, its result, its rank and who you played against are kept here.",
-  rankPoints: (game) => `${game}: rank points`,
   noRankTitle: "No rank yet",
   noRankText: "Your rank on each game is shown here once you have played ranked.",
   ranks: "Ranks",
   stats: "Stats",
   ranksAndStats: "Ranks and stats",
-  stat: { played: "Games played", ranked: "Ranked games", wins: "Wins", winRate: "Win rate", time: "Time played", most: "Most played" },
+  stat: { played: "Games", wins: "Wins", time: "Time played" },
 }
 
 const fr: ProfileTexts = {
@@ -189,13 +187,12 @@ const fr: ProfileTexts = {
   history: "Historique",
   noFinishedTitle: "Pas encore de partie terminée",
   noFinishedText: "Quand une partie est finie, son résultat, ton rang et tes adversaires sont gardés ici.",
-  rankPoints: (game) => `${game} : points de rang`,
   noRankTitle: "Pas encore de rang",
   noRankText: "Ton rang dans chaque jeu s'affiche ici dès que tu as joué en classé.",
   ranks: "Rangs",
   stats: "Statistiques",
   ranksAndStats: "Rangs et statistiques",
-  stat: { played: "Parties jouées", ranked: "Parties classées", wins: "Victoires", winRate: "Taux de victoire", time: "Temps de jeu", most: "Le plus joué" },
+  stat: { played: "Parties", wins: "Victoires", time: "Temps de jeu" },
 }
 
 const es: ProfileTexts = {
@@ -253,13 +250,12 @@ const es: ProfileTexts = {
   history: "Historial",
   noFinishedTitle: "Aún no hay partidas terminadas",
   noFinishedText: "Cuando una partida termina, su resultado, tu rango y tus rivales se guardan aquí.",
-  rankPoints: (game) => `${game}: puntos de rango`,
   noRankTitle: "Aún sin rango",
   noRankText: "Tu rango en cada juego aparece aquí cuando hayas jugado clasificatorias.",
   ranks: "Rangos",
   stats: "Estadísticas",
   ranksAndStats: "Rangos y estadísticas",
-  stat: { played: "Partidas jugadas", ranked: "Partidas clasificatorias", wins: "Victorias", winRate: "Tasa de victorias", time: "Tiempo jugado", most: "Más jugado" },
+  stat: { played: "Partidas", wins: "Victorias", time: "Tiempo jugado" },
 }
 
 const de: ProfileTexts = {
@@ -317,13 +313,12 @@ const de: ProfileTexts = {
   history: "Verlauf",
   noFinishedTitle: "Noch keine beendete Partie",
   noFinishedText: "Ist eine Partie vorbei, werden hier Ergebnis, Rang und Gegner gespeichert.",
-  rankPoints: (game) => `${game}: Rangpunkte`,
   noRankTitle: "Noch kein Rang",
   noRankText: "Dein Rang in jedem Spiel erscheint hier, sobald du gewertet gespielt hast.",
   ranks: "Ränge",
   stats: "Statistiken",
   ranksAndStats: "Ränge und Statistiken",
-  stat: { played: "Gespielte Partien", ranked: "Gewertete Partien", wins: "Siege", winRate: "Siegquote", time: "Spielzeit", most: "Am meisten gespielt" },
+  stat: { played: "Partien", wins: "Siege", time: "Spielzeit" },
 }
 
 const zh: ProfileTexts = {
@@ -381,13 +376,12 @@ const zh: ProfileTexts = {
   history: "历史",
   noFinishedTitle: "还没有完成的对局",
   noFinishedText: "对局结束后，结果、段位和对手都会保存在这里。",
-  rankPoints: (game) => `${game}：段位积分`,
   noRankTitle: "还没有段位",
   noRankText: "参加排位赛后，你在每个游戏中的段位会显示在这里。",
   ranks: "段位",
   stats: "统计",
   ranksAndStats: "段位与统计",
-  stat: { played: "已玩对局", ranked: "排位对局", wins: "胜场", winRate: "胜率", time: "游戏时长", most: "最常玩" },
+  stat: { played: "对局", wins: "胜场", time: "游戏时长" },
 }
 
 const ja: ProfileTexts = {
@@ -445,13 +439,12 @@ const ja: ProfileTexts = {
   history: "履歴",
   noFinishedTitle: "終了したゲームはまだありません",
   noFinishedText: "ゲームが終わると、結果、ランク、対戦相手がここに残ります。",
-  rankPoints: (game) => `${game}：ランクポイント`,
   noRankTitle: "まだランクがありません",
   noRankText: "ランク戦を遊ぶと、各ゲームのランクがここに表示されます。",
   ranks: "ランク",
   stats: "統計",
   ranksAndStats: "ランクと統計",
-  stat: { played: "プレイしたゲーム", ranked: "ランク戦", wins: "勝利数", winRate: "勝率", time: "プレイ時間", most: "最も遊んだゲーム" },
+  stat: { played: "ゲーム", wins: "勝利数", time: "プレイ時間" },
 }
 
 /** The Russian plural: 1 игра, 2 игры, 5 игр. */
@@ -516,13 +509,12 @@ const ru: ProfileTexts = {
   history: "История",
   noFinishedTitle: "Пока нет завершённых партий",
   noFinishedText: "Когда партия заканчивается, её результат, твой ранг и соперники сохраняются здесь.",
-  rankPoints: (game) => `${game}: очки ранга`,
   noRankTitle: "Пока нет ранга",
   noRankText: "Твой ранг в каждой игре появится здесь, когда ты сыграешь рейтинговую партию.",
   ranks: "Ранги",
   stats: "Статистика",
   ranksAndStats: "Ранги и статистика",
-  stat: { played: "Сыграно партий", ranked: "Рейтинговых партий", wins: "Победы", winRate: "Доля побед", time: "Время в игре", most: "Чаще всего" },
+  stat: { played: "Партии", wins: "Победы", time: "Время в игре" },
 }
 
 const ar: ProfileTexts = {
@@ -580,13 +572,12 @@ const ar: ProfileTexts = {
   history: "السجل",
   noFinishedTitle: "لا توجد لعبة منتهية بعد",
   noFinishedText: "عندما تنتهي لعبة، تُحفظ هنا نتيجتها وتصنيفك ومن لعبت ضدهم.",
-  rankPoints: (game) => `${game}: نقاط التصنيف`,
   noRankTitle: "لا تصنيف بعد",
   noRankText: "يظهر تصنيفك في كل لعبة هنا بعد أن تلعب مباراة مصنّفة.",
   ranks: "التصنيفات",
   stats: "الإحصاءات",
   ranksAndStats: "التصنيفات والإحصاءات",
-  stat: { played: "الألعاب الملعوبة", ranked: "الألعاب المصنّفة", wins: "الانتصارات", winRate: "نسبة الفوز", time: "وقت اللعب", most: "الأكثر لعبًا" },
+  stat: { played: "الألعاب", wins: "الانتصارات", time: "وقت اللعب" },
 }
 
 const bn: ProfileTexts = {
@@ -644,13 +635,12 @@ const bn: ProfileTexts = {
   history: "ইতিহাস",
   noFinishedTitle: "এখনও কোনো খেলা শেষ হয়নি",
   noFinishedText: "খেলা শেষ হলে তার ফল, তোমার র‍্যাঙ্ক আর প্রতিপক্ষরা এখানে থাকে।",
-  rankPoints: (game) => `${game}: র‍্যাঙ্ক পয়েন্ট`,
   noRankTitle: "এখনও কোনো র‍্যাঙ্ক নেই",
   noRankText: "র‍্যাঙ্কড খেললে প্রতিটি গেমে তোমার র‍্যাঙ্ক এখানে দেখা যাবে।",
   ranks: "র‍্যাঙ্ক",
   stats: "পরিসংখ্যান",
   ranksAndStats: "র‍্যাঙ্ক ও পরিসংখ্যান",
-  stat: { played: "খেলা হয়েছে", ranked: "র‍্যাঙ্কড খেলা", wins: "জয়", winRate: "জয়ের হার", time: "খেলার সময়", most: "সবচেয়ে বেশি খেলা" },
+  stat: { played: "খেলা", wins: "জয়", time: "খেলার সময়" },
 }
 
 const hi: ProfileTexts = {
@@ -708,13 +698,12 @@ const hi: ProfileTexts = {
   history: "इतिहास",
   noFinishedTitle: "अभी कोई पूरा गेम नहीं",
   noFinishedText: "गेम खत्म होने पर उसका नतीजा, तुम्हारी रैंक और विरोधी यहाँ रखे जाते हैं।",
-  rankPoints: (game) => `${game}: रैंक अंक`,
   noRankTitle: "अभी कोई रैंक नहीं",
   noRankText: "रैंक्ड खेलने के बाद हर गेम में तुम्हारी रैंक यहाँ दिखेगी।",
   ranks: "रैंक",
   stats: "आँकड़े",
   ranksAndStats: "रैंक और आँकड़े",
-  stat: { played: "खेले गए गेम", ranked: "रैंक्ड गेम", wins: "जीत", winRate: "जीत दर", time: "खेलने का समय", most: "सबसे ज़्यादा खेला" },
+  stat: { played: "गेम", wins: "जीत", time: "खेलने का समय" },
 }
 
 const pt: ProfileTexts = {
@@ -772,13 +761,12 @@ const pt: ProfileTexts = {
   history: "Histórico",
   noFinishedTitle: "Nenhuma partida terminada ainda",
   noFinishedText: "Quando uma partida acaba, o resultado, sua classificação e seus adversários ficam guardados aqui.",
-  rankPoints: (game) => `${game}: pontos de classificação`,
   noRankTitle: "Sem classificação ainda",
   noRankText: "Sua classificação em cada jogo aparece aqui depois que você jogar ranqueado.",
   ranks: "Classificações",
   stats: "Estatísticas",
   ranksAndStats: "Classificações e estatísticas",
-  stat: { played: "Partidas jogadas", ranked: "Partidas ranqueadas", wins: "Vitórias", winRate: "Taxa de vitórias", time: "Tempo jogado", most: "Mais jogado" },
+  stat: { played: "Partidas", wins: "Vitórias", time: "Tempo jogado" },
 }
 
 const ko: ProfileTexts = {
@@ -836,13 +824,12 @@ const ko: ProfileTexts = {
   history: "기록",
   noFinishedTitle: "아직 끝난 게임이 없어요",
   noFinishedText: "게임이 끝나면 결과, 랭크, 상대가 여기에 남아요.",
-  rankPoints: (game) => `${game}: 랭크 점수`,
   noRankTitle: "아직 랭크가 없어요",
   noRankText: "랭크 게임을 하면 각 게임의 랭크가 여기에 표시돼요.",
   ranks: "랭크",
   stats: "통계",
   ranksAndStats: "랭크와 통계",
-  stat: { played: "플레이한 게임", ranked: "랭크 게임", wins: "승리", winRate: "승률", time: "플레이 시간", most: "가장 많이 한 게임" },
+  stat: { played: "게임", wins: "승리", time: "플레이 시간" },
 }
 
 export const PROFILE_TEXTS: Record<SiteLocale, ProfileTexts> = { en, fr, es, de, zh, ja, ru, ar, bn, hi, pt, ko }

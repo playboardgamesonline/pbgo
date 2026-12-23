@@ -4,7 +4,10 @@ import { useDebugRequested, useDebugTools } from "@pbgo/core/components/game/deb
 import { TABLE_CANVAS_ID } from "@pbgo/core/lib/photo"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Canvas } from "@react-three/fiber"
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Ambience } from "../ambience/ambience"
+import { useFramedTable } from "./framed"
+import type { Ambience as AmbienceSettings } from "../ambience/settings"
 import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
 import { openingIntro } from "../transitions/opening"
 import { OpeningProvider } from "../transitions/opening-clock"
@@ -14,6 +17,8 @@ import { PlateScaleContext } from "../seat/plate-scale"
 import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
+import { FRAME_BUDGET, lowerDensity } from "./frame-budget"
+import { GraphicsGuard } from "./graphics-guard"
 import { Lights, type LightsProps } from "./lights"
 import { CameraSettingsContext } from "./eye"
 import { createPoseMemory } from "./memory"
@@ -74,9 +79,16 @@ export type TableProps = {
   round?: string | number
   /** What falls on the winners at the end of the game, and in which colours (default: confetti in the colours of the players' seats; `GameEnd`) */
   celebration?: TableCelebration
+  /**
+   * The light of the place the game is played in and what floats in its air (`AMBIENCES`): under the cards, which keep their own light. The rays in the air go on a device that cannot keep up. Absent: none
+   */
+  ambience?: AmbienceSettings
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
+
+/** The density under which the rays of an ambience are left out: the first step down, which only a slow device takes (`FRAME_BUDGET`) */
+const RAYS_DENSITY = FRAME_BUDGET.steps[0]
 
 /** The vignette of a game's table (the owner's, 2026-12-13; 2026-12-14: on the table itself, under the cards, even all round the window and not harsh) */
 export const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.25 }
@@ -125,7 +137,10 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
+  const framed = useFramedTable()
+  const ambience = framed.ambience === undefined ? ownAmbience : (framed.ambience ?? undefined)
+  const celebration = framed.celebration ? { ...ownCelebration, ...framed.celebration } : ownCelebration
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
   // The zones the things of this table are let go on, and the drag that is going on over them
@@ -140,18 +155,25 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const entrance = intro ?? (opens ? openingIntro() : CAMERA_INTRO)
   // The camera the table shows: the board's, which the end of the game moves toward the winners (`GameEnd`)
   const [live] = useState(() => ({ current: { ...camera } }))
+  // A canvas that lost its graphics for good is replaced by a new one (`GraphicsGuard`), which draws the table as it is: no entrance the second time. The density goes down on a device that cannot keep up
+  const [redrawn, setRedrawn] = useState(0)
+  const [density, setDensity] = useState<number>(FRAME_BUDGET.steps[0])
+  const redraw = useCallback(() => setRedrawn((n) => n + 1), [])
+  const lighten = useCallback(() => setDensity((d) => lowerDensity(Math.min(d, window.devicePixelRatio))), [])
 
   const canvas = (
-    <Canvas id={id} gl={{ preserveDrawingBuffer: true }} dpr={[1, 2]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
+    <Canvas key={redrawn} id={id} style={{ background: surface.color }} gl={{ preserveDrawingBuffer: true }} dpr={[1, density]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
       <Surface {...surface} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
+      {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
+      <GraphicsGuard onLost={redraw} onSlow={lighten} />
       <MomentsProvider>
         <PoseMemoryContext.Provider value={memory}>
           <DragContext.Provider value={drag}>
             <Suspense fallback={null}>
               <GameEnd live={live} base={camera} celebration={celebration} />
-              <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced} held={held} />
+              <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced && redrawn === 0} held={held} />
               {lights && <Lights {...(lights === true ? {} : lights)} />}
               {photo && <SharePhoto settings={photo} />}
               <OpeningProvider held={held}>

@@ -44,7 +44,7 @@ const config = {
   // local, a `dom` control) and its button (`give`); a card of the viewer's hand (`card`, local), then the buttons of the foot of the screen that move it (`move`) and shift it (`shift`), which move the table and keep the card picked, then the fireworks to play it
   // (`play`) or the discard pile to discard it (`discard`, while the lid has room). Everything else the viewer does is played through the API.
   presses: {
-    expect: ["teammate", "tell", "give", "card", "move", "shift", "play", "discard"],
+    expect: ["teammate", "give", "card", "play", "discard"],
     max: 60,
     budgetSeconds: 300,
     plan({ state, exercised }) {
@@ -73,23 +73,13 @@ const config = {
       }
       if (move.kind === "clue") {
         if (move.stage === "teammate") {
-          move.stage = "told"
           // the value 1 (the sixth choice of the row, after the five colours) when a teammate holds a 1: told, it is a card they can prove playable, so they play it and the lid keeps the room a discard needs; else red, the second colour
           const holdsOne = view.hands.some((hand) => hand.playerId !== view.me && hand.cards.some((card) => card.face && valueOf(card.face) === 1))
-          return { label: "tell", local: true, dom: { selector: "[data-clue-bar] button[data-clue]", index: holdsOne ? 5 : 1 } }
+          move.final = true
+          return { label: "give", dom: { selector: "[data-clue-bar] button[data-clue]", index: holdsOne ? 5 : 1 } }
         }
-        move.final = true
-        return { label: "give", dom: { selector: "[data-clue-bar] button[data-clue-give]", index: 0 } }
       }
-      // the card picked: moved once and shifted once in the whole check, then played, or discarded once while the lid has room
-      if (move.stage === "picked" && !exercised.has("move")) {
-        move.stage = "moved"
-        return { label: "move", dom: { selector: "[data-hand-bar] button[data-hand-move]:not([disabled])", index: 0 } }
-      }
-      if ((move.stage === "picked" || move.stage === "moved") && !exercised.has("shift")) {
-        move.stage = "shifted"
-        return { label: "shift", dom: { selector: "[data-hand-bar] button[data-hand-shift]", index: 0 } }
-      }
+      // the card picked: played, or discarded once while the lid has room (it is moved and shifted in the row by dragging it, which the check does not do)
       move.final = true
       if (!exercised.has("discard") && view.can.discard) return { label: "discard" }
       return { label: "play" }

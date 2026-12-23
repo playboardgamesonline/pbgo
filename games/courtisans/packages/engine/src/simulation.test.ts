@@ -1,34 +1,13 @@
-import { type Rng, createRng } from "@pbgo/engine-kit"
+import { createRng } from "@pbgo/engine-kit"
 import { simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { step } from "./actions"
 import { CATALOGUE, FAMILIES, weight } from "./catalogue"
 import { GAME } from "./game"
 import { activePlayerId, domainOf, handOf, isOver, typeOf } from "./machine"
-import { newState, problems, seedOf } from "./test-utils"
-import { type Action, COURTISANS_ERROR_CODES, type CourtisansEvent, type State, type Target } from "./types"
+import { newState, problems, randomMove, seedOf } from "./test-utils"
+import { type Action, COURTISANS_ERROR_CODES, type CourtisansEvent, type State } from "./types"
 import { playerView } from "./view"
-
-/** A random legal move, picked through the public view only (a card of the hand, a free zone, a level or an opponent, a victim that is not a guard). */
-function randomMove(state: State, rng: Rng): Action {
-  const active = activePlayerId(state)!
-  const view = playerView(state, active)
-  const hand = view.me!.hand
-  const picked = hand[Math.floor(rng() * hand.length)]!
-  const zone = view.availableZones[Math.floor(rng() * view.availableZones.length)]!
-  const opponents = view.players.filter((player) => player.id !== active)
-  const target: Target =
-    zone === "table"
-      ? { zone: "table", level: rng() < 0.5 ? "up" : "down" }
-      : { zone: "domain", playerId: zone === "domain" ? active : opponents[Math.floor(rng() * opponents.length)]!.id }
-  let victimId: number | undefined
-  if (picked.role === "assassin" && rng() < 0.8) {
-    const cards = target.zone === "table" ? view.table.map((placement) => placement.card) : view.players.find((player) => player.id === target.playerId)!.domain
-    const victims = cards.filter((visible) => visible.role !== "guard")
-    victimId = victims[Math.floor(rng() * victims.length)]?.id
-  }
-  return { type: "playCard", playerId: active, cardId: picked.id, target, ...(victimId === undefined ? {} : { victimId }) }
-}
 
 /** The points of a domain written again from the names of the cards, to be compared with the engine's. */
 function domainPointsAgain(state: State, seat: number): number {

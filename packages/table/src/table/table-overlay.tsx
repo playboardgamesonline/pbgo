@@ -3,6 +3,7 @@
 import { Html } from "@react-three/drei"
 import { useFrame, useThree } from "@react-three/fiber"
 import { type ReactNode, useRef } from "react"
+import { type Box, isTurned } from "@pbgo/core/lib/phone-turn"
 
 export type OverlayAnchor = "center" | "top" | "bottom" | "left" | "right"
 
@@ -41,12 +42,7 @@ export function TableOverlay({ at, anchor = "center", children, name, inset = 12
   useFrame(() => {
     const panel = box.current
     if (!panel) return
-    const frame = gl.domElement.getBoundingClientRect()
-    const rect = panel.getBoundingClientRect()
-    const left = rect.left - slide.current.x
-    const top = rect.top - slide.current.y
-    const x = keepInside(left, rect.width, frame.left + inset, frame.right - inset)
-    const y = keepInside(top, rect.height, frame.top + inset, frame.bottom - inset)
+    const { x, y } = slideInside(gl.domElement.getBoundingClientRect(), panel.getBoundingClientRect(), slide.current, inset, isTurned())
     if (x === slide.current.x && y === slide.current.y) return
     slide.current = { x, y }
     panel.style.translate = `${x}px ${y}px`
@@ -66,4 +62,19 @@ export function keepInside(start: number, size: number, min: number, max: number
   if (start < min) return Math.round(min - start)
   if (start + size > max) return Math.round(max - size - start)
   return 0
+}
+
+/**
+ * The slide that keeps a panel inside the canvas, in the frame of the screen the panel is drawn in, which is the one its `translate` moves it in. `frame` and `rect` are what `getBoundingClientRect()` gives, the boxes as the page
+ * shows them, and `slide` the one the panel has now. A phone held upright draws the screen a quarter turn clockwise (`lib/phone-turn` of core): the page's boxes are then brought into the turned frame first (the screen's left is
+ * the page's top, its top the page's right), else a slide read on the page and applied in the screen would go a quarter off, and the panel would chase its own correction round and round, frame after frame.
+ */
+export function slideInside(frame: Box, rect: Box, slide: { x: number; y: number }, inset: number, turned: boolean): { x: number; y: number } {
+  const local = turned
+    ? { left: rect.top - frame.top, top: frame.left + frame.width - (rect.left + rect.width), width: rect.height, height: rect.width, across: frame.height, down: frame.width }
+    : { left: rect.left - frame.left, top: rect.top - frame.top, width: rect.width, height: rect.height, across: frame.width, down: frame.height }
+  return {
+    x: keepInside(local.left - slide.x, local.width, inset, local.across - inset),
+    y: keepInside(local.top - slide.y, local.height, inset, local.down - inset),
+  }
 }

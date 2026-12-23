@@ -3,10 +3,9 @@
 import { useRef, useState } from "react"
 import { CountedTextarea } from "@pbgo/ui/platform/counted-textarea"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
-import { DiceIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
-import type { IconSvgElement } from "@hugeicons/react"
 import { GameSelect } from "@pbgo/ui/platform/game-select"
 import { ModeSwitch } from "@pbgo/ui/platform/mode-switch"
+import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
 import { MultiSelect } from "@pbgo/ui/platform/multi-select"
 import { AddGameTile, PickedGame } from "@pbgo/ui/platform/picked-game"
 import { PLAY_ZONE_LABELS, PLAY_ZONE_MODES, type PlayZoneMode } from "@pbgo/ui/play-zone"
@@ -39,7 +38,7 @@ export function MultiSelectSpecimen() {
   const [picked, setPicked] = useState<string[]>(["courtisans", "hanabi"])
   return (
     <div className="w-full max-w-md">
-      <MultiSelect options={GAMES} value={picked} onValueChange={setPicked} max={5} placeholder="Add a game" searchPlaceholder="Search games..." empty="No game matches." aria-label="Favourite games" />
+      <MultiSelect options={GAMES} value={picked} onValueChange={setPicked} max={5} placeholder="Add a game" searchPlaceholder="Search games..." empty="No game matches." suggestions={[{ value: "flip-7", mark: <FavoriteMarkIcon on className="size-4 shrink-0" /> }, { value: "the-crew" }, { value: "skull-king" }]} aria-label="Favourite games" />
     </div>
   )
 }
@@ -103,12 +102,10 @@ export function SearchSelectRemoteSpecimen() {
   )
 }
 
-const MODE_ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
-
 /** The switch of the home's play zone, with its three modes: it keeps the one that is picked as long as the page is open. */
 export function ModeSwitchSpecimen() {
   const [mode, setMode] = useState<PlayZoneMode>("normal")
-  const options = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value], icon: MODE_ICONS[value] }))
+  const options = PLAY_ZONE_MODES.map((value) => ({ value, label: PLAY_ZONE_LABELS[value] }))
   return <ModeSwitch options={options} value={mode} onValueChange={setMode} aria-label="What to play" />
 }
 

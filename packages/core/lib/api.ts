@@ -49,6 +49,9 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   RANKED_TABLE_LOCKED: "A ranked table can't be changed.",
   RANKED_TABLE_NOT_FULL: "A ranked game starts by itself when the table is full.",
   CODE_UNAVAILABLE: "Couldn't open the table, try again.",
+  CONNECTION_LOST: "The connection was lost. Check your network and try again.",
+  STALE_MOVE: "The table has moved on since this move.",
+  NOTHING_TO_TAKE_BACK: "This move can no longer be undone.",
   CONFLICT: "Someone played at the same time, try again.",
   DEBUG_DISABLED: "Debug is disabled on this server (DEBUG_GAMES=1).",
   INVALID_STATE: "This state can't be loaded into this table.",
@@ -75,6 +78,9 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   GAME_ALERT_UNKNOWN: "This game is not in our catalog.",
   GAME_ALREADY_LIVE: "This game is live already: you can play it now.",
   GAME_ALERTS_UNAVAILABLE: "We can't keep this request right now. Try again later.",
+  FAVORITE_INVALID: "This request could not be read. Reload the page and try again.",
+  FAVORITE_UNKNOWN: "This game is not in our catalog.",
+  FAVORITES_UNAVAILABLE: "We can't keep your favorites right now. Try again later.",
   NEWSLETTER_INVALID: "This request could not be read. Reload the page and try again.",
   NEWSLETTER_NO_EMAIL: "Add an e-mail address to your account first.",
   NEWSLETTER_UNAVAILABLE: "We can't keep this choice right now. Try again later.",
@@ -149,7 +155,10 @@ export class ApiClientError extends Error {
  */
 async function apiRequest<T = PublicGame>(path: string, init?: RequestInit): Promise<T> {
   if (isPreviewWindow()) return new Promise<T>(() => {})
-  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...sessionHeaders() }, cache: "no-store" })
+  // A request that never got an answer (no network, a page that went to sleep) has a code of its own: the browser's words for it are its own, in its own language ("Failed to fetch", "Load failed")
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...sessionHeaders() }, cache: "no-store" }).catch(() => {
+    throw new ApiClientError("CONNECTION_LOST")
+  })
   const data = await response.json().catch(() => ({ error: "SERVER_ERROR" }))
   if (!response.ok) throw new ApiClientError(data.error ?? "SERVER_ERROR")
   return data as T
@@ -176,7 +185,10 @@ function buildApi(slug: string) {
     start: (code: string) => post(`${games}/${code}/start`),
     /** "I'm ready", while the table is `starting` (PLT-107), sent by a player's board once it is loaded: the last player to say it begins the game */
     ready: (code: string) => post(`${games}/${code}/ready`),
-    action: (code: string, action: { type: string } & Record<string, unknown>) => post(`${games}/${code}/action`, action),
+    /** `base`: the version of the table the move was made for, sent with the second try of a move whose answer was lost (`createMoveSender`): the server refuses it if the table has moved since */
+    action: (code: string, action: { type: string } & Record<string, unknown>, base?: number) => post(`${games}/${code}/action`, base === undefined ? action : { ...action, base }),
+    /** Takes the player's last move back, while the table says it can be (`PublicGame.takeBack`) */
+    takeBack: (code: string) => post(`${games}/${code}/take-back`),
     /** The countdown of the table's deadline came to 0 (`PublicGame.deadlineInMs`): the server plays the deadline if it has passed, and answers with the table as it is then */
     tick: (code: string) => post(`${games}/${code}/tick`),
     replay: (code: string) => post(`${games}/${code}/replay`),

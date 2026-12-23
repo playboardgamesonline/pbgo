@@ -5,11 +5,13 @@ import Link from "next/link"
 import { isGameSlug } from "@pbgo/analytics"
 import { trackClient, useSearchReport } from "@pbgo/analytics/client"
 import { Button } from "@pbgo/ui/platform/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
+import { DesertScene } from "@pbgo/ui/platform/desert-scene"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { TableEntries } from "@pbgo/ui/platform/table-entry"
 import { JoinableTableEntry } from "@/components/join-table"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PageSearch } from "@/components/page-search"
+import { PhoneSearch } from "@/components/phone-search"
 import type { PublicTableRow } from "@/lib/public-table-rows"
 import { useChromeTexts, useHrefIn, useHubTexts, useListTexts } from "@/lib/i18n/site-locale"
 
@@ -36,9 +38,24 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
   useSearchReport(text === "" ? null : { list: "tables", with_text: true, filters: 0 }, shown.length)
   return (
     <>
-      <ListPageHeader title={title}>
+      <ListPageHeader title={title} searchScreen>
         <PageSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} />
       </ListPageHeader>
+      {/* On a member's phone the search is a screen of its own, opened from the top row: the tables its text finds, the same rows as the page's */}
+      <PhoneSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery}>
+        {shown.length > 0 ? (
+          <TableEntries aria-label={title} className="grid w-full" onClick={countRowClick}>
+            {shown.map((row) => (
+              <JoinableTableEntry key={row.id} game={row.game} code={row.code} signedIn={signedIn} {...row.entry} />
+            ))}
+          </TableEntries>
+        ) : (
+          <div className="flex flex-col items-center gap-1 px-6 pt-16 text-center">
+            <p className="text-base text-foreground">{rows.length === 0 ? empty.heading : t.noMatch}</p>
+            <p className="text-sm text-muted-foreground">{rows.length === 0 ? empty.description : t.tryHint}</p>
+          </div>
+        )}
+      </PhoneSearch>
       <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section">
         {shown.length > 0 ? (
           <TableEntries aria-label={title} className="grid w-full md:grid-cols-2 xl:grid-cols-3" onClick={countRowClick}>
@@ -49,6 +66,11 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
         ) : (
           <Empty className="border">
             <EmptyHeader>
+              {rows.length === 0 && (
+                <EmptyMedia>
+                  <DesertScene />
+                </EmptyMedia>
+              )}
               <EmptyTitle>{rows.length === 0 ? empty.heading : t.noMatch}</EmptyTitle>
               <EmptyDescription>{rows.length === 0 ? empty.description : t.tryHint}</EmptyDescription>
             </EmptyHeader>

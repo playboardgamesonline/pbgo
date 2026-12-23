@@ -23,10 +23,10 @@ const PICTURES_MAX = 6
 /** Where the visitor came, with the score after it in brackets: quiet, and on one line. */
 const PLACE = "text-sm whitespace-nowrap text-muted-foreground"
 
-/** The picture of a game, from the catalog's route (the game's icon): the first letters of its name when the game has none. A tile (`rounded-tile`), never a circle: only the picture of a person is round. 2.5rem unless `className` gives it another size. */
+/** The picture of a game, from the catalog's route (the game's icon): the first letters of its name when the game has none, with no outline round it (the owner, 2026-12-19: the picture is its own edge). A tile (`rounded-tile`), never a circle: only the picture of a person is round. 2.5rem unless `className` gives it another size. */
 export function GameThumb({ slug, name, className }: { slug: string; name: string; className?: string }) {
   return (
-    <Avatar className={cn("size-10 rounded-tile after:rounded-tile", className)}>
+    <Avatar className={cn("size-10 rounded-tile after:hidden", className)}>
       <AvatarImage src={`/api/catalog/${slug}/icon`} alt="" className="rounded-tile" />
       <AvatarFallback className="rounded-tile text-xs">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
     </Avatar>

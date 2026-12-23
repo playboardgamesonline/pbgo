@@ -30,6 +30,7 @@ describe("what Linear should say", () => {
       ["scout", "Love Letter: scout", "In Progress", null, "Game lane"],
       ["catalog-entry", "Love Letter: catalog entry", "Todo", null, "Platform lane"],
       ["rules-spec", "Love Letter: rules spec", "Todo", null, "Game lane"],
+      ["table-study", "Love Letter: table study", "Todo", null, "Game lane"],
       ["platform-assets", "Love Letter: platform assets", "Todo", null, "Platform lane"],
       ["game-new", "Love Letter: game folder", "Todo", null, "Game lane"],
       ["game-sanity-create", "Love Letter: studio forms", "Todo", null, "Game lane"],
@@ -85,7 +86,7 @@ describe("what Linear should say", () => {
     applyResult(state, answer(ALL, { parent: "In Progress", scout: "In Progress", "catalog-entry": "Todo" }), order(state))
     state.name = "6 nimmt!"
     const made = order(state)
-    expect(made.issues.map((issue) => issue.wantTitle)).toEqual(["6 nimmt!: add the game", "6 nimmt!: scout", "6 nimmt!: catalog entry", "6 nimmt!: rules spec", "6 nimmt!: platform assets", "6 nimmt!: game folder", "6 nimmt!: studio forms", "6 nimmt!: game assets", "6 nimmt!: engine", "6 nimmt!: board", "6 nimmt!: go live"])
+    expect(made.issues.map((issue) => issue.wantTitle)).toEqual(["6 nimmt!: add the game", "6 nimmt!: scout", "6 nimmt!: catalog entry", "6 nimmt!: rules spec", "6 nimmt!: table study", "6 nimmt!: platform assets", "6 nimmt!: game folder", "6 nimmt!: studio forms", "6 nimmt!: game assets", "6 nimmt!: engine", "6 nimmt!: board", "6 nimmt!: go live"])
     expect(made.issues.every((issue) => issue.id !== null)).toBe(true)
   })
 

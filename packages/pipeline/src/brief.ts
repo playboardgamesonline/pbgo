@@ -30,6 +30,8 @@ export function checkWords(step: StepDefinition, game: Game): string {
       return "the documents of your sentence `Validate publishes N documents (ids)` are published (checked after you publish, from the platform's public API)"
     case "rules":
       return `\`pnpm check:rules ${game.slug} --name "${game.name}"\` exits 0`
+    case "table":
+      return `\`pnpm check:table ${game.tableStudy} --name "${game.name}" --rules docs/games/${game.slug}/rules.md\` exits 0`
     case "pictures":
       return `\`pnpm catalog:pictures ${game.slug}\` exits 0 (the entry is published; the owner may leave pictures empty)`
     case "art":
@@ -68,6 +70,7 @@ ${checkWords(step, game)}. The orchestrator runs it when you report, and again w
 - The rulebook PDF: \`${game.rulesPdf}\` (${has.rulesPdf ? "there" : "not there"}).
 - The folder of the pictures of the platform's entry: \`${game.picturesDir}\`.
 - The rules spec: \`docs/games/${game.slug}/rules.md\`.
+- The table study: \`${game.tableStudy}\`.
 - The Linear issue of this step: ${issue ? `\`${issue}\`: a branch (\`gam-<n>-${game.slug}-<topic>\`) and a pull request of this step name it${parent ? `, never the game's parent issue \`${parent}\`` : ""}` : "none made yet: ask the orchestrator before you name an issue in a branch or a pull request"}.
 - Your temp files go in \`${scratch}\`.
 
@@ -78,7 +81,7 @@ Whenever the skill says to ask the owner, and always before something that leave
 ## Rules
 
 - English in code, comments, docs and commits (\`CLAUDE.md\` has the rest). The orchestrator talks to the owner in their language, not you.
-- The owner's assets are theirs: never make, edit, crop or upscale a picture, an SVG, an animation or a sound.
+- The owner's assets are theirs: never make, redraw or upscale a picture, an SVG, an animation or a sound, and cut a sheet only as the skill \`game-assets\` says. Never take a file from a digital version of the game or from another site's page.
 - Never create an account, sign up, or type a password or a key. Never read or print a secret (\`.env*\`, tokens, \`~/.config\`): the commands read what they need themselves.
 - Never merge. Never push, open a pull request, publish, upload, or run \`pnpm go-live\` or \`pnpm setup-env\`, without an explicit yes that the orchestrator sent you in this conversation.
 - Delete nothing that is not a file you made for this step, keep your temp files in \`${scratch}\`, and never run \`git stash\`, \`git reset --hard\`, \`git clean\` or \`rm -r\` on a folder you did not make. When you commit, stage the paths one by one (\`git add <paths>\`), never \`git add -A\` or \`git commit -a\`: the checkout may hold files that are not this step's.

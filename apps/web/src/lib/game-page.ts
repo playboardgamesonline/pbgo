@@ -46,12 +46,12 @@ export type GamePage = {
   categories: GameCategory[]
   /** The credits one after the other: a line for each role somebody has on the game (designers, artists…), then the publishers, then the year it came out ("Released 2024": a year is all the Studio's date says for sure); only the lines that have a value. */
   facts: GameFact[]
+  /** The publishers of the game that have a website, each with its address: the menu of the page on a phone leads there. Empty: it has no such row. */
+  publisherSites: { name: string; href: string }[]
   /** One per language the game has a rulebook in, the visitor's language first. Empty: the page has no button for the rules. */
   rulebooks: GameRulebook[]
   /** The game's page on BoardGameGeek, with BoardGameGeek's icon (an address on this site: the server finds it there). Null when the Studio has no id for the game there: the page has no such button. */
   bgg: { href: string; icon: string } | null
-  /** A shop's page for the game, which the page links to under its credits. Null when the Studio has none: the page has no such link. */
-  shop: string | null
   /** The pictures of the head: the game's background, drawn across the whole width of the page behind it, and its logo, drawn in place of its name. A picture the game does not have is left out: the head writes the name, and has no art. */
   hero: { logo?: string; background?: string }
   /** The aids that a player may have while they play, in the order the Studio lists them: a row each in the settings of a lobby. Empty: the settings have no helpers. */
@@ -77,6 +77,23 @@ function rulebooks(links: Partial<Record<Locale, string | null>>, locale: Locale
     const href = links[language]
     return href ? [{ language, label: `${RULEBOOK_TITLES[language]} - ${name}`, href }] : []
   })
+}
+
+/** French puts a space before "!", "?", ":", ";" and "»", and after "«": one that does not break, so that a mark never starts a line alone. The other languages have none. */
+export function tidySpaces(text: string, language: string): string {
+  return language === "fr" ? text.replace(/ (?=[!?:;»])/g, "\u00a0").replace(/« /g, "«\u00a0") : text
+}
+
+/** The credits with one line for the roles that the very same people have ("Designer, Artist"): the labels are not drawn, so two lines would show the same names twice. */
+export function mergeCredits(lines: GameFact[]): GameFact[] {
+  const merged: GameFact[] = []
+  const names = (line: GameFact) => line.values.map((value) => value.text).join("\n")
+  for (const line of lines) {
+    const same = merged.findIndex((other) => names(other) === names(line) && [...other.values, ...line.values].every((value) => value.href === undefined))
+    if (same === -1) merged.push(line)
+    else merged[same] = { ...line, label: `${merged[same]!.label}, ${line.label}` }
+  }
+  return merged
 }
 
 /** The game's page on BoardGameGeek and the icon that draws its link: both come from its id there, so a game has both or neither. */
@@ -114,7 +131,7 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     slug: entry.slug,
     name: game.name,
     live: entry.live,
-    description,
+    description: description && { ...description, text: tidySpaces(description.text, description.language) },
     players: playersLabel(game.players, page) ?? null,
     minPlayers: game.players?.min ?? null,
     maxPlayers: game.players?.max ?? null,
@@ -122,10 +139,10 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
     complexity: game.complexity === null ? null : words.table.complexity(game.complexity.toFixed(1)),
     age: game.age === null ? null : words.table.ages(game.age),
     categories: game.categories.map((name) => ({ name, label: categoryName(name, page), href: hrefIn(`/games?${new URLSearchParams({ category: name })}`, page) })),
-    facts: [...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])].map((line) => ({ ...line, label: creditLabel(line.label, page) })),
+    facts: mergeCredits([...creditLines(game), ...(year === null ? [] : [{ label: "Released", values: [{ text: year }] }])].map((line) => ({ ...line, label: creditLabel(line.label, page) }))),
+    publisherSites: game.publishers.flatMap(({ name, url }) => (url ? [{ name, href: url }] : [])),
     rulebooks: rulebooks(game.rules, locale, game.name),
     bgg: bggLink(game),
-    shop: game.buyUrl,
     hero: heroPicture(game),
     helpers: game.helpers.map(({ key, title }) => ({ id: key, label: title })),
     modes: game.modes.map((mode) => modeOption(mode, textLocale)),

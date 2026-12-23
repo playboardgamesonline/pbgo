@@ -2,8 +2,11 @@ import { useCallback, useRef } from "react"
 import { Quaternion, Vector3 } from "three"
 import { onTable, type Pose } from "../pose"
 
-/** Where a card is drawn while it is held at the point (`x`, `z`) of the table, in its own frame, written into `out`; `home` is the pose its place gives it (`heldPose` of `Card`) */
-export type HeldPose = (x: number, z: number, out: Pose, home: Pose) => Pose
+/** A point of the world */
+export type Near = { x: number; y: number; z: number }
+
+/** Where a card is drawn while it is held at the point (`x`, `z`) of the table, in its own frame, written into `out`; `home` is the pose its place gives it (`heldPose` of `Card`); `near` is the point under the pointer at the depth it was taken at (`held.near` of `useDrag`) */
+export type HeldPose = (x: number, z: number, out: Pose, home: Pose, near?: Near | null) => Pose
 
 export type TableHold = {
   /** Turns a pose of the table into the card's frame: `screen.local` of a `ScreenHand`. Default: the table's own frame */
@@ -26,6 +29,7 @@ type Motion = { sx: number; sz: number; px: number; pz: number; vx: number; vz: 
 const axis = new Vector3()
 const lean = new Quaternion()
 const flat = new Quaternion()
+const start = new Vector3()
 
 function smoothstep(edge: number, value: number) {
   const k = Math.min(1, Math.max(0, value / edge))
@@ -40,7 +44,7 @@ function smoothstep(edge: number, value: number) {
 export function useTableHold(): (key: string | number, hold: TableHold) => HeldPose {
   const motions = useRef(new Map<string | number, Motion>())
   return useCallback(
-    (key, hold) => (x, z, out, home) => {
+    (key, hold) => (x, z, out, home, near) => {
       const S = HOLD_SETTINGS
       const now = performance.now() / 1000
       let m = motions.current.get(key)
@@ -65,9 +69,11 @@ export function useTableHold(): (key: string | number, hold: TableHold) => HeldP
         lean.setFromAxisAngle(axis, Math.min(S.maxSway, S.sway * speed))
         pose.quaternion.premultiply(lean)
       }
-      const seen = hold.local ? hold.local(pose) : pose
       // Near where it was taken it still stands as it stood in the hand, and as big; farther it lies on the table
       const k = smoothstep(S.settle, Math.hypot(x - m.sx, z - m.sz))
+      // and it is carried at the depth it was taken at first, then down to the table: both points are under the pointer, so it never leaves it
+      if (near) pose.position.lerpVectors(start.set(near.x + (offset.x ?? 0), near.y + (offset.y ?? 0), near.z + (offset.z ?? 0)), pose.position, k)
+      const seen = hold.local ? hold.local(pose) : pose
       out.position.copy(seen.position)
       flat.copy(seen.quaternion)
       out.quaternion.copy(home.quaternion).slerp(flat, k)

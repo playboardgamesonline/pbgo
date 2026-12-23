@@ -76,7 +76,7 @@ export function body(game: GameSeo, { badge = false, tablesComing = false, disab
   return [
     `<nav><a href="/games">Games</a><a href="/tables">Tables</a><a href="/tournaments">Tournaments</a><a href="/about">About</a></nav>`,
     `<a href="/games" aria-label="Back to all games" class="sm:hidden"><svg viewBox="0 0 24 24"></svg>Back</a>`,
-    `<h1><img src="https://cdn.sanity.io/images/p/production/logo.webp" alt="Play ${attr(game.name)} Online"/></h1>`,
+    `<h1><img src="https://cdn.sanity.io/images/p/production/logo.webp" alt="Play ${attr(game.name)} online"/></h1>`,
     `<ul class="flex">${badge ? '<li><span data-slot="badge" data-variant="outline">Coming soon</span></li>' : ""}<li>2–8 players</li><li>30 min</li></ul>`,
     game.description ? `<p lang="en">${attr(game.description.text)}</p>` : "",
     `<div>${play}${create}</div>`,

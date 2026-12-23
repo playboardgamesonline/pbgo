@@ -5,6 +5,7 @@ import { ApiClientError } from "./api"
 import { useApi, useGameSlug } from "./binding-context"
 import type { PublicGame } from "./game-types"
 import { subscribeToGame } from "./realtime"
+import { isBehind, pingMatters, sameTable } from "./table-sync"
 
 export function useLiveGame(code: string) {
   const slug = useGameSlug()
@@ -13,11 +14,12 @@ export function useLiveGame(code: string) {
   // When `game` arrived (`performance.now()`): the ready check's time left is a duration measured from then (`PublicGame.readyInMs`)
   const [receivedAt, setReceivedAt] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const version = useRef(-1)
+  // The table shown, for what is worked out outside of a render: whether a ping or a poll brings anything (`table-sync`)
+  const shown = useRef<PublicGame | null>(null)
 
   const apply = useCallback((p: PublicGame) => {
-    if (p.version < version.current) return
-    version.current = p.version
+    if (isBehind(shown.current, p) || sameTable(shown.current, p)) return
+    shown.current = p
     setGame(p)
     setReceivedAt(performance.now())
   }, [])
@@ -33,16 +35,28 @@ export function useLiveGame(code: string) {
 
   useEffect(() => {
     void Promise.resolve().then(reload)
-    const stop = subscribeToGame(slug, code, (v) => {
-      if (v > version.current) reload()
-    })
+    // The channel may open, or open again after a cut, once the table was read: what was said in between was said to nobody here
+    const stop = subscribeToGame(slug, code, { onUpdate: (v) => pingMatters(shown.current, v) && void reload(), onOpen: () => void reload() })
     const poll = setInterval(reload, 8000)
-    const onFocus = () => reload()
-    window.addEventListener("focus", onFocus)
+    // A phone that wakes up, a page that comes back from the browser's cache, a network that is back: the table is read at once, not at the next poll
+    let backAt = -Infinity
+    const back = () => {
+      // Several of these come together when a page comes back
+      if (document.hidden || performance.now() - backAt < 1000) return
+      backAt = performance.now()
+      void reload()
+    }
+    const targets = [
+      [window, "focus"],
+      [window, "pageshow"],
+      [window, "online"],
+      [document, "visibilitychange"],
+    ] as const
+    for (const [target, event] of targets) target.addEventListener(event, back)
     return () => {
       stop()
       clearInterval(poll)
-      window.removeEventListener("focus", onFocus)
+      for (const [target, event] of targets) target.removeEventListener(event, back)
     }
   }, [slug, code, reload])
 

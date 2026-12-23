@@ -122,3 +122,8 @@ export function step(state: State, action: Action): OdinStep {
   rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
   return close(ctx)
 }
+
+/** A play or a pass may be taken back while the deal goes on: the hands were dealt before it, and the card picked from the middle was face up. */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  return (action.type === "play" || action.type === "pass") && phaseOf(after) !== "between" && after.scores.length === before.scores.length
+}

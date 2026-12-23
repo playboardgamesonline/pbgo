@@ -9,8 +9,10 @@ import { PartySync } from "@/components/party-sync"
 import { PlatformSurvey } from "@/components/platform-survey"
 import { PlatformDocument } from "@/components/platform-document"
 import { PresenceBeat } from "@/components/presence-beat"
+import { MemberIdentity } from "@/components/member-identity"
 import { SearchSync } from "@/components/search-sync"
 import { SiteHeader } from "@/components/site-header"
+import { APP_STARTUP_IMAGES } from "@/lib/app-splash"
 import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
 
@@ -27,7 +29,10 @@ export const metadata: Metadata = {
   icons: { icon: SITE_ICON, apple: [{ url: APP_ICON, sizes: "180x180", type: "image/png" }] },
   // The platform's web app, the one a phone installs from any page (`/api/hub/app-manifest`)
   manifest: APP_MANIFEST,
-  appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent" },
+  // The launch screens of an iPhone or an iPad, black, which Safari needs to open the app on anything but white (`@/lib/app-splash`)
+  appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent", startupImage: APP_STARTUP_IMAGES },
+  // Next writes only `mobile-web-app-capable`; Safari still looks for its own name before it shows a launch screen
+  other: { "apple-mobile-web-app-capable": "yes" },
   // The picture a link to the site unfurls with (`@/lib/share-image`), large: a page that has a picture of its own (a game's) names it instead
   openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL, images: [SHARE_IMAGE] },
   twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },
@@ -40,7 +45,7 @@ export const viewport: Viewport = { themeColor: PLATFORM_THEME_COLOR, colorSchem
  * Each game has its own root layout, `app/[game]/layout.tsx`.
  * The analytics are mounted here and not in `PlatformDocument`, which the gamemaster uses too: it never reports. So is the navbar
  * (`SiteHeader`): mounted once, it stays from one page to the next, and it draws nothing on the pages that have none (the sign-in and the sign-up,
- * which are a page of their own, the pages of a doc, which have a side menu of their own, the 404). `LanguageSync` and `DisplaySync` are mounted once too: they keep the device of a signed-in visitor in the language, the motion and the transparency of their account. So is `PresenceBeat`, which tells the server that a signed-in member has the site open (the players online), `SearchSync`, which keeps the search of a visitor who pressed Play alive and takes them to the table that begins, and `PartySync`, which sits a member down at the table that their group's leader opened for the group and takes everybody to its board when it begins. So is `PlatformSurvey`, which now and then asks a signed-in member how they like the platform, in the bottom right corner. So is the toaster, which says what went wrong when a table could not be opened, joined or started.
+ * which are a page of their own, the pages of a doc, which have a side menu of their own, the 404). `LanguageSync` and `DisplaySync` are mounted once too: they keep the device of a signed-in visitor in the language, the motion and the transparency of their account. So is `PresenceBeat`, which tells the server that a signed-in member has the site open (the players online), `SearchSync`, which keeps the search of a visitor who pressed Play alive and takes them to the table that begins, and `PartySync`, which sits a member down at the table that their group's leader opened for the group and takes everybody to its board when it begins. So is `PlatformSurvey`, which now and then asks a signed-in member how they like the platform, in the bottom right corner. So is `MemberIdentity`, which ties the analytics of a signed-in member who accepted the banner to their account (the feature flags that target one). So is the toaster, which says what went wrong when a table could not be opened, joined or started.
  * `modal` is the window that a link of the site opens over the page the visitor is on (the settings: `@modal`).
  */
 export default function HubLayout({ children, modal }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
@@ -57,6 +62,7 @@ export default function HubLayout({ children, modal }: Readonly<{ children: Reac
       {modal}
       <Toaster />
       <AnalyticsProvider />
+      <MemberIdentity />
     </PlatformDocument>
   )
 }

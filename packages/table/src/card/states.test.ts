@@ -9,6 +9,7 @@ describe("the state a card is drawn in", () => {
   })
 
   it("raises a card that can be chosen to hover under the pointer or the keyboard focus, and to pressed while it is pressed", () => {
+    expect(effectiveState("ready", { ...NONE, hovered: true })).toBe("hover")
     expect(effectiveState("interactive", { ...NONE, hovered: true })).toBe("hover")
     expect(effectiveState("interactive", { ...NONE, focused: true })).toBe("hover")
     expect(effectiveState("interactive", { ...NONE, hovered: true, pressed: true })).toBe("pressed")
@@ -34,7 +35,7 @@ describe("the state a card is drawn in", () => {
   })
 
   it("is pressed only for the states that can be chosen", () => {
-    expect(CARD_STATES.filter(isPressable)).toEqual(["interactive", "hover", "pressed", "selected"])
+    expect(CARD_STATES.filter(isPressable)).toEqual(["ready", "interactive", "hover", "pressed", "selected"])
   })
 })
 
@@ -160,5 +161,12 @@ describe("missFlare", () => {
 
   it("takes the kit's knobs when a game's look leaves them out", () => {
     expect(missFlare(CARD_STATE_SETTINGS.missFlareSeconds / 2, {})).toBeCloseTo(CARD_STATE_SETTINGS.missFlare)
+  })
+})
+
+describe("a card that is ready", () => {
+  it("can be pressed and lies as a card at rest, with no light", () => {
+    expect(isPressable("ready")).toBe(true)
+    expect(stateLook("ready")).toEqual(stateLook("base"))
   })
 })

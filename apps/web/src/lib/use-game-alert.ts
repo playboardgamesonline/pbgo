@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { trackClient } from "@pbgo/analytics/client"
+import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { readGameAlerts, setGameAlert, setGuestGameAlert } from "./game-alerts"
 
 // The state of the e-mail of a game to come, shared by every button of the page that asks for it: the head's "Notify me when it's live" (`GameAlertButton`) and the one at the foot of
@@ -40,6 +41,7 @@ function subscribe(listener: () => void) {
 /** The state of the alert of a game to come and the presses that change it, the same for every button that asks for it on the page. */
 export function useGameAlert(slug: string, signedIn: boolean) {
   const key = keyOf(slug, signedIn)
+  const locale = useSiteLocale()
   const entry = useSyncExternalStore(
     subscribe,
     () => entryOf(key, signedIn),
@@ -62,28 +64,31 @@ export function useGameAlert(slug: string, signedIn: boolean) {
     })
   }, [key, signedIn, slug])
 
-  /** A member asks for the e-mail, or takes it back. A guest says they want the game, which opens the field of their address. */
-  const press = useCallback(async () => {
+  /** A member asks for the e-mail, or takes it back. A guest says they want the game, which opens the field of their address. Answers what went wrong, or null: a button with no room for `error` says it another way. */
+  const press = useCallback(async (): Promise<string | null> => {
     const current = entryOf(key, signedIn)
     if (!signedIn) {
       trackClient("game_wanted", { game: slug })
       update(key, { on: true })
-      return
+      return null
     }
     const next = !current.on
     setPending(true)
     setError(null)
     try {
-      await setGameAlert(slug, next, "game-page")
+      await setGameAlert(slug, next, "game-page", locale)
       if (next) trackClient("game_wanted", { game: slug })
       trackClient("game_alert_set", { game: slug, on: next })
       update(key, { on: next })
+      return null
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "This could not be changed. Try again.")
+      const problem = failure instanceof Error ? failure.message : "This could not be changed. Try again."
+      setError(problem)
+      return problem
     } finally {
       setPending(false)
     }
-  }, [key, signedIn, slug])
+  }, [key, locale, signedIn, slug])
 
   /** A guest leaves their address for the e-mail (Loops e-mails them a link to confirm it first). */
   const sendGuest = useCallback(

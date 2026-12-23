@@ -4,7 +4,6 @@ import Link from "next/link"
 import { UserAdd01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { parseProfileSegment, profilePath, profileSourceOf } from "@pbgo/accounts"
-import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getAccount } from "@pbgo/accounts/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { AccountShell } from "@/components/account-shell"
@@ -44,7 +43,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
     <MemberLocale>
       <AccountShell>
         <ProfileHeader head={head} locale={locale}>
-          {own && <EditProfileButton head={head} demo={viewer !== null && isDemoAccount(viewer)} address="player" />}
+          {own && viewer !== null && <EditProfileButton head={head} account={viewer} address="player" />}
           {!own && head.tag !== null && viewer === null && (
             <Button asChild>
               <Link href={`/login?next=${encodeURIComponent(profilePath({ nickname: head.nickname, tag: head.tag }))}`}>

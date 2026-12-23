@@ -49,6 +49,8 @@ export function Scene(props: SceneProps) {
 }
 ```
 
+The canvas looks after itself: one that lost its graphics for good is replaced and draws the table as it is, with no entrance the second time, and one that draws too slowly goes down from two pixels for each CSS pixel to one, a step at a time (`FRAME_BUDGET`, `frame-budget.ts`).
+
 ## Lights
 
 The lights of a table are an ambient light and a sun. Shared: `packages/table/src/table/lights.tsx`; the component `Lights` is internal.

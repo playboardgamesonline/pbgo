@@ -59,9 +59,7 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
   }, [read])
 
   useEffect(() => {
-    const stop = subscribeToGame(SLUG, initial.code, (v) => {
-      if (v > version.current) void reload()
-    })
+    const stop = subscribeToGame(SLUG, initial.code, { onUpdate: (v) => v > version.current && void reload() })
     const poll = setInterval(() => {
       if (document.visibilityState === "visible") void reload()
     }, POLL_MS)
@@ -84,6 +82,7 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
       start: same,
       ready: same,
       action: same,
+      takeBack: same,
       tick: same,
       replay: same,
       rank: async () => ({ ...NO_RANK_CHANGE, recorded: true }),

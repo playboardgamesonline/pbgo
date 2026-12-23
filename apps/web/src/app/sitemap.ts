@@ -21,8 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ entries }, articles, changelog] = await Promise.all([getCatalog(), getArticles(), getChangelog()])
   return [
     ...sitemapItems(SITE_URL, entries),
-    ...(articles.length ? [{ url: `${SITE_URL}/news`, lastModified: articles[0]!.publishedAt, changeFrequency: "weekly" as const, priority: 0.6 }] : []),
-    ...articles.map((a) => ({ url: `${SITE_URL}/news/${a.slug}`, lastModified: a.publishedAt, changeFrequency: "monthly" as const, priority: 0.5 })),
+    ...(articles.length ? localizedItems("/news", { lastModified: articles[0]!.publishedAt, changeFrequency: "weekly", priority: 0.6 }) : []),
+    ...articles.flatMap((a) => localizedItems(`/news/${a.slug}`, { lastModified: a.publishedAt, changeFrequency: "monthly", priority: 0.5 })),
     ...localizedItems("/about", { changeFrequency: "monthly", priority: 0.5 }),
     ...localizedItems("/changelog", { changeFrequency: "weekly", priority: 0.5, lastModified: changelog[0]?.date }),
     ...localizedItems("/", { changeFrequency: "weekly", priority: 0.9 }, PREFIXED_LOCALES),
