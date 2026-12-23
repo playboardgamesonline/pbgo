@@ -35,6 +35,7 @@ import {
   screenHandLayout,
   Seat,
   Table,
+  TableText,
   type Touch,
   useLettering,
   useSequence,
@@ -135,11 +136,11 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   return sortHand(hand, rank)
 }
 
-/** The word under a player's name, after their points: once the bids are shown, their bid; once the round is scored, the points it gave them */
-function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
+/** The word under a player's name, after their points: once the bids are shown, the tricks they took over their bid (`taken`, the ones that have landed in their row); once the round is scored, the points it gave them */
+function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"], taken: number): string | undefined {
   // once the round is scored the plate writes its points itself, before the total (`roundPointsOf`)
   if (view.phase.kind === "between" || view.phase.kind === "over") return undefined
-  return player.bid === null ? undefined : fill(words.bidStatus, { count: player.bid })
+  return player.bid === null ? undefined : fill(words.tricksStatus, { tricks: taken, count: player.bid })
 }
 
 /** What the round that was just scored gave a player, for their plate: between two rounds and once the game is over */
@@ -314,7 +315,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const bidCards = bidding ? bidCardsOf(step.max) : []
   const mine = bidding && step.bid !== null ? bandOfBid(step.bid) : null
 
-  const lead = view.phase.kind === "play" && view.phase.led ? faces.suit(view.phase.led) : null
+  // The lead suit waits for the trick before to set out: beside its cards, it would say the suit of another trick
+  const lead = view.phase.kind === "play" && view.phase.led && setOut >= gathers.length ? faces.suit(view.phase.led) : null
   const spot = leadSpot(count)
 
   // The cards that can be held up that are on the table now: the one held up is laid back when its card is no longer there
@@ -336,7 +338,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the play area, in the frame of the seat, turned as the name reads: the avatar and the name, the points, and the bid once shown or the points of the round once scored */}
-            <PlayerSeat id={player.id} frame={line.seat} above={joinBoxes([line.play, line.hand])!} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} {...roundPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={player.id} frame={line.seat} above={joinBoxes([line.play, line.hand])!} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words, Math.max(0, player.tricks - pendingTricks(player.id)))} {...roundPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={beforeDeal ? 0 : holding} frame={line.seat} layout={(n) => heldLayout(n, line.seat, count)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(count)} />}
             {/* The bid card, in the play area: face down and crosswise as soon as the player has bid, a fist on the table (p. 6); face up once every bid is shown, the number bid lit on it, and face down again for a bid of ten (both cards face down, p. 6) */}
@@ -403,7 +405,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
       {/* The last trick of the round before, gone back to be dealt again */}
       <Zone layout={cleared.map(() => dealtFrom(count))} size={CARD_SIZE} cards={cleared.map((play) => ({ key: `cleared-${play.card.id}`, id: play.card.id, front: faces.face(play.card.type), back: faces.back }))} />
 
-      {/* The lead suit of the trick, its pictogram in the middle of it: what the cards that follow must be, when they can (p. 7) */}
+      {/* The lead suit of the trick, its pictogram at the left of its first card: what the cards that follow must be, when they can (p. 7) */}
       {lead && <Picture texture={lead} width={spot.size} at={{ x: spot.x, z: spot.z }} lift={0.012} />}
 
       {/* The viewer's bid cards across the middle while they bid: each number printed on them is pressed to bid it, the one bid stays lit until every bid is in (p. 6) */}
@@ -458,6 +460,8 @@ function BidRowCard({
   touched: (key: string) => (touch: Touch) => void
   onBid: (amount: number) => void
 }) {
+  const lettering = useLettering()
+  const { theme } = useSiteSettings()
   const ten = card.kind === "ten"
   const pose = bidRowPose(k, kinds, chairs)
   const size = bidCard(chairs, kinds)
@@ -492,6 +496,8 @@ function BidRowCard({
           />
         )
       })}
+      {/* The two cards face down are the booklet's bid of ten (p. 6), and print no number: the table writes it on them */}
+      {ten && <TableText text={String(card.first)} style={{ color: theme.foreground, outline: theme.background, weight: lettering.weight }} height={size.width * 0.5} position={[pose.position.x, 0.1, pose.position.z]} font={lettering.display} capsCentred />}
       {ten && mine?.kind === "ten" && <LightPool size={{ width: size.height, height: size.width }} state="selected" position={[pose.position.x, 0.03, pose.position.z]} />}
       {ten && mine?.kind !== "ten" && (touchOf("ten-0").hovered || touchOf("ten-0").focused) && <LightPool size={{ width: size.height, height: size.width }} state={effectiveState("interactive", touchOf("ten-0"))} position={[pose.position.x, 0.03, pose.position.z]} />}
     </>

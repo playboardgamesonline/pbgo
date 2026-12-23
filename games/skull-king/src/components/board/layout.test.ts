@@ -22,6 +22,7 @@ import {
   lines,
   middleBoxes,
   nextTrickPose,
+  leadBox,
   quadOf,
   reachQuads,
   seats,
@@ -184,6 +185,20 @@ describe("the trick", () => {
     poses.slice(1).forEach((pose, i) => expect(pose.position.x).toBeGreaterThan(poses[i]!.position.x))
     for (const pose of poses) expect(pose.position.z).toBeCloseTo(poses[0]!.position.z, 9)
     expect(poses[0]!.position.x + poses[3]!.position.x).toBeCloseTo(0, 9)
+  })
+})
+
+describe("the pictogram of the lead suit", () => {
+  it("lies at the left of the first card of the trick, where no card covers it, clear of every plate, play area and hand", () => {
+    for (const table of TABLES) {
+      const chairs = chairsOf(table.count, table.seated)
+      const box = leadBox(chairs)
+      expect(box.maxX, where(table)).toBeLessThan(trickBox(chairs).minX)
+      const quad = cornersOfBox(box, WORLD)
+      for (const line of tableLines(table.count, table.seated)) {
+        for (const other of [line.plateBox, line.play, line.hand]) expect(polygonsOverlap(quad, quadOf(other, line.seat)), `${line.id}, ${where(table)}`).toBe(false)
+      }
+    }
   })
 })
 
