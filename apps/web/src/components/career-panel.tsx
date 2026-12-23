@@ -3,7 +3,7 @@ import { figuresOf, type GameFigures, type GameTotals } from "@pbgo/accounts"
 import { Card, CardContent } from "@pbgo/ui/platform/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
-import { StatBarNote, StatBarValue } from "@pbgo/ui/platform/stat-bar"
+import { StatBarValue } from "@pbgo/ui/platform/stat-bar"
 import { rankLabel } from "@pbgo/ui/ranks"
 import { lengthOf } from "@pbgo/ui/results"
 import { cn } from "@pbgo/ui/utils"
@@ -14,7 +14,7 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 import { PROFILE_TEXTS, type ProfileTexts } from "@/lib/i18n/profile"
 import { uiWordsOf } from "@/lib/i18n/ui-words"
 
-// What the career says beside the history, kept low so that the history is not far under it on a phone. First the figures, three small cards on one line (`Figures`): the games, the wins with the win rate beside them, and the time played. Then the ranks. For every game they are small cards too (`Ranks`), one for each
+// What the career says beside the history, kept low so that the history is not far under it on a phone. First the figures, three small cards on one line (`Figures`): the games, the win rate with the number of wins under it, small, and the time played. Then the ranks. For every game they are small cards too (`Ranks`), one for each
 // game they rated, the highest first: the game's icon and the rank's emblem on one line and the rank's name under them, with no bar and no points, which are the game's own career, where a press leads; under `lg` they are one line that scrolls sideways, and from `lg` they are three on a line. For one game (the one the history is
 // narrowed to, or the only one they played) it is that game's rank with the bar toward the next division (`RankProgress`). A member who rated no game has an empty state in place of the ranks. A server component.
 
@@ -58,23 +58,25 @@ function Ranks({ ranks, t }: { ranks: readonly MemberRank[]; t: ProfileTexts }) 
   )
 }
 
-/** The figures, a small card each: the figure, with a second one beside it where there is one, and what it counts under it. */
+/** The figures, a small card each: the figure, and what it counts under it. The win rate is the figure of the wins, whose number is the line under it ("13 wins"), which says what the rate is. */
 function Figures({ figures, locale }: { figures: GameFigures; locale: SiteLocale }) {
-  const { stat, stats } = PROFILE_TEXTS[locale]
-  const cards: { label: string; value: string; beside?: string }[] = [
+  const { stat, stats, winRate, wins } = PROFILE_TEXTS[locale]
+  const cards: { label: string; value: string; name?: string }[] = [
     { label: stat.played, value: String(figures.played) },
-    { label: stat.wins, value: String(figures.wins), beside: figures.winRate === null ? undefined : `${figures.winRate}%` },
+    { label: wins(figures.wins), value: figures.winRate === null ? "—" : `${figures.winRate}%`, name: winRate },
     { label: stat.time, value: figures.seconds > 0 ? lengthOf(figures.seconds, uiWordsOf(locale)) : "—" },
   ]
   return (
     <dl aria-label={stats} className="grid grid-cols-3 gap-2">
-      {cards.map(({ label, value, beside }) => (
+      {cards.map(({ label, value, name }) => (
         <div key={label} className={cn(SMALL_CARD, "flex flex-col-reverse justify-end")}>
-          <dt className="truncate text-xs leading-4 text-muted-foreground" title={label}>{label}</dt>
-          <dd className="flex items-baseline gap-2 whitespace-nowrap">
+          <dt className="relative truncate text-xs leading-4 text-muted-foreground tabular-nums" title={label}>
+            {name && <span className="sr-only">{name}, </span>}
+            {label}
+          </dt>
+          <dd className="whitespace-nowrap">
             {/* A long time of play ("123 Std. 50") is a size smaller, so that it stays in a card a third as wide as a phone */}
             <StatBarValue className={cn(value.length > 9 && "text-base leading-7")}>{value}</StatBarValue>
-            {beside && <StatBarNote className="tabular-nums">{beside}</StatBarNote>}
           </dd>
         </div>
       ))}
