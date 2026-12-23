@@ -8,33 +8,26 @@ import { cardGeometry, type CardSize } from "../card/geometry"
 import { motionDt } from "../motion/motion"
 import type { Pose } from "../pose"
 import { scratchPose } from "../table/sweep-path"
-import { packPlan, type PackPlan, packPose, type PileAt, towerOpacity } from "./pack"
+import type { GatherPlan } from "./gather"
+import { type PackPlan, packPose, towerOpacity } from "./pack"
 
 export type PackCard = { key: string; front: Texture; back: Texture; from: Pose }
 
 export type PackShuffleProps = {
   /** The cards that were on the table, where they lay (in the frame of this component's parent) */
   cards: readonly PackCard[]
-  /** Where the pack is made: the middle of the table */
-  at: PileAt
-  /** Where the pack goes once shuffled: the game's draw pile (none: it stays where it is made) */
-  settle?: PileAt
   size: CardSize
-  /** Another plan than the end of a round's: the draw pile dropping in at the opening (`dropPlan`) */
-  plan?: PackPlan
-  /** Told once the pack is made, the shuffle over */
+  /** What they do: gather into a pile at the end of a round (`gatherPlan`), or fall down the tower at the opening (`dropPlan`) */
+  plan: PackPlan | GatherPlan
+  /** Told once they have done it */
   onDone?: () => void
 }
 
 const noRaycast = () => null
 
-/**
- * The end of a round as a pack (`TRANSITIONS.roundEnd`): the cards that were on the table gather face down in the middle, then are shuffled by hand, flat, once or more (`packPlan`). The pack stays where it is made until the board
- * deals again. For a visitor who asks for less motion, the pack is there at once.
- */
-export function PackShuffle({ cards, at, settle, size, plan: given, onDone }: PackShuffleProps) {
+/** Cards that move together by a plan, drawn as a front and a back with nothing on them. For a visitor who asks for less motion, they are at the end of it at once */
+export function PackShuffle({ cards, size, plan, onDone }: PackShuffleProps) {
   const reduced = usePrefersReducedMotion()
-  const plan = useMemo(() => given ?? packPlan(cards.length, at, undefined, settle), [given, cards, at, settle])
   const clock = useRef(0)
   const told = useRef(false)
   const groups = useRef<(Group | null)[]>([])
@@ -49,8 +42,9 @@ export function PackShuffle({ cards, at, settle, size, plan: given, onDone }: Pa
     cards.forEach((card, i) => {
       const g = groups.current[i]
       if (!g) return
-      packPose(pose, card.from, plan.steps[i]!, clock.current)
-      if (plan.fade) {
+      if ("pose" in plan) plan.pose(pose, i, clock.current)
+      else packPose(pose, card.from, plan.steps[i]!, clock.current)
+      if ("fade" in plan && plan.fade) {
         const rest = plan.steps[i]!.at(-1)!.to.position.y
         const o = towerOpacity(pose.position.y - rest, plan.fade)
         g.visible = o > 0.001

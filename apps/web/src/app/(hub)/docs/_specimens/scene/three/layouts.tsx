@@ -19,7 +19,7 @@ function slots(layout: LayoutName, n: number): Pose[] {
     case "row":
       return row(n, { gap: Math.min(1.6, WIDTH / n), rise: 0.012, z: 0.4 })
     case "pile":
-      return pile(n, { face: "up", step: 0.03, lean: "layouts", leanAmplitude: 0.12 })
+      return pile(n, { face: "up", step: 0.03, lean: "layouts" })
     case "grid":
       return grid(n, { columns: 4, gapX: 1.7, gapZ: 2.3, rows: Math.ceil(LAYOUT_CARDS.max / 4) })
   }

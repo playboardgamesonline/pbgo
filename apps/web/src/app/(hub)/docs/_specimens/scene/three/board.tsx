@@ -94,7 +94,7 @@ export function BoardScene({ players, hand, played, onPlay }: { players: number;
         </group>
       ))}
       <Zone layout={playLayout} size={CARD_SIZE} cards={playCards} />
-      <Pile frame={DRAW_PILE} count={14} size={CARD_SIZE} back={cardBack} lean="draw" leanAmplitude={0.06} />
+      <Pile frame={DRAW_PILE} count={14} size={CARD_SIZE} back={cardBack} lean="draw" />
       {/* The viewer's hand is held at the bottom left of the screen, whatever the window; its place on their line is the foot of it */}
       <ScreenHand settings={HAND}>
         {(screen) => <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND, raised)} size={CARD_SIZE} enter={screen.local(DECK)} cards={handCards} />}

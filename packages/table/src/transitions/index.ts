@@ -1,5 +1,6 @@
+export { gatherPlan, type GatherOptions, type GatherPlan, type GatherSettings } from "./gather"
 export { type Celebration, CELEBRATIONS, TRANSITIONS, TRANSITION_FIELDS } from "./settings"
-export { dropFrom, dropPlan, packPlan, type PackPlan, packPose, pileSlot, seeded, type PackSettings, type PackStep, type PileAt, towerOpacity } from "./pack"
+export { dropFrom, dropPlan, type PackPlan, packPose, pileSlot, seeded, type PackStep, type PileAt, towerOpacity } from "./pack"
 export { PackShuffle, type PackCard, type PackShuffleProps } from "./pack-shuffle"
 export { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./celebration"
 export { TableSpot, WinnerCamera, winnersFocus } from "./end"

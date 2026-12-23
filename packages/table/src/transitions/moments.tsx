@@ -20,7 +20,7 @@ export type TableMoments = {
   /** Where each player's plate stands, by the player's id, on the table */
   seats: Map<string, { x: number; z: number }>
   /** The draw pile: the fullest pile of the table, where the pack of the end of a round goes */
-  deck: { at: PileAt; count: number; key: string } | null
+  deck: { at: PileAt; count: number; key: string; top: number } | null
   /** Until when, in seconds of `performance.now`, a card dealt now waits before it sets out: the end of a round plays first. 0 for none */
   dealAfter: number
 }
@@ -71,8 +71,8 @@ export function useSeatPlace(id: string, at: { x: number; z: number } | undefine
   }, [moments, id, x, z])
 }
 
-/** Says where a pile lies and how many cards it holds: the fullest pile of the table is its draw pile */
-export function useDeckPlace(key: string, at: PileAt | null, count: number): void {
+/** Says where a pile lies, how many cards it holds and how high its last one lies (`top`): the fullest pile of the table is its draw pile */
+export function useDeckPlace(key: string, at: PileAt | null, count: number, top = 0): void {
   const moments = useTableMoments()
   const x = at?.x ?? 0
   const z = at?.z ?? 0
@@ -81,9 +81,9 @@ export function useDeckPlace(key: string, at: PileAt | null, count: number): voi
   const placed = !!at
   useEffect(() => {
     if (!moments || !placed) return
-    placeDeck(moments, { at: { x, z, yaw, scale }, count, key })
+    placeDeck(moments, { at: { x, z, yaw, scale }, count, key, top })
     return () => unplaceDeck(moments, key)
-  }, [moments, placed, key, x, z, yaw, scale, count])
+  }, [moments, placed, key, x, z, yaw, scale, count, top])
 }
 
 /** Seconds a card dealt now waits for the end of the round to play out: 0 when none plays */

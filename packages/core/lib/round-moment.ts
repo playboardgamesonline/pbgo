@@ -30,14 +30,46 @@ export function useRoundMoment(): boolean {
   return useSyncExternalStore(subscribe, roundMomentPlays, () => false)
 }
 
-/** Runs `run` once no end of a round is playing, at once when none is. Gives what calls it off */
+/**
+ * Nobody plays before the table is ready: from the moment the start screen goes to the last card of the deal, and while a round is put away and the next one dealt. The table says how long (`holdPlay`), each card dealt meanwhile holds it until it
+ * lands, and everything a player acts with reads it: the cards take no press and do not light up, the canvas takes no pointer, the keyboard has nothing to land on, and a move is not sent (`useMoves`)
+ */
+let heldUntil = 0
+let holdTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Holds the play for `seconds` from now at least: a hold already longer stays as it is */
+export function holdPlay(seconds: number): void {
+  const until = Date.now() + seconds * 1000
+  if (seconds <= 0 || until <= heldUntil) return
+  heldUntil = until
+  clearTimeout(holdTimer)
+  holdTimer = setTimeout(releasePlay, seconds * 1000)
+  for (const listener of listeners) listener()
+}
+
+/** The play is open at once: the table went away, or its opening is cut short */
+export function releasePlay(): void {
+  clearTimeout(holdTimer)
+  heldUntil = 0
+  for (const listener of listeners) listener()
+}
+
+/** Whether nobody may play yet: the table opens, puts a round away or deals */
+export const playHeld = (): boolean => heldUntil > 0 || roundMomentPlays()
+
+/** The same for a component, drawn again when the play is held and when it opens */
+export function usePlayHeld(): boolean {
+  return useSyncExternalStore(subscribe, playHeld, () => false)
+}
+
+/** Runs `run` once the play is open (no opening, no end of a round, no deal playing), at once when it is. Gives what calls it off */
 export function afterRoundMoment(run: () => void): () => void {
-  if (!roundMomentPlays()) {
+  if (!playHeld()) {
     run()
     return () => {}
   }
   const stop = subscribe(() => {
-    if (roundMomentPlays()) return
+    if (playHeld()) return
     stop()
     run()
   })

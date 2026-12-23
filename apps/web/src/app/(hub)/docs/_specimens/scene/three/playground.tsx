@@ -103,7 +103,7 @@ const BRUSHES = SKETCH_BRUSHES.map((brush) => brush.width)
 const HAND_AT = { x: 0, z: 9.6, width: 9.6, depth: 3.4 }
 /** The draw pile draws up to this many cards, however many its deck holds. */
 const PILE_LIMIT = 24
-const PILE_LOOK = { lean: "draw", leanAmplitude: 0.06 } as const
+const PILE_LOOK = { lean: "draw" } as const
 const STACK_AT = { x: 8.4, z: 7.8 }
 const STACK_SIZE = 0.8
 const PAPER_AT = { x: -10.4, z: 8.6, width: 3, height: 1.2 }
@@ -122,7 +122,7 @@ function slotsOf(layout: LayoutName, n: number): Pose[] {
     case "row":
       return row(n, { gap: Math.min(1.6, 8.6 / count), rise: 0.012 })
     case "pile":
-      return pile(n, { face: "up", step: 0.03, lean: "hand", leanAmplitude: 0.12 })
+      return pile(n, { face: "up", step: 0.03, lean: "hand" })
     case "grid":
       return grid(n, { columns: 5, gapX: 1.7, gapZ: 2.2, rows: 2 })
   }
@@ -449,7 +449,7 @@ export function PlaygroundScene({ state, actions }: { state: PlayState; actions:
           <DropZone id="discard" shape={rectShape(discard.x, discard.z, 2.4, 3.2)} show="always" />
           <Zone
             frame={discard}
-            layout={pile(discardShown.length, { face: "up", step: 0.03, lean: "discard", leanAmplitude: 0.12 })}
+            layout={pile(discardShown.length, { face: "up", step: 0.03, lean: "discard" })}
             size={CARD_SIZE}
             cards={discardShown.map((entry) => ({ key: entry.id, id: `thing-${entry.id}`, front: face(entry.card), back: cardBack }))}
           />

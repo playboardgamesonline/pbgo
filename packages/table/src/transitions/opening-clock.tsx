@@ -1,7 +1,8 @@
 "use client"
 
+import { holdPlay, releasePlay } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react"
+import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useState } from "react"
 import { MOTION_CLOCK } from "../motion/motion"
 import { EmergeBody } from "./emerge"
 import { openingTimes, type OpeningTimes } from "./opening"
@@ -39,6 +40,12 @@ export function OpeningProvider({ held, children }: { held: boolean; children: R
     setWasHeld(held)
     if (!held && clock.opens && clock.start === null) setClock({ ...clock, start: now(), times: openingTimes({ names: count.seats, pile: count.pile, tokens: count.tokens }) })
   }
+  // Nobody plays before everything is in place; the cards dealt then hold the play until they land (`Card`)
+  const ready = clock.times?.ready ?? 0
+  useLayoutEffect(() => {
+    if (ready > 0) holdPlay(ready / Math.max(0.05, MOTION_CLOCK.scale))
+  }, [ready])
+  useEffect(() => () => releasePlay(), [])
   return <OpeningContext.Provider value={clock}>{children}</OpeningContext.Provider>
 }
 
