@@ -8,7 +8,7 @@ A game's screen is drawn in the game's look. The table (its cards, tokens, seat 
 - A game never forks or restyles a shared component: for what it can tune it asks for a field in `UiTheme`, and for what an interface shows it gives its view what it reads (`standings`, the score of each player).
 - No copy in shared components: every label is a `UI_TEXTS` key, in the four languages, or in English only until the language pass for a new one (`ENGLISH_ONLY_TEXTS`).
 - The screens of a table that starts, between the platform's page and the board (`StartScreen`, `ReadyScreen`, PLT-107), are the platform's own moment: they stay in its look, in English until the language pass. When everyone is there, the start screen opens onto the table instead of cutting to it (`OPENING` of `lib/opening.ts`): its words go first (0.25 s), its black opens over 1.2 s, the game's mark lingers a little longer and grows as it fades, and the deal plays under it. No band follows.
-- The end screen (`GameOverCard`) is a card centered on the screen, over a veil that dims the board, closed and opened again by the visitor, in the platform's type and corners (`brand-type`) and in the game's colours, with its cloth behind (`UI_THEME.gameOver`, `UI_THEME.seat`, the skin), in English until the language pass, with its own `short` layout.
+- The end screen (`GameOverCard`) is a card centered on the screen, over a veil that dims the board, closed and opened again by the visitor, in the platform's type and corners (`brand-type`) and in the game's colours, with a picture of its table behind (`UI_THEME.gameOver`, `UI_THEME.seat`, the skin), in English until the language pass, with its own `short` layout.
 
 ## Room for the cookie banner
 

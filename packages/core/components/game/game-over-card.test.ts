@@ -183,9 +183,13 @@ describe("the head and the places", () => {
     expect(html).not.toContain("drop-shadow(")
   })
 
-  it("lays the cloth of the table over the whole card, fading at its foot, and the skin's pattern when there is none", () => {
-    // Motif and texture are one picture, which fades into the card's plain colour
-    expect(markup({ cloth: { motif: "data:image/png;base64,AAAA", texture: "data:image/png;base64,BBBB" } })).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/png;base64,AAAA\), url\(data:image\/png;base64,BBBB\)/)
+  it("lies on the picture of the table at the scale of the window, shaded on a light table alone, and on the skin's pattern when there is none", () => {
+    const table = { url: "data:image/jpeg;base64,AAAA", width: 1280, height: 900 }
+    const dark = markup({ table: { ...table, light: 0.06 }, pattern: "/p.png" })
+    expect(dark).toContain("background-image:url(data:image/jpeg;base64,AAAA);background-size:1280px 900px")
+    expect(dark).toContain("opacity:0\"")
+    expect(dark).not.toContain("url(/p.png)")
+    expect(markup({ table: { ...table, light: 0.6 } })).toContain("opacity:1\"")
     expect(markup({ pattern: "/p.png" })).toContain("url(/p.png)")
     expect(markup()).not.toContain("url(")
   })

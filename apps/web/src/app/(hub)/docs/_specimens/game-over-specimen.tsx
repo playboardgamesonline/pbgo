@@ -1,12 +1,13 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import { clothPictures, gameCloth } from "@pbgo/table"
+import { bakeMat, gameCloth } from "@pbgo/table"
 import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
 import { SessionRatingCard } from "@pbgo/core/components/game/session-rating"
 import { RematchRequest } from "@pbgo/core/components/game/use-rematch-toasts"
 import type { HistoryTurn } from "@pbgo/core/components/game/ticker"
 import { placesOf, summaryOf, type GameOverEntry } from "@pbgo/core/lib/game-over"
+import type { TablePicture } from "@pbgo/core/lib/photo"
 import type { PublicPlayer } from "@pbgo/core/lib/game-types"
 import { resolveMotion } from "@pbgo/core/lib/motion-preference"
 import type { RankChange } from "@pbgo/core/lib/rank-change"
@@ -87,21 +88,25 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
   ["history", "History"],
 ]
 
-/** The cloths of the tables of the two games drawn here, as their boards bake them (Courtisans' lattice without its card back, Skyjo's tiles): a board gives the card its own (`useTableCloth`). */
+/** The cloths of the tables of the two games drawn here, seen flat (Courtisans' lattice without its card back, Skyjo's tiles), and how light each is: a page of the docs has no board, which gives the card a picture of its table (`useTableCapture`). */
 const CLOTH_RECIPES = {
-  courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }], "velvet"),
-  skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }, "glass"),
-} as Record<string, ReturnType<typeof gameCloth>>
+  courtisans: { surface: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]), light: 0.1 },
+  skyjo: { surface: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }), light: 0.5 },
+}
+
+/** Pixels across one repeat of a cloth on the card, about what it has on a board. */
+const CLOTH_SIZE = 640
 
 /** The pictures of those cloths, baked once in the browser; none on the server. */
-type Cloth = NonNullable<ReturnType<typeof clothPictures>>
-let baked: Record<string, Cloth> | null = null
-const NO_CLOTHS: Record<string, Cloth> = {}
+let baked: Record<string, TablePicture> | null = null
+const NO_CLOTHS: Record<string, TablePicture> = {}
 function bakedCloths() {
   baked ??= Object.fromEntries(
-    Object.entries(CLOTH_RECIPES).flatMap(([slug, surface]) => {
-      const pictures = clothPictures(surface.color, surface.layers ?? [], surface.matcap)
-      return pictures ? [[slug, pictures]] : []
+    Object.entries(CLOTH_RECIPES).map(([slug, { surface, light }]) => {
+      const texture = bakeMat(surface.color, surface.layers ?? [], CLOTH_SIZE * 2)
+      const url = (texture.image as HTMLCanvasElement).toDataURL("image/png")
+      texture.dispose()
+      return [slug, { url, width: CLOTH_SIZE, height: CLOTH_SIZE, light }]
     }),
   )
   return baked
@@ -304,7 +309,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         theme={gameOverTheme(look.ui?.gameOver)}
                         seat={seatTheme(look.ui?.seat)}
                         pattern={null}
-                        cloth={cloths[look.slug]}
+                        table={cloths[look.slug]}
                         shareImage={`/api/catalog/${look.slug}/background`}
                         pointsOf={rank === "gain" || rank === "loss" ? pointsByPlace(results) : undefined}
                         game={look.name}

@@ -11,7 +11,7 @@ import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
-import { captureGamePhoto, liftMotif, type TableCloth, useTableCloth } from "../../lib/photo"
+import { captureGamePhoto, type TablePicture, useTableCapture } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -39,6 +39,9 @@ const CREST_STYLE = CREST_COLOURS as CSSProperties
 
 export type { GameOverCardProps, ResultDetailRenderer } from "./game-over-card"
 export { winnerAnnouncement } from "../../lib/game-over"
+
+/** How long the window has kept its size before the table is photographed again, so that the canvas has its new size too */
+const RESIZE_SETTLE_MS = 300
 
 /**
  * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the winner at its head on the game's art and the others in rows, says how the game ended for
@@ -92,18 +95,26 @@ export function GameOver({
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
   // A guest has no rank to move and earns no experience: only a member asks for the points
   const rank = useRankChange(game.code, !!results && !!me?.tag)
-  // The cloth of the table, its motif made plain for the head of the card
-  const tableCloth = useTableCloth()
-  const [cloth, setCloth] = useState<TableCloth | null>(null)
+  // The table as the visitor sees it, with nothing on it: the background of the card. Taken in the next frame, once the board has drawn what it just changed, and again when the window has a new size (a phone turned)
+  const captureTable = useTableCapture()
+  const [table, setTable] = useState<TablePicture | null>(null)
+  const over = !!results
   useEffect(() => {
-    if (!tableCloth) return
-    let cancelled = false
-    // The motif read clearly whatever the table, and the fabric as light and shade, laid over the whole card
-    void Promise.all([liftMotif(tableCloth.motif), liftMotif(tableCloth.texture)]).then(([motif, texture]) => !cancelled && setCloth({ motif, texture }))
-    return () => {
-      cancelled = true
+    if (!captureTable || !over) return
+    let timer = 0
+    const take = () => setTable(captureTable())
+    const frame = requestAnimationFrame(take)
+    const onResize = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(take, RESIZE_SETTLE_MS)
     }
-  }, [tableCloth])
+    window.addEventListener("resize", onResize)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+      window.removeEventListener("resize", onResize)
+    }
+  }, [captureTable, over])
   // The rank points of every player of a ranked game, by the place they sat at
   const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
   // The share picture, small in the corner of the card
@@ -174,7 +185,7 @@ export function GameOver({
               theme={theme}
               seat={seat}
               pattern={decor.pattern}
-              cloth={cloth}
+              table={table}
               shareImage={shot ?? imageUrl}
               pointsOf={pointsOf}
               game={title}

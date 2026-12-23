@@ -36,6 +36,7 @@ import {
   type Summary,
 } from "../../lib/game-over";
 import { EASE_STANDARD, fade, travel, type Motion } from "../../lib/motion-preference";
+import type { TablePicture } from "../../lib/photo";
 import type { RankChange } from "../../lib/rank-change";
 import { rematchLine, type Rematch } from "../../lib/rematch";
 import {
@@ -431,8 +432,8 @@ export type GameOverCardProps = {
   theme: GameOverTheme;
   /** The game's look for the pictures of its players (`UI_THEME.seat` over its defaults, `seatTheme`). */
   seat: SeatTheme;
-  /** The cloth of the table (`useTableCloth`: its colour and its motif, one tile), laid over the whole card, clear at the top and fading at the foot. Absent: the skin's pattern, fainter, in its place. */
-  cloth?: { motif: string; texture: string } | null;
+  /** The table as the window shows it with nothing on it (`useTableCapture`): the background of the card, at the scale of the board behind it. Absent: the skin's pattern, faint, in its place. */
+  table?: TablePicture | null;
   /** The skin's pattern, faint on the card. */
   pattern?: string | null;
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
@@ -723,19 +724,18 @@ function SharePicture({
   );
 }
 
-/** How the motif of the cloth fades down the card: an eased curve, with no step to read, from the motif whole at the top to the card's flat colour from two thirds of its height */
-/** The light of the card, a second gradient over the cloth's fade: lit at the top, in shade at the foot */
-const CARD_LIGHT = "bg-[linear-gradient(to_bottom,rgb(255_255_255/0.14),rgb(255_255_255/0.04)_30%,rgb(0_0_0/0.12)_65%,rgb(0_0_0/0.32))]"
+/** The shade over the picture of a light table, a little at the top and more toward the foot, for the text to read on it. A dark table has none (`shadeOf`): its motif shows as it is on the board */
+const TABLE_SHADE = "bg-[linear-gradient(to_bottom,rgb(0_0_0/0.12),rgb(0_0_0/0.3)_35%,rgb(0_0_0/0.42))]";
 
-const CLOTH_FADE =
-  "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/88%)_8%,rgb(0_0_0/70%)_18%,rgb(0_0_0/50%)_29%,rgb(0_0_0/32%)_40%,rgb(0_0_0/18%)_51%,rgb(0_0_0/8%)_61%,rgb(0_0_0/2%)_70%,transparent_76%)]";
+/** How much of the shade a table takes, 0 to 1, from how light it is: none up to a dark cloth (0.15), all of it from a clear one (0.4) */
+const shadeOf = (light: number) => Math.min(1, Math.max(0, (light - 0.15) / 0.25));
 
 /** The round button that sits on the foot of the card, half on it and half off. */
 const ROUND =
   "grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
 /**
- * The end screen. Over the whole card, the cloth of the table (its colour and its motif), clear at the top and fading into the card's own surface at the foot. At the head the winner's crown and picture, how the game ended for the visitor and who won. Under it the
+ * The end screen. Behind the whole card, a picture of the table itself with nothing on it. At the head the winner's crown and picture, how the game ended for the visitor and who won. Under it the
  * other places, with dots that open the scores and the history in their room; then, apart under a label, what the game gave the visitor, counting up. A guest is invited to sign up. On the foot of the card, half on it and half off, Rematch (wide, the
  * quiet button) and Continue (round, the game's main button, with a big arrow). The table's picture in the corner of the head shares the result. The score of a game that counts no points is not written. `Rematch` says how many of the players still
  * at the table agreed, and a line over the foot says who asked, whom the table waits for and who left (`rematchLine`).
@@ -744,7 +744,7 @@ export function GameOverCard({
   theme,
   seat,
   game,
-  cloth,
+  table,
   pattern,
   crown,
   summary,
@@ -905,22 +905,32 @@ export function GameOverCard({
         } as CSSProperties
       }
     >
-      {(cloth || pattern) && (
+      {(table || pattern) && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
         >
-          {/* The background of the card is the table's cloth: its motif and texture as one picture, clear at the top and fading softly into the card's flat colour. The texture is drawn near the scale it has on the table, where a card is about a tenth of its tile: smaller, its fibres would blur into the colour */}
-          <div
-            className={cn(
-              "absolute inset-0",
-              CLOTH_FADE,
-              cloth ? "bg-[length:200px_200px,800px_800px]" : "bg-[length:128px_128px] opacity-[0.2]",
-            )}
-            style={{ backgroundImage: cloth ? `url(${cloth.motif}), url(${cloth.texture})` : `url(${pattern})` }}
-          />
-          {/* And a light over it: the top of the card lit, its foot in shade */}
-          <div className={cn("absolute inset-0", CARD_LIGHT)} />
+          {/* The background of the card is a picture of the table itself: its motif, its fabric and its light, at the very scale of the board behind the card */}
+          {table ? (
+            <>
+              <div
+                className="absolute inset-0 bg-center"
+                style={{
+                  backgroundImage: `url(${table.url})`,
+                  backgroundSize: `${table.width}px ${table.height}px`,
+                }}
+              />
+              <div
+                className={cn("absolute inset-0", TABLE_SHADE)}
+                style={{ opacity: shadeOf(table.light) }}
+              />
+            </>
+          ) : (
+            <div
+              className="absolute inset-0 bg-[length:128px_128px] opacity-[0.12]"
+              style={{ backgroundImage: `url(${pattern})` }}
+            />
+          )}
         </div>
       )}
 
