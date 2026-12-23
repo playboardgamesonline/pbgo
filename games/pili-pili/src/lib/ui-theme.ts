@@ -1,8 +1,7 @@
 import type { UiTheme } from "@pbgo/core/lib/binding"
 
 /**
- * Look of the shared in-game UI for the template: paper & ink. A printed card on a dark table: warm paper for the letters and the
- * end-of-game panel, ink for the lines and the text on paper, one vermilion for the accents. Square stamps for the seats, serif
+ * Look of the shared in-game UI for the template: paper & ink. A printed card on a dark table: warm paper for the letters, ink for the lines and the text on paper, one vermilion for the accents. Square stamps for the seats, serif
  * type from the skin (`styles.css`), calm motion (fades and short slides, no confetti).
  *
  * It is the second universe next to Courtisans' banquet (`games/courtisans/src/lib/ui-theme.ts`): same components and logic, other
@@ -10,9 +9,8 @@ import type { UiTheme } from "@pbgo/core/lib/binding"
  */
 const PAPER = "#f3ead7"
 const INK = "#17140f"
-/** The accent on the dark table, and its deeper twin on paper (4.9:1 against ink, 5:1 against paper) */
+/** The accent on the dark table */
 const VERMILION = "#e5543a"
-const VERMILION_ON_PAPER = "#b8321b"
 
 export const UI_THEME: UiTheme = {
   motion: "calm",
@@ -31,12 +29,9 @@ export const UI_THEME: UiTheme = {
     font: "var(--font-title)",
     name: "ink",
   },
+  // The card lies on a picture of the dark table: its text is the paper of the game, its accent the vermilion of the table
   gameOver: {
-    surface: `radial-gradient(120% 90% at 50% 0%, #f8f1e1 0%, ${PAPER} 55%, #eadfc4 100%)`,
-    border: INK,
-    radius: "0.25rem",
-    ink: INK,
-    accent: VERMILION_ON_PAPER,
-    frame: "#fffdf6",
+    ink: PAPER,
+    accent: VERMILION,
   },
 }
