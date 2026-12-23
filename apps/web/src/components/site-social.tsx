@@ -21,8 +21,6 @@ import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { unreadOf, type Conversation, type Message } from "@pbgo/ui/social"
 import { cn } from "@pbgo/ui/utils"
 import { AccountMenu } from "@/components/account-menu"
-import { LevelBadge } from "@/components/level-badge"
-import { usePhoneCorner } from "@/components/phone-corner"
 import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { changeFriends, useFriendActions } from "@/components/friend-actions"
 import { useReceivedRequestToasts } from "@/components/friend-toasts"
@@ -109,8 +107,6 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   }
   // A page with a search screen (Games, Tables, Tournaments: `PhoneSearch`) has its field after the picture, in place of the news and the friends
   const search = usePhoneSearchOffer()
-  // The career has the member's level at the top right, and neither the news nor the friends
-  const corner = usePhoneCorner()
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
@@ -243,22 +239,18 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
           <Link
             href={SPACE_PATH}
             scroll={false}
-            aria-label={t.accountOf(account.nickname, search || corner ? waiting : 0)}
+            aria-label={t.accountOf(account.nickname, search ? waiting : 0)}
             className="pointer-events-auto shrink-0 rounded-full p-0.5 ring-2 ring-foreground outline-none focus-visible:ring-ring"
           >
             <Avatar size="lg" className="[--cutout:var(--background)]">
               {picture}
               {/* What waits for the member is on the button of the friends, where the row has it */}
-              {(search || corner) && <AvatarCount count={waiting} />}
+              {search && <AvatarCount count={waiting} />}
             </Avatar>
           </Link>
           {/* A page with a search screen (Games, Tables, Tournaments) has its search field in place of the two buttons */}
           {search ? (
             <PhoneSearchField label={search.label} placeholder={search.placeholder} />
-          ) : corner ? (
-            <div className="ml-auto">
-              <LevelBadge text={corner} />
-            </div>
           ) : (
             <div className="ml-auto flex items-center gap-2">
               <PhoneNewsButton />

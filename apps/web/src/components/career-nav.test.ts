@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { byTime } from "./career-nav"
+import { byTime, logoSize } from "./career-nav"
 
 describe("byTime", () => {
   it("puts the game the member spent the most time at first, whatever the number of games", () => {
@@ -18,5 +18,22 @@ describe("byTime", () => {
       { name: "Skyjo", played: 1, seconds: 60 },
     ]
     expect(byTime(games).map((game) => game.name)).toEqual(["Skyjo", "Trio", "Odin"])
+  })
+})
+
+describe("logoSize", () => {
+  it("gives a square logo and a wide one the same area", () => {
+    const wide = logoSize(2.8)
+    const near = logoSize(1.4)
+    expect(wide.width * wide.height).toBeCloseTo(near.width * near.height)
+  })
+
+  it("never passes the height or the width of a row, and keeps the shape", () => {
+    for (const ratio of [0.5, 1, 3, 9, null]) {
+      const { width, height } = logoSize(ratio)
+      expect(height).toBeLessThanOrEqual(2.25)
+      expect(width).toBeLessThanOrEqual(5.5)
+      expect(width / height).toBeCloseTo(ratio ?? 3)
+    }
   })
 })

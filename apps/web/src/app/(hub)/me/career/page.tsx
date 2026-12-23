@@ -9,7 +9,6 @@ import { AccountShell } from "@/components/account-shell"
 import { CareerNav } from "@/components/career-nav"
 import { CareerOverview, CareerSection } from "@/components/career-parts"
 import { GameRecord } from "@/components/game-record"
-import { PhoneCorner } from "@/components/phone-corner"
 import { dayLabel } from "@/lib/account-data"
 import { ownProfileHead } from "@/lib/profile-data"
 import { gameLogos, memberCareer, memberGames } from "@/lib/member-games"
@@ -35,9 +34,8 @@ function byDay(games: readonly PlayedGame[]): { day: string; games: PlayedGame[]
 
 /**
  * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`), in a page wider than the other pages of an account. Its games are its navigation (`CareerNav`): from `md` a column at the left that stays in view, on a phone a line at the top that scrolls sideways; a press on one
- * narrows the page to it, `?game=<slug>`. Beside it, or under it on a phone, the overview (`CareerOverview`: the rank, the level, the share of games won, four figures), then the history of the games they finished, by day (`#history`, where the "See history" button of a game's page leads). With one game played there is nothing to
- * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The member's level is in the overview, and in the row of their picture on a phone with the tab
- * bar (`PhoneCorner`). The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
+ * narrows the page to it, `?game=<slug>`. Beside it, or under it on a phone, the overview (`CareerOverview`: the level, or the rank in the game picked, the share of games won, four figures), then the history of the games they finished, by day (`#history`, where the "See history" button of a game's page leads). With one game played there is nothing to
+ * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
  */
 export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[] }> }) {
   const account = await requireAccount("/me/career")
@@ -56,13 +54,12 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
 
   return (
     <AccountShell wide title={t.career}>
-      <PhoneCorner text={t.level(head.level.level)} />
       <div className="mt-6 md:mt-8">
         {games.length > 0 ? (
           <div className={cn("grid grid-cols-1 gap-6", perGame.length > 1 && "md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8")}>
             {perGame.length > 1 && <CareerNav games={perGame} logos={logos} selected={filter} locale={locale} />}
             <div className="flex min-w-0 flex-col gap-6 md:gap-8">
-              <CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level.level} career={career} locale={locale} />
+              <CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level} career={career} locale={locale} />
               <CareerSection id="history" title={t.history} className="scroll-mt-28">
                 <div className="flex flex-col gap-6">
                   {byDay(games).map(({ day, games: played }) => (

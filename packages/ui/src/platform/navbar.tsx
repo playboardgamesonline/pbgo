@@ -245,15 +245,31 @@ function useFootRoom() {
 }
 
 /**
- * What a page has to do first, at the foot of a phone's screen (under `md`), in place of the tabs (`NavbarTabBar`): one glass island at their place and as high, across the page, with one or two `NavbarAction`s that share its width, the first in the primary colour. A button of it can open a menu, which the island turns into, up
- * (`NavbarActionMenu`). The page keeps its room under it as for the tabs.
+ * What a page has to do first, at the foot of a phone's screen (under `md`), in place of the tabs (`NavbarTabBar`): buttons side by side, apart from each other, on the page's gutters. The first is the page's (`NavbarMainAction`), which takes the width; one after it is a round button of an island of its own (a `NavbarAction` in a `NavbarIsland`). The page keeps
+ * its room under it as for the tabs.
  */
 function NavbarActionBar({ className, children, ...props }: React.ComponentProps<"div">) {
   useFootRoom()
   return (
-    <div data-slot="navbar-action-bar" className={cn("pointer-events-none fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-gutter md:hidden", className)} {...props}>
-      <NavbarIsland className="pointer-events-auto h-15 w-full max-w-96 p-1.5 [&>*]:h-12 [&>*]:w-auto [&>*]:min-w-12 [&>*]:shrink [&>*]:gap-2 [&>*]:px-4">{children}</NavbarIsland>
+    <div data-slot="navbar-action-bar" className={cn("pointer-events-none fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 px-gutter md:hidden", className)} {...props}>
+      <div className="mx-auto flex max-w-96 items-center gap-2">{children}</div>
     </div>
+  )
+}
+
+/** The large button of a `NavbarActionBar`, a capsule as high as an island, in the primary colour; `quiet`, on the glass of an island, once what it does is under way (a search that counts, an alert that is on). */
+function NavbarMainAction({ className, quiet = false, ...props }: React.ComponentProps<"button"> & { quiet?: boolean }) {
+  return (
+    <button
+      type="button"
+      data-slot="navbar-main-action"
+      className={cn(
+        "pointer-events-auto flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border px-5 text-base shadow-surface outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
+        quiet ? "glass text-foreground" : "border-transparent bg-primary text-primary-foreground hover:bg-primary/90",
+        className
+      )}
+      {...props}
+    />
   )
 }
 
@@ -467,4 +483,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarIsland }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarMainAction, NavbarIsland }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { figuresOf, initialsOf, profilePath, type GameTotals } from "@pbgo/accounts"
+import { figuresOf, initialsOf, levelProgress, profilePath, type GameTotals, type Level } from "@pbgo/accounts"
 import type { MemberCareer } from "@pbgo/core/server/standings"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Progress } from "@pbgo/ui/platform/progress"
@@ -15,7 +15,7 @@ import { PROFILE_TEXTS, type ProfileTexts } from "@/lib/i18n/profile"
 import { uiWordsOf } from "@/lib/i18n/ui-words"
 import type { MemberRank } from "@/lib/member-games"
 
-// What a member's games say of them, each a server component that draws what the page gives it. On the career: the overview (`CareerOverview`: the rank, the level and the share of games won over four figures), for every game or for the one the career is narrowed to. On their profile: the
+// What a member's games say of them, each a server component that draws what the page gives it. On the career: the overview (`CareerOverview`: the level, or the rank in a game, and the share of games won over four figures), for every game or for the one the career is narrowed to. On their profile: the
 // calendar of what they played each day (`CareerActivity`) and the people they play with (`CareerPartners`).
 
 /** The colour of a share of games won: green from one game in two, the text's own under it. No red: at a table of four, one in four is a fair share. */
@@ -52,18 +52,31 @@ function WinRing({ value, label }: { value: number | null; label: string }) {
   )
 }
 
+/** What the first card of the career says first, large. */
+const HEADLINE = "font-heading text-2xl leading-8 md:text-3xl md:leading-10"
+
+/** The way to what comes next, the next level or the next division: a thin bar with its figures at its right. */
+function Toward({ value, label, text, figures }: { /** From 0 to 1 */ value: number; label: string; text: string; figures: string }) {
+  return (
+    <span className="mt-2 flex max-w-72 items-center gap-3">
+      <Progress value={value * 100} aria-label={label} aria-valuetext={text} className="h-1 flex-1" />
+      <span aria-hidden="true" className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+        {figures}
+      </span>
+    </span>
+  )
+}
+
 /**
- * The first card of the career. At its top the rank, large, with its emblem: the best one the member has, with the game it is in, or the one of the game the career is narrowed to with the bar toward the next division; then the level, which a phone with the tab bar has at the top of its screen already, and the ring of the games won. Under
- * them four figures: the games, the time played, the average place and the longest run of wins. The emblem also lights the corner of the card, blurred.
+ * The first card of the career. At its top, large, the member's level with the bar toward the next one or, once the career is narrowed to a game, their rank in it, with its emblem and the bar toward the next division: the level is of every game, and a rank of one. Then the ring of the games won. Under them four figures: the games, the time
+ * played, the average place and the longest run of wins. The emblem also lights the corner of the card, blurred.
  */
-export function CareerOverview({ selected, ranks, perGame, level, career, locale }: { selected: string | null; ranks: readonly MemberRank[]; perGame: readonly GameTotals[]; level: number; career: MemberCareer; locale: SiteLocale }) {
+export function CareerOverview({ selected, ranks, perGame, level, career, locale }: { selected: string | null; ranks: readonly MemberRank[]; perGame: readonly GameTotals[]; level: Level; career: MemberCareer; locale: SiteLocale }) {
   const t = PROFILE_TEXTS[locale]
   const page = GAME_PAGE_TEXTS[locale]
   const game = selected === null ? null : (perGame.find((row) => row.slug === selected) ?? null)
   const figures = figuresOf(game ? [game] : perGame)
-  // The ranks come the highest first
-  const entry = (game ? ranks.find((rank) => rank.slug === game.slug) : ranks[0]) ?? null
-  const progress = game ? (entry?.progress ?? null) : null
+  const rank = game ? (ranks.find((entry) => entry.slug === game.slug) ?? null) : null
   const tiles = [
     { label: t.stat.played, value: String(figures.played) },
     { label: t.stat.time, value: figures.seconds > 0 ? lengthOf(figures.seconds, uiWordsOf(locale)) : "—" },
@@ -72,30 +85,26 @@ export function CareerOverview({ selected, ranks, perGame, level, career, locale
   ]
   return (
     <section aria-label={t.stats} className={cn(SURFACE, "relative overflow-hidden p-4 md:p-6")}>
-      {entry && <RankEmblem rank={entry.rank} className="pointer-events-none absolute -top-24 -left-16 size-72 opacity-20 blur-3xl" />}
+      {rank && <RankEmblem rank={rank.rank} className="pointer-events-none absolute -top-24 -left-16 size-72 opacity-20 blur-3xl" />}
       <div className="relative flex items-center gap-x-5 md:gap-x-8">
-        <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-5">
-          <RankEmblem rank={entry?.rank ?? null} className="size-14 md:size-20" />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm text-muted-foreground">{game ? t.rank : t.bestRank}</span>
-            <span className="font-heading text-2xl leading-8 md:text-3xl md:leading-10">{entry ? rankLabel(entry.rank) : page.unranked}</span>
-            {!game && entry && <span className="truncate text-sm text-muted-foreground">{entry.name}</span>}
-            {progress && (
-              <span className="mt-2 flex max-w-72 items-center gap-3">
-                <Progress value={(progress.points / progress.needed) * 100} aria-label={page.rankPoints} aria-valuetext={page.pointsOf(progress.points, progress.needed)} className="h-1 flex-1" />
-                <span aria-hidden="true" className="text-xs text-muted-foreground tabular-nums">
-                  {progress.points}/{progress.needed}
-                </span>
-              </span>
-            )}
+        {game ? (
+          <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-5">
+            <RankEmblem rank={rank?.rank ?? null} className="size-14 md:size-20" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm text-muted-foreground">{t.rank}</span>
+              <span className={HEADLINE}>{rank ? rankLabel(rank.rank) : page.unranked}</span>
+              {rank?.progress && <Toward value={rank.progress.points / rank.progress.needed} label={page.rankPoints} text={page.pointsOf(rank.progress.points, rank.progress.needed)} figures={`${rank.progress.points}/${rank.progress.needed}`} />}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className={HEADLINE}>{t.level(level.level)}</span>
+            <Toward value={levelProgress(level)} label={t.level(level.level + 1)} text={`${level.xp - level.from}/${level.to - level.from} XP`} figures={`${level.xp - level.from}/${level.to - level.from} XP`} />
+          </div>
+        )}
         <div className="flex items-center gap-4">
           <WinRing value={figures.winRate} label={t.winRate} />
-          <span className="flex flex-col whitespace-nowrap max-md:sr-only">
-            <span className="font-heading text-lg">{t.level(level)}</span>
-            <span className="text-sm text-muted-foreground tabular-nums">{t.wins(figures.wins)}</span>
-          </span>
+          <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums max-md:sr-only">{t.wins(figures.wins)}</span>
         </div>
       </div>
       <dl className="relative mt-5 grid grid-cols-2 gap-2 md:mt-6 md:grid-cols-4">

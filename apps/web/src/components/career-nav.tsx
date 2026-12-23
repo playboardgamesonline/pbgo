@@ -26,7 +26,7 @@ function Entry({ href, current, className, children }: { href: string; current: 
         scroll={false}
         aria-current={current ? "true" : undefined}
         className={cn(
-          "flex rounded-2xl px-4 outline-none transition-colors duration-fast focus-visible:ring-3 focus-visible:ring-ring/30 max-md:h-20 max-md:flex-col max-md:justify-center max-md:gap-1.5 md:h-16 md:items-center md:justify-between md:gap-3",
+          "flex rounded-2xl px-4 outline-none transition-colors duration-fast focus-visible:ring-3 focus-visible:ring-ring/30 max-md:h-20 max-md:flex-col max-md:justify-center max-md:gap-1 md:h-14 md:items-center md:justify-between md:gap-3",
           current ? "bg-muted" : "hover:bg-muted/50 max-md:bg-card",
         )}
       >
@@ -36,8 +36,22 @@ function Entry({ href, current, className, children }: { href: string; current: 
   )
 }
 
-/** `logos` holds the address of the logo of each game that has one, by slug. */
-export function CareerNav({ games, logos, selected, locale }: { games: readonly GameTotals[]; logos: Readonly<Record<string, string>>; selected: string | null; locale: SiteLocale }) {
+/** The room of a logo, in rem: logos of every shape take the same area, so that a square one is not larger to the eye than a wide one, and none is higher or wider than its row allows. */
+const LOGO_AREA = 6.5
+const LOGO_MAX_HEIGHT = 2.25
+const LOGO_MAX_WIDTH = 5.5
+
+/** The size of a logo with this ratio, width over height; one whose shape is not known is taken for a wide one. */
+export function logoSize(ratio: number | null): { width: number; height: number } {
+  const shape = ratio ?? 3
+  const height = Math.min(Math.sqrt(LOGO_AREA / shape), LOGO_MAX_HEIGHT, LOGO_MAX_WIDTH / shape)
+  return { width: height * shape, height }
+}
+
+export type GameLogo = { url: string; ratio: number | null }
+
+/** `logos` holds the logo of each game that has one, by slug. */
+export function CareerNav({ games, logos, selected, locale }: { games: readonly GameTotals[]; logos: Readonly<Record<string, GameLogo>>; selected: string | null; locale: SiteLocale }) {
   const t = PROFILE_TEXTS[locale]
   const words = uiWordsOf(locale)
   const all = figuresOf(games)
@@ -55,14 +69,19 @@ export function CareerNav({ games, logos, selected, locale }: { games: readonly 
         </Entry>
         {byTime(games).map((game) => {
           const current = game.slug === selected
+          const logo = logos[game.slug]
+          const size = logo && logoSize(logo.ratio)
           return (
             <Entry key={game.slug} href={`${PATH}?game=${encodeURIComponent(game.slug)}`} current={current} className={cn(current && "max-md:-order-1")}>
-              {logos[game.slug] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logos[game.slug]} alt={game.name} title={game.name} decoding="async" className="h-8 w-28 min-w-0 object-contain object-left md:h-10 md:w-32" />
-              ) : (
-                <span className="min-w-0 truncate font-heading text-lg">{game.name}</span>
-              )}
+              {/* On a phone the names have one height, so that the times are on one line */}
+              <span className="flex min-w-0 items-center max-md:h-9">
+                {logo && size ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logo.url} alt={game.name} title={game.name} decoding="async" style={{ width: `${size.width}rem`, height: `${size.height}rem` }} className="shrink-0 object-contain object-left" />
+                ) : (
+                  <span className="min-w-0 truncate font-heading text-lg">{game.name}</span>
+                )}
+              </span>
               <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{time(game.seconds)}</span>
             </Entry>
           )

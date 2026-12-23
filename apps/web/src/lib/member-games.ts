@@ -1,7 +1,7 @@
 import "server-only"
 import { perGame, statsOf, type Account } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
-import { expansionsOf, pictureUrl } from "@pbgo/catalog"
+import { expansionsOf, pictureRatio, pictureUrl } from "@pbgo/catalog"
 import { getCatalog } from "@pbgo/catalog/server"
 import { careerOf } from "@pbgo/core/lib/career"
 import { memberGamesOf, NO_GAMES, type MemberGames, type MemberRank } from "@pbgo/core/lib/member-games"
@@ -14,7 +14,7 @@ export type { MemberGames, MemberRank }
 // `@pbgo/core/server/standings` and put together by `@pbgo/core/lib/member-games`); the development account (`@pbgo/accounts/demo`) has made-up ones, so that the pages can be seen whole where there is no database. A database that cannot be read, or
 // that has not got the games yet, answers the same as a member who has played nothing, with the cause in the log: the pages draw their empty states.
 
-/** How wide the image CDN is asked for a logo of the navigation: 8rem at the most, three times that for a dense screen. */
+/** How wide the image CDN is asked for a logo of the navigation: under 6rem, four times that for a dense screen. */
 const LOGO_WIDTH = 384
 
 // The development account rates four of the games it plays
@@ -48,14 +48,14 @@ export async function memberGames(account: Pick<Account, "id">, limit: number, g
   }
 }
 
-/** The logo of each of these games that has one in the catalog, by slug, sized for a row of the career's navigation. */
-export async function gameLogos(slugs: readonly string[]): Promise<Record<string, string>> {
+/** The logo of each of these games that has one in the catalog, by slug, with its shape (width over height), sized for a row of the career's navigation. */
+export async function gameLogos(slugs: readonly string[]): Promise<Record<string, { url: string; ratio: number | null }>> {
   const { entries } = await getCatalog()
   return Object.fromEntries(
     slugs.flatMap((slug) => {
       const game = entries.find((entry) => entry.slug === slug)?.game
       const logo = game ? pictureUrl(game, "logo", LOGO_WIDTH) : null
-      return logo ? [[slug, logo]] : []
+      return logo ? [[slug, { url: logo, ratio: pictureRatio(logo) }]] : []
     }),
   )
 }

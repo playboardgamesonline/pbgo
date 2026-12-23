@@ -8,7 +8,7 @@ import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
 import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
-import { NavbarAction, NavbarActionMenu } from "@pbgo/ui/platform/navbar"
+import { NavbarMainAction } from "@pbgo/ui/platform/navbar"
 import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
@@ -63,20 +63,20 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     return (
       <>
         {waiting ? (
-          <NavbarAction aria-label={words.queue.stop} onClick={() => void leaveQueue()} className="flex-1 bg-muted">
+          <NavbarMainAction quiet aria-label={words.queue.stop} onClick={() => void leaveQueue()}>
             <QueueTimer seconds={seconds} />
             <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" aria-hidden="true" />
-          </NavbarAction>
+          </NavbarMainAction>
         ) : (
-          <NavbarActionMenu
-            // As wide as the bar it comes from
+          <MorphMenu
+            // As wide as the bar the button is in
             className="w-[min(24rem,calc(100vw-2*var(--spacing-gutter)))]"
             onClosed={closed}
             trigger={
-              <NavbarAction disabled={disabled} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 aria-expanded:bg-primary">
-                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-4.5" aria-hidden="true" />
+              <NavbarMainAction disabled={disabled}>
+                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
                 {label}
-              </NavbarAction>
+              </NavbarMainAction>
             }
           >
             <KindItems
@@ -85,7 +85,7 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
               }}
             />
             <CustomItem slug={slug} />
-          </NavbarActionMenu>
+          </MorphMenu>
         )}
         {ageDialog}
         {nicknameDialog}

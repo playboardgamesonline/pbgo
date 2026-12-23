@@ -20,7 +20,8 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarSeparator` | A hairline between two groups of tabs |
 | `NavbarMenu` | On a phone, the logo with a chevron: a button that unrolls the bar's links under the first island |
 | `NavbarTabBar`, `NavbarTabBarItem` | On a phone (under `md`), a member's tabs as one capsule fixed at the foot of the screen, icons only, the current one in a concentric fill (`current`), which follows a finger that slides along the bar. Give the tab that was pressed as the current one at once, not when its page has answered; it marks `<html data-tab-bar>`, so the page keeps `--spacing-tab-bar` free under it. Behind the flag `web-app-install` |
-| `NavbarActionBar` | On a phone (under `md`), what a page has to do first, at the place of the tab bar and as high, across the page: one or two `NavbarAction`s that share its width, the first in the primary colour (a game's page: Play and the rules). A `NavbarActionMenu` in it grows up from it. It keeps the same room under the page as the tab bar |
+| `NavbarActionBar` | On a phone (under `md`), what a page has to do first, at the place of the tab bar: buttons side by side, apart from each other, on the page's gutters (a game's page: Play, and the rules in a round button). The first is a `NavbarMainAction`; one after it is a `NavbarAction` with an icon alone in a `NavbarIsland` of its own. It keeps the same room under the page as the tab bar |
+| `NavbarMainAction` | The large button of that bar: a capsule as high as an island, which takes the width left, in the primary colour, or `quiet`, on glass, once what it does is under way (a search that counts, an alert that is on). It can be the trigger of a `MorphMenu`, which grows up from it |
 | `NavbarMenuItem`, `NavbarMenuSeparator` | One row of that menu (`current` with the bar's fill), and the hairline between two groups of rows |
 
 ## On the home, signed out

@@ -75,7 +75,6 @@ export type ProfileTexts = {
   activityNote: string
   partners: string
   partnersNote: string
-  bestRank: string
   rank: string
   bestStreak: string
   fewer: string
@@ -151,7 +150,6 @@ const en: ProfileTexts = {
   activityNote: "Last 2 months",
   partners: "Played with",
   partnersNote: "Games finished together",
-  bestRank: "Best rank",
   rank: "Rank",
   bestStreak: "Best streak",
   fewer: "Fewer",
@@ -227,7 +225,6 @@ const fr: ProfileTexts = {
   activityNote: "2 derniers mois",
   partners: "Partenaires de jeu",
   partnersNote: "Parties jouées ensemble",
-  bestRank: "Meilleur rang",
   rank: "Rang",
   bestStreak: "Meilleure série",
   fewer: "Moins",
@@ -303,7 +300,6 @@ const es: ProfileTexts = {
   activityNote: "Últimos 2 meses",
   partners: "Compañeros de juego",
   partnersNote: "Partidas jugadas juntos",
-  bestRank: "Mejor rango",
   rank: "Rango",
   bestStreak: "Mejor racha",
   fewer: "Menos",
@@ -379,7 +375,6 @@ const de: ProfileTexts = {
   activityNote: "Letzte 2 Monate",
   partners: "Mitspieler",
   partnersNote: "Gemeinsam gespielte Partien",
-  bestRank: "Bester Rang",
   rank: "Rang",
   bestStreak: "Beste Serie",
   fewer: "Weniger",
@@ -455,7 +450,6 @@ const zh: ProfileTexts = {
   activityNote: "最近 2 个月",
   partners: "一起玩的人",
   partnersNote: "共同完成的对局",
-  bestRank: "最高段位",
   rank: "段位",
   bestStreak: "最长连胜",
   fewer: "少",
@@ -531,7 +525,6 @@ const ja: ProfileTexts = {
   activityNote: "直近2か月",
   partners: "よく遊ぶ相手",
   partnersNote: "一緒に遊んだゲーム",
-  bestRank: "最高ランク",
   rank: "ランク",
   bestStreak: "最多連勝",
   fewer: "少",
@@ -614,7 +607,6 @@ const ru: ProfileTexts = {
   activityNote: "Последние 2 месяца",
   partners: "Партнёры по игре",
   partnersNote: "Партии, сыгранные вместе",
-  bestRank: "Лучший ранг",
   rank: "Ранг",
   bestStreak: "Лучшая серия",
   fewer: "Меньше",
@@ -690,7 +682,6 @@ const ar: ProfileTexts = {
   activityNote: "آخر شهرين",
   partners: "شركاء اللعب",
   partnersNote: "الألعاب التي لعبتموها معًا",
-  bestRank: "أفضل تصنيف",
   rank: "التصنيف",
   bestStreak: "أطول سلسلة فوز",
   fewer: "أقل",
@@ -766,7 +757,6 @@ const bn: ProfileTexts = {
   activityNote: "গত ২ মাস",
   partners: "খেলার সঙ্গী",
   partnersNote: "একসঙ্গে খেলা গেম",
-  bestRank: "সেরা র‍্যাঙ্ক",
   rank: "র‍্যাঙ্ক",
   bestStreak: "টানা সেরা জয়",
   fewer: "কম",
@@ -842,7 +832,6 @@ const hi: ProfileTexts = {
   activityNote: "पिछले 2 महीने",
   partners: "खेल के साथी",
   partnersNote: "साथ खेले गए गेम",
-  bestRank: "सबसे ऊँची रैंक",
   rank: "रैंक",
   bestStreak: "लगातार सबसे ज़्यादा जीत",
   fewer: "कम",
@@ -918,7 +907,6 @@ const pt: ProfileTexts = {
   activityNote: "Últimos 2 meses",
   partners: "Parceiros de jogo",
   partnersNote: "Partidas jogadas juntos",
-  bestRank: "Melhor classificação",
   rank: "Classificação",
   bestStreak: "Melhor sequência",
   fewer: "Menos",
@@ -994,7 +982,6 @@ const ko: ProfileTexts = {
   activityNote: "최근 2개월",
   partners: "함께한 플레이어",
   partnersNote: "함께 플레이한 게임",
-  bestRank: "최고 랭크",
   rank: "랭크",
   bestStreak: "최다 연승",
   fewer: "적음",
