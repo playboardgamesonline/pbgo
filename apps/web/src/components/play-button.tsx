@@ -29,7 +29,7 @@ const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The round button of the page's bar on a phone (`GamePhoneBar`): the icon alone, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the page's bar on a phone (`GamePhoneBar`): the word alone, on white, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
   const words = useUiWords()
   // The kind picked in the menu of the bar: the search starts once the bar is itself again, since its counter takes the place of the button the menu came from
   const picked = useRef<QueueMode | null>(null)
@@ -73,8 +73,8 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
             className="w-72"
             onClosed={closed}
             trigger={
-              <NavbarAction aria-label={label} disabled={disabled}>
-                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+              <NavbarAction disabled={disabled} className="w-auto bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 aria-expanded:bg-primary">
+                {label}
               </NavbarAction>
             }
           >

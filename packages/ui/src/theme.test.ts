@@ -24,7 +24,8 @@ function declaredOnPlatform(name: string): string | undefined {
 function platformToken(name: string): string {
   const value = declaredOnPlatform(name)
   if (!value) throw new Error(`${name} is not declared on .platform`)
-  return value
+  // A dark step takes a hue where a page asks for one (`--tint`), and has none where no page does: it is read as it is then
+  return value.replace(/calc\(var\(--tint, 0\) \* 0\.\d+\) var\(--tint-hue, 0\)/, "0 0")
 }
 
 /** Value of `--name` in Tailwind's default theme, e.g. `--color-neutral-950` → `oklch(14.5% 0 none)`. */
@@ -61,10 +62,10 @@ describe("theme.ts", () => {
     const colorVar = /^var\((--color-[\w-]+)\)$/.exec(background)?.[1]
     expect(colorVar, `--background must be a Tailwind colour variable, found ${background}`).toBeDefined()
     // The platform redeclares the steps of the neutral scale to darken them (`.platform`); a step it leaves alone is Tailwind's own
-    expect(oklchToHex(declaredOnPlatform(colorVar!) ?? tailwindToken(colorVar!))).toBe(PLATFORM_THEME_COLOR)
+    expect(oklchToHex(declaredOnPlatform(colorVar!) ? platformToken(colorVar!) : tailwindToken(colorVar!))).toBe(PLATFORM_THEME_COLOR)
   })
 
-  it("the neutral scale of the platform has no tint: a chroma of 0 in every step", () => {
+  it("the neutral scale of the platform has no tint of its own: a chroma of 0 in every step where no page asks for one", () => {
     for (const step of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]) {
       const name = `--color-neutral-${step}`
       expect(platformToken(name), `${name} must not lean to a hue`).toMatch(/^oklch\(\s*[\d.]+\s+0\s+0\s*\)$/)

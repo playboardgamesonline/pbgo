@@ -20,7 +20,6 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarSeparator` | A hairline between two groups of tabs |
 | `NavbarMenu` | On a phone, the logo with a chevron: a button that unrolls the bar's links under the first island |
 | `NavbarTabBar`, `NavbarTabBarItem` | On a phone (under `md`), a member's tabs as one capsule fixed at the foot of the screen, icons only, the current one in a concentric fill (`current`), which follows a finger that slides along the bar. Give the tab that was pressed as the current one at once, not when its page has answered; it marks `<html data-tab-bar>`, so the page keeps `--spacing-tab-bar` free under it. Behind the flag `web-app-install` |
-| `FriendsRow` (`@pbgo/ui/platform/friends-row`) | On a phone, what the friends are doing, as glass capsules in a row that scrolls sideways: a game each (its picture, its name, "3 friends", their pictures), then the friends online with no game; a press does what the page decides (the social panel). Behind the flag `web-app-install` |
 | `NavbarMenuItem`, `NavbarMenuSeparator` | One row of that menu (`current` with the bar's fill), and the hairline between two groups of rows |
 
 ## On the home, signed out

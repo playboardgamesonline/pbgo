@@ -135,7 +135,7 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, bgg, pl
           {rows && <DropdownMenuSeparator />}
           {signedIn && played && (
             <DropdownMenuItem asChild className="py-2.5">
-              <Link href={`/me/career?game=${slug}`}>
+              <Link href={`/me/career?game=${slug}&view=history`}>
                 <HugeiconsIcon icon={Medal01Icon} strokeWidth={2} aria-hidden="true" />
                 {t.history}
               </Link>

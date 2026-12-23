@@ -89,6 +89,9 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(gameJsonLd(game.seo, SITE_URL)) }} />
       )}
 
+      {/* The blacks and the greys of the platform take the hue of the game's background while its page is there (`--tint` of the theme): on the root, so that the bar, the menus and the windows over the page have it too. The root paints its black inline, before any stylesheet (`PlatformDocument`), so its background is said again over it. Two numbers of ours, nothing written by anybody */}
+      {game.tint && <style>{`:root{--tint:${game.tint.strength};--tint-hue:${game.tint.hue};background-color:var(--background)!important}`}</style>}
+
       <GamePhoneBar {...menu} />
       <GameHead
         locale={locale}

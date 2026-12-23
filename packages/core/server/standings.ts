@@ -3,6 +3,7 @@ import type { Handle } from "@pbgo/accounts"
 import type { Rank } from "@pbgo/ui/ranks"
 import type { Outcome } from "@pbgo/ui/results"
 import { PACES, type Pace, type PlayerRecord } from "@pbgo/ui/tables"
+import { careerOf, type Career, type MemberSeat, type NamedPartner, type TableSeat } from "../lib/career"
 import { progressOfPoints, rankOfPoints } from "../lib/ladder"
 import { isMissingColumn } from "./db-error"
 import { handleOf, readProfiles, type ProfileRecord } from "./profiles"
@@ -282,6 +283,47 @@ export async function readMemberRecentPlays(userId: string, since: string, limit
   const { data, error } = await supabaseAdmin().from("game_participants").select("finished_at, game_results!inner(game)").eq("user_id", userId).gte("finished_at", since).order("finished_at", { ascending: false }).limit(limit)
   if (error) throw error
   return ((data ?? []) as Row[]).map((row) => String(joined(row.game_results).game))
+}
+
+/** The most seats of a member that a read of their career goes through: what the database answers to one request. */
+const CAREER_SEATS = 1000
+/** How many of their latest games the people they play with are counted over, and how many of these games one request names: a table has twelve seats at the most, so that a group of games stays under the 1,000 rows of an answer. */
+const PARTNER_GAMES = 320
+const PARTNER_GROUP = 80
+/** How many of the people they play with a career lists. */
+const PARTNERS = 5
+
+/** What the career says beside the history (`lib/career.ts`), with the people named as their accounts go now. */
+export type MemberCareer = Omit<Career, "partners"> & { partners: readonly NamedPartner[] }
+
+/**
+ * The activity, the average place, the longest run of wins and the partners of a member, over the games they finished (their latest `CAREER_SEATS`), or over one game with `game`. The partners are the accounts that sat at their latest `PARTNER_GAMES` tables, and what is said of each is what they did at those
+ * tables, which the member was at: never their other games. A seat with no account (a guest, an account that is gone) is nobody's. Throws what the database says.
+ */
+export async function readMemberCareer(userId: string, game?: string, now: Date = new Date()): Promise<MemberCareer> {
+  if (!USER_ID.test(userId) || (game !== undefined && !GAME_SLUG.test(game))) return { ...careerOf([], [], { now, partners: PARTNERS }), partners: [] }
+  const db = supabaseAdmin()
+  const mine = db.from("game_participants").select("game_result_id, outcome, rank, finished_at, game_results!inner(game, duration_s)").eq("user_id", userId)
+  const { data, error } = await (game === undefined ? mine : mine.eq("game_results.game", game)).order("finished_at", { ascending: false }).limit(CAREER_SEATS)
+  if (error) throw error
+  const seats: MemberSeat[] = ((data ?? []) as Row[]).map((row) => ({ id: String(row.game_result_id), finishedAt: String(row.finished_at), outcome: String(row.outcome) as Outcome, place: maybe(row.rank), seconds: maybe(joined(row.game_results).duration_s) }))
+
+  const ids = seats.slice(0, PARTNER_GAMES).map((seat) => seat.id)
+  const groups = Array.from({ length: Math.ceil(ids.length / PARTNER_GROUP) }, (_, index) => ids.slice(index * PARTNER_GROUP, (index + 1) * PARTNER_GROUP))
+  const answers = await Promise.all(groups.map((group) => db.from("game_participants").select("game_result_id, user_id, outcome, rank").in("game_result_id", group).not("user_id", "is", null).neq("user_id", userId)))
+  const others: TableSeat[] = answers.flatMap((answer) => {
+    if (answer.error) throw answer.error
+    return ((answer.data ?? []) as Row[]).map((row) => ({ gameId: String(row.game_result_id), userId: String(row.user_id), outcome: String(row.outcome) as Outcome, place: maybe(row.rank) }))
+  })
+
+  const career = careerOf(seats, others, { now, partners: PARTNERS })
+  const profiles = await profilesOf(career.partners.map((partner) => partner.userId))
+  // An account with no profile to name it (closed, or never signed in since the profiles exist) is left out: a row with no name says nothing
+  const partners = career.partners.flatMap(({ userId: id, ...figures }) => {
+    const profile = profiles.get(id)
+    return profile ? [{ ...figures, nickname: profile.nickname, avatarUrl: profile.avatarUrl, handle: handleOf(profile) }] : []
+  })
+  return { ...career, partners }
 }
 
 /** What a member has done in a game: their totals (`player_stats`) and, once they have rated a game, the rank their points read as. */

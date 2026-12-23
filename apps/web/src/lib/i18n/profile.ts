@@ -67,6 +67,18 @@ export type ProfileTexts = {
   stats: string
   ranksAndStats: string
   stat: { played: string; time: string }
+  /** The career's own words: the calendar of the games played each day with its legend, the people the member plays with, their ranks, their longest run of wins and the table of their games. */
+  activity: string
+  activityNote: string
+  partners: string
+  partnersNote: string
+  bestRank: string
+  rank: string
+  bestStreak: string
+  topGames: string
+  fewer: string
+  more: string
+  nobodyYet: string
 }
 
 const en: ProfileTexts = {
@@ -130,6 +142,17 @@ const en: ProfileTexts = {
   stats: "Stats",
   ranksAndStats: "Ranks and stats",
   stat: { played: "Games", time: "Time played" },
+  activity: "Activity",
+  activityNote: "Last 2 months",
+  partners: "Played with",
+  partnersNote: "Games finished together",
+  bestRank: "Best rank",
+  rank: "Rank",
+  bestStreak: "Best streak",
+  topGames: "Top games",
+  fewer: "Fewer",
+  more: "More",
+  nobodyYet: "Nobody yet",
 }
 
 const fr: ProfileTexts = {
@@ -193,6 +216,17 @@ const fr: ProfileTexts = {
   stats: "Statistiques",
   ranksAndStats: "Rangs et statistiques",
   stat: { played: "Parties", time: "Temps de jeu" },
+  activity: "Activité",
+  activityNote: "2 derniers mois",
+  partners: "Partenaires de jeu",
+  partnersNote: "Parties jouées ensemble",
+  bestRank: "Meilleur rang",
+  rank: "Rang",
+  bestStreak: "Meilleure série",
+  topGames: "Jeux les plus joués",
+  fewer: "Moins",
+  more: "Plus",
+  nobodyYet: "Personne pour l'instant",
 }
 
 const es: ProfileTexts = {
@@ -256,6 +290,17 @@ const es: ProfileTexts = {
   stats: "Estadísticas",
   ranksAndStats: "Rangos y estadísticas",
   stat: { played: "Partidas", time: "Tiempo jugado" },
+  activity: "Actividad",
+  activityNote: "Últimos 2 meses",
+  partners: "Compañeros de juego",
+  partnersNote: "Partidas jugadas juntos",
+  bestRank: "Mejor rango",
+  rank: "Rango",
+  bestStreak: "Mejor racha",
+  topGames: "Juegos más jugados",
+  fewer: "Menos",
+  more: "Más",
+  nobodyYet: "Nadie todavía",
 }
 
 const de: ProfileTexts = {
@@ -319,6 +364,17 @@ const de: ProfileTexts = {
   stats: "Statistiken",
   ranksAndStats: "Ränge und Statistiken",
   stat: { played: "Partien", time: "Spielzeit" },
+  activity: "Aktivität",
+  activityNote: "Letzte 2 Monate",
+  partners: "Mitspieler",
+  partnersNote: "Gemeinsam gespielte Partien",
+  bestRank: "Bester Rang",
+  rank: "Rang",
+  bestStreak: "Beste Serie",
+  topGames: "Meistgespielte Spiele",
+  fewer: "Weniger",
+  more: "Mehr",
+  nobodyYet: "Noch niemand",
 }
 
 const zh: ProfileTexts = {
@@ -382,6 +438,17 @@ const zh: ProfileTexts = {
   stats: "统计",
   ranksAndStats: "段位与统计",
   stat: { played: "对局", time: "游戏时长" },
+  activity: "活跃度",
+  activityNote: "最近 2 个月",
+  partners: "一起玩的人",
+  partnersNote: "共同完成的对局",
+  bestRank: "最高段位",
+  rank: "段位",
+  bestStreak: "最长连胜",
+  topGames: "玩得最多的游戏",
+  fewer: "少",
+  more: "多",
+  nobodyYet: "暂时没有人",
 }
 
 const ja: ProfileTexts = {
@@ -445,6 +512,17 @@ const ja: ProfileTexts = {
   stats: "統計",
   ranksAndStats: "ランクと統計",
   stat: { played: "ゲーム", time: "プレイ時間" },
+  activity: "アクティビティ",
+  activityNote: "直近2か月",
+  partners: "よく遊ぶ相手",
+  partnersNote: "一緒に遊んだゲーム",
+  bestRank: "最高ランク",
+  rank: "ランク",
+  bestStreak: "最多連勝",
+  topGames: "よく遊ぶゲーム",
+  fewer: "少",
+  more: "多",
+  nobodyYet: "まだ誰もいません",
 }
 
 /** The Russian plural: 1 игра, 2 игры, 5 игр. */
@@ -515,6 +593,17 @@ const ru: ProfileTexts = {
   stats: "Статистика",
   ranksAndStats: "Ранги и статистика",
   stat: { played: "Партии", time: "Время в игре" },
+  activity: "Активность",
+  activityNote: "Последние 2 месяца",
+  partners: "С кем играешь",
+  partnersNote: "Партии, сыгранные вместе",
+  bestRank: "Лучший ранг",
+  rank: "Ранг",
+  bestStreak: "Лучшая серия",
+  topGames: "Самые частые игры",
+  fewer: "Меньше",
+  more: "Больше",
+  nobodyYet: "Пока никого",
 }
 
 const ar: ProfileTexts = {
@@ -578,6 +667,17 @@ const ar: ProfileTexts = {
   stats: "الإحصاءات",
   ranksAndStats: "التصنيفات والإحصاءات",
   stat: { played: "الألعاب", time: "وقت اللعب" },
+  activity: "النشاط",
+  activityNote: "آخر شهرين",
+  partners: "شركاء اللعب",
+  partnersNote: "الألعاب التي لعبتموها معًا",
+  bestRank: "أفضل تصنيف",
+  rank: "التصنيف",
+  bestStreak: "أطول سلسلة فوز",
+  topGames: "الألعاب الأكثر لعبًا",
+  fewer: "أقل",
+  more: "أكثر",
+  nobodyYet: "لا أحد بعد",
 }
 
 const bn: ProfileTexts = {
@@ -641,6 +741,17 @@ const bn: ProfileTexts = {
   stats: "পরিসংখ্যান",
   ranksAndStats: "র‍্যাঙ্ক ও পরিসংখ্যান",
   stat: { played: "খেলা", time: "খেলার সময়" },
+  activity: "কার্যকলাপ",
+  activityNote: "গত ২ মাস",
+  partners: "খেলার সঙ্গী",
+  partnersNote: "একসঙ্গে খেলা গেম",
+  bestRank: "সেরা র‍্যাঙ্ক",
+  rank: "র‍্যাঙ্ক",
+  bestStreak: "টানা সেরা জয়",
+  topGames: "সবচেয়ে বেশি খেলা গেম",
+  fewer: "কম",
+  more: "বেশি",
+  nobodyYet: "এখনও কেউ নেই",
 }
 
 const hi: ProfileTexts = {
@@ -704,6 +815,17 @@ const hi: ProfileTexts = {
   stats: "आँकड़े",
   ranksAndStats: "रैंक और आँकड़े",
   stat: { played: "गेम", time: "खेलने का समय" },
+  activity: "गतिविधि",
+  activityNote: "पिछले 2 महीने",
+  partners: "खेल के साथी",
+  partnersNote: "साथ खेले गए गेम",
+  bestRank: "सबसे ऊँची रैंक",
+  rank: "रैंक",
+  bestStreak: "लगातार सबसे ज़्यादा जीत",
+  topGames: "सबसे ज़्यादा खेले गए गेम",
+  fewer: "कम",
+  more: "ज़्यादा",
+  nobodyYet: "अभी कोई नहीं",
 }
 
 const pt: ProfileTexts = {
@@ -767,6 +889,17 @@ const pt: ProfileTexts = {
   stats: "Estatísticas",
   ranksAndStats: "Classificações e estatísticas",
   stat: { played: "Partidas", time: "Tempo jogado" },
+  activity: "Atividade",
+  activityNote: "Últimos 2 meses",
+  partners: "Parceiros de jogo",
+  partnersNote: "Partidas jogadas juntos",
+  bestRank: "Melhor classificação",
+  rank: "Classificação",
+  bestStreak: "Melhor sequência",
+  topGames: "Jogos mais jogados",
+  fewer: "Menos",
+  more: "Mais",
+  nobodyYet: "Ninguém ainda",
 }
 
 const ko: ProfileTexts = {
@@ -830,6 +963,17 @@ const ko: ProfileTexts = {
   stats: "통계",
   ranksAndStats: "랭크와 통계",
   stat: { played: "게임", time: "플레이 시간" },
+  activity: "활동",
+  activityNote: "최근 2개월",
+  partners: "함께한 플레이어",
+  partnersNote: "함께 플레이한 게임",
+  bestRank: "최고 랭크",
+  rank: "랭크",
+  bestStreak: "최다 연승",
+  topGames: "가장 많이 플레이한 게임",
+  fewer: "적음",
+  more: "많음",
+  nobodyYet: "아직 없음",
 }
 
 export const PROFILE_TEXTS: Record<SiteLocale, ProfileTexts> = { en, fr, es, de, zh, ja, ru, ar, bn, hi, pt, ko }

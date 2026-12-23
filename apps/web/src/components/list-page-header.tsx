@@ -34,7 +34,7 @@ export function ListPageHeader({ title, description, className, tab = false, sea
           <h1 className="page-title">{title}</h1>
           {description && <p className="max-w-2xl text-lg text-muted-foreground">{description}</p>}
         </div>
-        {children && <div className="w-full max-w-3xl">{children}</div>}
+        {children && <div className="w-full">{children}</div>}
       </div>
     </section>
   )

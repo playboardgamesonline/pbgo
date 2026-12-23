@@ -68,16 +68,16 @@ export function GameHead({ slug, name, live, description, players, duration, com
   return (
     <div data-slot="game-head" className="relative isolate overflow-hidden">
       {hero.background && (
-        // The first picture of the page, and its largest: it loads at once
+        // The first picture of the page, and its largest: it loads at once. A pixel short of the foot, where a rounded edge would show it under the fade as a line
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={hero.background} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 -z-20 size-full object-cover" />
+        <img src={hero.background} alt="" fetchPriority="high" decoding="async" className="absolute inset-x-0 top-0 -z-20 h-[calc(100%-1px)] w-full object-cover" />
       )}
       {/* The art fades into the page, darker where the text is: from the left, and at the foot, where the head meets the next section. Both fades ease in and out, so no edge shows */}
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_LEFT }} />
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_FOOT }} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 sm:hidden" style={{ backgroundImage: FADE_PHONE }} />
 
-      <div className="mx-auto flex min-h-[calc(100svh*0.92)] md:min-h-[calc(100svh*0.6)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
+      <div className="mx-auto flex min-h-[calc(100svh*0.92)] md:min-h-[calc(100svh*0.72)] lg:min-h-[calc(100svh*0.92)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pt-[calc(var(--spacing-navbar)+8rem)] md:pb-14">
         <GamePhoneRow {...menu} />
 
         <div className="mt-auto flex flex-col items-start gap-6">

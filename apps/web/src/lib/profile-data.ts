@@ -27,6 +27,9 @@ export type ProfileHead = {
   level: Level
 }
 
+/** The experience of the demo account of development: the level of somebody who finished the games of its career. */
+const DEMO_XP = 1400
+
 const headOf = (record: ProfileWithDetails, xp: number): ProfileHead => ({ nickname: record.nickname, tag: record.tag, avatarUrl: record.avatarUrl, memberSince: record.createdAt, hideHistory: record.hideHistory, details: record.details, level: levelOf(xp) })
 
 /** What the demo account of development says of itself: made up, like its profile, so that a page with everything filled in can be looked at. Games the hub's catalog lists, so that their covers come from it. */
@@ -37,7 +40,7 @@ const DEMO_DETAILS: ProfileDetails = { pronouns: "they/them", country: "FR", cit
  */
 export const ownProfileHead = cache(async (account: Account): Promise<ProfileHead> => {
   const fallback: ProfileHead = { nickname: account.nickname, tag: null, avatarUrl: account.avatarUrl, memberSince: account.createdAt, hideHistory: account.preferences.hideHistory, details: noProfileDetails(), level: levelOf(0) }
-  if (isDemoAccount(account)) return { ...fallback, tag: DEMO_TAG, details: DEMO_DETAILS, level: levelOf(0) }
+  if (isDemoAccount(account)) return { ...fallback, tag: DEMO_TAG, details: DEMO_DETAILS, level: levelOf(DEMO_XP) }
   try {
     const record = await ensureProfile(account)
     if (!record) return fallback
