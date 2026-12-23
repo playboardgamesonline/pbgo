@@ -199,9 +199,9 @@ One picture per card of the Studio, not per card of the box: the 94 cards of the
 | `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
 | `logo` | 1 | `settings` › `logo` | any | 1024 |
 
-### Flip 7: With a Vengeance slots (34)
+### Flip 7: With a Vengeance slots (61)
 
-Flip 7's slots, with the faces of this deck: one picture per card of the Studio, not per card of the box (the 108 cards are 27 different cards). The file is named after the key of the engine's catalogue, which is not the key of the Studio for a number (`number-7.svg` fills the card listed as `7`); a number also answers to its figure (`7.png`), and every face to the name of the owner's file, as it is in `_ASSETS/catalog/games/flip-7/_EXPANSIONS/flip-7-vengeance/cards/fr` (`CARD_NUMBER_07.svg`, `CARD_SPECIAL_LUCKY_THIRTEEN.svg`, `CARD_ACTION_STEAL.svg`, `CARD_MODIFIER_DIVIDE_2.svg`). Those faces are SVGs of 652 by 1024, as Flip 7's are, and the seed reads no proportions from an SVG.
+Flip 7's slots, with the faces of this deck: two pictures per card of the Studio, not per card of the box (the 108 cards are 27 different cards): the French face, and the English one, shown in every other language, whose file has the same name and `-en` (`number-7-en.svg`, `steal-en.svg`). The file is named after the key of the engine's catalogue, which is not the key of the Studio for a number (`number-7.svg` fills the card listed as `7`); a number also answers to its figure (`7.png`), and every face to the name of the owner's file, as it is in `_ASSETS/catalog/games/flip-7/_EXPANSIONS/flip-7-vengeance/cards/fr` (`CARD_NUMBER_07.svg`, `CARD_SPECIAL_LUCKY_THIRTEEN.svg`, `CARD_ACTION_STEAL.svg`, `CARD_MODIFIER_DIVIDE_2.svg`). Those faces are SVGs of 652 by 1024, as Flip 7's are, and the seed reads no proportions from an SVG.
 
 | File name (without extension) | Count | Placed in | Proportions | Longest side |
 | --- | --- | --- | --- | --- |
@@ -209,6 +209,7 @@ Flip 7's slots, with the faces of this deck: one picture per card of the Studio,
 | `zero`, `unlucky-7`, `lucky-13` (`card-special-zero`, `card-special-unlucky-seven`, `card-special-lucky-thirteen` also accepted) | 3 | `special-card-<key>` › `image` | 5:7 | 1400 |
 | `just-one-more`, `flip-four`, `swap`, `steal`, `discard` (`card-action-<key>` also accepted) | 5 | `action-card-<key>` › `image` | 5:7 | 1400 |
 | `minus-2`, `minus-4`, `minus-6`, `minus-8`, `minus-10`, `divide-2` (`card-modifier-<key>` also accepted) | 6 | `modifier-card-<key>` › `image` | 5:7 | 1400 |
+| the name of each face with `-en` (`number-7-en`, `zero-en`, `steal-en`, `minus-4-en`…) | 27 | the same document › `imageEn` | 5:7 | 1400 |
 | `card-back` (`back` also accepted) | 1 | `game` › `cardBack` | 5:7 | 1400 |
 | `bust` | 1 | `game` › `bust` | any | 1200 |
 | `bonus` | 1 | `game` › `bonus` | any | 1200 |

@@ -24,7 +24,7 @@ function aliasesOf(category: CategoryKey, key: string): string[] {
   return [`card-${category}-${key}`]
 }
 
-/** One slot per card of the box: 27 cards for the 108, since every copy of a card shares its picture. The slot is named after the key of the engine's catalogue. */
+/** The French face of each card, one slot per card of the box: 27 cards for the 108, since every copy of a card shares its picture. The slot is named after the key of the engine's catalogue. */
 const faceSlots: ArtSlot[] = CARD_LIST.map(({ category, key, id, engineKey }) => ({
   name: engineKey,
   aliases: aliasesOf(category, key),
@@ -33,6 +33,15 @@ const faceSlots: ArtSlot[] = CARD_LIST.map(({ category, key, id, engineKey }) =>
   maxSize: 1400,
   docId: id,
   place: setField("image"),
+}))
+
+/** The English face of each card, shown in every language but French: `number-7-en.svg`, `steal-en.svg`… They come from the English rulebook, which draws every card as vectors */
+const englishFaceSlots: ArtSlot[] = faceSlots.map((slot) => ({
+  ...slot,
+  name: `${slot.name}-en`,
+  aliases: [],
+  label: `${slot.label} (English)`,
+  place: setField("imageEn"),
 }))
 
 const gameSlots: ArtSlot[] = [
@@ -48,4 +57,4 @@ const gameSlots: ArtSlot[] = [
 /** The logo is the shared `settings.logo`: the same field as every other game. */
 const settingsSlots: ArtSlot[] = [{ name: "logo", label: "Logo", maxSize: 1024, docId: SETTINGS_ID, place: setField("logo") }]
 
-export const ART_SLOTS: ArtSlot[] = [...faceSlots, ...gameSlots, ...settingsSlots]
+export const ART_SLOTS: ArtSlot[] = [...faceSlots, ...englishFaceSlots, ...gameSlots, ...settingsSlots]
