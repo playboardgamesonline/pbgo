@@ -106,6 +106,7 @@ export function TickerView({
   info,
   turns,
   sentences = false,
+  low = false,
   historyLabel,
   motionMode,
 }: {
@@ -121,6 +122,8 @@ export function TickerView({
   info?: React.ReactNode
   turns: TickerTurn[]
   sentences?: boolean
+  /** The log rests at its last lines alone, as it does in a small window: a table of three, whose player on the left sits right under it */
+  low?: boolean
   historyLabel: string
   motionMode: Motion
 }) {
@@ -158,7 +161,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className="pointer-events-auto max-h-32 w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] snug:max-h-16 hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden"
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
@@ -298,6 +301,7 @@ export function Ticker({
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, color: color(entry.playerId), name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
       sentences={sentences}
+      low={game.players.length === 3}
       historyLabel={t("history")}
       motionMode={motionMode}
     />

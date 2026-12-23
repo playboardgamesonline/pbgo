@@ -53,4 +53,4 @@ Each game writes the sentences of its log itself, from its own events and in its
 
 The newest turn is on top, and the older ones fade. A turn of one move is one line: the player's name, what they did. A turn of several moves names the player once, then lists the moves under the name in the order they were played, behind one bar in the player's colour as tall as the turn. While a turn goes on, each new move is added at its foot. No picture is repeated in the log: the head and the list of the players have them.
 
-At rest the log is as tall as its last few turns, or its last lines in a small window (`snug`). It opens under the pointer or the keyboard, and scrolls.
+At rest the log is as tall as its last few turns, or its last lines in a small window (`snug`) and at a table of three, whose player on the left sits right under it. It opens under the pointer or the keyboard, and scrolls.
