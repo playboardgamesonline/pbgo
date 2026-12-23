@@ -49,6 +49,7 @@ import {
   plateScale,
   useUnplayable,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
@@ -78,8 +79,11 @@ import { type From, type FromSet, PACE_FIELDS, PACE_SETTINGS, type Timeline } fr
 import { CARD_SIZE, useFaces } from "./textures"
 import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step, stepOf } from "./turn"
 
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("dnup")
+
 /** The table: a plate of dark metal, brushed, with a few shallow dents and nothing drawn on it (the owner, 2026-12-23) */
-const SURFACE = gameCloth("#1f1f25", null, "metal")
+const SURFACE = gameCloth("#0b0b0e", null, "metal")
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
 const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
@@ -452,7 +456,7 @@ export function Scene(props: SceneProps) {
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

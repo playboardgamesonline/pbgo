@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { type Ambience, AMBIENCE_FIELDS, AMBIENCE_LIGHTS, AMBIENCE_MOTES, type AmbienceName, AMBIENCES } from "@pbgo/table/ambience"
+import { TABLE_LOOKS, tableLight } from "@pbgo/table/table-lights"
 import { Button } from "@pbgo/ui/platform/button"
 import { Switch } from "@pbgo/ui/platform/switch"
 import { Choice, Colour, GamePicker, Knob, LAB_GAMES, LabBoard, type LabGame, LabShell } from "../lab"
@@ -9,36 +10,18 @@ import { Choice, Colour, GamePicker, Knob, LAB_GAMES, LabBoard, type LabGame, La
 // The ambience lab: the real board of a game on the left (its engine, its layout, its cards: the made-up table of `/<slug>/preview/play`, in a frame, which can be played), in the light of a place (`AMBIENCES` of @pbgo/table), and every setting
 // of it on the right, sent to the board as it changes. A switch turns it off and on, to see what it adds.
 
-type Look = { place: AmbienceName } & Partial<Ambience>
-
-/** The light proposed for each game: the place of its world, laid for its own table */
-const LOOKS: Record<string, Look> = {
-  courtisans: { place: "window", color: "#b8f0e0", strength: 0.36, rays: 0.04, size: 32, x: -2, z: -1 },
-  "flip-7": { place: "water", strength: 0.16, size: 12 },
-  "flip-7-vengeance": { place: "blinds" },
-  skyjo: { place: "lamp", strength: 0.22, size: 36 },
-  "love-letter": { place: "roses", strength: 0.65, size: 26 },
-  odin: { place: "hearth", strength: 0.7 },
-  dnup: { place: "lamp" },
-  hanabi: { place: "cherry" },
-  trio: { place: "courtyard", strength: 0.65 },
-  "skull-king": { place: "ship", size: 24 },
-}
-
-const GAMES = LAB_GAMES.filter((game) => game.slug in LOOKS)
-const lookOf = (slug: string): Ambience => {
-  const { place, ...own } = LOOKS[slug]!
-  return { ...AMBIENCES[place], ...own }
-}
+type LitGame = LabGame & { slug: keyof typeof TABLE_LOOKS }
+const isLit = (game: LabGame): game is LitGame => game.slug in TABLE_LOOKS
+const GAMES = LAB_GAMES.filter(isLit)
 
 const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", water: "Water", orchard: "Under a tree", palms: "Palms", bamboo: "Bamboo", cherry: "Cherry tree", courtyard: "Courtyard", roses: "Roses", lamp: "Lamp", blinds: "Blind", snow: "Falling snow" }
 
 export function AmbienceLab({ boards }: { boards: string }) {
-  const [game, setGame] = useState<LabGame>(GAMES[0]!)
+  const [game, setGame] = useState<LitGame>(GAMES[0]!)
   const [players, setPlayers] = useState(4)
   const [deal, setDeal] = useState(1)
-  const [place, setPlace] = useState<AmbienceName>(LOOKS[game.slug]!.place)
-  const [ambience, setAmbience] = useState<Ambience>(lookOf(game.slug))
+  const [place, setPlace] = useState<AmbienceName>(TABLE_LOOKS[game.slug].place)
+  const [ambience, setAmbience] = useState<Ambience>(tableLight(game.slug))
   const [on, setOn] = useState(true)
   const [reduced, setReduced] = useState(false)
   const change = (part: Partial<Ambience>) => setAmbience((now) => ({ ...now, ...part }))
@@ -59,9 +42,10 @@ export function AmbienceLab({ boards }: { boards: string }) {
               players={players}
               onPlayers={setPlayers}
               onPick={(next) => {
+                if (!isLit(next)) return
                 setGame(next)
-                setPlace(LOOKS[next.slug]!.place)
-                setAmbience(lookOf(next.slug))
+                setPlace(TABLE_LOOKS[next.slug].place)
+                setAmbience(tableLight(next.slug))
               }}
             />
             <label className="flex items-center justify-between gap-3 text-sm">

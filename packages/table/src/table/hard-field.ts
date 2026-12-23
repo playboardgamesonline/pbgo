@@ -44,8 +44,8 @@ export function metalHeights(size: number, seed: number): Float32Array {
   return out
 }
 
-/** How the boards of a hewn table are cut: few and thick, each as long as a repeat */
-export const PLANKS = { planks: 6, boards: 1, rings: 4 } satisfies WoodOptions
+/** How the boards of a hewn table are cut: few and thick, each as long as a repeat, with a fine grain that runs nearly straight */
+export const PLANKS = { planks: 5, boards: 1, rings: 12, wave: 0.5 } satisfies WoodOptions
 
 /** The share of a board, from each of its long edges, that is worn round */
 const WORN = 0.07

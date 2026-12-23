@@ -1,7 +1,7 @@
-import { type Texture, Vector2, Vector4 } from "three"
+import { type Texture, Vector2, Vector3, Vector4 } from "three"
 
-/** How far the light leans on its way down, for each unit of height: it comes from the far left */
-export const LEAN = { x: 0.55, z: 0.5 }
+/** Where the light of every table comes from, in world units: over the table, behind the viewer and to their right, out of the picture. The shapes on the cloth, the cards, the rays and the dust are all lit from there */
+export const LIGHT_FROM = { x: 17, y: 14, z: 22 }
 
 /**
  * The light that lies on the table now, as the graphics card reads it: one for the page, since the cards, which are made all over the board, are lit by the same light as the cloth they lie on (`applyFold` gives it to every card). `Ambience` writes it on each frame, and `litCards` is 0 when
@@ -15,14 +15,14 @@ export const TABLE_LIGHT = {
   litSpan: { value: 1 },
   litTwice: { value: 0 },
   litBright: { value: 1 },
-  litLean: { value: new Vector2(LEAN.x, LEAN.z) },
+  litFrom: { value: new Vector3(LIGHT_FROM.x, LIGHT_FROM.y, LIGHT_FROM.z) },
   litTint: { value: [1, 1, 1] as [number, number, number] },
   litCards: { value: 0 },
 }
 
-/** The light at a point `p` of the table (x, z), read from the cut-out plate, once or, for a light with two layers, where both let it through; `softness` reads a blurred plate */
-export const lightRead = (softness?: number) => /* glsl */ `
-#define LIT_READ(at) ${softness === undefined ? "texture2D(litPlate, at)" : `textureLod(litPlate, at, ${softness.toFixed(1)})`}
+/** The light at a point `p` of the table (x, z), read from the cut-out plate, once or, for a light with two layers, where both let it through; `softness` reads a blurred plate (a number, or the name of a variable of the shader). `landing` is where on the table the light that crosses a point in the air comes down: what is in the air is lit as that place is */
+export const lightRead = (softness?: number | string) => /* glsl */ `
+#define LIT_READ(at) ${softness === undefined ? "texture2D(litPlate, at)" : `textureLod(litPlate, at, ${typeof softness === "string" ? softness : softness.toFixed(1)})`}
 uniform sampler2D litPlate;
 uniform vec4 litSlide;
 uniform vec2 litMiddle;
@@ -30,7 +30,10 @@ uniform vec2 litTurn;
 uniform float litSpan;
 uniform float litTwice;
 uniform float litBright;
-uniform vec2 litLean;
+uniform vec3 litFrom;
+vec2 landing(vec3 p) {
+  return litFrom.xz + (p.xz - litFrom.xz) * litFrom.y / (litFrom.y - clamp(p.y, 0.0, litFrom.y * 0.7));
+}
 float lightAt(vec2 p) {
   vec2 q = p - litMiddle;
   q = vec2(litTurn.x * q.x + litTurn.y * q.y, -litTurn.y * q.x + litTurn.x * q.y) / litSpan + 0.5;
@@ -55,7 +58,7 @@ export const CARD_LIGHT = {
   vertex: "vLit = (modelMatrix * vec4(transformed, 1.0)).xyz;",
   fragmentHead: `varying vec3 vLit;\nuniform vec3 litTint;\nuniform float litCards;\n${lightRead()}`,
   fragment: `if (litCards > 0.0) {
-  float litOn = min(1.0, lightAt(vLit.xz + litLean * vLit.y));
+  float litOn = min(1.0, lightAt(landing(vLit)));
   float litHow = litCards * mix(1.0, ${HAND_SHARE.toFixed(2)}, smoothstep(3.0, 5.5, vLit.y));
   gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(${(1 - CARD_SHADE).toFixed(2)}), mix(vec3(1.0), litTint, ${CARD_TINT.toFixed(2)}), litOn), litHow);
 }`,

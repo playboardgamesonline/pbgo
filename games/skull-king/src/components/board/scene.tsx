@@ -43,6 +43,7 @@ import {
   useViewport,
   Zone,
   type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, sortHand, type TableCelebration } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -81,6 +82,9 @@ import {
 import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("skull-king")
 
 
 /** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
@@ -558,13 +562,13 @@ export function Scene(props: SceneProps) {
   // The table: the dark leather of the game, the squares of a sea chart, and the compass rose of the Pirate Map cards on each crossing, tone on tone
   const chart = useMatPicture(props.catalog.faces["map-1"])
   const surface = useMemo(
-    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.13 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.3, opacity: 0.15 }]),
+    () => ({ ...gameCloth("#2a1307", [{ kind: "grid", line: "#8a5c40", cells: 4, dashes: 10, width: 2.5, opacity: 0.3 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 4, rows: 4, drop: 0, scale: 0.2, opacity: 0.15 }]), tile: 7.6 }),
     [chart],
   )
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

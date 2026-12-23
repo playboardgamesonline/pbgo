@@ -13,10 +13,8 @@ export const goboSize = (light: AmbienceLight) => (["cherry", "nopal", "roses"].
 /** Whether the shape repeats over the table, rather than lying once in its middle */
 export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo"].includes(light)
 
-/** Whether the light draws something on the table (panes, branches, bulbs), rather than being a plain pool */
-export const goboDraws = (light: AmbienceLight) => light !== "none" && light !== "hearth" && light !== "lantern"
-
-export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
+/** The plate of a light, `size` pixels across, out of focus by `blur` (in 256ths of the plate) on top of the softness its shape has of its own */
+export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8Array {
   const field = new Float32Array(size * size)
   const scale = size / 256
   if (light === "window") paintWindow(field, size)
@@ -31,9 +29,17 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
   if (light === "nopal") paintNopal(field, size)
   if (light === "roses") paintRoses(field, size)
   if (light === "bamboo") paintLayers(field, size, 83, 4, paintBamboo)
-  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale
+  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale + (light === "none" ? 0 : blurred * scale)
   const done = soft > 0 ? blur(field, size, Math.max(1, Math.round(soft)), goboRepeats(light)) : field
+  // a shape out of focus spreads past where it ended: it is gone before the edge of the plate all the same
+  if (!goboRepeats(light)) fadeOut(done, size)
   return Uint8Array.from(done, (v) => Math.round(255 * Math.min(1, Math.max(0, v))))
+}
+
+/** Takes a plate down to nothing along its edge */
+function fadeOut(field: Float32Array, size: number) {
+  const edge = size * 0.06
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) field[j * size + i]! *= smooth(0, edge, Math.min(i, j, size - 1 - i, size - 1 - j))
 }
 
 const smooth = (from: number, to: number, v: number) => {
@@ -292,8 +298,11 @@ function paintCherry(field: Float32Array, size: number) {
 /** How much light comes round a plant into its own shadow, as it does in a room or outside: a shadow with none in it would be a drawing in black */
 const THROUGH = 0.24
 
-/** A plant that lies once over the table, at two depths: what `far` paints is soft and pale, what `near` paints is sharp and dark. The light itself is a wide pool, that is gone before the edge of the plate */
-function paintOnce(field: Float32Array, size: number, softness: number, far: (shade: Shade) => void, near: (shade: Shade) => void) {
+/** The same for a plant whose shadow falls among the cards: paler, so that it is felt more than it is seen (the owner, 2026-12-23: the shadows must be quieter) */
+const THROUGH_QUIET = 0.3
+
+/** A plant that lies once over the table, at two depths: what `far` paints is soft and pale, what `near` paints is sharp and dark, but for the light that comes `through` it. The light itself is a wide pool, that is gone before the edge of the plate */
+function paintOnce(field: Float32Array, size: number, softness: number, far: (shade: Shade) => void, near: (shade: Shade) => void, through = THROUGH) {
   const inside = (into: Float32Array): Shade => {
     return (x, y, by) => {
       const [i, j] = [Math.round(x), Math.round(y)]
@@ -309,7 +318,7 @@ function paintOnce(field: Float32Array, size: number, softness: number, far: (sh
   for (let j = 0; j < size; j++)
     for (let i = 0; i < size; i++) {
       const r = (Math.abs((i + 0.5) / size - 0.5) ** 3 + Math.abs((j + 0.5) / size - 0.5) ** 3) ** (1 / 3)
-      field[j * size + i] = (THROUGH + (1 - THROUGH) * field[j * size + i]!) * (0.45 + 0.55 * soft[j * size + i]!) * (1 - smooth(0.3, 0.48, r))
+      field[j * size + i] = (through + (1 - through) * field[j * size + i]!) * (0.45 + 0.55 * soft[j * size + i]!) * (1 - smooth(0.3, 0.48, r))
     }
 }
 
@@ -330,31 +339,40 @@ function pad(shade: Shade, random: Random, x: number, y: number, turn: number, l
   }
 }
 
-/** A prickly pear: pads that grow out of one another, smaller as they go, the last ones with their fruit on the rim */
-function pear(shade: Shade, random: Random, x: number, y: number, turn: number, long: number, unit: number, left: number) {
-  const wide = long * (0.33 + random() * 0.05)
-  pad(shade, random, x, y, turn, long, wide, unit)
-  const at = (away: number) => {
-    // a point of the rim of the pad, `away` from the way it grows
-    const middle = long * 0.6
-    return { x: x + Math.cos(turn) * middle + Math.cos(turn + away) * (long * 0.37) - Math.sin(turn) * Math.sin(away) * wide * 0.05, y: y + Math.sin(turn) * middle + Math.sin(turn + away) * (long * 0.37) }
+/** A pad of a prickly pear in its place: how far from the way its parent grows it leaves the rim, how long it is, and the pads that grow out of it. A pad with none carries `fruit`, at these places of its rim */
+type Pad = { away: number; long: number; grown?: readonly Pad[]; fruit?: readonly number[] }
+
+/** Two prickly pears, laid out by hand: few pads, each one apart from the next, or the shadow is a heap that nobody reads as one */
+const PEAR: Pad = {
+  away: 0,
+  long: 40,
+  grown: [
+    { away: -0.85, long: 32, grown: [{ away: -0.5, long: 23, fruit: [-0.7, 0.1, 0.8] }, { away: 0.55, long: 25, fruit: [-0.3, 0.5] }] },
+    { away: 0.75, long: 34, grown: [{ away: -0.35, long: 26, fruit: [-0.6, 0.2] }, { away: 0.8, long: 22, fruit: [-0.5, 0.3, 0.9] }] },
+  ],
+}
+const YOUNG_PEAR: Pad = { away: 0, long: 34, grown: [{ away: -0.7, long: 26, fruit: [-0.4, 0.4] }, { away: 0.75, long: 28, fruit: [-0.6, 0.1, 0.7] }] }
+
+/** A prickly pear that grows from (`x`, `y`) toward `turn`: pads out of one another, the last ones with their fruit on the rim */
+function pear(shade: Shade, random: Random, x: number, y: number, turn: number, unit: number, { long: units, grown = [], fruit = [] }: Pad) {
+  const long = units * unit
+  pad(shade, random, x, y, turn, long, long * 0.32, unit)
+  // a point of the rim, `away` from the way the pad grows
+  const rim = (away: number) => {
+    const [along, across] = [long * (0.6 + 0.38 * Math.cos(away)), long * 0.32 * Math.sin(away)]
+    return { x: x + Math.cos(turn) * along - Math.sin(turn) * across, y: y + Math.sin(turn) * along + Math.cos(turn) * across }
   }
-  if (left === 0) {
-    for (const away of [-0.8, -0.1, 0.7]) {
-      if (random() < 0.3) continue
-      const from = at(away)
-      const way = turn + away * 0.8
-      for (let a = -1; a <= 6.6 * unit; a += 0.5) {
-        const h = 3.1 * unit * Math.sqrt(Math.max(0, 1 - ((a - 2.6 * unit) / (4 * unit)) ** 2))
-        for (let b = -h; b <= h; b += 0.5) shade(from.x + Math.cos(way) * a - Math.sin(way) * b, from.y + Math.sin(way) * a + Math.cos(way) * b, 0)
-      }
+  for (const away of fruit) {
+    const from = rim(away)
+    const way = turn + away
+    for (let a = -1; a <= 5 * unit; a += 0.5) {
+      const h = 2.1 * unit * Math.sqrt(Math.max(0, 1 - ((a - 2 * unit) / (3 * unit)) ** 2))
+      for (let b = -h; b <= h; b += 0.5) shade(from.x + Math.cos(way) * a - Math.sin(way) * b, from.y + Math.sin(way) * a + Math.cos(way) * b, 0)
     }
-    return
   }
-  const first = 0.55 + random() * 0.25
-  for (const away of random() < 0.35 ? [-first, 0.05, first] : [-first, first * 0.8]) {
-    const from = at(away)
-    pear(shade, random, from.x, from.y, turn + away * 0.75 + (random() - 0.5) * 0.3, long * (0.7 + random() * 0.16), unit, left - 1)
+  for (const child of grown) {
+    const from = rim(child.away)
+    pear(shade, random, from.x, from.y, turn + child.away * 0.8, unit, child)
   }
 }
 
@@ -377,22 +395,23 @@ function agave(shade: Shade, random: Random, x: number, y: number, from: number,
   }
 }
 
-/** A courtyard in Mexico: a prickly pear at the left of the table and an agave at its right, their middles left to the light. It lies once */
+/** A courtyard in Mexico: a prickly pear that climbs along the left of the table and an agave that opens at its near right, their middles left to the light. It lies once */
 function paintNopal(field: Float32Array, size: number) {
   const random = seeded(23)
   const unit = size / 256
   paintOnce(
     field,
     size,
-    5,
+    4,
     (far) => {
-      agave(far, random, 0.52 * size, 1.02 * size, -2.5, -0.7, 80 * unit, 1.2 * unit, 8)
-      pear(far, random, 0.98 * size, 0.1 * size, 2.7, 50 * unit, unit, 1)
+      agave(far, random, 0.68 * size, 0.2 * size, 0.2, 2.95, 46 * unit, 0.62 * unit, 9)
+      pear(far, random, 0.44 * size, 0.24 * size, -1.45, 0.7 * unit, YOUNG_PEAR)
     },
     (near) => {
-      pear(near, random, 0.02 * size, 0.68 * size, -0.75, 58 * unit, unit, 2)
-      agave(near, random, 1.04 * size, 0.98 * size, -3.2, -1.7, 150 * unit, unit, 8)
+      pear(near, random, 0.2 * size, 0.8 * size, -1.45, unit, PEAR)
+      agave(near, random, 0.68 * size, 0.79 * size, -3.0, -0.15, 62 * unit, 0.56 * unit, 13)
     },
+    THROUGH_QUIET,
   )
 }
 
@@ -418,7 +437,7 @@ function rose(shade: Shade, random: Random, x: number, y: number, radius: number
       // a spiral, broken: the edges of the petals that lie over one another
       const spiral = (r * 3.1 - (Math.atan2(j, i) - turn) / (Math.PI * 2) + 9) % 1
       const edge = r > 0.16 && r < 0.86 && spiral < 0.27 && Math.sin(5 * Math.atan2(j, i) + r * 9 + turn) > -0.55
-      shade(x + i, y + j, edge ? 1 : 0)
+      shade(x + i, y + j, edge ? 0.5 : 0)
     }
 }
 
@@ -466,6 +485,7 @@ function paintRoses(field: Float32Array, size: number) {
       stem(near, size, 0.86 * size, 3.3, 200 * unit, 1, [0.42, 0.99])
       stem(near, 0, 0.6 * size, -0.35, 80 * unit, 1, [0.98])
     },
+    THROUGH_QUIET,
   )
 }
 

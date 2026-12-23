@@ -3,7 +3,7 @@
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
-import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector2 } from "three"
+import { AdditiveBlending, AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DataTexture, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, SrcAlphaFactor, Vector2, ZeroFactor } from "three"
 import { motionDt } from "../motion/motion"
 import { seeded } from "../transitions/pack"
 import { gobo, goboRepeats, goboSize } from "./gobo"
@@ -11,17 +11,13 @@ import { type Ambience as AmbienceSettings, type AmbienceMotes, MOTES_MOST } fro
 import { swayAt } from "./sway"
 import { lightRead, TABLE_LIGHT } from "./table-light"
 
-/** How high the air that catches the light is over the table, in world units */
-const AIR = 7
-
 /** How large the plane of the light and of the air is: past everything the camera sees */
 const REACH = 90
 
 const colorOf = (hex: string) => new Color().setStyle(hex, "").toArray() as [number, number, number]
 
-/** The plate as the cloth shows it, as the air does (read at one softness: the steps through it differ from one pixel to the next, which the card would take for a far sight and blur), and as the motes do (which have no neighbour to compare with) */
+/** The plate as the cloth shows it */
 const LIGHT = lightRead()
-const LIGHT_IN_AIR = lightRead(1)
 
 /** A pattern of the screen that never repeats at a scale the eye sees, which hides the steps of a faint light on a dark cloth */
 const DITHER = /* glsl */ `float dither(vec2 at) { return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715)))) - 0.5; }`
@@ -39,37 +35,46 @@ varying vec3 vAt;
 uniform vec3 tint;
 uniform float strength;
 uniform float grain;
+uniform float shade;
 ${LIGHT}
 ${DITHER}
 void main() {
   float fade = 1.0 - smoothstep(24.0, 40.0, length(vAt.xz));
-  gl_FragColor = vec4(tint * lightAt(vAt.xz) * strength * fade + dither(gl_FragCoord.xy) * grain, 1.0);
+  float light = lightAt(vAt.xz);
+  // what the light adds, and in the alpha how much of the cloth is left where it does not reach
+  gl_FragColor = vec4(tint * light * strength * fade + dither(gl_FragCoord.xy) * grain, 1.0 - shade * (1.0 - 0.45 * min(1.0, light) * fade));
 }`
 
 /** The share of the light that a table sends back whatever its colour, as the nap of a cloth does: without it a dark table would hide the light, which only multiplies it */
 const SHEEN = 0.075
 
-/** The light in the air along the way from the eye to the table: a few steps through it, each asking the plate whether the light passes there */
+/**
+ * The rays of the light in the air: `beamAt` is how much of one passes over a place of the table. They leave the light (`LIGHT_FROM`) and fan out over the table, few, wide and soft. Each is the gobo's own: the light of the openings it goes through on its way, read very soft along the whole
+ * of its line, so that it stands over the patches it makes on the cloth and moves with them, and none is as sharp as where it leaves the light. A light with no shape (a lamp) has only the wide bands that drift through all of them. The dust reads the same rays, and shines where they pass
+ */
+const BEAMS = /* glsl */ `
+float soft = 5.0;
+${lightRead("soft")}
+float beamAt(vec2 p, float time) {
+  vec2 way = p - litFrom.xz;
+  float far = length(way);
+  vec2 line = way / far;
+  float open = 0.0;
+  for (int i = 0; i < 6; i++) open += lightAt(litFrom.xz + line * (16.0 + 5.0 * float(i)));
+  float turn = atan(line.x, -line.y);
+  float band = 0.5 + 0.5 * sin(turn * 21.0 + time * 0.04 + 0.9 * sin(turn * 9.0 - time * 0.027));
+  return smoothstep(0.12, 0.75, open / 6.0) * smoothstep(0.2, 1.0, band) * smoothstep(8.0, 22.0, far) * (1.0 - smoothstep(26.0, 60.0, far));
+}`
+
 const RAYS = /* glsl */ `
 varying vec3 vAt;
 uniform vec3 tint;
 uniform float strength;
-uniform float air;
-${LIGHT_IN_AIR}
+uniform float time;
+${BEAMS}
 ${DITHER}
-const int STEPS = 14;
 void main() {
-  vec3 way = normalize(vAt - cameraPosition);
-  float start = dither(gl_FragCoord.xy) + 0.5;
-  float sum = 0.0;
-  for (int i = 0; i < STEPS; i++) {
-    float high = air * (float(i) + start) / float(STEPS);
-    vec3 p = vAt + way * ((high - vAt.y) / way.y);
-    sum += lightAt(p.xz + litLean * high) * (1.0 - high / air);
-  }
-  sum /= float(STEPS);
-  float fade = 1.0 - smoothstep(16.0, 30.0, length(vAt.xz));
-  gl_FragColor = vec4(tint * sum * strength * fade, 1.0);
+  gl_FragColor = vec4(tint * beamAt(vAt.xz, time) * strength + dither(gl_FragCoord.xy) * 0.004, 1.0);
 }`
 
 /** How each kind of thing that floats moves: how high it goes, how fast it rises (or falls), how far it wanders, how long a life is (0: none, it is always there), and how large it is */
@@ -98,20 +103,22 @@ varying float vShine;
 varying vec3 vTurn;
 varying float vLit;
 varying float vSoft;
-${LIGHT_IN_AIR}
+${BEAMS}
 void main() {
   float pace = 0.6 + seed.w * 0.8;
   float climb = fract(seed.y + time * rise * pace / high);
   vec3 p = vec3((seed.x - 0.5) * 30.0, climb * high + 0.15, (seed.z - 0.5) * 24.0 - 2.0);
   // what comes from one place (the embers of a fire) starts near it and spreads as it goes
-  p.xz = mix(p.xz, from + (vec2(seed.x, seed.z) - 0.5) * (6.0 + climb * 20.0) + vec2(climb * 5.0, climb * 2.0), near);
+  p.xz = mix(p.xz, from + (vec2(seed.x, seed.z) - 0.5) * (6.0 + climb * 20.0) + -sign(from) * climb * vec2(5.0, 2.0), near);
   float slow = time * 0.16 * pace;
   p.x += wander * (sin(slow * 1.7 + seed.y * 40.0) + 0.5 * sin(slow * 4.1 + seed.z * 60.0));
   p.z += wander * (sin(slow * 1.3 + seed.x * 50.0) + 0.5 * sin(slow * 3.3 + seed.w * 70.0));
   p.y += wander * 0.18 * sin(slow * 2.3 + seed.w * 30.0);
   float ends = rise == 0.0 ? 1.0 : smoothstep(0.0, 0.12, climb) * (1.0 - smoothstep(0.6, 1.0, climb));
   float beat = 0.5 + 0.5 * sin(time * (0.5 + seed.w * 0.5) + seed.x * 90.0);
-  float lit = mix(1.0, 0.12 + 0.88 * lightAt(p.xz + litLean * p.y), inLight);
+  // the dust is seen in the rays, at the place of the table it is seen against, and hardly out of them
+  vec2 behind = p.xz + (p.xz - cameraPosition.xz) * p.y / max(1.0, cameraPosition.y - p.y);
+  float lit = mix(1.0, min(1.2, 0.04 + 4.5 * beamAt(behind, time)), inLight);
   vShine = ends * lit * mix(0.65 + 0.35 * beat, pow(beat, 5.0), blink) * (0.35 + 0.65 * seed.w);
   // a petal comes down in swings that shorten as it nears the table, lies there a while, then is gone; each one falls somewhere else than the last
   float life = seed.y + time * rise * pace / high;
@@ -132,7 +139,7 @@ void main() {
   float blur = seed.z > 0.86 && petal < 0.5 ? 2.6 : 1.0;
   vSoft = blur > 1.0 ? 0.0 : 1.0;
   vShine /= blur;
-  gl_PointSize = max(1.5, size * blur * (0.6 + 0.8 * seed.w) * pixels / -view.z);
+  gl_PointSize = max(2.4, size * blur * (0.6 + 0.8 * seed.w) * pixels / -view.z);
 }`
 
 const MOTES_FRAGMENT = /* glsl */ `
@@ -159,9 +166,9 @@ void main() {
   gl_FragColor = vec4(tint * round * vShine * strength, 0.0);
 }`
 
-function plateTexture(light: AmbienceSettings["light"]): DataTexture {
+function plateTexture(light: AmbienceSettings["light"], blur: number): DataTexture {
   const size = goboSize(light)
-  const texture = new DataTexture(gobo(light, size), size, size, RedFormat)
+  const texture = new DataTexture(gobo(light, size, blur), size, size, RedFormat)
   texture.wrapS = texture.wrapT = goboRepeats(light) ? RepeatWrapping : ClampToEdgeWrapping
   texture.minFilter = LinearMipmapLinearFilter
   texture.magFilter = LinearFilter
@@ -177,9 +184,9 @@ function plateTexture(light: AmbienceSettings["light"]): DataTexture {
  */
 export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings; rays?: boolean }) {
   const reduced = usePrefersReducedMotion()
-  const { light, motes } = ambience
+  const { light, blur, motes } = ambience
   const lit = light !== "none"
-  const plate = useMemo(() => (lit ? plateTexture(light) : null), [light, lit])
+  const plate = useMemo(() => (lit ? plateTexture(light, blur) : null), [light, blur, lit])
   useEffect(() => {
     TABLE_LIGHT.litPlate.value = plate
     TABLE_LIGHT.litTwice.value = goboRepeats(light) ? 1 : 0
@@ -196,18 +203,20 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     const base = { transparent: true, depthWrite: false, toneMapped: false } as const
     const floor = new ShaderMaterial({
       ...base,
-      uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.02 } },
+      uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.02 }, shade: { value: 0 } },
       vertexShader: VERTEX,
       fragmentShader: FLOOR,
       blending: CustomBlending,
       blendEquation: AddEquation,
       blendSrc: DstColorFactor,
-      blendDst: OneFactor,
+      blendDst: SrcAlphaFactor,
+      blendSrcAlpha: ZeroFactor,
+      blendDstAlpha: OneFactor,
       polygonOffset: true,
       polygonOffsetFactor: 2,
       polygonOffsetUnits: 2,
     })
-    const air = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, air: { value: AIR } }, vertexShader: VERTEX, fragmentShader: RAYS, blending: AdditiveBlending })
+    const air = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, time: { value: 0 } }, vertexShader: VERTEX, fragmentShader: RAYS, blending: AdditiveBlending })
     const points = new ShaderMaterial({
       ...base,
       uniforms: {
@@ -234,7 +243,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
       blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
     })
-    const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
+    const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 }, shade: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
     return { floor, sheen, air, points }
   }, [])
   useEffect(
@@ -284,10 +293,12 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     TABLE_LIGHT.litCards.value = lit ? a.cards : 0
     floor.uniforms.tint!.value = tint
     floor.uniforms.strength!.value = a.strength
+    floor.uniforms.shade!.value = a.shade
     sheen.uniforms.tint!.value = tint
     sheen.uniforms.strength!.value = a.strength * SHEEN
     air.uniforms.tint!.value = tint
-    air.uniforms.strength!.value = a.rays * 0.5
+    air.uniforms.strength!.value = a.rays * 0.3
+    air.uniforms.time!.value = t
     if (a.motes === "none") return
     const kind = FLOATS[a.motes]
     const u = points.uniforms
@@ -308,7 +319,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
       {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.003} renderOrder={-1} raycast={() => null} material={made.floor} geometry={ground} />}
       {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.004} renderOrder={-1} raycast={() => null} material={made.sheen} geometry={ground} />}
       {lit && rays && ambience.rays > 0 && (
-        <mesh rotation-x={-Math.PI / 2} position-y={0.4} renderOrder={20} raycast={() => null} material={made.air} geometry={ground} />
+        <mesh rotation-x={-Math.PI / 2} position-y={0.02} renderOrder={20} raycast={() => null} material={made.air} geometry={ground} />
       )}
       {motes !== "none" && !reduced && <points geometry={cloud} material={made.points} renderOrder={21} frustumCulled={false} raycast={() => null} />}
     </>

@@ -52,8 +52,8 @@ export type MatLayer =
   | { kind: "weave"; strength?: number; threads?: number; seed?: number; opacity?: number }
   /** Wooden boards (`WoodOptions`): rows of planks across the repeat, their joints staggered, each board a hair lighter or darker than the next, with its growth lines, fine fibres along it and a thin dark seam. Clean: no knot, no stain, no scratch. `strength` 0 to 1 is how deep it reads (default 0.5). The colour of the mat is the wood's: bake it at 1024 pixels or more */
   | ({ kind: "wood"; strength?: number; seed?: number; opacity?: number } & WoodOptions)
-  /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table */
-  | ({ kind: "fans"; line: string; across?: number; width?: number } & Laid)
+  /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. `accent` is the colour of a few of them, one in five, spread evenly */
+  | ({ kind: "fans"; line: string; accent?: string; across?: number; width?: number } & Laid)
   /** Targets in a quincunx, each a ring, a finer ring inside it and a dot at its centre, as the rings of a game's art: `across` targets in one repeat (default 8), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low */
   | ({ kind: "rings"; line: string; across?: number; width?: number } & Laid)
   /** The wear of a table that has been played on: fine light scuffs, soft smudges and a faint ring, placed at random and never a pattern (`WearOptions`). `strength` 0 to 1 (default 0.5). It moves the colour, never the light of the table. Bake it large, with a big `tile`, so that no mark is seen twice */
@@ -316,9 +316,9 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
       const radius = size / across / 2
       const rows = Math.round(size / (radius * 0.9))
       const k = size / 2048
-      fans.strokeStyle = fans.fillStyle = layer.line
       fans.lineCap = "round"
-      const fan = (x: number, y: number) => {
+      const fan = (x: number, y: number, color: string) => {
+        fans.strokeStyle = fans.fillStyle = color
         fans.lineWidth = (layer.width ?? 5) * k
         fans.beginPath()
         fans.moveTo(x - radius, y)
@@ -342,7 +342,8 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
         for (let col = 0; col < across; col++) {
           const x = (col + (row % 2) * 0.5) * radius * 2 + radius
           const y = ((row + 1) * size) / rows
-          for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fan(x + dx, y + dy)
+          const color = layer.accent && (col + row * 2) % 5 === 0 ? layer.accent : layer.line
+          for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fan(x + dx, y + dy, color)
         }
       }
       laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
