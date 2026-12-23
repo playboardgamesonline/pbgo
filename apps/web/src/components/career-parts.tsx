@@ -7,16 +7,15 @@ import { Progress } from "@pbgo/ui/platform/progress"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { StatBarLabel, StatBarValue } from "@pbgo/ui/platform/stat-bar"
 import { rankLabel } from "@pbgo/ui/ranks"
-import { lengthOf, winRate } from "@pbgo/ui/results"
+import { lengthOf } from "@pbgo/ui/results"
 import { cn } from "@pbgo/ui/utils"
-import { GameThumb } from "@/components/game-record"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import type { SiteLocale } from "@/lib/i18n/locales"
 import { PROFILE_TEXTS, type ProfileTexts } from "@/lib/i18n/profile"
 import { uiWordsOf } from "@/lib/i18n/ui-words"
 import type { MemberRank } from "@/lib/member-games"
 
-// What a member's games say of them, each a server component that draws what the page gives it. On the career: the overview (`CareerOverview`: the rank, the level and the share of games won over four figures) and the games they play the most (`CareerGames`), for every game or for the one the career is narrowed to. On their profile: the
+// What a member's games say of them, each a server component that draws what the page gives it. On the career: the overview (`CareerOverview`: the rank, the level and the share of games won over four figures), for every game or for the one the career is narrowed to. On their profile: the
 // calendar of what they played each day (`CareerActivity`) and the people they play with (`CareerPartners`).
 
 /** The colour of a share of games won: green from one game in two, the text's own under it. No red: at a table of four, one in four is a fair share. */
@@ -26,9 +25,9 @@ const rateTone = (rate: number | null): string | undefined => (rate !== null && 
 const SURFACE = "rounded-3xl bg-card text-card-foreground shadow-surface"
 
 /** A part of the career or of a profile under its name, with what it counts or a link beside the name, small and quiet. */
-export function CareerSection({ title, note, className, children }: { title: string; note?: ReactNode; className?: string; children: ReactNode }) {
+export function CareerSection({ id, title, note, className, children }: { id?: string; title: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-3", className)}>
+    <section id={id} aria-label={title} className={cn("flex min-w-0 flex-col gap-3", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
         <h2 className="font-heading text-lg">{title}</h2>
         {note && <div className="text-xs text-muted-foreground">{note}</div>}
@@ -91,15 +90,17 @@ export function CareerOverview({ selected, ranks, perGame, level, career, locale
             )}
           </div>
         </div>
-        <span className="font-heading text-xl whitespace-nowrap max-md:hidden md:text-2xl">{t.level(level)}</span>
         <div className="flex items-center gap-4">
           <WinRing value={figures.winRate} label={t.winRate} />
-          <span className="text-sm text-muted-foreground tabular-nums max-md:sr-only">{t.wins(figures.wins)}</span>
+          <span className="flex flex-col whitespace-nowrap max-md:sr-only">
+            <span className="font-heading text-lg">{t.level(level)}</span>
+            <span className="text-sm text-muted-foreground tabular-nums">{t.wins(figures.wins)}</span>
+          </span>
         </div>
       </div>
       <dl className="relative mt-5 grid grid-cols-2 gap-2 md:mt-6 md:grid-cols-4">
         {tiles.map(({ label, value }) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse justify-end rounded-2xl bg-muted/60 px-4 py-3">
+          <div key={label} className="flex min-w-0 flex-col-reverse justify-end rounded-2xl bg-muted/60 px-4 py-3 md:max-lg:px-3">
             <dt className="truncate text-xs leading-4 text-muted-foreground" title={label}>
               {label}
             </dt>
@@ -110,42 +111,6 @@ export function CareerOverview({ selected, ranks, perGame, level, career, locale
         ))}
       </dl>
     </section>
-  )
-}
-
-/** How many games the list of the most played ones holds: the others are in the row of games, at the top of the page. */
-const TOP_GAMES = 5
-
-/** The games the member plays the most, a row each in a narrow column: the game with the rank in it and, at the right under the name of what it is, the share they won over how many they finished. A press on a row narrows the career to the game. */
-export function CareerGames({ perGame, ranks, locale }: { perGame: readonly GameTotals[]; ranks: readonly MemberRank[]; locale: SiteLocale }) {
-  const t = PROFILE_TEXTS[locale]
-  return (
-    <CareerSection title={t.topGames} note={t.winRate}>
-      <ul className={cn(SURFACE, "overflow-hidden py-1")}>
-        {perGame.slice(0, TOP_GAMES).map((game) => {
-          const rank = ranks.find((entry) => entry.slug === game.slug)?.rank ?? null
-          const rate = winRate(game.wins, game.played)
-          return (
-            <li key={game.slug}>
-              <Link href={`/me/career?game=${encodeURIComponent(game.slug)}`} scroll={false} className="flex items-center gap-3 px-4 py-3 outline-none transition-colors duration-fast hover:bg-muted/50 focus-visible:bg-muted/50">
-                <GameThumb slug={game.slug} name={game.name} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{game.name}</span>
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    {rank && <RankEmblem rank={rank} className="size-4" />}
-                    <span className="truncate">{rank ? rankLabel(rank) : GAME_PAGE_TEXTS[locale].unranked}</span>
-                  </span>
-                </span>
-                <span className="flex shrink-0 flex-col items-end">
-                  <span className={cn("font-heading tabular-nums", rateTone(rate))}>{rate === null ? "—" : `${rate}%`}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">{t.games(game.played)}</span>
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </CareerSection>
   )
 }
 

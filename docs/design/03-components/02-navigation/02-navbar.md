@@ -12,7 +12,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
-| `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, Play and the menu at its right |
+| `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, the favourite and the menu at its right |
 | `NavbarActionMenu` | The menu of a button of an island: the island itself grows into it, from its place and its size, aligned with its end, and goes back the same way (`MorphMenu` of `@pbgo/ui/platform/morph-menu`, which any button can turn into: a game's Play). `trigger` is the `NavbarAction`, the children are `DropdownMenuItem`s |
 | `NavbarBrand` | The home's button around the `Logo` |
 | `NavbarTabs` | The tabs, next to the brand in the same island |
@@ -20,6 +20,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `NavbarSeparator` | A hairline between two groups of tabs |
 | `NavbarMenu` | On a phone, the logo with a chevron: a button that unrolls the bar's links under the first island |
 | `NavbarTabBar`, `NavbarTabBarItem` | On a phone (under `md`), a member's tabs as one capsule fixed at the foot of the screen, icons only, the current one in a concentric fill (`current`), which follows a finger that slides along the bar. Give the tab that was pressed as the current one at once, not when its page has answered; it marks `<html data-tab-bar>`, so the page keeps `--spacing-tab-bar` free under it. Behind the flag `web-app-install` |
+| `NavbarActionBar` | On a phone (under `md`), what a page has to do first, at the place of the tab bar and as high, across the page: one or two `NavbarAction`s that share its width, the first in the primary colour (a game's page: Play and the rules). A `NavbarActionMenu` in it grows up from it. It keeps the same room under the page as the tab bar |
 | `NavbarMenuItem`, `NavbarMenuSeparator` | One row of that menu (`current` with the bar's fill), and the hairline between two groups of rows |
 
 ## On the home, signed out

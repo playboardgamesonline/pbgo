@@ -1,11 +1,11 @@
 import "server-only"
-import { perGame, recentOf, statsOf, type Account } from "@pbgo/accounts"
+import { perGame, statsOf, type Account } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
-import { expansionsOf } from "@pbgo/catalog"
+import { expansionsOf, pictureUrl } from "@pbgo/catalog"
 import { getCatalog } from "@pbgo/catalog/server"
 import { careerOf } from "@pbgo/core/lib/career"
 import { memberGamesOf, NO_GAMES, type MemberGames, type MemberRank } from "@pbgo/core/lib/member-games"
-import { readMemberCareer, readMemberGameOrder, readMemberGames, readMemberTotals, type MemberCareer } from "@pbgo/core/server/standings"
+import { readMemberCareer, readMemberGames, readMemberTotals, type MemberCareer } from "@pbgo/core/server/standings"
 import { DEMO_GAMES, demoTableSeats } from "./demo-data"
 
 export type { MemberGames, MemberRank }
@@ -13,6 +13,9 @@ export type { MemberGames, MemberRank }
 // What the pages of a signed-in member say of the games they played (their profile, their career, and the home's Your games). A member's come from the games that were recorded (PLT-13: `game_results`, `game_participants`, `player_stats`, `ratings`, read by
 // `@pbgo/core/server/standings` and put together by `@pbgo/core/lib/member-games`); the development account (`@pbgo/accounts/demo`) has made-up ones, so that the pages can be seen whole where there is no database. A database that cannot be read, or
 // that has not got the games yet, answers the same as a member who has played nothing, with the cause in the log: the pages draw their empty states.
+
+/** How wide the image CDN is asked for a logo of the navigation: 8rem at the most, three times that for a dense screen. */
+const LOGO_WIDTH = 384
 
 // The development account rates four of the games it plays
 const DEMO_RANKS: readonly MemberRank[] = [
@@ -45,18 +48,16 @@ export async function memberGames(account: Pick<Account, "id">, limit: number, g
   }
 }
 
-/**
- * The games this member finished, by slug, the one they played last first: the order of the career's row of games, which does not change with the game the career is narrowed to (`readMemberGameOrder`). The development account's come from its made-up games, and a database
- * that cannot be read answers none, so that the row keeps the order of their figures (`mostRecent`).
- */
-export async function recentGames(account: Pick<Account, "id">): Promise<readonly string[]> {
-  if (isDemoAccount(account)) return recentOf(DEMO_GAMES)
-  try {
-    return await readMemberGameOrder(account.id)
-  } catch (error) {
-    console.error("The order of the games of a member could not be read", error)
-    return []
-  }
+/** The logo of each of these games that has one in the catalog, by slug, sized for a row of the career's navigation. */
+export async function gameLogos(slugs: readonly string[]): Promise<Record<string, string>> {
+  const { entries } = await getCatalog()
+  return Object.fromEntries(
+    slugs.flatMap((slug) => {
+      const game = entries.find((entry) => entry.slug === slug)?.game
+      const logo = game ? pictureUrl(game, "logo", LOGO_WIDTH) : null
+      return logo ? [[slug, logo]] : []
+    }),
+  )
 }
 
 /**

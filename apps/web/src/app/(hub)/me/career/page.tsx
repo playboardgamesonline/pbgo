@@ -1,18 +1,18 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { mostRecent, type PlayedGame } from "@pbgo/accounts"
+import type { PlayedGame } from "@pbgo/accounts"
 import { requireAccount } from "@pbgo/accounts/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
+import { cn } from "@pbgo/ui/utils"
 import { AccountShell } from "@/components/account-shell"
-import { CareerGames, CareerOverview, CareerSection } from "@/components/career-parts"
-import { CareerViews } from "@/components/career-views"
-import { GameFilter } from "@/components/game-filter"
+import { CareerNav } from "@/components/career-nav"
+import { CareerOverview, CareerSection } from "@/components/career-parts"
 import { GameRecord } from "@/components/game-record"
 import { PhoneCorner } from "@/components/phone-corner"
 import { dayLabel } from "@/lib/account-data"
 import { ownProfileHead } from "@/lib/profile-data"
-import { memberCareer, memberGames, recentGames } from "@/lib/member-games"
+import { gameLogos, memberCareer, memberGames } from "@/lib/member-games"
 import { memberLocale } from "@/lib/i18n/member-locale"
 import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
@@ -34,45 +34,36 @@ function byDay(games: readonly PlayedGame[]): { day: string; games: PlayedGame[]
 }
 
 /**
- * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`), in a page wider than the other pages of an account. At its top, clear of the bar, a row of buttons, one for each game they finished (`GameFilter`, in the order they were played in, the latest first, whichever game the career is
- * narrowed to: `recentGames`), narrows everything under it to a game: `?game=<slug>`; it stays under the bar from `md` while the page scrolls. Then (`CareerViews`) the overview (the rank, the level, the share of games won, four figures), and, side by side from `md`, the games they play the most and the history of the games they finished, by day.
- * The calendar of what they played and the people they play with are on their profile. On a phone the history is a view of its own, beside the figures: `?view=history` (the link of a game's page, "See history") opens on it. With one game played there is nothing to narrow to, and the figures are that game's. The member's level is in the overview, and in the row of their picture on a phone with the tab
+ * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`), in a page wider than the other pages of an account. Its games are its navigation (`CareerNav`): from `md` a column at the left that stays in view, on a phone a line at the top that scrolls sideways; a press on one
+ * narrows the page to it, `?game=<slug>`. Beside it, or under it on a phone, the overview (`CareerOverview`: the rank, the level, the share of games won, four figures), then the history of the games they finished, by day (`#history`, where the "See history" button of a game's page leads). With one game played there is nothing to
+ * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The member's level is in the overview, and in the row of their picture on a phone with the tab
  * bar (`PhoneCorner`). The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
  */
-export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[]; view?: string | string[] }> }) {
+export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[] }> }) {
   const account = await requireAccount("/me/career")
-  const { game, view } = await searchParams
+  const { game } = await searchParams
   const asked = typeof game === "string" && game !== "" ? game : undefined
-  // The order of the row of games is the one they were played in, whichever game the career is narrowed to: it is read apart from the history
   let [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES, asked), memberCareer(account, asked)])
-  const [recent, head] = await Promise.all([recentGames(account), ownProfileHead(account)])
+  const head = await ownProfileHead(account)
   // A game they have not finished one of (a link written by hand) narrows nothing: the career is the whole one
   const filter = asked !== undefined && member.perGame.some((row) => row.slug === asked) ? asked : null
   if (asked !== undefined && filter === null) [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES), memberCareer(account)])
   const { games, perGame, ranks } = member
   const selected = filter ?? (perGame.length === 1 ? (perGame[0]?.slug ?? null) : null)
-  const filterGames = mostRecent(perGame, recent).map(({ slug, name }) => ({ slug, name }))
+  const logos = await gameLogos(perGame.map((row) => row.slug))
   const locale = await memberLocale()
   const t = PROFILE_TEXTS[locale]
 
   return (
     <AccountShell wide title={t.career}>
       <PhoneCorner text={t.level(head.level.level)} />
-      <div className="mt-6 flex flex-col gap-6 md:mt-8">
-        {filterGames.length > 1 && (
-          <div className="md:sticky md:top-(--head) md:z-10 md:-mx-1 md:bg-background md:px-1 md:after:pointer-events-none md:after:absolute md:after:inset-x-0 md:after:top-full md:after:h-6 md:after:bg-[linear-gradient(to_bottom,var(--background),transparent)]">
-            <GameFilter games={filterGames} selected={filter} locale={locale} />
-          </div>
-        )}
+      <div className="mt-6 md:mt-8">
         {games.length > 0 ? (
-          <CareerViews
-            initial={view === "history" ? "history" : "stats"}
-            label={t.career}
-            names={{ stats: t.stats, history: t.history }}
-            overview={<CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level.level} career={career} locale={locale} />}
-            games={selected === null ? <CareerGames perGame={perGame} ranks={ranks} locale={locale} /> : null}
-            history={
-              <CareerSection title={t.history}>
+          <div className={cn("grid grid-cols-1 gap-6", perGame.length > 1 && "md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8")}>
+            {perGame.length > 1 && <CareerNav games={perGame} logos={logos} selected={filter} locale={locale} />}
+            <div className="flex min-w-0 flex-col gap-6 md:gap-8">
+              <CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level.level} career={career} locale={locale} />
+              <CareerSection id="history" title={t.history} className="scroll-mt-28">
                 <div className="flex flex-col gap-6">
                   {byDay(games).map(({ day, games: played }) => (
                     <section key={day} aria-label={dayLabel(day, locale)} className="flex flex-col gap-2">
@@ -89,8 +80,8 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
                   ))}
                 </div>
               </CareerSection>
-            }
-          />
+            </div>
+          </div>
         ) : (
           <Empty className="border">
             <EmptyHeader>

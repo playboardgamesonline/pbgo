@@ -78,7 +78,6 @@ export type ProfileTexts = {
   bestRank: string
   rank: string
   bestStreak: string
-  topGames: string
   fewer: string
   more: string
   nobodyYet: string
@@ -155,7 +154,6 @@ const en: ProfileTexts = {
   bestRank: "Best rank",
   rank: "Rank",
   bestStreak: "Best streak",
-  topGames: "Top games",
   fewer: "Fewer",
   more: "More",
   nobodyYet: "Nobody yet",
@@ -232,7 +230,6 @@ const fr: ProfileTexts = {
   bestRank: "Meilleur rang",
   rank: "Rang",
   bestStreak: "Meilleure série",
-  topGames: "Jeux les plus joués",
   fewer: "Moins",
   more: "Plus",
   nobodyYet: "Personne pour l'instant",
@@ -309,7 +306,6 @@ const es: ProfileTexts = {
   bestRank: "Mejor rango",
   rank: "Rango",
   bestStreak: "Mejor racha",
-  topGames: "Juegos más jugados",
   fewer: "Menos",
   more: "Más",
   nobodyYet: "Nadie todavía",
@@ -386,7 +382,6 @@ const de: ProfileTexts = {
   bestRank: "Bester Rang",
   rank: "Rang",
   bestStreak: "Beste Serie",
-  topGames: "Meistgespielte Spiele",
   fewer: "Weniger",
   more: "Mehr",
   nobodyYet: "Noch niemand",
@@ -463,7 +458,6 @@ const zh: ProfileTexts = {
   bestRank: "最高段位",
   rank: "段位",
   bestStreak: "最长连胜",
-  topGames: "玩得最多的游戏",
   fewer: "少",
   more: "多",
   nobodyYet: "暂时没有人",
@@ -540,7 +534,6 @@ const ja: ProfileTexts = {
   bestRank: "最高ランク",
   rank: "ランク",
   bestStreak: "最多連勝",
-  topGames: "よく遊ぶゲーム",
   fewer: "少",
   more: "多",
   nobodyYet: "まだ誰もいません",
@@ -624,7 +617,6 @@ const ru: ProfileTexts = {
   bestRank: "Лучший ранг",
   rank: "Ранг",
   bestStreak: "Лучшая серия",
-  topGames: "Самые частые игры",
   fewer: "Меньше",
   more: "Больше",
   nobodyYet: "Пока никого",
@@ -701,7 +693,6 @@ const ar: ProfileTexts = {
   bestRank: "أفضل تصنيف",
   rank: "التصنيف",
   bestStreak: "أطول سلسلة فوز",
-  topGames: "الألعاب الأكثر لعبًا",
   fewer: "أقل",
   more: "أكثر",
   nobodyYet: "لا أحد بعد",
@@ -778,7 +769,6 @@ const bn: ProfileTexts = {
   bestRank: "সেরা র‍্যাঙ্ক",
   rank: "র‍্যাঙ্ক",
   bestStreak: "টানা সেরা জয়",
-  topGames: "সবচেয়ে বেশি খেলা গেম",
   fewer: "কম",
   more: "বেশি",
   nobodyYet: "এখনও কেউ নেই",
@@ -855,7 +845,6 @@ const hi: ProfileTexts = {
   bestRank: "सबसे ऊँची रैंक",
   rank: "रैंक",
   bestStreak: "लगातार सबसे ज़्यादा जीत",
-  topGames: "सबसे ज़्यादा खेले गए गेम",
   fewer: "कम",
   more: "ज़्यादा",
   nobodyYet: "अभी कोई नहीं",
@@ -932,7 +921,6 @@ const pt: ProfileTexts = {
   bestRank: "Melhor classificação",
   rank: "Classificação",
   bestStreak: "Melhor sequência",
-  topGames: "Jogos mais jogados",
   fewer: "Menos",
   more: "Mais",
   nobodyYet: "Ninguém ainda",
@@ -1009,7 +997,6 @@ const ko: ProfileTexts = {
   bestRank: "최고 랭크",
   rank: "랭크",
   bestStreak: "최다 연승",
-  topGames: "가장 많이 플레이한 게임",
   fewer: "적음",
   more: "많음",
   nobodyYet: "아직 없음",

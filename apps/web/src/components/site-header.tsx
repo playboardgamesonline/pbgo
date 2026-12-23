@@ -237,7 +237,7 @@ export function SiteHeader() {
         <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
             <SiteLocaleProvider locale={locale}>
-              {/* On a phone a game's page has its own bar in the app (`GamePhoneBar`: the way back, Play and the menu) */}
+              {/* On a phone a game's page has its own bar in the app (`GamePhoneBar`: the way back, the favourite and the menu) */}
               <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} />
             </SiteLocaleProvider>
           ) : (
@@ -253,7 +253,8 @@ export function SiteHeader() {
         </div>
       </Navbar>
       {member && appMode && <PhoneTopFade />}
-      {member && appMode && <MemberTabs address={address} current={current} locale={locale} foot />}
+      {/* A game's page has its own bar there: Play and the rules (`GameFootBar`) */}
+      {member && appMode && !isGamePage(pathname) && <MemberTabs address={address} current={current} locale={locale} foot />}
     </>
   )
 }

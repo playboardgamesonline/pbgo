@@ -14,7 +14,7 @@ import { GameAlertFollowUp } from "./coming-soon-ask"
  * The main button of the head of a game that is not live, in place of "Play" and "Create a table", which have nothing to lead to: "Notify me when it's live", with a bell. It is the
  * button at the foot of the space that opens a table (`ComingSoonAsk`) and shares its state (`useGameAlert`): a member asks for the e-mail of the launch, the button then says "We'll
  * e-mail you" with a tick, in outline, and a second press takes it back; a guest's press opens the field of their address under the row of buttons. `children` is the rest of the row (the rules).
- * On a phone the row is not drawn: the bell of the page's bar asks (`GamePhoneBar`), and what follows a guest's press, the field of their address, opens here.
+ * On a phone the row is not drawn: the bell of the bar at the foot of the page asks (`GameFootBar`), and what follows a guest's press, the field of their address, opens here.
  */
 export function GameAlertButton({ slug, signedIn, children }: { slug: string; signedIn: boolean; children?: React.ReactNode }) {
   const alert = useGameAlert(slug, signedIn)

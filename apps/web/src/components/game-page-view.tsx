@@ -10,7 +10,7 @@ import { ScrollRow } from "@pbgo/ui/platform/scroll-row"
 import { playerRange } from "@pbgo/ui/tables"
 import { GameHead } from "@/components/game-head"
 import { GameLeaderboard } from "@/components/game-leaderboard"
-import { GamePhoneBar } from "@/components/game-phone-bar"
+import { GameFootBar, GamePhoneBar } from "@/components/game-phone-bar"
 import { GamePlay } from "@/components/game-play"
 import { GamePlayerBar } from "@/components/game-player-bar"
 import { GameTournaments } from "@/components/game-tournaments"
@@ -78,7 +78,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   const linked = table !== null && viewerTable?.code !== table ? await getTable(game.slug, table, seatsMax) : null
   if (table !== null && viewerTable?.code !== table && !linked) notFound()
 
-  // What the bar of the page on a phone needs, or the row that stands for it at the top of the head: the way back, Play and the menu of the game
+  // What the bar of the page on a phone needs, or the row that stands for it at the top of the head: the way back, the favourite and the menu of the game, and the bar at its foot, Play and the rules
   const menu = { slug: game.slug, name: game.name, live, refusal: ages.game?.refusal ?? null, rulebooks: game.rulebooks, publisherSites: game.publisherSites, bgg: game.bgg?.href ?? null, played: history.length > 0, signedIn: account !== null }
 
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
@@ -93,6 +93,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
       {game.tint && <style>{`:root{--tint:${game.tint.strength};--tint-hue:${game.tint.hue};background-color:var(--background)!important}`}</style>}
 
       <GamePhoneBar {...menu} />
+      <GameFootBar {...menu} />
       <GameHead
         locale={locale}
         slug={game.slug}

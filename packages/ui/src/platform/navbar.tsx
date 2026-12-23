@@ -75,7 +75,7 @@ function NavbarIsland({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, Play and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
+ * A round button of an island (`NavbarIsland`), an icon as high as the tabs: the way back, the favourite and the menu of a game's page on a phone. White, as it often stands over a picture. Give it an `aria-label`; `asChild` for a link.
  */
 function NavbarAction({ className, asChild = false, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "button"
@@ -229,6 +229,34 @@ function NavbarIconTab({
 }
 
 /** What the bar of a member's tabs tells its tabs while a finger slides along it: the tab under the finger, which is lit. No tab shows the fill then: the lens under the finger is it. Null when nothing slides. */
+/** The bars that are at the foot of a phone's screen: one may come before the last one has left. */
+let footBars = 0
+/** While a bar at the foot of the screen is mounted, `<html data-tab-bar>` says so, and the page keeps its room (`--spacing-tab-bar`). */
+function useFootRoom() {
+  React.useEffect(() => {
+    const root = document.documentElement
+    footBars += 1
+    root.dataset.tabBar = ""
+    return () => {
+      footBars -= 1
+      if (footBars === 0) delete root.dataset.tabBar
+    }
+  }, [])
+}
+
+/**
+ * What a page has to do first, at the foot of a phone's screen (under `md`), in place of the tabs (`NavbarTabBar`): one glass island at their place and as high, across the page, with one or two `NavbarAction`s that share its width, the first in the primary colour. A button of it can open a menu, which the island turns into, up
+ * (`NavbarActionMenu`). The page keeps its room under it as for the tabs.
+ */
+function NavbarActionBar({ className, children, ...props }: React.ComponentProps<"div">) {
+  useFootRoom()
+  return (
+    <div data-slot="navbar-action-bar" className={cn("pointer-events-none fixed inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-gutter md:hidden", className)} {...props}>
+      <NavbarIsland className="pointer-events-auto h-15 w-full max-w-96 p-1.5 [&>*]:h-12 [&>*]:w-auto [&>*]:min-w-12 [&>*]:shrink [&>*]:gap-2 [&>*]:px-4">{children}</NavbarIsland>
+    </div>
+  )
+}
+
 const TabBarDrag = React.createContext<number | null>(null)
 /** The place of a tab in the bar, from the left. */
 const TabBarIndex = React.createContext(-1)
@@ -253,13 +281,7 @@ function NavbarTabBar({ className, children, ...props }: React.ComponentProps<"n
   const lens = useMotionValue(0)
   const [target, setTarget] = React.useState<number | null>(null)
   const sliding = target !== null
-  React.useEffect(() => {
-    const root = document.documentElement
-    root.dataset.tabBar = ""
-    return () => {
-      delete root.dataset.tabBar
-    }
-  }, [])
+  useFootRoom()
 
   const tabs = () => Array.from(bar.current?.querySelectorAll<HTMLElement>("[data-slot=navbar-tab-bar-item]") ?? [])
   // The tab under a finger, or the nearest one when it is past the ends
@@ -445,4 +467,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarIsland }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarIsland }

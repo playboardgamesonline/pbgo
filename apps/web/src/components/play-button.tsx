@@ -29,7 +29,7 @@ const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the page's bar on a phone (`GamePhoneBar`): its icon and its word on white, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the bar at the foot of the page on a phone (`GameFootBar`): its icon and its word on white, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
   const words = useUiWords()
   // The kind picked in the menu of the bar: the search starts once the bar is itself again, since its counter takes the place of the button the menu came from
   const picked = useRef<QueueMode | null>(null)
@@ -63,17 +63,17 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     return (
       <>
         {waiting ? (
-          <NavbarAction aria-label={words.queue.stop} onClick={() => void leaveQueue()} className="w-auto gap-1.5 px-3 text-sm">
+          <NavbarAction aria-label={words.queue.stop} onClick={() => void leaveQueue()} className="flex-1 bg-muted">
             <QueueTimer seconds={seconds} />
             <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" aria-hidden="true" />
           </NavbarAction>
         ) : (
           <NavbarActionMenu
-            // Wide enough for the line of each kind to be one line, in every language
-            className="w-72"
+            // As wide as the bar it comes from
+            className="w-[min(24rem,calc(100vw-2*var(--spacing-gutter)))]"
             onClosed={closed}
             trigger={
-              <NavbarAction disabled={disabled} className="w-auto gap-1.5 bg-primary pr-4 pl-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 aria-expanded:bg-primary">
+              <NavbarAction disabled={disabled} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 aria-expanded:bg-primary">
                 <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-4.5" aria-hidden="true" />
                 {label}
               </NavbarAction>
