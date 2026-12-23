@@ -159,9 +159,9 @@ void main() {
   gl_FragColor = vec4(tint * round * vShine * strength, 0.0);
 }`
 
-function plateTexture(light: AmbienceSettings["light"]): DataTexture {
+function plateTexture(light: AmbienceSettings["light"], blur: number): DataTexture {
   const size = goboSize(light)
-  const texture = new DataTexture(gobo(light, size), size, size, RedFormat)
+  const texture = new DataTexture(gobo(light, size, blur), size, size, RedFormat)
   texture.wrapS = texture.wrapT = goboRepeats(light) ? RepeatWrapping : ClampToEdgeWrapping
   texture.minFilter = LinearMipmapLinearFilter
   texture.magFilter = LinearFilter
@@ -177,9 +177,9 @@ function plateTexture(light: AmbienceSettings["light"]): DataTexture {
  */
 export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings; rays?: boolean }) {
   const reduced = usePrefersReducedMotion()
-  const { light, motes } = ambience
+  const { light, blur, motes } = ambience
   const lit = light !== "none"
-  const plate = useMemo(() => (lit ? plateTexture(light) : null), [light, lit])
+  const plate = useMemo(() => (lit ? plateTexture(light, blur) : null), [light, blur, lit])
   useEffect(() => {
     TABLE_LIGHT.litPlate.value = plate
     TABLE_LIGHT.litTwice.value = goboRepeats(light) ? 1 : 0

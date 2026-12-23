@@ -13,10 +13,8 @@ export const goboSize = (light: AmbienceLight) => (["cherry", "nopal", "roses"].
 /** Whether the shape repeats over the table, rather than lying once in its middle */
 export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo"].includes(light)
 
-/** Whether the light draws something on the table (panes, branches, bulbs), rather than being a plain pool */
-export const goboDraws = (light: AmbienceLight) => light !== "none" && light !== "hearth" && light !== "lantern"
-
-export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
+/** The plate of a light, `size` pixels across, out of focus by `blur` (in 256ths of the plate) on top of the softness its shape has of its own */
+export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8Array {
   const field = new Float32Array(size * size)
   const scale = size / 256
   if (light === "window") paintWindow(field, size)
@@ -31,9 +29,17 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE): Uint8Array {
   if (light === "nopal") paintNopal(field, size)
   if (light === "roses") paintRoses(field, size)
   if (light === "bamboo") paintLayers(field, size, 83, 4, paintBamboo)
-  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale
+  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale + (light === "none" ? 0 : blurred * scale)
   const done = soft > 0 ? blur(field, size, Math.max(1, Math.round(soft)), goboRepeats(light)) : field
+  // a shape out of focus spreads past where it ended: it is gone before the edge of the plate all the same
+  if (!goboRepeats(light)) fadeOut(done, size)
   return Uint8Array.from(done, (v) => Math.round(255 * Math.min(1, Math.max(0, v))))
+}
+
+/** Takes a plate down to nothing along its edge */
+function fadeOut(field: Float32Array, size: number) {
+  const edge = size * 0.06
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) field[j * size + i]! *= smooth(0, edge, Math.min(i, j, size - 1 - i, size - 1 - j))
 }
 
 const smooth = (from: number, to: number, v: number) => {
@@ -293,7 +299,7 @@ function paintCherry(field: Float32Array, size: number) {
 const THROUGH = 0.24
 
 /** The same for a plant whose shadow falls among the cards: paler, so that it is felt more than it is seen (the owner, 2026-12-23: the shadows must be quieter) */
-const THROUGH_QUIET = 0.46
+const THROUGH_QUIET = 0.3
 
 /** A plant that lies once over the table, at two depths: what `far` paints is soft and pale, what `near` paints is sharp and dark, but for the light that comes `through` it. The light itself is a wide pool, that is gone before the edge of the plate */
 function paintOnce(field: Float32Array, size: number, softness: number, far: (shade: Shade) => void, near: (shade: Shade) => void, through = THROUGH) {

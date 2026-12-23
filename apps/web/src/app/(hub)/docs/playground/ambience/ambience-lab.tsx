@@ -13,16 +13,16 @@ type Look = { place: AmbienceName } & Partial<Ambience>
 
 /** The light proposed for each game: the place of its world, laid for its own table */
 const LOOKS: Record<string, Look> = {
-  courtisans: { place: "window", color: "#6fe3d0", strength: 0.5, rays: 0.03, size: 32, x: -2, z: -1 },
+  courtisans: { place: "window", color: "#6fe3d0", strength: 0.55, rays: 0.02, size: 46, x: -3, z: 3 },
   "flip-7": { place: "water", strength: 0.16, size: 12 },
-  "flip-7-vengeance": { place: "blinds" },
+  "flip-7-vengeance": { place: "blinds", strength: 0.45, size: 40, blur: 2 },
   skyjo: { place: "lamp", strength: 0.22, size: 36 },
-  "love-letter": { place: "roses", strength: 0.65, size: 26 },
+  "love-letter": { place: "roses", strength: 0.42, size: 38, blur: 1.5, x: 3, z: 3 },
   odin: { place: "hearth", strength: 0.7 },
   dnup: { place: "lamp" },
-  hanabi: { place: "cherry" },
-  trio: { place: "courtyard", color: "#efe6ee", strength: 0.68, size: 22, z: -2 },
-  "skull-king": { place: "ship", size: 24 },
+  hanabi: { place: "cherry", strength: 0.7, size: 40, blur: 1.5 },
+  trio: { place: "courtyard", color: "#efe6ee", strength: 0.62, size: 34, blur: 1.5, x: 1, z: -4 },
+  "skull-king": { place: "ship", size: 30, blur: 3 },
 }
 
 const GAMES = LAB_GAMES.filter((game) => game.slug in LOOKS)

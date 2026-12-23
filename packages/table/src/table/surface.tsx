@@ -65,18 +65,6 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
   return { color, layers: [...layers, ...motifs], ...(matcap && { matcap }), resolution: 2048, tile: 10 }
 }
 
-/** What is printed on a cloth, by the kind of its layer: the rest of the layers are the cloth */
-const PRINTS = new Set<MatLayer["kind"]>(["motif", "lattice", "grid", "fans", "rings"])
-
-/**
- * A table with nothing printed on it, for a light that draws on it: a motif under the shadow of a branch is two drawings, one over the other, and neither can be read. A cloth left with no layer keeps a flat one of its own colour, since a
- * `neutral` matcap lights the baked colour: with none baked the sphere is painted in the colour instead, and its sheen greys it
- */
-export const plainCloth = (surface: SurfaceProps): SurfaceProps => {
-  const layers = surface.layers?.filter((layer) => !PRINTS.has(layer.kind)) ?? []
-  return { ...surface, layers: layers.length === 0 && surface.matcap?.neutral ? [{ kind: "fill", color: surface.color }] : layers }
-}
-
 /**
  * The fabric of every game's table: a fine, even weave of the cloth's own colour, seen from where the players sit (the owner, 2026-12-15: no fingerprints, scuffs, rings or hairs on a table, the felt and the wear made it look dirty). `gameCloth` lays it
  * under the motif; a board that builds its own cloth lays it too

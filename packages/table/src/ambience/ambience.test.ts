@@ -26,6 +26,17 @@ describe("the plate the light passes through", () => {
   })
 })
 
+describe("a plate out of focus", () => {
+  it("keeps no detail, and is still dark all along its edge", () => {
+    const steepest = (plate: Uint8Array) => Math.max(...plate.map((v, n) => (n % SIZE ? Math.abs(v - plate[n - 1]!) : 0)))
+    for (const light of ["window", "nopal", "roses"] as const) {
+      const soft = gobo(light, SIZE, 8)
+      expect(steepest(soft)).toBeLessThan(steepest(gobo(light, SIZE)) / 2)
+      for (let n = 0; n < SIZE; n++) for (const at of [n, (SIZE - 1) * SIZE + n, n * SIZE, n * SIZE + SIZE - 1]) expect(soft[at]).toBeLessThan(6)
+    }
+  })
+})
+
 describe("the movement of the light", () => {
   it("stays small and never goes dark, whatever the time", () => {
     for (const light of AMBIENCE_LIGHTS)
