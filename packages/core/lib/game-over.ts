@@ -138,7 +138,8 @@ export function winnerAnnouncement(
   const template = phrases[0] ?? ""
   const phrase = template.split("{pseudo}")[0]!.replace("{points}", String(winners[0]?.total ?? 0)).replace(/[\s:,–-]+$/, "").trim()
   const names = winners.map((v) => game.players.find((j) => j.id === v.playerId)?.nickname).join(" & ")
-  return { phrase, detail: scored ? `${names} · ${pointsText(winners[0]?.total ?? 0)}` : names, winners: winners.map((v) => v.playerId), kind: "victory" }
+  // en spaces: the letterings of the games pull a plain space onto the digit that follows it, and the dot would touch the score
+  return { phrase, detail: scored ? `${names}\u2002·\u2002${pointsText(winners[0]?.total ?? 0)}` : names, winners: winners.map((v) => v.playerId), kind: "victory" }
 }
 
 /** A place of the end screen as far as its words go: who stands on it and what the game calls it. */

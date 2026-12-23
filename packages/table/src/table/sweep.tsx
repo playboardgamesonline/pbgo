@@ -1,6 +1,6 @@
 "use client"
 
-import { useFrame } from "@react-three/fiber"
+import { flushSync, useFrame } from "@react-three/fiber"
 import { createContext, useContext, useMemo, useRef, useState } from "react"
 import { type Group, type Texture } from "three"
 import { startRoundMoment } from "@pbgo/core/lib/round-moment"
@@ -69,12 +69,15 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
         const lasts = (plan.length + r.pause) / Math.max(0.05, MOTION_CLOCK.scale)
         if (moments) holdDeal(moments, performance.now() / 1000 + lasts)
         startRoundMoment(lasts)
-        setPack({
-          key: ++counter,
-          size: gone[0]!.look.size,
-          plan,
-          cards: gone.map((o) => ({ key: `swept-${String(o.id)}`, front: o.look.front, back: o.look.back, from: { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.x } })),
-        })
+        // drawn in this very frame: the cards are gone from the table already, and a pack that came with the next one would leave the table empty for a blink
+        flushSync(() =>
+          setPack({
+            key: ++counter,
+            size: gone[0]!.look.size,
+            plan,
+            cards: gone.map((o) => ({ key: `swept-${String(o.id)}`, front: o.look.front, back: o.look.back, from: { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.x } })),
+          })
+        )
       } else startRoundMoment(0)
       return
     }
@@ -89,7 +92,7 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
       look: o.look,
       delay: sweepDelay(i, found.length),
     }))
-    setGhosts((list) => [...list, ...added])
+    flushSync(() => setGhosts((list) => [...list, ...added]))
   })
   return (
     <>
