@@ -28,13 +28,12 @@ import { PartyWait, QueueButton, QueueInviteHint } from "@pbgo/ui/platform/queue
 import { PLAY_ZONE_MODES, placesFor, searchModeOf, type PlayZoneMode } from "@pbgo/ui/play-zone"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { listOf, type UiWords } from "@pbgo/ui/words"
-import type { QueueCriteria } from "@pbgo/ui/queue"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
-import type { Pace } from "@pbgo/ui/tables"
 import { cn } from "@pbgo/ui/utils"
 import type { HubFigures } from "@pbgo/core/lib/hub-figures"
 import { OnlineCount } from "@/components/live-stats"
 import { ageRefusalOf } from "@/lib/expansion-locks"
+import { criteriaOf, USUAL_SEARCH, type SearchSettings } from "@/lib/search-criteria"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
 import { cancelParty, readParty, setParty, startParty, usePartyTable } from "@/lib/party"
@@ -57,10 +56,6 @@ export type PlayGame = {
   range: { min: number; max: number }
   expansions: readonly ExpansionOption[]
 }
-
-/** What the member sets for one game, in a search or at the table they open: how fast it is played, the expansions it is played with and, for a search, the most players at a table (none set is the game's most: any size). The usual is the usual speed, no expansion and no limit. */
-type GameConfig = { pace: Pace; expansions: readonly string[]; maxPlayers?: number }
-const USUAL: GameConfig = { pace: "normal", expansions: [] }
 
 /** The kinds of play of the switch, in the page's words: Normal and Ranked are the search's, Custom a table of one's own. */
 const modesOf = (words: UiWords): readonly ModeOption<PlayZoneMode>[] =>
@@ -166,7 +161,7 @@ export function HomePlay({
   const [picked, setPicked] = useState<readonly string[]>(() => games.slice(0, SEARCH_MAX_GAMES).map((game) => game.slug))
   const [customSlug, setCustomSlug] = useState<string | null>(null)
   // The settings of a game are the member's whichever kind of play they are for, so they are kept by game
-  const [configs, setConfigs] = useState<Readonly<Record<string, GameConfig>>>({})
+  const [configs, setConfigs] = useState<Readonly<Record<string, SearchSettings>>>({})
   // The table of the group is being opened, or a start is on its way
   const [opening, setOpening] = useState(false)
   // Whether the panel of the games is open: every free slot opens it, the first one being its trigger
@@ -179,10 +174,10 @@ export function HomePlay({
   const chosen = queue ? queue.games.map((game) => game.slug) : leadingAt ? [leadingAt.game] : searchMode ? picked : customSlug ? [customSlug] : []
   const shown = games.filter((game) => chosen.includes(game.slug))
   const customGame = games.find((game) => game.slug === customSlug)
-  const configOf = (slug: string): GameConfig => configs[slug] ?? USUAL
+  const configOf = (slug: string): SearchSettings => configs[slug] ?? USUAL_SEARCH
   // The most players at a table that a search accepts in a game: the number set, else the game's most, which asks nothing
   const maxPlayersOf = (game: PlayGame) => Math.min(game.range.max, configOf(game.slug).maxPlayers ?? game.range.max)
-  const isUsual = (game: PlayGame) => configOf(game.slug).pace === USUAL.pace && configOf(game.slug).expansions.length === 0 && maxPlayersOf(game) === game.range.max
+  const isUsual = (game: PlayGame) => configOf(game.slug).pace === USUAL_SEARCH.pace && configOf(game.slug).expansions.length === 0 && maxPlayersOf(game) === game.range.max
 
   // The member and the people who play with them, whichever the kind of play: their group (the leader first) and the friends invited to it who have not answered
   const members = group ? orderedMembers(group).filter((member) => !member.you) : []
@@ -295,9 +290,8 @@ export function HomePlay({
     // What the member set on each tile goes with the search: a speed other than the usual one (not in a ranked search, which is played at it), the expansions and a limit on the players at a table
     const criteria = Object.fromEntries(
       asked.flatMap((game) => {
-        const config = configOf(game.slug)
-        const entry: QueueCriteria = { ...(searchMode === "normal" && config.pace !== USUAL.pace ? { pace: config.pace } : {}), ...(config.expansions.length > 0 ? { expansions: [...config.expansions] } : {}), ...(maxPlayersOf(game) < game.range.max ? { maxPlayers: maxPlayersOf(game) } : {}) }
-        return Object.keys(entry).length > 0 ? [[game.slug, entry] as const] : []
+        const entry = criteriaOf(searchMode, configOf(game.slug), game.range)
+        return entry ? [[game.slug, entry] as const] : []
       }),
     )
     try {

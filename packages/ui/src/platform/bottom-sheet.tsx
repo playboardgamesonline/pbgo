@@ -16,9 +16,9 @@ const PULLED = { distance: 140, velocity: 600 }
 
 /**
  * A window that comes up from the foot of the screen over the page, almost as tall as it, for a task of its own on a phone (opening a table): the page stays under it, dimmed. A cross at the top right closes it, and so do Escape, a press on the page above it and pulling it down by its top.
- * What it holds scrolls inside it; a foot that is `sticky bottom-0` stays in view. `showTitle` writes what it is on its top line, and `over` is what lies over the sheet and inside it (a conversation). `open` is the page's: the sheet asks to close (`onClose`) and leaves, down the way it came, once `open` is false (`onClosed`). With less motion it fades.
+ * What it holds scrolls inside it; a foot that is `sticky bottom-0` stays in view. `showTitle` writes what it is on its top line, `fit` makes it as tall as what it holds, and `over` is what lies over the sheet and inside it (a conversation). `open` is the page's: the sheet asks to close (`onClose`) and leaves, down the way it came, once `open` is false (`onClosed`). With less motion it fades.
  */
-function BottomSheet({ open, onClose, onClosed, title, showTitle = false, over, className, children }: { open: boolean; onClose: () => void; onClosed?: () => void; /** What the sheet is, for a screen reader, and in the middle of its top line with `showTitle`. */ title: string; showTitle?: boolean; over?: React.ReactNode; className?: string; children: React.ReactNode }) {
+function BottomSheet({ open, onClose, onClosed, title, showTitle = false, fit = false, over, className, children }: { open: boolean; onClose: () => void; onClosed?: () => void; /** What the sheet is, for a screen reader, and in the middle of its top line with `showTitle`. */ title: string; showTitle?: boolean; /** As tall as what it holds, up to the height it has otherwise. */ fit?: boolean; over?: React.ReactNode; className?: string; children: React.ReactNode }) {
   const words = useUiWords()
   const controls = useDragControls()
   const content = React.useRef<HTMLDivElement>(null)
@@ -49,7 +49,7 @@ function BottomSheet({ open, onClose, onClosed, title, showTitle = false, over, 
               >
                 <motion.div
                   data-slot="bottom-sheet"
-                  className={cn("platform fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[calc(100dvh-max(env(safe-area-inset-top),0.75rem)-0.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-4xl bg-background text-foreground shadow-overlay ring-1 ring-foreground/10 outline-none", className)}
+                  className={cn("platform fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[calc(100dvh-max(env(safe-area-inset-top),0.75rem)-0.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-4xl bg-background text-foreground shadow-overlay ring-1 ring-foreground/10 outline-none", !fit && "h-full", className)}
                   initial={{ y: "100%", opacity: 0.6 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: "100%", opacity: 0.6 }}

@@ -12,4 +12,4 @@ What it holds scrolls inside it. Its main button is a `2xl` one in a foot that i
 
 The page says whether it is open and hears that it asks to close (`onClose`), then that it has left (`onClosed`): a sheet that has an address changes it only then. It moves on `SPRING_SHEET`, with no bounce, and only fades when the visitor asks for less motion.
 
-`showTitle` draws the title at the start of the top bar, for a sheet whose content does not say what it is; without it the title is for a screen reader. `over` lifts the sheet above the fixed bars of the page.
+`showTitle` draws the title at the start of the top bar, for a sheet whose content does not say what it is; without it the title is for a screen reader. `over` lifts the sheet above the fixed bars of the page. `fit` makes it as tall as what it holds, up to the full height, for a short choice (how to play a game) that leaves the page in view above it.

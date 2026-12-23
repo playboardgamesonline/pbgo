@@ -21,10 +21,11 @@ import type { GameRulebook } from "@/lib/game-page"
 import { useGameAlert } from "@/lib/use-game-alert"
 import { useFavorite } from "./game-favorite-mark"
 import { PlayButton } from "./play-button"
+import type { PlaySetup } from "./play-sheet"
 
 // A game's page on a phone, the way a native app has it, has two bars. At its top, a round button that goes back to the games at the left, and at the right one capsule with the favourite of a member (`FavoriteAction`) and the menu of the game, which the capsule turns into (`NavbarActionMenu`). It is fixed (`GamePhoneBar`, under
 // `md`): for a visitor who is not signed in, in place of the site's bar, whose sign-in is then a row of the menu (`SiteHeader` leaves when this bar is there, by its `data-slot`), and for a member behind the flag `web-app-install`, in place of the row of their picture, their friends and the offer to install. A member without the
-// flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`). At its foot (`GameFootBar`), for everybody, in place of a member's tabs: Play (the menu of the big button, `PlayButton`), or, for a game to come, a bell that asks to be told when
+// flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`). At its foot (`GameFootBar`), for everybody, in place of a member's tabs: Play (`PlayButton`, which opens the sheet of the three kinds of play, `PlaySheet`), or, for a game to come, a bell that asks to be told when
 // it is live (`AlertAction`), and, a round button of its own beside it, the rules, which open the rulebook in the visitor's language, else the first one the game has. The menu has share, the member's own games of it (when they finished one) and the other sites: each publisher's and BoardGameGeek's, each only when the Studio has it.
 // The buttons of the head are not drawn on a phone.
 
@@ -71,12 +72,12 @@ export function GamePhoneRow(props: GameMenuProps) {
 }
 
 /** The foot of the page on a phone: a large button, Play or the bell of a game to come, and beside it a round one, the rules. */
-export function GameFootBar({ slug, name, live, refusal, rulebooks, signedIn }: GameMenuProps) {
+export function GameFootBar({ slug, name, live, refusal, rulebooks, signedIn, setup }: GameMenuProps & { setup: PlaySetup }) {
   const page = useGamePageTexts()
   const [rulebook] = rulebooks
   return (
     <NavbarActionBar>
-      {live ? <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} /> : <AlertAction slug={slug} signedIn={signedIn} />}
+      {live ? <PlayButton setup={setup} slug={slug} name={name} refusal={refusal} label={page.play} /> : <AlertAction slug={slug} signedIn={signedIn} />}
       {rulebook && (
         <NavbarIsland>
           <NavbarAction asChild aria-label={page.rules} title={page.rules}>

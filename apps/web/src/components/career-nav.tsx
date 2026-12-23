@@ -20,7 +20,8 @@ export function byTime<Row extends Pick<GameTotals, "played" | "seconds" | "name
 
 function Entry({ href, current, className, children }: { href: string; current: boolean; className?: string; children: ReactNode }) {
   return (
-    <li className={cn("max-md:shrink-0", className)}>
+    // In the column a hairline stands between one row and the next, as long as what they say
+    <li className={cn("max-md:shrink-0 md:relative md:py-1 md:not-first:before:absolute md:not-first:before:inset-x-4 md:not-first:before:top-0 md:not-first:before:h-px md:not-first:before:bg-border", className)}>
       <Link
         href={href}
         scroll={false}
@@ -58,7 +59,7 @@ export function CareerNav({ games, logos, selected, locale }: { games: readonly 
   const time = (seconds: number | undefined) => (seconds ? lengthOf(seconds, words) : "—")
   return (
     <nav aria-label={t.gamesNav} className="min-w-0 max-md:-mx-gutter max-md:overflow-x-auto max-md:px-gutter max-md:[scrollbar-width:none] md:sticky md:top-(--head) md:max-h-[calc(100svh-var(--head)-3.5rem)] md:self-start md:overflow-y-auto md:[scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <ul className="flex gap-2 max-md:w-max md:flex-col md:gap-1">
+      <ul className="flex gap-2 max-md:w-max md:flex-col md:gap-0">
         <Entry href={PATH} current={selected === null} className="max-md:-order-2">
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-heading text-lg leading-6">{t.allGames}</span>

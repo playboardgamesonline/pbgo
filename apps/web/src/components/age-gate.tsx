@@ -141,7 +141,7 @@ function BirthdateDialog({ open, onSaved, onCancel }: { open: boolean; onSaved: 
 }
 
 /** Where a guest signs in to come back to the page they are on. */
-const loginHref = () => `/login?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`
+export const loginHref = () => `/login?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`
 
 /**
  * The three things a component that calls a game's routes does about the age (PLT-125), and the `dialog` to render beside it, as `useSitDown` does for the nickname:

@@ -12,7 +12,7 @@ import { expansionOption, languageOptions } from "@/lib/game-activity-props"
 import { getGamePage } from "@/lib/game-page"
 
 /**
- * What opens a table of a game on a phone (`/game/<slug>/new`), inside its sheet (`CreateSheet`), where the button under the tables of the game's page and the custom game of the menu of Play lead: the space of that page to open one (`TableCreator`), with every setting, and the button that opens the table at the foot of the sheet.
+ * What opens a table of a game on a phone (`/game/<slug>/new`), inside its sheet (`CreateSheet`), where the button under the tables of the game's page leads: the space of that page to open one (`TableCreator`), with every setting, and the button that opens the table at the foot of the sheet.
  * Once the table is open the visitor is at their lobby, on the game's page; one who sits at a table already is taken there, and so is anybody for a game where no table can be opened. 404 for a game the catalog does not list.
  * It takes them from the browser (`LeaveCreate`) and not with a `redirect`: a slot keeps its page after the address has changed and draws it again with every refresh, so a redirect would take the visitor back there from wherever they are.
  */

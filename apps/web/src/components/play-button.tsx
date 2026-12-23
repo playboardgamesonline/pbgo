@@ -1,8 +1,7 @@
 "use client"
 
-import { useRef } from "react"
-import Link from "next/link"
-import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
+import { useCallback, useRef, useState } from "react"
+import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
@@ -10,11 +9,11 @@ import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
 import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
 import { NavbarMainAction } from "@pbgo/ui/platform/navbar"
 import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
-import type { QueueMode } from "@pbgo/ui/queue"
+import type { QueueCriteria, QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { useAgeGate } from "./age-gate"
-import { useCreateHref } from "@/lib/create-table"
+import { PlaySheet, type PlaySetup } from "./play-sheet"
 import { useSitDown } from "./sit-down"
 
 // The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the two kinds of table, Normal and Ranked, each with a line that says what it is, and the one picked starts the search: it sits the visitor
@@ -23,16 +22,18 @@ import { useSitDown } from "./sit-down"
 // and says which kind it is. Normal is for anybody; a ranked table is for members, and the server says so to a guest, who is offered the way to sign in, with no nickname asked for it. A game for adults (PLT-125) asks the visitor first: `refusal` is what the page knows of the visitor's age for this game
 // (`AgeStates`), and a press tells a guest to sign in, a visitor who is too young that they are not old enough, and asks a member for their date of birth before the search begins (the server decides all the same: `guard` asks again when it says the date is missing). A guest who looks for a normal
 // table sits down under a nickname that is asked once. A game that cannot be played yet has the button disabled.
+// On a phone the button is the large one of the bar at the foot of the page (`setup`): a press opens a sheet with the three kinds of play and what each lets the visitor choose (`PlaySheet`), and the search starts once the sheet has left.
 
 /** The kinds of table, in the order the menu has them. */
 const KINDS: readonly QueueMode[] = ["normal", "ranked"]
 
 const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", compact = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the bar at the foot of the page on a phone (`GameFootBar`): its icon and its word on white, the same menu with a custom game after the two kinds, and the time waited with a cross while it searches */ compact?: boolean }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", setup }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the bar at the foot of the page on a phone (`GameFootBar`), with what its sheet offers (`PlaySheet`): its icon and its word on white, and the time waited with a cross while it searches */ setup?: PlaySetup }) {
   const words = useUiWords()
-  // The kind picked in the menu of the bar: the search starts once the bar is itself again, since its counter takes the place of the button the menu came from
+  // The kind picked in the menu
   const picked = useRef<QueueMode | null>(null)
+  const [open, setOpen] = useState(false)
   const queue = useQueue()
   const account = useAccount()
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
@@ -40,13 +41,13 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
   const waiting = queue?.games.some((game) => game.slug === slug) ? queue : null
   const seconds = useQueueSeconds(waiting)
 
-  async function search(mode: QueueMode) {
+  async function search(mode: QueueMode, criteria?: QueueCriteria) {
     if (!(await demand(refusal))) return
     // A member sits down as their account and a guest under a nickname, asked once; a guest is not asked one for a ranked table, which the server refuses them
     const who = mode === "normal" ? await sitDown() : {}
     if (who === null) return
     try {
-      await guard(() => startSearch([{ slug, name }], mode, who))
+      await guard(() => startSearch([{ slug, name }], mode, who, criteria ? { [slug]: criteria } : {}))
     } catch (error) {
       fail(error)
     }
@@ -59,7 +60,9 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     if (mode) void search(mode)
   }
 
-  if (compact) {
+  const close = useCallback(() => setOpen(false), [])
+
+  if (setup) {
     return (
       <>
         {waiting ? (
@@ -68,25 +71,12 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
             <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" aria-hidden="true" />
           </NavbarMainAction>
         ) : (
-          <MorphMenu
-            // As wide as the bar the button is in
-            className="w-[min(24rem,calc(100vw-2*var(--spacing-gutter)))]"
-            onClosed={closed}
-            trigger={
-              <NavbarMainAction disabled={disabled}>
-                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
-                {label}
-              </NavbarMainAction>
-            }
-          >
-            <KindItems
-              onPick={(mode) => {
-                picked.current = mode
-              }}
-            />
-            <CustomItem slug={slug} />
-          </MorphMenu>
+          <NavbarMainAction disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            <HugeiconsIcon icon={PlayIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+            {label}
+          </NavbarMainAction>
         )}
+        <PlaySheet open={open} onClose={close} slug={slug} name={name} signedIn={account.status === "signed-in"} setup={setup} onSearch={(mode, criteria) => void search(mode, criteria)} />
         {ageDialog}
         {nicknameDialog}
       </>
@@ -131,19 +121,6 @@ function KindItems({ onPick }: { onPick: (mode: QueueMode) => void }) {
       <KindRow icon={ICONS[kind]} name={words.modes[kind]} hint={words.modeHints[kind]} />
     </DropdownMenuItem>
   ))
-}
-
-/** A custom game is a table of the visitor's own: the space that opens one, as the button "Create" of the head. */
-function CustomItem({ slug }: { slug: string }) {
-  const words = useUiWords()
-  const href = useCreateHref(slug)
-  return (
-    <DropdownMenuItem asChild className="items-start py-2.5">
-      <Link href={href} data-cta="create_table" data-cta-game={slug}>
-        <KindRow icon={SlidersHorizontalIcon} name={words.play.custom} hint={words.modeHints.custom} />
-      </Link>
-    </DropdownMenuItem>
-  )
 }
 
 /** A kind of table in the menu: its icon, its name and a line that says what it is. */
