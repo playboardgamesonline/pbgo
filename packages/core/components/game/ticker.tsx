@@ -109,6 +109,7 @@ export function TickerView({
   sentences = false,
   low = false,
   crowned = false,
+  column = false,
   historyLabel,
   motionMode,
 }: {
@@ -128,24 +129,28 @@ export function TickerView({
   low?: boolean
   /** The main line says whose turn it is: in the column of information the crown of the players' list says it, so the picture and the line are not drawn there, and the line is read out alone */
   crowned?: boolean
+  /** It is drawn in the column of information: what holds for the round comes first there, over the players, and stays where it is while the lines under them come and go */
+  column?: boolean
   historyLabel: string
   motionMode: Motion
 }) {
   const [scrolled, setScrolled] = useState(false)
   const hasShownPrompt = showPrompt && hasPrompt(prompt)
+  const inHead = column ? undefined : info
   const enter = { duration: fade(motionMode, 0.25), ease: EASE_STANDARD }
   return (
     <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2 rail:contents">
       <PromptLine prompt={prompt} />
+      {column && info && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] leading-none group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1">{info}</div>}
       <motion.div
         key={headKey}
         initial={{ opacity: 0, y: -travel(motionMode, 6) }}
         animate={{ opacity: 1, y: 0 }}
         transition={enter}
         // the picture beside two lines; in the column of information the second one has its whole width, under the picture
-        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-2 rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || info || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
+        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex flex-col items-start")}
       >
-        {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (info || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
+        {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (inHead || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
         <p className={cn("min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-base rail:leading-tight", crowned && "rail:sr-only")}>{line}</p>
         {hasShownPrompt && (
           <motion.p
@@ -161,7 +166,7 @@ export function TickerView({
             {prompt}
           </motion.p>
         )}
-        {info && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs rail:col-span-2 rail:gap-x-3 rail:text-[0.8125rem]">{info}</div>}
+        {inHead && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs">{inHead}</div>}
       </motion.div>
       <motion.div
         key={`line-${headKey}`}
@@ -180,7 +185,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-full rail:max-w-none rail:shrink rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-full rail:max-w-none rail:shrink rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
@@ -307,7 +312,8 @@ export function Ticker({
   return (
     <TickerView
       crowned={crowned}
-      // in the column the head only holds the round while a turn runs: it does not play its entrance again at each turn
+      column={rail > 0}
+      // in the column the head draws no turn: it does not play its entrance again at each one
       headKey={crowned && rail > 0 ? "turn" : rest || kept ? `rest-${(rest ?? kept)!.round}` : opening ? waiting : several ? several.join(",") : (turn ?? waiting)}
       avatar={
         rest ? (

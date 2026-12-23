@@ -56,13 +56,13 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
     <div className={cn("flex flex-col items-end gap-8 short:gap-6 rail:contents", className)}>
       {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
       <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} fallback={guest} /> : guest}</div>
-      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1" />
+      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-2" />
     </div>
   )
 }
 
 /**
- * Standard game screen: the table (children) full screen. On a computer the right of it is the column of information (`lib/rail`), laid on the table with no card behind it: the social dock, the players with their scores and the crown that turns beside the one who plays, the round, the last turns of the
+ * Standard game screen: the table (children) full screen. On a computer the right of it is the column of information (`lib/rail`), laid on the table with no card behind it: the social dock, the round, the players with their scores and the crown that turns beside the one who plays, the last turns of the
  * log, and the chat at its foot, a little wider than the column; the board is centred in the rest (`RailContext`), with the game's logo at the top left. The social panel opens over the column, never over the board: what the column says is put away meanwhile (`invisible`), so that nothing shows around the panel.
  *
  * Where the window has no room for the column (a phone, a tablet held upright) the same parts stand in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),

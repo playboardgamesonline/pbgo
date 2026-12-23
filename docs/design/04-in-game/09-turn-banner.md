@@ -8,7 +8,7 @@ turn-banner
 
 ## The lines
 
-The head of the banner is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn beside it. The picture says whose turn it is before a word is read. Under it runs a hairline in that player's colour, drawn anew when the turn changes. In the column the picture, the turn line and the hairline are not drawn while somebody plays: the crown that turns beside a player of the list says it ([Turn crown](01-screens-and-game-flow.md#turn-crown)), the line is read out alone, and the information of the turn stands between the players and the log. The log follows, quieter, its older lines fading.
+The head of the banner is one block: the picture of the player whose turn it is, ringed in their colour, with the turn line and the information of the turn beside it. The picture says whose turn it is before a word is read. Under it runs a hairline in that player's colour, drawn anew when the turn changes. In the column the picture, the turn line and the hairline are not drawn while somebody plays: the crown that turns beside a player of the list says it ([Turn crown](01-screens-and-game-flow.md#turn-crown)), the line is read out alone, and the information of the turn stands over the players, where it never moves, and the lines of a table where nobody plays (it opens, a round is over) stand between the players and the log. The log follows, quieter, its older lines fading.
 
 The font is the game's own (`font-display` for the turn line, the body font under it); the sizes, the weights and the spacing are the kit's, the same in every game. The text has no shadow.
 

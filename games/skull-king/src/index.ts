@@ -13,7 +13,7 @@ export { UI_THEME } from "./lib/ui-theme"
  * (`~/Companies/PBGO/_ASSETS/catalog/games/skull-king`): `surface` is the leather of the rulebook's backgrounds (`backgrounds/BACKGROUND_LEATHER.jpg`, its average), the middle of the table and the panels; `surfaceDark` the darkest tenth of the same leather, the
  * edge of the table and everything beyond it, so that the table is a dark leather with no grain on it; `background` the black of the back of the cards (`cards/CARD_BACK.png`, its darkest tenth), the screen behind the HUD and the halo of the words laid on the
  * table; `foreground` the parchment of the rulebook (`backgrounds/BACKGROUND_PARCHMENT.jpg`, its median), the text; and the `accent` the gold of the logo's letters (`brand/LOGO_SKULL_KING.png`, its median), for what can be chosen, what is picked and the
- * announcements' rule. No font is named here: the booklet is set in Garamond Premier Pro, an Adobe typeface whose web licence the owner has not confirmed, so the lettering stays the platform's until a font file is uploaded to the game's settings (Visual).
+ * announcements' rule. The fonts are the booklet's (`styles.css`), until a font file is uploaded to the game's settings (Visual).
  */
 export const SETTINGS_DEFAULTS: SettingsDefaults = {
   theme: {

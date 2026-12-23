@@ -1,3 +1,16 @@
-/* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. No font of its own: the platform's lettering until the owner uploads the site's fonts to the game's settings (Gamemaster › Visual). */
+/* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
 @import "@pbgo/core/styles/game.css";
 @source ".";
+
+/* The lettering of dnup.game: Inter for the text (SIL Open Font License), and League Gothic for the titles, the free revival of Alternate Gothic in place of alternate-gothic-atf, which Adobe serves to licensed sites only. The one weight of the title font stands for all of them, so that no browser thickens it. A font uploaded in the gamemaster (Visual) wins. */
+@font-face {
+  font-family: "dnup Title";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-title: "dnup Title", var(--font-body);
+}
