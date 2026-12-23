@@ -5,12 +5,15 @@ import { useEffect, useState } from "react"
 import type { Ambience } from "../ambience/settings"
 import { MOTION_CLOCK } from "../motion/motion"
 import type { TableCelebration } from "../transitions/moments"
+import type { GroundName } from "./ground"
 import { TRANSITIONS } from "../transitions/settings"
 
 /** What a lab of the docs sets on the board it shows in a frame. What it leaves out is the game's own */
 export type FramedTable = {
   /** The ambience to draw, null for none */
   ambience?: Ambience | null
+  /** What the table is set on instead of the cloth of the game, null for the cloth */
+  ground?: GroundName | null
   /** What falls at the end of the game */
   celebration?: TableCelebration
   /** The settings of the transitions */

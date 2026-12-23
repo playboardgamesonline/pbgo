@@ -43,6 +43,10 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 | `rays` | How much of the light is seen in the air, 0 to 1 |
 | `motes`, `count`, `glow`, `moteSize`, `moteColor` | What floats (`none`, `dust`, `embers`, `fireflies`, `snow`), how many, how bright, how big, and its colour |
 
+## The ground
+
+The table can be set on something else than the cloth of its game: `GROUNDS` in `packages/table/src/table/ground.ts` has `sand`, a beach whose sand the wind rippled, and `snow`, a field by night. A ground is a colour and a relief lit as the cloth is, so every light falls on it, and it does not carry the motif of the game. It is dark enough for the names to be read on it. The ambience lab sets it on the real board of each game; no game has one.
+
 ## How it is drawn
 
 Three draws of the graphics card, and no work for the page on a frame. The shapes of the light are painted by arithmetic (`gobo`), with no picture to load, and its movement is a few slow waves (`swayAt`). The cards read the same light in their own material (`TABLE_LIGHT`).

@@ -27,6 +27,7 @@ import { Sweep } from "./sweep"
 import { GameEnd, MomentsProvider, type TableCelebration } from "../transitions/moments"
 import type { Pose } from "../pose"
 import { SharePhoto } from "./share-photo"
+import { GROUNDS } from "./ground"
 import { Surface, type SurfaceProps } from "./surface"
 import type { Vignette } from "./table-vignette"
 
@@ -164,7 +165,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const canvas = (
     <Canvas key={redrawn} id={id} style={{ background: surface.color }} gl={{ preserveDrawingBuffer: true }} dpr={[1, density]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
-      <Surface {...surface} vignette={vignette} />
+      <Surface {...(framed.ground ? GROUNDS[framed.ground] : surface)} vignette={vignette} />
       <EmptyPress onPress={onEmptyPress} />
       {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
       <GraphicsGuard onLost={redraw} onSlow={lighten} />

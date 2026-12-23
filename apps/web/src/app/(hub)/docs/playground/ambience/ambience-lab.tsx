@@ -31,7 +31,10 @@ const lookOf = (slug: string): Ambience => {
   return { ...AMBIENCES[place], ...own }
 }
 
-const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", water: "Water", orchard: "Under a tree", palms: "Palms", bamboo: "Bamboo", blinds: "Blind", snow: "Snow" }
+type Ground = keyof typeof GROUND_LABELS
+const GROUND_LABELS = { cloth: "The game's cloth", sand: "Sand", snow: "Snow" } as const
+
+const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", water: "Water", orchard: "Under a tree", palms: "Palms", bamboo: "Bamboo", blinds: "Blind", snow: "Falling snow" }
 
 export function AmbienceLab({ boards }: { boards: string }) {
   const [game, setGame] = useState<LabGame>(GAMES[0]!)
@@ -39,6 +42,7 @@ export function AmbienceLab({ boards }: { boards: string }) {
   const [deal, setDeal] = useState(1)
   const [place, setPlace] = useState<AmbienceName>(LOOKS[game.slug]!.place)
   const [ambience, setAmbience] = useState<Ambience>(lookOf(game.slug))
+  const [ground, setGround] = useState<Ground>("cloth")
   const [on, setOn] = useState(true)
   const [reduced, setReduced] = useState(false)
   const change = (part: Partial<Ambience>) => setAmbience((now) => ({ ...now, ...part }))
@@ -49,7 +53,7 @@ export function AmbienceLab({ boards }: { boards: string }) {
   return (
     <LabShell
       title="Ambience lab"
-      board={<LabBoard boards={boards} game={game} players={players} deal={deal} table={{ ambience: on ? ambience : null, still: reduced }} />}
+      board={<LabBoard boards={boards} game={game} players={players} deal={deal} table={{ ambience: on ? ambience : null, ground: ground === "cloth" ? null : ground, still: reduced }} />}
     >
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-medium">The game</h2>
@@ -75,6 +79,10 @@ export function AmbienceLab({ boards }: { boards: string }) {
             <Button variant="outline" onClick={() => setDeal((n) => n + 1)}>
               Another deal
             </Button>
+          </section>
+          <section className="flex flex-col gap-3 border-t pt-5">
+            <h2 className="text-sm font-medium">The ground</h2>
+            <Choice value={ground} options={Object.keys(GROUND_LABELS) as Ground[]} label={(name) => GROUND_LABELS[name]} onPick={setGround} />
           </section>
           <section className="flex flex-col gap-3 border-t pt-5">
             <h2 className="text-sm font-medium">The place</h2>
