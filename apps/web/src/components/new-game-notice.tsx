@@ -5,7 +5,7 @@ import { ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useAccount } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
-import { recentLaunches } from "@pbgo/games/registry"
+import { isBetaGame, recentLaunches } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 
 /** The key of local storage that holds the slugs of the launches whose notice this device closed (the Cookie Policy names it). */
@@ -55,7 +55,7 @@ const snapshot = () => `${new Date().toISOString().slice(0, 10)}|${readRaw() ?? 
 const serverSnapshot = () => null
 
 /**
- * The notice of a game that went live, on every page of the hub with a navbar (the layout mounts it once): a small bar under the navbar that says the game is new and leads to its page, with a cross that closes it for good on this device
+ * The notice of a game that went live, on every page of the hub with a navbar (the layout mounts it once): a small bar under the navbar that says the game is new (and in beta, when it is: `isBetaGame`) and leads to its page, with a cross that closes it for good on this device
  * (`pbgo:closed-launches`). It tells the latest game that went live in the last two weeks (`recentLaunches`, from the registry's `launchedAt`) and that this device has not closed; a member who turned "New games" off in their settings
  * (`notifyNewGames`) never sees it. It is drawn after the page has loaded, in the browser, so that it never makes a page dynamic. The navbar draws it (`SiteHeader`), so it is on the pages that have one, and not on the game's own page (`/game/<slug>`, `/<slug>`), which says it already.
  */
@@ -80,7 +80,7 @@ export function NewGameNotice({ pathname }: { pathname: string }) {
       <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border bg-popover/80 py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-lg backdrop-blur-md">
         <span className="truncate">
           <span className="font-medium">New</span>
-          <span className="text-muted-foreground"> · {launch.name} is live</span>
+          <span className="text-muted-foreground"> · {launch.name} is live{isBetaGame(launch.slug) ? " in beta" : ""}</span>
         </span>
         <Button size="sm" variant="ghost" className="rounded-full" asChild>
           <a href={`/game/${launch.slug}`} onClick={() => trackClient("launch_notice_opened", { game: launch.slug })}>
