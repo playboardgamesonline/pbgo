@@ -11,6 +11,9 @@ import { useMatches } from "@/lib/use-matches"
 /** The address of the member's space: a view over the page they are on, when their picture leads to it (`app/(hub)/@modal/(.)me/space`). Typed or reloaded, it leads to their profile. */
 export const SPACE_PATH = "/me/space"
 
+/** The list of the sections of the settings, the screen between the profile and a section. Typed or reloaded, it leads to the first section. */
+export const SPACE_SETTINGS_PATH = `${SPACE_PATH}/settings`
+
 /** A window under `md`, where the row of the member's picture stands in place of the closed dock. */
 const UNDER_MD = "(max-width: 47.99rem)"
 

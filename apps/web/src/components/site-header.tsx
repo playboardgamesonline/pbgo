@@ -127,7 +127,7 @@ export function SiteHeader() {
   const address = addressOf(usePathname())
   // The settings are a window over the page the visitor was on, and so is a member's space on a phone, and the address is then theirs: while one is open the bar keeps what that page marks (the state is adjusted while rendering, not in an effect)
   const [under, setUnder] = useState(address)
-  const settings = address.startsWith(SETTINGS_PATH) || address === SPACE_PATH
+  const settings = address.startsWith(SETTINGS_PATH) || address.startsWith(SPACE_PATH)
   if (!settings && under !== address) setUnder(address)
   useSayPageUnder(under)
   // A page under a language's prefix (`/fr/about`, `/fr/game/skyjo`) has the bar in that language, and the bar reads the rest of its address as the English page's
