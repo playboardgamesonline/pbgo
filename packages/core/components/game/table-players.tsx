@@ -20,7 +20,7 @@ export function TablePlayers({ className }: { className?: string }) {
   const scores = new Map((view.standings ?? []).map((standing) => [standing.playerId, standing.score]))
   const anyWaiting = game.status !== "over" && game.waitingFor.length > 0
   return (
-    <div className={cn("flex w-fit max-w-64 flex-col pr-2 font-sans text-foreground", className)}>
+    <div className={cn("group/players flex w-fit max-w-64 flex-col pr-2 font-sans text-foreground", className)}>
       <h2 id={titleId} className="-mr-[0.18em] text-right font-display text-sm leading-tight tracking-[0.18em] text-foreground/70 uppercase short:text-xs">
         {t("players")}
       </h2>
@@ -35,11 +35,11 @@ export function TablePlayers({ className }: { className?: string }) {
               <PlayerCard player={player} away={away} me={me} host={player.id === game.hostId}>
                 <div
                   className={cn(
-                    "pointer-events-auto flex items-center gap-3 py-2.5 transition-opacity hover:opacity-100 motion-reduce:transition-none short:py-2",
+                    "pointer-events-auto flex items-center gap-3 py-2.5 snug:justify-end snug:py-1.5 transition-opacity hover:opacity-100 motion-reduce:transition-none short:py-2",
                     away ? "opacity-50" : anyWaiting && !game.waitingFor.includes(player.id) && "opacity-70",
                   )}
                 >
-                  <PlayerSeatLabel playerId={player.id} size="sm" label={me ? t("me") : undefined} className="min-w-0 flex-1 text-base leading-tight short:text-sm" nameClassName="brightness-150" />
+                  <PlayerSeatLabel playerId={player.id} size="sm" label={me ? t("me") : undefined} className="min-w-0 flex-1 snug:flex-none text-base leading-tight short:text-sm" nameClassName="brightness-150 snug:sr-only snug:group-focus-within/players:not-sr-only snug:group-hover/players:not-sr-only" />
                   {score !== undefined && <span className="font-display text-lg leading-none tabular-nums short:text-base">{score}</span>}
                 </div>
               </PlayerCard>

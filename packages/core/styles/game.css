@@ -22,6 +22,15 @@
   }
 }
 
+/* A small window of a computer or a tablet, where the table comes under the corners of the HUD: the log and the list of the players take less room, and give it all back under the pointer. A phone has `short` */
+@custom-variant snug {
+  @media (min-height: 30.01rem) and (max-height: 50rem), (min-height: 30.01rem) and (max-width: 80rem) {
+    &:not([data-turned] *) {
+      @slot;
+    }
+  }
+}
+
 /* Game theme: defaults, overridden at runtime by the admin settings (inline style on <html>) */
 :root {
   --radius: 0.75rem;
