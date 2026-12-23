@@ -84,16 +84,16 @@ describe("the Flip 7: With a Vengeance seed", () => {
     expect(store.docs.get(`drafts.${cardId("action", "steal")}`)?.quantity).toBe(3)
   })
 
-  it("keeps a Spanish name an editor added, and adds none itself", async () => {
+  it("keeps a Spanish name an editor worded again", async () => {
     const store = new MemoryStore()
     await everything(store, apply)
-    expect(store.docs.get(`drafts.${cardId("special", "lucky-13")}`)?.name).toEqual({ _type: "localeString", en: "Lucky 13", fr: "13 Porte-bonheur" })
+    expect(store.docs.get(`drafts.${cardId("special", "lucky-13")}`)?.name).toEqual({ _type: "localeString", en: "Lucky 13", fr: "13 Porte-bonheur", es: "13 de la suerte", de: "Lucky 13" })
     store.edit(`drafts.${cardId("special", "lucky-13")}`, (doc) => {
-      ;(doc.name as Record<string, string>).es = "13 de la suerte"
+      ;(doc.name as Record<string, string>).es = "Trece de la suerte"
     })
     const again = await everything(store, apply)
     expect(again.written).toBe(0)
-    expect(store.docs.get(`drafts.${cardId("special", "lucky-13")}`)?.name).toEqual({ _type: "localeString", en: "Lucky 13", fr: "13 Porte-bonheur", es: "13 de la suerte" })
+    expect(store.docs.get(`drafts.${cardId("special", "lucky-13")}`)?.name).toEqual({ _type: "localeString", en: "Lucky 13", fr: "13 Porte-bonheur", es: "Trece de la suerte", de: "Lucky 13" })
   })
 
   describe("with art", () => {

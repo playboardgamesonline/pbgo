@@ -6,18 +6,18 @@ import type { Name } from "./names.ts"
 
 // The names of the special cards. The five Pirates are named as the booklet names them (p. 18: Rosie D’ Laney, whose banner reads "Rosie de Laney"; Bendt the Bandit; Rascal of Roatan; Juanita Jade; Harry the
 // Giant), the two Mermaids as the banners of their faces do (Alyra, Sirena), and the Skull King as he is: the faces print these names in English, so they are the same in every language. The Tigress and the
-// Escape are words of the game (p. 10, p. 11), with a French DRAFT for the owner to read (names.ts). What a card beats, the Tigress's choice and the bonus points are the engine's.
+// Escape are words of the game (p. 10, p. 11), translated (names.ts). What a card beats, the Tigress's choice and the bonus points are the engine's.
 const NAMES: Record<SpecialCardKey, Name> = {
   "pirate-rosie": "Rosie D’ Laney",
   "pirate-bendt": "Bendt the Bandit",
   "pirate-rascal": "Rascal of Roatan",
   "pirate-juanita": "Juanita Jade",
   "pirate-harry": "Harry the Giant",
-  tigress: { en: "Tigress", fr: "Tigresse" },
+  tigress: { en: "Tigress", fr: "Tigresse", es: "Tigresa", de: "Tigerin" },
   "skull-king": "Skull King",
   "mermaid-alyra": "Alyra",
   "mermaid-sirena": "Sirena",
-  escape: { en: "Escape", fr: "Fuite" },
+  escape: { en: "Escape", fr: "Fuite", es: "Huida", de: "Flucht" },
 }
 
 // What each special card does, for the hint the board shows above the hand (the kit's card hint), in the booklet's words (pp. 10–11), with French, Spanish and German DRAFTS for the owner to read (the owner's
@@ -39,7 +39,7 @@ const EFFECTS: Record<Role, Effect> = {
   },
   tigress: {
     en: "Plays as a Pirate or as an Escape: you choose when you play it.",
-    fr: "Se joue comme un Pirate ou comme une Fuite : vous choisissez en la jouant.",
+    fr: "Se joue comme un Pirate ou comme une Fuite : tu choisis en la jouant.",
     es: "Se juega como un Pirata o como una Huida: lo eliges al jugarla.",
     de: "Wird als Pirat oder als Flucht gespielt: Du entscheidest beim Ausspielen.",
   },

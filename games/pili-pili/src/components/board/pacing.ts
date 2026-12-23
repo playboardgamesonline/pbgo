@@ -81,7 +81,7 @@ export type Timeline = Pace & {
 }
 
 /**
- * When each thing of the last move happens, from the lines of the log (`useGameLog`): the cards fly from the hands to the trick one after the other (with Together, all at once in the order of the table), a trick won
+ * When each thing of the last move happens, from the lines of the log (`useGameLog`): the cards fly from the hands to the trick one after the other (with Together, all at once), a trick won
  * stays whole a while, the trick that lay in the middle is gathered to its winner before the next one is led, and the words that say how the move ended wait for it to end. With `instant` (less motion) nothing waits.
  */
 export function timelineOf(lines: readonly LogLine<PiliPiliEvent>[], instant = false): Timeline {
@@ -108,7 +108,10 @@ export function timelineOf(lines: readonly LogLine<PiliPiliEvent>[], instant = f
       current = []
     }
   }
-  const pace = paceOf(lines, { beat: beatOf, landing: P.landing, instant }, (event, cursor) => {
+  // With Together the cards of a trick are played in one move: they set out side by side, the viewer's own with the others, instead of one after the other
+  const beside = new Set(lines.filter(({ v, event }, i) => event.kind === "play" && lines[i + 1]?.v === v && lines[i + 1]?.event.kind === "play").map(({ event }) => event))
+  const beat = (event: PiliPiliEvent) => (beside.has(event) ? 0 : beatOf(event))
+  const pace = paceOf(lines, { beat, landing: P.landing, instant }, (event, cursor) => {
     const was = before.get(event)
     switch (event.kind) {
       case "round":
@@ -119,8 +122,10 @@ export function timelineOf(lines: readonly LogLine<PiliPiliEvent>[], instant = f
       case "play":
         // the first card of a trick: the trick that lay won in the middle is gathered to its winner first
         if (was && was.current.length === 0 && was.lying) {
-          gathers.push({ plays: was.lying.plays, winner: was.lying.winner, at: cursor.land(cursor.at + P.linger) })
-          cursor.hold(P.linger + P.gather)
+          // (with Together it has lain there while everybody chose: it leaves at once, and the new cards come as it goes)
+          const linger = beside.has(event) ? 0 : P.linger
+          gathers.push({ plays: was.lying.plays, winner: was.lying.winner, at: cursor.land(cursor.at + linger) })
+          cursor.hold(linger + (beside.has(event) ? P.gather / 2 : P.gather))
         }
         entrances.set(event.card.id, { by: event.by, delay: cursor.land() })
         break

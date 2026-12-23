@@ -32,7 +32,7 @@ export const ENGINE_TEXTS = [
   { key: "score.rounds", fr: "Manches jouées", en: "Rounds played", es: "Rondas jugadas", de: "Gespielte Runden" },
   { key: "score.bestRound", fr: "Meilleure manche", en: "Best round", es: "Mejor ronda", de: "Beste Runde" },
   { key: "score.flip7", fr: "Flip 7 réussis", en: "Flip 7s made", es: "Flip 7 logrados", de: "Geschaffte Flip 7" },
-  { key: "score.busts", fr: "Manches ratées", en: "Busted rounds", es: "Rondas fallidas", de: "Verpatzte Runden" },
+  { key: "score.busts", fr: "Manches ratées", en: "Busted rounds", es: "Rondas fallidas", de: "Verzockte Runden" },
 ]
 
 /**
@@ -46,14 +46,14 @@ export const ERROR_MESSAGES = [
     fr: "Vous ne pouvez pas vous arrêter tant que vous n’avez aucune carte devant vous : piochez d’abord.",
     en: "You can’t stay with nothing in front of you: hit first.",
     es: "No puedes plantarte sin ninguna carta delante: roba una primero.",
-    de: "Du kannst nicht aufhören, solange keine Karte vor dir liegt: zieh zuerst eine.",
+    de: "Du kannst nicht aussteigen, solange keine Karte vor dir liegt: nimm zuerst noch eine.",
   },
   {
     code: "MUST_HIT",
     fr: "Le Zéro est devant vous : vous ne pouvez pas stopper à votre tour.",
     en: "The Zero is in front of you: you must keep hitting on your turn.",
     es: "Tienes el Cero delante: debes seguir pidiendo carta en tu turno.",
-    de: "Die Null liegt vor dir: du musst in deinem Zug weiterziehen.",
+    de: "Die Null liegt vor dir: du musst in deinem Zug noch eine nehmen.",
   },
 ]
 
@@ -64,12 +64,13 @@ export const ERROR_MESSAGES = [
  *
  * Flip 7's words come first, word for word as its seed writes them and as they are published in its Sanity project, but for its Deal (the clock of the break deals the next round) and three the owner asked to word again (2026-12-04): `eventStay`, since a
  * stay banks nothing before the end of the round, in the four languages, and `busted` and `eventBust` in French, which say "sauter" as this game's French booklet does where Flip 7's say "doublon". Then the words of this game's own cards. French
- * follows the French booklet (encore, stop, sauter, manche, cibler un joueur), English is the base every language falls back to, Spanish and German are written to read: they are for the owner to check in the Studio. No sentence ends on an
+ * follows the French booklet (encore, stop, sauter, manche, cibler un joueur), English is the base every language falls back to, German
+ * follows the booklet of the KOSMOS edition («Flip 7: Voll Fies!»: noch eine, Stopp, aussteigen, sich verzocken, klauen, ablegen), Spanish is written to read: it is for the owner to check in the Studio. No sentence ends on an
  * ellipsis, none has a gender to agree with (a card may be a figure or the name of a card named by words), and none puts a name after a French "de", which a name beginning with a vowel would want as "d’".
  */
 export const BOARD_WORDS = [
-  { key: "hit", fr: "Encore", en: "Hit", es: "Pedir carta", de: "Ziehen" },
-  { key: "stay", fr: "Stop", en: "Stay", es: "Plantarse", de: "Halten" },
+  { key: "hit", fr: "Encore", en: "Hit", es: "Pedir carta", de: "Noch eine" },
+  { key: "stay", fr: "Stop", en: "Stay", es: "Plantarse", de: "Stopp" },
   { key: "targetPlayer", fr: "Donner à {target}", en: "Give it to {target}", es: "Dárselo a {target}", de: "An {target} geben" },
   {
     key: "targetCard",
@@ -83,9 +84,9 @@ export const BOARD_WORDS = [
     fr: "Avec {card} devant toi, tu ne peux pas stopper",
     en: "With {card} in front of you, you can’t stay",
     es: "Con {card} delante, no puedes plantarte",
-    de: "Mit {card} vor dir kannst du nicht halten",
+    de: "Mit {card} vor dir kannst du nicht aussteigen",
   },
-  { key: "promptSteal", fr: "Choisis la carte que tu voles", en: "Choose the card you steal", es: "Elige la carta que robas", de: "Wähle die Karte, die du stiehlst" },
+  { key: "promptSteal", fr: "Choisis la carte que tu voles", en: "Choose the card you steal", es: "Elige la carta que robas", de: "Wähle die Karte, die du klaust" },
   {
     key: "promptSwap",
     fr: "Choisis deux cartes de deux joueurs à échanger",
@@ -101,25 +102,25 @@ export const BOARD_WORDS = [
     de: "Wähle die Karte, die du gegen {card} tauschst",
   },
   { key: "promptDiscard", fr: "Choisis la carte à défausser", en: "Choose the card to discard", es: "Elige la carta que se descarta", de: "Wähle die Karte, die abgelegt wird" },
-  { key: "stealCard", fr: "Voler {card} à {target}", en: "Steal {card} from {target}", es: "Robar {card} a {target}", de: "{card} von {target} stehlen" },
+  { key: "stealCard", fr: "Voler {card} à {target}", en: "Steal {card} from {target}", es: "Robar {card} a {target}", de: "{card} von {target} klauen" },
   { key: "swapCard", fr: "Échanger {card} ({target})", en: "Swap {card} ({target})", es: "Intercambiar {card} ({target})", de: "{card} ({target}) tauschen" },
   { key: "discardCard", fr: "Défausser {card} ({target})", en: "Discard {card} ({target})", es: "Descartar {card} ({target})", de: "{card} ({target}) ablegen" },
   { key: "round", fr: "Manche {number}", en: "Round {number}", es: "Ronda {number}", de: "Runde {number}" },
   { key: "firstTo", fr: "Premier à {points}", en: "First to {points}", es: "Primero a {points}", de: "Erster bei {points}" },
-  { key: "busted", fr: "Sauté", en: "Bust", es: "Repetida", de: "Doppelt" },
-  { key: "stayed", fr: "Arrêté", en: "Stayed", es: "Plantado", de: "Gehalten" },
+  { key: "busted", fr: "Sauté", en: "Bust", es: "Repetida", de: "Verzockt" },
+  { key: "stayed", fr: "Arrêté", en: "Stayed", es: "Plantado", de: "Ausgestiegen" },
   { key: "start", fr: "On retourne !", en: "Let’s flip!", es: "¡A voltear!", de: "Los geht’s!" },
   { key: "flip7", fr: "Flip 7 !", en: "Flip 7!", es: "¡Flip 7!", de: "Flip 7!" },
   { key: "eventRound", fr: "distribue la manche {number}", en: "deals round {number}", es: "reparte la ronda {number}", de: "gibt Runde {number}" },
   { key: "eventDeal", fr: "reçoit {card}", en: "is dealt {card}", es: "recibe {card}", de: "bekommt {card}" },
-  { key: "eventHit", fr: "en reprend une et retourne {card}", en: "hits and turns over {card}", es: "pide carta y voltea {card}", de: "zieht und deckt {card} auf" },
+  { key: "eventHit", fr: "en reprend une et retourne {card}", en: "hits and turns over {card}", es: "pide carta y voltea {card}", de: "nimmt noch eine und deckt {card} auf" },
   { key: "eventFlip", fr: "retourne {card}", en: "flips {card}", es: "voltea {card}", de: "deckt {card} auf" },
   { key: "eventMore", fr: "en prend une dernière : {card}", en: "takes just one more: {card}", es: "toma una última: {card}", de: "nimmt noch eine letzte: {card}" },
-  { key: "eventStay", fr: "s’arrête à {points}", en: "stays at {points}", es: "se planta con {points}", de: "hält bei {points}" },
-  { key: "eventBust", fr: "saute avec {card}", en: "busts on {card}", es: "repite {card} y queda fuera", de: "hat {card} doppelt und scheidet aus" },
+  { key: "eventStay", fr: "s’arrête à {points}", en: "stays at {points}", es: "se planta con {points}", de: "steigt mit {points} aus" },
+  { key: "eventBust", fr: "saute avec {card}", en: "busts on {card}", es: "repite {card} y queda fuera", de: "hat sich mit {card} verzockt" },
   { key: "eventPlay", fr: "donne {card} à {target}", en: "gives {card} to {target}", es: "da {card} a {target}", de: "gibt {card} an {target}" },
   { key: "eventKeep", fr: "garde {card}", en: "keeps {card}", es: "se queda con {card}", de: "behält {card}" },
-  { key: "eventSteal", fr: "vole {card} à {target}", en: "steals {card} from {target}", es: "roba {card} a {target}", de: "stiehlt {card} von {target}" },
+  { key: "eventSteal", fr: "vole {card} à {target}", en: "steals {card} from {target}", es: "roba {card} a {target}", de: "klaut {card} von {target}" },
   {
     key: "eventSwap",
     fr: "échange {card} et {other} entre {target} et {player}",
@@ -141,7 +142,7 @@ export const BOARD_WORDS = [
   { key: "eventEnd", fr: "termine la manche", en: "ends the round", es: "termina la ronda", de: "beendet die Runde" },
   { key: "eventOver", fr: "termine la partie", en: "ends the game", es: "termina la partida", de: "beendet das Spiel" },
   { key: "momentPlay", fr: "{player} te donne {card}", en: "{player} gives you {card}", es: "{player} te da {card}", de: "{player} gibt dir {card}" },
-  { key: "momentSteal", fr: "{player} te vole {card}", en: "{player} steals {card} from you", es: "{player} te roba {card}", de: "{player} stiehlt dir {card}" },
+  { key: "momentSteal", fr: "{player} te vole {card}", en: "{player} steals {card} from you", es: "{player} te roba {card}", de: "{player} klaut dir {card}" },
   { key: "momentSwap", fr: "{player} échange une de tes cartes", en: "{player} swaps one of your cards", es: "{player} intercambia una de tus cartas", de: "{player} tauscht eine deiner Karten" },
   { key: "momentRemove", fr: "{player} te fait défausser {card}", en: "{player} makes you discard {card}", es: "{player} te hace descartar {card}", de: "{player} lässt dich {card} ablegen" },
 ]
@@ -151,7 +152,7 @@ export const BOARD_WORDS = [
  * `{pseudo}` is the winner and `{points}` their total, the way the Copy page names them, and each sentence says both. The announcement of the end shows the words before `{pseudo}` and writes the winner and their points in the line under them
  * (`winnerAnnouncement` of core), so no sentence starts with `{pseudo}` and `{points}` comes after it. They play on this game's own cards, the ones a player plays on the others (the Steal, the Swap, the Discard, Flip Four, Just One More), and on
  * the vengeance of its name, in the words of the board: English and French name the cards as their booklets do (Steal, Vol; Flip Four, Quatre à la suite; Just One More, Juste une dernière), Spanish and German say what the cards do with the
- * board's verbs (robar, intercambiar, descartar, una última; stehlen, tauschen, ablegen, noch eine letzte) and name no card, whose names are not decided in those languages. The Spanish and the German are written to read, for the owner to check
+ * board's verbs (robar, intercambiar, descartar, una última; stehlen, tauschen, ablegen, noch eine letzte) and name no card. The Spanish and the German are written to read, for the owner to check
  * in the Studio.
  */
 export const VICTORY_PHRASES = {

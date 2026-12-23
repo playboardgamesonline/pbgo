@@ -11,7 +11,7 @@ const ZERO = "zero"
 
 /**
  * What the viewer has to do now, one sentence of the game's words for the ticker (the table writes none), or null while they have nothing to do or the table says it already (the draw pile and Stay on their turn). Where the card they hold goes,
- * the card a Steal takes, the two cards of a Swap (the second once the first is picked) and the card of a Discard; on their turn, why they may not stay when it is The Zero (an empty line says it by itself).
+ * the card a Steal takes (a Steal they hold and can use included), the two cards of a Swap (the second once the first is picked) and the card of a Discard; on their turn, why they may not stay when it is The Zero (an empty line says it by itself).
  */
 export function promptOf(view: PlayerView, { words, names }: Pick<ClientCatalog, "words" | "names">, swapFirst: number | null): string | null {
   const phase = view.phase
@@ -23,7 +23,8 @@ export function promptOf(view: PlayerView, { words, names }: Pick<ClientCatalog,
       return line.some((card) => isZero(card.type)) ? fill(words.promptMustHit, { card: cardName(ZERO, names) }) : null
     }
     case "target":
-      return fill(words.targetCard, { card: cardName(phase.card.type, names) })
+      // a Steal the viewer can use themselves asks for the card, as one that was played on them
+      return phase.cards.length > 0 ? words.promptSteal : fill(words.targetCard, { card: cardName(phase.card.type, names) })
     case "steal":
       return words.promptSteal
     case "discard":

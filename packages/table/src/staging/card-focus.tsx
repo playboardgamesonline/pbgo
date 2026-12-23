@@ -20,9 +20,10 @@ export type FocusedCard = { id: CardId; front: Texture; back: Texture }
 /**
  * A card of the table held up to be read, in 3D, as Courtisans holds its missions (the owner's call, 2026-12-13, for every game whose cards are read): the card flies out of the place it lies to the middle of the screen, big, square to the
  * viewer and leaning a little after the pointer, while the table goes dark behind it (`Veil`). A click on it, a click anywhere else or Escape sends it back. The board keeps the card in its zone meanwhile, `hidden`, under another key, so that
- * the card with its `id` leaves the zone and comes back to it (the table remembers where a card was by its id). `card` null: nothing is held up.
+ * the card with its `id` leaves the zone and comes back to it (the table remembers where a card was by its id). `card` null: nothing is held up. `veil` is how dark the
+ * table goes: darker than the kit's when the words of the card are written beside it (`CardNote` of core), over the table.
  */
-export function CardFocus({ card, size, onClose }: { card: FocusedCard | null; size: CardSize; onClose: () => void }) {
+export function CardFocus({ card, size, onClose, veil = CARD_FOCUS.veil }: { card: FocusedCard | null; size: CardSize; onClose: () => void; veil?: number }) {
   useEffect(() => {
     if (!card) return
     const key = (event: KeyboardEvent) => {
@@ -35,7 +36,7 @@ export function CardFocus({ card, size, onClose }: { card: FocusedCard | null; s
   const tilt = useRef<Group>(null)
   return (
     <>
-      <Veil active={!!card} opacity={CARD_FOCUS.veil} />
+      <Veil active={!!card} opacity={veil} />
       {card && (
         <ScreenHand onFrame={(_, pointer) => tilt.current?.rotation.set(-pointer.y * CARD_FOCUS.tilt, pointer.x * CARD_FOCUS.tilt * 1.3, 0)}>
           {(view) => (
