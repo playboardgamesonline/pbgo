@@ -21,7 +21,7 @@ A game can mix the first two: most of its play is turn by turn and some steps ar
 - `waitingFor(state)` returns the ids of the players the server waits for, in seat order and without duplicates ([Every order comes from an array](09-state.md#every-order-comes-from-an-array)).
 - It lists one player on a classic turn and several on a simultaneous step. It is empty when the game is over, or when the engine itself waits for something that is not a player, such as a deadline.
 - It is public: `publicGame` sends it to every viewer, so it never reveals anything hidden. When knowing who is still pending would tell something (who passed on an answer, say), keep the player listed until it is public anyway.
-- The shared UI draws from it: the ticker's main line, the players strip when several players are waited for ([In-game UI](../../design/04-in-game/05-players-strip.md)) and the takeover pill.
+- The shared UI draws from it: the ticker's main line, the players strip when several players are waited for ([In-game UI](../../design/04-in-game/05-players-strip.md)) and the takeover line.
 
 From `template/packages/engine/src/demo/game.ts`, a game that waits for everyone who has not bid, then for the player of the turn:
 

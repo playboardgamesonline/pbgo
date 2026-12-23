@@ -6,7 +6,7 @@ Not every kind is drawn. `start` and `turn` (`shown: false` in their presets) pl
 
 What is drawn is what the table cannot show by itself:
 
-- `round`, a game's own event in the middle of a round (a Flip 7, the bids shown, the last round): a short line over the table, high up, with no veil and no hairlines, 1.8 s, so that the table goes on being seen under it.
+- `round`, a game's own event in the middle of a round (a Flip 7, the bids shown, the last round): a short line at the top of the table, with no hairlines, 1.8 s, on the shade of every notice (`NOTICE_SHADE`: the game's veil falling from the top edge to nothing), so that the table goes on being seen under it.
 - `victory`, the end: centred, the table darkened, read from the top down: one short line, always the same (the game's `winnerTitle`, "Winner"; never a sentence drawn from a list), the winner's medallion landing with its crown, then the winner's name and points, large (`kicker`). Then the end screen.
 - `defeat`, a table that lost together: the title alone, centred, on a darker veil, with no medallion, no confetti and no spring.
 

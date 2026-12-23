@@ -18,6 +18,7 @@ import { TableDebug } from "./table-debug"
 import { TablePlayers } from "./table-players"
 import { useSiteSettings } from "../settings-provider"
 import { useBinding } from "../../lib/binding-context"
+import { cornerLogoHeight } from "../../lib/corner-logo"
 import { RAIL } from "../../lib/rail"
 import { RailContext, useRail } from "../../lib/use-rail"
 import { PromptHost } from "./prompt-host"
@@ -36,7 +37,11 @@ function CornerLogo() {
   const { title, logo } = useSiteSettings()
   const { Logo } = useBinding()
   if (!logo) return null
-  return <Logo src={logo} alt={title} className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-[max(1.5rem,env(safe-area-inset-left))] z-10 h-14 w-auto max-w-44 object-contain object-left" />
+  return (
+    <div className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-[max(1.5rem,env(safe-area-inset-left))] z-10" style={{ height: cornerLogoHeight(logo) }}>
+      <Logo src={logo} alt={title} className="h-full w-auto max-w-none object-contain object-left" />
+    </div>
+  )
 }
 
 /**
@@ -51,14 +56,14 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
     <div className={cn("flex flex-col items-end gap-8 short:gap-6 rail:contents", className)}>
       {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
       <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} fallback={guest} /> : guest}</div>
-      <TablePlayers className="relative z-10 rail:order-3" />
+      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3" />
     </div>
   )
 }
 
 /**
  * Standard game screen: the table (children) full screen. On a computer the right of it is the column of information (`lib/rail`), laid on the table with no card behind it: the social dock, whose turn it is, the players with their scores, the log, which
- * takes all the height that is left, and the chat at its foot; the board is centred in the rest (`RailContext`), with the game's logo at the top left. The social panel opens over the column, never over the board.
+ * takes all the height that is left, and the chat at its foot; the board is centred in the rest (`RailContext`), with the game's logo at the top left. The social panel opens over the column, never over the board: what the column says is put away meanwhile (`invisible`), so that nothing shows around the panel.
  *
  * Where the window has no room for the column (a phone, a tablet held upright) the same parts stand in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),
  * in the game's look; top right the social dock, the one island in the platform's look, with the settings and the way out, and the players of the table with their scores under it; bottom right the chat of the table, which only shows when it has

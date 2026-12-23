@@ -147,22 +147,27 @@ export const ANNOUNCEMENT_DEFAULTS: AnnouncementSettings = {
   confettiGlow: 16,
 }
 
+/**
+ * The shade behind what the screen tells a player at its top, the same for all of it (the round's line, "your turn" where it is drawn, what another player did to the viewer, a move taken back, a turn that waits): the game's veil, falling from the top
+ * edge to nothing. One place, so that a notice is never drawn on a shade of its own
+ */
+export const NOTICE_SHADE = { fadeGradient: true, overlay: 0.7, gradientHeight: 34 } satisfies Partial<AnnouncementSettings>
+
 /** The shared presets: what each kind of announcement changes over the defaults */
 export const ANNOUNCEMENT_PRESETS = {
   /** The game starts: the big one, not drawn (the start screen opens onto the table and the deal says it) */
   start: { shown: false },
   /**
-   * Something of the game happened in the middle of a round (a Flip 7, the bids shown, the last round): a short line over the table, high up, with no veil and no hairlines, so that the table goes on being seen under it. A new round itself is
-   * not announced: the deal says it
+   * Something of the game happened in the middle of a round (a Flip 7, the bids shown, the last round): a short line at the top of the table, on the shade of every notice (`NOTICE_SHADE`) and with no hairlines, so that the table goes on being
+   * seen under it. A new round itself is not announced: the deal says it
    */
-  round: { duration: 1.8, overlay: 0, lines: false, size: 2.6, subtitleSize: 1.3, offsetY: -24, rise: 10, riseBlur: 4, riseDuration: 0.55 },
+  round: { ...NOTICE_SHADE, duration: 1.8, lines: false, size: 2.4, subtitleSize: 1.1, offsetY: -2, above: true, rise: 10, riseBlur: 4, riseDuration: 0.55 },
   /** It is your turn: one light line at the top, with your seat */
   turn: {
     shown: false,
     offsetY: 0,
     above: true,
-    fadeGradient: true,
-    overlay: 0.55,
+    ...NOTICE_SHADE,
     lines: false,
     size: 2.2,
     outline: 0,
@@ -174,7 +179,6 @@ export const ANNOUNCEMENT_PRESETS = {
     riseDuration: 0.5,
     duration: 2,
     spacing: 0.06,
-    gradientHeight: 45,
     seat: "inline",
   },
   /**
@@ -240,6 +244,15 @@ export function textStyle(r: AnnouncementSettings): CSSProperties {
 /** The veil over the table; its opacity (`overlay`) is animated, not drawn here */
 export function veilStyle(r: AnnouncementSettings): CSSProperties {
   return r.fadeGradient ? { background: `linear-gradient(to bottom, ${r.veil} 0%, transparent ${r.gradientHeight}%)` } : { backgroundColor: r.veil }
+}
+
+/** The shade of a notice (`NOTICE_SHADE`) in the game's veil: from the top edge, or, for a line in the middle of the screen (`middle`, a share of its height), the same shade as a band that falls away above and below the line */
+export function noticeShade(theme?: UiTheme["announcement"], middle?: number): CSSProperties {
+  const settings = announcementSettings(NOTICE_SHADE, theme)
+  if (middle === undefined) return { ...veilStyle(settings), opacity: settings.overlay }
+  const reach = settings.gradientHeight / 2
+  const at = middle * 100
+  return { background: `linear-gradient(to bottom, transparent ${at - reach}%, ${settings.veil} ${at}%, transparent ${at + reach}%)`, opacity: settings.overlay }
 }
 
 /** A hairline (fading at both ends) and the glint that crosses it: the line's colour whitened */
