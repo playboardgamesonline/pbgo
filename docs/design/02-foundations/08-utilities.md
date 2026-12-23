@@ -8,7 +8,7 @@ Utilities the platform adds on top of Tailwind. Anything else is Tailwind's own 
 | `max-w-page`, `max-w-reading` | Width of a page, width of running text | `--container-page`, `--container-reading` |
 | `shadow-surface`, `shadow-float`, `shadow-overlay` | The three heights of a surface | `--shadow-*` |
 | `display-title` | The home's title: sentence case, strong weight, tight tracking, the full colour of the text | `--text-display`, `--tracking-display` |
-| `page-title` | The title of Games, Tables and Tournaments: one line, strong weight, no fade | `--text-page-title`, `--tracking-display` |
+| `page-title` | The title of a page that lists something: one line, strong weight, no fade. A page that is a tab of the navbar draws it on a phone alone: from `md` the bar says the name of the page | `--text-page-title`, `--tracking-display` |
 | `title-piece`, `title-cards` | The pieces that stand for letters in the home's title, and the two cards after its last word | `--piece-*` |
 | `glass` | A container that floats over the page | `--card`, `--cutout` |
 | `fine-print` | The finest print of a page: the footer's line on what the site is not | `--text-xs`, `--foreground` |

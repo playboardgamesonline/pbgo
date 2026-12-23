@@ -24,10 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 const HISTORY_GAMES = 50
 
 /**
- * The member's career, under the title of the pages of the navbar's tabs (`AccountShell`'s `title`: Career is a tab of the bar): the history of the games they finished, the latest first, on the left, in a page wider than the other pages of an account (`AccountShell wide`), and on the right their ranks and their figures. A row of buttons over the history, one for each game they
+ * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`): the history of the games they finished, the latest first, on the left, in a page wider than the other pages of an account (`AccountShell wide`), and on the right their ranks and their figures. A row of buttons over the history, one for each game they
  * finished (`GameFilter`, in the order they were played in, the latest first, whichever game the career is narrowed to: `recentGames`), narrows the career to a game: `?game=<slug>` (the link of a game's page, "See history", lands on it), and the right side is then that game's figures and its rank with the bar toward the next division; for every game it is their figures over all of them, then the rank in each game they rated,
- * all as small cards (`CareerPanel`). The member's level is at the top right of the page: in the head from `lg` (`corner`), at the end of the row of buttons under it, and in the row of their picture on a phone with the tab bar (`PhoneCorner`). With one game played there is nothing to narrow to, and the right side is that game's. From `lg` only the history scrolls: the title (pinned by `AccountShell`), the row of buttons (`sticky` under the title, which fades the rows out as they go under it, and where the history has its room above the first row) and the right side (`sticky` too,
- * which scrolls on its own when it is taller than the window, with a quarter of a rem of room round it so that the ring and the shadow of its cards are not cut by that scroll) stay in view, the history ending above a margin at the foot of the window (3.5rem, the foot of the page too: a bar of the page's black over its last rows, with a fade over it, which the cards stop short of too; the cookie banner floats over them), and the room under the title is the margin of the grid (`mt-6`, the profile's too), which scrolls away; the focus of a row that is under them scrolls clear of them (`scroll-pt-80` of the page). Under `lg` nothing sticks, and the right
+ * all as small cards (`CareerPanel`). The member's level is at the top right of the page: over the right side from `lg`, at the end of the row of buttons under it, and in the row of their picture on a phone with the tab bar (`PhoneCorner`). With one game played there is nothing to narrow to, and the right side is that game's. From `lg` only the history scrolls: the room under the bar (pinned by `AccountShell`), the row of buttons (`sticky` under the bar, which fades the rows out as they go under it, and where the history has its room above the first row) and the right side (`sticky` too,
+ * which scrolls on its own when it is taller than the window, with a quarter of a rem of room round it so that the ring and the shadow of its cards are not cut by that scroll) stay in view, the history ending above a margin at the foot of the window (3.5rem, the foot of the page too: a bar of the page's black over its last rows, with a fade over it, which the cards stop short of too; the cookie banner floats over them); the focus of a row that is under them scrolls clear of them (`scroll-pt-48` of the page). Under `lg` nothing sticks, and the right
  * side comes between the row and the history, in a single column that is `grid-cols-1` (a track that may be narrower than what is in it), so that a long name beside a long rank cannot widen the page (the left side is `contents` there, so that its two parts are the grid's own). The games are the recorded ones (PLT-13: `memberGames`): a game that is being played is a table,
  * which the home lists, and is not part of a career yet.
  */
@@ -50,9 +50,9 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
   const level = t.level(head.level.level)
 
   return (
-    <AccountShell wide title={t.career} corner={<LevelBadge text={level} />}>
+    <AccountShell wide title={t.career}>
       <PhoneCorner text={level} />
-      <div className="mt-6 grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-y-0 lg:[:root:has(&)]:scroll-pt-80">
+      <div className="mt-6 grid grid-cols-1 items-start gap-x-8 gap-y-6 md:mt-2 lg:mt-0 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-y-0 lg:[:root:has(&)]:scroll-pt-48">
         <div className="contents lg:block lg:min-w-0">
           <div
             className={cn(
@@ -89,7 +89,11 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
           </section>
           <div aria-hidden className="hidden lg:sticky lg:bottom-0 lg:z-10 lg:-mt-14 lg:block lg:h-14 lg:bg-background lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-6 lg:before:bg-[linear-gradient(to_top,var(--background),transparent)]" />
         </div>
+        {/* The level is the first line of the right side from `lg`, level with the row of buttons, so that the cards start where the history does */}
         <div className="order-2 lg:sticky lg:top-[calc(var(--head)-0.25rem)] lg:-m-1 lg:max-h-[calc(100svh-var(--head)-3rem)] lg:overflow-y-auto lg:p-1">
+          <div className="mb-6 flex justify-end max-lg:hidden">
+            <LevelBadge text={level} />
+          </div>
           <CareerPanel selected={selected} ranks={ranks} perGame={perGame} locale={locale} />
         </div>
       </div>

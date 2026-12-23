@@ -372,7 +372,7 @@ export function HomePlay({
       role="region"
       aria-labelledby="home-play"
       className={cn(
-        "min-h-[calc(100svh-var(--spacing-navbar)-1rem-var(--spacing-gutter)-1rem)] min-w-0 gap-0 overflow-visible py-0 [--cutout:var(--card)]",
+        "min-w-0 lg:min-h-[calc(100svh-var(--spacing-navbar)-1rem-var(--spacing-gutter)-1rem)] gap-0 overflow-visible py-0 [--cutout:var(--card)]",
         mobile && "max-md:min-h-0 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none max-md:[--cutout:var(--background)]",
         className,
       )}

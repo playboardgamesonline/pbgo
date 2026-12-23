@@ -77,7 +77,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: FADE_FROM_FOOT }} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 sm:hidden" style={{ backgroundImage: FADE_PHONE }} />
 
-      <div className="mx-auto flex min-h-[calc(100svh*0.92)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
+      <div className="mx-auto flex min-h-[calc(100svh*0.92)] md:min-h-[calc(100svh*0.6)] lg:min-h-[calc(100svh*0.8)] w-full max-w-page flex-col justify-end gap-16 px-gutter pt-navbar pb-10 max-sm:justify-between md:gap-8 md:pb-14">
         <GamePhoneRow {...menu} />
 
         <div className="mt-auto flex flex-col items-start gap-6">
