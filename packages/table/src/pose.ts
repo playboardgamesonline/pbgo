@@ -11,8 +11,10 @@ export const FACE_UP = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 
 /** Lying face down: the back looks at the sky */
 export const FACE_DOWN = new Quaternion().setFromEuler(new Euler(Math.PI / 2, 0, 0))
 
-/** Default amplitude of `lean`, in radians (about one degree) */
-const LEAN = 0.017
+/** How far a card is turned at random, in radians (a third of a degree): the pile is not a block cut by a machine, and nobody sees a card askew */
+export const LEAN = 0.006
+/** The most a game can ask, in radians (half a degree) */
+export const LEAN_MOST = 0.009
 const Y = new Vector3(0, 1, 0)
 
 /** A number between -1 and 1 that depends on the key alone (FNV-1a): the same on every render and for every player */
@@ -22,9 +24,9 @@ export function hashRandom(key: string) {
   return ((h >>> 0) / 4294967295) * 2 - 1
 }
 
-const leanAngle = (key: string, amplitude = LEAN) => hashRandom(key) * amplitude
+const leanAngle = (key: string, amplitude = LEAN) => hashRandom(key) * Math.min(amplitude, LEAN_MOST)
 
-/** A turn about the vertical axis of at most `amplitude` radians, always the same for the same key: a pile that looks stacked by hand */
+/** A turn about the vertical axis of at most `amplitude` radians (never more than `LEAN_MOST`), always the same for the same key: a hair, so that a pile looks laid by a careful hand */
 export const lean = (key: string, amplitude = LEAN) => new Quaternion().setFromAxisAngle(Y, leanAngle(key, amplitude))
 
 export type OnTable = {
@@ -36,7 +38,7 @@ export type OnTable = {
   yaw?: number
   /** Key of the card or of its pile: tilts the card a hair, always the same way (see `lean`) */
   lean?: string
-  /** Amplitude of that tilt, in radians */
+  /** Amplitude of that turn, in radians (default `LEAN`, `LEAN_MOST` at most) */
   leanAmplitude?: number
   scale?: number
   /** Seconds before the card flies there */

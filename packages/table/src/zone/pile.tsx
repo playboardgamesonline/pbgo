@@ -98,7 +98,7 @@ export function Pile({ frame, count, size, back, top, limit = LIMIT, enter, stag
   useOpeningPile(n)
   // the fullest pile of the table is its draw pile, where the pack of the end of a round goes
   const deckKey = useId()
-  useDeckPlace(deckKey, { x: frame?.x ?? 0, z: frame?.z ?? 0, yaw: frame?.yaw ?? 0, scale: options.scale ?? 1 }, n)
+  useDeckPlace(deckKey, { x: frame?.x ?? 0, z: frame?.z ?? 0, yaw: frame?.yaw ?? 0, scale: options.scale ?? 1 }, n, layout[n - 1]?.position.y)
   const opening = useOpening()
   const [dropped, setDropped] = useState(false)
   const falling = !!opening && !dropped && !enter
@@ -112,7 +112,7 @@ export function Pile({ frame, count, size, back, top, limit = LIMIT, enter, stag
     // the fall is planned once, when the start screen goes
     // eslint-disable-next-line react-hooks/exhaustive-deps -- planned once, at the start: a pile that changes meanwhile lies as it is when it has fallen
   }, [falling, started])
-  if (falling) return fall ? <PackShuffle cards={fall.cards} at={{ x: frame?.x ?? 0, z: frame?.z ?? 0 }} size={size} plan={fall.plan} onDone={() => setDropped(true)} /> : null
+  if (falling) return fall ? <PackShuffle cards={fall.cards} size={size} plan={fall.plan} onDone={() => setDropped(true)} /> : null
   return (
     <>
       <Zone frame={frame} layout={layout} size={size} enter={enter} stagger={stagger} cards={cards} opening={false} remember={false} />

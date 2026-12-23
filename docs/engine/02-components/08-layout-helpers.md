@@ -37,7 +37,7 @@ scene-layouts
 | `turn` | `row`, `grid` | The turn of each card about the vertical axis, in radians, within the frame |
 | `face` | all | `"up"` or `"down"`: up by default, down for `pile` |
 | `topFace` | `pile` | The face of the top card alone; the face of the others by default |
-| `lean`, `leanAmplitude` | `pile` | A key and the size of the lean: each card turns a hair by its own number ([Poses](05-poses-and-motion.md)) |
+| `lean`, `leanAmplitude` | `pile` | A key and the size of the lean (best left out): each card turns a hair by its own number, half a degree at the most ([Poses](05-poses-and-motion.md)) |
 | `scale` | all | The uniform scale of the cards |
 | `foot` | `fan` | The height of a card at scale 1: the fan then turns about the feet of its cards and not their middles, as a hand held in the fingers does. `y` is the height of the feet and `gap` the distance between them |
 

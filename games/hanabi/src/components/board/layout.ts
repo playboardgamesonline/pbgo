@@ -333,7 +333,7 @@ export const bonusPlace = (columns: number = BASE_COLUMNS): Place => ({ x: (deck
 /** The slots of the discard pile, `count` cards stacked on one another, the oldest at the bottom, each a hair askew, the last one discarded on top and face up */
 export function discardPoses(count: number, columns: number = BASE_COLUMNS): Pose[] {
   const at = discardPlace(columns)
-  return Array.from({ length: count }, (_, i) => onTable(at.x, at.z, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `discard:${i}`, leanAmplitude: 0.05 }))
+  return Array.from({ length: count }, (_, i) => onTable(at.x, at.z, { y: 0.03 + i * 0.012, scale: MIDDLE.cardScale, lean: `discard:${i}` }))
 }
 
 /** The box of the discard pile: what a press counts in to discard a card */

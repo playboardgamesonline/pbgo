@@ -1,6 +1,6 @@
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { FACE_DOWN, FACE_UP, type Pose, RESTING_HEIGHT, hashRandom, lean, onTable, shifted } from "./pose"
+import { FACE_DOWN, FACE_UP, type Pose, LEAN, LEAN_MOST, RESTING_HEIGHT, hashRandom, lean, onTable, shifted } from "./pose"
 
 /** Where the card's front looks, and where its top edge points */
 const frontOf = (pose: Pose) => new Vector3(0, 0, 1).applyQuaternion(pose.quaternion)
@@ -26,10 +26,10 @@ describe("hashRandom", () => {
 
 describe("lean", () => {
   it("turns about the vertical axis only, by the key's number times the amplitude", () => {
-    const q = lean("card-1", 0.1)
+    const q = lean("card-1", 0.008)
     expect(q.x).toBeCloseTo(0, 12)
     expect(q.z).toBeCloseTo(0, 12)
-    expect(2 * Math.atan2(q.y, q.w)).toBeCloseTo(hashRandom("card-1") * 0.1, 12)
+    expect(2 * Math.atan2(q.y, q.w)).toBeCloseTo(hashRandom("card-1") * 0.008, 12)
   })
 
   it("is always the same for a key, and never more than the amplitude", () => {
@@ -40,8 +40,9 @@ describe("lean", () => {
     }
   })
 
-  it("is about one degree at most when no amplitude is given", () => {
-    for (let i = 0; i < 100; i++) expect(Math.abs(2 * Math.atan2(lean(`card-${i}`).y, lean(`card-${i}`).w))).toBeLessThanOrEqual(0.017)
+  it("is a hair, whatever a game asks", () => {
+    for (let i = 0; i < 100; i++) expect(Math.abs(2 * Math.atan2(lean(`card-${i}`).y, lean(`card-${i}`).w))).toBeLessThanOrEqual(LEAN)
+    for (let i = 0; i < 100; i++) expect(Math.abs(2 * Math.atan2(lean(`card-${i}`, 0.3).y, lean(`card-${i}`, 0.3).w))).toBeLessThanOrEqual(LEAN_MOST)
   })
 })
 
@@ -69,10 +70,10 @@ describe("onTable", () => {
   })
 
   it("tilts a hair by the key, the same way every time, without leaving the table", () => {
-    const pose = onTable(0, 0, { lean: "pile-3", leanAmplitude: 0.1 })
-    const again = onTable(0, 0, { lean: "pile-3", leanAmplitude: 0.1 })
+    const pose = onTable(0, 0, { lean: "pile-3", leanAmplitude: 0.008 })
+    const again = onTable(0, 0, { lean: "pile-3", leanAmplitude: 0.008 })
     expect(pose.quaternion.equals(again.quaternion)).toBe(true)
-    expect(pose.quaternion.angleTo(FACE_UP)).toBeCloseTo(Math.abs(hashRandom("pile-3") * 0.1), 12)
+    expect(pose.quaternion.angleTo(FACE_UP)).toBeCloseTo(Math.abs(hashRandom("pile-3") * 0.008), 12)
     expect(frontOf(pose).y).toBeCloseTo(1, 12)
   })
 

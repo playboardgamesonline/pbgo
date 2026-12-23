@@ -37,22 +37,35 @@ export const TRANSITIONS = {
     /** Seconds between two cards of the deal */
     dealStep: 0.2,
   },
-  /** The end of a round: the cards land scattered in the middle, each turned a little, then square up into one pile, which rises and goes to the draw pile; the table breathes before the next deal (`packPlan`) */
+  /** The end of a round: the cards are laid in a ribbon in the middle, which closes into a pile; the pile is tapped square and goes to the draw pile; the table breathes before the next deal (`gatherPlan`) */
   roundEnd: {
     /** Seconds the table stays as it is when the round ends, to see how it ended (the scores count up on the plates meanwhile) */
     look: 2,
-    /** Seconds a card takes to reach the middle, the seconds between two that leave (on average: the gaps are random), and how widely they scatter there, in world units */
-    gather: 0.9,
-    gatherStep: 0.05,
-    spread: 2.4,
-    /** How far a scattered card is turned, at most, in radians */
-    turn: 0.3,
-    /** Seconds the scatter lies still before the cards square up, the seconds a card takes to join the pile, and between two that join */
-    rest: 0.25,
-    stack: 0.4,
-    stackStep: 0.03,
-    /** How high the pile rises before it goes to the draw pile, in world units */
-    rise: 0.6,
+    /** Seconds a card takes to its place in the ribbon, the seconds between two that leave, and the most the last one waits: a whole pack is laid in about the time of a hand */
+    gather: 0.95,
+    gatherStep: 0.055,
+    gatherMost: 1.1,
+    /** How high a card rises on its way, in world units, and how far it curves aside, as a share of the way */
+    arch: 0.7,
+    bow: 0.14,
+    /** The ribbon: half its length at most, in world units, the radius of its arc, the most places it has (a game of many cards lays a few at each), and how far apart two are, as a share of the width of a card */
+    spread: 2.6,
+    radius: 9,
+    places: 32,
+    overlap: 0.42,
+    /** Seconds the ribbon lies open, and the seconds it takes to close */
+    rest: 0.12,
+    close: 0.8,
+    /** How far a card stands out of the pile before the taps, at most, in world units */
+    uneven: 0.05,
+    /** The pile stands up on its long edge: the seconds it takes, and how far, in radians (a quarter turn is 1.57) */
+    stand: 0.5,
+    tilt: 1.15,
+    /** Seconds of each of the two taps, and how high the pile hops for the first (the second is half of it) */
+    tap: 0.24,
+    hop: 0.16,
+    /** Seconds the pile takes to go to the draw pile, lying down on the way */
+    away: 0.85,
     /** Seconds the table breathes once the pack is made, before the next deal: time to talk about the round */
     pause: 2.5,
     /** The fewest cards that make a pack when a round ends (`round` of `Table`): fewer go their way with no pack */
@@ -102,14 +115,23 @@ export const TRANSITION_FIELDS = {
   roundEnd: {
     look: ["look at the end (s)", 0, 5, 0.1],
     least: ["fewest cards for a pack at a round end", 2, 40, 1],
-    gather: ["a card to the middle (s)", 0.3, 2.5, 0.05],
+    gather: ["a card to the ribbon (s)", 0.3, 2.5, 0.05],
     gatherStep: ["between two cards (s)", 0, 0.2, 0.005],
-    spread: ["scattered over", 0.5, 5, 0.1],
-    turn: ["turned at most (rad)", 0, 1.2, 0.01],
-    rest: ["scatter lies still (s)", 0, 2, 0.05],
-    stack: ["a card to the pile (s)", 0.15, 1.2, 0.01],
-    stackStep: ["between two cards (s)", 0, 0.15, 0.005],
-    rise: ["pile rises", 0, 2, 0.05],
+    gatherMost: ["last card waits at most (s)", 0, 4, 0.05],
+    arch: ["a card rises", 0, 3, 0.05],
+    bow: ["a card curves aside", 0, 0.5, 0.01],
+    spread: ["ribbon: half its length", 0.5, 6, 0.1],
+    radius: ["ribbon: radius of its arc", 3, 40, 0.5],
+    places: ["ribbon: places at most", 5, 100, 1],
+    overlap: ["ribbon: between two cards (of a width)", 0.05, 1, 0.01],
+    rest: ["ribbon lies open (s)", 0, 2, 0.02],
+    close: ["ribbon closes (s)", 0.2, 2, 0.05],
+    uneven: ["edges before the taps", 0, 0.2, 0.005],
+    stand: ["pile stands up (s)", 0.1, 1.5, 0.05],
+    tilt: ["pile stands (rad)", 0, 1.57, 0.05],
+    tap: ["one tap (s)", 0.08, 0.6, 0.01],
+    hop: ["tap height", 0, 0.6, 0.01],
+    away: ["to the draw pile (s)", 0.3, 2, 0.05],
     pause: ["breathe (s)", 0, 6, 0.1],
   },
   end: {

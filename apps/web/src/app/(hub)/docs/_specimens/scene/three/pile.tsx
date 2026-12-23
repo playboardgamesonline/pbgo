@@ -16,7 +16,7 @@ const LIMIT = 24
 const DRAW_PILE: Spot = { x: -3.3, z: 0 }
 const DISCARD_PILE: Spot = { x: 3.3, z: 0 }
 
-const OPTIONS: Pick<PileOptions, "lean" | "leanAmplitude" | "scale"> = { lean: "draw", leanAmplitude: 0.06, scale: 1.25 }
+const OPTIONS: Pick<PileOptions, "lean" | "leanAmplitude" | "scale"> = { lean: "draw", scale: 1.25 }
 
 /** Where the top card of a draw pile of `count` cards lies. */
 function topPose(count: number, topUp: boolean): Pose {
@@ -53,7 +53,7 @@ export function PileScene({
       />
       <Zone
         frame={DISCARD_PILE}
-        layout={pile(drawn.length, { face: "up", step: 0.03, lean: "discard", leanAmplitude: 0.12, scale: OPTIONS.scale })}
+        layout={pile(drawn.length, { face: "up", step: 0.03, lean: "discard", scale: OPTIONS.scale })}
         size={CARD_SIZE}
         cards={drawn.map(({ id, from }) => ({ key: id, id, front: face(id), back: cardBack, from: topPose(from, topUp) }))}
       />

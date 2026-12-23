@@ -2,6 +2,7 @@
 
 import { roundWait, useTableMoments } from "../transitions/moments"
 import { playSound } from "@pbgo/core/lib/sound"
+import { holdPlay, playHeld, usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
@@ -27,7 +28,7 @@ import { keepsPointer, restingPlace } from "./press"
 import { flightCues, soundOfTransition } from "./sounds"
 import { sinceMissedPress } from "./missed-press"
 import { AT_REST, atRest, CARD_STATE_SETTINGS, type BloomKey, type CardState, effectiveState, haloSide, isPressable, landFlare, leanOf, type Lived, missFlare, stateLook } from "./states"
-import { motionDt } from "../motion/motion"
+import { MOTION_CLOCK, motionDt } from "../motion/motion"
 import { glossTexture, haloTexture, shadowTexture } from "./textures"
 import { useCardBlooms } from "./theme"
 
@@ -150,7 +151,7 @@ export function Card({
   gloss,
   shadow = true,
   above = false,
-  state,
+  state: asked,
   onPress: press,
   hidden = false,
   unseenWhileWaiting = false,
@@ -172,6 +173,9 @@ export function Card({
   const ref = useRef<Group>(null)
   const reduced = usePrefersReducedMotion()
   const blooms = useCardBlooms()
+  // While the table opens, puts a round away or deals, no card says whether it can be played: they all lie as any other, and light up or darken when the play opens
+  const waiting = usePlayHeld()
+  const state = waiting && asked !== undefined && asked !== "out" ? "base" : asked
   const stated = state !== undefined
   const onPress = hidden ? undefined : press
   const out = state === "out"
@@ -386,6 +390,8 @@ export function Card({
         unseen.current = true
         g.visible = false
       }
+      // A card that sets out while nobody may play is of the deal: the play opens once it has landed
+      if (flight.current && playHeld()) holdPlay((flight.current.duration - flight.current.t) / Math.max(0.05, MOTION_CLOCK.scale))
     }
     if (waitsHere.current > 0) {
       waitsHere.current -= dt

@@ -20,7 +20,7 @@ const ONE_ROUND = ["courtisans", "hanabi", "trio"]
 
 const MOMENTS: readonly { section: Section; moment: SandboxMoment; title: string; note: string; button: string }[] = [
   { section: "opening", moment: "opening", title: "Opening", note: "A new deal, as a game that begins: the camera comes in, the names and the draw pile take their place, then the cards are dealt.", button: "Play the opening" },
-  { section: "roundEnd", moment: "roundEnd", title: "End of a round", note: "The round is played to its last move, then ends: the cards gather, square up into one pile and go to the draw pile, the table breathes, and the next deal starts.", button: "End the round" },
+  { section: "roundEnd", moment: "roundEnd", title: "End of a round", note: "The round is played to its last move, then ends: the cards are laid in a ribbon, the ribbon closes into a pile that is tapped square and goes to the draw pile, the table breathes, and the next deal starts.", button: "End the round" },
   { section: "end", moment: "end", title: "End of the game", note: "The camera goes to the winner's place, the table darkens around it, something falls on it, and the end screen comes.", button: "End the game" },
 ]
 

@@ -131,7 +131,7 @@ const startingHands = (): Record<string, Played[]> => Object.fromEntries(SEATS.m
 function areaPoses(area: Area, cards: readonly { down?: boolean }[], extra = 0): Pose[] {
   const count = cards.length + extra
   const step = Math.min(1.45, (area.width - CARD_SIZE.width) / Math.max(1, count - 1))
-  return Array.from({ length: count }, (_, i) => onTable(area.x + (i - (count - 1) / 2) * step, area.z, { y: 0.02 + i * 0.004, lean: `${area.id}-${i}`, leanAmplitude: 0.07, face: cards[i]?.down ? "down" : "up" }))
+  return Array.from({ length: count }, (_, i) => onTable(area.x + (i - (count - 1) / 2) * step, area.z, { y: 0.02 + i * 0.004, lean: `${area.id}-${i}`, face: cards[i]?.down ? "down" : "up" }))
 }
 
 /** A player's hand, face down on the table in front of them, a little smaller than the cards they play */
@@ -146,10 +146,10 @@ function handPoses(seat: Seat, count: number): Pose[] {
 }
 
 /** A pile of cards won, face down, each a hair above the last */
-const pilePoses = (at: Spot, count: number): Pose[] => Array.from({ length: count }, (_, i) => onTable(at.x, at.z, { face: "down", y: 0.02 + i * 0.012, lean: `won-${at.x}-${i}`, leanAmplitude: 0.1, scale: 0.85 }))
+const pilePoses = (at: Spot, count: number): Pose[] => Array.from({ length: count }, (_, i) => onTable(at.x, at.z, { face: "down", y: 0.02 + i * 0.012, lean: `won-${at.x}-${i}`, scale: 0.85 }))
 
 const DECK_SHOWN = 6
-const DECK_POSES: Pose[] = Array.from({ length: DECK_SHOWN }, (_, i) => onTable(DECK.x, DECK.z, { face: "down", y: 0.02 + i * 0.012, lean: `deck-${i}`, leanAmplitude: 0.05 }))
+const DECK_POSES: Pose[] = Array.from({ length: DECK_SHOWN }, (_, i) => onTable(DECK.x, DECK.z, { face: "down", y: 0.02 + i * 0.012, lean: `deck-${i}` }))
 const DECK_TOP: Pose = onTable(DECK.x, DECK.z, { face: "down", y: 0.12 })
 
 export function MotionLabScene({ style, reduced, slow, onControl }: LabProps) {
