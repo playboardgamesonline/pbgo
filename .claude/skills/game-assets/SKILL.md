@@ -1,6 +1,6 @@
 ---
 name: game-assets
-description: "[GAME agent] Bring a game's own art into its own Sanity project: from the component list of its rules spec and the art slots of its seed, sort the owner's source files (a folder they point to, or the images of its rulebook or press kit with their approval) into the agreed art folder, each named after its slot, dry-run the game's seed, and upload as drafts after the owner's yes; the owner then previews in the game's Studio and in local dev. Never makes, edits, crops or upscales a picture. Use after game-sanity-create, or when the owner runs /game-assets <slug>."
+description: "[GAME agent] Bring a game's own art into its own Sanity project: from the component list of its rules spec and the art slots of its seed, sort the owner's source files (a folder they point to, or the images of its rulebook or press kit with their approval) into the agreed art folder, each named after its slot, cut the sheets that hold several pictures, dry-run the game's seed, and upload as drafts after the owner's yes; the owner then previews in the game's Studio and in local dev. Never makes, redraws or upscales a picture. Use after game-sanity-create, or when the owner runs /game-assets <slug>."
 ---
 
 # Bring a game's art into its Sanity project
@@ -16,6 +16,8 @@ The argument is the game's slug (`/add-game` gives it); ask if there is none. Th
 3. **A slot with no file.** Stays empty, and the board uses a plain placeholder from the page's own tokens until the owner hands one over.
 4. **Publisher visuals.** Not the platform's to publish without the owner's word (`docs/content-pipeline.md`): the yes of step 6 is that word, asked before anything is uploaded, and where each file comes from goes to `SOURCES.md`.
 
+5. **Where a file may come from.** The sources of the table study (`table.md` in the game's folder, step `game-table-study`): the owner, the publisher, the rulebook. Files of a digital version of the game (Board Game Arena, Tabletop Simulator, an app) are not a source: they are licensed to that site, not to the platform.
+
 ## 1. Where is the game?
 
 `pnpm check:game <slug>`: `scaffold` must pass, and `games/<slug>/content/seed.ts` must exist. If not, stop and say which skill comes first (`game-new`, then `game-sanity-create`).
@@ -28,7 +30,7 @@ The slots are what the seed says it takes: run it without writing anything (a dr
 pnpm -C games/<slug> content:seed --dry-run --art-dir ~/Companies/PBGO/assets/<slug>
 ```
 
-Give an absolute path (the shell expands `~`). Its "Art" section lists the slots, which have a file, which have none, and the files that match no slot. Read the component table of the rules spec and set the two side by side: one line per slot, with the component it is for.
+Give an absolute path (the shell expands `~`). Its "Art" section lists the slots, which have a file, which have none, and the files that match no slot. Read the assets of the table study when there is one (`table.md`: the slots, how many files, their pixels, their source), else the component table of the rules spec, and set the two side by side: one line per slot, with the component it is for.
 
 ## 3. The source files
 
@@ -36,9 +38,22 @@ Ask the owner for the folder that holds their files. Look at it (`ls`, `file`, `
 
 Images that are inside the rulebook or a press kit: only when the owner asks, with the tool they approve (`pdfimages` of poppler or PyMuPDF, `unzip`), the image as it is embedded, never a page rendered and cropped. List what is there before extracting anything.
 
+### A sheet that holds several pictures
+
+A scan, a print sheet or a sprite sheet the owner handed over is cut, never by hand: write a plan (`cut.json`, beside the sheet) and run it dry, then with `--apply` once the owner has seen what it cuts.
+
+```bash
+pnpm cut:sheet <folder>/cut.json --out ~/Companies/PBGO/assets/<slug>
+```
+
+- `sheet` is the file; `pieces` lists `{ slot, x, y, width, height }` in its pixels, or `grid` gives the first cell (`x`, `y`, `width`, `height`), the step to the next (`stepX`, `stepY`), the `columns` and the `slots` row by row (`null` leaves a cell out).
+- `rotate` straightens a scan (degrees), `corner` rounds the corners (pixels; what is outside is transparent), `maxWidth` makes a piece smaller. A piece is never made larger: one below the pixels of the study is told to the owner as a warning.
+- **Look at the pieces before going on**: open the first, the last and one in the middle, and check that no edge of a neighbour is left and that each has the right name.
+- The sheet is never changed, and a file that is there is never written over.
+
 ## 4. Say where each comes from
 
-Write `SOURCES.md` in `~/Companies/PBGO/assets/<slug>/`: for each file its slot, its name, where it came from (the owner's folder, the rulebook page, the press kit), the day (`date +%F`) and its pixels. The seed does not know where an image comes from, so this file is where it is kept.
+Write `SOURCES.md` in `~/Companies/PBGO/assets/<slug>/`: for each file its slot, its name, where it came from (the owner's folder, the rulebook page, the press kit, and the sheet it was cut from), the day (`date +%F`) and its pixels. The seed does not know where an image comes from, so this file is where it is kept.
 
 ## 5. The dry run
 
@@ -77,13 +92,14 @@ Look at     the drafts in the Studio, then http://localhost:3100/sample-game aft
 ## Don'ts
 
 - Nothing uploaded without the yes of step 6, nothing published by code unless the owner handed that over.
-- Never make, edit, crop, recolour, upscale or convert a picture, and never touch the owner's originals.
+- Never make, recolour, redraw or upscale a picture, never cut one but with `pnpm cut:sheet`, and never touch the owner's originals.
+- Never take a file from a digital version of the game or from a photo of someone's table.
 - No `--overwrite` without `--only` and the owner's yes; no `content:seed` of another game; no write in the repo, no commit, no push.
 - No token printed or read from a file.
 
 ## Tools
 
-`Read`, `Write` (`SOURCES.md` only), `Bash` (`pnpm check:game`, `pnpm -C games/<slug> content:seed`, `ls`, `file`, `sips`, `cp`, `mkdir -p`, `date`, and the extraction tools the owner approved), `WebFetch` for a press kit's page.
+`Read`, `Write` (`SOURCES.md` only), `Bash` (`pnpm check:game`, `pnpm cut:sheet`, `pnpm -C games/<slug> content:seed`, `ls`, `file`, `sips`, `cp`, `mkdir -p`, `date`, and the extraction tools the owner approved), `WebFetch` for a press kit's page.
 
 ## Checks
 

@@ -3,13 +3,13 @@
 // A new step is a skill, an entry here and a row in the table of `.claude/skills/README.md`.
 import { join } from "node:path"
 import type { StageGate } from "./stage.ts"
-import { PICTURES_DIR, RULES_PDF, SCOUT_FILE } from "./state.ts"
+import { PICTURES_DIR, RULES_PDF, SCOUT_FILE, TABLE_STUDY } from "./state.ts"
 
 /**
  * The game as the flow knows it: the name, the slug, its folder of working files, its scout file, the rulebook next to it and the folder of its pictures for the platform. `folder` says whether the game
  * has its folder in the repo already (`games/<slug>` of this checkout): such a game is scouted as it is, with `--existing`.
  */
-export type Game = { name: string; slug: string; dir: string; scoutFile: string; rulesPdf: string; picturesDir: string; folder: boolean }
+export type Game = { name: string; slug: string; dir: string; scoutFile: string; rulesPdf: string; picturesDir: string; tableStudy: string; folder: boolean }
 
 export function gameOf(assets: string, name: string, slug: string): Game {
   return gameAt(join(assets, slug), name, slug)
@@ -17,7 +17,7 @@ export function gameOf(assets: string, name: string, slug: string): Game {
 
 /** A game whose folder is where it was found (the folder of its state), whatever it is called. */
 export function gameAt(dir: string, name: string, slug: string, folder = false): Game {
-  return { name, slug, dir, scoutFile: join(dir, SCOUT_FILE), rulesPdf: join(dir, RULES_PDF), picturesDir: join(dir, PICTURES_DIR), folder }
+  return { name, slug, dir, scoutFile: join(dir, SCOUT_FILE), rulesPdf: join(dir, RULES_PDF), picturesDir: join(dir, PICTURES_DIR), tableStudy: join(dir, TABLE_STUDY), folder }
 }
 
 /** The words the owner answers a gate with: `validate` says the work is right, `publish` is the one that makes drafts public. */
@@ -31,6 +31,8 @@ export type Check =
   | { kind: "published" }
   /** the spec exists and passes `pnpm check:rules <slug> --name <name>` */
   | { kind: "rules" }
+  /** the study of the table exists and passes `pnpm check:table <file> --name <name> --rules <rules spec>` */
+  | { kind: "table" }
   /** the platform's public API shows the entry as published, with the pictures it has (`pnpm catalog:pictures <slug>`) */
   | { kind: "pictures" }
   /** the game's own seed can run on the art folder (`pnpm -C games/<slug> content:seed --dry-run --art-dir <folder>`) */
@@ -121,6 +123,22 @@ export const RULES_SPEC: StepDefinition = {
   onValidate: "stamp-rules",
 }
 
+export const TABLE_STUDY_STEP: StepDefinition = {
+  id: "table-study",
+  title: "table study",
+  skill: "game-table-study",
+  lane: "Game lane",
+  skillFile: ".claude/skills/game-table-study/SKILL.md",
+  gates: ["validate"],
+  args: (game) => game.scoutFile,
+  notes: (game) => [
+    `Write only \`${game.tableStudy}\`. The elements are the components of \`docs/games/${game.slug}/rules.md\`, by the same names.`,
+    "Open every photo you cite and look at it. A copy to look at goes in your temp folder and is no asset; nothing is taken from a digital version of the game.",
+  ],
+  needsScout: true,
+  check: { kind: "table" },
+}
+
 export const PLATFORM_ASSETS: StepDefinition = {
   id: "platform-assets",
   title: "platform assets",
@@ -162,7 +180,10 @@ export const GAME_SANITY_CREATE: StepDefinition = {
   skillFile: ".claude/skills/game-sanity-create/SKILL.md",
   gates: ["validate"],
   args: (game) => game.slug,
-  notes: () => ["The plan of the fields is the owner's to approve: stop with it as `STATUS: questions` before you write a schema."],
+  notes: (game) => [
+    `The slots of the pictures are the assets of the table study (\`${game.tableStudy}\`), when there is one.`,
+    "The plan of the fields is the owner's to approve: stop with it as `STATUS: questions` before you write a schema.",
+  ],
   needsFolder: true,
   // the stage of the content alone: the engine is not written yet, which `--stage content` would count
   check: { kind: "stage", gate: { stage: "content", only: true } },
@@ -178,7 +199,7 @@ export const GAME_ASSETS: StepDefinition = {
   // the game has its folder, its Sanity project and the slots of its seed: the skill sorts the owner's files into the art folder and the seed uploads them, after the owner's yes
   args: (game) => game.slug,
   notes: (game) => [
-    `The art folder is \`${game.dir}\`: each file is named after a slot of the game's seed. Never make, edit, crop or upscale a picture; the upload happens only after the owner's yes.`,
+    `The art folder is \`${game.dir}\`: each file is named after a slot of the game's seed, and the table study (\`${game.tableStudy}\`) says which are needed and where each comes from. A sheet the owner handed over is cut with \`pnpm cut:sheet\`; nothing is made, redrawn or upscaled, and the upload happens only after the owner's yes.`,
   ],
   needsFolder: true,
   check: { kind: "art" },
@@ -207,7 +228,7 @@ export const ENGINE_BOARD: StepDefinition = {
   skillFile: ".claude/skills/engine-board/SKILL.md",
   gates: ["validate"],
   args: (game) => game.slug,
-  notes: () => ["Each slice is a pull request that waits for the owner's go: stop with `STATUS: questions`. The look of the board is the owner's to approve from what you describe, never from a screenshot in a pull request."],
+  notes: (game) => [`The zones and the elements were validated in the table study (\`${game.tableStudy}\`), when there is one: start from it.`, "Each slice is a pull request that waits for the owner's go: stop with `STATUS: questions`. The look of the board is the owner's to approve from what you describe, never from a screenshot in a pull request."],
   needsFolder: true,
   check: { kind: "stage", gate: { stage: "board" } },
 }
@@ -226,7 +247,7 @@ export const GAME_GO_LIVE: StepDefinition = {
   check: { kind: "stage", gate: { stage: "live" } },
 }
 
-export const STEPS: readonly StepDefinition[] = [SCOUT, CATALOG_ENTRY, RULES_SPEC, PLATFORM_ASSETS, GAME_NEW, GAME_SANITY_CREATE, GAME_ASSETS, ENGINE_RULES, ENGINE_BOARD, GAME_GO_LIVE]
+export const STEPS: readonly StepDefinition[] = [SCOUT, CATALOG_ENTRY, RULES_SPEC, TABLE_STUDY_STEP, PLATFORM_ASSETS, GAME_NEW, GAME_SANITY_CREATE, GAME_ASSETS, ENGINE_RULES, ENGINE_BOARD, GAME_GO_LIVE]
 
 export function stepById(id: string): StepDefinition | undefined {
   return STEPS.find((step) => step.id === id)

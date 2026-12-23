@@ -26,6 +26,8 @@ describe("the skill game-assets", () => {
     const root = JSON.parse(read("package.json")) as { scripts: Record<string, string> }
     expect(skill).toContain("pnpm check:game")
     expect(root.scripts).toHaveProperty("check:game")
+    expect(skill).toContain("pnpm cut:sheet")
+    expect(root.scripts).toHaveProperty("cut:sheet")
     expect(skill).toContain("pnpm -C games/<slug> content:seed")
     for (const game of ["hanabi", "flip-7", "skyjo", "exploding-kittens"]) expect((JSON.parse(read(`games/${game}/package.json`)) as { scripts: Record<string, string> }).scripts).toHaveProperty("content:seed")
   })
