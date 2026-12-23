@@ -1,8 +1,8 @@
 // The pictures of the games and the icons of their publishers: `GET /api/catalog/<slug>/<slot>`, the handler `apps/web` mounts (docs/catalog.md).
 // A game's pictures are files of its game in the platform's Sanity project, and the hub draws them straight from Sanity's image CDN
-// (`pictureUrl`). The address on this site (`logo`, `icon`, `background` or `cover` for the slot) is kept for the links that were shared
-// when the pictures were served from here, and for a page that knows a game by its slug alone (the
-// end screen of a board draws the cover from here), and sends them to the CDN. A picture that cannot be served is no error for the page that asked, nor for the console of its visitor, which reports every 404 and 503 an
+// (`pictureUrl`). The address on this site (`logo`, `icon` or `background` for the slot) is only kept for the links that were shared
+// when the pictures were served from here, and sends them to the CDN. A game's cover (PLT-114) came after those links and has no address
+// here: a page draws it from `pictureUrl(game, "cover")`. A picture that cannot be served is no error for the page that asked, nor for the console of its visitor, which reports every 404 and 503 an
 // `<img>` meets: the answer is a 204, with nothing in it, that an `<img>` takes as a picture that failed (its `error` fires, and the page draws a plain frame or leaves a name alone). A 404 is for an
 // address that nothing points at: a slot that does not exist, a game that is not in the catalog, a publisher that the game does not have.
 // The same address, `publisher-<n>` for a slot, is the icon of the n-th publisher of the game (from 0): its page has no picture of its
@@ -35,8 +35,8 @@ const SECURITY_HEADERS = {
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
 }
 
-/** The pictures that have an address here: the three that were served from this site before the hub drew them from Sanity's image CDN, and the cover, which the end screen of a game asks for by its slug. */
-const ADDRESSED_SLOTS = ["logo", "icon", "background", "cover"] as const satisfies readonly ArtSlot[]
+/** The pictures that have an address here: the three that were served from this site before the hub drew them from Sanity's image CDN. The cover of a game came after, and has none. */
+const ADDRESSED_SLOTS = ["logo", "icon", "background"] as const satisfies readonly ArtSlot[]
 type AddressedSlot = (typeof ADDRESSED_SLOTS)[number]
 
 const isSlot = (value: string): value is AddressedSlot => (ADDRESSED_SLOTS as readonly string[]).includes(value)
@@ -44,7 +44,7 @@ const isSlot = (value: string): value is AddressedSlot => (ADDRESSED_SLOTS as re
 /** `publisher-<n>`, n from 0, with no leading zero: one icon has one address, so the CDN keeps it once. */
 const PUBLISHER_SLOT = /^publisher-(0|[1-9]\d?)$/
 
-/** What an address asks for: one of the pictures of the game that have an address, the icon of one of its publishers, or BoardGameGeek's. Null for anything else. */
+/** What an address asks for: one of the three pictures of the game that have an address, the icon of one of its publishers, or BoardGameGeek's. Null for anything else, the game's cover included. */
 function wantedOf(slot: string): { picture: AddressedSlot } | { publisher: number } | { bgg: true } | null {
   if (isSlot(slot)) return { picture: slot }
   if (slot === BGG_SLOT) return { bgg: true }
@@ -94,7 +94,7 @@ async function siteIcon(skipped: Map<string, Skipped>, what: string, website: st
 
 /**
  * `GET /api/catalog/<slug>/<slot>?v=<version>` for `apps/web`. In this order, so that nothing costs more than it has to:
- * 1. The slot is one of the four pictures, `publisher-<n>` or `bgg`, else 404.
+ * 1. The slot is one of the three, `publisher-<n>` or `bgg`, else 404.
  * 2. The catalog could not be read: a 204 that nobody keeps. The game may well exist, and a picture that cannot be served is no error.
  * 3. The slug is a game of the catalog, else 404. A live game that has no game in the Studio has no picture either (its `registryRow` has none).
  * 4. A picture is sent to its address in the image CDN of the platform's project (308), or is a 204 when the game does not have it.
