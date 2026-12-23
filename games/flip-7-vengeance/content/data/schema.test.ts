@@ -221,11 +221,11 @@ describe("the forms of the cards", () => {
     ])
   })
 
-  it.each(CARD_TYPES)("of the type %s start with the game key and its place, end with the visual, and the quantity comes right before it", (type) => {
+  it.each(CARD_TYPES)("of the type %s start with the game key and its place, end with the French visual and the English one, and the quantity comes right before them", (type) => {
     expect(fieldNames(type).slice(0, 2)).toEqual(["key", "order"])
-    expect(fieldNames(type).at(-1)).toBe("image")
+    expect(fieldNames(type).slice(-3)).toEqual(["quantity", "image", "imageEn"])
     expect(fieldOf(type, "image").type).toBe("image")
-    expect(fieldNames(type).at(-2)).toBe("quantity")
+    expect(fieldOf(type, "imageEn").type).toBe("image")
   })
 
   it.each(CARD_TYPES)("of the type %s have an English game key", (type) => {
