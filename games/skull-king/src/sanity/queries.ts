@@ -6,7 +6,7 @@ import { defineQuery } from "next-sanity"
  */
 export const CATALOG_QUERY = defineQuery(`{
   "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },
-  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },
+  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, tricksStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },
   "suits": *[_type == "suit"]{ key, name, pictogram },
   "suited": *[_type == "suitedCard"]{ suit, number, image },
   "specials": *[_type == "specialCard"]{ key, name, effect, image }
