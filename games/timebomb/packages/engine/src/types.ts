@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, PlayerResult, Results, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, PlayerResult, Results, SharedScore, Step } from "@pbgo/engine-kit"
 import type { TeamKey, WireCounts, WireKey } from "./catalogue"
 
 /**
@@ -138,6 +138,8 @@ export type PlayerView = {
   defused: number
   /** The wire cards the table uses, by kind (p. 9): known to everybody. */
   inPlay: WireCounts
+  /** What the list of the players shows for the whole table: the defusing wires found, out of those in play. Never a team: they are secret until the end. */
+  sharedScores: SharedScore[]
   /** The role cards the table prepared, by team, the one set aside included (p. 8): known to everybody. */
   roleCards: Record<TeamKey, number>
   /** The role card set aside at 4 and 7 players: `role` is `null` while the game goes on (nobody looks at it) and its face once it is over. `null` at the other tables. */
