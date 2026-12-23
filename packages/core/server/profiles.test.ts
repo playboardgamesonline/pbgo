@@ -30,8 +30,14 @@ describe("readProfileByHandle", () => {
       hideHistory: false,
       createdAt: "2026-10-01T09:00:00+00:00",
       details: { pronouns: null, country: null, city: null, favoriteGames: [], bio: null, languages: [] },
+      privateProfile: false,
     })
     expect(mocks.rpc).toHaveBeenCalledWith("profile_by_handle", { p_nickname: "ann", p_tag: 42 })
+  })
+
+  it("says that the profile is private, as the lookup of migration 0037 does", async () => {
+    mocks.rpc.mockResolvedValue({ data: [row({ private_profile: true })], error: null })
+    expect((await readProfileByHandle({ nickname: "Ann", tag: 42 }))?.privateProfile).toBe(true)
   })
 
   it("says what the member says of themselves, as the lookup gives it", async () => {

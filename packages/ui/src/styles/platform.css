@@ -594,6 +594,7 @@
     /*
      * The neutral scale of the platform: Tailwind's, step for step, with its four darkest steps a little darker (the backgrounds, about 0.03 under Tailwind's) so that the page is a true black, and no tint at all: a chroma of 0 all the way,
      * black, greys and white, nothing leaning to brown. Every grey of a platform screen is one of these steps, so changing them here changes the whole platform; `PLATFORM_THEME_COLOR` copies the first (`theme.test.ts` checks it).
+     * The four darkest steps lean to a hue where a page asks for it: a game's page sets `--tint` (how much, 0 to 1) and `--tint-hue` on the root, from the colours of the game's background (`tintOf` of `@pbgo/catalog`). A step gets a little darker as it takes the hue, so that the page stays a deep black (the owner, 2026-12-23) and never a coloured grey. No other page sets them, and the steps are then the plain ones.
      */
     --color-neutral-50: oklch(0.985 0 0);
     --color-neutral-100: oklch(0.97 0 0);
@@ -602,10 +603,10 @@
     --color-neutral-400: oklch(0.708 0 0);
     --color-neutral-500: oklch(0.556 0 0);
     --color-neutral-600: oklch(0.439 0 0);
-    --color-neutral-700: oklch(0.345 0 0);
-    --color-neutral-800: oklch(0.235 0 0);
-    --color-neutral-900: oklch(0.175 0 0);
-    --color-neutral-950: oklch(0.12 0 0);
+    --color-neutral-700: oklch(calc(0.345 - var(--tint, 0) * 0.015) calc(var(--tint, 0) * 0.022) var(--tint-hue, 0));
+    --color-neutral-800: oklch(calc(0.235 - var(--tint, 0) * 0.015) calc(var(--tint, 0) * 0.019) var(--tint-hue, 0));
+    --color-neutral-900: oklch(calc(0.175 - var(--tint, 0) * 0.015) calc(var(--tint, 0) * 0.016) var(--tint-hue, 0));
+    --color-neutral-950: oklch(calc(0.12 - var(--tint, 0) * 0.02) calc(var(--tint, 0) * 0.013) var(--tint-hue, 0));
     /* Colours: that scale, then the hues: destructive, success, the blue of what is confirmed, the four of a friend's presence (green online, blue in a game, orange-yellow inactive, red do not disturb), which only a dot wears, and the two of a sign-in provider's button */
     --background: var(--color-neutral-950);
     --foreground: var(--color-neutral-50);

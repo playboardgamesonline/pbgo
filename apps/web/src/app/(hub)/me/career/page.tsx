@@ -1,18 +1,17 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { mostRecent } from "@pbgo/accounts"
+import type { PlayedGame } from "@pbgo/accounts"
 import { requireAccount } from "@pbgo/accounts/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { cn } from "@pbgo/ui/utils"
 import { AccountShell } from "@/components/account-shell"
-import { CareerPanel } from "@/components/career-panel"
-import { GameFilter } from "@/components/game-filter"
+import { CareerNav } from "@/components/career-nav"
+import { CareerOverview, CareerSection } from "@/components/career-parts"
 import { GameRecord } from "@/components/game-record"
-import { LevelBadge } from "@/components/level-badge"
-import { PhoneCorner } from "@/components/phone-corner"
+import { dayLabel } from "@/lib/account-data"
 import { ownProfileHead } from "@/lib/profile-data"
-import { memberGames, recentGames } from "@/lib/member-games"
+import { gameLogos, memberCareer, memberGames } from "@/lib/member-games"
 import { memberLocale } from "@/lib/i18n/member-locale"
 import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
@@ -23,75 +22,76 @@ export async function generateMetadata(): Promise<Metadata> {
 /** How many finished games the history lists: the latest. */
 const HISTORY_GAMES = 50
 
+/** The games of a history by the day they ended (UTC, as their dates are written), the latest day first, as the history comes. */
+function byDay(games: readonly PlayedGame[]): { day: string; games: PlayedGame[] }[] {
+  const days = new Map<string, PlayedGame[]>()
+  for (const game of games) {
+    const day = new Date(game.playedAt).toISOString().slice(0, 10)
+    days.set(day, [...(days.get(day) ?? []), game])
+  }
+  return [...days].map(([day, list]) => ({ day, games: list }))
+}
+
 /**
- * The member's career, under the title of the pages of the navbar's tabs (`AccountShell`'s `title`: Career is a tab of the bar): the history of the games they finished, the latest first, on the left, in a page wider than the other pages of an account (`AccountShell wide`), and on the right their ranks and their figures. A row of buttons over the history, one for each game they
- * finished (`GameFilter`, in the order they were played in, the latest first, whichever game the career is narrowed to: `recentGames`), narrows the career to a game: `?game=<slug>` (the link of a game's page, "See history", lands on it), and the right side is then that game's figures and its rank with the bar toward the next division; for every game it is their figures over all of them, then the rank in each game they rated,
- * all as small cards (`CareerPanel`). The member's level is at the top right of the page: in the head from `lg` (`corner`), at the end of the row of buttons under it, and in the row of their picture on a phone with the tab bar (`PhoneCorner`). With one game played there is nothing to narrow to, and the right side is that game's. From `lg` only the history scrolls: the title (pinned by `AccountShell`), the row of buttons (`sticky` under the title, which fades the rows out as they go under it, and where the history has its room above the first row) and the right side (`sticky` too,
- * which scrolls on its own when it is taller than the window, with a quarter of a rem of room round it so that the ring and the shadow of its cards are not cut by that scroll) stay in view, the history ending above a margin at the foot of the window (3.5rem, the foot of the page too: a bar of the page's black over its last rows, with a fade over it, which the cards stop short of too; the cookie banner floats over them), and the room under the title is the margin of the grid (`mt-6`, the profile's too), which scrolls away; the focus of a row that is under them scrolls clear of them (`scroll-pt-80` of the page). Under `lg` nothing sticks, and the right
- * side comes between the row and the history, in a single column that is `grid-cols-1` (a track that may be narrower than what is in it), so that a long name beside a long rank cannot widen the page (the left side is `contents` there, so that its two parts are the grid's own). The games are the recorded ones (PLT-13: `memberGames`): a game that is being played is a table,
- * which the home lists, and is not part of a career yet.
+ * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`), in a page wider than the other pages of an account. Its games are its navigation (`CareerNav`): from `md` a column at the left that stays in view, on a phone a line at the top that scrolls sideways; a press on one
+ * narrows the page to it, `?game=<slug>`. Beside it, or under it on a phone, the overview (`CareerOverview`: the level, or the rank in the game picked, the share of games won, four figures), then the history of the games they finished, by day (`#history`, where the "See history" button of a game's page leads). With one game played there is nothing to
+ * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
  */
 export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[] }> }) {
   const account = await requireAccount("/me/career")
   const { game } = await searchParams
   const asked = typeof game === "string" && game !== "" ? game : undefined
-  // The order of the row of games is the one they were played in, whichever game the career is narrowed to: it is read apart from the history
-  const [first, recent, head] = await Promise.all([memberGames(account, HISTORY_GAMES, asked), recentGames(account), ownProfileHead(account)])
-  let member = first
-  // A game they have not finished one of (a link written by hand) narrows nothing: the history is the whole one
+  let [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES, asked), memberCareer(account, asked)])
+  const head = await ownProfileHead(account)
+  // A game they have not finished one of (a link written by hand) narrows nothing: the career is the whole one
   const filter = asked !== undefined && member.perGame.some((row) => row.slug === asked) ? asked : null
-  if (asked !== undefined && filter === null) member = await memberGames(account, HISTORY_GAMES)
+  if (asked !== undefined && filter === null) [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES), memberCareer(account)])
   const { games, perGame, ranks } = member
   const selected = filter ?? (perGame.length === 1 ? (perGame[0]?.slug ?? null) : null)
-  const filterGames = mostRecent(perGame, recent).map(({ slug, name }) => ({ slug, name }))
-  const filtered = filterGames.length > 1
+  const logos = await gameLogos(perGame.map((row) => row.slug))
   const locale = await memberLocale()
   const t = PROFILE_TEXTS[locale]
-  const level = t.level(head.level.level)
 
   return (
-    <AccountShell wide title={t.career} corner={<LevelBadge text={level} />}>
-      <PhoneCorner text={level} />
-      <div className="mt-6 grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-y-0 lg:[:root:has(&)]:scroll-pt-80">
-        <div className="contents lg:block lg:min-w-0">
-          <div
-            className={cn(
-              "order-1 flex items-center justify-between gap-3 lg:items-start",
-              !filtered && "lg:hidden",
-              "lg:sticky lg:top-(--head) lg:z-10 lg:bg-background lg:after:pointer-events-none lg:after:absolute lg:after:inset-x-0 lg:after:top-full lg:after:h-6 lg:after:bg-[linear-gradient(to_bottom,var(--background),transparent)]",
-            )}
-          >
-            {filtered && <GameFilter games={filterGames} selected={filter} locale={locale} className="min-w-0 flex-1" />}
-            <div className="ml-auto max-md:[html[data-tab-bar]_&]:hidden lg:hidden">
-              <LevelBadge text={level} />
+    <AccountShell wide title={t.career}>
+      <div className="mt-6 md:mt-8">
+        {games.length > 0 ? (
+          <div className={cn("grid grid-cols-1 gap-6", perGame.length > 1 && "md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8")}>
+            {perGame.length > 1 && <CareerNav games={perGame} logos={logos} selected={filter} locale={locale} />}
+            <div className="flex min-w-0 flex-col gap-6 md:gap-8">
+              <CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level} career={career} locale={locale} />
+              <CareerSection id="history" title={t.history} className="scroll-mt-28">
+                <div className="flex flex-col gap-6">
+                  {byDay(games).map(({ day, games: played }) => (
+                    <section key={day} aria-label={dayLabel(day, locale)} className="flex flex-col gap-2">
+                      <div className="flex items-baseline justify-between gap-3 px-1 text-sm text-muted-foreground tabular-nums">
+                        <h3 className="text-foreground">{dayLabel(day, locale)}</h3>
+                        <span>
+                          {t.games(played.length)} · {t.wins(played.filter((one) => one.result === "won").length)}
+                        </span>
+                      </div>
+                      {played.map((one) => (
+                        <GameRecord key={one.id} game={one} timeFormat={account.preferences.timeFormat} locale={locale} />
+                      ))}
+                    </section>
+                  ))}
+                </div>
+              </CareerSection>
             </div>
           </div>
-          <section aria-label={t.history} className={filtered ? "order-3 lg:pt-6 lg:pb-20" : "order-3 lg:pb-20"}>
-            {games.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                {games.map((played) => (
-                  <GameRecord key={played.id} game={played} timeFormat={account.preferences.timeFormat} locale={locale} />
-                ))}
-              </div>
-            ) : (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyTitle>{t.noFinishedTitle}</EmptyTitle>
-                  <EmptyDescription>{t.noFinishedText}</EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button asChild>
-                    <Link href="/games">{t.pickGame}</Link>
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            )}
-          </section>
-          <div aria-hidden className="hidden lg:sticky lg:bottom-0 lg:z-10 lg:-mt-14 lg:block lg:h-14 lg:bg-background lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-6 lg:before:bg-[linear-gradient(to_top,var(--background),transparent)]" />
-        </div>
-        <div className="order-2 lg:sticky lg:top-[calc(var(--head)-0.25rem)] lg:-m-1 lg:max-h-[calc(100svh-var(--head)-3rem)] lg:overflow-y-auto lg:p-1">
-          <CareerPanel selected={selected} ranks={ranks} perGame={perGame} locale={locale} />
-        </div>
+        ) : (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>{t.noFinishedTitle}</EmptyTitle>
+              <EmptyDescription>{t.noFinishedText}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button asChild>
+                <Link href="/games">{t.pickGame}</Link>
+              </Button>
+            </EmptyContent>
+          </Empty>
+        )}
       </div>
     </AccountShell>
   )

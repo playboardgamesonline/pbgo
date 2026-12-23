@@ -7,6 +7,7 @@ import { useAccount } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { isBetaGame, recentLaunches } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
+import { cn } from "@pbgo/ui/utils"
 
 /** The key of local storage that holds the slugs of the launches whose notice this device closed (the Cookie Policy names it). */
 export const CLOSED_LAUNCHES_KEY = "pbgo:closed-launches"
@@ -55,7 +56,7 @@ const snapshot = () => `${new Date().toISOString().slice(0, 10)}|${readRaw() ?? 
 const serverSnapshot = () => null
 
 /**
- * The notice of a game that went live, on every page of the hub with a navbar (the layout mounts it once): a small bar under the navbar that says the game is new (and in beta, when it is: `isBetaGame`) and leads to its page, with a cross that closes it for good on this device
+ * The notice of a game that went live, on every page of the hub with a navbar (the layout mounts it once): a small bar that covers nothing a page starts with (in the row of the navbar, between its two islands, where they leave it the room: from `xl` for a member, whose tabs are icons, and from `2xl` for a visitor; at the foot of the window under that, above the tab bar of a phone, and not on a member's home there, whose foot is the Play button) that says the game is new (and in beta, when it is: `isBetaGame`) and leads to its page, with a cross that closes it for good on this device
  * (`pbgo:closed-launches`). It tells the latest game that went live in the last two weeks (`recentLaunches`, from the registry's `launchedAt`) and that this device has not closed; a member who turned "New games" off in their settings
  * (`notifyNewGames`) never sees it. It is drawn after the page has loaded, in the browser, so that it never makes a page dynamic. The navbar draws it (`SiteHeader`), so it is on the pages that have one, and not on the game's own page (`/game/<slug>`, `/<slug>`), which says it already.
  */
@@ -69,6 +70,8 @@ export function NewGameNotice({ pathname }: { pathname: string }) {
   const launch = recentLaunches(new Date(`${day}T12:00:00Z`)).find(({ slug }) => !closed.has(slug))
   if (!launch || pathname === `/game/${launch.slug}` || pathname === `/${launch.slug}`) return null
 
+  const member = state.status === "signed-in"
+
   function close() {
     if (!launch) return
     trackClient("launch_notice_closed", { game: launch.slug })
@@ -76,7 +79,14 @@ export function NewGameNotice({ pathname }: { pathname: string }) {
   }
 
   return (
-    <aside aria-label="New game" className="pointer-events-none absolute inset-x-0 top-[calc(var(--spacing-navbar)-0.75rem)] z-30 flex justify-center px-gutter 2xl:top-6 2xl:z-40 2xl:h-14 2xl:items-center">
+    <aside
+      aria-label="New game"
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-gutter max-md:[html[data-tab-bar]_&]:bottom-[calc(var(--spacing-tab-bar)-0.25rem)]",
+        member ? "xl:absolute xl:top-6 xl:bottom-auto xl:z-40 xl:h-14 xl:items-center" : "2xl:absolute 2xl:top-6 2xl:bottom-auto 2xl:z-40 2xl:h-14 2xl:items-center",
+        pathname === "/home" && "max-xl:hidden",
+      )}
+    >
       <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border bg-popover/80 py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-lg backdrop-blur-md">
         <span className="truncate">
           <span className="font-medium">New</span>

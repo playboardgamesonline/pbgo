@@ -1,78 +1,56 @@
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
-import { SearchBar, SearchBarClear, SearchBarField, SearchBarInput, SearchBarSubmit } from "@pbgo/ui/platform/search-bar"
+import { FilterRow } from "@pbgo/ui/platform/filter-pill"
+import { SearchField } from "@pbgo/ui/platform/search-field"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
 import { PhoneSearch } from "@/components/phone-search"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
- * The search bar of a page of the navbar that lists something: one glass bar with the magnifier, the field and, once there is a text, the button that clears it, then what the page puts at its end
- * (`inBar`: the category of the games) and, under it, centred on a line of their own, the filters of what it lists (`below`). It is the same bar for the games, the tables and the tournaments, which
- * differ by what they search (`label`, and `placeholder`, which says it) and by their filters, which each page gives for itself. The page owns the text (`query`) and what it finds. The magnifier, or
- * Enter in the field, takes the visitor down to the results (`#results`); on a phone it also puts the keyboard away, which hid them.
+ * The search of a page of the navbar that lists something, on one line as wide as the list under it: the field, which takes the room that is left, then the filters of the page as pills (`filters`),
+ * which go under the field where the window is too narrow for both (under `lg`). It is the same for the games, the tables and the tournaments, which differ by what they search (`label`, and
+ * `placeholder`, which says it) and by their filters. The page owns the text (`query`) and the list, which follows it as it is typed: Enter only takes the visitor down to the results (`#results`).
  */
 export function PageSearch({
   label,
   placeholder,
   query,
   onQueryChange,
-  inBar,
-  below,
+  onSearch,
+  filters,
 }: {
-  /** What a screen reader hears of the bar and of the field: "Search games". */
+  /** What a screen reader hears of the search and of the field: "Search games". */
   label: string
   /** What the field says while it is empty: "Search games...". */
   placeholder: string
   query: string
   onQueryChange: (query: string) => void
-  /** What is at the end of the bar, after the field. */
-  inBar?: ReactNode
-  /** The filters of the page, under the bar. */
-  below?: ReactNode
+  /** Enter in the field, before the page goes down to the results. */
+  onSearch?: () => void
+  /** The filters of the page, as pills (`FilterPill`, `FilterToggle`). */
+  filters?: ReactNode
 }) {
-  const field = useRef<HTMLInputElement>(null)
-  const words = useHubTexts().search
-
+  const words = useHubTexts()
   return (
-    <>
-      <SearchBar
+    <div className="flex w-full flex-col gap-3 text-start lg:flex-row lg:items-center">
+      <SearchField
         aria-label={label}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (window.matchMedia("(pointer: coarse)").matches) field.current?.blur()
+        placeholder={placeholder}
+        value={query}
+        onValueChange={onQueryChange}
+        clearLabel={words.search.clear}
+        maxLength={MAX_QUERY_LENGTH}
+        className="max-lg:flex-none"
+        onSearch={() => {
+          onSearch?.()
           document.getElementById("results")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })
         }}
-      >
-        <SearchBarField>
-          <SearchBarSubmit aria-label={words.submit} />
-          <SearchBarInput
-            ref={field}
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            aria-label={label}
-            placeholder={placeholder}
-            maxLength={MAX_QUERY_LENGTH}
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-          />
-          {query !== "" && (
-            <SearchBarClear
-              aria-label={words.clear}
-              onClick={() => {
-                onQueryChange("")
-                field.current?.focus()
-              }}
-            />
-          )}
-        </SearchBarField>
-        {inBar}
-      </SearchBar>
-      {below}
-    </>
+      />
+      {filters && <FilterRow aria-label={words.filters.filters}>{filters}</FilterRow>}
+    </div>
   )
 }
 

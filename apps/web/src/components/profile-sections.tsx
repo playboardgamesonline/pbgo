@@ -4,6 +4,8 @@ import { getCatalog } from "@pbgo/catalog/server"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
+import type { MemberCareer } from "@pbgo/core/server/standings"
+import { CareerActivity, CareerPartners, CareerSection } from "@/components/career-parts"
 import { GameRecord } from "@/components/game-record"
 import { FavoriteGames, type FavoriteGame } from "@/components/profile-favorites"
 import { hasAbout, ProfileAbout } from "@/components/profile-about"
@@ -21,10 +23,16 @@ type ProfileSectionsProps = {
   details: ProfileDetails
   /** Their games, records and ranks; null when the member keeps them private and the visitor is somebody else. */
   games: MemberGames | null
+  /** What they played over the last weeks and the people they play with, null when the games are. */
+  career: MemberCareer | null
+  /** The profile is private and the visitor is no friend of theirs: the page says so, and nothing else. */
+  closed?: boolean
   /** The visitor is the member: an empty profile leads to the games, and a member who hides their games is told so. */
   own: boolean
   /** The member chose to show no games to the others: said to them on their own page, where they see everything. */
   hideHistory: boolean
+  /** The member chose that only their friends see the page: said to them on their own page. */
+  privateProfile: boolean
   /** The member's friends, for their own page only: another visitor never sees a list of friends. Null or absent: no zone (null where they could not be read). */
   friends?: readonly ProfileFriend[] | null
   /** How many of the latest games are listed. */
@@ -38,11 +46,21 @@ type ProfileSectionsProps = {
 
 /**
  * What a profile says under its head, the same on their own page and on anybody's: the bio in a card of its own with the languages they speak under it, and a card of the favourite games they picked just at its right, whose rank and record are one hover away; the figures in zones (the playtime with a podium of the games
- * they spent the most time at, the win rate with a podium of the games they win the most often and, on their own page, their friends); and the latest games with their opponents (each opponent with an account links to their profile). The games are the recorded ones (PLT-13). When the member
+ * they spent the most time at, the win rate with a podium of the games they win the most often and, on their own page, their friends); then, side by side from `lg`, the calendar of what they played with the people they play with, and the latest games with their opponents (each with an account links to their profile). The games are the recorded ones (PLT-13). When the member
  * hides their games, another visitor sees the bio, the favourites with no card on them and a line that says so. The member sees everything, with a note that the others do not. A member who has played nothing has an empty state in place of the games.
  */
-export async function ProfileSections({ details, games, own, hideHistory, friends, recent, allGamesHref, timeFormat, locale = "en" }: ProfileSectionsProps) {
+export async function ProfileSections({ details, games, career, closed = false, own, hideHistory, privateProfile, friends, recent, allGamesHref, timeFormat, locale = "en" }: ProfileSectionsProps) {
   const t = PROFILE_TEXTS[locale]
+  if (closed) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>{t.closedTitle}</EmptyTitle>
+          <EmptyDescription>{t.closedText}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
   const { entries } = await getCatalog()
   const catalog = new Map(entries.map((entry) => [entry.slug, entry]))
   const recordOf = new Map((games?.perGame ?? []).map((row) => [row.slug, row]))
@@ -59,8 +77,8 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
   // what it holds and the whole is aligned to the left, never stretched to the width of the page or to the height of its neighbour: the bio has a least width (a bio of a word is no sliver) and a most that keeps the favourites next to it, and it gives way a little before they leave it
   const about = (hasAbout(details) || favorites.length > 0) && (
     <div className="flex flex-col items-start gap-4 lg:flex-row">
-      <ProfileAbout details={details} className="w-full max-w-md min-w-64 lg:w-auto" locale={locale} />
-      {favorites.length > 0 && <FavoriteGames games={favorites} className="w-full max-w-md lg:w-auto lg:max-w-none lg:shrink-0" locale={locale} />}
+      <ProfileAbout details={details} className="w-full min-w-64 lg:w-auto lg:max-w-md" locale={locale} />
+      {favorites.length > 0 && <FavoriteGames games={favorites} className="w-full lg:w-auto lg:shrink-0" locale={locale} />}
     </div>
   )
   if (games === null) {
@@ -87,10 +105,10 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
 
   return (
     <div className="flex flex-col gap-10">
-      {own && hideHistory && (
+      {own && (privateProfile || hideHistory) && (
         <Alert>
           <AlertDescription>
-            {t.hiddenNote}{" "}
+            {[privateProfile && t.closedNote, hideHistory && t.hiddenNote].filter(Boolean).join(" ")}{" "}
             <Link href="/me/settings/privacy" className="text-foreground underline underline-offset-4">
               {t.hiddenLink}
             </Link>
@@ -118,24 +136,33 @@ export async function ProfileSections({ details, games, own, hideHistory, friend
         </Empty>
       )}
 
-      {latest.length > 0 && (
-        <section aria-labelledby="recent">
-          <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h2 id="recent" className="font-heading text-2xl">
-              {t.recentGames}
-            </h2>
-            {allGamesHref && (
-              <Link href={allGamesHref} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                {t.seeAll}
-              </Link>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            {latest.map((game) => (
-              <GameRecord key={game.id} game={game} timeFormat={timeFormat} locale={locale} />
-            ))}
-          </div>
-        </section>
+      {(career || latest.length > 0) && perGame.length > 0 && (
+        <div className="grid grid-cols-1 items-start gap-x-8 gap-y-10 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          {career && (
+            <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-1 lg:gap-y-8">
+              <CareerActivity activity={career.activity} locale={locale} />
+              <CareerPartners partners={career.partners} locale={locale} />
+            </div>
+          )}
+          {latest.length > 0 && (
+            <CareerSection
+              title={t.recentGames}
+              note={
+                allGamesHref && (
+                  <Link href={allGamesHref} className="text-sm underline-offset-4 hover:text-foreground hover:underline">
+                    {t.seeAll}
+                  </Link>
+                )
+              }
+            >
+              <div className="flex flex-col gap-2">
+                {latest.map((game) => (
+                  <GameRecord key={game.id} game={game} timeFormat={timeFormat} locale={locale} />
+                ))}
+              </div>
+            </CareerSection>
+          )}
+        </div>
       )}
     </div>
   )

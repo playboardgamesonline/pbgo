@@ -8,7 +8,7 @@ import { useAccount } from "@pbgo/accounts/client"
 import { trackClient, useFeatureFlag } from "@pbgo/analytics/client"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@pbgo/ui/platform/dropdown-menu"
 import { FavoriteMarkIcon } from "@pbgo/ui/platform/favorite-mark"
-import { Navbar, NavbarAction, NavbarActionMenu, NavbarIsland } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarAction, NavbarActionBar, NavbarActionMenu, NavbarIsland, NavbarMainAction } from "@pbgo/ui/platform/navbar"
 import { toast } from "@pbgo/ui/platform/sonner"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { consentIn, GAME_ALERT_CONSENTS } from "@pbgo/core/lib/consents"
@@ -22,11 +22,11 @@ import { useGameAlert } from "@/lib/use-game-alert"
 import { useFavorite } from "./game-favorite-mark"
 import { PlayButton } from "./play-button"
 
-// The top of a game's page on a phone, the way a native app has it: a round button that goes back to the games at the left, and at the right one capsule with Play (the menu of the big button, `PlayButton`), or, for a game to come, a bell that asks to be told when it is live (`AlertAction`),
-// and the menu of the game; the capsule turns into the menu of Play or of the game (`NavbarActionMenu`). It is the one bar of the page, fixed (`GamePhoneBar`, under `md`): for a visitor who is not signed in, in place of the site's bar, whose sign-in is then a row of the menu (`SiteHeader` leaves when this bar is there, by its
-// `data-slot`), and for a member behind the flag `web-app-install`, in place of the row of their picture, their friends and the offer to install. A member without the flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`).
-// The menu starts with three tiles side by side, the rules, the favourite (a member) and share, then has a row each for the member's own games of it (when they finished one) and the other sites: each publisher's and BoardGameGeek's, each only when the
-// Studio has it. The rules open the rulebook in the visitor's language, else the first one the game has. The buttons of the head have neither the rules nor the mark on a phone.
+// A game's page on a phone, the way a native app has it, has two bars. At its top, a round button that goes back to the games at the left, and at the right one capsule with the favourite of a member (`FavoriteAction`) and the menu of the game, which the capsule turns into (`NavbarActionMenu`). It is fixed (`GamePhoneBar`, under
+// `md`): for a visitor who is not signed in, in place of the site's bar, whose sign-in is then a row of the menu (`SiteHeader` leaves when this bar is there, by its `data-slot`), and for a member behind the flag `web-app-install`, in place of the row of their picture, their friends and the offer to install. A member without the
+// flag keeps the site's bar, which has their dock, and has the same two islands at the top of the head, which go with the page (`GamePhoneRow`, under `sm`). At its foot (`GameFootBar`), for everybody, in place of a member's tabs: Play (the menu of the big button, `PlayButton`), or, for a game to come, a bell that asks to be told when
+// it is live (`AlertAction`), and, a round button of its own beside it, the rules, which open the rulebook in the visitor's language, else the first one the game has. The menu has share, the member's own games of it (when they finished one) and the other sites: each publisher's and BoardGameGeek's, each only when the Studio has it.
+// The buttons of the head are not drawn on a phone.
 
 export type GameMenuProps = {
   slug: string
@@ -70,13 +70,32 @@ export function GamePhoneRow(props: GameMenuProps) {
   )
 }
 
-function Islands({ slug, name, live, refusal, rulebooks, publisherSites, bgg, played, signedIn }: GameMenuProps) {
+/** The foot of the page on a phone: a large button, Play or the bell of a game to come, and beside it a round one, the rules. */
+export function GameFootBar({ slug, name, live, refusal, rulebooks, signedIn }: GameMenuProps) {
+  const page = useGamePageTexts()
+  const [rulebook] = rulebooks
+  return (
+    <NavbarActionBar>
+      {live ? <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} /> : <AlertAction slug={slug} signedIn={signedIn} />}
+      {rulebook && (
+        <NavbarIsland>
+          <NavbarAction asChild aria-label={page.rules} title={page.rules}>
+            <a href={rulebook.href} target="_blank" rel="noopener noreferrer" lang={rulebook.language} onClick={() => trackClient("rules_opened", { game: slug })}>
+              <HugeiconsIcon icon={BookOpen01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
+            </a>
+          </NavbarAction>
+        </NavbarIsland>
+      )}
+    </NavbarActionBar>
+  )
+}
+
+function Islands({ slug, name, publisherSites, bgg, played, signedIn }: GameMenuProps) {
   const locale = useSiteLocale()
   const page = useGamePageTexts()
   const t = GAME_MENU_TEXTS[locale]
   const linkCopied = useUiWords().social.linkCopied
-  const [rulebook] = rulebooks
-  // Whether the menu has rows under its tiles, besides the way in
+  // Whether the menu has rows under share, besides the way in
   const rows = (signedIn && played) || publisherSites.length > 0 || bgg !== null
 
   // The phone's own share sheet, else the address is copied. A sheet the visitor closes is not a failure
@@ -108,8 +127,7 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, bgg, pl
         </NavbarAction>
       </NavbarIsland>
       <NavbarIsland>
-        {live && <PlayButton compact slug={slug} name={name} refusal={refusal} label={page.play} />}
-        {!live && <AlertAction slug={slug} signedIn={signedIn} />}
+        {signedIn && <FavoriteAction slug={slug} />}
         <NavbarActionMenu
           trigger={
             <NavbarAction aria-label={t.more}>
@@ -117,25 +135,14 @@ function Islands({ slug, name, live, refusal, rulebooks, publisherSites, bgg, pl
             </NavbarAction>
           }
         >
-          <div className="flex">
-            {rulebook && (
-              <DropdownMenuItem asChild className={TILE}>
-                <a href={rulebook.href} target="_blank" rel="noopener noreferrer" onClick={() => trackClient("rules_opened", { game: slug })}>
-                  <HugeiconsIcon icon={BookOpen01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-                  {page.rules}
-                </a>
-              </DropdownMenuItem>
-            )}
-            {signedIn && <FavoriteTile slug={slug} text={t.favorite} />}
-            <DropdownMenuItem className={TILE} onSelect={() => void share()}>
-              <HugeiconsIcon icon={Share03Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-              {t.share}
-            </DropdownMenuItem>
-          </div>
+          <DropdownMenuItem className="py-2.5" onSelect={() => void share()}>
+            <HugeiconsIcon icon={Share03Icon} strokeWidth={2} aria-hidden="true" />
+            {t.share}
+          </DropdownMenuItem>
           {rows && <DropdownMenuSeparator />}
           {signedIn && played && (
             <DropdownMenuItem asChild className="py-2.5">
-              <Link href={`/me/career?game=${slug}`}>
+              <Link href={`/me/career?game=${slug}#history`}>
                 <HugeiconsIcon icon={Medal01Icon} strokeWidth={2} aria-hidden="true" />
                 {t.history}
               </Link>
@@ -185,32 +192,21 @@ function AlertAction({ slug, signedIn }: { slug: string; signedIn: boolean }) {
   }
 
   return (
-    <NavbarAction aria-label={asked ? t.willEmail : t.notifyLive} title={asked ? t.soonStop : undefined} aria-pressed={signedIn ? asked : undefined} disabled={on === null || pending} data-cta="game_alert" data-cta-game={slug} onClick={() => void ask()}>
-      <HugeiconsIcon icon={asked ? Tick02Icon : Notification01Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-    </NavbarAction>
+    <NavbarMainAction quiet={asked} title={asked ? t.soonStop : undefined} aria-pressed={signedIn ? asked : undefined} disabled={on === null || pending} data-cta="game_alert" data-cta-game={slug} onClick={() => void ask()}>
+      <HugeiconsIcon icon={asked ? Tick02Icon : Notification01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{asked ? t.willEmail : t.notifyLive}</span>
+    </NavbarMainAction>
   )
 }
 
-/** A tile at the top of the menu: its icon over its word, the tiles sharing the width. */
-const TILE = "min-w-0 flex-1 flex-col justify-center gap-1.5 px-1 py-3 text-center text-xs"
-
-/** The favourite of a member: the mark, filled when the game is one of theirs. The menu stays open, so that the mark is seen to change. Nothing when the favourites cannot be read. */
-function FavoriteTile({ slug, text }: { slug: string; text: string }) {
+/** The favourite of a member: the mark, filled when the game is one of theirs, a press adding or removing it. Nothing when the favourites cannot be read. */
+function FavoriteAction({ slug }: { slug: string }) {
   const { status, on, label, toggle } = useFavorite(slug)
   if (status === "none") return null
   return (
-    <DropdownMenuItem
-      className={TILE}
-      aria-label={label}
-      disabled={status === "unknown"}
-      onSelect={(event) => {
-        event.preventDefault()
-        void toggle()
-      }}
-    >
+    <NavbarAction aria-label={label} title={label} aria-pressed={on} disabled={status === "unknown"} onClick={() => void toggle()}>
       <FavoriteMarkIcon on={on} className="size-5" />
-      {text}
-    </DropdownMenuItem>
+    </NavbarAction>
   )
 }
 

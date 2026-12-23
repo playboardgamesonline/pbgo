@@ -9,6 +9,7 @@ import { cleanName, nameProblem, slugProblem } from "@pbgo/games/slug"
 import { CREATOR_ROLES, GALLERY_MAX, HELPERS_MAX, LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
 // A value import from a sibling file would need a `.ts` extension, which apps/web's tsc refuses: only types come from there
 import type { ArtSlot, CatalogExpansion, CatalogGame, Creator, GalleryItem, GameHelper, GameMode, Publisher } from "./catalog"
+import { tintOf } from "@pbgo/catalog/tint"
 
 /** The platform's own project (`playboardgamesonline`) and its dataset: the one the Studio of `platform/apps/studio` edits and the seed of `platform/content` fills. */
 export const PLATFORM_PROJECT_ID = "mhgqs6fe"
@@ -56,7 +57,7 @@ export const CATALOG_QUERY = `{
     "baseGame": baseGame->slug.current,
     "logo": coalesce(logo[language == $language][0].value.asset->url, logo[language == "en"][0].value.asset->url, logo.asset->url),
     "cover": coalesce(cover[language == $language][0].value.asset->url, cover[language == "en"][0].value.asset->url, cover.asset->url),
-    "icon": icon.asset->url, "background": background.asset->url,
+    "icon": icon.asset->url, "background": background.asset->url, "palette": background.asset->metadata.palette,
     "gallery": gallery[]{ caption, "image": asset->url, "video": video.asset->url, "poster": poster.asset->url },
     "helpers": helpers[]{ key, title },
     "modes": modes[]{ key, title, "names": names[]{ language, value }, "descriptions": description[]{ language, value }, "picture": picture.asset->url, "icon": icon.asset->url }
@@ -385,6 +386,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
         publishers: publishersOf(raw.publishers, projectId, dataset),
         rules: byLanguage((language) => rulesLinkOf(raw, language)),
         pictures,
+        tint: pictures.background ? tintOf(raw.palette) : null,
         gallery: galleryOf(raw.gallery, projectId, dataset),
         helpers: helpersOf(raw.helpers),
         modes: modesOf(raw.modes, projectId, dataset),
