@@ -1,3 +1,22 @@
 /* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
 @import "@pbgo/core/styles/game.css";
 @source ".";
+
+/* The lettering of Trio: Sansita for the titles, the free relative of Mexica Black SC, the font of the numbers on the cards, and Inter for the text in place of the rulebook's Helvetica Neue (both SIL Open Font License). A font uploaded in the gamemaster (Visual) wins. */
+@font-face {
+  font-family: "Trio Title";
+  font-weight: 100 500;
+  font-display: swap;
+  src: url("@fontsource/sansita/files/sansita-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Trio Title";
+  font-weight: 600 900;
+  font-display: swap;
+  src: url("@fontsource/sansita/files/sansita-latin-900-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-title: "Trio Title", var(--font-body);
+}

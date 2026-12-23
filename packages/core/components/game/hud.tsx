@@ -38,7 +38,7 @@ function CornerLogo() {
   const { Logo } = useBinding()
   if (!logo) return null
   return (
-    <div className="absolute top-[max(2rem,env(safe-area-inset-top))] left-[max(2.5rem,env(safe-area-inset-left))] z-10" style={{ height: cornerLogoHeight(logo) }}>
+    <div className="absolute top-[max(3rem,env(safe-area-inset-top))] left-[max(3.75rem,env(safe-area-inset-left))] z-10" style={{ height: cornerLogoHeight(logo) }}>
       <Logo src={logo} alt={title} className="h-full w-auto max-w-none object-contain object-left" />
     </div>
   )

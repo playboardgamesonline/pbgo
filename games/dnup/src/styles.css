@@ -13,4 +13,5 @@
 :root {
   --font-body: "Inter Variable", system-ui, sans-serif;
   --font-title: "dnup Title", var(--font-body);
+  --display-scale: 1.3;
 }

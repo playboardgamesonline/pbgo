@@ -40,11 +40,11 @@ Under the turn line, a game says what holds for everybody this turn or this roun
 | dnup | The round, the goal |
 | Flip 7: With a Vengeance | The round, the score that ends the game (Flip 7's rows) |
 | Trio | The mode of the game |
-| Courtisans | Nothing |
+| Courtisans | Nothing; its prompt is drawn on one line behind the back of a card (`promptPicture`), naming who still gets one: "You · the Queen · an opponent" |
 
 Two pieces make it, given to `Ticker` as its `status`:
 
-- **The reference row**, `TurnInfo` (`packages/core/components/game/turn-info.tsx`): a pictogram, quiet words, a value. It covers what nearly every game says (the round, the goal). The words are the game's, from its Sanity project: the row takes the game's sentence and its values (`text="Round {number}"`, `values={{ number: 3 }}`) and cuts it at the values, so that a language that puts the value first reads right. The pictogram is one of the kit's (`TURN_INFO_ICONS`).
+- **The reference row**, `TurnInfo` (`packages/core/components/game/turn-info.tsx`): quiet words and a value in the game's accent, with one picture of the game's own at the head of the first (`picture`: the back of its cards, a token, a face), never a pictogram of the platform's. It covers what nearly every game says (the round, the goal). The words are the game's, from its Sanity project: the row takes the game's sentence and its values (`text="Round {number}"`, `values={{ number: 3 }}`) and cuts it at the values, so that a language that puts the value first reads right. The rows of a game stand on one line (`OneLine`), in its title font: a line longer than the column shrinks a little and is never cut, so a game says there only what counts in it.
 - **A component of the game's own**, beside the rows, when a row cannot say it: the colours out of a deal as dots, a gauge. It keeps the scale of the rows, with `TurnInfoLabel` for its quiet words and `TurnInfoValue` for what is strong.
 
 ## The log

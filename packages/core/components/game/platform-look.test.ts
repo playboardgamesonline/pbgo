@@ -12,13 +12,13 @@ import { describe, expect, it } from "vitest"
 const HERE = fileURLToPath(new URL(".", import.meta.url))
 
 /** Drawn in the game's look. */
-const IN_THE_GAMES_LOOK = ["ticker.tsx", "table-players.tsx", "game-over-card.tsx"]
+const IN_THE_GAMES_LOOK = ["ticker.tsx", "table-players.tsx", "turn-info.tsx", "chat.tsx", "reaction-wheel.tsx", "game-over-card.tsx"]
 
 /** The platform's look, by decision: the social dock and the menu of its picture (`hud.tsx` holds the corner that mounts them), the card of a player that opens on a row of the list (the social side of a seat), and the screens of a table that starts, which are the platform's own moment (PLT-107). */
 const THE_PLATFORMS = ["hud.tsx", "hud-dock.tsx", "game-menu.tsx", "player-card.tsx", "start-screen.tsx", "ready-screen.tsx"]
 
-/** Still drawn in the platform's look, to move to the game's one at a time (the chat has its messages in the game's look already, its field and its palette are left). */
-const NOT_MOVED_YET = ["chat.tsx", "game-windows.tsx", "leave-dialog.tsx", "prompt-host.tsx"]
+/** Still drawn in the platform's look, to move to the game's one at a time. */
+const NOT_MOVED_YET = ["game-windows.tsx", "leave-dialog.tsx", "prompt-host.tsx"]
 
 /** What is the platform's: its class, or a component of it, which carries the class itself. */
 const WEARS_THE_PLATFORM = /(?<![\w-])platform(?![\w-])\s+[a-z]|@pbgo\/ui\/platform\//

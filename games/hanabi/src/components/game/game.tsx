@@ -73,7 +73,7 @@ export function Game(props: Props) {
 function Status({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   if (view.turnsLeft === null) return null
-  return <TurnInfo icon="turns" text={catalog.words.lastRoundStatus} values={{ count: view.turnsLeft }} />
+  return <TurnInfo picture={catalog.back} text={catalog.words.lastRoundStatus} values={{ count: view.turnsLeft }} />
 }
 
 function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {

@@ -1,6 +1,6 @@
 "use client"
 
-import type { PlayerView } from "@odin/engine"
+import type { ColorKey, PlayerView } from "@odin/engine"
 import dynamic from "next/dynamic"
 import type { OdinEvent } from "@odin/engine"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -55,18 +55,26 @@ export function Game(props: Props) {
   )
 }
 
-/** The names of colours in a list, in the order of the view: the colours out of the game at two players */
-const namesOf = (keys: readonly string[], catalog: ClientCatalog) => keys.map((key) => catalog.colors[key as keyof ClientCatalog["colors"]]).join(", ")
+/** A colour as its cards print it: the diamond and the rune of the corner of its 1, cut from the face; its name where the Studio has no face */
+function ColorMark({ color, catalog }: { color: ColorKey; catalog: ClientCatalog }) {
+  const face = catalog.faces[`card-${color}-1`]
+  const name = catalog.colors[color]
+  if (!face) return <>{name}</>
+  return <span role="img" aria-label={name} title={name} className="inline-block size-[1.6em] shrink-0 rounded-[0.18em]" style={{ backgroundImage: `url("${face}")`, backgroundSize: "5em auto", backgroundPosition: "-0.2em -0.35em" }} />
+}
 
-/** Under the main line of the ticker: the hand going on and the points that end the game, and at two players the two colours out of the game. */
+/** The information of the turn, on one line: the hand going on, then the points that end the game or, at two players, the two colours out of it, which count more. */
 function DealStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   const { words } = catalog
   return (
     <>
-      <TurnInfo icon="round" text={words.dealNumber} values={{ number: view.deal }} />
-      <TurnInfo icon="goal" text={words.target} values={{ count: view.target }} />
-      {view.out.length > 0 && <TurnInfo text={words.colorsOut} values={{ colors: namesOf(view.out, catalog) }} />}
+      <TurnInfo picture={catalog.backUrl} text={words.dealNumber} values={{ number: view.deal }} />
+      {view.out.length > 0 ? (
+        <TurnInfo text={words.colorsOut} values={{ colors: view.out.map((color) => <ColorMark key={color} color={color} catalog={catalog} />) }} />
+      ) : (
+        <TurnInfo text={words.target} values={{ count: view.target }} />
+      )}
     </>
   )
 }

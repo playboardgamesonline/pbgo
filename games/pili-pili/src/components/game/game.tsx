@@ -56,8 +56,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.roundNumber} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+      <TurnInfo picture={catalog.piliUrl} text={catalog.words.roundNumber} values={{ number: view.round }} />
+      <TurnInfo text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
     </>
   )
 }

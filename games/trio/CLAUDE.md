@@ -217,7 +217,7 @@ The defaults of the binding (`SETTINGS_DEFAULTS` of `src/index.ts`, `DEFAULT_SKI
 
 Other colours measured, for the owner: the banner `backgrounds/BACKGROUND_01.jpg` (black `#0d0804`, yellow `#f8e91a`, pink `#e63085`, orange `#f8a523`), and every face's main colour (1 `#9c2183`, 2 `#ef7926`, 3 `#005fa5`, 4 `#db1614`, 5 `#e5318a`, 6 `#42ac46`, 7 a gold gradient about `#c9961a`, 8 `#007856`, 9 `#b91c4c`, 10 `#fdc500`, 11 `#d1d823`, 12 `#28b6be`). `brand/brand.md` gives `#FBEB12` for the yellow, sampled from the same box; the most common yellow pixel of the file is `#fdea12`.
 
-- The lettering: the rulebooks embed Mexica Black SC, Retrochips, Rodfat Two and Helvetica Neue, and no font file of Trio is in the owner's folders: the table writes in the kit's lettering and the page in the platform's until the owner uploads fonts to the game's settings; the binding names none
+- The lettering: the rulebooks embed Mexica Black SC, Retrochips, Rodfat Two and Helvetica Neue, and no font file of Trio is in the owner's folders: the titles are in Sansita, the free relative of Mexica, and the text in Inter (`styles.css`, `UI_THEME.lettering`), until the owner uploads the fonts to the game's settings
 - The cards (`TRIO_CARDS` of `scene.tsx`, through `CardLook` of the kit): Odin's and dnup's look, hardly any bloom and no breathing, no shine, a card under the pointer pushed up with a small spring
 - Skin and in-game theme (`DEFAULT_SKIN`, `UI_THEME`): the six player colours above, calm motion, round avatars, the announcements in the display font over the black, with the yellow rule
 

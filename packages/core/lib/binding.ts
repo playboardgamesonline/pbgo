@@ -80,7 +80,7 @@ export type UiTheme = {
   /** "calm" (default): fades and short slides · "lively": also confetti, springs and the emoji burst. Reduced motion always wins. */
   motion?: "calm" | "lively"
   /** The fonts the game brings itself (`@font-face` of its runtime), as CSS font families, for the lettering on the table: a font uploaded to its settings goes before them, the kit's own follows them (default: the kit's own) */
-  lettering?: { display?: string; body?: string }
+  lettering?: { display?: string; body?: string; /** A family that holds the figures alone, put before the display font, uploaded or not, whose own figures do not read */ figures?: string }
   /** The full-screen announcements (start, round, your turn, victory): their type, colours, veil over the table, hairlines and confetti */
   announcement?: {
     /** Font of the title and the subtitle: a CSS font-family value (default: the skin's accent font, else its title font) */

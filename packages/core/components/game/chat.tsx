@@ -38,8 +38,8 @@ function burst(emoji: string): Particle[] {
 /**
  * Chat of the game, bottom right, against the bottom edge of the screen like the table: the cookie banner floats over it (its `z-50`) until the visitor answers, and does not lift it. Messages show up then fade out; hovering or
  * typing brings the recent history back. It steps aside to the left of the social dock when that opens (`GameHud` is the `group/hud` that sees it).
- * The messages are text laid on the table with no pill behind them (`table-ink`), in the game's look; the field, the palette of reactions and the toggle are still the platform's (`platform-look.test.ts` lists the chat as not moved yet).
- * Nicknames in the player's color. Realtime broadcast without storage (nothing is kept once the game is left).
+ * The messages are text laid on the table with no pill behind them (`table-ink`), in the game's look, and so are the field, the palette of reactions and the toggle: the game's fonts, its dark surface and its accent.
+ * Nicknames in the player's colour, as in the log. Realtime broadcast without storage (nothing is kept once the game is left).
  * Sending goes through the chat API route (author = player cookie); the channel is only listened to.
  *
  * A reaction is a message made of its emoji (and its sound). Lively games (`UI_THEME.motion`) also let the emojis float up the
@@ -216,8 +216,7 @@ export function Chat({ className }: { className?: string }) {
                 shown ? "opacity-100" : "hidden opacity-0",
               )}
             >
-              <span className="mr-1.5 inline-flex items-center gap-1.5 font-semibold">
-                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color(m.playerId) }} />
+              <span className="mr-1.5 font-semibold brightness-150" style={{ color: color(m.playerId) }}>
                 {nickname(m.playerId)}
               </span>
               <span className="break-words">{m.text}</span>
@@ -232,7 +231,7 @@ export function Chat({ className }: { className?: string }) {
           onSubmit={send}
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           className={cn(
-            "platform pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border glass py-1 pr-1 pl-4 short:mb-1.5 short:py-2 short:opacity-100 opacity-60 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none",
+            "pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border border-foreground/20 bg-surface-dark/75 backdrop-blur-md focus-within:border-accent-game/70 py-1 pr-1 pl-4 short:mb-1.5 short:py-2 short:opacity-100 opacity-80 transition-[opacity,border-color] duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none",
             !open && "short:hidden",
           )}
         >
@@ -246,7 +245,7 @@ export function Chat({ className }: { className?: string }) {
             placeholder={t("chatPlaceholder")}
             aria-label={t("chatPlaceholder")}
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground/60"
           />
           <div ref={boardRef} className="relative short:hidden">
             <AnimatePresence>
@@ -256,17 +255,17 @@ export function Chat({ className }: { className?: string }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.96 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute right-0 bottom-full grid w-44 grid-cols-4 gap-1 rounded-3xl border glass p-2 pb-2 shadow-float [margin-bottom:0.35rem] before:absolute before:inset-x-0 before:-bottom-2 before:h-2 before:content-['']"
+                  className="absolute right-0 bottom-full grid w-44 grid-cols-4 gap-1 rounded-3xl border border-foreground/20 bg-surface-dark/90 p-2 pb-2 backdrop-blur-md shadow-float [margin-bottom:0.35rem] before:absolute before:inset-x-0 before:-bottom-2 before:h-2 before:content-['']"
                 >
                   {reactions.map((r) => (
-                    <button key={r.id} type="button" title={reactionLabel(r, t)} aria-label={reactionLabel(r, t)} onClick={() => react(r)} className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-xl transition-transform hover:scale-125 hover:bg-muted active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100">
+                    <button key={r.id} type="button" title={reactionLabel(r, t)} aria-label={reactionLabel(r, t)} onClick={() => react(r)} className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-xl transition-transform hover:scale-125 hover:bg-foreground/10 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100">
                       {r.emoji}
                     </button>
                   ))}
                 </motion.div>
               )}
             </AnimatePresence>
-            <button type="button" aria-label={t("chatReactions")} aria-expanded={board} title={t("chatReactions")} onClick={() => { prepareSoundboard(); setBoard((b) => !b) }} className={cn("flex size-8 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted", board && "bg-muted")}>
+            <button type="button" aria-label={t("chatReactions")} aria-expanded={board} title={t("chatReactions")} onClick={() => { prepareSoundboard(); setBoard((b) => !b) }} className={cn("flex size-8 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/10", board && "bg-foreground/10")}>
               <SmilePlusIcon className="size-4.5" strokeWidth={1.8} />
             </button>
           </div>
@@ -284,7 +283,7 @@ export function Chat({ className }: { className?: string }) {
             aria-controls={formId}
             title={t("chat")}
             onClick={() => setOpen((o) => !o)}
-            className="platform pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border glass text-foreground shadow-float transition-colors hover:bg-muted motion-reduce:transition-none"
+            className="pointer-events-auto flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/20 bg-surface-dark/75 text-foreground shadow-float backdrop-blur-md transition-colors hover:bg-surface-dark motion-reduce:transition-none"
           >
             {open ? <XIcon className="size-5" strokeWidth={1.8} /> : <MessageCircleIcon className="size-5" strokeWidth={1.8} />}
           </button>

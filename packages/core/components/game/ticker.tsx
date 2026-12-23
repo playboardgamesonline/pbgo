@@ -10,6 +10,7 @@ import { shortName } from "../../lib/short-name"
 import { useText } from "../skin-provider"
 import { useGame } from "./context"
 import { PlayerAvatar } from "./player-seat"
+import { OneLine } from "./one-line"
 import { hasPrompt, PromptLine } from "./prompt-line"
 import { useTurnHeld } from "./turn-held"
 import { BreakRing, ROUND_BREAK_SECONDS } from "./round-break"
@@ -87,6 +88,9 @@ function WaitingLabel({ playerIds }: { playerIds: readonly string[] }) {
 /** The history fades out at the bottom, and at the top once it has scrolled, so that a line is never cut off sharp */
 const fadeOf = (scrolled: boolean) => `linear-gradient(to bottom, ${scrolled ? "transparent 0%, black 12%" : "black 0%"}, black var(--log-solid, 55%), transparent 100%)`
 
+/** The rows of the information of the turn on their one line: a quiet dot between two of them */
+const INFO_ROWS = "[&>div>*+*]:before:mr-[0.1em] [&>div>*+*]:before:text-foreground/40 [&>div>*+*]:before:content-['·']"
+
 /** One turn of the history as the view draws it: the colour of its player's seat, their name, and what they did */
 export type TickerTurn = { key: string | number; color: string | undefined; name: React.ReactNode; entries: { key: string | number; node: React.ReactNode }[] }
 
@@ -104,6 +108,7 @@ export function TickerView({
   line,
   prompt,
   showPrompt = false,
+  promptPicture,
   info,
   turns,
   sentences = false,
@@ -122,6 +127,8 @@ export function TickerView({
   prompt?: React.ReactNode
   /** Draw `prompt` under the main line too (`showPrompt` of `Ticker`) */
   showPrompt?: boolean
+  /** A picture of the game at the head of the prompt that is drawn (`promptPicture` of `Ticker`) */
+  promptPicture?: string | null
   info?: React.ReactNode
   turns: TickerTurn[]
   sentences?: boolean
@@ -141,7 +148,7 @@ export function TickerView({
   return (
     <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2 rail:contents">
       <PromptLine prompt={prompt} />
-      {column && info && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] leading-none group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1">{info}</div>}
+      {column && info && <div className="mb-3 has-[>div>div:empty]:hidden font-display text-[length:calc(0.9375rem*var(--display-scale,1))] leading-none group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1"><OneLine className={INFO_ROWS}>{info}</OneLine></div>}
       <motion.div
         key={headKey}
         initial={{ opacity: 0, y: -travel(motionMode, 6) }}
@@ -153,20 +160,23 @@ export function TickerView({
         {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (inHead || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
         <p className={cn("min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-base rail:leading-tight", crowned && "rail:sr-only")}>{line}</p>
         {hasShownPrompt && (
-          <motion.p
+          <motion.div
             key={typeof prompt === "string" ? prompt : undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={enter}
             aria-hidden
-            title={typeof prompt === "string" ? prompt : undefined}
-            // one line: a player who knows the game reads it at a glance. The column is narrower than the longest of them, which goes on a second line there and is never cut
-            className="max-w-full truncate text-sm leading-snug text-foreground/70 short:text-xs rail:col-span-2 rail:text-[0.8125rem] rail:text-balance rail:whitespace-normal"
+            // one line: a player who knows the game reads it at a glance. `OneLine` shrinks the longest of them to the width of the column
+            className="w-full max-w-full text-sm leading-snug text-foreground/80 short:text-xs rail:col-span-2"
           >
-            {prompt}
-          </motion.p>
+            <OneLine>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a picture of the board, already loaded by it and served as it is */}
+              {promptPicture && <img src={promptPicture} alt="" className="h-[1.7em] w-auto shrink-0 rounded-[0.18em]" />}
+              <span>{prompt}</span>
+            </OneLine>
+          </motion.div>
         )}
-        {inHead && <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-none short:text-xs">{inHead}</div>}
+        {inHead && <OneLine className={cn("font-display text-sm leading-none short:text-xs", INFO_ROWS)}>{inHead}</OneLine>}
       </motion.div>
       <motion.div
         key={`line-${headKey}`}
@@ -185,7 +195,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-full rail:max-w-none rail:shrink rail:border-t rail:border-foreground/10 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-full rail:max-w-none rail:shrink rail:border-t rail:border-accent-game/30 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
@@ -262,6 +272,7 @@ export function Ticker({
   idle,
   prompt,
   showPrompt = false,
+  promptPicture,
   status,
   history,
   sentences = false,
@@ -278,6 +289,8 @@ export function Ticker({
    * banner writes no instruction in any other game. One short, fixed sentence of the game's words
    */
   showPrompt?: boolean
+  /** A picture of the game at the head of the prompt that is drawn: the back of its cards, a token */
+  promptPicture?: string | null
   /** The information of the turn beside the main line: rows of `TurnInfo` (the round, what ends the game) and, when a row cannot say it, a component of the game's own */
   status?: React.ReactNode
   history: HistoryTurn[]
@@ -332,6 +345,7 @@ export function Ticker({
       line={rest || kept ? breakLine((rest ?? kept)!) : opening ? waiting : several ? <WaitingLabel playerIds={several} /> : turn ? <TurnLabel playerId={turn} /> : waiting}
       prompt={kept || opening ? null : prompt}
       showPrompt={showPrompt}
+      promptPicture={promptPicture}
       info={status || undefined}
       turns={history.map((entry) => ({ key: entry.key, color: color(entry.playerId), name: <PlayerName id={entry.playerId} />, entries: entry.entries }))}
       sentences={sentences}

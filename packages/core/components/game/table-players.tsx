@@ -47,7 +47,7 @@ export function TablePlayers({ className }: { className?: string }) {
                     away ? "opacity-50" : anyWaiting && !plays && "opacity-70",
                   )}
                 >
-                  <PlayerSeatLabel playerId={player.id} size="sm" label={me ? t("me") : undefined} className="min-w-0 text-base leading-tight short:text-sm" nameClassName="brightness-150 snug:sr-only snug:group-focus-within/players:not-sr-only snug:group-hover/players:not-sr-only" />
+                  <PlayerSeatLabel playerId={player.id} size="sm" label={me ? t("me") : undefined} className="min-w-0 text-base leading-tight short:text-sm" nameClassName="font-display text-[length:calc(1em*var(--display-scale,1))] brightness-150 snug:sr-only snug:group-focus-within/players:not-sr-only snug:group-hover/players:not-sr-only" />
                   <AnimatePresence initial={false}>
                     {plays && (
                       <motion.span key="crown" initial={{ opacity: 0, scale: motionMode === "reduced" ? 1 : 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: fade(motionMode, 0.25), ease: EASE_STANDARD }} className="shrink-0 snug:order-first">
@@ -55,7 +55,7 @@ export function TablePlayers({ className }: { className?: string }) {
                       </motion.span>
                     )}
                   </AnimatePresence>
-                  {score !== undefined && <span className="ml-auto snug:ml-0 font-display text-lg leading-none tabular-nums short:text-base">{score}</span>}
+                  {score !== undefined && <span className="ml-auto snug:ml-0 font-display text-[length:calc(1.125rem*var(--display-scale,1))] leading-none tabular-nums short:text-[length:calc(1rem*var(--display-scale,1))]">{score}</span>}
                 </div>
               </PlayerCard>
             </li>

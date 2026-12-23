@@ -64,8 +64,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const left = view.players.length - view.cutThisRound
   return (
     <>
-      <TurnInfo icon="round" text={words.round} values={{ number: view.round, rounds: ROUNDS }} />
-      <TurnInfo icon="turns" text={words.cutsLeft} values={{ count: left }} />
+      <TurnInfo text={words.round} values={{ number: view.round, rounds: ROUNDS }} />
+      <TurnInfo text={words.cutsLeft} values={{ count: left }} />
       {view.me && <TurnInfo label={words.yourWires} value={fill(words.wireCounts, { safe: view.me.left.safe, defusing: view.me.left.defusing, bomb: view.me.left.bomb })} />}
     </>
   )

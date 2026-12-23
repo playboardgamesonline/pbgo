@@ -13,11 +13,12 @@ export const LETTERING_WEIGHT = 700
 /** The fonts of the lettering on the table, and its weight: the display font for the names, the counts and the pads, the body font for the sentences, and the accent font for what a board writes large in the game's own flourish (a card's name on its face), which is the display font where the game uploaded no accent */
 export type Lettering = { display: string; body: string; accent: string; weight: number }
 
-/** The lettering when a game uploaded a display font, a body font and an accent font, or not, and with the fonts it brings itself (`own`, `UI_THEME.lettering`), which an uploaded one goes before: the kit's own font follows each as its fallback (the display font follows the accent), so the lettering reads in it until the uploaded font has loaded, and for a game that uploaded none */
-export function lettering({ display, body, accent = false, own }: { display: boolean; body: boolean; accent?: boolean; own?: { display?: string; body?: string } }): Lettering {
+/** The lettering when a game uploaded a display font, a body font and an accent font, or not, and with the fonts it brings itself (`own`, `UI_THEME.lettering`), which an uploaded one goes before, but for its figures: the kit's own font follows each as its fallback (the display font follows the accent), so the lettering reads in it until the uploaded font has loaded, and for a game that uploaded none */
+export function lettering({ display, body, accent = false, own }: { display: boolean; body: boolean; accent?: boolean; own?: { display?: string; body?: string; figures?: string } }): Lettering {
   const ownDisplay = own?.display ? `${own.display}, ${PLATE_FONT}` : PLATE_FONT
   const ownBody = own?.body ? `${own.body}, ${TABLE_FONT}` : TABLE_FONT
-  const displayFont = display ? `"${UPLOADED_TITLE_FONT}", ${ownDisplay}` : ownDisplay
+  const words = display ? `"${UPLOADED_TITLE_FONT}", ${ownDisplay}` : ownDisplay
+  const displayFont = own?.figures ? `${own.figures}, ${words}` : words
   return {
     display: displayFont,
     body: body ? `"${UPLOADED_BODY_FONT}", ${ownBody}` : ownBody,

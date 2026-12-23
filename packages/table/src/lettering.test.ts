@@ -34,6 +34,10 @@ describe("the lettering of the table", () => {
     expect(lettering({ display: true, body: false, own }).display).toBe(`"Site Title", "Pica", ${PLATE_FONT}`)
   })
 
+  it("writes the figures in the family the game names for them, before any other", () => {
+    expect(lettering({ display: true, body: false, own: { figures: '"Figures"' } }).display).toBe(`"Figures", "Site Title", ${PLATE_FONT}`)
+  })
+
   it("is bold at 700", () => {
     expect(LETTERING_WEIGHT).toBe(700)
   })

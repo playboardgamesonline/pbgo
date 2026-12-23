@@ -28,7 +28,7 @@ The two expansions of the platform's catalog are played, on the owner's ask ("fa
 - The camera is closer: smaller ring of seats, the viewer's band at the foot of the window 0.6 deep, `NEAREST` 6, and the platform's boxes may cover a tenth of what is seen before the camera backs off (`COVERAGE`, `DODGE` of `camera.ts`)
 - Pass is held right of the hand on the screen (`HandAction` of the kit), with small lettering, not on the table
 - The cards (`ODIN_CARDS` of `scene.tsx`, through `CardLook` of the kit): hardly any bloom and no breathing, no shine under the pointer, no growth; a card under the pointer is pushed up, a card picked stands higher, both with a small spring (`liftSettle`, `liftBounce`)
-- Fonts: the rulebooks embed Norse Bold, Helvetica Neue and GareonSmooth as subsets only; no font file of Odin is in the owner's folders (`~/Companies/PBGO/_ASSETS/catalog/games/odin`, `~/Companies/PBGO/assets/odin`), so the table still writes in the kit's lettering
+- Fonts: the titles are in Norse Bold, the rulebook's own (Joël Carrouché, free font license 1.2: a page may embed it, the file may not be handed on nor changed, so it is a file of the game's settings, `displayFontFile`, and never of this public repository); the text and the figures are in Inter, in place of Helvetica Neue (the 0 of Norse is a rune)
 
 ## Going live (GAM-114, 2026-12-03)
 The skill `game-go-live`, on the owner's go of 2026-12-03 (relayed by the orchestrator: publish the content, write the texts that are missing from official sources, place the missing picture of the catalog, check the environment, nothing new about the players). The switches, `live` and `indexable` in `GAMES`, are a pull request of their own (`gam-114-odin-go-live`), merged on the owner's word.

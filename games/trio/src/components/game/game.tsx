@@ -193,7 +193,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : view.turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <TurnInfo label={modeWords(view, words)} />} history={history} />}
+      ticker={<Ticker activePlayerId={ended ? null : view.turn} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <TurnInfo picture={catalog.faces[7]} label={modeWords(view, words)} />} history={history} />}
       overlay={
         <>
           {announcement}
