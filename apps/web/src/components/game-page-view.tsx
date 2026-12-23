@@ -19,6 +19,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { ageStatesOfGame, lockedExpansions } from "@/lib/age-state"
 import { lockUnplayed } from "@/lib/expansion-locks"
 import { engineOptionKeys, getExpansions, getHistory, getPlayerStats, getStandings, getTable, getTables, getTournaments, getViewerTable } from "@/lib/game-activity"
+import { expansionOption, languageOptions } from "@/lib/game-activity-props"
 import { getGamePage } from "@/lib/game-page"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
@@ -81,6 +82,17 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   // What the bar of the page on a phone needs, or the row that stands for it at the top of the head: the way back, the favourite and the menu of the game, and the bar at its foot, Play and the rules
   const menu = { slug: game.slug, name: game.name, live, refusal: ages.game?.refusal ?? null, rulebooks: game.rulebooks, publisherSites: game.publisherSites, bgg: game.bgg?.href ?? null, played: history.length > 0, signedIn: account !== null }
 
+  // What the Play of that bar offers in its sheet: the kinds of play and what each lets the visitor choose
+  const setup = {
+    range: playerRange(game.minPlayers, game.maxPlayers),
+    expansions: expansions.map((expansion) => expansionOption(expansion, locale)),
+    helpers: game.helpers,
+    modes: game.modes,
+    languages: languageOptions(locale),
+    rank: stats && { rank: stats.rank, progress: stats.rankProgress },
+    seated: viewerTable !== null,
+  }
+
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
   return (
     // The page in another language (`/fr/game/<slug>`) has its `lang` and `dir` from the layout of `intl/[lang]`, which wraps it
@@ -93,7 +105,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
       {game.tint && <style>{`:root{--tint:${game.tint.strength};--tint-hue:${game.tint.hue};background-color:var(--background)!important}`}</style>}
 
       <GamePhoneBar {...menu} />
-      <GameFootBar {...menu} />
+      <GameFootBar {...menu} setup={setup} />
       <GameHead
         locale={locale}
         slug={game.slug}

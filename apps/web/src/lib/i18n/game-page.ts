@@ -14,6 +14,8 @@ export type GamePageTexts = {
   createRest: string
   rules: string
   play: string
+  /** Said in place of a ranked search to a visitor who is not signed in. */
+  rankedMembers: string
   credits: string
   released: string
   similar: string
@@ -77,6 +79,7 @@ const en: GamePageTexts = {
   createRest: " a table",
   rules: "Rules",
   play: "Play",
+  rankedMembers: "Ranked games are for members: sign in to play for your rank.",
   credits: "Credits",
   released: "Released",
   similar: "Similar games",
@@ -140,6 +143,7 @@ const fr: GamePageTexts = {
   createRest: " une table",
   rules: "Règles",
   play: "Jouer",
+  rankedMembers: "Les parties classées sont réservées aux membres : connecte-toi pour jouer ton rang.",
   credits: "Crédits",
   released: "Sortie",
   similar: "Jeux similaires",
@@ -203,6 +207,7 @@ const es: GamePageTexts = {
   createRest: " una mesa",
   rules: "Reglas",
   play: "Jugar",
+  rankedMembers: "Las partidas clasificatorias son para miembros: inicia sesión para jugar por tu rango.",
   credits: "Créditos",
   released: "Publicado",
   similar: "Juegos similares",
@@ -266,6 +271,7 @@ const de: GamePageTexts = {
   createRest: ": einen Tisch",
   rules: "Regeln",
   play: "Spielen",
+  rankedMembers: "Ranglistenspiele sind für Mitglieder: Melde dich an, um deinen Rang zu spielen.",
   credits: "Mitwirkende",
   released: "Erschienen",
   similar: "Ähnliche Spiele",
@@ -329,6 +335,7 @@ const zh: GamePageTexts = {
   createRest: "牌桌",
   rules: "规则",
   play: "开始游戏",
+  rankedMembers: "排位赛仅限会员参加：登录后即可争夺段位。",
   credits: "制作人员",
   released: "发行",
   similar: "类似游戏",
@@ -392,6 +399,7 @@ const ja: GamePageTexts = {
   createRest: "（テーブル）",
   rules: "ルール",
   play: "プレイ",
+  rankedMembers: "ランク戦はメンバー限定です。ログインしてランクを競いましょう。",
   credits: "クレジット",
   released: "発売",
   similar: "似ているゲーム",
@@ -455,6 +463,7 @@ const ru: GamePageTexts = {
   createRest: " стол",
   rules: "Правила",
   play: "Играть",
+  rankedMembers: "Рейтинговые игры доступны участникам: войди, чтобы играть на ранг.",
   credits: "Авторы",
   released: "Год выхода",
   similar: "Похожие игры",
@@ -518,6 +527,7 @@ const ar: GamePageTexts = {
   createRest: " طاولة",
   rules: "القواعد",
   play: "العب",
+  rankedMembers: "المباريات المصنّفة للأعضاء فقط: سجّل الدخول للعب على رتبتك.",
   credits: "الاعتمادات",
   released: "سنة الإصدار",
   similar: "ألعاب مشابهة",
@@ -581,6 +591,7 @@ const bn: GamePageTexts = {
   createRest: " একটি টেবিল",
   rules: "নিয়ম",
   play: "খেলো",
+  rankedMembers: "র‍্যাঙ্কড খেলা শুধু সদস্যদের জন্য: নিজের র‍্যাঙ্কের জন্য খেলতে সাইন ইন করো।",
   credits: "কৃতিত্ব",
   released: "প্রকাশ",
   similar: "একই রকম গেম",
@@ -644,6 +655,7 @@ const hi: GamePageTexts = {
   createRest: " एक टेबल",
   rules: "नियम",
   play: "खेलो",
+  rankedMembers: "रैंक वाले खेल सदस्यों के लिए हैं: अपनी रैंक के लिए खेलने को साइन इन करो।",
   credits: "श्रेय",
   released: "रिलीज़",
   similar: "मिलते-जुलते खेल",
@@ -707,6 +719,7 @@ const pt: GamePageTexts = {
   createRest: " uma mesa",
   rules: "Regras",
   play: "Jogar",
+  rankedMembers: "As partidas ranqueadas são para membros: entre para jogar pelo seu rank.",
   credits: "Créditos",
   released: "Lançamento",
   similar: "Jogos parecidos",
@@ -770,6 +783,7 @@ const ko: GamePageTexts = {
   createRest: " (테이블)",
   rules: "규칙",
   play: "플레이",
+  rankedMembers: "랭크 게임은 회원 전용이에요. 로그인하고 랭크에 도전하세요.",
   credits: "크레딧",
   released: "출시",
   similar: "비슷한 게임",
