@@ -11,7 +11,7 @@ A game's screen has two parts (`packages/core/lib/rail.ts`): the board, and a co
 
 - The table is centred in the board's part, not in the window, so it stands a little to the left: the camera is shifted (`centreInBoard` of `@pbgo/table`), and a game does nothing for it. `useViewport` gives the size of the board's part, so a camera fitted to the window keeps clear of the column by itself, and `hudBoxes` gives no box to avoid.
 - The hand held on the screen, the announcements, the moments, the button that takes a move back and whatever a game centres are in the board's part too. In CSS its room is `--rail`, the width of the column (0 without one), and the variant `rail` applies while there is one.
-- What the column holds is 224 px wide from a window of 1360 px, and 200 px below, with 24 px at its right. A window under 880 px wide or 481 px high, or upright, has none: the turn and the log are at the top left, the players at the top right (the variant `snug`, [In-game rules](../01-guidelines/04-in-game-rules.md#compact-layout)).
+- What the column holds is 16 % of the width of the window, between 192 and 288 px (`RAIL`), with 24 px at its right. The scores take all of it; the log is narrower, 78 % of it and never under 192 px, so the two are as wide as each other in a small window; the chat goes 72 px past it. A window under 880 px wide or 481 px high, or upright, has none: the turn and the log are at the top left, the players at the top right (the variant `snug`, [In-game rules](../01-guidelines/04-in-game-rules.md#compact-layout)).
 - The social panel of a member opens over the column and covers it whole, and the edge of the board too since it is wider, what the column says is hidden meanwhile, and the chat steps to its left.
 
 ## Menu of the game
