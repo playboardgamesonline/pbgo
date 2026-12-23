@@ -71,6 +71,7 @@ import {
   linePoses,
   lines,
   pilePlaces,
+  plateBox,
   playerLightBox,
   seatSpots,
   stickerPlaces,
@@ -96,7 +97,7 @@ export type SceneProps = {
   onStay: () => void
   /** The viewer plays the card they hold on this player */
   onTarget: (playerId: string) => void
-  /** The viewer takes this card with the Steal played on them */
+  /** The viewer takes this card with the Steal they hold, or that was played on them */
   onSteal: (card: number) => void
   /** The viewer sends this card to the discard pile with the Discard they hold */
   onDiscard: (card: number) => void
@@ -196,7 +197,10 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const holding = holdingOf(phase)
   const viewerHolds = holding !== null && holding.player === meId
   const targeting = viewerHolds && holding.kind === "target" ? holding : null
-  const picking = viewerHolds && holding.kind !== "target" ? holding : null
+  // A Steal the viewer can use themselves takes a card in one press: the cards of the other lines are lit, as they are for a Steal that was played on them, and giving the Steal to another player is a press on their name. With the whole area of a
+  // player to press, a press on the card one wants gave its owner the Steal
+  const stealing = targeting !== null && targeting.cards.length > 0
+  const picking = viewerHolds && (holding.kind !== "target" || stealing) ? holding : null
   // While the discard pile has no card the draw pile and the card between the piles lie centred on the table; when it gets its first card they glide to their places and stay there for the rest of the game (Flip 7's)
   const [discardSeen, setDiscardSeen] = useState(view.discard.length > 0)
   if (!discardSeen && view.discard.length > 0) setDiscardSeen(true)
@@ -207,7 +211,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   // The card the viewer holds that picks a player can also be dragged out of the hand onto that player: their area is the zone, lit as it is for a press, fully under the pointer, and a drop there plays it on them
   const drag = useHandDrag()
   const dragState = useDragState()
-  const dropTargets = targeting && !busy ? targeting.targets : []
+  const dropTargets = !targeting || busy ? [] : stealing && meId ? [meId] : targeting.targets
   useDropZones(dropTargets.flatMap((id) => (areas.get(id) ? [{ id: playerDrop(id), shape: boxShape(areas.get(id)!.box, areas.get(id)!.frame) }] : [])))
 
   // What a seat says, the word under the name and the total, and whether its line lies face down, is what the table said before the last move until the move has played out: a player who busts with the third card of a Flip Four is not out before
@@ -240,7 +244,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
   const choiceOf = (face: CardFace, owner: string): Partial<ZoneCard> => {
     if (!picking || !choosable.has(face.id)) return {}
     const label = (word: string) => fill(word, { card: cardName(face.type, names), target: nickname(owner) })
-    if (picking.kind === "steal") return { state: "interactive", onPress: () => onSteal(face.id), ariaLabel: label(words.stealCard) }
+    if (picking.kind === "steal" || picking.kind === "target") return { state: "interactive", onPress: () => onSteal(face.id), ariaLabel: label(words.stealCard) }
     if (picking.kind === "discard") return { state: "interactive", onPress: () => onDiscard(face.id), ariaLabel: label(words.discardCard) }
     if (swapFirst === face.id) return { state: "selected", onPress: () => onSwapFirst(null), ariaLabel: label(words.swapCard) }
     if (swapFirst !== null && firstOwner === owner) return {}
@@ -266,12 +270,14 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
         // A busted player turns their cards face down (the booklet, p. 3 of the French edition; open point 20) until the next round
         const out = seat.status === "busted"
         const face: Face = out ? "down" : "up"
-        const pickable = !!targeting && targeting.targets.includes(player.id)
+        const pickable = !!targeting && targeting.targets.includes(player.id) && !(stealing && player.id === meId)
         // A player who can get the card the viewer holds has their cards in the state `interactive`, and the table raises it to `hover` and `pressed` from what the visitor does to their area
         const touch = touches[player.id] ?? NO_TOUCH
         const areaState: CardState | undefined = dropLit(dragState, playerDrop(player.id), pickable ? effectiveState("interactive", touch) : undefined)
-        const area = hotspotOf(areas.get(player.id)!)
-        const cardsIn = (list: readonly CardFace[]) => (held ? [] : list.map((card) => cardOf(card, areaState ? { state: areaState } : out ? {} : choiceOf(card, player.id))))
+        // A Steal the viewer can use is given to a player by their name alone, since their cards are the ones to take
+        const area = hotspotOf(stealing ? { frame, box: plateBox(line) } : areas.get(player.id)!)
+        const playerLit = areaState !== undefined && (!stealing || areaState !== "interactive")
+        const cardsIn = (list: readonly CardFace[]) => (held ? [] : list.map((card) => cardOf(card, areaState && !stealing ? { state: areaState } : out ? {} : choiceOf(card, player.id))))
         const numbers = player.cards.filter((card) => !isModifier(card.type))
         const modifiers = player.cards.filter((card) => isModifier(card.type))
         // The BUST! stamp and the "+15 point bonus" badge lie on the table when the table says so, that is once the move has played out (`said`), and stay until the next round. A stamp is drawn only if the game document has its picture
@@ -302,7 +308,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
             <LineMoments status={seat.status} score={player.score} flip7={bonusEarned} at={line.at} scale={line.scale} cardsWide={Math.max(1, player.cards.length) * CARD.width * line.scale} accent={accent}>
               <Zone frame={frame} layout={linePoses(numbers.length, modifiers.length, line, face)} size={CARD_SIZE} cards={cardsIn([...numbers, ...modifiers])} />
               {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
-              <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState ? { state: areaState } : {}))} />
+              <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState && !stealing ? { state: areaState } : {}))} />
             </LineMoments>
             {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible. What shows the player the card can be played on is the light that goes
                 round their plate and their cards as they lie (`ZoneGlow` of the kit: the clean light of a zone, the same in every game), lit while they can be chosen, brighter under the pointer, brightest while pressed, a player with no card yet
@@ -313,12 +319,15 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
                   at={area.at}
                   width={area.width}
                   depth={area.depth}
-                  hitY={areaY}
+                  hitY={stealing ? PLATE_HIT_Y : areaY}
                   ariaLabel={fill(words.targetPlayer, { target: nickname(player.id) })}
                   onPress={() => onTarget(player.id)}
                   onTouch={(next) => setTouches((all) => ({ ...all, [player.id]: next }))}
                 />
-                <Glow frame={frame} box={playerLightBox(line, { numbers: numbers.length, modifiers: modifiers.length, held: player.held.length }, areas.get(player.id)!.box)} state={areaState ?? "interactive"} />
+                {/* The names of a Steal light under the pointer only: what is lit all along is the cards to take */}
+                {playerLit && (
+                  <Glow frame={frame} box={stealing ? plateBox(line) : playerLightBox(line, { numbers: numbers.length, modifiers: modifiers.length, held: player.held.length }, areas.get(player.id)!.box)} state={areaState} />
+                )}
               </>
             )}
             {choiceLine && <Glow frame={frame} box={choiceLineBox(numbers.length, modifiers.length, line)} state="interactive" />}
@@ -377,6 +386,9 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
     </>
   )
 }
+
+/** How high the plane that takes the press of a name lies (`stealing`): on the table, since a plane as high as an area's would be seen over the edge of the cards beside the name, and take their press */
+const PLATE_HIT_Y = 0.05
 
 /** The zone of a player that the card the viewer holds is let go on */
 const playerDrop = (id: string) => `player:${id}`

@@ -7,6 +7,9 @@ import type { AgeRules } from "@pbgo/core/lib/age-rules"
 import type { GameEntry } from "@pbgo/core/lib/binding"
 import type { Locale } from "@pbgo/core/lib/i18n"
 import { CREATOR_ROLES, LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
+import type { Tint } from "@pbgo/catalog/tint"
+
+export type { Tint }
 
 /** A publisher of a game: its name, its website when it has one, and its logo when the Studio has one (the address of its file in the image CDN of the platform's Sanity project). */
 export type Publisher = { name: string; url: string | null; logo?: string | null }
@@ -77,6 +80,8 @@ export type CatalogGame = {
   rules: Partial<Record<Locale, string>>
   /** The address of each picture in the image CDN of the platform's Sanity project, the file itself and whole (`pictureUrl` sizes it); null for a picture the game does not have. */
   pictures: Record<ArtSlot, string | null>
+  /** What the blacks of the game's page lean to, from the colours of its background (`tintOf`). Null for a game with no background and for one whose background is grey. */
+  tint: Tint | null
   /** The pictures and the clips the game's page shows after its cover, in the order the Studio lists them, `GALLERY_MAX` at most. Empty: the page shows the cover alone. */
   gallery: GalleryItem[]
   /** The helpers the game's lobby offers, in the order the Studio lists them, `HELPERS_MAX` at most. Empty: the lobby has none. */
@@ -354,6 +359,7 @@ export function registryRow(game: GameEntry): CatalogGame {
     publishers: [],
     rules: {},
     pictures: { logo: null, icon: null, background: null, cover: null },
+    tint: null,
     gallery: [],
     helpers: [],
     modes: [],

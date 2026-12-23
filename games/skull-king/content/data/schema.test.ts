@@ -6,11 +6,7 @@ import type { Doc, FieldDef, TypeDef, Types } from "@pbgo/content-kit/testing"
 import { beforeAll, describe, expect, it } from "vitest"
 import { ADVANCED_CARD_KEYS, NUMBERS, SPECIAL_CARD_KEYS, SUIT_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
 import { DATASET, GAME_DIR, PROJECT_ID } from "../config.ts"
-import { advancedCardId, advancedNameOf } from "./advanced-cards.ts"
 import { ART_SLOTS } from "./art-manifest.ts"
-import { isWord } from "./names.ts"
-import { specialCardId, specialNameOf } from "./special-cards.ts"
-import { suitId, suitNameOf } from "./suits.ts"
 import { seedDocs } from "./test-fixtures.ts"
 
 // The seed documents against the Studio schemas as the Studio itself builds them (apps/studio/sanity.config.ts):
@@ -75,13 +71,6 @@ const OWN_TYPES = ["suit", "suitedCard", "specialCard", "advancedCard", "game"]
 const CARD_TYPES = ["suitedCard", "specialCard", "advancedCard"]
 /** The image fields of the shared types that an art slot fills: the favicon and the logo are the same fields in every game. */
 const SHARED_IMAGE_FIELDS = ["settings.favicon", "settings.logo"]
-/** What the seed leaves empty on purpose: the Spanish and the German of the eight names that are words of the game, which have no source. */
-const GAPS = [
-  ...SUIT_KEYS.filter((key) => isWord(suitNameOf(key))).map((key) => suitId(key)),
-  ...SPECIAL_CARD_KEYS.filter((key) => isWord(specialNameOf(key))).map((key) => specialCardId(key)),
-  ...ADVANCED_CARD_KEYS.filter((key) => isWord(advancedNameOf(key))).map((key) => advancedCardId(key)),
-].flatMap((id) => ["es", "de"].map((language) => `${id}.name.${language}`))
-
 describe("the Studio", () => {
   it("is the one of the project and the dataset the seed writes to", () => {
     expect({ projectId: studio.projectId, dataset: studio.dataset }).toEqual({ projectId: PROJECT_ID, dataset: DATASET })
@@ -124,18 +113,11 @@ describe("the seed documents", () => {
     expect(problems).toEqual([])
   })
 
-  it.each(OWN_TYPES)("of the type %s fill every field of the Studio form, the images apart, but the Spanish and German gaps", (type) => {
+  it.each(OWN_TYPES)("of the type %s fill every field of the Studio form, the images apart, in the four languages", (type) => {
     const empty = seedDocs()
       .filter((doc) => doc._type === type)
       .flatMap((doc) => emptyFields(doc, typeOf(type), doc._id, types))
-    expect([...empty].sort()).toEqual(GAPS.filter((gap) => seedDocs().some((doc) => doc._type === type && gap.startsWith(`${doc._id}.`))).sort())
-  })
-
-  it("leave 16 gaps on purpose: the Spanish and the German of the names of three suits, the Tigress, the Escape and the three advanced cards", () => {
-    expect(GAPS).toHaveLength(16)
-    expect(GAPS.slice(0, 2)).toEqual(["suit-parrot.name.es", "suit-parrot.name.de"])
-    expect(GAPS).toContain("special-card-escape.name.de")
-    expect(GAPS).not.toContain("special-card-skull-king.name.es")
+    expect(empty).toEqual([])
   })
 
   it("read the validation rules of the real fields, which is what makes the checks above bite", () => {

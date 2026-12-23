@@ -93,8 +93,12 @@ const config = {
       const world = (pressable) => pressable.world
       if (label === "bid") {
         const bands = pressables.filter((pressable) => world(pressable) && world(pressable)[1] < 0.1 && Math.abs(world(pressable)[0]) < 4 && Math.abs(world(pressable)[2] + 0.6) < 2.5)
+        bands.sort((a, b) => world(a)[0] - world(b)[0] || world(a)[2] - world(b)[2])
+        // the numbers lie one under the other; cards side by side are the last trick of the round before, which the board has not cleared yet
+        const numbers = bands.filter((band) => Math.abs(world(band)[0] - world(bands[0])[0]) < 0.05)
+        if (numbers.length < Math.min(4, state.view.cards) + 1) return undefined
         // the top number of the leftmost card: 0
-        return bands.sort((a, b) => world(a)[0] - world(b)[0] || world(a)[2] - world(b)[2])[0]
+        return numbers[0]
       }
       const held = pressables.filter((pressable) => world(pressable) && world(pressable)[1] > 3).sort((a, b) => (a.pixel?.[0] ?? 0) - (b.pixel?.[0] ?? 0))
       const { me } = state.view
@@ -142,12 +146,11 @@ const config = {
       await settle()
       return record(() => table.play(seatOf(table, turnOf(state.view))), { seconds: 8, step: 0.25, lead: 0.2 })
     },
-    // another player deals the next round: what lay on the table goes back and the hands come in
+    // the clock of the break deals the next round: what lay on the table goes back and the hands come in
     async deal({ table, record, settle }) {
       await table.advance({ until: (state) => state.view.phase.kind === "between" && turnOf(state.view) !== state.view.me?.id, max: 3000, label: "a round scored, another player to deal" })
-      const state = await table.state(0)
       await settle()
-      return record(() => table.act(seatOf(table, turnOf(state.view)), { type: "deal" }), { seconds: 6, step: 0.25, lead: 0.2 })
+      return record(() => table.advance({ until: (state) => state.view.phase.kind === "bid", label: "the next round, dealt by the clock of the break" }), { seconds: 12, step: 0.4, lead: 0.2 })
     },
     // the Tigress, given to the player of the turn and played as a Pirate (p. 10). The rig cannot give her when she was played this round, or lies in another hand while this one holds no special card to give for her: that turn
     // is played then, and the next one tried

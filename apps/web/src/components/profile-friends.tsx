@@ -7,6 +7,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@pbgo/ui/platform/dialog"
 import { StatBarItem, StatBarValue } from "@pbgo/ui/platform/stat-bar"
 import { cn } from "@pbgo/ui/utils"
+import { rateTone } from "@/lib/rate-tone"
 import type { ProfileFriend } from "@/lib/profile-friends"
 import type { SiteLocale } from "@/lib/i18n/locales"
 import { PROFILE_TEXTS, type ProfileTexts } from "@/lib/i18n/profile"
@@ -20,9 +21,6 @@ const SHOWN = 5
 
 /** How many games a friend finished, as the list says it ("12 games"); a dash for a friend who keeps them private. */
 const gamesText = (played: number | null, t: ProfileTexts): string => (played === null ? "—" : t.games(played))
-
-/** The colour a share of wins is written in: red under 40%, green from 60%, the text's own between, and for none. */
-const rateTone = (rate: number | null): string | undefined => (rate === null ? undefined : rate < 40 ? "text-destructive" : rate >= 60 ? "text-success" : undefined)
 
 const handleOf = (friend: ProfileFriend) => ({ nickname: friend.nickname, tag: friend.tag })
 

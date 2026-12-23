@@ -1,4 +1,4 @@
--- The profiles of the members, end to end (migrations 0015, 0018, 0020 and 0021): the nickname as a profile keeps it, the nickname an account starts with, the profile the database makes for every new account and the way it follows the account's picture and
+-- The profiles of the members, end to end (migrations 0015, 0018, 0020, 0021 and 0037): the nickname as a profile keeps it, the nickname an account starts with, the profile the database makes for every new account and the way it follows the account's picture and
 -- choice to hide its games, the tags (random, free, unique whatever the case of the nickname), the change of nickname and tag and its refusals, the page's lookup by handle, the cascade, the seats that a deleted account leaves, the opponents
 -- of a history, what a profile says of its member (pronouns, country, favourite games, bio: what the table and the writer accept and refuse, one field at a time and all at once), and who may call what.
 --
@@ -159,6 +159,10 @@ begin
   r := r || pg_temp.check_that('the nickname and the tag are the profile''s, not the account''s', (select nickname = 'Zed' and tag = 7 from public.profiles where user_id = ua), (select nickname || '#' || tag::text from public.profiles where user_id = ua));
   update auth.users set raw_user_meta_data = raw_user_meta_data || '{"pbgo_hide_history":true}' where id = ua;
   r := r || pg_temp.check_that('hiding the games reaches the profile at once', (select hide_history from public.profiles where user_id = ua), null);
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"pbgo_private_profile":true}' where id = ua;
+  r := r || pg_temp.check_that('a profile made private is private at once, and the lookup says so', (select private_profile from public.profiles where user_id = ua) and (select l.private_profile from public.profiles p, lateral public.profile_by_handle(p.nickname, p.tag) l where p.user_id = ua), null);
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"pbgo_private_profile":"true"}' where id = ua;
+  r := r || pg_temp.check_that('the choice is read as a boolean only', (select not private_profile from public.profiles where user_id = ua), null);
   update auth.users set raw_user_meta_data = raw_user_meta_data || '{"pbgo_hide_history":false,"pbgo_nickname":"Meta"}' where id = ua;
   r := r || pg_temp.check_that('showing them again does too, and a nickname written in the account changes nothing', (select not hide_history and nickname = 'Zed' from public.profiles where user_id = ua), (select nickname || '/' || hide_history::text from public.profiles where user_id = ua));
   update auth.users set raw_user_meta_data = '{"full_name":"Ann"}' where id = ua;

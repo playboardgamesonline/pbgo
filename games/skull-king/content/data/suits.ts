@@ -4,12 +4,12 @@ import type { SuitKey } from "../../apps/studio/schemaTypes/constants.ts"
 import { localeName } from "./names.ts"
 import type { Name } from "./names.ts"
 
-// The names of the four suits: English as the booklet prints them (pp. 3, 8), French a DRAFT for the owner to read (names.ts). The Jolly Roger, the name of the pirates' flag, is the same in every language.
+// The names of the four suits: English as the booklet prints them (pp. 3, 8), the other languages translated (names.ts). The Jolly Roger, the name of the pirates' flag, is the same in every language.
 // What colour a suit is and which one is trump are printed on the faces and counted by the engine: a suit document holds its key, its name and its pictogram, which comes with the art.
 const NAMES: Record<SuitKey, Name> = {
-  parrot: { en: "Parrot", fr: "Perroquet" },
-  map: { en: "Pirate Map", fr: "Carte au trésor" },
-  chest: { en: "Treasure Chest", fr: "Coffre au trésor" },
+  parrot: { en: "Parrot", fr: "Perroquet", es: "Loro", de: "Papagei" },
+  map: { en: "Pirate Map", fr: "Carte au trésor", es: "Mapa del tesoro", de: "Schatzkarte" },
+  chest: { en: "Treasure Chest", fr: "Coffre au trésor", es: "Cofre del tesoro", de: "Schatztruhe" },
   "jolly-roger": "Jolly Roger",
 }
 

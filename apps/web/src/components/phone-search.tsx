@@ -1,12 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useSyncExternalStore, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ArrowLeft01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
-import { SearchBarClear } from "@pbgo/ui/platform/search-bar"
+import { FilterRow } from "@pbgo/ui/platform/filter-pill"
+import { SearchField } from "@pbgo/ui/platform/search-field"
 import { cn } from "@pbgo/ui/utils"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
@@ -79,8 +80,7 @@ export function PhoneSearch({
   children?: ReactNode
 }) {
   const shown = useOpen() === "search"
-  const field = useRef<HTMLInputElement>(null)
-  const words = useHubTexts().search
+  const words = useHubTexts()
   const back = GAME_PAGE_TEXTS[useSiteLocale()].back
 
   useEffect(() => {
@@ -100,41 +100,16 @@ export function PhoneSearch({
 
   return (
     <PhoneScreen open={shown} label={label} back={back}>
-      <form
-        role="search"
+      <SearchField
+        autoFocus
         aria-label={label}
-        onSubmit={(event) => {
-          event.preventDefault()
-          field.current?.blur()
-        }}
-        className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-muted pr-1.5 pl-4"
-      >
-        <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <input
-          ref={field}
-          type="search"
-          autoFocus
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          aria-label={label}
-          placeholder={placeholder}
-          maxLength={MAX_QUERY_LENGTH}
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query !== "" && (
-          <SearchBarClear
-            aria-label={words.clear}
-            onClick={() => {
-              onQueryChange("")
-              field.current?.focus()
-            }}
-          />
-        )}
-      </form>
-      {filters && <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-3 [scrollbar-width:none]">{filters}</div>}
+        placeholder={placeholder}
+        value={query}
+        onValueChange={onQueryChange}
+        clearLabel={words.search.clear}
+        maxLength={MAX_QUERY_LENGTH}
+      />
+      {filters && <FilterRow aria-label={words.filters.filters} className="m-0 shrink-0 px-3 pt-3">{filters}</FilterRow>}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-8">{children}</div>
     </PhoneScreen>
   )

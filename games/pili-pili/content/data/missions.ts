@@ -3,10 +3,11 @@ import { localeString, localeText } from "@pbgo/content-kit"
 import { MISSION_KEYS } from "../../apps/studio/schemaTypes/constants.ts"
 import type { MissionKey } from "../../apps/studio/schemaTypes/constants.ts"
 
-// The name and the effect of each Mission card, which the board tells above the Mission card of the round (the kit's card hint) and names in the history. The booklet prints no name on a Mission card: the
-// names are the rules spec's (docs/games/pili-pili/rules.md, "Standard missions" and "Expert missions"), in English, and the content agent's in French, Spanish and German. The effects are written in our own
-// short words from the booklet's six-language effects (pp. 14–19), each language from the booklet's own page in it (French, English, Spanish, German), with the readings the rules spec settled: an arrow
-// clockwise passes to the player on the left. The dealer's count aloud of Three seconds is left out: the table counts. All of it is for the owner to read. What a Mission does is the engine's.
+// The name and the effect of each Mission card, which the board tells above the Mission card of the round (the kit's card hint) and names in the history. The effects are the booklet's own sentences
+// (ATM Gaming's six-language rulebook, pp. 14–19), each language from its own page (French, English, Spanish, German), with the number and the arrow of the card filled in where the booklet writes one
+// sentence for several cards ("X cards", "the direction of the arrow", "the numbers shown on the card"): an arrow clockwise passes to the player on the left (the rules spec's reading). Left out or mended,
+// for a table online: the dealer's count aloud of 3 seconds (the table counts), "the card" of the English forehead (it may be two), "the end of the mission" of the English partner (the round) and the gender
+// of the Spanish "primer baza". The booklet prints no name on a Mission card: each name is drawn from the words of its effect, in each language. What a Mission does is the engine's.
 
 /** What a Mission card does, as the engine's `MissionKind` names it (`parity/engine.test.ts` keeps the two equal). */
 export type MissionKind =
@@ -77,185 +78,185 @@ export const MISSION_CARDS: Record<MissionKey, MissionCard> = {
 }
 
 const COUNTS: Record<1 | 2 | 3, Localized> = {
-  1: { en: "one card", fr: "une carte", es: "una carta", de: "eine Karte" },
-  2: { en: "two cards", fr: "deux cartes", es: "dos cartas", de: "zwei Karten" },
-  3: { en: "three cards", fr: "trois cartes", es: "tres cartas", de: "drei Karten" },
+  1: { en: "1 card", fr: "1 carte", es: "1 carta", de: "1 Karte" },
+  2: { en: "2 cards", fr: "2 cartes", es: "2 cartas", de: "2 Karten" },
+  3: { en: "3 cards", fr: "3 cartes", es: "3 cartas", de: "3 Karten" },
 }
 
-/** The player a card is passed to: an arrow clockwise passes to the next player clockwise, the one on the left (the rules spec's reading of "the arrow's direction"). */
+/** The player a card is passed to: an arrow clockwise passes to the next player clockwise, the one on the left (the rules spec's reading of "the direction of the arrow"). */
 const SIDES: Record<"cw" | "ccw", Localized> = {
   cw: { en: "left", fr: "gauche", es: "izquierda", de: "Linken" },
   ccw: { en: "right", fr: "droite", es: "derecha", de: "Rechten" },
 }
 
-/** The name of a Mission card: the rules spec's in English. */
+/** The name of a Mission card: the booklet prints none, so each is drawn from the words of its effect in the booklet (pp. 14–19), in each language. */
 export function missionNameOf(card: MissionCard): Localized {
   switch (card.kind) {
     case "pass": {
       const n = COUNTS[card.count]
-      return { en: `Pass ${n.en}`, fr: `Passer ${n.fr}`, es: `Pasar ${n.es}`, de: `${n.de.charAt(0).toUpperCase()}${n.de.slice(1)} weitergeben` }
+      return { en: `Give ${n.en}`, fr: `Donner ${n.fr}`, es: `Dar ${n.es}`, de: `${n.de} weitergeben` }
     }
     case "pass-hand":
-      return { en: "Pass the hand", fr: "Passer sa main", es: "Pasar la mano", de: "Hand weitergeben" }
+      return { en: "Give all your cards", fr: "Donner toutes ses cartes", es: "Dar todas tus cartas", de: "Alle Karten weitergeben" }
     case "no-bet":
-      return { en: `No bet of ${card.forbidden}`, fr: `Pas de pari de ${card.forbidden}`, es: `Sin apuesta de ${card.forbidden}`, de: `Keine Vorhersage von ${card.forbidden}` }
+      return { en: `Forbidden to bet ${card.forbidden}`, fr: `Pari de ${card.forbidden} interdit`, es: `Apuesta de ${card.forbidden} prohibida`, de: `Vorhersage von ${card.forbidden} verboten` }
     case "forehead":
-      return { en: "Forehead", fr: "Sur le front", es: "En la frente", de: "An der Stirn" }
+      return { en: "On the forehead", fr: "Sur le front", es: "En la frente", de: "An der Stirn" }
     case "one-more":
-      return { en: "One more card", fr: "Une carte de plus", es: "Una carta más", de: "Eine Karte mehr" }
+      return { en: "One random card", fr: "Une carte au hasard", es: "Una carta al azar", de: "Eine zusätzliche Karte" }
     case "face-up":
-      return { en: "Cards face up", fr: "Cartes visibles", es: "Cartas boca arriba", de: "Offene Karten" }
+      return { en: "Cards face up", fr: "Cartes face visible", es: "Cartas boca arriba", de: "Offene Karten" }
     case "bet-kept":
-      return { en: "Bet kept, Pilis back", fr: "Pari tenu, Pilis rendus", es: "Apuesta cumplida, Pilis devueltos", de: "Vorhersage getroffen, Pilis zurück" }
+      return { en: "Successful bet", fr: "Pari réussi", es: "Apuesta acertada", de: "Vorhersage genau getroffen" }
     case "together":
-      return { en: "Together", fr: "Tous ensemble", es: "Todos a la vez", de: "Alle zugleich" }
+      return { en: "Simultaneously", fr: "En même temps", es: "Al mismo tiempo", de: "Gleichzeitig" }
     case "reversed":
-      return { en: "Reversed", fr: "Valeurs inversées", es: "Valores invertidos", de: "Umgekehrte Werte" }
+      return { en: "Values reversed", fr: "Valeurs inversées", es: "Valores invertidos", de: "Umgekehrte Werte" }
     case "three-seconds":
-      return { en: "Three seconds", fr: "Trois secondes", es: "Tres segundos", de: "Drei Sekunden" }
+      return { en: "3 seconds", fr: "3 secondes", es: "3 segundos", de: "3 Sekunden" }
     case "first-last":
-      return { en: "First and last", fr: "Premier et dernier", es: "Primera y última", de: "Erster und letzter" }
+      return { en: "First and/or last trick", fr: "Premier et/ou dernier pli", es: "Primera y/o última baza", de: "Erster und/oder letzter Stich" }
     case "blind":
-      return { en: "Blind", fr: "À l’aveugle", es: "A ciegas", de: "Blind gespielt" }
+      return { en: "Blind", fr: "À l’aveugle", es: "A ciegas", de: "Blind" }
     case "no-copy":
-      return { en: "No copy", fr: "Pas de copie", es: "Sin copiar", de: "Nicht nachmachen" }
+      return { en: "No copying", fr: "Pas de copie", es: "Sin copiar", de: "Nicht kopieren" }
     case "partner":
-      return { en: "Partner", fr: "Partenaire", es: "Compañero", de: "Partnerwahl" }
+      return { en: "Chosen player", fr: "Joueur désigné", es: "Jugador elegido", de: "Gewählter Spieler" }
     case "high-low":
       return { en: "Highest or lowest", fr: "La plus forte ou la plus faible", es: "La más alta o la más baja", de: "Höchste oder niedrigste" }
     case "hot":
       return { en: "Hot numbers", fr: "Numéros chauds", es: "Números picantes", de: "Heiße Zahlen" }
     case "swap":
-      return { en: "Swap", fr: "Échange", es: "Intercambio", de: "Tausch" }
+      return { en: "Exchange", fr: "Échange", es: "Intercambio", de: "Tausch" }
   }
 }
 
-/** What a Mission card does, in our own short words from the booklet's effects (pp. 14–19). */
+/** What a Mission card does: the booklet's own sentence (pp. 14–19), in each language from its own page, with the number and the direction printed on the card filled in where the booklet says "X" or "the direction of the arrow". */
 export function missionEffectOf(card: MissionCard): Localized {
   switch (card.kind) {
     case "pass": {
       const n = COUNTS[card.count]
       const side = SIDES[card.direction]
       return {
-        en: `After the bets, each player gives ${n.en} of their choice to the player on their ${side.en}.`,
-        fr: `Après les paris, chaque joueur donne ${n.fr} de son choix au joueur à sa ${side.fr}.`,
-        es: `Después de las apuestas, cada jugador da ${n.es} a su elección al jugador de su ${side.es}.`,
-        de: `Nach den Vorhersagen gibt jeder Spieler ${n.de} seiner Wahl an den Spieler zu seiner ${side.de}.`,
+        en: `After betting – Each player gives ${n.en} to the player on their ${side.en}.`,
+        fr: `Après les paris – Chaque joueur donne ${n.fr} au joueur à sa ${side.fr}.`,
+        es: `Después de las apuestas – Cada jugador da ${n.es} al jugador a su ${side.es}.`,
+        de: `Nach den Vorhersagen – Jeder Spieler gibt ${n.de} an den Spieler zu seiner ${side.de} weiter.`,
       }
     }
     case "pass-hand": {
       const side = SIDES[card.direction]
       return {
-        en: `After the bets, each player gives their whole hand to the player on their ${side.en}.`,
-        fr: `Après les paris, chaque joueur donne toute sa main au joueur à sa ${side.fr}.`,
-        es: `Después de las apuestas, cada jugador da toda su mano al jugador de su ${side.es}.`,
-        de: `Nach den Vorhersagen gibt jeder Spieler seine ganze Hand an den Spieler zu seiner ${side.de}.`,
+        en: `After betting – Each player gives all of their cards to the player on their ${side.en}.`,
+        fr: `Après les paris – Chaque joueur donne l’intégralité de ses cartes au joueur à sa ${side.fr}.`,
+        es: `Después de las apuestas – Cada jugador da todas sus cartas al jugador de su ${side.es}.`,
+        de: `Nach den Vorhersagen – Jeder Spieler gibt all seine Karten an seinen Nebenmann zu seiner ${side.de} weiter.`,
       }
     }
     case "no-bet":
       return {
-        en: `No player may bet ${card.forbidden}.`,
-        fr: `Aucun joueur ne peut parier ${card.forbidden}.`,
-        es: `Ningún jugador puede apostar ${card.forbidden}.`,
-        de: `Niemand darf ${card.forbidden} vorhersagen.`,
+        en: `Forbidden to bet ${card.forbidden}.`,
+        fr: `Interdiction d’annoncer un pari de ${card.forbidden}.`,
+        es: `Prohibido anunciar una apuesta de ${card.forbidden}.`,
+        de: `Es ist verboten, eine Vorhersage von ${card.forbidden} zu treffen.`,
       }
     case "forehead":
       return {
-        en: "Before betting, each player holds their cards to their forehead without looking: they see everyone’s cards but their own, and look at theirs once they have bet.",
-        fr: "Avant les paris, chaque joueur pose ses cartes sur son front sans les regarder : il voit celles des autres, pas les siennes, et ne les découvre qu’après avoir parié.",
-        es: "Antes de apostar, cada jugador se pone las cartas en la frente sin mirarlas: ve las de los demás, no las suyas, y solo las mira después de apostar.",
-        de: "Vor der Vorhersage hält jeder Spieler seine Karten ungesehen an die Stirn: Er sieht die Karten der anderen, nicht seine eigenen, und schaut sie erst nach seiner Vorhersage an.",
+        en: "Before betting and without looking at their cards – Each player places their cards on their forehead, then reveals them to themself after making their bet.",
+        fr: "Avant les paris et sans regarder ses cartes – Chaque joueur place ses cartes sur son front puis les découvre après son pari.",
+        es: "Antes de las apuestas y sin mirar sus cartas – Cada jugador coloca las cartas en su frente y las mira solo después de apostar.",
+        de: "Vor der Vorhersage und ohne die Karten anzuschauen – Jeder Spieler hält seine Karten offen an die Stirn und sieht sie erst nach seiner Vorhersage an.",
       }
     case "one-more":
       return {
-        en: "After the bets, each player draws one more card at random: you bet on two cards and play three tricks.",
-        fr: "Après les paris, chaque joueur pioche une carte de plus au hasard : on parie sur deux cartes et on joue trois plis.",
-        es: "Después de las apuestas, cada jugador roba una carta más al azar: se apuesta con dos cartas y se juegan tres bazas.",
-        de: "Nach den Vorhersagen zieht jeder Spieler zufällig eine Karte mehr: Vorhergesagt wird mit zwei Karten, gespielt werden drei Stiche.",
+        en: "After betting – Each player draws a random card and adds it to their hand. The bets are therefore placed on 3 cards instead of 2.",
+        fr: "Après les paris – Chaque joueur pioche une carte au hasard et l’ajoute à son jeu. Les paris se font donc sur 3 cartes et non 2.",
+        es: "Después de las apuestas – Cada jugador roba una carta al azar y la añade a su mano. Las apuestas se hacen teniendo en cuenta que hay 3 cartas.",
+        de: "Nach der Vorhersage – Jeder Spieler zieht eine zusätzliche Karte und nimmt sie auf die Hand. Es wird daher auf 3 Karten und nicht auf 2 gesetzt.",
       }
     case "face-up":
       return {
-        en: "After the bets, each player lays their cards face up in front of them.",
-        fr: "Après les paris, chaque joueur pose ses cartes face visible devant lui.",
-        es: "Después de las apuestas, cada jugador pone sus cartas boca arriba delante de sí.",
-        de: "Nach den Vorhersagen legt jeder Spieler seine Karten offen vor sich aus.",
+        en: "After betting – Each player places their cards face up in front of them.",
+        fr: "Après les paris – Chaque joueur place ses cartes face visible devant lui.",
+        es: "Después de las apuestas – Todos los jugadores revelan sus cartas boca arriba, colocándolas delante de ellos.",
+        de: "Nach den Vorhersagen – Jeder Spieler legt seine Karten offen vor sich hin.",
       }
     case "bet-kept":
       return {
-        en: "A player who wins exactly their bet discards as many Pilis as they bet.",
-        fr: "Un joueur qui réussit exactement son pari défausse autant de Pilis que la valeur de son pari.",
-        es: "Un jugador que acierta exactamente su apuesta descarta tantos Pilis como el valor de su apuesta.",
-        de: "Wer seine Vorhersage genau trifft, gibt so viele Pilis zurück, wie er vorhergesagt hat.",
+        en: "Successful bet? The player discards as many Pilis as the value of their bet.",
+        fr: "Pari réussi ? Le joueur défausse autant de Pilis que la valeur de son pari.",
+        es: "¿Apuesta acertada? El jugador descarta tantos Pilis como el valor de su apuesta.",
+        de: "Vorhersage genau getroffen? Der Spieler darf so viele Pilis zurückgeben, wie er Stiche gemacht hat.",
       }
     case "together":
       return {
-        en: "In each trick, all the players play their card at the same time.",
-        fr: "À chaque pli, tous les joueurs jouent leur carte en même temps.",
-        es: "En cada baza, todos los jugadores juegan su carta a la vez.",
-        de: "Bei jedem Stich spielen alle Spieler ihre Karte gleichzeitig.",
+        en: "For each trick, players play their cards simultaneously.",
+        fr: "À chaque pli, les joueurs jouent leurs cartes en même temps.",
+        es: "En cada baza, los jugadores juegan sus cartas al mismo tiempo.",
+        de: "Bei jedem Stich spielen alle Spieler ihre Karten gleichzeitig.",
       }
     case "reversed":
       return {
-        en: "Every value is reversed: 55 is the weakest card and 1 the strongest.",
-        fr: "Toutes les valeurs sont inversées : le 55 est la carte la plus faible et le 1 la plus forte.",
-        es: "Todos los valores se invierten: el 55 es la carta más baja y el 1 la más alta.",
-        de: "Alle Werte sind umgekehrt: 55 ist die schwächste Karte und 1 die stärkste.",
+        en: "All card values are reversed: 55 becomes the weakest and 1 becomes the strongest.",
+        fr: "Toutes les valeurs sont inversées : le 55 devient le plus faible et le 1 le plus fort.",
+        es: "Todos los valores se invierten: el 55 se convierte en el más bajo y el 1 en el más alto.",
+        de: "Alle Werte sind umgekehrt: 55 ist die schwächste und 1 die stärkste Karte.",
       }
     case "three-seconds":
       return {
-        en: "Players have only three seconds to look at their cards before betting.",
-        fr: "Les joueurs n’ont que trois secondes pour regarder leurs cartes avant de parier.",
-        es: "Los jugadores solo tienen tres segundos para mirar sus cartas antes de apostar.",
-        de: "Die Spieler haben nur drei Sekunden, um ihre Karten vor der Vorhersage anzusehen.",
+        en: "Players have only 3 seconds to look at their cards before betting.",
+        fr: "Les joueurs ont seulement 3 secondes pour regarder leurs cartes avant de parier.",
+        es: "Los jugadores tienen solo 3 segundos para mirar sus cartas antes de apostar.",
+        de: "Die Spieler haben nur 3 Sekunden Zeit, um ihre Karten anzuschauen, bevor sie ihre Vorhersage treffen.",
       }
     case "first-last":
       return {
-        en: "The players who win the first trick and the last trick each take one Pili.",
-        fr: "Les joueurs qui remportent le premier pli et le dernier pli prennent chacun un Pili.",
-        es: "Los jugadores que ganan la primera baza y la última reciben un Pili cada uno.",
-        de: "Wer den ersten und wer den letzten Stich gewinnt, erhält je einen Pili.",
+        en: "Players who win the first and/or last trick receive 1 Pili as a penalty.",
+        fr: "Les joueurs qui remportent le premier et/ou le dernier pli reçoivent un Pili en pénalité.",
+        es: "Los jugadores que ganan la primera y/o la última baza reciben un Pili de penalización.",
+        de: "Spieler, die den ersten und/oder den letzten Stich gewinnen, erhalten 1 Pili als Strafe.",
       }
     case "blind":
       return {
-        en: "Players have five seconds to look at their cards, then lay them face down: the bets and the tricks are played blind.",
-        fr: "Les joueurs ont cinq secondes pour regarder leurs cartes, puis les posent face cachée : paris et plis se jouent à l’aveugle.",
-        es: "Los jugadores tienen cinco segundos para mirar sus cartas y luego las ponen boca abajo: las apuestas y las bazas se juegan a ciegas.",
-        de: "Die Spieler haben fünf Sekunden, um ihre Karten anzusehen, dann legen sie sie verdeckt ab: Vorhersagen und Stiche werden blind gespielt.",
+        en: "Players have 5 seconds to look at their cards, then place them face down: bets and tricks are played blind.",
+        fr: "Les joueurs ont 5 secondes pour regarder leurs cartes, puis les posent face cachée : les paris et les plis se font à l’aveugle.",
+        es: "Los jugadores tienen 5 segundos para mirar sus cartas y luego las colocan boca abajo: las apuestas y las bazas se juegan a ciegas.",
+        de: "Die Spieler haben 5 Sekunden Zeit, um ihre Karten anzusehen, dann legen sie sie verdeckt ab: Der Rest der Runde wird blind gespielt.",
       }
     case "no-copy":
       return {
-        en: "No player may bet the same as the player who bet just before them.",
-        fr: "Aucun joueur ne peut faire le même pari que le joueur qui a parié juste avant lui.",
-        es: "Ningún jugador puede hacer la misma apuesta que el jugador que apostó justo antes.",
-        de: "Niemand darf dasselbe vorhersagen wie der Spieler direkt vor ihm.",
+        en: "It is forbidden to copy the previous player’s bet.",
+        fr: "Interdiction de copier le pari du joueur précédent.",
+        es: "Está prohibido copiar la apuesta del jugador anterior.",
+        de: "Es ist verboten, die Vorhersage des vorherigen Spielers zu kopieren.",
       }
     case "partner":
       return {
-        en: "After the bets, each player picks another player: at the end of the round, they take their own Pilis plus that player’s. A player may be picked by several.",
-        fr: "Après les paris, chaque joueur désigne un autre joueur : en fin de manche, il prend ses propres Pilis plus ceux du joueur désigné. Un joueur peut être désigné plusieurs fois.",
-        es: "Después de las apuestas, cada jugador elige a otro jugador: al final de la ronda, recibe sus propios Pilis más los del jugador elegido. Un jugador puede ser elegido varias veces.",
-        de: "Nach den Vorhersagen wählt jeder Spieler einen anderen: Am Ende der Runde erhält er seine eigenen Pilis plus die des gewählten Spielers. Ein Spieler kann mehrfach gewählt werden.",
+        en: "After betting – Each player selects another player. At the end of the round, each player receives their own Pilis plus those of the chosen player (the same player can be chosen multiple times).",
+        fr: "Après les paris – Chaque joueur désigne un autre joueur. À la fin de la manche, chaque joueur reçoit ses propres Pilis + ceux du joueur désigné (un même joueur peut être désigné plusieurs fois).",
+        es: "Después de las apuestas – Cada jugador elige a otro jugador. Al final de la ronda, cada jugador recibe sus propios Pilis + los del jugador que haya elegido (un mismo jugador puede ser elegido varias veces).",
+        de: "Nach den Vorhersagen – Jeder Spieler wählt einen anderen Spieler. Am Ende der Runde erhält jeder Spieler seine eigenen Pilis plus die des gewählten Spielers (ein Spieler kann mehrfach gewählt werden).",
       }
     case "high-low":
       return {
-        en: "Players must always play the highest or the lowest card of their hand.",
-        fr: "Les joueurs doivent toujours jouer la carte la plus forte ou la plus faible de leur main.",
-        es: "Los jugadores siempre deben jugar la carta más alta o la más baja de su mano.",
-        de: "Die Spieler müssen immer die höchste oder die niedrigste Karte ihrer Hand spielen.",
+        en: "Players must ALWAYS play either their highest or lowest card.",
+        fr: "Les joueurs doivent TOUJOURS jouer leur carte la plus forte ou la plus faible.",
+        es: "Los jugadores SIEMPRE deben jugar su carta más alta o la más baja.",
+        de: "Die Spieler müssen IMMER ihre höchste oder niedrigste Karte spielen.",
       }
     case "hot":
       return {
-        en: `A player who wins a trick holding one of the numbers ${card.from} to ${card.to} takes one Pili.`,
-        fr: `Un joueur qui remporte un pli contenant l’un des numéros de ${card.from} à ${card.to} prend un Pili.`,
-        es: `Un jugador que gana una baza con uno de los números del ${card.from} al ${card.to} recibe un Pili.`,
-        de: `Wer einen Stich mit einer der Zahlen von ${card.from} bis ${card.to} gewinnt, erhält einen Pili.`,
+        en: `Players who win a trick containing one of the numbers from ${card.from} to ${card.to} receive 1 Pili as a penalty.`,
+        fr: `Les joueurs remportant un pli contenant l’un des numéros de ${card.from} à ${card.to} reçoivent un Pili en pénalité.`,
+        es: `Los jugadores que ganen una baza que contenga una de las cartas del ${card.from} al ${card.to} reciben un Pili de penalización.`,
+        de: `Spieler, die einen Stich mit einer der Zahlen von ${card.from} bis ${card.to} gewinnen, erhalten 1 Pili als Strafe.`,
       }
     case "swap":
       return {
-        en: "Each time a player wins a trick, they swap a card with the player of their choice; each of the two chooses the card they give.",
-        fr: "Chaque fois qu’un joueur remporte un pli, il échange une carte avec le joueur de son choix ; chacun des deux choisit la carte qu’il donne.",
-        es: "Cada vez que un jugador gana una baza, intercambia una carta con el jugador que elija; cada uno de los dos elige la carta que da.",
-        de: "Immer wenn ein Spieler einen Stich gewinnt, tauscht er eine Karte mit einem Spieler seiner Wahl; jeder der beiden wählt die Karte, die er abgibt.",
+        en: "Each time a player wins a trick, they exchange one card with a player of their choice. Both players choose the card they want to give.",
+        fr: "Chaque fois qu’un joueur remporte un pli, il échange une carte avec le joueur de son choix. Chacun des deux joueurs choisit la carte qu’il souhaite donner.",
+        es: "Cada vez que un jugador gana una baza, intercambia una carta con otro jugador de su elección. Ambos pueden elegir qué carta quieren intercambiar.",
+        de: "Jedes Mal, wenn ein Spieler einen Stich gewinnt, tauscht er eine Karte mit einem Spieler seiner Wahl. Beide Spieler wählen die Karte, die sie abgeben möchten.",
       }
   }
 }

@@ -1,8 +1,8 @@
 "use client"
 
+import { GamePills } from "@/components/game-pills"
 import { useGameSearch } from "@/components/game-search"
 import { PhoneSearch, PhoneSearchResult } from "@/components/phone-search"
-import { SearchFilters } from "@/components/search-filters"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /** The search screen of `/games` on a member's phone (`PhoneSearch`): the text and the filters of the page's search (`GameSearch`), and the games they find as rows, each leading to its page. */
@@ -10,7 +10,7 @@ export function GamesPhoneSearch() {
   const { filter, setQuery, shown } = useGameSearch()
   const t = useHubTexts()
   return (
-    <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={filter.query} onQueryChange={setQuery} filters={<SearchFilters />}>
+    <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={filter.query} onQueryChange={setQuery} filters={<GamePills />}>
       {shown.length > 0 ? (
         <ul className="flex flex-col">
           {shown.map((game) => (

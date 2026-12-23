@@ -16,7 +16,6 @@ export type GamePageTexts = {
   play: string
   credits: string
   released: string
-  buy: string
   similar: string
   playSection: (name: string) => string
   tables: string
@@ -80,7 +79,6 @@ const en: GamePageTexts = {
   play: "Play",
   credits: "Credits",
   released: "Released",
-  buy: "Buy the game",
   similar: "Similar games",
   playSection: (name) => `Play ${name}`,
   tables: "Tables",
@@ -144,7 +142,6 @@ const fr: GamePageTexts = {
   play: "Jouer",
   credits: "Crédits",
   released: "Sortie",
-  buy: "Acheter le jeu",
   similar: "Jeux similaires",
   playSection: (name) => `Jouer à ${name}`,
   tables: "Tables",
@@ -208,7 +205,6 @@ const es: GamePageTexts = {
   play: "Jugar",
   credits: "Créditos",
   released: "Publicado",
-  buy: "Comprar el juego",
   similar: "Juegos similares",
   playSection: (name) => `Jugar a ${name}`,
   tables: "Mesas",
@@ -272,7 +268,6 @@ const de: GamePageTexts = {
   play: "Spielen",
   credits: "Mitwirkende",
   released: "Erschienen",
-  buy: "Spiel kaufen",
   similar: "Ähnliche Spiele",
   playSection: (name) => `${name} spielen`,
   tables: "Tische",
@@ -336,7 +331,6 @@ const zh: GamePageTexts = {
   play: "开始游戏",
   credits: "制作人员",
   released: "发行",
-  buy: "购买游戏",
   similar: "类似游戏",
   playSection: (name) => `玩 ${name}`,
   tables: "牌桌",
@@ -400,7 +394,6 @@ const ja: GamePageTexts = {
   play: "プレイ",
   credits: "クレジット",
   released: "発売",
-  buy: "ゲームを購入",
   similar: "似ているゲーム",
   playSection: (name) => `${name}をプレイ`,
   tables: "テーブル",
@@ -464,7 +457,6 @@ const ru: GamePageTexts = {
   play: "Играть",
   credits: "Авторы",
   released: "Год выхода",
-  buy: "Купить игру",
   similar: "Похожие игры",
   playSection: (name) => `Играть в ${name}`,
   tables: "Столы",
@@ -528,7 +520,6 @@ const ar: GamePageTexts = {
   play: "العب",
   credits: "الاعتمادات",
   released: "سنة الإصدار",
-  buy: "شراء اللعبة",
   similar: "ألعاب مشابهة",
   playSection: (name) => `العب ${name}`,
   tables: "الطاولات",
@@ -592,7 +583,6 @@ const bn: GamePageTexts = {
   play: "খেলো",
   credits: "কৃতিত্ব",
   released: "প্রকাশ",
-  buy: "গেমটি কেনো",
   similar: "একই রকম গেম",
   playSection: (name) => `${name} খেলো`,
   tables: "টেবিল",
@@ -656,7 +646,6 @@ const hi: GamePageTexts = {
   play: "खेलो",
   credits: "श्रेय",
   released: "रिलीज़",
-  buy: "खेल ख़रीदो",
   similar: "मिलते-जुलते खेल",
   playSection: (name) => `${name} खेलो`,
   tables: "टेबल",
@@ -720,7 +709,6 @@ const pt: GamePageTexts = {
   play: "Jogar",
   credits: "Créditos",
   released: "Lançamento",
-  buy: "Comprar o jogo",
   similar: "Jogos parecidos",
   playSection: (name) => `Jogar ${name}`,
   tables: "Mesas",
@@ -784,7 +772,6 @@ const ko: GamePageTexts = {
   play: "플레이",
   credits: "크레딧",
   released: "출시",
-  buy: "게임 구매",
   similar: "비슷한 게임",
   playSection: (name) => `${name} 플레이`,
   tables: "테이블",

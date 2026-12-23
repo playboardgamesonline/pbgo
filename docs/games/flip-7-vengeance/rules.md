@@ -9,6 +9,7 @@
 - Status: validated 2026-11-28
 - Differences: Flip 7 played with a deck of its own, 108 cards where the base game has 94 (as the platform's Flip 7 plays it). The Number cards go up to 13, and three of them, the Special Number cards (The Zero, the Unlucky 7, the Lucky 13), have an effect. The Modifier cards lower a score (−2 to −10 and ÷2), and the player who flips one plays it on any player who has not busted, where the base game's are bonuses that stay with the player who flips them. The Action cards are Just One More!, Flip Four!, Swap, Steal and Discard, two of each, in place of Freeze, Flip Three and Second Chance, and they reach the players who have stayed too, whose cards can still be taken, swapped or discarded and who can still bust. Hit or stay, the bust on a second card of one number, the Flip 7 and its 15 points, and the race to 200 points are the base game's, which the booklet says it keeps (p. 1)
 - FAQ: the publisher's page for this game, https://theop.games/pages/flip-7-wav-faqs (read on 2026-11-27: five questions and a note on the order of a Flip Four; no version or date printed), cited "(FAQ)"; the FAQ of the base game, https://theop.games/pages/flip-7-faqs, is only the basis of a reading
+- Other editions: French (the booklet the platform's French words follow) and German, KOSMOS, "Flip 7: Voll Fies!", item 687595, https://www.kosmos.de/cdn/shop/files/4002051687595_Flip7_Voll_20fies_Manual_web.pdf (read on 2026-12-23: no difference of rule found; its first Dealer is drawn at random)
 - Errata: none found on the publisher's site (looked for on 2026-11-27)
 
 ## At a glance
@@ -120,7 +121,7 @@ The player who flipped it exchanges two face-up cards of two different lines: on
 
 ### Steal
 
-The player who flipped it plays it on any player who has not busted, themselves included (p. 9); that player takes a face-up card from another player's line and adds it to their own (p. 10 and the FAQ). A card of a number already in their line makes them bust (FAQ). See the open point on who chooses the card.
+The player who flipped it plays it on any player who has not busted, themselves included (p. 9); that player takes a face-up card from another player's line and adds it to their own (p. 10 and the FAQ). A card of a number already in their line makes them bust (FAQ). See the open point on who chooses the card. On the platform, the player who flipped it and can use it takes the card in one press, which plays the Steal on themselves and takes the card; they give it to another player by a press on that player's name.
 
 ### Discard
 

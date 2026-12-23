@@ -104,8 +104,8 @@ const config = {
         return phase.canStay && mine.cards.length >= 2 ? { label: "stay" } : { label: "hit" }
       }
       if (phase.player !== me) return null
-      // the Steal is played on the viewer, who then takes a card; any other card goes to the first seat the board offers
-      if (phase.kind === "target") return { label: phase.card.type === "steal" && phase.targets.includes(me) ? "targetMe" : "target" }
+      // a Steal the viewer can use takes a card of another line in one press; any other card goes to the first seat the board offers
+      if (phase.kind === "target") return { label: phase.cards.length > 0 ? "steal" : "target" }
       if (phase.kind === "steal") return { label: "steal" }
       if (phase.kind === "discard") return { label: "discard" }
       if (phase.kind === "swap") {
@@ -121,16 +121,13 @@ const config = {
     // table, near the camera); the areas of the seats, invisible planes a card's height above the table and larger than a card; the cards that can be chosen, lying on the table
     find({ label, pressables }) {
       const world = (pressable) => pressable.world
-      const onTable = (pressable) => world(pressable) && world(pressable)[1] < 0.3 && pressable.reachable
+      // a card, which has a thickness: neither the plane under the whole table that takes a tap beside everything, nor the one over a name a Steal is given to
+      const onTable = (pressable) => world(pressable) && world(pressable)[1] < 0.3 && (pressable.size?.[1] ?? 0) > 0.002 && pressable.reachable
       const area = (pressable) => world(pressable) && world(pressable)[1] > 0.3 && world(pressable)[1] < 0.5 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) > 1.4 && pressable.reachable
       // the top card of the draw pile, which stands as high as the pile is thick, or the word over it
       if (label === "hit") return pressables.find((pressable) => world(pressable) && pressable.reachable && world(pressable)[1] < 2 && world(pressable)[0] < -0.4 && Math.abs(world(pressable)[2] - 0.35) < 1.6)
       if (label === "stay") return pressables.find((pressable) => world(pressable) && world(pressable)[1] > 2)
       if (label === "target") return pressables.find(area)
-      if (label === "targetMe") {
-        // the viewer's own area: the one nearest them, in front
-        return pressables.filter(area).sort((a, b) => world(b)[2] - world(a)[2])[0]
-      }
       // a card that can be chosen: a Steal takes from another line, a Discard and a Swap from any; the second card of a Swap is the lowest, since the first stands picked, lifted, and takes a press too (it puts it back)
       const cards = pressables.filter(onTable)
       if (label === "swap") return cards.sort((a, b) => world(a)[1] - world(b)[1])[0]
