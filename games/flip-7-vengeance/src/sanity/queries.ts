@@ -9,8 +9,8 @@ export const CATALOG_QUERY = defineQuery(`{
     eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,
     eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay, momentSteal, momentSwap, momentRemove
   },
-  "numbers": *[_type == "numberCard"]{ key, image },
-  "specials": *[_type == "specialCard"]{ key, name, effect, image },
-  "actions": *[_type == "actionCard"]{ key, name, effect, image },
-  "modifiers": *[_type == "modifierCard"]{ key, image }
+  "numbers": *[_type == "numberCard"]{ key, image, imageEn },
+  "specials": *[_type == "specialCard"]{ key, name, effect, image, imageEn },
+  "actions": *[_type == "actionCard"]{ key, name, effect, image, imageEn },
+  "modifiers": *[_type == "modifierCard"]{ key, image, imageEn }
 }`)

@@ -498,12 +498,14 @@ describe("the configuration", () => {
 describe("the art slots", () => {
   const image = imageValue
   const isFace = (slot: (typeof ART_SLOTS)[number]) => slot.docId.includes("-card-")
-  const faces = ART_SLOTS.filter(isFace)
+  const faces = ART_SLOTS.filter((slot) => isFace(slot) && !slot.name.endsWith("-en"))
+  const englishFaces = ART_SLOTS.filter((slot) => isFace(slot) && slot.name.endsWith("-en"))
   const docOf = (slot: (typeof ART_SLOTS)[number]) => docs().find((candidate) => candidate._id === slot.docId) as Doc
 
-  it("are 34: one per card (27), the card back, the bust sticker and the bonus badge, the box (front and back), the mat and the logo", () => {
-    expect(ART_SLOTS).toHaveLength(34)
+  it("are 61: two per card (27 French faces and 27 English ones), the card back, the bust sticker and the bonus badge, the box (front and back), the mat and the logo", () => {
+    expect(ART_SLOTS).toHaveLength(61)
     expect(faces).toHaveLength(27)
+    expect(englishFaces).toHaveLength(27)
     expect(ART_SLOTS.filter((slot) => slot.docId === GAME_ID).map((slot) => slot.name)).toEqual(["card-back", "bust", "bonus", "box-front", "box-back", "mat"])
     expect(ART_SLOTS.filter((slot) => slot.docId === SETTINGS_ID).map((slot) => slot.name)).toEqual(["logo"])
   })
@@ -516,6 +518,16 @@ describe("the art slots", () => {
       ...ACTIONS.map((key) => `action-card-${key}`),
       ...MODIFIERS.map((key) => `modifier-card-${key}`),
     ])
+  })
+
+  it("name each English face after the French one, with `-en`, and place it in the English visual of the same card", () => {
+    expect(englishFaces.map((slot) => slot.name)).toEqual(faces.map((slot) => `${slot.name}-en`))
+    expect(englishFaces.map((slot) => slot.docId)).toEqual(faces.map((slot) => slot.docId))
+    for (const slot of englishFaces) {
+      const doc = docOf(slot)
+      slot.place(doc, image(slot.name))
+      expect(imagesOf(doc).map(({ path }) => path), slot.name).toEqual(["$.imageEn"])
+    }
   })
 
   it("also accept the figure printed on a number, the names of the owner's files (CARD_NUMBER_07.svg…) and `back` for the card back", () => {
