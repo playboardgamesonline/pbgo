@@ -11,7 +11,7 @@ Utilities the platform adds on top of Tailwind. Anything else is Tailwind's own 
 | `page-title` | The title of Games, Tables and Tournaments: one line, strong weight, no fade | `--text-page-title`, `--tracking-display` |
 | `title-piece`, `title-cards` | The pieces that stand for letters in the home's title, and the two cards after its last word | `--piece-*` |
 | `glass` | A container that floats over the page | `--card`, `--cutout` |
-| `fine-print` | The finest print of a page: the footer's line on what the site is not | `--text-xs`, `--foreground` |
+| `fine-print` | The finest print of a page: the footer's line on what the site is not | `--text-xs`, `--muted-foreground` |
 | `duration-fast`, `duration-base`, `duration-slow` | Duration of a transition | `--transition-duration-*` |
 | `ease-standard` | The easing of a transition | `--ease-standard` |
 | `bg-scrim` | Dimming layer behind a dialog | `--color-scrim` |
