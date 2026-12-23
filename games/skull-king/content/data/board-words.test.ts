@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
+import { LANGUAGE_IDS } from "@pbgo/content-kit"
 import { describe, expect, it } from "vitest"
 import { WORD_FIELDS } from "../../src/lib/words.ts"
 import { seedDocs } from "./test-fixtures.ts"
@@ -8,8 +9,8 @@ import { BOARD_WORDS } from "./texts.ts"
 /** The `{placeholders}` of a text, once each. */
 const placeholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!))].sort()
 
-/** What the board fills in: a round or the number of a card, a count (the rounds of a game, the cards dealt, a bid), the points of a round, the names of players, of a suit and of cards, the bids and the scores of the players */
-const KNOWN = ["bids", "card", "count", "number", "player", "players", "points", "scores", "suit", "winners"]
+/** What the board fills in: a round or the number of a card, a count (the rounds of a game, the cards dealt, a bid), the tricks a player took, the points of a round, the names of players, of a suit and of cards, the bids and the scores of the players */
+const KNOWN = ["bids", "card", "count", "number", "player", "players", "points", "scores", "suit", "tricks", "winners"]
 
 // The words of the board are the fields of the "Board" tab of `texts` (`WORD_FIELDS`), one `localeString` each in the seed. The Studio side is kept equal in `apps/studio/board-words.test.ts`.
 describe("the seed's words of the board", () => {
@@ -17,11 +18,12 @@ describe("the seed's words of the board", () => {
     expect(BOARD_WORDS.map((word) => word.key)).toEqual([...WORD_FIELDS])
   })
 
-  it("are written in English and in French, and a language names the same placeholders as the other", () => {
+  it("are written in every language, and each names the same placeholders as the English", () => {
     for (const word of BOARD_WORDS) {
-      expect(word.en.trim().length, `${word.key} (en)`).toBeGreaterThan(0)
-      expect(word.fr.trim().length, `${word.key} (fr)`).toBeGreaterThan(0)
-      expect(placeholders(word.fr), word.key).toEqual(placeholders(word.en))
+      for (const language of LANGUAGE_IDS) {
+        expect(word[language].trim().length, `${word.key} (${language})`).toBeGreaterThan(0)
+        expect(placeholders(word[language]), `${word.key} (${language})`).toEqual(placeholders(word.en))
+      }
     }
   })
 
@@ -31,7 +33,8 @@ describe("the seed's words of the board", () => {
 
   it("follow the typography of the other texts: trimmed, one line, one space at a time, the typographic apostrophe, no marker, no space that does not break", () => {
     for (const word of BOARD_WORDS) {
-      for (const [language, text] of [["en", word.en], ["fr", word.fr]] as const) {
+      for (const language of LANGUAGE_IDS) {
+        const text = word[language]
         const where = `${word.key} (${language})`
         expect(text, where).toBe(text.trim())
         expect(text, where).not.toMatch(/ {2}|\t|[\r\n]|[  ]/)
@@ -42,18 +45,25 @@ describe("the seed's words of the board", () => {
     }
   })
 
-  it("are written in their own language: no word is the same in English and in French", () => {
-    for (const word of BOARD_WORDS) expect(word.fr, word.key).not.toBe(word.en)
+  it("are written in their own language: no word is the same as the English, but the name of a card, which is only placeholders, and the booklet's cry in German", () => {
+    for (const word of BOARD_WORDS) {
+      if (word.key === "cardName") continue
+      for (const language of LANGUAGE_IDS) if (language !== "en" && !(word.key === "bidsShown" && language === "de")) expect(word[language], `${word.key} (${language})`).not.toBe(word.en)
+    }
   })
 
-  it("are in the `texts` document under the name of their field, each a localeString with English and French and nothing else", () => {
+  it("name Graybeard in the 12 characters that the plate of a seat shows without cutting it", () => {
+    const ghost = BOARD_WORDS.find((word) => word.key === "ghost")!
+    for (const language of LANGUAGE_IDS) expect(ghost[language].length, language).toBeLessThanOrEqual(12)
+  })
+
+  it("are in the `texts` document under the name of their field, each a localeString in the four languages", () => {
     const texts = seedDocs().find((doc) => doc._id === "texts")!
     for (const word of BOARD_WORDS) {
       const value = texts[word.key] as { _type: string } & Record<string, string>
       expect(value._type, word.key).toBe("localeString")
-      expect(Object.keys(value).sort(), word.key).toEqual(["_type", "en", "fr"])
-      expect(value.en, word.key).toBe(word.en)
-      expect(value.fr, word.key).toBe(word.fr)
+      expect(Object.keys(value).sort(), word.key).toEqual(["_type", ...LANGUAGE_IDS].sort())
+      for (const language of LANGUAGE_IDS) expect(value[language], `${word.key} (${language})`).toBe(word[language])
     }
   })
 })

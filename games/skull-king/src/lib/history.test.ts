@@ -6,11 +6,11 @@ import { type Vocabulary, WORD_FIELDS } from "./words"
 
 // The history of the ticker: one sentence for each event of the log, in the words of the Board tab of `texts`, and who each is the doing of.
 
-const words = { ...Object.fromEntries(WORD_FIELDS.map((field) => [field, field])), cardName: "{suit} {number}", ghost: "Graybeard’s ghost" } as Vocabulary
+const words = { ...Object.fromEntries(WORD_FIELDS.map((field) => [field, field])), cardName: "{suit} {number}", ghost: "Graybeard" } as Vocabulary
 const context = {
   words: {
     ...words,
-    eventRound: "Deals round {number}: {count} cards each",
+    eventRound: "Deals round {number} (cards: {count})",
     eventBid: "Bids {count}",
     eventBidHidden: "Has bid",
     eventBids: "Bids shown: {bids}",
@@ -39,16 +39,16 @@ describe("the sentence of an event", () => {
 
   it("says each event in the game's words", () => {
     const cases: [SkullKingEvent, string][] = [
-      [{ kind: "round", number: 3, dealer: "ana", leader: "ben", cards: 3 }, "Deals round 3: 3 cards each"],
+      [{ kind: "round", number: 3, dealer: "ana", leader: "ben", cards: 3 }, "Deals round 3 (cards: 3)"],
       [{ kind: "bid", by: "ana", amount: 2 }, "Bids 2"],
       [{ kind: "bid", by: "ben" }, "Has bid"],
       [{ kind: "bids", bids: [2, 0] }, "Bids shown: Ana 2, Ben 0"],
       [{ kind: "play", by: "ana", card: face(1, "jolly-roger-14") }, "Plays Jolly Roger 14"],
       [{ kind: "play", by: "ana", card: face(2, "tigress"), as: "pirate" }, "Plays Tigress as a Pirate"],
       [{ kind: "play", by: "ben", card: face(2, "tigress"), as: "escape" }, "Plays Tigress as an Escape"],
-      [{ kind: "play", by: null, card: face(3, "parrot-2") }, "Graybeard’s ghost turns over Parrot 2"],
+      [{ kind: "play", by: null, card: face(3, "parrot-2") }, "Graybeard turns over Parrot 2"],
       [{ kind: "trick", winner: "ben", card: face(4, "skull-king") }, "Wins the trick with Skull King"],
-      [{ kind: "trick", winner: null, card: face(3, "parrot-2") }, "Graybeard’s ghost wins the trick with Parrot 2"],
+      [{ kind: "trick", winner: null, card: face(3, "parrot-2") }, "Graybeard wins the trick with Parrot 2"],
       [{ kind: "scored", round: 3, cards: 3, bids: [2, 0], tricks: [2, 1], bonus: [10, 0], points: [50, -30] }, "Round 3 scored: Ana +50, Ben −30"],
       [{ kind: "tie", players: ["ana", "ben"] }, "Tied for the lead (Ana, Ben): one more round"],
       [{ kind: "over", winners: ["ben"] }, "Game won by Ben"],

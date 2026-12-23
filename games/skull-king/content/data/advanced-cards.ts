@@ -5,11 +5,11 @@ import { localeName } from "./names.ts"
 import type { Name } from "./names.ts"
 
 // The advanced cards of the optional rules (p. 3, pp. 16–17), which the rules spec leaves out: the engine does not read them for now, and they are seeded so that the owner's art has a place to go.
-// Their names are words of the game, English as the booklet prints them, with a French DRAFT for the owner to read (names.ts). What a card does is the engine's.
+// Their names are words of the game, English as the booklet prints them, translated (names.ts). What a card does is the engine's.
 const NAMES: Record<AdvancedCardKey, Name> = {
-  loot: { en: "Loot", fr: "Butin" },
-  kraken: { en: "Kraken", fr: "Kraken" },
-  "white-whale": { en: "White Whale", fr: "Baleine blanche" },
+  loot: { en: "Loot", fr: "Butin", es: "Botín", de: "Beute" },
+  kraken: { en: "Kraken", fr: "Kraken", es: "Kraken", de: "Krake" },
+  "white-whale": { en: "White Whale", fr: "Baleine blanche", es: "Ballena blanca", de: "Weißer Wal" },
 }
 
 /** The `_id` of an advanced card: `advanced-card-loot`, `advanced-card-white-whale`. */
