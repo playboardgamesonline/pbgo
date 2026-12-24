@@ -126,7 +126,7 @@ export const DEMO_OPTIONS: OptionDefinitions = {
 
 ## Speed
 
-The speed of a table is the `pace` of the lobby's settings: how fast the table is played, from no timer to a clock on every turn. It is a setting of the platform's page and nothing else: no route receives it, no column of `games` stores it and no engine hook reads it. The values are `PACES` in `packages/ui/src/tables.ts`; the control is `LobbySettings` in `packages/ui/src/platform/lobby-settings.tsx`.
+The speed of a table is the `pace` of the lobby's settings: how fast the table is played, from no timer to a clock on every turn. It is a setting of the platform: the create and settings routes receive it, `games.settings` stores it, and no engine hook reads it. The values are `PACES` in `packages/ui/src/tables.ts`; the control is `LobbySettings` in `packages/ui/src/platform/lobby-settings.tsx`.
 
 - The host picks the speed in the settings of the lobby, which draw `SPEEDS` (`PACES` without the pace that leaves days for a turn) as a segmented toggle. Everyone else sees the same toggle, which cannot be pressed, at the pace the table says; a read-only table with the pace that leaves days says it in words.
 - The pace is kept in the component only: `TableCreator` starts the settings of a new table at the usual pace, `OwnLobby` passes a change to `engineOptionsOf`, which drops it, and `createApi` has no call that carries it. `tableOfRow` reads a table of `games` at the usual pace, so the usual one is back when the table opens and when the page is reloaded.

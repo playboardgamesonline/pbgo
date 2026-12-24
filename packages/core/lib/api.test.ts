@@ -1,6 +1,6 @@
 import { SHARED_ERROR_CODES } from "@pbgo/engine-kit"
-import { afterEach, describe, expect, it } from "vitest"
-import { ApiClientError, CORE_ERROR_MESSAGES, setErrorOverrides } from "./api"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { ApiClientError, CORE_ERROR_MESSAGES, gameRequest, REQUEST_TIMEOUT_MS, setErrorOverrides } from "./api"
 
 afterEach(() => setErrorOverrides({}))
 
@@ -37,5 +37,28 @@ describe("CORE_ERROR_MESSAGES", () => {
   it("shows a player the platform's message for a code an engine threw", () => {
     expect(new ApiClientError("INVALID_PHASE").message).toBe(CORE_ERROR_MESSAGES.INVALID_PHASE)
     expect(new ApiClientError("GAME_OVER").message).toBe("The game is over.")
+  })
+})
+
+describe("a call to the server", () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answering = (fetched: (path: string, init: RequestInit) => Promise<unknown>) => {
+    vi.stubGlobal("window", { location: { pathname: "/", search: "" } })
+    vi.stubGlobal("fetch", fetched)
+  }
+
+  it("is lost once the server has taken too long, so nobody waits for ever", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort())
+    answering((_, init) => new Promise((_, reject) => (init.signal!.aborted ? reject(init.signal!.reason) : undefined)))
+    await expect(gameRequest("/api/x")).rejects.toMatchObject({ code: "CONNECTION_LOST" })
+    expect(timeout).toHaveBeenCalledWith(REQUEST_TIMEOUT_MS)
+    timeout.mockRestore()
+  })
+
+  it("is lost when its answer stops half way, and never gives an error for a table", async () => {
+    answering(async () => new Response('{"code":', { status: 200 }))
+    await expect(gameRequest("/api/x")).rejects.toMatchObject({ code: "CONNECTION_LOST" })
+    answering(async () => new Response("<html>", { status: 502 }))
+    await expect(gameRequest("/api/x")).rejects.toMatchObject({ code: "SERVER_ERROR" })
   })
 })

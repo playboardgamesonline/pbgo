@@ -12,7 +12,7 @@ Read from the engines of Flip 7, Exploding Kittens and Courtisans and from the t
 | Discard | `discard`, top first (Flip 7, Exploding Kittens) | Every card, top first | A `Pile` whose `top` is the card on top, or a `Zone` over `pile` when the cards stay readable |
 | Hand | `hands` for each seat (Exploding Kittens), `hand` on the player (Courtisans, the template) | The whole list to its owner, a count to the others | A `Zone` over a `screenHandLayout` at the bottom left of the screen for the viewer ([The hand on the screen](#the-hand-on-the-screen)), a `HeldHand` of backs standing at each seat for the others ([Held hands](#held-hands)) |
 | In front of a player | `lines` for each seat (Flip 7), `domain` on the player (Courtisans) | Every card | A `Zone` framed on the seat; Courtisans' `arrangeDomain` piles a domain by family |
-| The middle | `trick` and `lastTrick` (the template), `table` (Courtisans) | Every card | A `Zone` with the game's own layout: `trickPose` and `collectedPose`, or `tablePose` in Courtisans |
+| The middle | `trick` and `lastTrick` (the template), `table` (Courtisans) | Every card | A `Zone` with the game's own layout: `trickPose` and `gatheredTo`, or `tablePose` in Courtisans |
 | Held aside | `held` of a `flip` frame and `card` of a `target` frame (Flip 7), `kitten` of the `defuse` phase (Exploding Kittens), `setAside` (Courtisans) | The first three to everybody, `setAside` to nobody | No board draws it |
 
 - A card moves by leaving one list and joining another in the same step: `removeFrom`, in Flip 7 and in Exploding Kittens, throws a `RangeError` for a card that is not where the step says it is.
