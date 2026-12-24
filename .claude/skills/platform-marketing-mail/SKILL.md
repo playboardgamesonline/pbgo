@@ -81,6 +81,7 @@ Everything is aligned to the left, on one column. Each level has its own size an
 - **The button** looks like the site's: a white pill of 56px, corner 16, Geist at 600 in 18px, the play icon at its left. A Loops button has no icon, so it is a picture (3x, transparent, its words as `alt`), one per language, no wider than 290px, which fits a phone. One white button in the e-mail, never two: the card's links are text.
 - **The covers** are the games' own, from the catalog, whole (4:3, never cropped), 640 x 480 with their corners rounded on the card's `#141414`.
 - **Figures are written as figures**: "3 games", « 3 jeux », never the word.
+- **Dark mode**: a black e-mail is not black everywhere. The Gmail app on an iPhone in its dark theme inverts everything, so our black card turns light grey and its white text dark (seen on the owner's phone, Christmas 2026), and so do the Outlook apps of Windows; Outlook on a phone can darken light text. Apple Mail, Gmail on the web and Gmail on Android leave a dark e-mail as it is. Pictures are never inverted. Loops writes `color-scheme: light` in the page and its editor has no dark setting, and Gmail reads neither, so LMX cannot prevent it. So the e-mail must also be good inverted: every picture (logo, button, pictos, covers) is looked at on `#f5f5f5` as well as on `#0c0c0c`, with no light pictogram on a transparent or a `#141414` ground, and the owner is told before the send. The one known way to keep the black is an MJML upload with the `linear-gradient` and `mix-blend-mode` wrappers (hteumeuleu.com, "Fixing Gmail's dark mode issues with CSS Blend Modes"): white text only, not tried here yet, to be tested on a real iPhone first.
 - No text under 16px but the foot's; no centred paragraph; no line that ends alone on a word (a no-break space holds it, and in French the one before `!`, `?` and `:`). LMX does not read `&nbsp;`: write the character itself.
 
 ## 5. The visual
@@ -129,6 +130,7 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 - [ ] No "we", no pathos.
 - [ ] A visual made for it, recognised as ours at a glance: a scene in real 3D with one subject, the brand's black and colours, no text in it, sharp on a phone.
 - [ ] The goal is attached before the campaign is scheduled (Loops locks it then, and only the dashboard makes one). For the members who came back: the contact property `cameBack` (true), set each day from `member_presence.seen_at` later than the send, for the 14 days of the window.
+- [ ] Looked at inverted, the way Gmail on an iPhone shows it in its dark theme.
 - [ ] The title is text; the sizes, the greys and the spaces are those of the table; the button has its air.
 - [ ] The card has rows worth reading, their facts checked in the catalog, their links opened in each language.
 - [ ] One language per reader, down to the unsubscribe link, which is there once.
