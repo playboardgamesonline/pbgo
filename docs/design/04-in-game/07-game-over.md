@@ -22,7 +22,7 @@ game-over
 - Under it, high on the card, the winner: the crown, flat in the accent, over their picture, big (5rem; 4rem for two, 3rem for more). Players who share the first place stand side by side: a tie, the members of a team, whose names are written under them. Nobody is crowned at a table where nobody won.
 - Then how the game ended for the visitor, at 2.25rem in the weight and the tracking of the platform's titles (720, -0.048em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
 - A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
-- Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together has no such line.
+- Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together reads its score alone, "25 pts", or no line when the game counts no points.
 - A score is written only for a game that counts points, here and everywhere on the card, and so is it in the announcement of the end (`winnerAnnouncement`).
 - No glow and no blur: the picture of the table is the only light.
 

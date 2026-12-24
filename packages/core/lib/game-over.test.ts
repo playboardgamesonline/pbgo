@@ -334,8 +334,13 @@ describe("resultLine", () => {
     expect(resultLine(summary(2, null), [{ entries: [at("a", "Ann", 0, 1)], label: "Red team" }, { entries: [at("b", "Bob", 0, 2)] }], ["a"], "b")).toBe("Red team wins")
   })
 
-  it("says nothing for a table that plays together, and for a table of two with no points", () => {
-    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBeNull()
+  it("gives the score of a table that plays together, won or lost, and nothing when it counts no points", () => {
+    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBe("12 pts")
+    expect(resultLine(summary(null, 1), places, [], "a")).toBe("1 pt")
+    expect(resultLine(summary(null, null), places, [], "a")).toBeNull()
+  })
+
+  it("says nothing for a table of two with no points", () => {
     expect(resultLine(summary(2, null, 2), places.slice(0, 2), ["a"], "b")).toBeNull()
   })
 })

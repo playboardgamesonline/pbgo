@@ -147,12 +147,13 @@ type NamedPlace = { entries: readonly { nickname: string; result: PlayerResult }
 
 /**
  * The line under the title of the end screen: who won, since the title says only how it ended for the visitor. "Ana wins with 9 pts", "Ana and Ben win", "Red team wins" (the name a game gives a place); for the visitor who won alone, where that puts
- * them, "First of 4 with 9 pts"; nothing for a table that plays together (the title says it all), for a draw between everybody and for a table of two with no points, where the title has said who won.
+ * them, "First of 4 with 9 pts"; the score alone for a table that plays together, won or lost ("25 pts"); nothing for a draw between everybody and for a table of two with no points, where the title has said who won.
  */
 export function resultLine(summary: Summary, places: readonly NamedPlace[], winners: readonly string[], meId: string | null, words: Words = ENGLISH_WORDS): string | null {
   const { t } = words
+  if (summary.place === null) return summary.points !== null ? scoreText(summary.points, words) : null
   const first = places[0]
-  if (!first || winners.length === 0 || summary.place === null) return null
+  if (!first || winners.length === 0) return null
   const score = summary.points !== null && first.entries[0] ? scoreText(first.entries[0].result.total, words) : null
   const withScore = (line: string) => (score ? t("withScore", { line, score }) : line)
   if (first.label) return withScore(t("winsOne", { names: first.label }))
