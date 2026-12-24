@@ -44,7 +44,7 @@ import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import { fill, WORDS } from "../../lib/words"
 import { Bids } from "./bids"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { cardScaleOf, dealtFrom, gatheredTo, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, plateSettingsOf, timerSpot, trickBox, trickPose } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { backTexture, CARD_SIZE, faceTexture } from "./textures"
@@ -251,7 +251,7 @@ export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
-    <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

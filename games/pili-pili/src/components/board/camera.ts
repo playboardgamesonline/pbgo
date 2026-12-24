@@ -11,9 +11,6 @@ export const NEAREST = 6
 /** The least a unit of the table may measure in a short window, as a share of its height: a phone held sideways sees the whole table of eight under the numbers of the bet, a little smaller */
 const LEAST_UNIT = 0.07
 
-/** Where the share photo of the game over is taken from */
-export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 46, fov: 28, targetX: 0, targetZ: 0 }
-
 /**
  * The camera for a table of `players` players in a window, from `fitCamera` of the kit: the middle of what is seen (the plates, the hands, the middle of the table) is the middle of the window, the camera as near as
  * it can be with the opponents' hands in the window too and, while it can, clear of what the platform draws over the board. A spectator has no seat in front.

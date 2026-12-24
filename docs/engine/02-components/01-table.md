@@ -20,7 +20,6 @@ scene-table
 | `onEmptyPress` | A press on the table where nothing answers, for a board that lets go of what is picked when the visitor presses elsewhere. A plane under everything takes it, so what lies on the table and takes its own press (a card, a zone, a button) keeps it. The plane is there with or without it: it also tells the cards that can be chosen to swell once ([Cards](04-cards.md)) |
 | `surface` | The table the cards lie on, as `SurfaceProps`. Required: it has no end, the canvas is never transparent and the page behind it never shows through |
 | `lights` | `true` for `DEFAULT_LIGHTS`, or a `LightsProps` that overrides the fields it names; without it, no light |
-| `photo` | The `CameraSettings` of the share photo; without it the share image is the pixels of the canvas |
 | `id` | The DOM id of the canvas's wrapper; `TABLE_CANVAS_ID` of core when not given, which is the id the share image looks for: leave it at its default |
 | `near`, `far` | How close and how far the camera sees; read once, when the canvas is created |
 | `children` | What lies on the table: cards, seats |
@@ -42,7 +41,7 @@ export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
-    <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )
@@ -183,13 +182,12 @@ scene-playmat
 
 ## Share photo
 
-At the game over, the share dialog makes an image of the finished table; the panel itself is the shared UI's ([Game over](../../design/04-in-game/07-game-over.md)). With a `photo` camera, `Table` registers a capture function (`setPhotoCapture` of core) that renders the scene once from that camera, at the size the dialog asks for. Shared: `packages/table/src/table/share-photo.tsx`; the component `SharePhoto` is internal.
+At the game over, the share dialog makes an image of the finished table; the panel itself is the shared UI's ([Game over](../../design/04-in-game/07-game-over.md)). `Table` registers a capture function (`setPhotoCapture` of core) that renders the scene once from where the board's camera stands, at the size the dialog asks for: the photo is what the players had in front of them, in its light. A game sets nothing. Shared: `packages/table/src/table/share-photo.tsx`; the component `SharePhoto` is internal.
 
-- `photo` is a `CameraSettings` ([Camera](02-camera.md)), usually farther away than the live camera so the whole table is in the picture. The template keeps it in `PHOTO` of `board/camera.ts`. It is read when the photo is taken, so a game can change it live; the capture registers again when the object itself is replaced, and is unregistered when the table unmounts.
-- The photo has a camera of its own, placed by `placeCamera` with no entrance and no backing off: it does not depend on where the live camera stands or on the shape of the screen. It sees as near and as far as the live camera.
+- The photo has a camera of its own, placed by `placeCamera` from the `camera` of the table, with no entrance, and backed off by `aspectScale` for the shape of the photo: neither the entrance nor the move toward the winners changes it. It sees as near and as far as the live camera.
 - An object with `userData.hiddenInPhoto` set is left out of the picture: use it for what is not part of the table itself, such as a veil laid over the screen. Only objects visible at that moment are hidden, and they come back right after.
 - The render goes through the live renderer, sized for the photo and not for the screen. The renderer's size, pixel ratio and live view are restored afterwards, even if the render throws.
-- The Share Photo folder of the table's debug panel edits the camera of the photo, and has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/08-tuning.md)).
+- The Share Photo folder of the table's debug panel has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ## Debug tools
 

@@ -49,7 +49,7 @@ import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { nameOf } from "../../lib/history"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import {
   cardScaleOf,
   dealtFrom,
@@ -419,7 +419,7 @@ export function Scene(props: SceneProps) {
   const back = useMatPicture(props.catalog.backUrl)
   const surface = useMemo(() => gameCloth(PILI_TABLE, back && signsOf(back)), [back])
   return (
-    <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
