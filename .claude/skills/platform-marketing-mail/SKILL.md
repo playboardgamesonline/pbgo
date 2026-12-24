@@ -85,12 +85,13 @@ Everything is aligned to the left, on one column. Each level has its own size an
 
 ## 5. The visual
 
-Every marketing e-mail has one, made for it, and **it must be recognised as ours at a glance** and look professional. For Christmas 2026 the owner turned down a green felt, meeples in Santa hats, a title drawn in the picture and a lone object in a studio, and asked for a scene: a tree of dice, decorated, outdoors in the snow, under a starry night.
+Every marketing e-mail has one, made for it, and **it must be recognised as ours at a glance** and look professional. For Christmas 2026 the owner turned down a green felt, meeples in Santa hats, a title drawn in the picture and a lone object in a studio, and chose a scene: a fir hung with dice, a yellow star on top, outdoors in the snow under a starry night, with the things of a game table at its foot.
 
 - **A scene, with one subject**: a place, a time of day and one strong object of the table in the middle of it, large (at least two thirds of the height). The occasion comes from the place and the light (snow, a string of lights, the night), not from hats, characters or clip-art.
 - **Our black and our colours**: the night fades into the brand's black (`#060606`), and the object wears the colours of the home's pieces: blue, red, white, black, green, silver and gold. Gold is an accent (one die, a detail), light and satin, never a dull yellow.
 - **Real 3D, rendered with a path tracer** (Blender's Cycles, which runs with no window through the `bpy` package): rounded edges, carved pips, a warm light on the subject against a cold one around it.
-- **No text in it**, no title and no logo. So one picture serves every language; its `alt` describes it, in each one.
+- **No title and no sentence in it**, so one picture serves every language. The PBGO logo may stand in the scene as an object of it (a black tile in the snow, in front at the left, the subject a little to the right); its `alt` describes it, in each one.
+- **The objects of a real table**: playing cards with the 4 suits, draw bags tied with a cord, classic pawns (never meeples), tokens and coins, which are plain (a suit belongs on a card alone). No publisher's mark on any of them.
 - **Show several compositions first** (3 or 4 that truly differ: the subject, the distance, the height of the camera), as small renders, then the owner's word, then the large one. Give them the `.blend` with it, and keep it with its script in the project's files.
 - 2:1, 1200 x 600 at least, a JPEG under 200 KB, nothing cropped at the edges, readable at 300px wide.
 - Official assets only when a game is shown, never a raw screenshot. A game's logo in the card is fine (the owner asked for it); any other art of a game in an e-mail to everybody needs the owner's word.
@@ -108,7 +109,7 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 ## 7. In Loops
 
 - A draft campaign, never sent by us: Loops' API makes, edits and previews a campaign but cannot send it, so the owner presses the button in the dashboard. Set the audience and the time on the draft, and give them its link.
-- The frame is the site's (`emails/loops/*.lmx`: the same `<Style>`, logo, button and greys). From `Play Board Games Online`, `no-reply`, reply to `hey@playboardgamesonline.app`.
+- The frame is the site's (`emails/loops/*.lmx`: the same `<Style>`, logo, button and greys). From `Play Board Games Online`, `hey` (`hey@mail.playboardgamesonline.app`: Loops adds its one sending domain, and nobody writes to players from a `no-reply`), reply to `hey@playboardgamesonline.app`.
 - The members put in Loops for one e-mail are not put on the newsletter's list, and leave Loops after it, except those who unsubscribed.
 - Open and click tracking stay off (`docs/legal.md`): `notrack="true"` on the links, and the setting of the dashboard for the opens.
 
@@ -116,7 +117,7 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 
 1. Run Loops' checks (`/guardian`), then send yourself a preview **in each language** and read what arrived: the subject, the title and the unsubscribe link in the same language, one link and only one.
 2. Look at the e-mail as a picture, on a desktop (600px) and on a phone (390px).
-3. Test the unsubscribe link on a real send to an address of ours.
+3. Test the unsubscribe link on a real send to an address of ours: a second campaign that only that address receives, sent by the owner (the link does nothing in a preview). A campaign that was sent is locked: a second test is a new campaign.
 4. Show the owner the French text, the picture, the number of recipients per language, the day and the time. **Send only on their explicit yes, for that e-mail.**
 5. After the send, read the campaign's figures (sent, bounced, unsubscribed) and tell them.
 
