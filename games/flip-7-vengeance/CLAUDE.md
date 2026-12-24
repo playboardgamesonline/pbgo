@@ -158,8 +158,8 @@ type State = {
   options: OptionValues      // targetScore, resolved
   seats: string[]            // player ids, clockwise: the player on the left of seat 3 is seat 4
   ids: number[]              // opaque ids, aligned with CATALOGUE (108)
-  rng: number                // saved stream: the shuffles and the first Dealer
-  idsRng: number             // saved side stream: the new ids of the cards shuffled back into the draw pile
+  rng: RngPosition           // saved stream: the shuffles and the first Dealer
+  idsRng: RngPosition        // saved side stream: the new ids of the cards shuffled back into the draw pile
   deck: number[]             // the draw pile, top first: the one hidden thing
   discard: number[]          // the discard pile, top first, face up
   dealer: number             // the seat of the Dealer of the round going on or, between two rounds, of the next one

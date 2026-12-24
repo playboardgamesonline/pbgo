@@ -103,7 +103,7 @@ type State = {
   options: OptionValues        // the mode, resolved: `spicy`
   seats: string[]              // player ids, clockwise
   ids: number[]                // opaque ids, aligned with CATALOGUE (36); none is reissued: a card never changes place, it only goes back where it was
-  rng: number                  // saved stream: the shuffle, the first seat, and the guesses of an absent player
+  rng: RngPosition             // saved stream: the shuffle, the first seat, and the guesses of an absent player
   hands: number[][]            // by seat: ids sorted by number, then by id (lowest first), for the whole game
   middle: (number | null)[]    // by place: the id lying face down there; null while that card is face up in `shown`, and once it is won
   shown: Shown[]               // the cards face up on the table, in the order revealed: the turn in progress, or the turn that just failed

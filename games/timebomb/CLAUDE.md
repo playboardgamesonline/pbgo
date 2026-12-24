@@ -120,7 +120,7 @@ type State = {
   seats: string[]              // player ids, clockwise
   roleIds: number[]            // opaque ids, aligned with ROLE_CARDS (the box's 8)
   wireIds: number[]            // opaque ids, aligned with WIRE_CARDS (the box's 40); one call to issueIds for both, so no id is twice
-  rng: number                  // saved stream: the first player, the faces, the shuffles of every deal
+  rng: RngPosition             // saved stream: the first player, the faces, the shuffles of every deal
   first: number                // the seat that took the wire cutters at setup
   roles: number[]              // by seat: the role card dealt
   aside: number | null         // at 4 and 7 players the role card set aside, unseen; null at the other tables

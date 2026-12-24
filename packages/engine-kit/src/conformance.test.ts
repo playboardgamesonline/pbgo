@@ -6,7 +6,7 @@ import { EngineError } from "./errors"
 import type { LogEntry, Step } from "./log"
 import { normalizeOptions, type OptionDefinitions } from "./options"
 import { assertPlayers } from "./players"
-import { createSaveableRng, restoreRng } from "./rng"
+import { createRng, createSaveableRng, restoreRng, sideSeed, type RngPosition } from "./rng"
 import { leaders, ranks } from "./rounds"
 
 // A small game that keeps the contract (a race to a target, one roll after the other, with a secret for each seat), then the same game broken one rule at a time: the suite must say which.
@@ -19,7 +19,7 @@ type State = {
   target: number
   mode: string
   rush: boolean
-  rng: number
+  rng: RngPosition
   secrets: string[]
   over: boolean
   /** The time the step ends at, for the game with a clock */
@@ -48,7 +48,7 @@ function makeSetup(check: boolean): GameDefinition<State, Roll, View>["setup"] {
       mode: values.mode as string,
       rush: values.rush as boolean,
       rng: createSaveableRng(seed).save(),
-      secrets: ids.map((_, i) => `secret-${seed}-${i}`),
+      secrets: ids.map((_, i) => `secret-${i}-${Math.floor(createRng(sideSeed(seed, i))() * 2 ** 32)}`),
       over: false,
     }
   }
@@ -674,5 +674,17 @@ describe("the clock", () => {
 
   it("must refuse a system action from a seat", () => {
     expect(() => timed.apply(timed.setup({ players: [{ id: "a", nickname: "A" }, { id: "b", nickname: "B" }], options: {}, seed: 1 }), { type: "timeout", playerId: "a" })).toThrow(EngineError)
+  })
+})
+
+describe("the seed of the server", () => {
+  it("is said when a view holds the position of a stream", () => {
+    const leaking = { ...dash, view: (state: State, viewer: string | null) => ({ ...dash.view(state, viewer), next: state.rng }) }
+    expect(said(leaking as typeof dash)).toContain("a view holds the seed or the position of a stream")
+  })
+
+  it("is said when the engine reads it as a number, and deals every table the same game", () => {
+    const numeric = { ...dash, setup: (args: Parameters<typeof dash.setup>[0]) => dash.setup({ ...args, seed: Number(args.seed) >>> 0 }) }
+    expect(said(numeric)).toContain("two secret seeds give the same game")
   })
 })

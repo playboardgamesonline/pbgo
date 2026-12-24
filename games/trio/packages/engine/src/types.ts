@@ -1,4 +1,4 @@
-import type { LogEntry, OptionValues, Results, Standing, Step } from "@pbgo/engine-kit"
+import type { LogEntry, OptionValues, Results, Standing, Step, RngPosition } from "@pbgo/engine-kit"
 import type { CardNumber } from "./catalogue"
 import type { Mode } from "./options"
 
@@ -34,7 +34,7 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. None is reissued: a card never changes place, it only goes back where it was. */
   ids: number[]
   /** Saved position of the stream of the shuffle, of the draw of the first player and of the guesses of an absent player. */
-  rng: number
+  rng: RngPosition
   /** By seat: the ids of the hand, sorted by number, then by id, lowest first, for the whole game (p. 2). */
   hands: number[][]
   /** By place, as they were laid: the id lying face down there; `null` while that card is face up in `shown`, and for good once it is won (reading 3). */

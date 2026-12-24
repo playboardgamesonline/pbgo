@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { closeStep, noteEvent, openStep, type StepContext } from "./step"
 import type { LogEntry } from "./log"
-import { createSaveableRng, restoreRng } from "./rng"
+import { createSaveableRng, restoreRng, type RngPosition } from "./rng"
 
-type State = { rng: number; idsRng: number; count: number; nested: { list: number[] } }
+type State = { rng: RngPosition; idsRng: RngPosition; count: number; nested: { list: number[] } }
 type Event = { kind: "draw"; card: number } | { kind: "peek"; seat: number; cards?: number[] }
 
 const start = (): State => ({ rng: createSaveableRng(7).save(), idsRng: createSaveableRng(99).save(), count: 0, nested: { list: [1, 2, 3] } })
@@ -30,7 +30,7 @@ describe("opening a step", () => {
   })
 
   it("keeps the main stream only unless it is told others", () => {
-    const ctx = openStep<{ rng: number }, Event>({ rng: createSaveableRng(3).save() })
+    const ctx = openStep<{ rng: RngPosition }, Event>({ rng: createSaveableRng(3).save() })
     expect(typeof ctx.rng).toBe("function")
     expect(Object.keys(ctx).sort()).toEqual(["events", "rng", "s"])
   })

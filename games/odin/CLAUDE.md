@@ -133,7 +133,7 @@ type State = {
   options: OptionValues  // none
   seats: string[]        // player ids, clockwise
   ids: number[]          // opaque ids, aligned with CATALOGUE (54)
-  rng: number            // saved stream: the first player, the colours out, the shuffles
+  rng: RngPosition       // saved stream: the first player, the colours out, the shuffles
   starter: number        // the seat that started the deal going on, or the last one between two deals
   turn: number           // the seat that plays now; between two deals, the one that deals the next (the starter's left)
   hands: number[][]      // by seat, in the order dealt, the cards picked up at the end

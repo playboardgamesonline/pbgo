@@ -107,8 +107,8 @@ Validated with the plan on 2026-11-29 (the spec does not settle them; the owner 
 type State = {
   options: OptionValues      // the one aid, resolved: `clue-notes`
   seats: string[]            // player ids, clockwise
-  ids: number[]              // opaque ids, aligned with CATALOGUE (50); none is reissued, since no card goes back into hiding
-  rng: number                // saved stream: the shuffle and the first seat
+  ids: number[]              // opaque ids, aligned with CATALOGUE (50); a card the tile `recycle` puts back in the draw pile gets a new one
+  rng: RngPosition           // saved stream: the shuffle and the first seat
   deck: number[]             // the draw pile, top first, hidden from everybody
   hands: HeldCard[][]        // by seat: the row as every player sees it, the left end first (where a drawn card goes)
   fireworks: number[][]      // by colour, in the order of COLORS: the ids laid, the 1 first

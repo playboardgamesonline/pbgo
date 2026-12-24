@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer, RngPosition } from "@pbgo/engine-kit"
 import type { CardKey } from "./catalogue"
 
 /**
@@ -35,9 +35,9 @@ export type State = {
   /** `turned[card]`: the card at index `card` of the catalogue is held with its bottom number active (the other way up from the sheet). */
   turned: boolean[]
   /** Saved position of the stream of the shuffles and of the ways up of a deal. */
-  rng: number
+  rng: RngPosition
   /** Saved position of the side stream of the ids: the new ids of the cards that go from the table into a hand. */
-  idsRng: number
+  idsRng: RngPosition
   /** The number of the round going on, or of the last one between two rounds. */
   round: number
   /** By seat: the cards in hand, in the order they came. */

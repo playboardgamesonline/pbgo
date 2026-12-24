@@ -40,15 +40,16 @@ expect(demo.waitingFor!(stored)).toEqual(["long-id", "x1", "x0"])
 
 ## Determinism
 
-- The server draws the seed of a game (`newSeed()`, see [Starting a game](01-how-a-game-runs.md#starting-a-game)); everything random comes from a stream seeded with it, so the same seed and the same actions give the same game.
+- The server draws the seed of a game (`randomSeed()`, see [Starting a game](01-how-a-game-runs.md#starting-a-game)); everything random comes from a stream seeded with it, so the same seed and the same actions give the same game.
 - Pinned-seed tests rely on it, and so does `autoPlayFor`, which must give the same result for the same state.
 - So an engine never calls `Math.random` or `Date.now`. What it knows of time is the `at` of an action, which the server sets, and the clock of a step that it keeps in its state as a `Timer` ([Timers](../02-components/20-timers.md)). The one exception is `randomSeed()`, called from `setup` when no seed was given: `const seed = args.seed ?? randomSeed()` in Flip 7's `setup.ts`.
 - Test that a pinned seed gives the same game and that nothing calls `Math.random` once a seed is given (`vi.spyOn(Math, "random")` in `games/courtisans/packages/engine/src/determinism.test.ts`).
 
 ### Carrying a stream
 
-- Keep `rng.save()` in the state (one number) and `restoreRng` it in the next step: the stream picks up where it stopped.
-- Numbers that reach the clients, opaque ids above all, come from a side stream (`sideSeed`), never from the stream that shuffles, or anybody who rebuilt it would know the deck. Each game numbers its own side streams; the kit reserves none.
+- Keep `rng.save()` in the state (a `RngPosition`, plain data) and `restoreRng` it in the next step: the stream picks up where it stopped.
+- The ids of the cards come from a side stream (`sideSeed`), so that issuing them never moves the shuffles. Each game numbers its own side streams; the kit reserves none.
+- The seed and the position of a stream are as secret as the hands: they stay in the state, in no view and in no event. The [conformance test](../04-build-a-game/07-testing.md#the-conformance-test) checks it.
 
 Flip 7 picks the stream up when a step opens and saves the position back when it closes: `openStep` of the kit clones the state and restores each stream from the field that saves it, `closeStep` saves it back, and the game gives them its own types. From `games/flip-7/packages/engine/src/machine.ts`:
 
@@ -89,15 +90,19 @@ export const close = (ctx: Ctx) => closeStep<State, Flip7Event, "rng">(ctx)
 | Export | What it does | Errors |
 | --- | --- | --- |
 | `Rng` | A stream: a function that returns a number in [0, 1) each time it is called | |
-| `SaveableRng` | An `Rng` that also has `save()`, which returns its position as one number | |
-| `createSaveableRng(seed)` | A seeded stream (mulberry32) with `save()`; only the low bits of `seed` count | |
+| `Seed` | What a stream starts from: a secret seed (64 hexadecimal characters, what the server gives) or a number (a test, a made-up table) | |
+| `RngPosition` | What `save()` returns, to keep in the state: a string for a secret seed, a number for a numeric one | |
+| `SaveableRng` | An `Rng` that also has `save()`, which returns its position | |
+| `createSaveableRng(seed)` | A seeded stream with `save()`: ChaCha20 for a secret seed, mulberry32 (the low 32 bits) for a number | `RangeError` for a string that is no secret seed |
 | `createRng(seed)` | The same numbers, for a caller that never saves the position | |
 | `restoreRng(saved)` | Carries on from a `save()`: the next numbers are the ones the saved stream would have drawn | `RangeError` for anything `save()` could not have returned |
 | `shuffle(items, rng)` | A shuffled copy (Fisher-Yates); draws nothing for fewer than two items | |
 | `rollDie(rng, sides)`, `rollDice(rng, count, sides)`, `rerollDice(rng, dice, reroll, sides)` | A die, a pool, a pool with some dice rolled again: one draw of the stream for each die rolled ([Dice](../02-components/10-dice.md)) | `RangeError` for a die with fewer than two sides, a count that is not a whole number, an index that is not a die of the pool |
-| `sideSeed(seed, ...parts)` | A seed for an independent stream, from the high bits of the game seed and integers of your choice | |
-| `randomSeed()` | A fresh seed of the kind the server draws; the only function of the kit that is not deterministic | |
+| `sideSeed(seed, ...parts)` | The seed of an independent stream, from the game seed and integers of your choice: a secret seed gives a secret seed, a number a number | `RangeError` for a string that is no secret seed |
+| `randomSeed()` | A fresh secret seed, what the server draws; the only function of the kit that is not deterministic | |
 
+- An engine hands the seed it is given to the kit as it is, whatever its kind: it does no arithmetic on it and never reads it as a number.
+- A secret seed is what hides the cards of a real table: what a player sees of its numbers tells nothing of the others. A number hides nothing. It is short to write and to pin, so it is for the tests and for the made-up tables of `/<slug>/preview/play`, whose state the browser holds anyway.
 - `save()` moves with every draw, so call it after the last draw of a step. A missing or damaged position would silently restart the stream, and every game would draw the same cards: that is why `restoreRng` refuses it.
-- `sideSeed` leaves out the low bits that `createRng` uses, so a side stream is unrelated to the shuffle; `parts` are public integers, and a new set is a new stream.
+- The `parts` of `sideSeed` are public integers, and a new set is a new stream, unrelated to the stream of the game. From a number it takes the bits above 2^32, which `createRng` leaves out: two numbers that differ in their low bits only have the same side streams.
 - `shuffle` returns a new array and leaves `items` alone; the order depends on the stream only. The numbers a seed gives are pinned in `rng.test.ts`: a change to the generator would change every game already in play.

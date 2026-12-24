@@ -1,3 +1,4 @@
+import type { Seed } from "./rng"
 import { describe, expect, it } from "vitest"
 import { EngineError } from "./errors"
 import { playStepFor, setupOf, stepOf, viewLog, type LogEntry } from "./log"
@@ -159,7 +160,7 @@ describe("setupOf", () => {
   })
 
   it("sets the game up with setup and has nothing to log when the game has no setupStep", () => {
-    const game = { setup: (args: { seed?: number }) => state({ moves: [String(args.seed)] }) }
+    const game = { setup: (args: { seed?: Seed }) => state({ moves: [String(args.seed)] }) }
     expect(setupOf(game, table)).toEqual({ state: state({ moves: ["5"] }), events: [] })
   })
 

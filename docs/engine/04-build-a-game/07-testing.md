@@ -24,7 +24,7 @@ An engine is tested in layers, from one rule to a whole game with absent players
 
 - Check the invariants of the rules of the game after every move, not only at the end: `problems(state)` of Flip 7's `test-utils.ts` gives one sentence for each thing that does not hold, and `[]` for a sound state. The ones every game shares are in the [conformance test](#the-conformance-test).
 - Rig a state by naming the cards, never their ids: a test does not know which id a card holds. `layout()` of `test-utils.ts` builds a table from card names.
-- Vary both halves of a seed in a test over seeds: the deal and the card ids use different bits of it (`seedOf` of `test-utils.ts`; [Random numbers](../01-the-game/09-state.md#random-numbers)).
+- Vary both halves of a numeric seed in a test over seeds: the deal and the card ids use different bits of it (`seedOf` of `test-utils.ts`; [Random numbers](../01-the-game/09-state.md#random-numbers)).
 - Write the expected score again in the test, from the names of the faces, and compare it with the engine's, as `simulation.test.ts` does for the booklet's scoring.
 - Assert a refusal by its code. A thing that throws without one is a bug of the game, and `refusal()` rethrows it.
 - Test absent players in the engine with `playFor`, and in the binding with `src/takeover.test.ts`, adapted to the new engine: it is `takeoverRig` of `@pbgo/core/server/takeover-rig` given the game, the players and a `humanMove`, the one part that knows the game, and the game's own assertions.

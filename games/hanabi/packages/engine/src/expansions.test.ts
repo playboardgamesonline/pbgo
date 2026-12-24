@@ -211,6 +211,8 @@ describe("5 Flamboyants (Grands Feux, p. 11)", () => {
     const back = GAME.apply(turned, { type: "bonus", playerId: "ana", card: cards[0]! })
     expect(discardNames(back)).toEqual(["blue-4"])
     expect(deckNames(back).concat(handOf(back, "ana").map((card) => names(back, [card.id])[0]!))).toContain("green-5")
+    // It goes back into hiding under an id nobody has seen
+    expect(back.ids).not.toContain(cards[0])
     expect(problems(back)).toEqual([])
   })
 

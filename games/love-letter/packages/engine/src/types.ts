@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer, RngPosition } from "@pbgo/engine-kit"
 import type { CharacterKey } from "./catalogue"
 
 /**
@@ -41,9 +41,9 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** Saved position of the stream of the shuffles. */
-  rng: number
+  rng: RngPosition
   /** Saved position of the stream of the card ids (a side stream: drawing from it never moves the shuffles): the new ids of the cards a Chancellor puts back. */
-  idsRng: number
+  idsRng: RngPosition
   /** The number of the round going on, or of the last one between two rounds. */
   round: number
   /** The seat that plays now or, between two rounds, the one that deals the next round and takes its first turn. */

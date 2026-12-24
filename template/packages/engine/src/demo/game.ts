@@ -6,11 +6,13 @@ import {
   EngineError,
   allSubmitted,
   assertPlayers,
-  createRng,
+  createSaveableRng,
   isSystemAction,
   normalizeOptions,
   openSubmissions,
   pendingSubmissions,
+  randomSeed,
+  restoreRng,
   shuffle,
   startTimer,
   submit,
@@ -47,11 +49,12 @@ const addPoint = (player: PlayerState): PlayerState => ({
 })
 
 function deal(state: State): State {
-  const rng = createRng(state.seed + state.round * 7919)
+  const rng = restoreRng(state.rng)
   const deck = shuffle(DECK, rng)
   const size = Math.min(state.options.handSize, Math.floor(DECK.length / state.players.length))
   return {
     ...state,
+    rng: rng.save(),
     players: state.players.map((j, i) => ({ ...j, hand: deck.slice(i * size, (i + 1) * size), pointsPerRound: [...j.pointsPerRound, 0] })),
     activePlayer: state.roundLeader,
     trick: [],
@@ -200,15 +203,17 @@ function timeout(state: State, action: Timeout): DemoStep {
 }
 
 /** A new game, and what happened while it was set up: the first round is dealt. */
-function setupStep({ players, options, seed = Math.floor(Math.random() * 2 ** 31) }: SetupArgs): DemoStep {
+function setupStep({ players, options, seed = randomSeed() }: SetupArgs): DemoStep {
   assertPlayers(players, { min: 2, max: 6 })
   const opts = normalizeOptions(DEMO_OPTIONS, options) as DemoOptions
+  const rng = createSaveableRng(seed)
+  const roundLeader = Math.floor(rng() * players.length)
   const state = deal({
-    seed,
+    rng: rng.save(),
     options: opts,
     players: players.map((j) => ({ id: j.id, hand: [], pointsPerRound: [] })),
     round: 1,
-    roundLeader: Math.floor(createRng(seed)() * players.length),
+    roundLeader,
     activePlayer: 0,
     trick: [],
     lastTrick: null,

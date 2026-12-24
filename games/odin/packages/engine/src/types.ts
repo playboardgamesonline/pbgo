@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, Standing, Step, NextRoundAction, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, Standing, Step, NextRoundAction, Timer, RngPosition } from "@pbgo/engine-kit"
 import type { CardKey, ColorKey } from "./catalogue"
 
 /**
@@ -31,7 +31,7 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** Saved position of the stream of the game: the first player, the colours out at two players, the shuffles. */
-  rng: number
+  rng: RngPosition
   /** The seat that started the deal going on, or the last one between two deals. */
   starter: number
   /** The seat that plays now; between two deals, the seat that deals the next one and starts it (the left of `starter`). */

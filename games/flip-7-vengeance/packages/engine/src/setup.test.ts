@@ -1,4 +1,4 @@
-import { isEngineError } from "@pbgo/engine-kit"
+import { isEngineError, restoreRng } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import { CATALOGUE } from "./catalogue"
 import { DEFAULT_TARGET } from "./options"
@@ -75,8 +75,8 @@ describe("setting up a table", () => {
 
   it("keeps both of its streams: the shuffles and the ids it gives the cards shuffled back", () => {
     const state = newState(3)
-    expect(Number.isInteger(state.rng) && state.rng >= 0).toBe(true)
-    expect(Number.isInteger(state.idsRng) && state.idsRng >= 0).toBe(true)
+    expect(() => restoreRng(state.rng)).not.toThrow()
+    expect(() => restoreRng(state.idsRng)).not.toThrow()
   })
 
   it("starts from the options: 200 points by default, the others normalized", () => {

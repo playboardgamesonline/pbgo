@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { rerollDice, rollDice, rollDie } from "./dice"
-import { createRng, createSaveableRng, restoreRng } from "./rng"
+import { createRng, createSaveableRng, restoreRng, type RngPosition } from "./rng"
 
 describe("rollDie", () => {
   it("rolls the numbers it always rolled (pinned: a change here would change every game already played)", () => {
@@ -117,7 +117,7 @@ describe("rerollDice", () => {
 
 describe("rolling inside a game", () => {
   // What `apply` of a game does: restore the stream from the state, roll, and keep the position of the stream in the new state
-  type State = { rng: number; dice: number[]; rolls: number }
+  type State = { rng: RngPosition; dice: number[]; rolls: number }
   const start = (seed: number): State => ({ rng: createSaveableRng(seed).save(), dice: [], rolls: 0 })
   const roll = (state: State, count: number): State => {
     const rng = restoreRng(state.rng)
