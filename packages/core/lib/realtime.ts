@@ -35,13 +35,13 @@ export type { ChatMessage, ChatReaction } from "./chat"
 /**
  * Chat channel of a game (Supabase Realtime broadcast, nothing stored): messages and reactions only exist for connected players.
  * Listen-only: sending goes through `POST /api/<slug>/games/[code]/chat`, which sets the author from the player cookie and broadcasts
- * the `*_SERVER_EVENT` events. Events sent directly by clients (legacy `chat` / `reaction`) are ignored.
+ * the `*_SERVER_EVENT` events. The channel is private: the database lets a browser read it and never write to it (migration 0038), so what arrives was sent by the server.
  */
 export function openChat(slug: string, code: string, onMessage: (m: ChatMessage) => void, onReaction?: (r: ChatReaction) => void) {
   const sb = supabase()
   if (!sb) return null
   const channel = sb
-    .channel(chatChannel(slug, code))
+    .channel(chatChannel(slug, code), { config: { private: true } })
     .on("broadcast", { event: CHAT_SERVER_EVENT }, ({ payload }) => {
       const m = payload as Partial<ChatMessage>
       if (typeof m?.id === "string" && typeof m.playerId === "string" && typeof m.text === "string") onMessage({ id: m.id, playerId: m.playerId, text: m.text.slice(0, CHAT_MAX_LENGTH), at: Date.now() })

@@ -80,6 +80,19 @@ export type ConformanceOptions = {
   allowTexts?: boolean
 }
 
+/**
+ * The same table with two hidden cards exchanged, the first and the last of `secrets` that are in the `ids` of the state (the list of the opaque ids, a card at each place: `docs/engine/01-the-game/10-views.md`): a viewer who may see neither must
+ * see no difference. `undefined` when the state has no such list or hides fewer than two cards.
+ */
+function withFacesExchanged(state: unknown, secrets: readonly (string | number)[]): unknown {
+  const ids = (state as { ids?: unknown }).ids
+  if (!Array.isArray(ids)) return undefined
+  const hidden = secrets.filter((secret) => ids.includes(secret))
+  const [one, two] = [hidden[0], hidden.at(-1)]
+  if (one === undefined || one === two) return undefined
+  return { ...(state as object), ids: ids.map((id) => (id === one ? two : id === two ? one : id)) }
+}
+
 /** The problems of a rule that happens many times, said once with how many times and a couple of examples. */
 class Findings {
   private readonly rules = new Map<string, { count: number; examples: string[] }>()
@@ -488,6 +501,8 @@ class Suite {
     const json = JSON.stringify(result.value)
     const leaked = secrets.find((secret) => json.includes(JSON.stringify(secret)))
     if (leaked !== undefined) found.flag("a view shows what its viewer must not know", `${at}, ${who}: ${leaked}`)
+    const other = withFacesExchanged(state, secrets)
+    if (other !== undefined && !this.same(at, () => game.view(other, viewer), result.value)) found.flag("a view changes with a hidden card: it tells what the card is, though not its id", `${at}, ${who}`)
   }
 
   // ----------------------------------------------------------------------------------------------------------------------------------------------------------------- the log

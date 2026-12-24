@@ -24,7 +24,7 @@ The list of the players, under the dock (`components/game/table-players.tsx`) is
 
 ## Chat
 
-`components/game/chat.tsx`, mounted by `GameHud`, against the bottom edge (the cookie banner passes over it, and so does the social panel when it opens, which moves nothing): Supabase realtime broadcast without storage. A message is sent through `POST /api/<slug>/games/<code>/chat` (author = player cookie, member of the game, 200 characters at most or a known reaction), the server broadcasts it (`lib/chat.ts`) and the clients only listen.
+`components/game/chat.tsx`, mounted by `GameHud`, against the bottom edge (the cookie banner passes over it, and so does the social panel when it opens, which moves nothing): Supabase realtime broadcast without storage. A message is sent through `POST /api/<slug>/games/<code>/chat` (author = player cookie, member of the game, 200 characters at most or a known reaction), the server broadcasts it on a private channel that no browser can write to (`lib/chat.ts`) and the clients only listen.
 
 ## Turn crown
 

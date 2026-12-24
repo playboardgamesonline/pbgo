@@ -1,4 +1,4 @@
-import { canTakeBack, stepOf } from "@pbgo/engine-kit"
+import { canTakeBack, isMove, stepOf } from "@pbgo/engine-kit"
 import { after } from "next/server"
 import type { GameRouteContext } from "../../../../../lib/binding"
 import { trackGameFinished } from "../../../../../server/analytics"
@@ -21,8 +21,8 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   const { base, ...action } = await readJson<{ type?: string; base?: number }>(request)
   if (!action.type || !(GAME.clientActions as readonly string[]).includes(action.type)) throw new ApiError("INVALID_ACTION")
 
-  // What the write of the modifier's last run did (it runs again when it loses a race): whom the clock played for, and the state from before the move when its player may take it back
-  const outcome = { playedFor: [] as string[], before: null as unknown }
+  // What the write of the modifier's last run did (it runs again when it loses a race): whom the clock played for, whether the player made a move of the game, and the state from before the move when its player may take it back
+  const outcome = { playedFor: [] as string[], move: false, before: null as unknown }
   const row = await updateGame(game, params.code ?? "", (row) => {
     if (!row.state || row.status !== "playing") throw notPlaying(row)
     // A player who left the game has no part in it any more (PLT-120)
@@ -36,6 +36,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     // A game that says what its moves did (`step`) has it written in the log of the table with the move; one that does not has nothing to write
     const played = { ...action, type: action.type!, playerId: id, at: now }
     const moved = stepOf(GAME, due.state, played)
+    outcome.move = isMove(GAME, due.state, id, moved.state, moved.events.length)
     // The step that follows may be one that the game waits for from a player who left: the server plays it at once, so that the others are never kept waiting for a seat nobody is at
     const settled = settleLeavers(GAME, moved.state, row.players, now)
     // Only the move itself can be taken back: not when the clock or a player who left played in the same write
@@ -57,8 +58,8 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
       await countAction(game, row.code, id)
       await (outcome.playedFor.length ? recordGameResult(game, row, { takenOver: outcome.playedFor }) : recordGameResult(game, row))
     })
-  } else {
-    // The experience of a player is the actions they played themselves, one point each, counted while the game lasts and added to their profile when it is written down
+  } else if (outcome.move) {
+    // The experience of a player is the moves they played themselves, one point each (a bet changed again or a hand put in order is none), counted while the game lasts and added to their profile when it is written down
     after(() => countAction(game, row.code, id))
   }
   return servedGame(game, row, id)

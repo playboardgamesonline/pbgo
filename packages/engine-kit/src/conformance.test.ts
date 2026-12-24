@@ -282,6 +282,16 @@ describe("views", () => {
     expect(said(dash, { secretsFor: hidden })).toBe("")
   })
 
+  it("says when a view tells what a hidden card is without giving its id", () => {
+    // Four cards, each known by its place in `ids`: the first two are hidden, and the view must be the same whichever of them is which
+    const ids = [4000000001, 4000000002, 4000000003, 4000000004]
+    const setup = (args: Parameters<typeof dash.setup>[0]) => ({ ...dash.setup(args), ids: [...ids] })
+    const hidden = () => ids.slice(0, 2)
+    expect(said(broken({ setup }), { secretsFor: hidden })).toBe("")
+    const telling = broken({ setup, view: (s, v) => ({ ...dash.view(s, v), kind: (s as State & { ids: number[] }).ids.indexOf(ids[0]!) }) as View })
+    expect(said(telling, { secretsFor: hidden })).toContain("a view changes with a hidden card")
+  })
+
   it("must not show what their viewer must not know", () => {
     expect(said(broken({ view: (s, v) => ({ ...dash.view(s, v), leak: s.secrets }) as View }))).toContain("a view shows what its viewer must not know")
   })
