@@ -11,12 +11,12 @@ const SUGGESTED = 20
 
 /** The search screen of `/games` on a member's phone (`PhoneSearch`): the text and the filters that the bar holds (`GameSearch`), and, while something is typed, the games it finds as rows, each leading to its page. Sending it shows its results on the page. */
 export function GamesPhoneSearch() {
-  const { games, categories, draft, setDraft, send } = useGameSearch()
+  const { games, categories, draft, setDraft, dismiss, send } = useGameSearch()
   const { filters, clearAll, showLabel } = useGameFilters({ categories, filter: draft, pick: setDraft, found: filterGames(games, draft).length })
   const t = useHubTexts()
   const found = suggestGames(games, draft.query, SUGGESTED)
   return (
-    <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={draft.query} onQueryChange={(query) => setDraft({ ...draft, query })} onSearch={send} filters={filters} onClearAll={clearAll} showLabel={showLabel}>
+    <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={draft.query} onQueryChange={(query) => setDraft({ ...draft, query })} onSearch={send} filters={filters} onClearAll={clearAll} onDismiss={dismiss} showLabel={showLabel}>
       {draft.query.trim() === "" ? null : found.length > 0 ? (
         <ul className="flex flex-col">
           {found.map((game) => (

@@ -17,18 +17,18 @@ type SearchFieldProps = Omit<React.ComponentProps<"input">, "value" | "onChange"
   clearLabel: string
   /** The field inside a bar that has the background (`FilterBar`): it draws none of its own. */
   bare?: boolean
-  /** The name of the field, written over its text from `md`, where the bar has its magnifier at its end (`FilterSubmit`): the field then has none. */
-  name?: string
+  /** The button that empties the field was pressed, after `onValueChange`. */
+  onCleared?: () => void
   /** Enter in the field: launches the search. */
   onSearch?: () => void
 }
 
 /**
  * The field of a search: one flat grey pill, 3rem tall, with a magnifier, the text and, once there is one, the button that empties it. It is the same on a phone, at the
- * top of the search screen, and on a wider screen, at the start of the bar with the filters (`FilterBar`), whose button launches the search, as Enter does.
+ * top of the search screen, and on a wider screen, at the start of the bar with the filters (`FilterBar`). Enter launches the search (`onSearch`).
  * `className` is the pill's.
  */
-function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false, name, className, "aria-label": label, ref, ...props }: SearchFieldProps) {
+function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false, onCleared, className, "aria-label": label, ref, ...props }: SearchFieldProps) {
   const own = React.useRef<HTMLInputElement>(null)
   React.useImperativeHandle(ref, () => own.current as HTMLInputElement)
   return (
@@ -49,26 +49,19 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
       )}
       onClick={() => own.current?.focus()}
     >
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className={cn("size-5 shrink-0 text-muted-foreground", name && "md:hidden")} aria-hidden="true" />
-      <span className="flex h-full min-w-0 flex-1 flex-col justify-center gap-0.5">
-        {name && (
-          <span aria-hidden="true" className="text-sm font-strong max-md:hidden">
-            {name}
-          </span>
-        )}
-        <input
-          ref={own}
-          type="search"
-          value={value}
-          onChange={(event) => onValueChange(event.target.value)}
-          aria-label={label}
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          className={cn("h-full w-full min-w-0 bg-transparent text-base text-foreground outline-none text-ellipsis placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden", name && "md:h-5 md:text-sm")}
-          {...props}
-        />
-      </span>
+      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <input
+        ref={own}
+        type="search"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-label={label}
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="search"
+        className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none text-ellipsis placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        {...props}
+      />
       {value !== "" && (
         <Button
           data-slot="search-field-clear"
@@ -79,6 +72,7 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
           className="rounded-full text-muted-foreground"
           onClick={() => {
             onValueChange("")
+            onCleared?.()
             own.current?.focus()
           }}
         >
@@ -158,5 +152,23 @@ function SearchSuggestion({ className, picture, pictureFit = "cover", title, det
   )
 }
 
-export { SearchField, SearchSuggestion, SearchSuggestions }
+/** The first row of the suggestions, right under the field: every result of the text ("Show 9 games"), which launches the search as Enter does, for a visitor who has the pointer in hand. */
+function SearchSuggestionsAll({ className, children, ...props }: Omit<React.ComponentProps<"button">, "role">) {
+  return (
+    <button
+      type="button"
+      data-slot="search-suggestions-all"
+      role="option"
+      aria-selected={false}
+      tabIndex={-1}
+      className={cn("flex h-12 items-center gap-3 rounded-nested px-4 text-left text-base text-foreground tabular-nums outline-none hover:bg-foreground/10", className)}
+      {...props}
+    >
+      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {children}
+    </button>
+  )
+}
+
+export { SearchField, SearchSuggestion, SearchSuggestions, SearchSuggestionsAll }
 export type { SearchFieldProps, SearchSuggestionProps }

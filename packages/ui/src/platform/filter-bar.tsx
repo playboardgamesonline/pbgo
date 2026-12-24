@@ -1,14 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { Cancel01Icon, FilterHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, FilterHorizontalIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type HugeiconsIconProps } from "@hugeicons/react"
 
 import { cn } from "../utils"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 // The search of a list and its filters in one capsule (`FilterBar`): the field (`SearchField`, bare) takes the room that is left, then a segment for each filter (`FilterSegment`: its name over what it
-// is set to), a round button for the ones that have no segment (`FilterMore`) and the white magnifier that sends it all (`FilterSubmit`), the only one of the bar. What there is to pick is drawn, in tiles (`FilterTiles`): seats round a table, a dial, an icon, a cover. On a phone the
+// is set to), and a round button for the ones that have no segment (`FilterMore`). No button sends the search: Enter does, and the button at the foot of each panel. What there is to pick is drawn, in tiles (`FilterTiles`): seats round a table, a dial, an icon, a cover. On a phone the
 // bar has the field and the round button alone, and the page shows the same tiles in a sheet.
 
 const PRESS = "rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30"
@@ -26,7 +26,7 @@ type FilterSegmentProps = {
   any: string
   /** The pick, in a few words ("4 players"), none while nothing is asked. */
   value?: string
-  /** Takes the pick back. */
+  /** Takes the pick back, from the cross of the bar. */
   onClear: () => void
   /** What the cross says to a screen reader: "Clear". The name of the filter is added to it. */
   clearLabel: string
@@ -37,7 +37,7 @@ type FilterSegmentProps = {
   className?: string
 }
 
-/** A filter of the bar, its name over its pick, as the field has its own: a press opens its panel and turns it white, and one with a pick has a cross that takes it back. */
+/** A filter of the bar, its name over its pick, as the field has its own: a press opens its panel and turns it white, and one with a pick has a cross that takes it back, once the panel is closed. */
 function FilterSegment({ label, any, value, onClear, clearLabel, children, contentClassName, className }: FilterSegmentProps) {
   const [open, setOpen] = React.useState(false)
   const picked = value !== undefined
@@ -54,8 +54,8 @@ function FilterSegment({ label, any, value, onClear, clearLabel, children, conte
           {children(() => setOpen(false))}
         </PopoverContent>
       </Popover>
-      {picked && (
-        <button type="button" aria-label={`${clearLabel}: ${label}`} onClick={onClear} className={cn(PRESS, "absolute end-2.5 flex size-7 items-center justify-center opacity-60 hover:opacity-100", open && "text-background")}>
+      {picked && !open && (
+        <button type="button" aria-label={`${clearLabel}: ${label}`} onClick={onClear} className={cn(PRESS, "absolute end-2.5 flex size-7 items-center justify-center opacity-60 hover:opacity-100")}>
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.5} className="size-3.5" aria-hidden="true" />
         </button>
       )}
@@ -75,15 +75,6 @@ function FilterButton({ className, children, ...props }: React.ComponentProps<"b
     <button type="button" className={cn(ROUND, className)} {...props} data-slot="filter-button">
       <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
       {children}
-    </button>
-  )
-}
-
-/** The white button at the end of every bar: it launches the search, and nothing on the page moves before. A round magnifier, the only one of the bar; its word is for a screen reader. */
-function FilterSubmit({ className, children, ...props }: Omit<React.ComponentProps<"button">, "children"> & { children: string }) {
-  return (
-    <button type="button" data-slot="filter-submit" aria-label={children} className={cn(PRESS, "ms-1.5 flex size-13 shrink-0 items-center justify-center bg-foreground text-background hover:bg-foreground/85", className)} {...props}>
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5.5" aria-hidden="true" />
     </button>
   )
 }
@@ -186,5 +177,5 @@ function DialFigure({ minutes, className }: { minutes: number; className?: strin
   )
 }
 
-export { FilterBar, FilterButton, FilterCount, FilterMore, FilterSection, FilterSegment, FilterSubmit, FilterTiles, SeatsFigure, DialFigure }
+export { FilterBar, FilterButton, FilterCount, FilterMore, FilterSection, FilterSegment, FilterTiles, SeatsFigure, DialFigure }
 export type { FilterSegmentProps, FilterTile }

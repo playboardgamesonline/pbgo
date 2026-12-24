@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { NO_FILTER, filterGames, searchAsCategory, type GameFilter } from "@pbgo/catalog/filter"
+import { NO_FILTER, countFilters, filterGames, searchAsCategory, type GameFilter } from "@pbgo/catalog/filter"
 import { useGameFilters } from "@/components/game-filters"
 import { searchParamsOf, shelfOfSearch } from "@/components/game-search"
 import { GameSearchBar, type SuggestedGame } from "@/components/game-search-bar"
@@ -23,6 +23,9 @@ export function HomeSearch({ games, categories }: { games: readonly SuggestedGam
   const hrefIn = useHrefIn()
   const { filters, clearAll, showLabel } = useGameFilters({ categories, filter, pick: setFilter, found: filterGames(games, filter).length })
 
+  // A press outside the bar, or a sheet that is closed, keeps the text alone
+  const dismiss = () => setFilter((now) => (countFilters(now) === 0 ? now : { ...NO_FILTER, query: now.query }))
+
   function send() {
     const params = searchParamsOf(searchAsCategory(filter, categories)).toString()
     router.push(hrefIn(shelfOfSearch(filter) ?? (params === "" ? "/games" : `/games?${params}`)))
@@ -30,8 +33,11 @@ export function HomeSearch({ games, categories }: { games: readonly SuggestedGam
 
   return (
     <>
-      <GameSearchBar games={games} categories={categories} filter={filter} onChange={setFilter} onSend={send} onOpenFilters={() => setSheet(true)} />
-      <ListFilterSheet open={sheet} onClose={() => setSheet(false)} onShow={send} filters={filters} onClearAll={clearAll} showLabel={showLabel} />
+      <GameSearchBar games={games} categories={categories} filter={filter} onChange={setFilter} onSend={send} onDismiss={dismiss} onOpenFilters={() => setSheet(true)} />
+      <ListFilterSheet open={sheet} onClose={() => {
+          setSheet(false)
+          dismiss()
+        }} onShow={send} filters={filters} onClearAll={clearAll} showLabel={showLabel} />
     </>
   )
 }

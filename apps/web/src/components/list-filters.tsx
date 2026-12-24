@@ -1,6 +1,7 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 import { HugeiconsIcon, type HugeiconsIconProps } from "@hugeicons/react"
 
 import { BottomSheet } from "@pbgo/ui/platform/bottom-sheet"
@@ -23,10 +24,8 @@ export type ListFilter = {
   onClear: () => void
   /** The filter is a segment of the bar, else it is behind the round button. */
   segment?: boolean
-  /** Several picks at once, so the panel of its segment stays open and has a foot (`ListFilterFoot`), where a filter of one choice closes on it. */
-  several?: boolean
-  /** What there is to pick. `done` closes the panel of a segment that holds one choice; a section of several filters has none. */
-  tiles: (done?: () => void) => ReactNode
+  /** What there is to pick, in the panel of its own segment (`alone`), or as a section among others. */
+  tiles: (alone?: boolean) => ReactNode
   /** The width of the panel of its segment. */
   panel?: string
 }
@@ -36,7 +35,7 @@ export function countBehind(filters: readonly ListFilter[]): number {
   return filters.filter((filter) => !filter.segment && filter.value !== undefined).length
 }
 
-/** The foot of what holds several picks, a panel or the sheet of a phone: the button that clears them and the one that closes it and shows what they leave ("Show 12 games"). */
+/** The foot of every panel and of the sheet of a phone: the button that clears what it holds and the one that closes it and launches the search, which says what it finds ("Show 12 games"). */
 function ListFilterFoot({ size, none, onClear, onShow, showLabel, className }: { size: "lg" | "xl"; none: boolean; onClear: () => void; onShow: () => void; showLabel: string; className?: string }) {
   const t = useHubTexts().filters
   return (
@@ -51,33 +50,51 @@ function ListFilterFoot({ size, none, onClear, onShow, showLabel, className }: {
   )
 }
 
-/** The filters at the end of the bar, from `md`: the segments, then the round button with the filters that have none. A panel of several picks ends with the button that shows what they leave (`showLabel`): it closes the panel and calls `onShow`. */
+/** Calls the last `send` once what comes before it is drawn: a pick that is taken back and the search without it are one press. */
+export function useSendAfter(send: () => void): (change: () => void) => void {
+  const last = useRef(send)
+  useLayoutEffect(() => {
+    last.current = send
+  })
+  return (change) => {
+    flushSync(change)
+    last.current()
+  }
+}
+
+/** The filters at the end of the bar, from `md`: the segments, then the round button with the filters that have none. A pick waits in its panel: the button at its foot (`showLabel`) closes it and launches the search (`onShow`), and so does the cross of a segment, without its pick. */
 export function ListFilterSegments({ filters, onClearAll, onShow, showLabel }: { filters: readonly ListFilter[]; onClearAll: () => void; onShow: () => void; showLabel: string }) {
   const t = useHubTexts().filters
+  const sendAfter = useSendAfter(onShow)
   const behind = filters.filter((filter) => !filter.segment)
+  const foot = (close: () => void, none: boolean, onClear: () => void) => (
+    <ListFilterFoot
+      size="lg"
+      none={none}
+      onClear={onClear}
+      onShow={() => {
+        close()
+        onShow()
+      }}
+      showLabel={showLabel}
+    />
+  )
   return (
     <>
-      {filters.map(({ id, label, value, onClear, segment, several, tiles, panel }) =>
+      {filters.map(({ id, label, value, onClear, segment, tiles, panel }) =>
         !segment ? null : (
-          <FilterSegment key={id} label={label} any={t.noMatter} value={value} onClear={onClear} clearLabel={t.clear} contentClassName={panel} className="max-md:hidden">
+          <FilterSegment key={id} label={label} any={t.noMatter} value={value} onClear={() => sendAfter(onClear)} clearLabel={t.clear} contentClassName={panel} className="max-md:hidden">
             {(close) => (
               <>
-                {tiles(close)}
-                {several && <ListFilterFoot size="lg" className="pt-1" none={value === undefined} onClear={onClear} onShow={() => {
-                      close()
-                      onShow()
-                    }} showLabel={showLabel} />}
+                {tiles(true)}
+                {foot(close, value === undefined, onClear)}
               </>
             )}
           </FilterSegment>
         )
       )}
       {behind.length > 0 && (
-        <FilterMore
-          label={t.moreFilters}
-          className="max-md:hidden"
-          counts={<FilterCount count={countBehind(filters)} />}
-        >
+        <FilterMore label={t.moreFilters} className="max-md:hidden" counts={<FilterCount count={countBehind(filters)} />}>
           {(close) => (
             <>
               {behind.map(({ id, icon, label, tiles }) => (
@@ -85,10 +102,7 @@ export function ListFilterSegments({ filters, onClearAll, onShow, showLabel }: {
                   {tiles()}
                 </FilterSection>
               ))}
-              <ListFilterFoot size="lg" none={filters.every((filter) => filter.value === undefined)} onClear={onClearAll} onShow={() => {
-                      close()
-                      onShow()
-                    }} showLabel={showLabel} />
+              {foot(close, filters.every((filter) => filter.value === undefined), onClearAll)}
             </>
           )}
         </FilterMore>

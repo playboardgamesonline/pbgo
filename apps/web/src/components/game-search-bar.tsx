@@ -4,7 +4,7 @@ import { useId, useState, type KeyboardEvent } from "react"
 import { useRouter } from "next/navigation"
 
 import { filterGames, suggestGames, type GameFilter, type GameIndex } from "@pbgo/catalog/filter"
-import { SearchSuggestion, SearchSuggestions } from "@pbgo/ui/platform/search-field"
+import { SearchSuggestion, SearchSuggestions, SearchSuggestionsAll } from "@pbgo/ui/platform/search-field"
 import { useGameFilters } from "@/components/game-filters"
 import { PageSearch } from "@/components/page-search"
 import { useHrefIn, useHubTexts } from "@/lib/i18n/site-locale"
@@ -14,10 +14,10 @@ export type SuggestedGame = GameIndex & { picture?: string; pictureFills?: boole
 
 /**
  * The search of the games, the same on the public home (`HomeSearch`) and on `/games` (`HeroSearch`): the capsule (`PageSearch`) with the filters of the games (`useGameFilters`). It holds a search and changes nothing
- * on the page while the visitor types or picks: the "Search" button, Enter or the button at the foot of a panel sends it (`onSend`). While the visitor types, the field suggests the games its text finds (`suggestGames`,
+ * on the page while the visitor types or picks: Enter, the button at the foot of a panel or the first row of the suggestions sends it (`onSend`). While the visitor types, the field suggests the games its text finds (`suggestGames`,
  * six at most, the names that start with it first): a press on one, or Enter on the one the arrow keys are on, opens its page. Escape, or leaving the field, closes the list.
  */
-export function GameSearchBar({ games, categories, filter, onChange, onSend, onOpenFilters }: { games: readonly SuggestedGame[]; categories: readonly string[]; filter: GameFilter; onChange: (next: GameFilter) => void; onSend: () => void; onOpenFilters: () => void }) {
+export function GameSearchBar({ games, categories, filter, onChange, onSend, onDismiss, textSent, onOpenFilters }: { games: readonly SuggestedGame[]; categories: readonly string[]; filter: GameFilter; onChange: (next: GameFilter) => void; onSend: () => void; onDismiss: () => void; textSent?: boolean; onOpenFilters: () => void }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -70,6 +70,8 @@ export function GameSearchBar({ games, categories, filter, onChange, onSend, onO
         onSearch={send}
         filters={filters}
         onClearAll={clearAll}
+        onDismiss={onDismiss}
+        textSent={textSent}
         showLabel={showLabel}
         onOpenFilters={onOpenFilters}
         field={{
@@ -85,6 +87,9 @@ export function GameSearchBar({ games, categories, filter, onChange, onSend, onO
       />
       {shown && (
         <SearchSuggestions id={listId} aria-label={t.suggested} className="md:end-auto md:w-120">
+          <SearchSuggestionsAll onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setActive(-1)} onClick={send}>
+            {showLabel}
+          </SearchSuggestionsAll>
           {found.map((game, index) => (
             <SearchSuggestion
               key={game.slug}

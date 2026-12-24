@@ -69,6 +69,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
   const shown = searchTables(rows, sent)
   const found = searchTables(rows, draft)
   const setQuery = (query: string) => setDraft({ ...draft, query })
+  const dismiss = () => setDraft((now) => ({ ...sent, query: now.query }))
   const clearAll = () => setDraft({ ...NO_SEARCH, query })
   function send(inScreen = false) {
     // The results take the place of the list before the page goes to them
@@ -90,16 +91,13 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
             onClear: () => setDraft({ ...draft, game: null }),
             segment: true,
             panel: "w-136",
-            tiles: (done) => (
+            tiles: () => (
               <FilterTiles
                 label={hub.games.title}
                 className="grid-cols-3 md:grid-cols-4"
                 tiles={games.map((row) => ({ value: row.game, label: row.gameName, figure: <CoverTile className={cover} picture={row.picture} logo={row.logo} /> }))}
                 picked={gameName === undefined || game === null ? [] : [game]}
-                onToggle={(next) => {
-                  setDraft({ ...draft, game: next === game ? null : next })
-                  done?.()
-                }}
+                onToggle={(next) => setDraft({ ...draft, game: next === game ? null : next })}
               />
             ),
           },
@@ -111,17 +109,14 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
             onClear: () => setDraft({ ...draft, mode: null }),
             segment: true,
             panel: "w-80",
-            tiles: (done) => (
+            tiles: () => (
               <FilterTiles
                 inline
                 label={t.mode}
                 className="grid-cols-2"
                 tiles={QUEUE_MODES.map((value) => ({ value, label: words.modes[value], figure: <TileIcon icon={value === "ranked" ? Medal01Icon : Cards01Icon} /> }))}
                 picked={mode === null ? [] : [mode]}
-                onToggle={(next) => {
-                  setDraft({ ...draft, mode: next === mode ? null : next })
-                  done?.()
-                }}
+                onToggle={(next) => setDraft({ ...draft, mode: next === mode ? null : next })}
               />
             ),
           },
@@ -133,16 +128,13 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
             onClear: () => setDraft({ ...draft, free: null }),
             segment: true,
             panel: "w-80",
-            tiles: (done) => (
+            tiles: () => (
               <FilterTiles
                 label={t.freeSeats}
                 className="grid-cols-3"
                 tiles={FREE_SEATS.map((count) => ({ value: count, figure: <SeatsFigure count={count} label={`${count}+`} className="size-14 md:size-18" />, says: `${t.freeSeats}: ${count}+` }))}
                 picked={free === null ? [] : [free]}
-                onToggle={(next) => {
-                  setDraft({ ...draft, free: next === free ? null : next })
-                  done?.()
-                }}
+                onToggle={(next) => setDraft({ ...draft, free: next === free ? null : next })}
               />
             ),
           },
@@ -154,10 +146,10 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
   return (
     <>
       <ListPageHeader title={title} tab searchScreen>
-        <PageSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} onSearch={() => send()} filters={filters} onClearAll={clearAll} showLabel={t.show(found.length)} onOpenFilters={openPhoneFilters} />
+        <PageSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} onSearch={() => send()} textSent={sent.query !== ""} filters={filters} onClearAll={clearAll} onDismiss={dismiss} showLabel={t.show(found.length)} onOpenFilters={openPhoneFilters} />
       </ListPageHeader>
       {/* On a member's phone the search is a screen of its own, opened from the top row: the tables its text finds, the same rows as the page's */}
-      <PhoneSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} onSearch={send} filters={filters} onClearAll={clearAll} showLabel={t.show(found.length)}>
+      <PhoneSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} onSearch={send} filters={filters} onClearAll={clearAll} onDismiss={dismiss} showLabel={t.show(found.length)}>
         {query.trim() === "" ? null : found.length > 0 ? (
           <ul aria-label={title} className="grid w-full grid-cols-1 gap-3" onClick={countRowClick}>
             {found.map((row) => (

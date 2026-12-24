@@ -15,7 +15,7 @@ const suggested = ({ props, ...game }: SearchedGame): SuggestedGame => ({
 
 /** The search of `/games`: the bar of the home (`GameSearchBar`), over the list. It holds the search of the page (`GameSearch`) until the visitor sends it, and the list then becomes its results. */
 export function HeroSearch() {
-  const { games, categories, draft, setDraft, send } = useGameSearch()
+  const { games, categories, draft, setDraft, dismiss, filter, send } = useGameSearch()
   const suggestions = useMemo(() => games.map(suggested), [games])
-  return <GameSearchBar games={suggestions} categories={categories} filter={draft} onChange={setDraft} onSend={() => send()} onOpenFilters={openPhoneFilters} />
+  return <GameSearchBar games={suggestions} categories={categories} filter={draft} onChange={setDraft} onSend={() => send()} onDismiss={dismiss} textSent={filter.query !== ""} onOpenFilters={openPhoneFilters} />
 }

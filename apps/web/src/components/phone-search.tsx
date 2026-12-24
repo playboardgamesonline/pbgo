@@ -83,6 +83,7 @@ export function PhoneSearch({
   onSearch,
   filters,
   onClearAll,
+  onDismiss,
   showLabel,
   children,
 }: {
@@ -95,6 +96,8 @@ export function PhoneSearch({
   onSearch: (inScreen: boolean) => void
   filters: readonly ListFilter[]
   onClearAll: () => void
+  /** The sheet was closed without sending: drops its picks. */
+  onDismiss: () => void
   /** The button of the sheet of the filters, which sends the search: "Show 12 games". */
   showLabel: string
   children?: ReactNode
@@ -142,7 +145,10 @@ export function PhoneSearch({
       </PhoneScreen>
       <ListFilterSheet
         open={sheet && filters.length > 0}
-        onClose={() => setFiltering(false)}
+        onClose={() => {
+          setFiltering(false)
+          onDismiss()
+        }}
         onShow={send}
         filters={filters}
         onClearAll={onClearAll}

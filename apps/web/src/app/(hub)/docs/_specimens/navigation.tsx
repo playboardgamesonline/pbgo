@@ -126,14 +126,13 @@ function NavbarMoving() {
 function SearchFieldAndFilters() {
   return (
     <Frame code={`<FilterBar>
-  <SearchField bare aria-label="Search" value={query} onValueChange={setQuery} clearLabel="Clear the search" />
-  <FilterSegment icon={UserMultipleIcon} label="Players" any="Any" value={value} onClear={clear} clearLabel="Clear">
+  <SearchField bare aria-label="Search" value={query} onValueChange={setQuery} onSearch={search} clearLabel="Clear the search" />
+  <FilterSegment label="Players" any="Any" value={value} onClear={clear} clearLabel="Clear">
     {(close) => <FilterTiles label="Players" className="grid-cols-4" tiles={tiles} picked={picked} onToggle={toggle} />}
   </FilterSegment>
   <FilterMore label="More filters">
     {(close) => <FilterSection icon={HourglassIcon} label="Duration">…</FilterSection>}
   </FilterMore>
-  <FilterSubmit onClick={search}>Search</FilterSubmit>
 </FilterBar>`}>
       <FilterBarSpecimen />
     </Frame>

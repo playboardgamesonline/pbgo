@@ -46,6 +46,8 @@ type GameSearchValue = {
   setDraft: (next: GameFilter) => void
   /** Sends what the bar holds: the list becomes its results. `inPlace`: the search takes the place of the current step of the history (a phone's search screen), instead of a new one that the back button undoes. */
   send: (inPlace?: boolean) => void
+  /** Drops the picks that were not sent, and keeps the text. */
+  dismiss: () => void
   /** Ends the search: the page as it opens, every game under its rows. */
   reset: () => void
   /** Changes the order of the list. It is written into the address, in place, with the picks. */
@@ -149,6 +151,7 @@ export function GameSearch({ games, children }: { games: readonly SearchedGame[]
         shown,
         setDraft: (next) => setTyped({ over, filter: next }),
         send,
+        dismiss: () => setTyped((now) => (now === null ? null : { over, filter: { ...filter, query: now.over === over ? now.filter.query : filter.query } })),
         reset: () => {
           setTyped(null)
           writeAddress(NO_FILTER, sort, false)

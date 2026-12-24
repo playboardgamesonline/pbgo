@@ -28,8 +28,8 @@ function Bars({ level }: { level: number }) {
 
 /**
  * The filters of a search of the games, for the bar and the sheet of a phone (`ListFilter`), from the picks and the way to change them: the players as seats round a table, the duration as a dial and the category
- * with its icon are segments of the bar, the complexity and the age stand behind its round button. `/games` filters its list at once (`GameSearch`), the public home sends the picks there (`HomeSearch`). `found` is
- * how many games they leave, which the button of the sheet says. The rules are `@pbgo/catalog/filter`'s.
+ * with its icon are segments of the bar, the complexity and the age stand behind its round button. A pick changes nothing on the page until it is sent, on `/games` (`GameSearch`) as on the public home (`HomeSearch`). `found` is
+ * how many games they leave, which the button at the foot of each panel says. The rules are `@pbgo/catalog/filter`'s.
  */
 export function useGameFilters({ categories, filter, pick, found }: { categories: readonly string[]; filter: GameFilter; pick: (next: GameFilter) => void; found: number }): { filters: ListFilter[]; clearAll: () => void; showLabel: string } {
   const words = useHubTexts()
@@ -46,16 +46,13 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       value: filter.players === null ? undefined : filter.players >= MANY_PLAYERS ? `${filter.players}+` : t.playersSays(filter.players, false),
       onClear: () => pick({ ...filter, players: null }),
       segment: true,
-      tiles: (done) => (
+      tiles: () => (
         <FilterTiles
           label={t.players}
           className="grid-cols-4"
           tiles={PLAYER_COUNTS.map((count) => ({ value: count, figure: <SeatsFigure count={count} label={count >= MANY_PLAYERS ? `${count}+` : undefined} className="size-14 md:size-18" />, says: t.playersSays(count, count >= MANY_PLAYERS) }))}
           picked={PLAYER_COUNTS.filter((count) => count === filter.players)}
-          onToggle={(players) => {
-            pick({ ...filter, players: one(players, filter.players) })
-            done?.()
-          }}
+          onToggle={(players) => pick({ ...filter, players: one(players, filter.players) })}
         />
       ),
     },
@@ -67,16 +64,13 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       onClear: () => pick({ ...filter, duration: null }),
       segment: true,
       panel: "w-88",
-      tiles: (done) => (
+      tiles: (alone) => (
         <FilterTiles
           label={t.longest}
-          className={done ? "grid-cols-3" : "grid-cols-6 max-md:gap-1.5"}
-          tiles={MINUTES.map((minutes) => ({ value: minutes, label: `${minutes}′`, figure: <DialFigure minutes={minutes} className={done ? "size-12" : "size-8"} />, says: t.upToMinutes(minutes) }))}
+          className={alone ? "grid-cols-3" : "grid-cols-6 max-md:gap-1.5"}
+          tiles={MINUTES.map((minutes) => ({ value: minutes, label: `${minutes}′`, figure: <DialFigure minutes={minutes} className={alone ? "size-12" : "size-8"} />, says: t.upToMinutes(minutes) }))}
           picked={MINUTES.filter((minutes) => minutes === filter.duration)}
-          onToggle={(duration) => {
-            pick({ ...filter, duration: one(duration, filter.duration) })
-            done?.()
-          }}
+          onToggle={(duration) => pick({ ...filter, duration: one(duration, filter.duration) })}
         />
       ),
     },
@@ -88,13 +82,12 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       onClear: () => pick({ ...filter, categories: [] }),
       segment: true,
       panel: "w-184",
-      several: true,
-      tiles: (done) =>
+      tiles: (alone) =>
         categories.length > 0 ? (
           <FilterTiles
             inline
             label={t.categories}
-            className={done ? "grid-cols-4" : "grid-cols-2 md:grid-cols-3"}
+            className={alone ? "grid-cols-4" : "grid-cols-2 md:grid-cols-3"}
             tiles={categories.map((name) => ({ value: name, label: nameOf(name), figure: <TileIcon icon={categoryIcon(name)} /> }))}
             picked={filter.categories}
             onToggle={(name) => pick({ ...filter, categories: filter.categories.includes(name) ? filter.categories.filter((other) => other !== name) : [...filter.categories, name] })}

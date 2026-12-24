@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { HourglassIcon, Medal01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@pbgo/ui/platform/button"
-import { DialFigure, FilterBar, FilterCount, FilterMore, FilterSection, FilterSegment, FilterSubmit, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filter-bar"
+import { DialFigure, FilterBar, FilterCount, FilterMore, FilterSection, FilterSegment, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filter-bar"
 import { SearchField } from "@pbgo/ui/platform/search-field"
 
 const PLAYERS = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -18,19 +18,21 @@ export function FilterBarSpecimen() {
   const [level, setLevel] = useState<string | null>(null)
   return (
     <FilterBar>
-      <SearchField bare name="Name" aria-label="Search" placeholder="Search..." value={query} onValueChange={setQuery} clearLabel="Clear the search" className="md:h-full md:pl-6" />
+      <SearchField bare aria-label="Search" placeholder="Search..." value={query} onValueChange={setQuery} clearLabel="Clear the search" className="md:h-full md:pl-6" />
       <FilterSegment label="Players" any="Any" value={players === null ? undefined : `${players} players`} onClear={() => setPlayers(null)} clearLabel="Clear" className="max-md:hidden">
         {(close) => (
-          <FilterTiles
-            label="Players"
-            className="grid-cols-4"
-            tiles={PLAYERS.map((count) => ({ value: count, figure: <SeatsFigure count={count} />, says: `${count} players` }))}
-            picked={players === null ? [] : [players]}
-            onToggle={(count) => {
-              setPlayers(count === players ? null : count)
-              close()
-            }}
-          />
+          <>
+            <FilterTiles
+              label="Players"
+              className="grid-cols-4"
+              tiles={PLAYERS.map((count) => ({ value: count, figure: <SeatsFigure count={count} />, says: `${count} players` }))}
+              picked={players === null ? [] : [players]}
+              onToggle={(count) => setPlayers(count === players ? null : count)}
+            />
+            <Button type="button" size="lg" className="self-end" onClick={close}>
+              Show 12 games
+            </Button>
+          </>
         )}
       </FilterSegment>
       <FilterMore label="More filters" counts={<FilterCount count={(minutes === null ? 0 : 1) + (level === null ? 0 : 1)} />}>
@@ -48,7 +50,6 @@ export function FilterBarSpecimen() {
           </>
         )}
       </FilterMore>
-      <FilterSubmit className="max-md:hidden">Search</FilterSubmit>
     </FilterBar>
   )
 }
