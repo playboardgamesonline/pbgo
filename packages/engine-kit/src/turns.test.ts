@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AnyGameDefinition } from "./contract"
 import { EngineError } from "./errors"
-import { canPlayFor, currentPlayer, playFor, playOn, playUntil, progressOf, waitingPlayers, type TurnHooks } from "./turns"
+import { canPlayFor, currentPlayer, isMove, playFor, playOn, playUntil, progressOf, waitingPlayers, type TurnHooks } from "./turns"
 
 type S = { over: boolean; waiting: string[]; active: string | null; log: string[] }
 
@@ -267,5 +267,24 @@ describe("with a full game definition", () => {
     }
     expect(waitingPlayers(game, state({ waiting: ["z"] }))).toEqual(["z"])
     expect(canPlayFor(game)).toBe(true)
+  })
+})
+
+describe("isMove", () => {
+  const game = { ...hooks({ waitingFor: (s) => s.waiting }), step: noop }
+
+  it("is a move when the game waited for the player and says something happened, or waits for them no more", () => {
+    expect(isMove(game, state(), "a", state(), 1)).toBe(true)
+    expect(isMove(game, state(), "a", state({ waiting: ["b"] }), 0)).toBe(true)
+    expect(isMove(game, state(), "a", state({ over: true }), 0)).toBe(true)
+  })
+
+  it("is none for a bet changed while the others think, or a hand put in order during one's own turn", () => {
+    expect(isMove(game, state({ waiting: ["b"] }), "a", state({ waiting: ["b"] }), 1)).toBe(false)
+    expect(isMove(game, state(), "a", state(), 0)).toBe(false)
+  })
+
+  it("asks no event of a game that never says what happened", () => {
+    expect(isMove(hooks({ waitingFor: (s) => s.waiting }), state(), "a", state(), 0)).toBe(true)
   })
 })
