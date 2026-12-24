@@ -1,7 +1,7 @@
-import { EngineError, cleanChoice, cleanNumber, noteEvent, seatOf } from "@pbgo/engine-kit"
+import { type SentAction, EngineError, cleanChoice, cleanNumber, noteEvent, seatOf, seatAtTable } from "@pbgo/engine-kit"
 import { COPIES } from "./catalogue"
-import { type Ctx, close, goalReached, handOf, isOver, open, putBack, seatIn, shownNumbers } from "./machine"
-import { type Action, CLIENT_ACTIONS, ENDS, type Source, type TrioStep, type State } from "./types"
+import { type Ctx, goalReached, handOf, putBack, shownNumbers } from "./machine"
+import { type Action, type Source, type State, ENDS } from "./types"
 
 /**
  * What a player does: one card revealed at a time (leaflet pp. 3–4). The action checks what it is given before it changes anything that stays and throws an
@@ -89,25 +89,10 @@ export function reveal(ctx: Ctx, by: string, fields: { place?: unknown; target?:
   settle(ctx, by)
 }
 
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/** Checks, in this order: the game is not over; the action is well formed; the player sits at the table; it is their turn; then the card they name. */
-export function perform(ctx: Ctx, input: unknown): void {
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed: who may move is checked here. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  if (seatIn(s, by) !== s.turn) throw new EngineError("NOT_YOUR_TURN", "It is not your turn")
-  reveal(ctx, by, raw)
-}
-
-/** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
-export function step(state: State, action: Action): TrioStep {
-  const ctx = open(state)
-  perform(ctx, action)
-  return close(ctx)
+  const { playerId: by } = action
+  if (seatAtTable(s.seats, by) !== s.turn) throw new EngineError("NOT_YOUR_TURN", "It is not your turn")
+  reveal(ctx, by, { place: action.place, target: action.target, end: action.end })
 }

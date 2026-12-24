@@ -1,7 +1,7 @@
 import { playFor, playOn } from "@pbgo/engine-kit"
 import { reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it, vi } from "vitest"
-import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { autoPlayFor, autoPlayStep } from "./flow"
 import { GAME } from "./game"
 import { fromHand, fromPlace, handNumbers, kinds, layout, newState, problems, refusal, seedOf, shownNumbers, trioNumbersOf, turnOf, waiting } from "./test-utils"
 

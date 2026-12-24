@@ -1,7 +1,6 @@
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { step } from "./actions"
-export { autoPlayFor, autoPlayStep } from "./autoplay"
+export { autoPlayFor, autoPlayStep, step } from "./flow"
 export {
   AVALANCHE_RATINGS,
   BASE_COLORS,

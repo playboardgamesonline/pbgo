@@ -1,3 +1,5 @@
 export * from "@pbgo/engine-kit"
 export * from "./demo/types"
-export { demo as GAME, DEMO_OPTIONS, results } from "./demo/game"
+export { demo as GAME } from "./demo/game"
+export { DEMO_OPTIONS } from "./demo/options"
+export { results } from "./demo/results"

@@ -1,8 +1,8 @@
-import { EngineError, seatOf } from "@pbgo/engine-kit"
-import { add, dealRound, play, rest, rotate } from "./actions"
-import { type Ctx, close, handOf, isRoundOver, open, setAt, setValue, waitingFor } from "./machine"
+import { seatOf } from "@pbgo/engine-kit"
+import { add, dealRound, play, rotate } from "./actions"
+import { type Ctx, handOf, isRoundOver, setAt, setValue } from "./machine"
 import { addsOf, byValue, playsOf, standing } from "./moves"
-import type { DnupStep, Place, State } from "./types"
+import type { Place, State } from "./types"
 
 /**
  * Playing for an absent player: legal, deterministic and complete (a whole turn, never a click), with the plainest strategy that keeps the table moving and
@@ -44,29 +44,14 @@ function firstAdd(s: State, seat: number): { card: number; target: string; area:
 }
 
 /**
- * Plays the current step for `playerId`, who is absent. Legal and complete: the step is over when this returns. `NOT_WAITING` when the game is not waiting
- * for them.
+ * Plays the current step for `playerId`, who is absent. Legal and complete: the step is over when this returns.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   if (isRoundOver(s)) return dealRound(ctx, playerId)
   const cards = bestPlay(s, s.turn.seat)
   if (cards !== null) return play(ctx, playerId, { cards })
   const added = firstAdd(s, s.turn.seat)
   if (added !== null) return add(ctx, playerId, added)
   rotate(ctx, playerId)
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string, at?: number): DnupStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  rest(ctx, at)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string, at?: number): State {
-  return autoPlayStep(state, playerId, at).state
 }

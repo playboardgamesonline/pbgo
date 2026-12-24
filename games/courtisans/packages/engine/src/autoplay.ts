@@ -1,7 +1,7 @@
-import { EngineError, seatOf } from "@pbgo/engine-kit"
+import { seatOf } from "@pbgo/engine-kit"
 import { playCard, readMissions } from "./actions"
-import { type Ctx, availableZones, close, domainOf, handOf, isOver, open, phaseOf, typeOf, waitingFor } from "./machine"
-import type { CourtisansStep, State, Target } from "./types"
+import { type Ctx, availableZones, domainOf, handOf, isOver, phaseOf, typeOf } from "./machine"
+import type { Target } from "./types"
 
 /**
  * Playing for an absent player: legal, deterministic and complete (the whole turn, not one click). While the missions are read, theirs are read for them. During the banquet, each card of the turn is picked at
@@ -36,23 +36,9 @@ export function playTurn(ctx: Ctx): void {
 
 /**
  * Plays the current step for `playerId`, who is absent. Legal and complete: the step is over when this returns.
- * `NOT_WAITING` when the game is not waiting for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   if (phaseOf(s) === "missions") readMissions(ctx, seatOf(s.seats, playerId))
   else playTurn(ctx)
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): CourtisansStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
 }

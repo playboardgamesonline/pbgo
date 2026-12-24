@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import {

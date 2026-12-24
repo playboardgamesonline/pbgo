@@ -1,7 +1,7 @@
-import { EngineError, cleanChoice, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
-import { type Ctx, close, isOver, open, placesOf, rowOf, targetsOf, waitingFor, wireFace } from "./machine"
+import { type SentAction, EngineError, cleanChoice, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
+import { type Ctx, isOver, placesOf, rowOf, targetsOf, wireFace } from "./machine"
 import { endGame, nextRound } from "./round"
-import { type Action, CLIENT_ACTIONS, type State, type TimeBombStep } from "./types"
+import type { Action } from "./types"
 
 /**
  * What a player does. The one action checks what it is given before it changes anything and throws an `EngineError` (the codes are `TIMEBOMB_ERROR_CODES`): `step` works on a copy, so a refusal
@@ -31,25 +31,8 @@ export function cut(ctx: Ctx, by: string, fields: { target?: unknown; position?:
   if (s.cuts.length % s.seats.length === 0) nextRound(ctx)
 }
 
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/** Checks, in this order: the game is not over; the action is well formed; the game waits for the player; then the cut's own rules. */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  if (!waitingFor(s).includes(by)) throw new EngineError("NOT_YOUR_TURN", "You do not hold the wire cutters")
-  return cut(ctx, by, raw)
-}
-
-/** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
-export function step(state: State, action: Action): TimeBombStep {
-  const ctx = open(state)
-  perform(ctx, action)
-  return close(ctx)
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed, and that the game waits for its player. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
+  const { playerId: by } = action
+  cut(ctx, by, { target: action.target, position: action.position })
 }

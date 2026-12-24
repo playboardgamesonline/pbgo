@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, cardOf, createRng, shuffle } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CARDS, CATALOGUE, type CardKey, cardsInPlay } from "./catalogue"
 import { GAME } from "./game"
 import { targetOf } from "./options"

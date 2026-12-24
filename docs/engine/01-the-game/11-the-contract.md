@@ -46,25 +46,20 @@
 
 ## A minimal engine
 
-From `games/flip-7/packages/engine/src/game.ts`, the whole definition of Flip 7. Its bodies are in `setup.ts`, `actions.ts` (`step`), `view.ts`, `machine.ts` (`isOver`, `waitingFor`), `autoplay.ts`, `debug.ts` and `options.ts`, and its types in `types.ts`:
+From `games/flip-7/packages/engine/src/game.ts`, the definition of Flip 7. The members that play a move are the flow's (`flow.ts`: [The flow of a move](15-the-flow.md)); the other bodies are in `setup.ts`, `view.ts`, `machine.ts`, `debug.ts` and `options.ts`, and the types in `types.ts`:
 
 ```ts
 export const GAME: GameDefinition<State, Action, PlayerView, undefined, Flip7Event> = {
+  ...FLOW,
   id: "flip-7",
   name: "Flip 7",
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   options: OPTIONS,
-  clientActions: CLIENT_ACTIONS,
   setup: ({ players, options, seed }) => setupGame({ players, options, seed }),
   setupStep: ({ players, options, seed }) => setupStep({ players, options, seed }),
-  apply: (state, action) => step(state, action).state,
-  step,
   view: (state, playerId) => playerView(state, playerId),
-  isOver,
-  waitingFor,
-  autoPlayFor,
-  autoPlayStep,
+  progress,
   debug: debugCommands,
 }
 ```

@@ -1,6 +1,6 @@
 import { viewLog } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { cardIn, layout, newState, playCard, playRandomly, seedOf, viewOf } from "./test-utils"
 import type { PlayerView, State } from "./types"

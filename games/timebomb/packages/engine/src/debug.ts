@@ -1,6 +1,6 @@
 import { playerAt } from "@pbgo/engine-kit"
-import { step } from "./actions"
-import { autoPlayFor, clockwiseTargets, plainestCut } from "./autoplay"
+import { autoPlayFor, step } from "./flow"
+import { clockwiseTargets, plainestCut } from "./autoplay"
 import { ROUNDS, type WireKey, wiresAt } from "./catalogue"
 import { close, defusedOf, holderOf, isOver, open, placesOf, roundOf, rowOf, waitingFor, wireKind } from "./machine"
 import type { State } from "./types"

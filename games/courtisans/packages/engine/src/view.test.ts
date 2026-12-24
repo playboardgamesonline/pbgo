@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor, step } from "./flow"
 import { typeOf, waitingFor } from "./machine"
 import { card, handOfPlayer, layout, newState, PLAYER_IDS, seedOf } from "./test-utils"
 import type { PlayerView, State } from "./types"

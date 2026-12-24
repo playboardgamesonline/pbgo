@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { NEXT_ROUND, ROUND_BREAK_SECONDS, SYSTEM_PLAYER } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { deal, discard, draw, flip, gridUp, gridValues, kinds, layout, place, problems, refusal, take, up, values, viewOf, waiting } from "./test-utils"
 import { COUNT_SECONDS, type State } from "./types"

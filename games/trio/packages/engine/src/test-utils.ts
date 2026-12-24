@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, cardOf, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, type CardNumber, COPIES, dealOf } from "./catalogue"
 import { GAME } from "./game"
 import { goalReached, sortHand } from "./machine"

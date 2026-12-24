@@ -1,8 +1,8 @@
-import { EngineError, type PlayerAction, cleanChoice, isNextRound, noteEvent, removeFrom } from "@pbgo/engine-kit"
-import { clearRound, endDeal, nextDeal, rest } from "./deal"
-import { type Ctx, close, facesOf, handOf, inReadingOrder, isOver, keyOf, keysOf, leftOf, open, phaseOf, refuse, waitingFor } from "./machine"
+import { type SentAction, EngineError, cleanChoice, noteEvent, removeFrom, refusal } from "@pbgo/engine-kit"
+import { clearRound, endDeal } from "./deal"
+import { type Ctx, facesOf, handOf, inReadingOrder, keyOf, keysOf, leftOf, phaseOf } from "./machine"
 import { playRefusal, setValue } from "./sets"
-import { type Action, CLIENT_ACTIONS, type OdinStep, type State } from "./types"
+import type { Action, State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the codes are
@@ -38,7 +38,7 @@ function pickOf(middle: readonly number[], raw: unknown, emptied: boolean): numb
 export function play(ctx: Ctx, by: string, fields: { cards?: unknown; pick?: unknown }): void {
   const { s } = ctx
   const phase = phaseOf(s)
-  if (phase !== "lead" && phase !== "follow") throw refuse("play")
+  if (phase !== "lead" && phase !== "follow") throw refusal("play")
   const seat = s.turn
   const cards = cardsOf(fields.cards)
   const hand = handOf(s, seat)
@@ -81,46 +81,22 @@ export function pass(ctx: Ctx, by: string): void {
   const { s } = ctx
   const phase = phaseOf(s)
   if (phase === "lead") throw new EngineError("CANNOT_PASS", "You start the round: play a card")
-  if (phase !== "follow") throw refuse("pass")
+  if (phase !== "follow") throw refusal("pass")
   s.passes += 1
   s.turn = leftOf(s, s.turn)
   noteEvent(ctx, { kind: "pass", by })
   if (s.passes === s.seats.length - 1) clearRound(ctx)
 }
 
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/**
- * Checks, in this order: the game is not over; the action is well formed; the game waits for the player; the action belongs to what the game waits for; then the
- * action's own rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  if (!waitingFor(s).includes(by)) throw new EngineError("NOT_YOUR_TURN", "It is not your move")
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed, and that the game waits for its player. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
+  const { playerId: by, type } = action
   switch (type) {
     case "play":
-      return play(ctx, by, raw)
+      return play(ctx, by, { cards: action.cards, pick: action.pick })
     case "pass":
       return pass(ctx, by)
   }
-}
-
-/** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
-export function step(state: State, action: Action): OdinStep {
-  const ctx = open(state)
-  // What a client sends is not checked yet: `perform` refuses what is not an action
-  const sent = action as PlayerAction | null
-  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextDeal(ctx)
-  else perform(ctx, action)
-  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
-  return close(ctx)
 }
 
 /** A play or a pass may be taken back while the deal goes on: the hands were dealt before it, and the card picked from the middle was face up. */

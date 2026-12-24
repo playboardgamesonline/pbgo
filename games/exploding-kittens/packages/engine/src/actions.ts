@@ -1,10 +1,9 @@
-import { EngineError, insertAt } from "@pbgo/engine-kit"
+import { EngineError, type SentAction, insertAt } from "@pbgo/engine-kit"
 import { playCombo } from "./combos"
 import {
   type Ctx,
   cardType,
   checkTarget,
-  close,
   effectOf,
   eliminate,
   emit,
@@ -13,7 +12,6 @@ import {
   handOf,
   kindOf,
   lowerKnown,
-  open,
   openWindow,
   reinsertKnown,
   reissue,
@@ -21,8 +19,7 @@ import {
   typeOf,
   waitingFor,
 } from "./machine"
-import type { Rules } from "./rules"
-import { type Action, CLIENT_ACTIONS, type CardPending, type PhaseOf, type State, type EkStep } from "./types"
+import { type Action, type CardPending, type PhaseOf, type State } from "./types"
 import { nope, pass } from "./window"
 
 /**
@@ -132,22 +129,18 @@ function idsField(raw: Record<string, unknown>, key: string): number[] {
   return value as number[]
 }
 
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
+/**
+ * Who may act: a Nope or a pass answers the window, and `window.ts` says who may; nothing else happens while a window is open; then the game must wait for the player.
+ */
+export function admit(s: State, { playerId, type }: SentAction<Action["type"]>): void {
+  if (type === "nope" || type === "pass") return
+  if (s.phase.kind === "reaction") throw new EngineError("REACTION_OPEN", "A Nope window is open: answer it first")
+  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_YOUR_TURN", "It is not your move")
 }
 
-/**
- * Checks, in this order: the game is not over; the action is well formed; a Nope or a pass answers the window (and only players it
- * waits for may); nothing else happens while a window is open; the game waits for the player; the action belongs to the current
- * phase; then the action's own rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (s.phase.kind === "over") throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
+/** The rules of an action, which the flow of the kit (`flow.ts`) has checked the shape of: it belongs to the current phase, then its own rules. */
+export function perform(ctx: Ctx, raw: SentAction<Action["type"]>): void {
   const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
 
   if (type === "nope") {
     nope(ctx, by, intField(raw, "card"), intField(raw, "chain"))
@@ -157,10 +150,8 @@ export function perform(ctx: Ctx, input: unknown): void {
     pass(ctx, by, intField(raw, "chain"))
     return
   }
-  if (s.phase.kind === "reaction") throw new EngineError("REACTION_OPEN", "A Nope window is open: answer it first")
-  if (!waitingFor(s).includes(by)) throw new EngineError("NOT_YOUR_TURN", "It is not your move")
 
-  const { phase } = s
+  const { phase } = ctx.s
   const wrongPhase = () => new EngineError("INVALID_ACTION", `You cannot ${type} now`)
   switch (type) {
     case "play":
@@ -188,14 +179,4 @@ export function perform(ctx: Ctx, input: unknown): void {
       pick(ctx, by, intField(raw, "card"), phase)
       return
   }
-}
-
-/**
- * Plays one action on `state`. Gives the new state and what happened (the events a log is made of: some of them are for certain
- * players only, see `EkLogEntry`). `state` is never touched. Throws an `EngineError` when the action is refused.
- */
-export function step(rules: Rules, state: State, action: Action): EkStep {
-  const ctx = open(rules, state)
-  perform(ctx, action)
-  return close(ctx)
 }

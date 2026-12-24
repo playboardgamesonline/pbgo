@@ -1,7 +1,7 @@
 import { cardOf, viewLog } from "@pbgo/engine-kit"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { handNames, idsIn, kinds, layout, nameOf, play, problems, refusal, rotate, setNames, viewOf, waiting } from "./test-utils"
 import type { State } from "./types"
 

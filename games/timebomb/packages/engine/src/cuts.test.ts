@@ -1,7 +1,7 @@
 import { viewLog } from "@pbgo/engine-kit"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import type { WireKey } from "./catalogue"
 import { GAME } from "./game"
 import { cutAt, cutKind, cutKinds, cutStep, holder, kinds, layout, problems, refusal, rowKinds, teams, viewOf, waiting } from "./test-utils"

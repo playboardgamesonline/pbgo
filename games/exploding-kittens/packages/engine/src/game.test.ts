@@ -1,6 +1,6 @@
 import { type OptionValues, canPlayFor, defaultOptions, isEngineError, playFor, playOn, playStepFor, stepOf, waitingPlayers } from "@pbgo/engine-kit"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME, createGame } from "./game"
 import { OPTIONS } from "./options"
 import { ORIGINAL_RULES } from "./rules"
