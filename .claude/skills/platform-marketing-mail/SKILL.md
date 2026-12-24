@@ -1,6 +1,6 @@
 ---
 name: platform-marketing-mail
-description: "[PLATFORM agent] Write a marketing e-mail of the platform (the newsletter, a game's launch, a recap of news, holiday wishes) for Loops: who may receive it, the idea, the cheerful tone and its right dose, a branded visual and title, the structure, one version per language in one campaign, one unsubscribe link in the reader's language, the previews, the owner's yes and the checks after the send. Use when the owner asks for a newsletter, a launch e-mail, wishes or any e-mail to many players."
+description: "[PLATFORM agent] Write a marketing e-mail of the platform (the newsletter, a game's launch, a recap of news, holiday wishes) for Loops: who may receive it, the idea, the cheerful tone and its right dose, a branded 3D visual with no text in it, the structure and the layout (sizes, greys, spaces, button, card), one version per language in one campaign, one unsubscribe link in the reader's language, the previews, the owner's yes and the checks after the send. Use when the owner asks for a newsletter, a launch e-mail, wishes or any e-mail to many players."
 ---
 
 # Write a marketing e-mail
@@ -47,28 +47,51 @@ An example the owner corrected (the wishes of Christmas 2026):
 
 ## 4. The structure
 
-1. **Subject**: under 50 characters, the idea itself, one emoji at the most ("Pili Pili est sorti 🌶️"). No clickbait. **Preview text**: the second sentence, never the subject again.
+An e-mail that holds three sentences and a button looks poor. It has two parts, the message and something to do with it, in this order:
+
+1. **Subject**: under 50 characters, the idea itself, one emoji at the most ("Pili Pili est sorti 🌶️"). No clickbait. **Preview text**: the second sentence, never the subject again; none when it cannot be written in the reader's language.
 2. **Logo**, small, at the top left.
 3. **Visual**, the width of the e-mail (section 5).
-4. **Title**: the idea in two to six words, in the lettering of the home, drawn in the visual (section 5). It is the picture's `alt` too, for a reader whose mail app hides pictures, and it is not written a second time under it.
-5. **Greeting**: « Salut ! », "Hi!".
-6. **Text**: two to four paragraphs of one or two sentences: a thank you or the news, what it changes or what we wish, the invitation.
-7. **One button**, said by the reader, a verb and the friends or the game in it ("Play with my friends", "Discover Pili Pili"), to the page that keeps the promise. It looks like the site's: white, a large corner, Geist at 600, the play icon at its left. A Loops button has no icon, so it is a picture (3x, transparent, its words as `alt`), one per language.
-8. **Sign-off**: a last cheerful line, then `oré ˖ ࣪⊹), Play Board Games Online`, written exactly so in every language: always the owner's name, then the platform's.
-9. **Foot**, small and grey: why the reader gets it (true for this list: "you have an account" is not "you subscribed"), **one** unsubscribe link, the postal address.
+4. **Title**: the idea in two to six words. It is text, under the picture and never drawn in it: it stays sharp, it is read when pictures are hidden, and one picture serves every language.
+5. **Lead**: the greeting (« Salut ! », "Hi!") and the first idea, larger and lighter than the rest.
+6. **Text**: one or two paragraphs of one or two sentences: the wish or what the news changes, then the invitation.
+7. **One button**, said by the reader, a verb and the friends or the game in it ("Play with my friends", "Discover Pili Pili"), to the page that keeps the promise.
+8. **The card**: what makes the e-mail worth opening. Two or three rows under a short heading, each a name that links to its page, one fact in grey and one sentence that says for which evening it is ("Three games for the holidays": Skyjo · 2 to 8 players, for the whole table). Not the description of the catalog. The facts are read in the catalog, never from memory; the games are live ones, and differ (one for many, one to win together, one to betray).
+9. **Sign-off**: a last cheerful line, then `oré ˖ ࣪⊹), Play Board Games Online`, written exactly so in every language: always the owner's name, then the platform's.
+10. **Foot**, under a hairline, small and grey: why the reader gets it (true for this list: "you have an account" is not "you subscribed"), **one** unsubscribe link, the postal address.
 
-Leave air: 8 to 12px above and below each paragraph, 20px before the foot. Written for a phone first.
+### The layout
+
+Everything is aligned to the left, on one column. Each level has its own size and its own grey, so that the e-mail is understood by skimming the title, the button and the card. In the units of LMX:
+
+| Element | Size / line height | Colour | Space above / below |
+| --- | --- | --- | --- |
+| Visual | full width, `borderRadius` 16 | | 8 / 36 |
+| Title (`H1`, bold) | 36 / 115 % | `#fafafa` | 0 / 16 |
+| Lead | 18 / 155 % | `#d4d4d4` | 0 / 20 |
+| Text | 16 / 160 % | `#a1a1a1` | 0 / 16, the last one 0 |
+| Button | 56px high | white | **32 / 48** |
+| Heading of the card (`H2`, bold) | 20 / 130 % | `#fafafa` | 0 / 16 |
+| Card (a nested `<Section>`) | `blockBorderRadius` 16, border 1 `#262626` | `#141414` | |
+| Row of the card | 16 / 150 % | name `#fafafa`, fact `#737373`, sentence `#a1a1a1` | 18 to 22, 24 at the sides, a `#262626` divider between rows |
+| Sign-off, then the name | 16 / 160 % | `#a1a1a1`, then `#fafafa` | 40 / 4, then 40 |
+| Foot | 12 / 170 % | `#737373` | a divider, then 24 |
+
+- **Space says what goes together**: 16 to 20px inside a group, 32 to 48px between two groups. The button has the most air of all, and more under it than above: it closes the message, the card opens another part.
+- **The button** looks like the site's: a white pill of 56px, corner 16, Geist at 600 in 18px, the play icon at its left. A Loops button has no icon, so it is a picture (3x, transparent, its words as `alt`), one per language, no wider than 290px, which fits a phone. One white button in the e-mail, never two: the card's links are text.
+- No text under 16px but the foot's; no centred paragraph; no line that ends alone on a word (a no-break space holds it, and in French the one before `!`, `?` and `:`). LMX does not read `&nbsp;`: write the character itself.
 
 ## 5. The visual
 
-Every marketing e-mail has one, made for it, and **it must be recognised as ours at a glance** and look professional. One strong object on black does it; a busy scene does not (for Christmas 2026 the owner turned down a green felt, then meeples in Santa hats, a star and snow, and kept the tree of dice alone).
+Every marketing e-mail has one, made for it, and **it must be recognised as ours at a glance** and look professional. For Christmas 2026 the owner turned down a green felt, meeples in Santa hats, a title drawn in the picture and a lone object in a studio, and asked for a scene: a tree of dice, decorated, outdoors in the snow, under a starry night.
 
-- **The ground is the brand's black** (`#060606`), and the colours are those of the home's pieces: ivory, gold, the heart's red, the cards' navy. The occasion comes from the shape of the object (a tree of dice), not from accessories or another palette.
-- **One object of the table, rendered like a product photo**: real 3D with a path tracer (Blender's Cycles, which runs with no window through the `bpy` package), rounded edges, carved pips, soft studio lights, a faint reflection on the floor. No cartoon, no clip-art.
-- **The title in the lettering of the home**: Geist at 720, tracking -0.048em, in white, plain letters. The pieces that stand for letters on the home stay on the home.
-- One picture per language, since it holds the title, each in its language's section. Check that every alphabet is drawn in Geist (Cyrillic) and that no word is cut in two.
-- About 10:9, 1440px wide, a JPEG under 200 KB, nothing cropped at the edges, readable at 300px wide.
-- Official assets only when a game is shown, never a raw screenshot.
+- **A scene, with one subject**: a place, a time of day and one strong object of the table in the middle of it, large (two thirds of the height). The occasion comes from the place and the light (snow, a string of lights, the night), not from hats, characters or clip-art.
+- **Our black and our colours**: the night fades into the brand's black (`#060606`), and the object wears the colours of the home's pieces: ivory, gold, the heart's red, the cards' navy.
+- **Real 3D, rendered with a path tracer** (Blender's Cycles, which runs with no window through the `bpy` package): rounded edges, carved pips, a warm light on the subject against a cold one around it.
+- **No text in it**, no title and no logo. So one picture serves every language; its `alt` describes it, in each one.
+- **Show the composition first**: a small render, then the owner's word, then the large one. Give them the `.blend` with it, and keep it with its script in the project's files.
+- 2:1, 1200 x 600 at least, a JPEG under 200 KB, nothing cropped at the edges, readable at 300px wide.
+- Official assets only when a game is shown, never a raw screenshot. No game's art in an e-mail to everybody without the owner's word.
 - Uploaded to Loops (`/v1/uploads`): Loops refuses other hosts.
 
 ## 6. The languages
@@ -101,7 +124,9 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 - [ ] One idea, one button; the reader is wished some fun.
 - [ ] Read out loud: a friend, not a shop, not a notice. The dose is respected.
 - [ ] No "we", no pathos.
-- [ ] A visual made for it, recognised as ours at a glance: one object in real 3D, the brand's black and colours, plain Geist letters, one per language, sharp on a phone.
+- [ ] A visual made for it, recognised as ours at a glance: a scene in real 3D with one subject, the brand's black and colours, no text in it, sharp on a phone.
+- [ ] The title is text; the sizes, the greys and the spaces are those of the table; the button has its air.
+- [ ] The card has rows worth reading, their facts checked in the catalog, their links opened in each language.
 - [ ] One language per reader, down to the unsubscribe link, which is there once.
 - [ ] Signed `oré ˖ ࣪⊹), Play Board Games Online`; the reason at the foot is true.
 - [ ] Previews read in every language; the unsubscribe link tested; the owner said yes.
