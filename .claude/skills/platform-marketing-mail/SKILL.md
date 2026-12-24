@@ -54,7 +54,7 @@ An example the owner corrected (the wishes of Christmas 2026):
 5. **Greeting**: « Salut ! », "Hi!".
 6. **Text**: two to four paragraphs of one or two sentences: a thank you or the news, what it changes or what we wish, the invitation.
 7. **One button**, said by the reader, a verb and the friends or the game in it ("Play with my friends", "Discover Pili Pili"), to the page that keeps the promise. It looks like the site's: white, a large corner, Geist at 600, the play icon at its left. A Loops button has no icon, so it is a picture (3x, transparent, its words as `alt`), one per language.
-8. **Sign-off**: a last cheerful line, then `oré ˖ ࣪⊹)`, written exactly so.
+8. **Sign-off**: a last cheerful line, then `oré ˖ ࣪⊹), Play Board Games Online`, written exactly so in every language: always the owner's name, then the platform's.
 9. **Foot**, small and grey: why the reader gets it (true for this list: "you have an account" is not "you subscribed"), **one** unsubscribe link, the postal address.
 
 Leave air: 8 to 12px above and below each paragraph, 20px before the foot. Written for a phone first.
@@ -103,5 +103,5 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 - [ ] No "we", no pathos.
 - [ ] A visual made for it, recognised as ours at a glance: one object in real 3D, the brand's black and colours, plain Geist letters, one per language, sharp on a phone.
 - [ ] One language per reader, down to the unsubscribe link, which is there once.
-- [ ] Signed `oré ˖ ࣪⊹)`; the reason at the foot is true.
+- [ ] Signed `oré ˖ ࣪⊹), Play Board Games Online`; the reason at the foot is true.
 - [ ] Previews read in every language; the unsubscribe link tested; the owner said yes.
