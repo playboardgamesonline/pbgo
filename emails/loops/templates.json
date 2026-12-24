@@ -108,6 +108,30 @@
     "lmx": "friend-request.lmx"
   },
   {
+    "name": "terms-update",
+    "title": "New terms",
+    "subject": "{data.subject}",
+    "previewText": "{data.preheader}",
+    "fromName": "Play Board Games Online",
+    "fromEmail": "no-reply",
+    "replyToEmail": "hey@playboardgamesonline.app",
+    "variables": [
+      "subject",
+      "preheader",
+      "title",
+      "greeting",
+      "news",
+      "emails",
+      "changes",
+      "action",
+      "button",
+      "why",
+      "questions",
+      "link"
+    ],
+    "lmx": "terms-update.lmx"
+  },
+  {
     "name": "confirm-signup",
     "title": "Confirm signup",
     "subject": "{data.subject}",

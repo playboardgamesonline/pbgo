@@ -12,6 +12,7 @@ import { PresenceBeat } from "@/components/presence-beat"
 import { MemberIdentity } from "@/components/member-identity"
 import { SearchSync } from "@/components/search-sync"
 import { SiteHeader } from "@/components/site-header"
+import { TermsUpdate } from "@/components/terms-update"
 import { APP_STARTUP_IMAGES } from "@/lib/app-splash"
 import { SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/site"
@@ -45,7 +46,7 @@ export const viewport: Viewport = { themeColor: PLATFORM_THEME_COLOR, colorSchem
  * Each game has its own root layout, `app/[game]/layout.tsx`.
  * The analytics are mounted here and not in `PlatformDocument`, which the gamemaster uses too: it never reports. So is the navbar
  * (`SiteHeader`): mounted once, it stays from one page to the next, and it draws nothing on the pages that have none (the sign-in and the sign-up,
- * which are a page of their own, the pages of a doc, which have a side menu of their own, the 404). `LanguageSync` and `DisplaySync` are mounted once too: they keep the device of a signed-in visitor in the language, the motion and the transparency of their account. So is `PresenceBeat`, which tells the server that a signed-in member has the site open (the players online), `SearchSync`, which keeps the search of a visitor who pressed Play alive and takes them to the table that begins, and `PartySync`, which sits a member down at the table that their group's leader opened for the group and takes everybody to its board when it begins. So is `PlatformSurvey`, which now and then asks a signed-in member how they like the platform, in the bottom right corner. So is `MemberIdentity`, which ties the analytics of a signed-in member who accepted the banner to their account (the feature flags that target one). So is the toaster, which says what went wrong when a table could not be opened, joined or started.
+ * which are a page of their own, the pages of a doc, which have a side menu of their own, the 404). `LanguageSync` and `DisplaySync` are mounted once too: they keep the device of a signed-in visitor in the language, the motion and the transparency of their account. So is `PresenceBeat`, which tells the server that a signed-in member has the site open (the players online), `SearchSync`, which keeps the search of a visitor who pressed Play alive and takes them to the table that begins, and `PartySync`, which sits a member down at the table that their group's leader opened for the group and takes everybody to its board when it begins. So is `PlatformSurvey`, which now and then asks a signed-in member how they like the platform, in the bottom right corner, and `TermsUpdate`, the window that asks them to accept new terms. So is `MemberIdentity`, which ties the analytics of a signed-in member who accepted the banner to their account (the feature flags that target one). So is the toaster, which says what went wrong when a table could not be opened, joined or started.
  * `modal` is the window that a link of the site opens over the page the visitor is on (the settings: `@modal`).
  */
 export default function HubLayout({ children, modal }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
@@ -58,6 +59,7 @@ export default function HubLayout({ children, modal }: Readonly<{ children: Reac
       <SearchSync />
       <PartySync />
       <PlatformSurvey />
+      <TermsUpdate />
       {children}
       {modal}
       <Toaster />

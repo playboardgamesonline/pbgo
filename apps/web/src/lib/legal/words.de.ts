@@ -28,13 +28,13 @@ export const PRIVACY_DE = privacyDoc(
           "**Anmeldung.** Ihre E-Mail-Adresse oder das, was Google, Discord oder Steam mit uns teilen (eine Kennung, Ihr Name und Ihr Bild). Ihr Passwort sehen wir nie.",
           "**Ihr Profil.** Ihr Benutzername, Ihr Bild und Ihr Level sowie das, was Sie hinzufügen möchten. Es ist öffentlich; Sie können es auf Ihre Freunde beschränken und Ihre Aktivität ausblenden.",
           "**Ihre Spiele.** Ihre Ergebnisse, Ränge und Zahlen in jedem Spiel sowie die Spiele, die Sie zu Ihren Favoriten hinzufügen.",
-          "**Ihre Einstellungen.** Ihre Vorlieben und, falls Sie sie angeben, Ihr Land und Ihr Geburtsdatum. Ihr Geburtsdatum wird nur für Spiele mit Altersgrenze abgefragt und anderen Spielern nie angezeigt.",
+          "**Ihre Einstellungen.** Ihre Vorlieben und, falls Sie sie angeben, Ihr Land und Ihr Geburtsdatum. Ihr Geburtsdatum wird nur für Spiele mit Altersgrenze abgefragt und anderen Spielern nie angezeigt. Wir speichern auch, welche Fassung unserer Bedingungen Sie wann akzeptiert haben.",
           "**Freunde und Nachrichten.** Ihre Freunde, Ihre Gruppen und Ihre Nachrichten. Nur Sie und Ihr Freund sehen eine Nachricht, aber Nachrichten sind nicht Ende-zu-Ende-verschlüsselt.",
           "**Sicherheit.** Ihre Sitzungen und ein Protokoll Ihrer Anmeldungen, mit Ihrer IP-Adresse.",
           "**Online-Status.** Wann Sie zuletzt gesehen wurden, um Ihren Freunden zu zeigen, dass Sie da sind.",
         ],
       },
-      emails: ["E-Mails", "Was Ihr Konto braucht und, nur mit Ihrer Zustimmung, der Newsletter oder die Nachricht, dass ein Spiel, auf das Sie warten, erschienen ist."],
+      emails: ["E-Mails", "Was Ihr Konto braucht, Änderungen unserer Bedingungen und, nur mit Ihrer Zustimmung, der Newsletter oder die Nachricht, dass ein Spiel, auf das Sie warten, erschienen ist."],
       feedback: ["Feedback", "Was Sie über die Feedback-Schaltfläche oder eine Umfrage senden: Ihre Nachricht und, falls Sie sie hinzufügen, Ihre E-Mail-Adresse und ein Screenshot."],
       stats: {
         sub: "Statistiken",
@@ -147,7 +147,7 @@ export const PRIVACY_DE = privacyDoc(
     contact: { title: "Kontakt", text: "Bei Fragen zu dieser Erklärung oder zu Ihren Daten schreiben Sie an [[mail]]. Wir antworten innerhalb eines Monats." },
   },
   units,
-  "2026-12-23",
+  "2026-12-28",
 )
 
 export const TERMS_DE = termsDoc(
@@ -173,6 +173,7 @@ export const TERMS_DE = termsDoc(
       text: "Zum Spielen brauchen Sie kein Konto: Ein Gast wählt einen Spitznamen. Ein Konto wird mit Google, Discord, Steam oder einer E-Mail-Adresse und einem Passwort erstellt. Sie sind für das verantwortlich, was unter Ihrem Konto geschieht: Schützen Sie Ihren Zugang und sagen Sie uns Bescheid, wenn jemand anderes es nutzt.",
       names:
         "Ihr Name und Ihr Bild sind an Ihrem Tisch zu sehen, Ihr Profil für jeden Besucher. Verwenden Sie nicht den Namen einer anderen Person und keinen Namen, kein Bild und keine Bio, die beleidigend, hasserfüllt oder rechtswidrig sind. Wir können einen Spitznamen ändern, eine Bio leeren oder ein Bild ablehnen, das gegen diese Regel verstößt.",
+      mail: "Hat Ihr Konto eine E-Mail-Adresse, schreiben wir Ihnen dorthin, was Ihr Konto betrifft: Anmeldung, Sicherheit, Schließung des Kontos und Änderungen dieser Bedingungen. Unsere Neuigkeiten sind davon getrennt: Sie erhalten sie nur, wenn Sie zustimmen, und können sie jederzeit abbestellen.",
     },
     fair: {
       title: "Faires Spiel",
@@ -215,10 +216,10 @@ export const TERMS_DE = termsDoc(
     },
     changes: {
       title: "Änderungen dieser Bedingungen",
-      text: "Wir können diese Bedingungen aktualisieren, wenn sich die Website weiterentwickelt. Wenn eine Änderung Sie betrifft, sagen wir es auf der Website, bevor sie gilt. Wenn Sie die Website danach weiter nutzen, akzeptieren Sie die neuen Bedingungen.",
+      text: "Wir können diese Bedingungen aktualisieren, wenn sich die Website weiterentwickelt. Wenn eine Änderung Sie betrifft, sagen wir es auf der Website, bevor sie gilt. Wenn Sie ein Konto haben, sagen wir es Ihnen auch per E-Mail, sofern wir Ihre Adresse haben, und bitten Sie, die neuen Bedingungen zu akzeptieren, um es weiter zu nutzen. Ohne Konto akzeptieren Sie sie, wenn Sie die Website danach weiter nutzen.",
     },
     contact: { title: "Kontakt", text: "Bei Fragen zu diesen Bedingungen schreiben Sie an [[mail]]." },
   },
   units,
-  "2026-12-17",
+  "2026-12-28",
 )
