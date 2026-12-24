@@ -52,7 +52,7 @@ An e-mail that holds three sentences and a button looks poor. It has two parts, 
 1. **Subject**: under 50 characters, the idea itself, one emoji at the most ("Pili Pili est sorti 🌶️"). No clickbait. **Preview text**: the second sentence, never the subject again; none when it cannot be written in the reader's language.
 2. **Logo**, small, at the top left.
 3. **Visual**, the width of the e-mail (section 5).
-4. **Title**: smart, a wink that plays with the picture under a line everybody knows (« Cartes sur table, dés sur le sapin 🎄 » over a fir hung with dice), on two balanced lines. The owner turned down "Merry Christmas" alone (poor) and « Joyeux Noël, et que la partie commence ! » (flat): the plain wish opens the text and the subject. The wink must work in every language, with that language's own idiom. It is text, under the picture and never drawn in it: it stays sharp, it is read when pictures are hidden, and one picture serves every language.
+4. **Title**: smart, a wink that plays with the picture under a line everybody knows (« Cartes sur table, dés sur le sapin 🎄 » over a fir hung with dice). For wishes, the plain wish comes first, on its own line (« Joyeux Noël ! »), then the wink. The owner turned down "Merry Christmas" alone (poor) and « Joyeux Noël, et que la partie commence ! » (flat). The wink must work in every language, with that language's own idiom. It is text, under the picture and never drawn in it: it stays sharp, it is read when pictures are hidden, and one picture serves every language.
 5. **Lead**: the greeting (« Salut ! », "Hi!") and the first idea, larger and lighter than the rest.
 6. **Text**: one or two paragraphs of one or two sentences: the wish or what the news changes, then the invitation.
 7. **One button**, said by the reader, a verb and the friends or the game in it ("Play with my friends", "Discover Pili Pili"), to the page that keeps the promise.
@@ -67,7 +67,7 @@ Everything is aligned to the left, on one column. Each level has its own size an
 | Element | Size / line height | Colour | Space above / below |
 | --- | --- | --- | --- |
 | Visual | full width, `borderRadius` 16 | | 8 / 36 |
-| Title (`H1`, bold) | 32 / 118 %, a `<Br />` between its two halves | `#fafafa` | 0 / 16 |
+| Title (`H1`, bold) | 32 / 118 %, a `<Br />` after the wish | `#fafafa` | 0 / 16 |
 | Lead | 18 / 155 % | `#d4d4d4` | 0 / 20 |
 | Text | 16 / 160 % | `#a1a1a1` | 0 / 16, the last one 0 |
 | Button | 56px high | white | **32 / 48** |
@@ -90,7 +90,7 @@ Every marketing e-mail has one, made for it, and **it must be recognised as ours
 - **A scene, with one subject**: a place, a time of day and one strong object of the table in the middle of it, large (at least two thirds of the height). The occasion comes from the place and the light (snow, a string of lights, the night), not from hats, characters or clip-art.
 - **Our black and our colours**: the night fades into the brand's black (`#060606`), and the object wears the colours of the home's pieces: blue, red, white, black, green, silver and gold. Gold is an accent (one die, a detail), light and satin, never a dull yellow.
 - **Real 3D, rendered with a path tracer** (Blender's Cycles, which runs with no window through the `bpy` package): rounded edges, carved pips, a warm light on the subject against a cold one around it.
-- **No title and no sentence in it**, so one picture serves every language. The PBGO logo may stand in the scene as an object of it: its letters alone, in black, sunk in the snow in the foreground at the left, the subject a little to the right (not on a tile). Leave air around the subject, sky and ground, and let the light of the scene shine (the star). Its `alt` describes the picture, in each language.
+- **No title and no sentence in it**, so one picture serves every language. The PBGO logo may stand in the scene as an object of it: white on a black tile with round corners, sunk in the snow in the foreground at the left, the subject a little to the right (its letters alone, in black, were tried and turned down). Leave air around the subject, sky and ground, and let the light of the scene shine (the star). Its `alt` describes the picture, in each language.
 - **The objects of a real table**: playing cards with the 4 suits, draw bags tied with a cord, classic pawns (never meeples), tokens and coins, which are plain (a suit belongs on a card alone). No publisher's mark on any of them.
 - **Show several compositions first** (3 or 4 that truly differ: the subject, the distance, the height of the camera), as small renders, then the owner's word, then the large one. Give them the `.blend` with it, and keep it with its script in the project's files.
 - 2:1, 1200 x 600 at least, a JPEG under 200 KB, nothing cropped at the edges, readable at 300px wide.
