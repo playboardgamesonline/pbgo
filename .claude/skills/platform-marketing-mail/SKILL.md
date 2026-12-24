@@ -52,11 +52,11 @@ An e-mail that holds three sentences and a button looks poor. It has two parts, 
 1. **Subject**: under 50 characters, the idea itself, one emoji at the most ("Pili Pili est sorti 🌶️"). No clickbait. **Preview text**: the second sentence, never the subject again; none when it cannot be written in the reader's language.
 2. **Logo**, small, at the top left.
 3. **Visual**, the width of the e-mail (section 5).
-4. **Title**: a full line with some life in it, five to ten words (« Joyeux Noël, et que la partie commence ! »), never the subject again word for word: "Merry Christmas" alone is poor. It is text, under the picture and never drawn in it: it stays sharp, it is read when pictures are hidden, and one picture serves every language.
+4. **Title**: smart, a wink that plays with the picture under a line everybody knows (« Cartes sur table, dés sur le sapin 🎄 » over a fir hung with dice), on two balanced lines. The owner turned down "Merry Christmas" alone (poor) and « Joyeux Noël, et que la partie commence ! » (flat): the plain wish opens the text and the subject. The wink must work in every language, with that language's own idiom. It is text, under the picture and never drawn in it: it stays sharp, it is read when pictures are hidden, and one picture serves every language.
 5. **Lead**: the greeting (« Salut ! », "Hi!") and the first idea, larger and lighter than the rest.
 6. **Text**: one or two paragraphs of one or two sentences: the wish or what the news changes, then the invitation.
 7. **One button**, said by the reader, a verb and the friends or the game in it ("Play with my friends", "Discover Pili Pili"), to the page that keeps the promise.
-8. **The card**: what makes the e-mail worth opening. 2 or 3 rows under a short heading, each with the game's logo at its left, which links to its page, one fact in white and one short sentence that says for which evening it is ("3 games for the holidays": 2 to 8 players, for the whole table). Not the description of the catalog. The facts are read in the catalog, never from memory; the games are live ones, and differ (one for many, one to win together, one to betray).
+8. **The card**: what makes the e-mail worth opening. 2 or 3 rows under a short heading, each with the game's cover at its left (not its logo), which links to its page, its name, its players and its duration, then what one really does in it, in two short sentences with its twist (« Tu vois les cartes des autres, jamais les tiennes »), never a vague line on the kind of evening. The facts are read in the catalog, never from memory; the games are live ones, and differ (one for many, one to win together, one to betray).
 9. **Sign-off**: a last cheerful line, then `oré ˖ ࣪⊹), Play Board Games Online`, written exactly so in every language: always the owner's name, then the platform's.
 10. **Foot**, under a hairline, small and grey: why the reader gets it (true for this list: "you have an account" is not "you subscribed"), **one** unsubscribe link, the postal address.
 
@@ -67,19 +67,19 @@ Everything is aligned to the left, on one column. Each level has its own size an
 | Element | Size / line height | Colour | Space above / below |
 | --- | --- | --- | --- |
 | Visual | full width, `borderRadius` 16 | | 8 / 36 |
-| Title (`H1`, bold) | 36 / 115 % | `#fafafa` | 0 / 16 |
+| Title (`H1`, bold) | 32 / 118 %, a `<Br />` between its two halves | `#fafafa` | 0 / 16 |
 | Lead | 18 / 155 % | `#d4d4d4` | 0 / 20 |
 | Text | 16 / 160 % | `#a1a1a1` | 0 / 16, the last one 0 |
 | Button | 56px high | white | **32 / 48** |
 | Heading of the card (`H2`, bold) | 20 / 130 % | `#fafafa` | 0 / 16 |
 | Card (a nested `<Section>`) | `blockBorderRadius` 16, border 1 `#262626` | `#141414` | |
-| Row of the card (`<Columns>` 32 / 68, middle, not stacked on a phone) | logo 110px wide; text 16 / 150 % | fact `#fafafa` in bold, sentence `#a1a1a1` | 18 to 22, 20 at the sides, a `#262626` divider between rows |
+| Row of the card (`<Columns>` 36 / 64, middle, not stacked on a phone) | cover 120px wide (wider, it is forced on a phone and squeezes the text); name and figures 15 / 150 %, sentences 14 / 150 % with 6 above | name `#fafafa` in bold, figures `#d4d4d4`, sentences `#a1a1a1` | 18 to 22, 20 at the sides, a `#262626` divider between rows |
 | Sign-off, then the name | 16 / 160 % | `#a1a1a1`, then `#fafafa` | 40 / 4, then 40 |
 | Foot | 12 / 170 % | `#737373` | a divider, then 24 |
 
 - **Space says what goes together**: 16 to 20px inside a group, 32 to 48px between two groups. The button has the most air of all, and more under it than above: it closes the message, the card opens another part.
 - **The button** looks like the site's: a white pill of 56px, corner 16, Geist at 600 in 18px, the play icon at its left. A Loops button has no icon, so it is a picture (3x, transparent, its words as `alt`), one per language, no wider than 290px, which fits a phone. One white button in the e-mail, never two: the card's links are text.
-- **The logos** are the games' own, from the catalog (`/api/catalog/<slug>/logo`), never redrawn: each trimmed and placed in the middle of one transparent canvas (330 x 144, shown at 110px) with the same area for all, so that none looks bigger. Look at them on the card's black.
+- **The covers** are the games' own, from the catalog, whole (4:3, never cropped), 640 x 480 with their corners rounded on the card's `#141414`.
 - **Figures are written as figures**: "3 games", « 3 jeux », never the word.
 - No text under 16px but the foot's; no centred paragraph; no line that ends alone on a word (a no-break space holds it, and in French the one before `!`, `?` and `:`). LMX does not read `&nbsp;`: write the character itself.
 
@@ -90,11 +90,11 @@ Every marketing e-mail has one, made for it, and **it must be recognised as ours
 - **A scene, with one subject**: a place, a time of day and one strong object of the table in the middle of it, large (at least two thirds of the height). The occasion comes from the place and the light (snow, a string of lights, the night), not from hats, characters or clip-art.
 - **Our black and our colours**: the night fades into the brand's black (`#060606`), and the object wears the colours of the home's pieces: blue, red, white, black, green, silver and gold. Gold is an accent (one die, a detail), light and satin, never a dull yellow.
 - **Real 3D, rendered with a path tracer** (Blender's Cycles, which runs with no window through the `bpy` package): rounded edges, carved pips, a warm light on the subject against a cold one around it.
-- **No title and no sentence in it**, so one picture serves every language. The PBGO logo may stand in the scene as an object of it (a black tile in the snow, in front at the left, the subject a little to the right); its `alt` describes it, in each one.
+- **No title and no sentence in it**, so one picture serves every language. The PBGO logo may stand in the scene as an object of it: its letters alone, in black, sunk in the snow in the foreground at the left, the subject a little to the right (not on a tile). Leave air around the subject, sky and ground, and let the light of the scene shine (the star). Its `alt` describes the picture, in each language.
 - **The objects of a real table**: playing cards with the 4 suits, draw bags tied with a cord, classic pawns (never meeples), tokens and coins, which are plain (a suit belongs on a card alone). No publisher's mark on any of them.
 - **Show several compositions first** (3 or 4 that truly differ: the subject, the distance, the height of the camera), as small renders, then the owner's word, then the large one. Give them the `.blend` with it, and keep it with its script in the project's files.
 - 2:1, 1200 x 600 at least, a JPEG under 200 KB, nothing cropped at the edges, readable at 300px wide.
-- Official assets only when a game is shown, never a raw screenshot. A game's logo in the card is fine (the owner asked for it); any other art of a game in an e-mail to everybody needs the owner's word.
+- Official assets only when a game is shown, never a raw screenshot. A game's cover in the card is fine (the owner asked for it); any other art of a game in an e-mail to everybody needs the owner's word.
 - Uploaded to Loops (`/v1/uploads`): Loops refuses other hosts.
 
 ## 6. The languages
@@ -115,9 +115,9 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 
 ## 8. Before the send
 
-1. Run Loops' checks (`/guardian`), then send yourself a preview **in each language** and read what arrived: the subject, the title and the unsubscribe link in the same language, one link and only one.
+1. Run Loops' checks (`/guardian`), then send yourself **one** preview in each language, once the e-mail is finished, and read what arrived: the subject, the title and the unsubscribe link in the same language, one link and only one. The owner receives them too: for the changes that follow, render the HTML of that preview locally with the new texts and pictures, and send nothing more.
 2. Look at the e-mail as a picture, on a desktop (600px) and on a phone (390px).
-3. Test the unsubscribe link on a real send to an address of ours: a second campaign that only that address receives, sent by the owner (the link does nothing in a preview). A campaign that was sent is locked: a second test is a new campaign.
+3. Test the unsubscribe link on a real send to an address of ours: a second campaign that only that address receives, sent by the owner. The link of a preview is a fake one that Loops answers with a notice: say so to the owner before they press it. A campaign that was sent is locked: a second test is a new campaign.
 4. Show the owner the French text, the picture, the number of recipients per language, the day and the time. **Send only on their explicit yes, for that e-mail.**
 5. After the send, read the campaign's figures (sent, bounced, unsubscribed) and tell them.
 
