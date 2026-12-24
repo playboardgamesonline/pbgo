@@ -357,7 +357,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
           action={myTurn ? { label: words.hit, onPress: onHit } : undefined}
         />
         {/* The card another player holds, face up between the piles for everybody: what they do with it is the ticker's to say, and the table lights nothing for the others */}
-        <Zone layout={[heldCardPose(chairs)]} size={CARD_SIZE} cards={othersCard} />
+        <Zone layout={[heldCardPose(chairs)]} size={CARD_SIZE} cards={held ? [] : othersCard} />
       </Glide>
 
       {/* The discard pile, face up: every card of it keeps its id, so the cards of a line fly there when they leave it */}
@@ -376,7 +376,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
       {meId && (viewerHolds || myTurn) && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => {
-            const hand = viewerHolds && holding ? [holding.card] : []
+            const hand = !held && viewerHolds && holding ? [holding.card] : []
             return (
               <>
                 <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, drag({ key: card.id, local: screen.local, scale: cardScale, dropOn: dropTargets.map(playerDrop), onDrop: (target) => onTarget(String(target).slice(playerDrop("").length)) }), screen.local(dealt)))} />
