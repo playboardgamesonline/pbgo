@@ -56,7 +56,7 @@ const h = vi.hoisted(() => ({
   jar: new Map<string, string>(),
   scheduled: [] as Array<() => unknown>,
   /** Every message sent on a Realtime channel: the chat, and the `update` that tells the clients to read the table again */
-  broadcasts: [] as Array<{ channel: string; event: string; payload: unknown }>,
+  broadcasts: [] as Array<{ channel: string; private?: boolean; event: string; payload: unknown }>,
   /** Everything that the routes answered, as text */
   answers: [] as string[],
   track: vi.fn<(event: string, distinctId: string, properties: object) => Promise<void>>(async () => {}),
@@ -117,9 +117,9 @@ vi.mock("./supabase", () => {
         return { error: null }
       },
     }),
-    channel: (channel: string) => ({
+    channel: (channel: string, options?: { config?: { private?: boolean } }) => ({
       httpSend: async (event: string, payload: unknown) => {
-        h.broadcasts.push({ channel, event, payload })
+        h.broadcasts.push({ channel, ...(options?.config?.private ? { private: true } : {}), event, payload })
         return { success: true as const }
       },
     }),
@@ -339,7 +339,7 @@ describe.each(FORGERIES)("a browser whose cookie is %s of a player", (_name, for
     expect((await send(bob.jar, read)).body.view?.me?.hand).toEqual(["card-Bob"])
 
     expect((await send(ann.jar, chat, { text: "hello" })).status).toBe(200)
-    expect(chatEvents()).toEqual([expect.objectContaining({ payload: expect.objectContaining({ playerId: ann.id, text: "hello" }) })])
+    expect(chatEvents()).toEqual([expect.objectContaining({ private: true, payload: expect.objectContaining({ playerId: ann.id, text: "hello" }) })])
     expect((await send(ann.jar, action, { type: "play" })).status).toBe(200)
     expect((stored().state as TestState).turn).toBe(1)
   })

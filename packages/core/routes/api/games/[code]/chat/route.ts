@@ -58,7 +58,7 @@ type Body = { id?: unknown; text?: unknown; reaction?: unknown }
 
 /**
  * Chat message or reaction: the author is the player from the cookie, never from the body.
- * Broadcast server-side on the chat channel (nothing is stored).
+ * Broadcast server-side on the private chat channel, which no browser can write to (nothing is stored).
  */
 export const POST = handle(async (request: Request, { game, params }: GameRouteContext) => {
   const playerId = await getPlayerId(game.slug)
@@ -85,7 +85,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   if (!take(`${game.slug}:${playerId}`)) throw new ApiError("TOO_MANY_REQUESTS", 429)
   after(() => markSeen(game, row, playerId))
 
-  const result = await supabaseAdmin().channel(chatChannel(game.slug, row.code)).httpSend(event, payload)
+  const result = await supabaseAdmin().channel(chatChannel(game.slug, row.code), { config: { private: true } }).httpSend(event, payload)
   if (!result.success) throw new Error(`Chat broadcast failed (${result.status}): ${result.error}`)
   // Only that a message or a reaction was sent: never its text or which reaction
   trackAfter("chat_message_sent", playerId, { game: game.slug, kind: event === REACTION_SERVER_EVENT ? "reaction" : "text" })
