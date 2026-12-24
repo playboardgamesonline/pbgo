@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Submissions, Timer, RngPosition } from "@pbgo/engine-kit"
 import type { CardKey } from "./catalogue"
 import type { Direction, Mission, MissionKey } from "./missions"
 
@@ -55,9 +55,9 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds this round. */
   ids: number[]
   /** Saved position of the stream of the shuffles (cards, missions, first dealer). */
-  rng: number
+  rng: RngPosition
   /** Saved position of the stream of the card ids, a side stream. */
-  idsRng: number
+  idsRng: RngPosition
   /** The round going on, from 1, or the last one between two rounds and once the game is over. */
   round: number
   /** The seat that deals this round: it bets first and leads the first trick (pp. 4–5). */

@@ -137,8 +137,8 @@ type State = {
   options: OptionValues    // none
   seats: string[]          // player ids, clockwise: the player on the left of seat 3 is seat 4
   ids: number[]            // opaque ids aligned with CATALOGUE (70), issued anew at each deal
-  rng: number              // saved stream: the first dealer, the shuffles
-  idsRng: number           // side stream: the ids of each deal
+  rng: RngPosition         // saved stream: the first dealer, the shuffles
+  idsRng: RngPosition      // side stream: the ids of each deal
   round: number            // the round going on (1 to 10, 11 and on after a tie), or the last one between two rounds
   dealer: number           // the seat that dealt it; the seat on their left leads its first trick and deals the next round
   hands: number[][]        // by seat

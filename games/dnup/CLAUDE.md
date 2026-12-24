@@ -127,8 +127,8 @@ type State = {
   seats: string[]            // player ids, clockwise
   ids: number[]              // opaque ids, aligned with CATALOGUE (40)
   turned: boolean[]          // aligned with CATALOGUE: the card is held with its bottom number active
-  rng: number                // saved stream: the shuffles and the ways up of a deal
-  idsRng: number             // side stream: the new ids of the cards that go from the table into a hand
+  rng: RngPosition           // saved stream: the shuffles and the ways up of a deal
+  idsRng: RngPosition        // side stream: the new ids of the cards that go from the table into a hand
   round: number              // the round going on, the last one between two rounds
   hands: number[][]          // by seat, in the order the cards came
   areas: number[][][]        // by seat and area: the set in front of the player, [] for none; one area at three to five players, two at two

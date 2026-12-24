@@ -1,4 +1,4 @@
-import type { Results, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { Results, RngPosition, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
 
 export const CARD_COLORS = ["sun", "moon", "star", "comet"] as const
 export type CardColor = (typeof CARD_COLORS)[number]
@@ -29,7 +29,8 @@ export type DemoStep = Step<State, GameEvent>
 export type DemoOptions = { rounds: number; handSize: number; inverse: boolean; bids: boolean; turnSeconds: number }
 
 export type State = {
-  seed: number
+  /** Saved position of the stream of the game: the first leader, then the shuffle of every round. As secret as the hands */
+  rng: RngPosition
   options: DemoOptions
   players: PlayerState[]
   round: number

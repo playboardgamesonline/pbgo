@@ -39,7 +39,7 @@ export type Frame =
 export type State = {
   seats: string[]
   ids: number[]
-  rng: number
+  rng: RngPosition
   deck: number[]
   stack: Frame[]
   // …

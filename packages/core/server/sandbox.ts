@@ -10,7 +10,7 @@ import { ApiError } from "./api"
 import { restoreState } from "./debug-table"
 import { playDueSafely } from "./deadlines"
 import { LOG_TAIL, type LoggedStep } from "./game-log"
-import { type GameRow, newSeed, publicGame } from "./games"
+import { type GameRow, publicGame } from "./games"
 
 /**
  * The made-up tables of the preview of a game in play (`lib/sandbox.ts`): the engine run on a table the browser sends, with nothing read from or written to the database. Every function here is pure but `sandboxAllowed`.
@@ -83,6 +83,12 @@ function runDebug(game: PlayableGame, table: SandboxTable, command: string): San
   return moved(game, table, run(table.state))
 }
 
+/** The seed of a made-up table: a number below 2^48, short enough for the address of the page. A made-up table hides nothing (the browser holds its whole state), so its seed is no secret */
+function madeUpSeed(): number {
+  const [high, low] = crypto.getRandomValues(new Uint32Array(2))
+  return (high! & 0xffff) * 2 ** 32 + low!
+}
+
 /**
  * A new made-up table: the made-up players sit down, the game is dealt from the seed (a new one when none is given), `turns` turns are played for them and the scenario is run. `options` are the engine's options as the game's Studio sets
  * them, as a real table opens with.
@@ -91,7 +97,7 @@ export function sandboxNew(game: PlayableGame, setup: SandboxSetup, options: Opt
   const { GAME } = game.binding
   const players = sandboxPlayers(setup.players)
   const values = gameOptions(game.binding, options, {}, { playerCount: players.length })
-  const seed = setup.seed ?? newSeed()
+  const seed = setup.seed ?? madeUpSeed()
   const opened = setupOf(GAME, { players: players.map(({ id, nickname }) => ({ id, nickname })), options: values, seed, data })
   const state = beginOf(GAME, opened.state, now)
   let table: SandboxTable = { players, options: values, state, over: GAME.isOver(state), version: 1, steps: logged([], 1, opened.events as readonly unknown[]), seed }

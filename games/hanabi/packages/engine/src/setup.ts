@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createSaveableRng, deal, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createSaveableRng, deal, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { BONUS_TILES, CLUE_TOKENS, COLORS, catalogueOf } from "./catalogue"
 import { handSize, newHeld } from "./machine"
 import { OPTIONS, colorsInPlay, playsFlamboyants } from "./options"
@@ -18,7 +18,7 @@ const IDS_STREAM = 1
  * the row, so the first card dealt ends at the right. Everything comes from `seed` (drawn when missing): the same seed and the same options deal the same
  * game. The log opens with who plays first.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): HanabiStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): HanabiStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -53,6 +53,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
   return setupStep(args).state
 }

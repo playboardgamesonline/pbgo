@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, SharedScore, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, SharedScore, Step, RngPosition } from "@pbgo/engine-kit"
 import type { BonusTile, Color, Face, RatingKey, Value } from "./catalogue"
 
 /**
@@ -41,10 +41,10 @@ export type State = {
   options: OptionValues
   /** Player ids in seat order, clockwise: play goes from a seat to the next. */
   seats: string[]
-  /** `ids[card]` is the id the card at index `card` of the catalogue holds. None is reissued: no card goes back into hiding once it was seen. */
+  /** `ids[card]` is the id the card at index `card` of the catalogue holds. A card that goes back into hiding once it was seen (the bonus tile `recycle`) gets a new one. */
   ids: number[]
-  /** Saved position of the stream of the shuffle and of the draw of the first player. */
-  rng: number
+  /** Saved position of the stream of the shuffle, of the draw of the first player and of the ids that are reissued. */
+  rng: RngPosition
   /** The draw pile, top first, face down: nobody sees it. */
   deck: number[]
   /** By seat: the row of the hand as every player sees it, from its left end, where a drawn card goes. */

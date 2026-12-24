@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, NextRoundAction, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, NextRoundAction, Standing, Step, Submissions, Timer, RngPosition } from "@pbgo/engine-kit"
 import type { CardKey, Suit } from "./catalogue"
 import type { Declaration } from "./scoring"
 
@@ -41,9 +41,9 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds this round. */
   ids: number[]
   /** Saved position of the stream of the shuffles (and of the first dealer). */
-  rng: number
+  rng: RngPosition
   /** Saved position of the stream of the card ids, a side stream: drawing from it never moves the shuffles. */
-  idsRng: number
+  idsRng: RngPosition
   /** The round going on (1 to 10, then 11 and on while a tie for the highest total is played off), or the last one between two rounds and once the game is over. */
   round: number
   /** The clock of the break between two rounds, from the action that ended a round to the deal of the next: nobody is waited for while it runs. Absent for a round that ended with no clock (its next dealer deals). */

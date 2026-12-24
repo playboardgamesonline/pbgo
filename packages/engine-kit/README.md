@@ -27,8 +27,8 @@ The helpers follow from the rule: cards are numbers ([`ids`](#opaque-ids-idsts),
 type State = {
   seats: string[] // player ids in seat order: the only source of any order
   ids: number[] // the id each card of the catalogue holds, by catalogue index
-  idsRng: number // saved position of the stream that issues ids
-  rng: number // saved position of the shuffle stream
+  idsRng: RngPosition // saved position of the stream that issues ids
+  rng: RngPosition // saved position of the shuffle stream
   deck: number[] // card ids, top first
   discard: number[]
   hands: number[][] // hands[seat]
@@ -40,7 +40,7 @@ type State = {
 ## Conventions
 
 - **Determinism.** Everything random comes from a stream seeded with the game seed: the same seed and the same actions replay the same game. This is what replays, the takeover of an absent player and the tests rely on. Never `Math.random` or `Date.now` in an engine. The one exception is `randomSeed()`, called from `setup` when no seed was given.
-- **Carry a stream from one action to the next.** `createSaveableRng(seed).save()` is one number to keep in the state. `restoreRng` picks the stream up where it stopped, so a game keeps drawing deterministically long after its setup:
+- **Carry a stream from one action to the next.** `createSaveableRng(seed).save()` is plain data to keep in the state (`RngPosition`), as secret as the hands: never in a view or an event. `restoreRng` picks the stream up where it stopped, so a game keeps drawing deterministically long after its setup:
 
   ```ts
   const rng = restoreRng(state.rng)
@@ -48,7 +48,8 @@ type State = {
   return { ...state, rng: rng.save() }
   ```
 
-- **Side streams.** Numbers that reach the clients (opaque ids above all) must not come from the stream that shuffles, or anyone who rebuilt it would know the deck. `sideSeed(seed, ...parts)` derives an independent stream from the high bits of the seed (the shuffle only uses the low 32 bits). Each game numbers its own streams: `sideSeed(seed, IDS_STREAM)`, `sideSeed(seed, AUTO_MOVE_STREAM)`. The kit reserves none.
+- **The seed is handed over as it is.** The server gives a game a secret seed (64 hexadecimal characters), a test a number. An engine passes either to `createSaveableRng` and `sideSeed` and does no arithmetic on it.
+- **Side streams.** `sideSeed(seed, ...parts)` derives the seed of an independent stream, for the ids of the cards above all: issuing them never moves the shuffles. Each game numbers its own streams: `sideSeed(seed, IDS_STREAM)`, `sideSeed(seed, AUTO_MOVE_STREAM)`. The kit reserves none.
 - **`jsonb` forgets the order of keys.** The state is stored as `jsonb`, which returns the keys of an object in its own order. An order (seats, turns, who is pending) always comes from an array of the state, never from `Object.keys`. That is why every helper that works per player takes the list of seats, or returns arrays aligned with it.
 - **Nothing is modified.** Every helper reads its arguments as `readonly` and returns new arrays and objects, so `{ ...state, ...result }` is the next state.
 - **Two kinds of errors.** `EngineError(code)` is for what a player can get wrong (an illegal move, not their turn): its code is shown to them through the error messages, the platform's for the shared codes (`SHARED_ERROR_CODES`) and the game's, written in Sanity, for the codes of its own. The helpers of the kit throw a plain `RangeError` for what only a bug of the game can cause (an id that does not exist, a pile too short, a position out of range). The game validates the player's input first, so a `RangeError` never reaches a player.
@@ -97,12 +98,12 @@ export const close = closeStep
 
 | | |
 | --- | --- |
-| `createSaveableRng(seed)` | A seeded stream of numbers in [0, 1) (mulberry32) with `save()`, which returns its position. Only the low 32 bits of the seed count. |
+| `createSaveableRng(seed)` | A seeded stream of numbers in [0, 1) with `save()`, which returns its position: ChaCha20 for a secret seed, mulberry32 for a number, whose low 32 bits alone count. `RangeError` for a string that is no secret seed. |
 | `createRng(seed)` | The same numbers, for a caller that never saves the position. |
-| `restoreRng(saved)` | Carries on from a `save()`. `RangeError` unless `saved` is an unsigned 32-bit integer: a missing or damaged position would silently restart the stream, and every game would then draw the same cards. |
+| `restoreRng(saved)` | Carries on from a `save()`. `RangeError` for anything `save()` could not have returned: a missing or damaged position would silently restart the stream, and every game would then draw the same cards. |
 | `shuffle(items, rng)` | A shuffled copy (Fisher–Yates). |
-| `sideSeed(seed, ...parts)` | A 32-bit seed for an independent stream, from the high bits of the game seed and a few integers of your choice. |
-| `randomSeed()` | A fresh game seed (an integer below 2^52, like the server's). The only function of the kit that is not deterministic. |
+| `sideSeed(seed, ...parts)` | The seed of an independent stream, from the game seed and a few integers of your choice: a secret seed gives a secret seed, a number a 32-bit number (from its bits above 2^32). |
+| `randomSeed()` | A fresh secret seed, what the server gives a new game. The only function of the kit that is not deterministic. |
 
 ### Dice (`dice.ts`)
 
@@ -359,7 +360,7 @@ const IDS_STREAM = 1 // each game numbers its own side streams
 // setup
 const seats = players.map((player) => player.id)
 const rng = createSaveableRng(seed) // the shuffle stream
-const idsRng = createSaveableRng(sideSeed(seed, IDS_STREAM)) // a side stream: ids reach the clients
+const idsRng = createSaveableRng(sideSeed(seed, IDS_STREAM)) // a side stream: the ids never move the shuffles
 const ids = issueIds(CATALOGUE.length, idsRng) // CATALOGUE: the cards of the game, in code
 const { hands, pile } = deal(shuffle(ids, rng), seats.length, 7)
 return { seats, ids, idsRng: idsRng.save(), rng: rng.save(), deck: pile, discard: [], hands, rounds: [] }

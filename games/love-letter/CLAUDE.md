@@ -127,8 +127,8 @@ type State = {
   options: OptionValues      // none
   seats: string[]            // player ids, clockwise
   ids: number[]              // opaque ids, aligned with CATALOGUE (21)
-  rng: number                // saved stream: the shuffles, the pick of a first player
-  idsRng: number             // side stream: the new ids of the cards a Chancellor puts back
+  rng: RngPosition           // saved stream: the shuffles, the pick of a first player
+  idsRng: RngPosition        // side stream: the new ids of the cards a Chancellor puts back
   round: number              // the round going on, the last one between two rounds
   turn: number               // the seat that plays now, or that deals between two rounds
   stage: Stage

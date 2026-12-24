@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createSaveableRng, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createSaveableRng, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
 import { close, open } from "./machine"
 import { OPTIONS } from "./options"
@@ -20,7 +20,7 @@ const IDS_STREAM = 1
  * round goes on until the game needs a player). Everything comes from `seed` (drawn when missing): the same seed and the same options
  * deal the same game. The events are those of the first round, the log opens with them.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): Flip7Step {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): Flip7Step {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -54,6 +54,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
   return setupStep(args).state
 }

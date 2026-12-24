@@ -1,5 +1,5 @@
 import type { LogEntry, Step } from "./log"
-import { restoreRng, type SaveableRng } from "./rng"
+import { restoreRng, type RngPosition, type SaveableRng } from "./rng"
 
 /**
  * The machinery of a step, which every engine that says what happens wrote again: a step opens a private copy of the state, with the streams it keeps picked up where the last step left them, a few mutations follow, and the step closes with the streams saved
@@ -22,7 +22,7 @@ const opened = new WeakMap<object, readonly string[]>()
  * export const open = (state: State) => openStep<State, MyEvent, "rng" | "idsRng">(state, ["rng", "idsRng"])
  * ```
  */
-export function openStep<S extends { [P in K]: number }, E = unknown, K extends string = "rng">(state: S, streams: readonly K[] = ["rng" as K]): StepContext<S, E, K> {
+export function openStep<S extends { [P in K]: RngPosition }, E = unknown, K extends string = "rng">(state: S, streams: readonly K[] = ["rng" as K]): StepContext<S, E, K> {
   const s = structuredClone(state)
   const ctx = { s, events: [] as LogEntry<E>[] } as StepContext<S, E, K>
   for (const key of streams) (ctx as Record<string, unknown>)[key] = restoreRng(s[key])

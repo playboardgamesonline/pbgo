@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createSaveableRng, deal, issueIds, noteEvent, normalizeOptions, playerAt, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createSaveableRng, deal, issueIds, noteEvent, normalizeOptions, playerAt, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { MAX_PLAYERS, MIN_PLAYERS, ROLE_CARDS, TEAM_KEYS, WIRE_CARDS, roleCardsOf, rolesAt, wiresInPlay } from "./catalogue"
 import { close, open, roleFace } from "./machine"
 import { OPTIONS } from "./options"
@@ -17,7 +17,7 @@ const IDS_STREAM = 1
  *    player, who looks at it; at 4 and 7 players the card left over is set aside, unseen. The others stay in the box.
  * 3. The wire cards the table uses (p. 9) are shuffled and five are dealt to each player, who looks at them and lays them face down (`dealRound`).
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): TimeBombStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): TimeBombStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -57,7 +57,7 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
   return setupStep(args).state
 }
 

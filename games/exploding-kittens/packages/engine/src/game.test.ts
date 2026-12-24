@@ -184,7 +184,7 @@ describe("setup", () => {
   })
 
   it("draws a seed when it is not given, and it is the only thing that is random", () => {
-    const random = vi.spyOn(Math, "random").mockReturnValue(0.25)
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array)
     const first = GAME.setup({ players: players(3), options: {} })
     expect(random).toHaveBeenCalled()
     expect(GAME.setup({ players: players(3), options: {} })).toStrictEqual(first)

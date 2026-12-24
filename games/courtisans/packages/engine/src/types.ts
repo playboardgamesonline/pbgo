@@ -1,4 +1,4 @@
-import type { LogEntry, PlayerResult, Results, Step } from "@pbgo/engine-kit"
+import type { LogEntry, PlayerResult, Results, Step, RngPosition } from "@pbgo/engine-kit"
 import type { Family, Role } from "./catalogue"
 
 /**
@@ -72,7 +72,7 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** Saved position of the stream of the shuffles, which the automatic moves draw from too. */
-  rng: number
+  rng: RngPosition
   /** The draw pile, top first. Hidden. */
   deck: number[]
   /** The cards put aside at the start, face down: nobody looks at them and they never come back. Hidden. */

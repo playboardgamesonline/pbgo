@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createSaveableRng, issueIds, normalizeOptions, randomSeed, sideSeed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createSaveableRng, issueIds, normalizeOptions, randomSeed, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
 import { close, open } from "./machine"
 import { OPTIONS } from "./options"
@@ -16,7 +16,7 @@ const IDS_STREAM = 1
  * A new game, and what happened while it was set up: the cards of the table are dealt for round 1 and the player who holds the star card begins. Everything
  * comes from `seed` (drawn when missing): the same seed deals the same game. The log opens with the round.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): DnupStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): DnupStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -48,6 +48,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
   return setupStep(args).state
 }

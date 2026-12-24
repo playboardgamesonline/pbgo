@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { type Coord, type LaidTile, addStrokes, allSubmitted, longestTrail, rerollDice, rollDice, bagSize, createSaveableRng, type Drawing, drawFromBag, drawingPoints, emptyDrawing, EngineError, hexBoard, openSubmissions, reachable, restoreRng, revealSubmissions, shortestPath, squareBoard, type Stroke, submit, submittedFlags, type Submissions, undoStroke } from "@pbgo/engine-kit"
+import { type Coord, type LaidTile, addStrokes, allSubmitted, longestTrail, rerollDice, rollDice, bagSize, createSaveableRng, type Drawing, drawFromBag, drawingPoints, emptyDrawing, EngineError, hexBoard, openSubmissions, reachable, restoreRng, type RngPosition, revealSubmissions, shortestPath, squareBoard, type Stroke, submit, submittedFlags, type Submissions, undoStroke } from "@pbgo/engine-kit"
 import { ask, askChoice, askNumber, askText } from "@pbgo/core/components/game/prompt"
 import { PromptHost } from "@pbgo/core/components/game/prompt-host"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
@@ -1243,7 +1243,7 @@ export function ScenePourSpecimen() {
 
 export function SceneBagSpecimen() {
   // What the engine holds: how many tokens of each kind are in the bag, where its stream is, and the kinds drawn so far, in order
-  const [bag, setBag] = useState<{ counts: number[]; rng: number; drawn: number[] }>(() => ({ counts: [...BAG_START], rng: createSaveableRng(BAG_SEED).save(), drawn: [] }))
+  const [bag, setBag] = useState<{ counts: number[]; rng: RngPosition; drawn: number[] }>(() => ({ counts: [...BAG_START], rng: createSaveableRng(BAG_SEED).save(), drawn: [] }))
   const left = bagSize(bag.counts)
   const draw = (count: number) =>
     setBag((current) => {

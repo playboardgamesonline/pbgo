@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer, RngPosition } from "@pbgo/engine-kit"
 
 /**
  * Flip 7: With a Vengeance: the types the engine and the board share. Taken from Flip 7's engine (`games/flip-7/packages/engine/src/types.ts`) and
@@ -67,9 +67,9 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** Saved position of the stream of the shuffles (and of the first Dealer). */
-  rng: number
+  rng: RngPosition
   /** Saved position of the side stream that gives new ids to the cards shuffled back into the draw pile. */
-  idsRng: number
+  idsRng: RngPosition
   /** The draw pile, top first. The only hidden thing of the game. */
   deck: number[]
   /** The discard pile, top first. Every card in it was face up. */

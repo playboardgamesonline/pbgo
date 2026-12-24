@@ -1,4 +1,4 @@
-import { EngineError, cleanChoice, cleanNumber, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
+import { EngineError, cleanChoice, cleanNumber, noteEvent, playerAt, reissueId, seatOf } from "@pbgo/engine-kit"
 import { BONUS_TILES, type BonusTile, CLUE_COLORS, COLORS, type Color, VALUES, type Value } from "./catalogue"
 import {
   type Ctx,
@@ -248,7 +248,10 @@ export function bonus(ctx: Ctx, by: string, fields: { target?: unknown; color?: 
   s.bonus = null
   const face = faceOf(s, card)
   if (tile === "recycle") {
-    s.deck.splice(Math.floor(ctx.rng() * (s.deck.length + 1)), 0, card)
+    // the card goes back into hiding under a new id: the old one was seen, and would name it in the hand of whoever draws it
+    const { ids, fresh } = reissueId(s.ids, card, ctx.rng)
+    s.ids = ids
+    s.deck.splice(Math.floor(ctx.rng() * (s.deck.length + 1)), 0, fresh)
     noteEvent(ctx, { kind: "recycle", by, card: { id: card, type: face } })
     return finishTurn(ctx, seat)
   }

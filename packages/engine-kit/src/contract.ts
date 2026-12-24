@@ -1,10 +1,11 @@
 import type { Step } from "./log"
 import type { OptionDefinitions, OptionPreset, OptionValues } from "./options"
+import type { Seed } from "./rng"
 
 export type PlayerInfo = { id: string; nickname: string }
 
 /** What `setup` is given: the table, the options, the seed of the game and the data the server loaded for it. */
-export type SetupArgs<SetupData = undefined> = { players: PlayerInfo[]; options: OptionValues; seed?: number; data?: SetupData }
+export type SetupArgs<SetupData = undefined> = { players: PlayerInfo[]; options: OptionValues; seed?: Seed; data?: SetupData }
 
 export type PlayerAction = {
   type: string

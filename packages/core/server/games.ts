@@ -1,5 +1,5 @@
 import "server-only"
-import { beginOf, deadlineIn, normalizeOptions, progressOf, setupOf, waitingPlayers, type OptionValues } from "@pbgo/engine-kit"
+import { beginOf, deadlineIn, normalizeOptions, progressOf, randomSeed, setupOf, waitingPlayers, type OptionValues } from "@pbgo/engine-kit"
 import type { GameEntry, PlayableGame } from "../lib/binding"
 import { type PublicGame, type PublicPlayer, type GameStatus, UPDATE_EVENT, gameChannel } from "../lib/game-types"
 import { DEFAULT_LOCALE, type Locale } from "../lib/i18n"
@@ -233,22 +233,13 @@ export async function loadGameData(game: PlayableGame, locale: Locale = DEFAULT_
   return game.binding.loadGameData?.({ game, locale, sanity: sanityClient(game) })
 }
 
-/**
- * Seed of a new game (crypto random, an integer below 2^52): the engine derives the whole game from it, which
- * keeps games reproducible. `createRng` only uses the low 32 bits; engines may use the high ones for side streams.
- * Staying below 2^52 leaves room for engines that add small offsets to it.
- */
-export function newSeed(): number {
-  const [high, low] = crypto.getRandomValues(new Uint32Array(2))
-  return (high! & 0xfffff) * 2 ** 32 + low!
-}
-
 export function newGame(game: PlayableGame, row: GameRow, data?: unknown, now = Date.now()): Pick<GameRow, "status" | "state" | "replay" | "takeover_votes"> & { log?: LogWrite } {
   const { GAME } = game.binding
   const options = normalizeOptions(GAME.options, row.options, { playerCount: row.players.length })
   // The engine is given `PlayerInfo` and nothing more: a picture of an account is for the seat labels, never for the state
   const players = row.players.map(({ id, nickname }) => ({ id, nickname }))
-  const opened = setupOf(GAME, { players, options, seed: newSeed(), data })
+  // A secret seed: the whole game comes from it, so the state alone holds it and it never leaves the server
+  const opened = setupOf(GAME, { players, options, seed: randomSeed(), data })
   // A new game on the table starts a new log, when the game keeps one, and the log opens with what the setup said (the first round dealt). A game that says nothing never touches `game_log`
   // The clock of the first step starts when the game is live: here for a table that is played at once, and again when the last player of a ready check is ready
   return { status: "playing", state: beginOf(GAME, opened.state, now), replay: [], takeover_votes: [], ...(GAME.step ? { log: { reset: true, entries: opened.events } } : {}) }

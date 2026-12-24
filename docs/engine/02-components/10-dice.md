@@ -36,7 +36,7 @@ A die of King of Tokyo is a cube whose values are `1`, `2`, `3`, a claw, a heart
 From `packages/engine-kit/src/dice.test.ts`, a game that rolls in `apply` and carries on from the same point of the stream:
 
 ```ts
-type State = { rng: number; dice: number[]; rolls: number }
+type State = { rng: RngPosition; dice: number[]; rolls: number }
 
 const roll = (state: State, count: number): State => {
   const rng = restoreRng(state.rng)
