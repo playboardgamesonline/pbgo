@@ -88,7 +88,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
             label: hub.games.title,
             value: gameName,
             onClear: () => setDraft({ ...draft, game: null }),
-            segment: "md",
+            segment: true,
             panel: "w-136",
             tiles: (done) => (
               <FilterTiles
@@ -109,7 +109,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
             label: t.mode,
             value: mode === null ? undefined : words.modes[mode],
             onClear: () => setDraft({ ...draft, mode: null }),
-            segment: "md",
+            segment: true,
             panel: "w-80",
             tiles: (done) => (
               <FilterTiles
@@ -131,7 +131,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
             label: t.freeSeats,
             value: free === null ? undefined : `${free}+`,
             onClear: () => setDraft({ ...draft, free: null }),
-            segment: "lg",
+            segment: true,
             panel: "w-80",
             tiles: (done) => (
               <FilterTiles

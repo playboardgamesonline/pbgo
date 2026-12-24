@@ -45,7 +45,7 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       label: t.players,
       value: filter.players === null ? undefined : filter.players >= MANY_PLAYERS ? `${filter.players}+` : t.playersSays(filter.players, false),
       onClear: () => pick({ ...filter, players: null }),
-      segment: "md",
+      segment: true,
       tiles: (done) => (
         <FilterTiles
           label={t.players}
@@ -65,7 +65,7 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       label: t.duration,
       value: filter.duration === null ? undefined : `≤ ${filter.duration}′`,
       onClear: () => pick({ ...filter, duration: null }),
-      segment: "md",
+      segment: true,
       panel: "w-88",
       tiles: (done) => (
         <FilterTiles
@@ -86,7 +86,7 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       label: t.category,
       value: filter.categories.length > 0 ? filter.categories.map(nameOf).join(", ") : undefined,
       onClear: () => pick({ ...filter, categories: [] }),
-      segment: "lg",
+      segment: true,
       panel: "w-184",
       several: true,
       tiles: (done) =>

@@ -7,8 +7,8 @@ import { HugeiconsIcon, type HugeiconsIconProps } from "@hugeicons/react"
 import { cn } from "../utils"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
-// The search of a list and its filters in one capsule (`FilterBar`): the field (`SearchField`, bare) takes the room that is left, then a segment for each filter (`FilterSegment`: its icon, its name and what it
-// is set to), and a round button for the ones that have no segment (`FilterMore`). What there is to pick is drawn, in tiles (`FilterTiles`): seats round a table, a dial, an icon, a cover. On a phone the
+// The search of a list and its filters in one capsule (`FilterBar`): the field (`SearchField`, bare) takes the room that is left, then a segment for each filter (`FilterSegment`: its name over what it
+// is set to), a round button for the ones that have no segment (`FilterMore`) and the white magnifier that sends it all (`FilterSubmit`), the only one of the bar. What there is to pick is drawn, in tiles (`FilterTiles`): seats round a table, a dial, an icon, a cover. On a phone the
 // bar has the field and the round button alone, and the page shows the same tiles in a sheet.
 
 const PRESS = "rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30"
@@ -20,7 +20,6 @@ function FilterBar({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 type FilterSegmentProps = {
-  icon: HugeiconsIconProps["icon"]
   /** What it filters: "Players". */
   label: string
   /** What it says while nothing is asked: "Any". */
@@ -38,18 +37,17 @@ type FilterSegmentProps = {
   className?: string
 }
 
-/** A filter of the bar: a press opens its panel and turns it white, and one with a pick has a cross that takes it back. */
-function FilterSegment({ icon, label, any, value, onClear, clearLabel, children, contentClassName, className }: FilterSegmentProps) {
+/** A filter of the bar, its name over its pick, as the field has its own: a press opens its panel and turns it white, and one with a pick has a cross that takes it back. */
+function FilterSegment({ label, any, value, onClear, clearLabel, children, contentClassName, className }: FilterSegmentProps) {
   const [open, setOpen] = React.useState(false)
   const picked = value !== undefined
   return (
     <div data-slot="filter-segment" data-picked={picked || undefined} className={cn("relative ms-1.5 flex shrink-0 items-center before:absolute before:-start-1 before:h-7 before:w-px before:bg-border", className)}>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger aria-label={`${label}: ${value ?? any}`} className={cn(PRESS, "flex h-13 items-center gap-3 ps-4 text-start hover:bg-foreground/5 aria-expanded:bg-foreground aria-expanded:text-background", picked ? "pe-11" : "pe-5")}>
-          <HugeiconsIcon icon={icon} strokeWidth={2} className="size-5.5 shrink-0 opacity-75" aria-hidden="true" />
-          <span className="flex min-w-0 flex-col leading-tight">
-            <span className="text-xs opacity-60">{label}</span>
-            <span className="max-w-36 truncate text-sm">{value ?? any}</span>
+        <PopoverTrigger aria-label={`${label}: ${value ?? any}`} className={cn(PRESS, "flex h-13 items-center ps-5 text-start hover:bg-foreground/5 aria-expanded:bg-foreground aria-expanded:text-background", picked ? "pe-11" : "pe-5")}>
+          <span className="flex min-w-0 flex-col gap-0.5 leading-tight">
+            <span className="text-sm font-strong">{label}</span>
+            <span className={cn("max-w-22 truncate text-sm lg:max-w-36", !picked && "opacity-60")}>{value ?? any}</span>
           </span>
         </PopoverTrigger>
         <PopoverContent align="center" sideOffset={16} aria-label={label} className={cn("w-auto p-2.5", contentClassName)}>
@@ -81,12 +79,11 @@ function FilterButton({ className, children, ...props }: React.ComponentProps<"b
   )
 }
 
-/** The white button at the end of every bar: it launches the search, and nothing on the page moves before. It is the magnifier alone, round, until the bar has the room for its word (`lg`). */
+/** The white button at the end of every bar: it launches the search, and nothing on the page moves before. A round magnifier, the only one of the bar; its word is for a screen reader. */
 function FilterSubmit({ className, children, ...props }: Omit<React.ComponentProps<"button">, "children"> & { children: string }) {
   return (
-    <button type="button" data-slot="filter-submit" aria-label={children} className={cn(PRESS, "ms-1.5 flex size-13 shrink-0 items-center justify-center bg-foreground text-base text-background hover:bg-foreground/85 lg:w-auto lg:px-6", className)} {...props}>
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 lg:hidden" aria-hidden="true" />
-      <span aria-hidden="true" className="max-lg:hidden">{children}</span>
+    <button type="button" data-slot="filter-submit" aria-label={children} className={cn(PRESS, "ms-1.5 flex size-13 shrink-0 items-center justify-center bg-foreground text-background hover:bg-foreground/85", className)} {...props}>
+      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5.5" aria-hidden="true" />
     </button>
   )
 }

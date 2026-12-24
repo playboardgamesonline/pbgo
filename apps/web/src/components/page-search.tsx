@@ -58,6 +58,7 @@ export function PageSearch({
     <FilterBar className="mx-auto max-w-280 text-start">
       <SearchField
         bare
+        name={words.search.name}
         aria-label={label}
         placeholder={placeholder}
         value={query}

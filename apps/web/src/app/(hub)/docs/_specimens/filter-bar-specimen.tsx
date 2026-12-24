@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { HourglassIcon, Medal01Icon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import { HourglassIcon, Medal01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@pbgo/ui/platform/button"
 import { DialFigure, FilterBar, FilterCount, FilterMore, FilterSection, FilterSegment, FilterSubmit, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filter-bar"
 import { SearchField } from "@pbgo/ui/platform/search-field"
@@ -18,8 +18,8 @@ export function FilterBarSpecimen() {
   const [level, setLevel] = useState<string | null>(null)
   return (
     <FilterBar>
-      <SearchField bare aria-label="Search" placeholder="Search..." value={query} onValueChange={setQuery} clearLabel="Clear the search" className="md:h-full md:pl-6" />
-      <FilterSegment icon={UserMultipleIcon} label="Players" any="Any" value={players === null ? undefined : `${players} players`} onClear={() => setPlayers(null)} clearLabel="Clear" className="max-md:hidden">
+      <SearchField bare name="Name" aria-label="Search" placeholder="Search..." value={query} onValueChange={setQuery} clearLabel="Clear the search" className="md:h-full md:pl-6" />
+      <FilterSegment label="Players" any="Any" value={players === null ? undefined : `${players} players`} onClear={() => setPlayers(null)} clearLabel="Clear" className="max-md:hidden">
         {(close) => (
           <FilterTiles
             label="Players"

@@ -10,7 +10,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
- * A filter of a page that lists something, said once and drawn where the window has the room (`ListFilterSegments`, `ListFilterSheet`): a segment of the bar from the breakpoint of `segment`, else a section
+ * A filter of a page that lists something, said once and drawn where the window has the room (`ListFilterSegments`, `ListFilterSheet`): a segment of the bar (`segment`), else a section
  * behind the bar's round button, and, on a phone, a section of the sheet.
  */
 export type ListFilter = {
@@ -21,8 +21,8 @@ export type ListFilter = {
   /** The pick in a few words ("4 players"), none while nothing is asked. */
   value?: string
   onClear: () => void
-  /** From which width the filter is a segment of the bar: none, and it is always behind the round button. */
-  segment?: "md" | "lg"
+  /** The filter is a segment of the bar, else it is behind the round button. */
+  segment?: boolean
   /** Several picks at once, so the panel of its segment stays open and has a foot (`ListFilterFoot`), where a filter of one choice closes on it. */
   several?: boolean
   /** What there is to pick. `done` closes the panel of a segment that holds one choice; a section of several filters has none. */
@@ -31,10 +31,9 @@ export type ListFilter = {
   panel?: string
 }
 
-/** The filters that are set behind the round button: from `lg`, and between `md` and it, where fewer of them are segments. */
-export function countBehind(filters: readonly ListFilter[]): { md: number; lg: number } {
-  const behind = filters.filter((filter) => filter.value !== undefined && filter.segment !== "md")
-  return { md: behind.length, lg: behind.filter((filter) => filter.segment === undefined).length }
+/** How many filters are set behind the round button. */
+export function countBehind(filters: readonly ListFilter[]): number {
+  return filters.filter((filter) => !filter.segment && filter.value !== undefined).length
 }
 
 /** The foot of what holds several picks, a panel or the sheet of a phone: the button that clears them and the one that closes it and shows what they leave ("Show 12 games"). */
@@ -55,14 +54,12 @@ function ListFilterFoot({ size, none, onClear, onShow, showLabel, className }: {
 /** The filters at the end of the bar, from `md`: the segments, then the round button with the filters that have none. A panel of several picks ends with the button that shows what they leave (`showLabel`): it closes the panel and calls `onShow`. */
 export function ListFilterSegments({ filters, onClearAll, onShow, showLabel }: { filters: readonly ListFilter[]; onClearAll: () => void; onShow: () => void; showLabel: string }) {
   const t = useHubTexts().filters
-  const behind = filters.filter((filter) => filter.segment !== "md")
-  const always = behind.some((filter) => filter.segment === undefined)
-  const counts = countBehind(filters)
+  const behind = filters.filter((filter) => !filter.segment)
   return (
     <>
-      {filters.map(({ id, icon, label, value, onClear, segment, several, tiles, panel }) =>
-        segment === undefined ? null : (
-          <FilterSegment key={id} icon={icon} label={label} any={t.noMatter} value={value} onClear={onClear} clearLabel={t.clear} contentClassName={panel} className={segment === "md" ? "max-md:hidden" : "max-lg:hidden"}>
+      {filters.map(({ id, label, value, onClear, segment, several, tiles, panel }) =>
+        !segment ? null : (
+          <FilterSegment key={id} label={label} any={t.noMatter} value={value} onClear={onClear} clearLabel={t.clear} contentClassName={panel} className="max-md:hidden">
             {(close) => (
               <>
                 {tiles(close)}
@@ -78,18 +75,13 @@ export function ListFilterSegments({ filters, onClearAll, onShow, showLabel }: {
       {behind.length > 0 && (
         <FilterMore
           label={t.moreFilters}
-          className={always ? "max-md:hidden" : "max-md:hidden lg:hidden"}
-          counts={
-            <>
-              <FilterCount count={counts.md} className="lg:hidden" />
-              <FilterCount count={counts.lg} className="max-lg:hidden" />
-            </>
-          }
+          className="max-md:hidden"
+          counts={<FilterCount count={countBehind(filters)} />}
         >
           {(close) => (
             <>
-              {behind.map(({ id, icon, label, segment, tiles }) => (
-                <FilterSection key={id} icon={icon} label={label} className={segment === "lg" ? "lg:hidden" : undefined}>
+              {behind.map(({ id, icon, label, tiles }) => (
+                <FilterSection key={id} icon={icon} label={label}>
                   {tiles()}
                 </FilterSection>
               ))}
