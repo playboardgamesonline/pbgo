@@ -1,6 +1,6 @@
 "use client"
 
-import { DEFAULT_FILTER, countFilters, isFiltered } from "@pbgo/catalog/filter"
+import { countFilters, isFiltered } from "@pbgo/catalog/filter"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard } from "@pbgo/ui/platform/game-card"
@@ -19,7 +19,7 @@ import { useHubTexts } from "@/lib/i18n/site-locale"
  * `@pbgo/catalog/filter`'s and this draws them. See docs/catalog.md.
  */
 export function GameList() {
-  const { games, shown, pick } = useGameSearch()
+  const { games, shown, reset } = useGameSearch()
   const t = useHubTexts()
 
   // `data-game` only on the live games: analytics counts the games opened from the hub, and a game to come is not one
@@ -42,7 +42,7 @@ export function GameList() {
             <EmptyDescription>{t.list.noMatchHint}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button variant="outline" onClick={() => pick(DEFAULT_FILTER)}>
+            <Button variant="outline" onClick={reset}>
               {t.list.reset}
             </Button>
           </EmptyContent>
@@ -53,11 +53,11 @@ export function GameList() {
 }
 
 /**
- * What the list of `/games` is, at the left of its sort menu: "All games" and their number while nothing is typed or picked, else the page of results of a search, "Results for “azul”"
- * (or "Results" for picks alone) with how many games match and how many filters are on ("5 games · 2 filters"). It is where the search of the home lands.
+ * What the list of `/games` is, at the left of its sort menu: "All games" and their number while there is no search, else the page of results of a search, "Results for “azul”"
+ * (or "Results" for picks alone) with how many games match and how many filters are on ("5 games · 2 filters"), and a button that ends the search ("Clear"). It is where the search of the home lands.
  */
 export function ResultsHeading() {
-  const { games, shown, filter } = useGameSearch()
+  const { games, shown, filter, reset } = useGameSearch()
   const t = useHubTexts()
   const text = filter.query.trim()
   const filters = countFilters({ ...filter, query: "" })
@@ -68,6 +68,14 @@ export function ResultsHeading() {
       <h2 className="truncate font-heading text-lg text-foreground">{searched ? (text !== "" ? t.list.resultsFor(text) : t.list.results) : t.list.allGames}</h2>
       <p className="text-sm text-muted-foreground tabular-nums">
         {searched ? [count, filters > 0 && t.list.filtersCount(filters)].filter(Boolean).join(" · ") : t.list.count(games.length, games.length)}
+        {searched && shown.length > 0 && (
+          <>
+            {" · "}
+            <button type="button" onClick={reset} className="rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30">
+              {t.filters.clear}
+            </button>
+          </>
+        )}
       </p>
     </div>
   )

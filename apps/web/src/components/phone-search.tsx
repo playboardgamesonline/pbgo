@@ -10,14 +10,13 @@ import { FilterButton, FilterCount } from "@pbgo/ui/platform/filter-bar"
 import { SearchField } from "@pbgo/ui/platform/search-field"
 import { cn } from "@pbgo/ui/utils"
 import { ListFilterSheet, type ListFilter } from "@/components/list-filters"
-import { scrollToResults } from "@/components/page-search"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
 /*
  * The search of a page of the tabs on a member's phone (the flag `web-app-install`), the way a native app has it: a round button at the top right of the screen, in the row of the member's
  * picture (`SiteSocial`), opens a screen of its own over the page, with a round button that goes back, the field, already focused with the keyboard up, the round button of the page's filters at its end and what
- * the text finds under them, which follows it as it is typed. The page owns the text, the filters and the results (`PhoneSearch`); the row only knows that the page has a search and opens it.
+ * the text finds under them. The page owns the text, the filters and the results (`PhoneSearch`); the row only knows that the page has a search and opens it.
  * The screen is a step of the browser's history, so the back gesture of a phone closes it like its button does.
  */
 
@@ -74,13 +73,14 @@ function closePhoneScreen() {
 
 /**
  * A page's search screen on a phone. It offers the button of the top row while it is mounted, and draws the screen while the button has opened it: the field (`query`, `onQueryChange`),
- * the button of the page's filters at its end, then what the text finds (`children`). The filters (`filters`) are a sheet over the page or over this screen (`ListFilterSheet`), for a guest's phone too. Enter puts the keyboard away and leaves the screen open on its results. From `md` nothing is drawn.
+ * the button of the page's filters at its end, then what the text finds (`children`). The filters (`filters`) are a sheet over the page or over this screen (`ListFilterSheet`), for a guest's phone too. Enter, or the button of that sheet, sends the search (`onSearch`): the screen closes on its results, on the page, which has not moved until then. From `md` nothing is drawn.
  */
 export function PhoneSearch({
   label,
   placeholder,
   query,
   onQueryChange,
+  onSearch,
   filters,
   onClearAll,
   showLabel,
@@ -91,9 +91,11 @@ export function PhoneSearch({
   placeholder: string
   query: string
   onQueryChange: (query: string) => void
+  /** Sends the search, by Enter or by the button of the sheet of the filters: the screen is closed and the page shows its results. `inScreen` says whether the search screen was open, whose step of the history is still the current one. */
+  onSearch: (inScreen: boolean) => void
   filters: readonly ListFilter[]
   onClearAll: () => void
-  /** The button that closes the sheet of the filters on what they leave: "Show 12 games". */
+  /** The button of the sheet of the filters, which sends the search: "Show 12 games". */
   showLabel: string
   children?: ReactNode
 }) {
@@ -122,22 +124,26 @@ export function PhoneSearch({
     }
   }, [])
 
+  const send = () => {
+    const inScreen = open !== null
+    open = null
+    setFiltering(false)
+    onSearch(inScreen)
+  }
+
   return (
     <>
       <PhoneScreen open={shown} label={label} back={back}>
         <div className="flex h-12 min-w-0 flex-1 items-center rounded-full bg-muted pe-1">
-          <SearchField bare autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={onQueryChange} clearLabel={words.search.clear} maxLength={MAX_QUERY_LENGTH} />
+          <SearchField bare autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={onQueryChange} clearLabel={words.search.clear} onSearch={send} maxLength={MAX_QUERY_LENGTH} />
           <PhoneFilterButton count={count} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-8">{children}</div>
       </PhoneScreen>
       <ListFilterSheet
         open={sheet && filters.length > 0}
-        onClose={() => {
-          setFiltering(false)
-          // In the search screen the results are right under the field; on the page they may be further down
-          if (open === null && filters.some((filter) => filter.value !== undefined)) scrollToResults()
-        }}
+        onClose={() => setFiltering(false)}
+        onShow={send}
         filters={filters}
         onClearAll={onClearAll}
         showLabel={showLabel}

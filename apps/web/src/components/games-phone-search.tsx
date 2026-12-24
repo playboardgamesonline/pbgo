@@ -1,20 +1,25 @@
 "use client"
 
+import { filterGames, suggestGames } from "@pbgo/catalog/filter"
 import { useGameFilters } from "@/components/game-filters"
 import { useGameSearch } from "@/components/game-search"
 import { PhoneSearch, PhoneSearchResult } from "@/components/phone-search"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
-/** The search screen of `/games` on a member's phone (`PhoneSearch`): the text and the filters of the page's search (`GameSearch`), and the games they find as rows, each leading to its page. */
+/** How many games the screen suggests: it has the room for more than the list under a field. */
+const SUGGESTED = 20
+
+/** The search screen of `/games` on a member's phone (`PhoneSearch`): the text and the filters that the bar holds (`GameSearch`), and, while something is typed, the games it finds as rows, each leading to its page. Sending it shows its results on the page. */
 export function GamesPhoneSearch() {
-  const { categories, filter, pick, setQuery, shown } = useGameSearch()
-  const { filters, clearAll, showLabel } = useGameFilters({ categories, filter, pick, found: shown.length })
+  const { games, categories, draft, setDraft, send } = useGameSearch()
+  const { filters, clearAll, showLabel } = useGameFilters({ categories, filter: draft, pick: setDraft, found: filterGames(games, draft).length })
   const t = useHubTexts()
+  const found = suggestGames(games, draft.query, SUGGESTED)
   return (
-    <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={filter.query} onQueryChange={setQuery} filters={filters} onClearAll={clearAll} showLabel={showLabel}>
-      {shown.length > 0 ? (
+    <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={draft.query} onQueryChange={(query) => setDraft({ ...draft, query })} onSearch={send} filters={filters} onClearAll={clearAll} showLabel={showLabel}>
+      {draft.query.trim() === "" ? null : found.length > 0 ? (
         <ul className="flex flex-col">
-          {shown.map((game) => (
+          {found.map((game) => (
             <li key={game.slug}>
               <PhoneSearchResult
                 href={game.props.href}

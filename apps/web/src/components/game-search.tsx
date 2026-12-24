@@ -1,7 +1,8 @@
 "use client"
 
 import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
-import { usePathname } from "next/navigation"
+import { flushSync } from "react-dom"
+import { usePathname, useRouter } from "next/navigation"
 
 import { useSearchReport } from "@pbgo/analytics/client"
 import {
@@ -12,6 +13,8 @@ import {
   filterGames,
   filterToParams,
   MAX_QUERY_LENGTH,
+  NO_FILTER,
+  searchAsCategory,
   sortFromParams,
   sortGames,
   sortToParams,
@@ -19,7 +22,10 @@ import {
   type GameIndex,
   type GameSort,
 } from "@pbgo/catalog/filter"
+import { shelfOfQuery } from "@pbgo/catalog/shelves"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
+import { scrollToResults } from "@/components/page-search"
+import { useHrefIn } from "@/lib/i18n/site-locale"
 
 /** A game as the home holds it: what the search reads of it (`GameIndex`) beside the props of its card. */
 export type SearchedGame = GameIndex & { props: GameCardProps }
@@ -34,20 +40,31 @@ type GameSearchValue = {
   sort: GameSort
   /** The games that match `filter`, in the order of `sort`. */
   shown: SearchedGame[]
-  /** Types into the search. The text is written into the address, in place, with the picks (`q`, which the analytics never see: `scrub.ts`). */
-  setQuery: (query: string) => void
-  /** Changes the picks, or puts them all back where they start (`DEFAULT_FILTER`), and leaves the order as it is. The picks are written into the address, in place. */
-  pick: (next: GameFilter) => void
+  /** What the bar holds: the text and the picks that are not sent yet, the search on the page to begin with. Nothing on the page follows them. */
+  draft: GameFilter
+  /** Types or picks in the bar. */
+  setDraft: (next: GameFilter) => void
+  /** Sends what the bar holds: the list becomes its results. `inPlace`: the search takes the place of the current step of the history (a phone's search screen), instead of a new one that the back button undoes. */
+  send: (inPlace?: boolean) => void
+  /** Ends the search: the page as it opens, every game under its rows. */
+  reset: () => void
   /** Changes the order of the list. It is written into the address, in place, with the picks. */
   setSort: (next: GameSort) => void
 }
 
 const GameSearchContext = createContext<GameSearchValue | null>(null)
 
-// The query string of the address, read once the page is in the browser. The home is static, so the server does not know it: the server and the
-// first render of the browser both see none (`getServerSnapshot`), which keeps the hydration whole, and the list opens on the picks of the link
-// right after. Nothing changes the address under the page (the picks rewrite it, but by then they are in the state), so nothing is subscribed to.
-const subscribeToNothing = () => () => {}
+// The query string of the address is the state of the search: a search that is sent and an order that is picked write it, and the back button reads it back. The home is static, so the server does not know it: the
+// server and the first render of the browser both see none (`getServerSnapshot`), which keeps the hydration whole, and the list opens on the search of the link right after.
+const listeners = new Set<() => void>()
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  window.addEventListener("popstate", listener)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener("popstate", listener)
+  }
+}
 const readSearch = () => window.location.search
 const readNoSearch = () => ""
 
@@ -60,21 +77,25 @@ export function searchParamsOf(filter: GameFilter): URLSearchParams {
   return params
 }
 
-/** Writes the text, the picks and the order into the address of the page, in place: the list as the visitor has it is not a page to come back to with the back button. */
-function writeAddress(filter: GameFilter, sort: GameSort) {
-  try {
-    const url = new URL(window.location.href)
-    url.search = sortToParams(sort, searchParamsOf(filter)).toString()
-    window.history.replaceState(null, "", url)
-  } catch {
-    // The address is a convenience: a browser can refuse to rewrite it (Safari past 100 calls in 30 s, a page in a sandboxed frame)
-  }
+/** The page of the shelf that a text alone names ("party games" is `/games/party`), if it does: words that name a kind of game, not words to find in the names. */
+export function shelfOfSearch(filter: GameFilter): string | undefined {
+  const shelf = countFilters({ ...filter, query: "" }) === 0 ? shelfOfQuery(filter.query) : undefined
+  return shelf && `/games/${shelf.slug}`
+}
+
+/** Writes a search and its order into the address of the page: as a new step of the history, which the back button undoes, or in place. */
+function writeAddress(filter: GameFilter, sort: GameSort, inPlace: boolean) {
+  const url = new URL(window.location.href)
+  url.search = sortToParams(sort, searchParamsOf(filter)).toString()
+  if (url.href === window.location.href) return
+  window.history[inPlace ? "replaceState" : "pushState"](null, "", url)
+  for (const listener of listeners) listener()
 }
 
 /**
- * The search of the hub's list of games (`/games`): one state for the text and the picks (categories, number of
- * players, duration, complexity, age) and one for the order (`sort`, which `/games` lets a visitor change: `SortGames`), shared by the search bar
- * in the header (`HeroSearch`, which holds the field and the filters) and by what is under it: the list (`GameList`), which draws the cards of
+ * The search of the hub's list of games (`/games`): the text and the picks (categories, number of
+ * players, duration, complexity, age) that were sent (`filter`), the ones the bar holds and that wait for the visitor to send them (`draft`), and the order (`sort`, which `/games` lets a visitor change: `SortGames`), shared by the search bar
+ * in the header (`HeroSearch`, which holds the field and the filters, and changes nothing on the page until it is sent) and by what is under it: the list (`GameList`), which draws the cards of
  * the games that match, in the order asked for (Trending, the order of the catalog, to begin with). The home has its own bar,
  * which sends its visitor here (`HomeSearch`). The rules are `@pbgo/catalog/filter`'s; this holds the state. It all
  * happens in the browser on the index that the page sends with the cards, so nothing is asked of the server, the home stays static, and the
@@ -82,45 +103,59 @@ function writeAddress(filter: GameFilter, sort: GameSort) {
  * search draw again when it changes.
  * The text, the picks and the order are in the address of the page (`?q=azul&category=Cards&players=6&duration=30&complexity=2&age=10&sort=name`: the picks start on
  * nothing and the order on Trending, so the list opens with every game, and they are left out until they change), so that a link opens the list as
- * it was left, and the search bar of the home sends its visitor to `/games` with them (`HomeSearch`). The address goes to analytics with every event, so the text is
+ * it was left, the back button undoes a search, and the search bar of the home sends its visitor to `/games` with them (`HomeSearch`). The address goes to analytics with every event, so the text is
  * scrubbed from it there (`scrub.ts`): what a visitor types is theirs. See docs/catalog.md.
  */
 export function GameSearch({ games, children }: { games: readonly SearchedGame[]; children: ReactNode }) {
-  const search = useSyncExternalStore(subscribeToNothing, readSearch, readNoSearch)
+  const search = useSyncExternalStore(subscribe, readSearch, readNoSearch)
+  const router = useRouter()
+  const hrefIn = useHrefIn()
   const categories = useMemo(() => categoriesOf(games), [games])
-  // What the visitor has changed since the page opened, else what the address holds
-  const [edited, setEdited] = useState<GameFilter | null>(null)
-  const [editedSort, setEditedSort] = useState<GameSort | null>(null)
   const params = new URLSearchParams(search)
-  const filter = edited ?? { ...filterFromParams(params, categories), query: (params.get("q") ?? "").slice(0, MAX_QUERY_LENGTH) }
-  const sort = editedSort ?? sortFromParams(params)
+  const filter = { ...filterFromParams(params, categories), query: (params.get("q") ?? "").slice(0, MAX_QUERY_LENGTH) }
+  const sort = sortFromParams(params)
+  // What the bar holds is kept with the search it was typed over: another search, sent or gone back to, starts it again
+  const over = searchParamsOf(filter).toString()
+  const [typed, setTyped] = useState<{ over: string; filter: GameFilter } | null>(null)
+  const draft = typed?.over === over ? typed.filter : filter
   const shown = sortGames(filterGames(games, filter), sort)
 
-  // A search, a pick or an order that stopped for a second is counted: whether a text was typed, how many picks are on and how many games are left, never the text. A list nobody has touched is not a search
+  // A search that was sent, or an order, is counted once it has stood for a second: whether a text was typed, how many picks are on and how many games are left, never the text. A list nobody has touched is not a search
   const pathname = usePathname()
   const withText = filter.query.trim() !== ""
   const filters = countFilters(filter)
   const asked = withText || filters > 0 || sort !== DEFAULT_SORT
   useSearchReport(asked ? { list: pathname === "/" ? "home" : "games", with_text: withText, filters, sort } : null, shown.length)
 
-  function setQuery(query: string) {
-    const next = { ...filter, query }
-    setEdited(next)
-    writeAddress(next, sort)
-  }
-
-  function pick(next: GameFilter) {
-    setEdited(next)
-    writeAddress(next, sort)
-  }
-
-  function setSort(next: GameSort) {
-    setEditedSort(next)
-    writeAddress(filter, next)
+  function send(inPlace = false) {
+    const shelf = shelfOfSearch(draft)
+    if (shelf) return router.push(hrefIn(shelf))
+    // Drawn before the page goes down to the results: they take the place of the rows
+    flushSync(() => {
+      setTyped(null)
+      writeAddress(searchAsCategory(draft, categories), sort, inPlace)
+    })
+    scrollToResults()
   }
 
   return (
-    <GameSearchContext.Provider value={{ games, categories, filter, sort, shown, setQuery, pick, setSort }}>{children}</GameSearchContext.Provider>
+    <GameSearchContext.Provider 
+      value={{
+        games,
+        categories,
+        filter,
+        draft,
+        sort,
+        shown,
+        setDraft: (next) => setTyped({ over, filter: next }),
+        send,
+        reset: () => {
+          setTyped(null)
+          writeAddress(NO_FILTER, sort, false)
+        },
+        setSort: (next) => writeAddress(filter, next, true),
+      }}
+    >{children}</GameSearchContext.Provider>
   )
 }
 
