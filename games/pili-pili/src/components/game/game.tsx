@@ -14,7 +14,7 @@ import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-ov
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -186,8 +186,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, missions: catalog.missions, nickname, seats: view.players.map((player) => player.id) }
     return groupTurns(
@@ -195,7 +197,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What another player did to the viewer, said on their screen alone: cards passed to them, being picked to swap, the card a swap gave them, being picked as a partner
   const moments = useInfoMoments<PiliPiliEvent>({
