@@ -32,6 +32,7 @@ function junk(s: State): unknown[] {
     { type: "swap", playerId: someone, target: 3 },
     { type: "give", playerId: someone, card: -5 },
     { type: "deal", playerId: "zed" },
+    { type: "show", playerId: someone },
     { type: "hide", playerId: someone },
     { type: "nextRound", playerId: someone },
   ]

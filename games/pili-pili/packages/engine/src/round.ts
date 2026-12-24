@@ -1,4 +1,4 @@
-import { deal, issueIds, noteEvent, openSubmissions, playerAt, removeFrom, revealSubmissions, shuffle, startTimer } from "@pbgo/engine-kit"
+import { deal, issueIds, noteEvent, openSubmissions, playerAt, removeFrom, revealSubmissions, ROUND_DEAL_SECONDS, shuffle, startTimer } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
 import { MISSION_KEYS, MISSIONS } from "./missions"
 import type { MissionSet } from "./options"
@@ -43,14 +43,15 @@ function drawMission(ctx: Ctx): number | null {
 
 /**
  * Deals round `round`, `dealer` dealing (p. 4): the top Mission card is turned over (or `forced`, a debug command's), the 56 cards are gathered and go back into hiding, so they hold new ids, they are shuffled
- * and the mission's number of cards is dealt to each player, the rest set aside face down, and the bets open. With Three seconds and Blind the hands are shown for the look, whose clock starts at `at` when the
- * time is known.
+ * and the mission's number of cards is dealt to each player, the rest set aside face down, and the bets open. With Three seconds and Blind the hands are shown for the look: when the time `at` is known, once the
+ * boards have dealt them (`showHands`), at once otherwise.
  */
 export function dealRound(ctx: Ctx, round: number, dealer: number, at?: number, forced?: number | null): void {
   const { s } = ctx
   s.round = round
   s.dealer = dealer
   delete s.break
+  delete s.dealClock
   delete s.lookClock
   s.mission = forced === undefined ? drawMission(ctx) : forced
   s.ids = issueIds(CATALOGUE.length, ctx.idsRng)
@@ -67,10 +68,22 @@ export function dealRound(ctx: Ctx, round: number, dealer: number, at?: number, 
   s.trick = []
   s.taken = []
   s.swapWith = null
-  const seconds = lookSeconds(s)
-  s.look = seconds !== null
-  if (seconds !== null && at !== undefined) s.lookClock = startTimer(at, seconds)
+  s.look = false
+  if (lookSeconds(s) !== null) {
+    if (at === undefined) s.look = true
+    else s.dealClock = startTimer(at, ROUND_DEAL_SECONDS)
+  }
   noteEvent(ctx, { kind: "round", number: round, dealer: playerAt(s.seats, dealer), mission: missionOf(s)?.key ?? null, cards })
+}
+
+/** The hands of Three seconds or Blind are dealt on every board: they are shown to their owners from `at`, for the length of the look. */
+export function showHands(ctx: Ctx, at: number): void {
+  const { s } = ctx
+  const seconds = lookSeconds(s)
+  if (!s.dealClock || seconds === null) return
+  delete s.dealClock
+  s.look = true
+  s.lookClock = startTimer(at, seconds)
 }
 
 /** The look of Three seconds or Blind is over: the hands are hidden from their owners. */

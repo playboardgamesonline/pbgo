@@ -1,4 +1,4 @@
-import { breakDeadline, type GameDefinition, startTimer, systemAction } from "@pbgo/engine-kit"
+import { breakDeadline, type Deadline, type GameDefinition, OPENING_DEAL_SECONDS, startTimer, systemAction } from "@pbgo/engine-kit"
 import { step, takeBack } from "./actions"
 import { autoPlayFor, autoPlayStep } from "./autoplay"
 import { debugCommands } from "./debug"
@@ -6,17 +6,25 @@ import { isOver, lookSeconds, progress, waitingFor } from "./machine"
 import { OPTIONS } from "./options"
 import { SCORE_LINES } from "./results"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
-import { type Action, CLIENT_ACTIONS, HIDE, type PiliPiliEvent, type PlayerView, type State } from "./types"
+import { type Action, CLIENT_ACTIONS, HIDE, type PiliPiliEvent, type PlayerView, SHOW, type State } from "./types"
 import { playerView } from "./view"
 
 /**
- * The game goes live at `at`: a first round of Three seconds or Blind starts the clock of its look now, as nobody could look while the boards loaded. It changes nothing else, and a second call starts the clock
- * again from its own time, so it is harmless to call again.
+ * The game goes live at `at`: a first round of Three seconds or Blind starts the clock of its deal now, as nobody could look while the boards loaded, and the look comes once the table has opened and the hands are dealt. It changes nothing else,
+ * and a second call starts the clock again from its own time, so it is harmless to call again.
  */
 function begin(state: State, at: number): State {
-  const seconds = lookSeconds(state)
-  if (state.round !== 1 || state.stage !== "bet" || !state.look || seconds === null || state.bets.some((bet) => bet !== null)) return state
-  return { ...state, lookClock: startTimer(at, seconds) }
+  if (state.round !== 1 || state.stage !== "bet" || (!state.look && !state.dealClock) || lookSeconds(state) === null || state.bets.some((bet) => bet !== null)) return state
+  const begun: State = { ...state, look: false, dealClock: startTimer(at, OPENING_DEAL_SECONDS) }
+  delete begun.lookClock
+  return begun
+}
+
+/** When the game needs the clock next: the end of the deal of Three seconds and Blind, which shows the hands; the end of their look, which hides them; the end of the break between two rounds, which deals the next one. */
+function nextDeadline(state: State): Deadline<Action> | null {
+  if (state.dealClock) return { at: state.dealClock.endsAt, action: systemAction(SHOW, state.dealClock.endsAt) }
+  if (state.lookClock) return { at: state.lookClock.endsAt, action: systemAction(HIDE, state.lookClock.endsAt) }
+  return breakDeadline(state.break)
 }
 
 /** The game for @pbgo/core (the `@pbgo/engine-kit` contract). */
@@ -44,8 +52,7 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, PiliPili
   // The player who bets, everybody who has not chosen in a simultaneous step, the player of the turn; nobody in the break between two rounds
   waitingFor,
   begin,
-  // The look of Three seconds and Blind ends with its clock, which hides the hands; the break between two rounds ends with its clock, which deals the next one
-  nextDeadline: (state) => (state.lookClock ? { at: state.lookClock.endsAt, action: systemAction(HIDE, state.lookClock.endsAt) } : breakDeadline(state.break)),
+  nextDeadline,
   // Absent player: a bet, the cards to pass, a partner, a card, a player to swap with, the card to give, or the deal of the next round
   autoPlayFor,
   autoPlayStep,

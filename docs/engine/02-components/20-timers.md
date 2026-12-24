@@ -65,6 +65,15 @@ A game of several rounds does not wait for a player to deal the next one: the ro
 
 `autoPlayStep(state, playerId, at)` starts the break too, when the move it plays ends a round. The conformance test plays the deadline of a game that waits for nobody, and fails a game that waits for nobody with no deadline.
 
+## A clock that starts with a deal
+
+The board needs time before a new hand can be read: at the start of a game the table opens, at the start of a next round the cards of the round before are put away, and then the cards fly to the hands. The server's clock knows nothing of it, so a hand shown for three seconds from the deal is hidden again before the player sees it. A game that shows a hand for a time waits for the deal first, with a clock of its own (`deal-time.ts`):
+
+- `OPENING_DEAL_SECONDS` from `begin` to the first hand, `ROUND_DEAL_SECONDS` from the deal of a next round to the new one: the longest a board takes, so that the look is the same for everybody.
+- While that clock runs the view shows no hand, `waitingFor` gives nobody and the engine refuses the moves of the step. Its end is a system action that starts the clock of the look.
+
+Pili Pili does this with Three seconds and Blind, and its `look.test.ts` checks both lengths against the transitions of the table.
+
 ## On the platform
 
 Nothing runs on a timer. The first request that looks at a table whose deadline has passed plays it: the read that every board polls, the board's page, a move, a vote of the takeover, the ready check and the `tick` a board sends when its countdown ends. The write carries the version of the game, so of several requests that look at once one plays the deadline and the others find nothing due.
