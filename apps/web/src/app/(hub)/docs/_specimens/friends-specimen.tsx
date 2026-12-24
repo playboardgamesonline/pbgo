@@ -86,9 +86,9 @@ export function BarSpecimen({ empty = false }: { empty?: boolean }) {
 /** The pill of a game's screen: the friends, which open the panel, a line, and the visitor's picture, which opens the menu. The buttons do nothing here. */
 export function FriendsButtonSpecimen() {
   return (
-    <div className="flex h-14 items-center gap-1 rounded-full border glass px-2 shadow-surface">
+    <div className="flex h-14 items-center gap-1 rounded-full border glass pr-2.75 pl-2 shadow-surface">
       <FriendsButton friends={FRIENDS} waiting={3} />
-      <Separator orientation="vertical" className="mx-1 h-6 data-vertical:self-center" />
+      <Separator orientation="vertical" className="mr-2 h-6 data-vertical:self-center" />
       <button type="button" aria-label="Account of Oré" className="flex rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
         <Avatar>
           <AvatarImage src={DEMO_ACCOUNT.avatarUrl ?? undefined} alt="" />

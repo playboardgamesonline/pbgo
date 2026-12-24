@@ -37,7 +37,7 @@ const BAR_HEIGHT = 56
 const BAR_INNER = 54
 const BAR_INSET = 8
 
-/** The bar closed with the picture alone (`pictureOnly`): a circle, the picture 11px from its sides (56px less the border and the 32px of the picture, halved). */
+/** The bar closed with the picture at its end (`pictureOnly`, a circle, or `toggleWhenOpen`, a pill): the picture is as far from the side as from the top, 11px (56px less the border and the 32px of the picture, halved). */
 const PICTURE_INSET = 11
 
 /**
@@ -234,7 +234,7 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
             <motion.div
               data-slot="social-dock-bar"
               initial={false}
-              animate={open ? { height: HEADER_HEIGHT, paddingLeft: HEADER_INSET_START, paddingRight: HEADER_INSET_END } : { height: BAR_INNER, paddingLeft: pictureOnly ? PICTURE_INSET : BAR_INSET, paddingRight: pictureOnly ? PICTURE_INSET : BAR_INSET }}
+              animate={open ? { height: HEADER_HEIGHT, paddingLeft: HEADER_INSET_START, paddingRight: HEADER_INSET_END } : { height: BAR_INNER, paddingLeft: pictureOnly ? PICTURE_INSET : BAR_INSET, paddingRight: pictureOnly || toggleWhenOpen ? PICTURE_INSET : BAR_INSET }}
               transition={reduced ? STILL : SLOW}
               className="flex shrink-0 items-center"
             >

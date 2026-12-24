@@ -335,7 +335,7 @@ function FriendsButton({ friends, waiting = 0, className, ...props }: FriendsBut
       aria-label={[s.friends, `${s.online}: ${connected.length}`, ...(waiting > 0 ? [`+${waiting}`] : [])].join(", ")}
       title={s.openPanel}
       className={cn(
-        "flex h-10 min-w-10 items-center justify-center gap-2.5 rounded-full px-2.5 text-foreground outline-none transition-colors [--cutout:var(--popover)] hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
+        "flex h-10 min-w-10 items-center justify-center gap-2.5 rounded-full pr-2 pl-2.5 text-foreground outline-none transition-colors [--cutout:var(--popover)] hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
         className
       )}
       {...props}
