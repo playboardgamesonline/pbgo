@@ -2,6 +2,8 @@
 
 An action label is the word that says what pressing an object does: "Draw" over the draw pile, "Take the discard" over the discard. It floats above the object, centred over it as the camera sees it, facing the camera, with a small arrow under it that points down at the object and bobs toward it. It is pressed like the object: a click on the word does what a click on the object does, the object lights when the word is under the pointer, and the word when the object is. It is not a button: a button is for an action that has no object ([Floor buttons](25-floor-buttons.md)). It is not a sentence either: what to do now is a sentence, and the ticker says it, in the `prompt` under whose turn it is ([Whose turn it is](03-seats.md#whose-turn-it-is)); a label names one action, in one word or two, at the object that does it. Every label is the same size, whatever its word and its language, and a quiet one: light letters, nearly white and a little see-through, so that it reads as a hint beside the object and not as a title over it. The table's side is `packages/table/src/floor/`: `action-label.tsx` draws it, `label-look.ts` holds what is pure (where its parts stand, its colours, how its arrow moves, its outline) and `label-look.test.ts` tests it.
 
+A label is not drawn while nobody may play ([Transitions](38-transitions.md)): the table opens, puts a round away or deals the next one, and the word comes when the play opens. A board has nothing to say for it.
+
 Move the pointer over a word, or over its pile, and the other lights with it; press either. Switch the player off to see the words go and the piles lie as they are.
 
 ```specimen

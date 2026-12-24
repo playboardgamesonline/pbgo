@@ -1,5 +1,6 @@
 "use client"
 
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Billboard, useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
@@ -70,8 +71,14 @@ const TIP = new Vector3()
  * and tinted, so a change of state never paints it again. It grows into place as it appears and a little more under the pointer, and a visitor who asks for less motion gets it still and in place, with no bob.
  *
  * The keyboard reaches the object, not the label: the object keeps the one hidden button in the page (`ariaLabel` of the card), so a screen reader reads one entry for one action.
+ *
+ * Nothing is said of what could be pressed while nobody may play (`usePlayHeld`: the table opens, puts a round away or deals the next one): the label comes when the play opens, as the light of the cards does.
  */
-export function ActionLabel({ at, over, label, onPress, disabled = false, touch = NO_TOUCH, onTouch, labelHeight = LABEL_HEIGHT, room = LABEL_ROOM, rise = 0 }: ActionLabelProps) {
+export function ActionLabel(props: ActionLabelProps) {
+  return usePlayHeld() ? null : <ShownLabel {...props} />
+}
+
+function ShownLabel({ at, over, label, onPress, disabled = false, touch = NO_TOUCH, onTouch, labelHeight = LABEL_HEIGHT, room = LABEL_ROOM, rise = 0 }: ActionLabelProps) {
   const letters = useLettering()
   const blooms = useCardBlooms()
   const reduced = usePrefersReducedMotion()
