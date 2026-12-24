@@ -38,7 +38,7 @@ function byDay(games: readonly PlayedGame[]): { day: string; games: PlayedGame[]
  * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
  */
 export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[] }> }) {
-  const account = await requireAccount("/me/career")
+  const account = await requireAccount("/career")
   const { game } = await searchParams
   const asked = typeof game === "string" && game !== "" ? game : undefined
   let [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES, asked), memberCareer(account, asked)])

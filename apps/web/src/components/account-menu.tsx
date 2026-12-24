@@ -105,7 +105,7 @@ export function AccountMenu({ account, beside, game, onFriends, children }: { ac
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/me/career" {...away}>
+            <Link href="/career" {...away}>
               <RowIcon icon={Medal01Icon} />
               {t.menu.career}
               {arrow}

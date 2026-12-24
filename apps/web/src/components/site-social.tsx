@@ -32,6 +32,7 @@ import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { readFolded, writeFolded } from "@/lib/folded-games"
 import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
+import { useRail } from "@pbgo/core/lib/use-rail"
 import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
 import { SPACE_PATH, useMemberPhone, useOfferSocial } from "@/lib/member-space"
@@ -43,6 +44,9 @@ import { PhoneSearchField, usePhoneSearchOffer } from "./phone-search"
 
 /** A phone, upright or sideways: the compact layout of the games (`short`, `packages/core/styles/game.css`) and the screens before the board, which stand upright. */
 const SMALL_SCREEN = "(max-height: 30rem), (max-width: 48rem)"
+
+/** How wide the social panel is, in px, where nothing under it is wider. */
+const PANEL_WIDTH = 320
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
 const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
@@ -98,6 +102,10 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   // On the screen of a game held on a phone the closed dock is the picture alone: the panel is opened from its menu
   const smallScreen = useMatches(SMALL_SCREEN)
   const pictureOnly = game !== undefined && smallScreen
+  // On the screen of a game the panel covers what is under it whole, the chat at the foot included: as wide as the chat where that is wider than the panel (the column of information and 3rem, or 22rem in a corner), and as near the foot of the window as its top is from the top
+  const rail = useRail()
+  const openWidth = game === undefined || smallScreen ? PANEL_WIDTH : Math.max(PANEL_WIDTH, rail > 0 ? rail + 48 : 348)
+  const margin = game === undefined ? undefined : smallScreen ? 24 : 40
   // On a phone the friends are a sheet that comes up from the foot of the screen (`BottomSheet`), and not the dock grown into a panel. A link followed from it closes it
   const memberPhone = useMemberPhone()
   const asView = game === undefined && memberPhone
@@ -214,10 +222,12 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
     <PanelPresence
       open={chatOpen}
       from="bottom"
+      // 1rem from the panel, which is 1.5rem from the edge
+      style={{ "--beside-panel": `calc(${openWidth}px + 2.5rem)` } as React.CSSProperties}
       className={cn(
         "fixed bottom-6 z-50 h-96 max-h-[calc(100svh-3rem)] transition-[right] duration-slow ease-standard",
         "max-md:right-6 max-md:left-6 md:w-80",
-        open ? "md:right-[22.5rem]" : "md:right-6"
+        open ? "md:right-(--beside-panel)" : "md:right-6"
       )}
     >
       {chatWith && chatFriend && (
@@ -270,6 +280,8 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
         className={cn(phone && (asView || !open) && "max-md:hidden")}
         pictureOnly={pictureOnly}
         toggleWhenOpen={game !== undefined}
+        openWidth={openWidth}
+        margin={margin}
         games={
           <>
             {/* The bar grows to the left, over the navbar's tabs, in a window narrower than 1024px: there the button of the page and the panel's card show the wait, and the bar has no pill */}
@@ -298,7 +310,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
               />
             )}
             {/* On the screen of a game the line is 12px from the pictures at its left and from the one at its right (the button of the friends keeps 8px of its own, the dock 4px after the line) */}
-            <Separator orientation="vertical" className={cn("h-6 data-vertical:self-center", game === undefined ? "mx-1" : "mr-2")} />
+            <Separator orientation="vertical" className={cn("data-vertical:h-6 data-vertical:self-center", game === undefined ? "mx-1" : "mr-2")} />
           </>
         }
         profile={

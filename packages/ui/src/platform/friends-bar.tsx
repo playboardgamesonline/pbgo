@@ -322,8 +322,8 @@ type FriendsButtonProps = Omit<React.ComponentProps<"button">, "children"> & {
 }
 
 /**
- * The friends in one button, for the dock of a game's screen, where it opens the social panel: their icon with the count of what waits for the visitor on its corner, how many friends are connected after a green dot, and
- * the first of them as pictures that overlap (`MAX_FRIENDS`). With no friend connected it is the icon alone.
+ * The friends in one button, for the dock of a game's screen, where it opens the social panel: how many are connected after a green dot, their icon, and
+ * the first of them as pictures that overlap (`MAX_FRIENDS`), with the count of what waits for the visitor on their corner. With no friend connected it is the icon alone, which has the count.
  */
 function FriendsButton({ friends, waiting = 0, className, ...props }: FriendsButtonProps) {
   const s = useUiWords().social
@@ -340,25 +340,26 @@ function FriendsButton({ friends, waiting = 0, className, ...props }: FriendsBut
       )}
       {...props}
     >
-      <span className={cn("relative flex", waiting > 0 && "mr-1.5")}>
+      {connected.length > 0 && (
+        <span aria-hidden="true" className="flex items-center gap-1.5 text-sm tabular-nums">
+          <span className="size-2 rounded-full bg-presence-online" />
+          {connected.length}
+        </span>
+      )}
+      <span className="relative flex">
         <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
-        <AvatarCount count={waiting} className="-top-2 -right-2" />
+        {connected.length === 0 && <AvatarCount count={waiting} className="-top-2 -right-2" />}
       </span>
       {connected.length > 0 && (
-        <>
-          <span aria-hidden="true" className="flex items-center gap-1.5 text-sm tabular-nums">
-            <span className="size-2 rounded-full bg-presence-online" />
-            {connected.length}
-          </span>
-          <span aria-hidden="true" className="flex -space-x-2">
-            {connected.slice(0, MAX_FRIENDS).map((friend) => (
-              <Avatar key={friend.id} size="sm" className="ph-mask ring-2 ring-(color:--cutout)">
-                {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-                <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
-              </Avatar>
-            ))}
-          </span>
-        </>
+        <span aria-hidden="true" className="relative flex -space-x-2">
+          {connected.slice(0, MAX_FRIENDS).map((friend) => (
+            <Avatar key={friend.id} size="sm" className="ph-mask ring-2 ring-(color:--cutout)">
+              {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+              <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
+            </Avatar>
+          ))}
+          <AvatarCount count={waiting} className="-top-2 -right-2" />
+        </span>
       )}
     </button>
   )

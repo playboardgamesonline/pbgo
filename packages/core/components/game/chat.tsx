@@ -37,7 +37,7 @@ function burst(emoji: string): Particle[] {
 
 /**
  * Chat of the game, bottom right, against the bottom edge of the screen like the table: the cookie banner floats over it (its `z-50`) until the visitor answers, and does not lift it. Messages show up then fade out; hovering or
- * typing brings the recent history back. It steps aside to the left of the social dock when that opens (`GameHud` is the `group/hud` that sees it).
+ * typing brings the recent history back. It does not move when the social panel opens over it (`GameHud` is the `group/hud` that sees it).
  * The messages are text laid on the table with no pill behind them (`table-ink`), in the game's look, and so are the field, the palette of reactions and the toggle: the game's fonts, its dark surface and its accent.
  * Nicknames in the player's colour, as in the log. Realtime broadcast without storage (nothing is kept once the game is left).
  * Sending goes through the chat API route (author = player cookie); the channel is only listened to.
@@ -168,11 +168,11 @@ export function Chat({ className }: { className?: string }) {
     <div
       // what players write is theirs: the recordings and the autocapture leave the whole chat out (`ph-no-capture`)
       className={cn(
-        "ph-no-capture pointer-events-none fixed font-sans text-foreground right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex w-[min(22rem,calc(100vw-2.5rem))] flex-col gap-2 transition-[right] duration-slow ease-standard motion-reduce:transition-none",
+        "ph-no-capture pointer-events-none fixed font-sans text-foreground right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex w-[min(22rem,calc(100vw-2.5rem))] flex-col gap-2",
         "short:right-[max(1rem,env(safe-area-inset-right))] short:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
         open ? "short:w-[min(26rem,calc(100vw-2rem))]" : "short:w-72",
-        // The dock of the social panel opens over this corner (20rem wide, 1.5rem from the edge): the chat steps aside to its left
-        "group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[22.5rem]",
+        // The social panel opens over this corner and the chat does not move: it is put away once the panel covers it
+        "group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0",
         // Under the column of information, a little wider than it: a sentence needs more room than a score
         "rail:right-6 rail:w-[calc(var(--rail)+3rem)]",
         className,

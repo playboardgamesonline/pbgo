@@ -24,10 +24,11 @@ type PanelPresenceProps = {
   from?: keyof typeof FROM
   /** Where it stands and how big it is: the page's. */
   className?: string
+  style?: React.CSSProperties
   children: React.ReactNode
 }
 
-function PanelPresence({ open, from = "right", className, children }: PanelPresenceProps) {
+function PanelPresence({ open, from = "right", className, style, children }: PanelPresenceProps) {
   const gone = { opacity: 0, scale: 0.98, ...FROM[from] }
   return (
     <MotionPreference>
@@ -36,6 +37,7 @@ function PanelPresence({ open, from = "right", className, children }: PanelPrese
           <motion.div
             data-slot="panel-presence"
             className={cn("pointer-events-auto", className)}
+            style={style}
             initial={gone}
             animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
             exit={gone}

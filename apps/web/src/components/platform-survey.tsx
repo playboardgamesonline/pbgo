@@ -30,7 +30,7 @@ const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/privac
 const quietPage = (path: string) => QUIET_PAGES.some((page) => path === page || path.startsWith(`${page}/`))
 /** On a phone the card would cover the foot of the home's play zone, its Play button: there it waits for another page. */
 const PHONE = "(max-width: 767px)"
-const coversPlay = (path: string) => path === "/home" && window.matchMedia(PHONE).matches
+const coversPlay = (path: string) => path === "/play" && window.matchMedia(PHONE).matches
 
 /**
  * How a member likes the platform, asked now and then in the bottom right corner of the hub (the layout mounts it once). Only a signed-in member, only on the hub (never on a game's screen, so never during a game and never to a

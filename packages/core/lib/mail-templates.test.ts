@@ -45,7 +45,7 @@ describe("the templates of the e-mails, as Loops holds them", () => {
     const code = composeEmailCodeMail(SITE, { to: "a@example.com", name: "A", language, code: "123456" })
     const launch = composeLaunchMail(SITE, { to: "a@example.com", name: "A", language, game: { name: "Root", url: "https://x.test/game/root" }, settingsUrl: "https://x.test/me/settings/notifications" })
     const fixed = composeFeedbackFixedMail(SITE, { to: "a@example.com", name: "A", language, message: "Cards vanish", game: { name: "Root", url: "https://x.test/game/root" } })
-    const friend = composeFriendRequestMail(SITE, { to: "a@example.com", name: "A", friend: "Alex#0042", language, link: "https://x.test/home", settingsUrl: "https://x.test/me/settings/notifications" })
+    const friend = composeFriendRequestMail(SITE, { to: "a@example.com", name: "A", friend: "Alex#0042", language, link: "https://x.test/play", settingsUrl: "https://x.test/me/settings/notifications" })
     for (const mail of [closed, code, launch, fixed, friend]) expect(Object.keys(mail.variables).sort()).toEqual([...templates.find((t) => t.name === mail.template)!.variables].sort())
   })
 

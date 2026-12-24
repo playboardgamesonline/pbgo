@@ -12,7 +12,7 @@ A game's screen has two parts (`packages/core/lib/rail.ts`): the board, and a co
 - The middle of the table stands at 48 % of the window (`RAIL.centre`), a hair to the left: the camera is shifted (`boardAside`, `centreInBoard` of `@pbgo/table`), and a game does nothing for it. `useViewport` gives that part of the window and how much of its right the column covers (`rail`): `fitCamera` keeps the table clear of it, `clearScale` does it for a camera a board does not fit, and `hudBoxes` gives no box to avoid. What is drawn over the middle of the board takes `right-(--rail)` and `left-(--rail-mirror)`.
 - The hand held on the screen, the announcements, the moments, the button that takes a move back and whatever a game centres are in the board's part too. In CSS its room is `--rail`, the width of the column (0 without one), and the variant `rail` applies while there is one.
 - What the column holds is 16 % of the width of the window, between 192 and 288 px (`RAIL`), with 24 px at its right. Every block lies against the right edge and is as wide as what it holds, while its text still reads from the left: the round, the players (the crown of the turn at the left of the picture, so that no row moves as it goes round), the hint, and each turn of the log with its bar. The log is 78 % of the column at the most, and never under 192 px; the chat goes 72 px past the column. A window under 880 px wide or 481 px high, or upright, has none: the turn and the log are at the top left, the players at the top right (the variant `snug`, [In-game rules](../01-guidelines/04-in-game-rules.md#compact-layout)).
-- The social panel of a member opens over the column and covers it whole, and the edge of the board too since it is wider, what the column says is hidden meanwhile, and the chat steps to its left.
+- The social panel of a member opens over the column and covers it whole, with the chat at its foot and the edge of the board, and moves nothing: it is as wide as the chat (20rem at the least) and goes down to its foot, and what is under it is put away once it is covered.
 
 ## Menu of the game
 
@@ -24,7 +24,7 @@ The list of the players, under the dock (`components/game/table-players.tsx`) is
 
 ## Chat
 
-`components/game/chat.tsx`, mounted by `GameHud`, against the bottom edge (the cookie banner passes over it, and it steps aside when the dock opens): Supabase realtime broadcast without storage. A message is sent through `POST /api/<slug>/games/<code>/chat` (author = player cookie, member of the game, 200 characters at most or a known reaction), the server broadcasts it (`lib/chat.ts`) and the clients only listen.
+`components/game/chat.tsx`, mounted by `GameHud`, against the bottom edge (the cookie banner passes over it, and so does the social panel when it opens, which moves nothing): Supabase realtime broadcast without storage. A message is sent through `POST /api/<slug>/games/<code>/chat` (author = player cookie, member of the game, 200 characters at most or a known reaction), the server broadcasts it (`lib/chat.ts`) and the clients only listen.
 
 ## Turn crown
 

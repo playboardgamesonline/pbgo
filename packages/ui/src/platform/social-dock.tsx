@@ -27,7 +27,7 @@ import { cn } from "../utils"
 // at the same time (it would be measured with the bar of the other state), so the dock goes from the width it has to 20rem, and back to the width the bar had when it opened, before it is `auto` again.
 // A visitor who asks for less motion gets the change with no travel. It takes the pointer back (`pointer-events-auto`): the navbar it is in lets it through.
 
-/** How wide the open dock is, in px. */
+/** How wide the open dock is, in px, where the page does not say (`width`). */
 const COLUMN_WIDTH = 320
 
 /** How high the closed dock is, in px (`h-14`). */
@@ -64,7 +64,7 @@ const AROUND_IDENTITY = HEADER_INSET_START + HEADER_INSET_END + PICTURE + IDENTI
  */
 const IDENTITY_ROOM = `min(${COLUMN_WIDTH - 2 - AROUND_IDENTITY}px, calc(100vw - 3rem - ${2 + AROUND_IDENTITY}px))`
 
-/** The room around an open dock: 1.5rem above it, and the same under it. */
+/** The room around an open dock, where the page does not say (`margin`): 1.5rem above it, and the same under it. */
 const MARGIN = 48
 
 const subscribeToResize = (notify: () => void) => {
@@ -72,9 +72,9 @@ const subscribeToResize = (notify: () => void) => {
   return () => window.removeEventListener("resize", notify)
 }
 
-/** How high the open dock can be: the window, less what is around it. The cookie banner floats over the dock like over the rest of the page (the owner's call, 2026-12-10), so it takes nothing off. A game's screen drawn a quarter turn on a phone held upright is as tall as the phone is wide. */
-const readRoom = () => Math.max(240, Math.round((document.documentElement.hasAttribute(TURNED_DOCUMENT) ? window.innerWidth : window.innerHeight) - MARGIN))
-const noRoom = () => 480
+/** How high the window is, which the open dock takes less what is around it. The cookie banner floats over the dock like over the rest of the page (the owner's call, 2026-12-10), so it takes nothing off. A game's screen drawn a quarter turn on a phone held upright is as tall as the phone is wide. */
+const readRoom = () => Math.round((document.documentElement.hasAttribute(TURNED_DOCUMENT) ? window.innerWidth : window.innerHeight))
+const noRoom = () => 480 + MARGIN
 
 /** The one way the dock changes, and the way it changes for a visitor who asks for less motion: at once. */
 const SLOW = { duration: DURATION.slow, ease: EASE_STANDARD } as const
@@ -152,10 +152,14 @@ type SocialDockProps = {
   children: React.ReactNode
   /** How high the open dock is, in px, where the window is not what it is measured against (the specimens of the design docs). */
   height?: number
+  /** How wide the open dock is, in px: wider where it covers something wider (the chat of a game). */
+  openWidth?: number
+  /** What is left above and under the open dock together, in px. */
+  margin?: number
   className?: string
 }
 
-function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleWhenOpen = false, children, height, className }: SocialDockProps) {
+function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleWhenOpen = false, children, height, openWidth = COLUMN_WIDTH, margin = MARGIN, className }: SocialDockProps) {
   // Read again as the screen turns
   useScreenTurned()
   const room = React.useSyncExternalStore(subscribeToResize, readRoom, noRoom)
@@ -166,6 +170,7 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
   // What the bar measured as the dock opened: the width it goes back to
   const closedWidth = React.useRef<number | null>(null)
   const started = React.useRef(false)
+  const wasOpen = React.useRef(open)
   const state = React.useMemo(() => ({ open, reduced }), [open, reduced])
 
   // The width of the dock, from what it is to what it becomes. It is measured as the dock opens, when the bar is still what it was (the parts of the bar start to change on the next frame),
@@ -176,9 +181,15 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
     if (!element || !holder) return
     if (!started.current) {
       started.current = true
-      if (open) width.set(COLUMN_WIDTH)
+      if (open) width.set(openWidth)
       return
     }
+    // The window changed size while the dock is open: it is as wide as it should be at once
+    if (open && wasOpen.current) {
+      width.set(openWidth)
+      return
+    }
+    wasOpen.current = open
     const transition = reduced ? STILL : SLOW
     let cancelled = false
     if (open) {
@@ -188,7 +199,7 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
         closedWidth.current = from
         holder.style.width = `${from}px`
       }
-      const controls = animate(width, [from, COLUMN_WIDTH], transition)
+      const controls = animate(width, [from, openWidth], transition)
       return () => {
         cancelled = true
         controls.stop()
@@ -210,7 +221,7 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
       cancelled = true
       controls.stop()
     }
-  }, [open, pictureOnly, toggleWhenOpen, reduced, width])
+  }, [open, pictureOnly, toggleWhenOpen, openWidth, reduced, width])
 
   const hasToggle = open || !(pictureOnly || toggleWhenOpen)
 
@@ -223,7 +234,7 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
             data-slot="social-dock"
             data-state={open ? "open" : "closed"}
             initial={false}
-            animate={{ height: open ? (height ?? room) : BAR_HEIGHT }}
+            animate={{ height: open ? (height ?? Math.max(240, room - margin)) : BAR_HEIGHT }}
             transition={reduced ? STILL : SLOW}
             className={cn(
               "pointer-events-auto relative flex shrink-0 flex-col self-start overflow-hidden rounded-4xl border glass shadow-surface [corner-shape:round] data-[state=open]:[corner-shape:superellipse(var(--corner-smoothing))]",
@@ -250,7 +261,7 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleW
                   key="panel"
                   data-slot="social-dock-panel"
                   className="absolute right-0 bottom-0 flex flex-col"
-                  style={{ width: `min(${COLUMN_WIDTH - 2}px, calc(100vw - 3rem - 2px))` }}
+                  style={{ width: `min(${openWidth - 2}px, calc(100vw - 3rem - 2px))` }}
                   initial={{ opacity: 0, top: BAR_INNER }}
                   animate={{ opacity: 1, top: HEADER_HEIGHT, transition: reduced ? STILL : { opacity: { duration: DURATION.base, ease: EASE_STANDARD, delay: DURATION.fast }, top: SLOW } }}
                   exit={{ opacity: 0, transition: reduced ? STILL : { duration: DURATION.fast, ease: EASE_STANDARD } }}

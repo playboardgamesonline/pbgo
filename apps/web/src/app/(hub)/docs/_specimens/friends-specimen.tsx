@@ -88,7 +88,7 @@ export function FriendsButtonSpecimen() {
   return (
     <div className="flex h-14 items-center gap-1 rounded-full border glass pr-2.75 pl-2 shadow-surface">
       <FriendsButton friends={FRIENDS} waiting={3} />
-      <Separator orientation="vertical" className="mr-2 h-6 data-vertical:self-center" />
+      <Separator orientation="vertical" className="mr-2 data-vertical:h-6 data-vertical:self-center" />
       <button type="button" aria-label="Account of Oré" className="flex rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
         <Avatar>
           <AvatarImage src={DEMO_ACCOUNT.avatarUrl ?? undefined} alt="" />
@@ -119,7 +119,7 @@ export function DockSpecimen() {
           games={
             <>
               <FriendsBar friends={FRIENDS} gameIcon={gameIcon} onJoin={nothing} onShareLink={nothing} />
-              <Separator orientation="vertical" className="mx-1 h-6 data-vertical:self-center" />
+              <Separator orientation="vertical" className="mx-1 data-vertical:h-6 data-vertical:self-center" />
             </>
           }
           profile={

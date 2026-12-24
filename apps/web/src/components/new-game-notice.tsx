@@ -84,7 +84,7 @@ export function NewGameNotice({ pathname }: { pathname: string }) {
       className={cn(
         "pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-gutter max-md:[html[data-tab-bar]_&]:bottom-[calc(var(--spacing-tab-bar)-0.25rem)]",
         member ? "xl:absolute xl:top-6 xl:bottom-auto xl:z-40 xl:h-14 xl:items-center" : "2xl:absolute 2xl:top-6 2xl:bottom-auto 2xl:z-40 2xl:h-14 2xl:items-center",
-        pathname === "/home" && "max-xl:hidden",
+        pathname === "/play" && "max-xl:hidden",
       )}
     >
       <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border bg-popover/80 py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-lg backdrop-blur-md">
