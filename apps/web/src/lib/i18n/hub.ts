@@ -58,6 +58,10 @@ export type HubTexts = {
     more: string
     filters: string
     moreFilters: string
+    /** What a filter of the bar says while it asks for nothing: "Any". */
+    noMatter: string
+    /** The button of a phone's sheet of filters, from the count of `list.games`: "Show 12 games". */
+    show: (games: string) => string
   }
   list: {
     /** "12 games", "3 of 12 games". */
@@ -145,6 +149,8 @@ const en: HubTexts = {
     more: "More players",
     filters: "Filters",
     moreFilters: "More filters",
+    noMatter: "Any",
+    show: (games) => `Show ${games}`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} ${total === 1 ? "game" : "games"}` : `${shown} of ${total} ${total === 1 ? "game" : "games"}`),
@@ -256,6 +262,8 @@ const fr: HubTexts = {
     more: "Plus de joueurs",
     filters: "Filtres",
     moreFilters: "Plus de filtres",
+    noMatter: "Peu importe",
+    show: (games) => `Voir ${games}`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} ${total <= 1 ? "jeu" : "jeux"}` : `${shown} sur ${total} jeux`),
@@ -388,6 +396,8 @@ const es: HubTexts = {
     more: "Más jugadores",
     filters: "Filtros",
     moreFilters: "Más filtros",
+    noMatter: "Da igual",
+    show: (games) => `Ver ${games}`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} ${total === 1 ? "juego" : "juegos"}` : `${shown} de ${total} juegos`),
@@ -520,6 +530,8 @@ const de: HubTexts = {
     more: "Mehr Spieler",
     filters: "Filter",
     moreFilters: "Weitere Filter",
+    noMatter: "Egal",
+    show: (games) => `${games} anzeigen`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} ${total === 1 ? "Spiel" : "Spiele"}` : `${shown} von ${total} Spielen`),
@@ -644,6 +656,8 @@ const zh: HubTexts = {
     more: "增加玩家",
     filters: "筛选",
     moreFilters: "更多筛选",
+    noMatter: "不限",
+    show: (games) => `查看 ${games}`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} 款游戏` : `${total} 款游戏中的 ${shown} 款`),
@@ -749,6 +763,8 @@ const ja: HubTexts = {
     more: "人数を増やす",
     filters: "フィルター",
     moreFilters: "その他のフィルター",
+    noMatter: "指定なし",
+    show: (games) => `${games}を見る`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total}個のゲーム` : `${total}個中${shown}個のゲーム`),
@@ -879,6 +895,8 @@ const ru: HubTexts = {
     more: "Больше игроков",
     filters: "Фильтры",
     moreFilters: "Ещё фильтры",
+    noMatter: "Неважно",
+    show: (games) => `Показать: ${games}`,
   },
   list: {
     count: (shown, total) =>
@@ -1013,6 +1031,8 @@ const ar: HubTexts = {
     more: "لاعبون أكثر",
     filters: "عوامل التصفية",
     moreFilters: "المزيد من عوامل التصفية",
+    noMatter: "لا يهم",
+    show: (games) => `عرض ${games}`,
   },
   list: {
     count: (shown, total) => (shown === total ? `عدد الألعاب: ${total}` : `${shown} من ${total} لعبة`),
@@ -1138,6 +1158,8 @@ const bn: HubTexts = {
     more: "বেশি খেলোয়াড়",
     filters: "ফিল্টার",
     moreFilters: "আরও ফিল্টার",
+    noMatter: "যেকোনো",
+    show: (games) => `${games} দেখো`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total}টি গেম` : `${total}টির মধ্যে ${shown}টি গেম`),
@@ -1266,6 +1288,8 @@ const hi: HubTexts = {
     more: "ज़्यादा खिलाड़ी",
     filters: "फ़िल्टर",
     moreFilters: "और फ़िल्टर",
+    noMatter: "कोई भी",
+    show: (games) => `${games} देखो`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} गेम` : `${total} में से ${shown} गेम`),
@@ -1398,6 +1422,8 @@ const pt: HubTexts = {
     more: "Mais jogadores",
     filters: "Filtros",
     moreFilters: "Mais filtros",
+    noMatter: "Tanto faz",
+    show: (games) => `Ver ${games}`,
   },
   list: {
     count: (shown, total) => (shown === total ? `${total} ${total === 1 ? "jogo" : "jogos"}` : `${shown} de ${total} jogos`),
@@ -1525,6 +1551,8 @@ const ko: HubTexts = {
     more: "인원 늘리기",
     filters: "필터",
     moreFilters: "필터 더 보기",
+    noMatter: "상관없음",
+    show: (games) => `${games} 보기`,
   },
   list: {
     count: (shown, total) => (shown === total ? `게임 ${total}개` : `게임 ${total}개 중 ${shown}개`),

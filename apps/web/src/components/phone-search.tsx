@@ -6,24 +6,27 @@ import { ArrowLeft01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
-import { FilterRow } from "@pbgo/ui/platform/filter-pill"
+import { FilterButton, FilterCount } from "@pbgo/ui/platform/filter-bar"
 import { SearchField } from "@pbgo/ui/platform/search-field"
 import { cn } from "@pbgo/ui/utils"
+import { ListFilterSheet, type ListFilter } from "@/components/list-filters"
+import { scrollToResults } from "@/components/page-search"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
 /*
  * The search of a page of the tabs on a member's phone (the flag `web-app-install`), the way a native app has it: a round button at the top right of the screen, in the row of the member's
- * picture (`SiteSocial`), opens a screen of its own over the page, with a round button that goes back, the field, already focused with the keyboard up, the page's filters under it and what
+ * picture (`SiteSocial`), opens a screen of its own over the page, with a round button that goes back, the field, already focused with the keyboard up, the round button of the page's filters at its end and what
  * the text finds under them, which follows it as it is typed. The page owns the text, the filters and the results (`PhoneSearch`); the row only knows that the page has a search and opens it.
  * The screen is a step of the browser's history, so the back gesture of a phone closes it like its button does.
  */
 
-/** What the page offers the top row: its search (`label`: "Search games", and the words of its field, `placeholder`). */
-type Offer = { label: string; placeholder: string } | null
+/** What the page offers the top row: its search (`label`: "Search games", and the words of its field, `placeholder`) and how many of its filters are set (`filters`, none for a page with no filter). */
+type Offer = { label: string; placeholder: string; filters?: number } | null
 type Screen = "search"
 let offer: Offer = null
 let open: Screen | null = null
+let filtering = false
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((listener) => listener())
 const subscribe = (listener: () => void) => {
@@ -44,6 +47,16 @@ export function openPhoneScreen(screen: Screen) {
   emit()
 }
 
+/** Opens the filters of the page in a sheet: the round button at the end of its field, in the top row, in the page and in the search screen. */
+export function openPhoneFilters() {
+  setFiltering(true)
+}
+
+function setFiltering(next: boolean) {
+  filtering = next
+  emit()
+}
+
 function useOpen() {
   return useSyncExternalStore(subscribe, () => open, () => null)
 }
@@ -60,8 +73,8 @@ function closePhoneScreen() {
 }
 
 /**
- * A page's search screen on a phone. It offers the button of the top row while it is mounted, and draws the screen while the button has opened it: the field (`query`, `onQueryChange`), the page's
- * filters on a line under it that scrolls sideways (`filters`), then what the text finds (`children`). Enter puts the keyboard away and leaves the screen open on its results. From `md` nothing is drawn.
+ * A page's search screen on a phone. It offers the button of the top row while it is mounted, and draws the screen while the button has opened it: the field (`query`, `onQueryChange`),
+ * the button of the page's filters at its end, then what the text finds (`children`). The filters (`filters`) are a sheet over the page or over this screen (`ListFilterSheet`), for a guest's phone too. Enter puts the keyboard away and leaves the screen open on its results. From `md` nothing is drawn.
  */
 export function PhoneSearch({
   label,
@@ -69,6 +82,8 @@ export function PhoneSearch({
   query,
   onQueryChange,
   filters,
+  onClearAll,
+  showLabel,
   children,
 }: {
   /** What a screen reader hears of the button and of the field: "Search games". */
@@ -76,15 +91,23 @@ export function PhoneSearch({
   placeholder: string
   query: string
   onQueryChange: (query: string) => void
-  filters?: ReactNode
+  filters: readonly ListFilter[]
+  onClearAll: () => void
+  /** The button that closes the sheet of the filters on what they leave: "Show 12 games". */
+  showLabel: string
   children?: ReactNode
 }) {
   const shown = useOpen() === "search"
+  const sheet = useSyncExternalStore(subscribe, () => filtering, () => false)
+  const count = filters.length === 0 ? undefined : filters.filter((filter) => filter.value !== undefined).length
   const words = useHubTexts()
   const back = GAME_PAGE_TEXTS[useSiteLocale()].back
 
   useEffect(() => {
-    setOffer({ label, placeholder })
+    setOffer({ label, placeholder, filters: count })
+  }, [label, placeholder, count])
+
+  useEffect(() => {
     const closed = () => {
       if (open === null) return
       open = null
@@ -94,24 +117,43 @@ export function PhoneSearch({
     return () => {
       window.removeEventListener("popstate", closed)
       open = null
+      filtering = false
       setOffer(null)
     }
-  }, [label, placeholder])
+  }, [])
 
   return (
-    <PhoneScreen open={shown} label={label} back={back}>
-      <SearchField
-        autoFocus
-        aria-label={label}
-        placeholder={placeholder}
-        value={query}
-        onValueChange={onQueryChange}
-        clearLabel={words.search.clear}
-        maxLength={MAX_QUERY_LENGTH}
+    <>
+      <PhoneScreen open={shown} label={label} back={back}>
+        <div className="flex h-12 min-w-0 flex-1 items-center rounded-full bg-muted pe-1">
+          <SearchField bare autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={onQueryChange} clearLabel={words.search.clear} maxLength={MAX_QUERY_LENGTH} />
+          <PhoneFilterButton count={count} />
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-8">{children}</div>
+      </PhoneScreen>
+      <ListFilterSheet
+        open={sheet && filters.length > 0}
+        onClose={() => {
+          setFiltering(false)
+          // In the search screen the results are right under the field; on the page they may be further down
+          if (open === null && filters.some((filter) => filter.value !== undefined)) scrollToResults()
+        }}
+        filters={filters}
+        onClearAll={onClearAll}
+        showLabel={showLabel}
       />
-      {filters && <FilterRow aria-label={words.filters.filters} className="m-0 shrink-0 px-3 pt-3">{filters}</FilterRow>}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-8">{children}</div>
-    </PhoneScreen>
+    </>
+  )
+}
+
+/** The round button at the end of a phone's field that opens the page's filters, with how many are set; none on a page with no filter. */
+function PhoneFilterButton({ count }: { count?: number }) {
+  const label = useHubTexts().filters.filters
+  if (count === undefined) return null
+  return (
+    <FilterButton aria-label={label} aria-haspopup="dialog" onClick={openPhoneFilters}>
+      <FilterCount count={count} />
+    </FilterButton>
   )
 }
 
@@ -151,23 +193,23 @@ function PhoneScreen({ open: shown, label, back, children }: { open: boolean; la
 }
 
 /**
- * The search of the top row on a page that has one, across the whole width of the row: a grey field with no outline, its icon and the page's words in it ("Search games, designers…"). It is a button
- * that opens the search screen, where the real field is: typing starts there, with the keyboard up.
+ * The search of the top row on a page that has one, across the whole width of the row: a grey field with no outline, its icon and the page's words in it ("Search games, designers…"), and the round button of
+ * the page's filters at its end (`filters`: how many are set). The field is a button that opens the search screen, where the real field is: typing starts there, with the keyboard up.
  */
-export function PhoneSearchField({ label, placeholder, className }: { label: string; placeholder: string; className?: string }) {
+export function PhoneSearchField({ label, placeholder, filters }: { label: string; placeholder: string; filters?: number }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={() => openPhoneScreen("search")}
-      className={cn(
-        "pointer-events-auto flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-muted px-4 text-start text-base text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:bg-secondary",
-        className
-      )}
-    >
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
-      <span className="truncate">{placeholder}</span>
-    </button>
+    <div className="pointer-events-auto flex h-12 min-w-0 flex-1 items-center rounded-full bg-muted pe-1">
+      <button
+        type="button"
+        aria-label={label}
+        onClick={() => openPhoneScreen("search")}
+        className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-full ps-4 pe-2 text-start text-base text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:bg-secondary"
+      >
+        <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+        <span className="truncate">{placeholder}</span>
+      </button>
+      <PhoneFilterButton count={filters} />
+    </div>
   )
 }
 

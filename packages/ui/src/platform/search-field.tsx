@@ -14,16 +14,18 @@ type SearchFieldProps = Omit<React.ComponentProps<"input">, "value" | "onChange"
   onValueChange: (value: string) => void
   /** What the button that empties the field does: "Clear the search". */
   clearLabel: string
+  /** The field inside a bar that has the background (`FilterBar`): it draws none of its own. */
+  bare?: boolean
   /** Enter in the field. The list follows the text as it is typed, so there is no button that sends it. */
   onSearch?: () => void
 }
 
 /**
  * The search of a list that follows what is typed: one flat grey pill, 3rem tall, with a magnifier, the text and, once there is one, the button that empties it. It is the same on a phone, at the
- * top of the search screen, and on a wider screen, at the start of the row of filters (`FilterPill`), so nothing in it sends the search: the list under it is the answer.
+ * top of the search screen, and on a wider screen, at the start of the bar with the filters (`FilterBar`), so nothing in it sends the search: the list under it is the answer.
  * `className` is the pill's.
  */
-function SearchField({ value, onValueChange, clearLabel, onSearch, className, "aria-label": label, ref, ...props }: SearchFieldProps) {
+function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false, className, "aria-label": label, ref, ...props }: SearchFieldProps) {
   const own = React.useRef<HTMLInputElement>(null)
   React.useImperativeHandle(ref, () => own.current as HTMLInputElement)
   return (
@@ -38,7 +40,8 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, className, "a
         onSearch?.()
       }}
       className={cn(
-        "flex h-12 min-w-0 flex-1 cursor-text items-center gap-2.5 rounded-full bg-muted pr-1.5 pl-4 transition-colors focus-within:bg-secondary hover:bg-secondary",
+        "flex h-12 min-w-0 flex-1 cursor-text items-center gap-2.5 rounded-full pr-1.5 pl-4 transition-colors",
+        !bare && "bg-muted focus-within:bg-secondary hover:bg-secondary",
         className
       )}
       onClick={() => own.current?.focus()}

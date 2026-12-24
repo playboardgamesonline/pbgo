@@ -250,7 +250,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
           </Link>
           {/* A page with a search screen (Games, Tables, Tournaments) has its search field in place of the two buttons */}
           {search ? (
-            <PhoneSearchField label={search.label} placeholder={search.placeholder} />
+            <PhoneSearchField label={search.label} placeholder={search.placeholder} filters={search.filters} />
           ) : (
             <div className="ml-auto flex items-center gap-2">
               <PhoneNewsButton />
