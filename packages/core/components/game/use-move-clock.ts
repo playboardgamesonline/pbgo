@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { createMoveClock, type MoveClock, type Pace } from "../../lib/move-pace"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import type { LogLine } from "../../lib/game-types"
+import { createMoveClock, type MoveClock, type Pace, toldLines } from "../../lib/move-pace"
 import { usePlayHeld } from "../../lib/round-moment"
 
 /**
@@ -64,4 +65,28 @@ export function useMoveClock(pace: Pace, held = false): { busy: boolean; playing
   }, [busy])
 
   return { busy, playing: pace.v > opened, openedAt: opened }
+}
+
+/**
+ * The log as far as the table has shown it, for the history: the lines of the move that is playing out come one by one, each when its time is over (`told` of the pace), so that the history never says how a move ends before its cards are turned over.
+ * `busy` and `held` are those of `useMoveClock`: a move that has played out, or that was there when the board opened, is told whole, and nothing of the opening is told behind the start screen. A move that comes while another plays out tells the
+ * rest of that one at once.
+ *
+ * ```ts
+ * const told = useToldLog(log, pace, busy, held)
+ * ```
+ */
+export function useToldLog<E>(log: readonly LogLine<E>[], pace: Pace, busy: boolean, held = false): readonly LogLine<E>[] {
+  const [told, setTold] = useState({ v: 0, count: 0 })
+  const { v } = pace
+
+  useEffect(() => {
+    if (!busy || held) return
+    const timers = (pace.told ?? []).map((second, i) => setTimeout(() => setTold({ v, count: i + 1 }), second * 1000))
+    return () => timers.forEach((timer) => clearTimeout(timer))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a move is timed once, when it comes or when the start screen goes: a new answer about the same move gives a new pace and must not start it again
+  }, [v, held])
+
+  const count = told.v === v ? told.count : 0
+  return useMemo(() => (busy ? toldLines(log, v, count) : log), [busy, log, v, count])
 }
