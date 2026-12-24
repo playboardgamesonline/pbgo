@@ -2,8 +2,8 @@ import lists from "./loops-lists.json"
 
 // The newsletter (`marketing_consents`, migration 0031): an opt-in of a member, never a default. Pure: where it was agreed to (the words are `NEWSLETTER_CONSENTS` of `consents.ts`, in each language) and the mailing lists of Loops it goes to. The table and Loops are `server/newsletter.ts`.
 
-/** Where the consent was given: the box of the sign-up (unticked), the switch of the settings, or the box (unticked) of the window that asks to accept new terms. */
-export const NEWSLETTER_SOURCES = ["signup", "settings", "terms"] as const
+/** Where the consent was given: the box of the sign-up (unticked), or the switch of the settings. */
+export const NEWSLETTER_SOURCES = ["signup", "settings"] as const
 
 export type NewsletterSource = (typeof NEWSLETTER_SOURCES)[number]
 

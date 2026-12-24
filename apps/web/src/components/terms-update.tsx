@@ -1,20 +1,16 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { useAccount } from "@pbgo/accounts/client"
 import { ANALYTICS_ENABLED } from "@pbgo/analytics/config"
 import { trackClient, useConsentSettled } from "@pbgo/analytics/client"
 import { gameRequest } from "@pbgo/core/lib/api"
-import { consentIn, NEWSLETTER_CONSENTS } from "@pbgo/core/lib/consents"
 import { TERMS_LATER_MS, TERMS_REQUIRED_FROM } from "@pbgo/core/lib/terms"
 import { TERMS_CHANGES } from "@pbgo/core/lib/terms-update-mail"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
-import { Checkbox } from "@pbgo/ui/platform/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
-import { Label } from "@pbgo/ui/platform/label"
-import { toast } from "@pbgo/ui/platform/sonner"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { directionOf, hrefIn, localeOfPath } from "@/lib/i18n/locales"
@@ -43,12 +39,12 @@ function keepLater(version: string): void {
   }
 }
 
-type Ask = { version: string; due: boolean; required: boolean; newsletter: boolean }
+type Ask = { version: string; due: boolean; required: boolean }
 
 /**
  * The window that asks a signed-in member to accept the new terms (`TERMS_VERSION`), on the pages of the hub (the layout mounts it once), never on a game's screen, on a page that is read or while a search runs, and after the cookie banner is
- * answered. It says what changes, leads to the two pages in a tab of their own and has one button to accept. Until the terms apply it can be put off for a day on this device (Later, Escape, a press outside); from then on it stays, with a way to
- * sign out or to delete the account. The newsletter is a question apart, in a box that starts unticked: accepting the terms never subscribes anybody. docs/accounts.md, "New terms".
+ * answered. It says what changes, leads to the two pages in a tab of their own and has two answers. Until the terms apply it can be put off for a day on this device (Later, Escape, a press outside); from then on it stays, with a way to
+ * sign out or to delete the account. It says nothing of the newsletter: accepting the terms never subscribes anybody. docs/accounts.md, "New terms".
  */
 export function TermsUpdate() {
   const state = useAccount()
@@ -56,12 +52,10 @@ export function TermsUpdate() {
   const settled = useConsentSettled() || !ANALYTICS_ENABLED
   const searching = useQueue() !== null
   const locale = useCookieLocale()
-  const boxId = useId()
   const member = state.status === "signed-in" ? state.account.id : null
 
   const [asked, setAsked] = useState<{ member: string; ask: Ask } | null>(null)
   const [closed, setClosed] = useState(false)
-  const [newsletter, setNewsletter] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -101,10 +95,9 @@ export function TermsUpdate() {
     setPending(true)
     setError(null)
     try {
-      const kept = await gameRequest<{ newsletter: boolean }>("/api/hub/terms", { method: "POST", body: JSON.stringify({ version: ask.version, newsletter, locale }) })
-      trackClient("terms_accepted", { required: ask.required, newsletter: kept.newsletter })
+      await gameRequest("/api/hub/terms", { method: "POST", body: JSON.stringify({ version: ask.version, locale }) })
+      trackClient("terms_accepted", { required: ask.required })
       setClosed(true)
-      if (newsletter && !kept.newsletter) toast.error(t.newsletterFailed)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : null)
     } finally {
@@ -119,7 +112,7 @@ export function TermsUpdate() {
         lang={locale}
         dir={directionOf(locale)}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-        // The window takes the focus and not its first control, which would be the newsletter's box
+        // The window takes the focus and not its first control, which would be a link
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
@@ -148,14 +141,6 @@ export function TermsUpdate() {
             </a>
           )}
         </p>
-        {ask.newsletter && (
-          <div className="flex items-start gap-3 border-t border-border pt-5">
-            <Checkbox id={boxId} checked={newsletter} onCheckedChange={(value) => setNewsletter(value === true)} disabled={pending} className="mt-0.5" />
-            <Label htmlFor={boxId} className="block text-sm leading-snug font-normal text-muted-foreground">
-              <span className="text-foreground">{t.optional}.</span> {consentIn(NEWSLETTER_CONSENTS, locale)}
-            </Label>
-          </div>
-        )}
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>

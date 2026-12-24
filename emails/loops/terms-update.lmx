@@ -6,7 +6,7 @@
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.emails}</Text></Paragraph>
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.changes}</Text></Paragraph>
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.action}</Text></Paragraph>
-<Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">oré ˖ ࣪⊹)</Text></Paragraph>
+<Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">oré ˖ ࣪⊹), Play Board Games Online</Text></Paragraph>
 <Button href="{data.link}" notrack="true" bgColor="#fafafa" textColor="#060606" borderRadius="12" innerXPadding="22" innerYPadding="13" fontSize="15" align="left">{data.button}</Button>
 <Divider color="#242424" paddingTop="16" paddingBottom="8" />
 <Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">{data.why}</Text></Paragraph>

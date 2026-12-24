@@ -1,4 +1,4 @@
--- The versions of the terms a member accepted (migration 0038): what the table accepts and refuses, who may read it, that it goes with the account, and that a consent to the newsletter can come from the window of the terms.
+-- The versions of the terms a member accepted (migration 0038): what the table accepts and refuses, who may read it, and that it goes with the account.
 --
 -- Run it on `pbgo-preview` once the migrations are applied (the Supabase MCP's `execute_sql`, or the SQL editor). It is one `DO` block that ends with `RAISE EXCEPTION 'RESULT …'`: everything it writes is rolled back with the block, and the message is the answer. Every check prints `ok` or `FAIL`. Never on production.
 
@@ -27,10 +27,6 @@ begin
   r := r || pg_temp.check_that('each version keeps its row', n = 2);
   r := r || pg_temp.check_that('a version is accepted once', pg_temp.refused_with(format('insert into public.terms_acceptances (user_id, version, locale) values (%L, ''2026-12-28'', ''fr'')', ua), '23505'));
   r := r || pg_temp.check_that('a version is a day', pg_temp.refused_with(format('insert into public.terms_acceptances (user_id, version, locale) values (%L, ''new'', ''fr'')', ua), '23514'));
-
-  insert into public.marketing_consents (user_id, source, consent_text) values (ua, 'terms', 'Yes');
-  r := r || pg_temp.check_that('the newsletter can be agreed to in the window of the terms', exists (select 1 from public.marketing_consents where user_id = ua and source = 'terms'));
-  r := r || pg_temp.check_that('no other place', pg_temp.refused_with(format('update public.marketing_consents set source = ''elsewhere'' where user_id = %L', ua), '23514'));
 
   r := r || pg_temp.check_that('a browser reads nothing', not has_table_privilege('anon', 'public.terms_acceptances', 'select') and not has_table_privilege('authenticated', 'public.terms_acceptances', 'select'));
 

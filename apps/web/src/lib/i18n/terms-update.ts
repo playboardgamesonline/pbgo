@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
-// The words of the window that asks a signed-in member to accept the new terms (`TermsUpdate`), in each language of the hub. What changes is written once for the window and the e-mail (`TERMS_CHANGES` of core), the names of the two pages
-// are the footer's (`CHROME_TEXTS`) and the words of the newsletter's box are the consent's (`NEWSLETTER_CONSENTS`).
+// The words of the window that asks a signed-in member to accept the new terms (`TermsUpdate`), in each language of the hub. What changes is written once for the window and the e-mail (`TERMS_CHANGES` of core) and the names of the two pages
+// are the footer's (`CHROME_TEXTS`).
 
 export type TermsUpdateTexts = {
   title: string
@@ -9,148 +9,120 @@ export type TermsUpdateTexts = {
   from: (date: string) => string
   /** Once it cannot. */
   required: string
-  /** In front of the newsletter's box, which is no part of the terms. */
-  optional: string
   accept: string
   later: string
   signOut: string
   /** The other way out, once the answer cannot wait: to the settings, where an account is deleted. */
   deleteAccount: string
-  /** The terms are accepted and the newsletter was not kept. */
-  newsletterFailed: string
 }
 
 export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
   en: {
-    title: "The terms are changing",
+    title: "An update to the Terms of Use",
     from: (date) => `The new terms apply from ${date}.`,
     required: "Accept the new terms to keep using your account.",
-    optional: "Optional",
     accept: "Accept",
     later: "Later",
     signOut: "Sign out",
     deleteAccount: "Delete my account",
-    newsletterFailed: "The terms are accepted, but the newsletter sign-up didn't work. Try again in your notification settings.",
   },
   fr: {
-    title: "Les conditions changent",
+    title: "Mise à jour des conditions d'utilisation",
     from: (date) => `Les nouvelles conditions s'appliquent à partir du ${date}.`,
     required: "Accepte les nouvelles conditions pour continuer à utiliser ton compte.",
-    optional: "Facultatif",
     accept: "Accepter",
     later: "Plus tard",
     signOut: "Se déconnecter",
     deleteAccount: "Supprimer mon compte",
-    newsletterFailed: "Les conditions sont acceptées, mais ton inscription à la newsletter n'a pas marché. Réessaie dans tes paramètres de notification.",
   },
   es: {
-    title: "Las condiciones cambian",
+    title: "Actualización de las condiciones de uso",
     from: (date) => `Las nuevas condiciones se aplican a partir del ${date}.`,
     required: "Acepta las nuevas condiciones para seguir usando tu cuenta.",
-    optional: "Opcional",
     accept: "Aceptar",
     later: "Más tarde",
     signOut: "Cerrar sesión",
     deleteAccount: "Eliminar mi cuenta",
-    newsletterFailed: "Las condiciones están aceptadas, pero la suscripción al boletín no ha funcionado. Inténtalo de nuevo en tus ajustes de notificaciones.",
   },
   de: {
-    title: "Die Bedingungen ändern sich",
+    title: "Aktualisierung der Nutzungsbedingungen",
     from: (date) => `Die neuen Bedingungen gelten ab dem ${date}.`,
     required: "Akzeptiere die neuen Bedingungen, um dein Konto weiter zu nutzen.",
-    optional: "Freiwillig",
     accept: "Akzeptieren",
     later: "Später",
     signOut: "Abmelden",
     deleteAccount: "Mein Konto löschen",
-    newsletterFailed: "Die Bedingungen sind akzeptiert, aber die Anmeldung zum Newsletter hat nicht geklappt. Versuch es in deinen Benachrichtigungseinstellungen noch einmal.",
   },
   zh: {
-    title: "条款有变更",
+    title: "使用条款更新",
     from: (date) => `新条款自${date}起生效。`,
     required: "请接受新条款，以继续使用你的账户。",
-    optional: "选填",
     accept: "接受",
     later: "稍后",
     signOut: "退出登录",
     deleteAccount: "删除我的账户",
-    newsletterFailed: "条款已接受，但新闻邮件订阅未成功。请在通知设置中重试。",
   },
   ja: {
-    title: "利用規約が変わります",
+    title: "利用規約の改定について",
     from: (date) => `新しい規約は${date}から適用されます。`,
     required: "アカウントを引き続き利用するには、新しい規約に同意してください。",
-    optional: "任意",
     accept: "同意する",
     later: "あとで",
     signOut: "ログアウト",
     deleteAccount: "アカウントを削除",
-    newsletterFailed: "規約への同意は完了しましたが、ニュースレターを登録できませんでした。通知設定からもう一度お試しください。",
   },
   ru: {
-    title: "Условия меняются",
+    title: "Обновление условий использования",
     from: (date) => `Новые условия вступают в силу ${date}.`,
     required: "Прими новые условия, чтобы и дальше пользоваться аккаунтом.",
-    optional: "Необязательно",
     accept: "Принять",
     later: "Позже",
     signOut: "Выйти",
     deleteAccount: "Удалить аккаунт",
-    newsletterFailed: "Условия приняты, но подписаться на рассылку не удалось. Попробуй ещё раз в настройках уведомлений.",
   },
   ar: {
-    title: "الشروط تتغيّر",
+    title: "تحديث شروط الاستخدام",
     from: (date) => `تسري الشروط الجديدة ابتداءً من ${date}.`,
     required: "اقبل الشروط الجديدة لمواصلة استخدام حسابك.",
-    optional: "اختياري",
     accept: "قبول",
     later: "لاحقًا",
     signOut: "تسجيل الخروج",
     deleteAccount: "حذف حسابي",
-    newsletterFailed: "تم قبول الشروط، لكن تعذّر اشتراكك في النشرة الإخبارية. حاول مجددًا من إعدادات الإشعارات.",
   },
   bn: {
-    title: "শর্তাবলি বদলাচ্ছে",
+    title: "ব্যবহারের শর্তাবলির হালনাগাদ",
     from: (date) => `নতুন শর্তাবলি ${date} থেকে কার্যকর হবে।`,
     required: "তোমার অ্যাকাউন্ট ব্যবহার চালিয়ে যেতে নতুন শর্তাবলি মেনে নাও।",
-    optional: "ঐচ্ছিক",
     accept: "মেনে নিচ্ছি",
     later: "পরে",
     signOut: "সাইন আউট",
     deleteAccount: "আমার অ্যাকাউন্ট মুছে ফেলো",
-    newsletterFailed: "শর্তাবলি মেনে নেওয়া হয়েছে, কিন্তু নিউজলেটারে সাবস্ক্রাইব করা যায়নি। নোটিফিকেশন সেটিংসে আবার চেষ্টা করো।",
   },
   hi: {
-    title: "शर्तें बदल रही हैं",
+    title: "उपयोग की शर्तों में अपडेट",
     from: (date) => `नई शर्तें ${date} से लागू होंगी।`,
     required: "अपना खाता इस्तेमाल करते रहने के लिए नई शर्तें स्वीकार करो।",
-    optional: "वैकल्पिक",
     accept: "स्वीकार करो",
     later: "बाद में",
     signOut: "साइन आउट",
     deleteAccount: "मेरा खाता मिटाओ",
-    newsletterFailed: "शर्तें स्वीकार हो गई हैं, लेकिन न्यूज़लेटर की सदस्यता नहीं हो पाई। सूचना सेटिंग्स में फिर से कोशिश करो।",
   },
   pt: {
-    title: "Os termos vão mudar",
+    title: "Atualização dos termos de uso",
     from: (date) => `Os novos termos valem a partir de ${date}.`,
     required: "Aceite os novos termos para continuar usando sua conta.",
-    optional: "Opcional",
     accept: "Aceitar",
     later: "Mais tarde",
     signOut: "Sair",
     deleteAccount: "Excluir minha conta",
-    newsletterFailed: "Os termos foram aceitos, mas a inscrição na newsletter não funcionou. Tente de novo nas configurações de notificação.",
   },
   ko: {
-    title: "이용약관이 바뀌어요",
+    title: "이용약관 업데이트",
     from: (date) => `새 약관은 ${date}부터 적용돼요.`,
     required: "계정을 계속 사용하려면 새 약관에 동의해 주세요.",
-    optional: "선택",
     accept: "동의",
     later: "나중에",
     signOut: "로그아웃",
     deleteAccount: "내 계정 삭제",
-    newsletterFailed: "약관 동의는 완료됐지만 뉴스레터를 신청하지 못했어요. 알림 설정에서 다시 시도해 주세요.",
   },
 }

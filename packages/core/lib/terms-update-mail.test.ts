@@ -10,11 +10,11 @@ const mail = (language: Language = "en") => composeTermsUpdateMail(site, { to: "
 describe("the e-mail of new terms", () => {
   it("says the day they apply, what changes and where to read them, in the recipient's language", () => {
     const en = mail()
-    expect(en).toMatchObject({ to: "marly@example.com", template: "terms-update", subject: "The Terms of Use change on 11 January 2027" })
+    expect(en).toMatchObject({ to: "marly@example.com", template: "terms-update", subject: "Terms of Use update: what changes on 11 January 2027" })
     expect(en.text).toContain(TERMS_CHANGES.en.emails)
     expect(en.text).toContain("https://playboardgamesonline.app/terms")
     const fr = mail("fr")
-    expect(fr.subject).toBe("Les conditions d'utilisation changent le 11 janvier 2027")
+    expect(fr.subject).toBe("Mise à jour des conditions d'utilisation : ce qui change le 11 janvier 2027")
     expect(fr.variables).toMatchObject({ greeting: "Salut @Marly,", link: "https://playboardgamesonline.app/fr/terms" })
     expect(mail("ar").html).toContain('<html lang="ar" dir="rtl">')
     expect(mail("en-GB").subject).toBe(en.subject)

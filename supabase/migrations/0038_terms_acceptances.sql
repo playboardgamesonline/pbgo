@@ -12,7 +12,3 @@ alter table public.terms_acceptances enable row level security;
 
 revoke all on table public.terms_acceptances from anon, authenticated;
 grant select, insert, update, delete on table public.terms_acceptances to service_role;
-
--- The same window has a box of its own for the newsletter, never ticked for the member: a consent given there says so
-alter table public.marketing_consents drop constraint if exists marketing_consents_source_check;
-alter table public.marketing_consents add constraint marketing_consents_source_check check (source in ('signup', 'settings', 'terms'));
