@@ -10,19 +10,18 @@ import { CoverTile } from "@pbgo/ui/platform/cover-tile"
 import { FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filter-bar"
 import { DesertScene } from "@pbgo/ui/platform/desert-scene"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
-import { TableEntries } from "@pbgo/ui/platform/table-entry"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { QUEUE_MODES, type QueueMode } from "@pbgo/ui/queue"
-import { JoinableTableEntry } from "@/components/join-table"
 import { TileIcon, type ListFilter } from "@/components/list-filters"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PageSearch } from "@/components/page-search"
 import { PhoneSearch } from "@/components/phone-search"
+import { TableTile } from "@/components/table-tile"
 import type { PublicTableRow } from "@/lib/public-table-rows"
 import { useChromeTexts, useHrefIn, useHubTexts, useListTexts } from "@/lib/i18n/site-locale"
 
-// The Tables tab (PLT-21): the head of the pages of the tabs (the title, and the search bar of what the page lists) and the public tables under it, the tables that their hosts opened to everyone and that wait for players, the newest first, each as the row
-// of a game's list: which game it is, who hosts it, who sits at it, what it asks and is played with, and how long ago it was opened. A press on a row leads to the table's page, and its Join button, or the plus of a free seat, sits the visitor down at it and takes them there (`JoinableTableEntry`). The text of the search narrows the list to the tables
+// The Tables tab (PLT-21): the head of the pages of the tabs (the title, and the search bar of what the page lists) and the public tables under it, the tables that their hosts opened to everyone and that wait for players, the newest first, each as a tile
+// that starts with its game: its cover and its name, who hosts it, what it asks and is played with, who sits at it and how long ago it was opened. A press on a tile leads to the table's page, and its Join button sits the visitor down at it and takes them there (`TableTile`). The text of the search narrows the list to the tables
 // of the games and the hosts it names, in the browser, and so do three filters beside it: the game, by its cover, how the table counts (Normal, Ranked) and how many seats are free. A page with no table says so, and leads to the games, where one is opened.
 
 /** How many free seats the filter can ask for, at least. */
@@ -144,11 +143,11 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
       {/* On a member's phone the search is a screen of its own, opened from the top row: the tables its text finds, the same rows as the page's */}
       <PhoneSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} filters={filters} onClearAll={clearAll} showLabel={t.show(shown.length)}>
         {shown.length > 0 ? (
-          <TableEntries aria-label={title} className="grid w-full" onClick={countRowClick}>
+          <ul aria-label={title} className="grid w-full grid-cols-1 gap-3" onClick={countRowClick}>
             {shown.map((row) => (
-              <JoinableTableEntry key={row.id} game={row.game} code={row.code} signedIn={signedIn} {...row.entry} />
+              <TableTile key={row.id} row={row} signedIn={signedIn} />
             ))}
-          </TableEntries>
+          </ul>
         ) : (
           <div className="flex flex-col items-center gap-1 px-6 pt-16 text-center">
             <p className="text-base text-foreground">{rows.length === 0 ? empty.heading : t.noMatch}</p>
@@ -158,11 +157,11 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
       </PhoneSearch>
       <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section md:pt-4">
         {shown.length > 0 ? (
-          <TableEntries aria-label={title} className="grid w-full md:grid-cols-2 xl:grid-cols-3" onClick={countRowClick}>
+          <ul aria-label={title} className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" onClick={countRowClick}>
             {shown.map((row) => (
-              <JoinableTableEntry key={row.id} game={row.game} code={row.code} signedIn={signedIn} {...row.entry} />
+              <TableTile key={row.id} row={row} signedIn={signedIn} />
             ))}
-          </TableEntries>
+          </ul>
         ) : (
           <Empty className="border">
             <EmptyHeader>
