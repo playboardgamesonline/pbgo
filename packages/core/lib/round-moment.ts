@@ -30,6 +30,26 @@ export function useRoundMoment(): boolean {
   return useSyncExternalStore(subscribe, roundMomentPlays, () => false)
 }
 
+/** The first deal waits for the opening of the table (the camera, the plates, the draw pile), as the next ones wait for the end of a round */
+let opens = false
+let openingTimer: ReturnType<typeof setTimeout> | undefined
+
+/** The table opens, and its first cards go out `seconds` from now; 0 when it is gone */
+export function startOpeningMoment(seconds: number): void {
+  clearTimeout(openingTimer)
+  opens = seconds > 0
+  if (opens) openingTimer = setTimeout(() => startOpeningMoment(0), seconds * 1000)
+  for (const listener of listeners) listener()
+}
+
+/** Whether the cards that were dealt have not gone out yet: the table opens, or puts a round away. What tells the deal in words waits with them */
+export const dealWaits = (): boolean => opens || roundMomentPlays()
+
+/** The same for a component, drawn again when they go out */
+export function useDealWaits(): boolean {
+  return useSyncExternalStore(subscribe, dealWaits, () => false)
+}
+
 /**
  * Nobody plays before the table is ready: from the moment the start screen goes to the last card of the deal, and while a round is put away and the next one dealt. The table says how long (`holdPlay`), each card dealt meanwhile holds it until it
  * lands, and everything a player acts with reads it: the cards take no press and do not light up, the canvas takes no pointer, the keyboard has nothing to land on, and a move is not sent (`useMoves`)

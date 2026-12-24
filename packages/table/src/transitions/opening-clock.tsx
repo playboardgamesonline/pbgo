@@ -1,6 +1,6 @@
 "use client"
 
-import { holdPlay, releasePlay } from "@pbgo/core/lib/round-moment"
+import { holdPlay, releasePlay, startOpeningMoment } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useState } from "react"
 import { MOTION_CLOCK } from "../motion/motion"
@@ -45,7 +45,18 @@ export function OpeningProvider({ held, children }: { held: boolean; children: R
   useLayoutEffect(() => {
     if (ready > 0) holdPlay(ready / Math.max(0.05, MOTION_CLOCK.scale))
   }, [ready])
-  useEffect(() => () => releasePlay(), [])
+  // What tells the first deal in words waits for its cards to go out
+  const deal = clock.times?.deal ?? 0
+  useLayoutEffect(() => {
+    if (deal > 0) startOpeningMoment(deal / Math.max(0.05, MOTION_CLOCK.scale))
+  }, [deal])
+  useEffect(
+    () => () => {
+      releasePlay()
+      startOpeningMoment(0)
+    },
+    [],
+  )
   return <OpeningContext.Provider value={clock}>{children}</OpeningContext.Provider>
 }
 
