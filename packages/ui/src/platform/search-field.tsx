@@ -51,10 +51,10 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
     >
       <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className={cn("size-5 shrink-0 text-muted-foreground", name && "md:hidden")} aria-hidden="true" />
       <span className="flex h-full min-w-0 flex-1 flex-col justify-center gap-0.5">
-          {name && (
-            <span aria-hidden="true" className="text-sm font-strong max-md:hidden">
-              {name}
-            </span>
+        {name && (
+          <span aria-hidden="true" className="text-sm font-strong max-md:hidden">
+            {name}
+          </span>
         )}
         <input
           ref={own}
