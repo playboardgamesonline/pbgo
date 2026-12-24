@@ -1,18 +1,23 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
-
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
-import { FilterRow } from "@pbgo/ui/platform/filter-pill"
+import { FilterBar, FilterButton, FilterCount } from "@pbgo/ui/platform/filter-bar"
 import { SearchField } from "@pbgo/ui/platform/search-field"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
-import { PhoneSearch } from "@/components/phone-search"
+import { ListFilterSegments, type ListFilter } from "@/components/list-filters"
+import { openPhoneFilters } from "@/components/phone-search"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
+/** Takes the visitor down to what the page lists. */
+export function scrollToResults() {
+  document.getElementById("results")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })
+}
+
 /**
- * The search of a page of the navbar that lists something, on one line as wide as the list under it: the field, which takes the room that is left, then the filters of the page as pills (`filters`),
- * which go under the field where the window is too narrow for both (under `lg`). It is the same for the games, the tables and the tournaments, which differ by what they search (`label`, and
- * `placeholder`, which says it) and by their filters. The page owns the text (`query`) and the list, which follows it as it is typed: Enter only takes the visitor down to the results (`#results`).
+ * The search of a page of the navbar that lists something, one capsule in the middle of the page with air over it: the field, which takes the room that is left, then the filters of the page (`filters`), as segments and
+ * behind a round button where the window has the room, and behind the round button alone on a phone, which opens them in a sheet (`PhoneSearch`, which the page draws beside this). It is the same for the games and the
+ * tables, which differ by what they search (`label`, and `placeholder`, which says it) and by their filters. The page owns the text (`query`) and the list, which follows it as it is typed: Enter only takes the
+ * visitor down to the results (`#results`).
  */
 export function PageSearch({
   label,
@@ -21,6 +26,7 @@ export function PageSearch({
   onQueryChange,
   onSearch,
   filters,
+  onClearAll,
 }: {
   /** What a screen reader hears of the search and of the field: "Search games". */
   label: string
@@ -30,41 +36,33 @@ export function PageSearch({
   onQueryChange: (query: string) => void
   /** Enter in the field, before the page goes down to the results. */
   onSearch?: () => void
-  /** The filters of the page, as pills (`FilterPill`, `FilterToggle`). */
-  filters?: ReactNode
+  /** The filters of the page: none while there is nothing to narrow. */
+  filters: readonly ListFilter[]
+  onClearAll: () => void
 }) {
   const words = useHubTexts()
   return (
-    <div className="flex w-full flex-col gap-3 text-start lg:flex-row lg:items-center">
+    <FilterBar className="mx-auto max-w-280 text-start">
       <SearchField
+        bare
         aria-label={label}
         placeholder={placeholder}
         value={query}
         onValueChange={onQueryChange}
         clearLabel={words.search.clear}
         maxLength={MAX_QUERY_LENGTH}
-        className="max-lg:flex-none"
+        className="md:h-full md:pl-6"
         onSearch={() => {
           onSearch?.()
-          document.getElementById("results")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })
+          scrollToResults()
         }}
       />
-      {filters && <FilterRow aria-label={words.filters.filters}>{filters}</FilterRow>}
-    </div>
-  )
-}
-
-/**
- * The search of a page whose list is not there yet (the tables, the tournaments): the bar of its tab with the text the visitor types, which it keeps, and no filters until the list has some. The page that
- * lists them takes the text, and gives its filters, in its place.
- */
-export function ListSearch({ label, placeholder }: { label: string; placeholder: string }) {
-  const [query, setQuery] = useState("")
-  return (
-    <>
-      <PageSearch label={label} placeholder={placeholder} query={query} onQueryChange={setQuery} />
-      {/* On a member's phone, the same search as a screen of its own, opened from the top row (`PhoneSearch`): it finds nothing yet, like the page */}
-      <PhoneSearch label={label} placeholder={placeholder} query={query} onQueryChange={setQuery} />
-    </>
+      <ListFilterSegments filters={filters} onClearAll={onClearAll} />
+      {filters.length > 0 && (
+        <FilterButton aria-label={words.filters.filters} aria-haspopup="dialog" className="md:hidden" onClick={openPhoneFilters}>
+          <FilterCount count={filters.filter((filter) => filter.value !== undefined).length} />
+        </FilterButton>
+      )}
+    </FilterBar>
   )
 }

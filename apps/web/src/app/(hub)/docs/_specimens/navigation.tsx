@@ -6,7 +6,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { SearchBar, SearchBarClear, SearchBarField, SearchBarInput, SearchBarSubmit } from "@pbgo/ui/platform/search-bar"
-import { FilterPillsSpecimen } from "./filter-pills-specimen"
+import { FilterBarSpecimen } from "./filter-bar-specimen"
 import { FiltersSpecimen } from "./filters-specimen"
 import { NavbarPlayground } from "./navbar-playground"
 import { Frame } from "./text"
@@ -217,14 +217,16 @@ function SearchBarWithFilters() {
 
 function SearchFieldAndFilters() {
   return (
-    <Frame code={`<SearchField aria-label="Search" value={query} onValueChange={setQuery} clearLabel="Clear the search" />
-<FilterRow aria-label="Filters">
-  <FilterPill icon={UserMultipleIcon} label="Players" value={value} onClear={clear} clearLabel="Clear">
-    <FilterChoices title="Players" choices={choices} picked={players} onPick={setPlayers} />
-  </FilterPill>
-  <FilterToggle pressed={isNew} onPressedChange={setIsNew}>New</FilterToggle>
-</FilterRow>`}>
-      <FilterPillsSpecimen />
+    <Frame code={`<FilterBar>
+  <SearchField bare aria-label="Search" value={query} onValueChange={setQuery} clearLabel="Clear the search" />
+  <FilterSegment icon={UserMultipleIcon} label="Players" any="Any" value={value} onClear={clear} clearLabel="Clear">
+    {(close) => <FilterTiles label="Players" className="grid-cols-4" tiles={tiles} picked={picked} onToggle={toggle} />}
+  </FilterSegment>
+  <FilterMore label="More filters">
+    <FilterSection icon={HourglassIcon} label="Duration">…</FilterSection>
+  </FilterMore>
+</FilterBar>`}>
+      <FilterBarSpecimen />
     </Frame>
   )
 }

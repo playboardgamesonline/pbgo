@@ -5,6 +5,7 @@ import type { TableEntryProps } from "@pbgo/ui/platform/table-entry"
 import { playerRange } from "@pbgo/ui/tables"
 import { getExpansions, getPublicTables } from "./game-activity"
 import { tableEntryProps } from "./game-activity-props"
+import { gameThumb } from "./game-thumb"
 import type { SiteLocale } from "./i18n/locales"
 
 /** A public table as a row of a list that spans games (the Tables tab, the home): which game it is, who hosts it, and the row that draws it, leading to the table's page. */
@@ -15,6 +16,9 @@ export type PublicTableRow = {
   /** The table's code, which the Join button of its row sits the visitor down at. */
   code: string
   gameName: string
+  /** The picture of the game, for the filter of the games: its cover, else its logo (`gameThumb`). */
+  picture?: string
+  logo?: string
   /** The name of the host, for a search to look at. */
   host: string
   /** How fast it is played (`turnTimer`: "slow", "normal", "fast", "none", "async"). */
@@ -47,6 +51,6 @@ export async function publicTableRows({ limit, exclude = new Set<string>(), loca
     const row = tableEntryProps(table, table.game, undefined, expansions.get(table.game) ?? [], false, null, locale)
     const host = table.players.find((player) => player.playerId === table.hostId)?.name ?? ""
     const names = table.expansions.flatMap((expansion) => expansions.get(table.game)?.find((known) => known.id === expansion)?.name ?? [])
-    return [{ id, game: table.game, code: table.code, gameName: entry.game.name, host, pace: table.turnTimer, expansions: names, entry: { ...row, facts: [entry.game.name, ...(row.facts ?? [])], to: `/game/${table.game}/${table.code}` } }]
+    return [{ id, game: table.game, code: table.code, gameName: entry.game.name, ...gameThumb(entry.game), host, pace: table.turnTimer, expansions: names, entry: { ...row, facts: [entry.game.name, ...(row.facts ?? [])], to: `/game/${table.game}/${table.code}` } }]
   })
 }

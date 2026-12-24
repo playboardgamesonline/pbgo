@@ -164,6 +164,8 @@ export function demoTableRows(games: readonly AsideGame[], words: UiWords): Publ
     game: table.game.slug,
     code: table.code,
     gameName: table.game.name,
+    picture: table.game.picture,
+    logo: table.game.logo,
     host: table.host,
     pace: table.pace,
     expansions: table.expansions,

@@ -25,7 +25,7 @@ import { TournamentRow } from "./tournament-row"
 // of the column's height from `lg`; the dots are under the rows, at the foot of the list and not of the card, which the block need not reach.
 
 /** The pictures of the people seated at a table, overlapping, the first seated on top. */
-function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
+export function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   return (
     <span className="flex -space-x-1.5" aria-hidden="true">
       {seated.map((person, index) => (
