@@ -32,7 +32,7 @@ const TABS = [
   { id: "tables", href: "/tables", group: "play" },
   { id: "tournaments", href: "/tournaments", group: "play" },
   { id: "profile", href: "/me/profile", group: "member" },
-  { id: "career", href: "/me/career", group: "member" },
+  { id: "career", href: "/career", group: "member" },
   { id: "whatsNew", href: "/changelog", group: "about" },
   { id: "about", href: "/about", group: "about" },
   { id: "pricing", href: "/pricing", group: "about" },
@@ -45,11 +45,11 @@ const SITE_TABS = TABS.filter((tab) => tab.id !== "pricing" || PRICING_OPEN)
  * and what's new and About are in the account menu and the footer. A phone has the logo's menu, with every tab, whoever the visitor is.
  */
 const MEMBER_TABS: readonly { id: "home" | "games" | "tables" | "tournaments" | "career"; href: string; icon: IconSvgElement }[] = [
-  { id: "home", href: "/", icon: PlayIcon },
+  { id: "home", href: "/play", icon: PlayIcon },
   { id: "games", href: "/games", icon: Cards01Icon },
   { id: "tables", href: "/tables", icon: MeetingRoomIcon },
   { id: "tournaments", href: "/tournaments", icon: TrophyIcon },
-  { id: "career", href: "/me/career", icon: Medal01Icon },
+  { id: "career", href: "/career", icon: Medal01Icon },
 ]
 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
@@ -64,7 +64,7 @@ type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" |
  * hydration error (#418) on every load of the front page. The server and the browser both read `/`.
  */
 /** The pages written in the member's own language, whatever their address (`memberLocale`): their home, their account and a player's profile. */
-const MEMBER_PAGE = /^\/(home|me|player|settings)(\/|$)/
+const MEMBER_PAGE = /^\/(play|career|me|player|settings)(\/|$)/
 
 const addressOf = (pathname: string) => (pathname === "/index" ? "/" : pathname)
 
@@ -75,12 +75,12 @@ const isGamePage = (pathname: string) => pathname.startsWith("/game/") || findGa
 const isShelfPage = (pathname: string) => pathname.startsWith("/games/")
 
 /**
- * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/me/career`), Games on a
+ * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/career`), Games on a
  * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`) and the legal pages (`/privacy`, `/terms` and `/legal`, in the languages they are written in), which have the bar and no tab; the changelog (`/changelog`, in every language) and the news (`/news`, `/news/<slug>`) are the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
  * page that has no bar (the sign-in and the sign-up, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the 404).
  */
 function currentOf(pathname: string): SiteCurrent | null {
-  if (pathname === "/" || pathname === "/home") return "home"
+  if (pathname === "/" || pathname === "/play") return "home"
   if (pathname === "/me" || pathname.startsWith("/me/")) return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? "account"
   if (pathname.startsWith("/player/")) return "player"
   if (pathname === "/docs") return "docs"
@@ -187,7 +187,8 @@ export function SiteHeader() {
             </NavbarBack>
           )}
           <NavbarStart className={cn(member && appMode && "max-md:hidden")}>
-            <NavbarBrand asChild current={current === "home"} className={cn("max-md:hidden", member && "hidden")}>
+            {/* A member's bar has no logo: it is not the current item there, or its fill, which nobody sees, would take the one of the Play tab (they are one element, `layoutId`) */}
+            <NavbarBrand asChild current={current === "home" && !member} className={cn("max-md:hidden", member && "hidden")}>
               <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
               </Link>

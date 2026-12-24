@@ -25,7 +25,7 @@ import { hrefIn } from "@/lib/i18n/locales"
 import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
 
 // The home of a signed-in member. The proxy sends a visitor who has a session from `/` to it, instead of leaving them on the public home (`apps/web/src/proxy.ts`), and a visitor
-// who is not signed in who asks for `/home` is sent to `/`, and one who has signed in but not passed the second step of their account (PLT-129) to the sign-in, which asks for the code and brings them back here: the proxy
+// who is not signed in who asks for `/play` is sent to `/`, and one who has signed in but not passed the second step of their account (PLT-129) to the sign-in, which asks for the code and brings them back here: the proxy
 // sees a session at `/` and would send that visitor straight back. It is read per request, since the session decides who sees it, and it is never indexed.
 // Its words are the member's language, the one of their settings (the owner's call, 2026-12-16: a member's pages have no `/<lang>` address)
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,7 +41,7 @@ export const dynamic = "force-dynamic"
  */
 export default async function MemberHome() {
   const { account, secondStep } = await getSessionState()
-  if (!account) redirect(secondStep ? `/login?next=${encodeURIComponent("/home")}` : "/")
+  if (!account) redirect(secondStep ? `/login?next=${encodeURIComponent("/play")}` : "/")
   const [catalog, figures] = await Promise.all([getCatalog(), getHubFigures()])
 
   // The games the hub has, the ones that can be played now being those a search looks for and a table can be opened on

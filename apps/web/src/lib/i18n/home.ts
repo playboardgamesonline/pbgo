@@ -1,6 +1,6 @@
 import type { SiteLocale } from "./locales"
 
-// The words of a signed-in member's home (`/home`), in each language of the hub: the play zone (`HomePlay`) with what stops a group from playing (`@pbgo/core/lib/play-eligibility`, whose
+// The words of a signed-in member's home (`/play`), in each language of the hub: the play zone (`HomePlay`) with what stops a group from playing (`@pbgo/core/lib/play-eligibility`, whose
 // reasons are written here again by their code), and the column at its right (`HomeAside`, `HomeLists`). The words that the shared parts of `@pbgo/ui` draw (the places of the players, the
 // search, the settings of a game) are `UiWords`. The home is in the language the member picked (`memberLocale`), at its one address.
 

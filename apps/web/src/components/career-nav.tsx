@@ -11,7 +11,7 @@ import { uiWordsOf } from "@/lib/i18n/ui-words"
 // stays in view while the page scrolls and scrolls inside when it is taller than the window. On a phone it is one line of cards that scrolls sideways, the time under the logo, with the game that is picked right after "All games", so that it is never out of sight.
 // The address is the state (`?game=<slug>`, left off for all of them), so that a link, such as the one of a game's page, lands on one game; a press is a link that keeps the page where it is (`scroll={false}`). A server component.
 
-const PATH = "/me/career"
+const PATH = "/career"
 
 /** The games with the one the member spent the most time at first, then the one they played the most: a game whose time is not known comes after the others. */
 export function byTime<Row extends Pick<GameTotals, "played" | "seconds" | "name">>(games: readonly Row[]): Row[] {

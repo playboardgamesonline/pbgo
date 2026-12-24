@@ -102,7 +102,7 @@ export function DockSpecimen() {
           games={
             <>
               <FriendsBar friends={FRIENDS} gameIcon={gameIcon} onJoin={nothing} onShareLink={nothing} />
-              <Separator orientation="vertical" className="mx-1 h-6 self-center" />
+              <Separator orientation="vertical" className="mx-1 data-vertical:h-6 data-vertical:self-center" />
             </>
           }
           profile={

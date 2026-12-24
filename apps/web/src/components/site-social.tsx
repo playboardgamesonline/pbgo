@@ -278,7 +278,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
               shared={copied}
               facesOnly={game !== undefined}
             />
-            <Separator orientation="vertical" className="mx-1 h-6 self-center" />
+            <Separator orientation="vertical" className="mx-1 data-vertical:h-6 data-vertical:self-center" />
           </>
         }
         profile={

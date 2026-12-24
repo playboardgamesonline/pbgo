@@ -73,7 +73,10 @@ const nextConfig: NextConfig = {
       { source: "/me/settings/profile", destination: "/me/settings/account", permanent: true },
       // The member's own pages: the profile is at /me/profile, and the games they finished became their career. `/me` stays a temporary redirect, since it is the address of the whole account area
       { source: "/me", destination: "/me/profile", permanent: false },
-      { source: "/me/games", destination: "/me/career", permanent: true },
+      { source: "/me/games", destination: "/career", permanent: true },
+      // The career left /me and the member's home is named for what it is for (2026-12-24): the links that were shared, the e-mails and the installed apps (their start page) lead on. The query goes with them, and the browser keeps the anchor
+      { source: "/me/career", destination: "/career", permanent: true },
+      { source: "/home", destination: "/play", permanent: true },
       // The folder the pages in another language are served from is no address of its own: `/intl/fr/games` is `/fr/games` (the rewrite below serves the one from the other)
       { source: `/${INTL_FOLDER}/:lang(${LANGS})`, destination: "/:lang", permanent: true },
       { source: `/${INTL_FOLDER}/:lang(${LANGS})/:path*`, destination: "/:lang/:path*", permanent: true },

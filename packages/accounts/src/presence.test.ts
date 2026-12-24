@@ -74,8 +74,8 @@ describe("readBeatAnswer", () => {
 describe("takenToGame", () => {
   const LEGAL = ["/legal", "/privacy", "/terms", "/fr/privacy", "/fr/terms"]
   const PROFILES = ["/player/Marly-0042", "/player/Marly-0042/"]
-  const OWN = ["/me", "/me/profile", "/me/career", "/me/settings", "/me/settings/account", "/me/settings/language"]
-  const OTHERS = ["/", "/home", "/games", "/game/courtisans", "/game/courtisans/ABC234", "/tables", "/tournaments", "/about", "/login", "/docs/design", "/auth/reopen-account"]
+  const OWN = ["/me", "/me/profile", "/career", "/me/settings", "/me/settings/account", "/me/settings/language"]
+  const OTHERS = ["/", "/play", "/games", "/game/courtisans", "/game/courtisans/ABC234", "/tables", "/tournaments", "/about", "/login", "/docs/design", "/auth/reopen-account"]
 
   it("takes a member whose table is in its ready check from every page of the hub but the legal ones: nobody misses the confirmation", () => {
     for (const page of [...OTHERS, ...PROFILES, ...OWN]) expect(takenToGame(page, "starting"), page).toBe(true)

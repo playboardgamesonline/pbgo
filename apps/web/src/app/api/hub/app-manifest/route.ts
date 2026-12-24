@@ -17,7 +17,7 @@ export function GET() {
     lang: "en",
     dir: "ltr",
     categories: ["games", "entertainment"],
-    start_url: "/home",
+    start_url: "/play",
     scope: "/",
     display: "standalone",
     background_color: PLATFORM_THEME_COLOR,
