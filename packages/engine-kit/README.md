@@ -276,6 +276,7 @@ An engine has no clock: it never reads `Date.now()`. The server tells it the tim
 | `restartTimer(timer, at)`, `extendTimer(timer, seconds)` | The same timer set again from `at`, and the timer with `seconds` more (the whole grows with the end) |
 | `timeLeft(timer, now)`, `timerDone(timer, now)`, `timerFraction(timer, now)` | The milliseconds left (never below 0), whether the time is out, and the share that is left, from 1 to 0 |
 | `begin(state, at)` | A hook of the definition: the game goes live at `at`, the server calls it once, when every player is ready. A game starts the clock of its first step here and not in `setup` |
+| `OPENING_DEAL_SECONDS`, `ROUND_DEAL_SECONDS` | How long the board takes, at the start of a game and of a next round, before the players can read the hand they are dealt (`deal-time.ts`): a hand shown for a time only waits for it first |
 | `nextDeadline(state)` | A hook of the definition: the `Deadline`, `{ at, action }`, or null for no clock, between two steps with none and once the game is over |
 | `SYSTEM_PLAYER`, `systemAction(type, at)`, `isSystemAction(action)` | The clock's action: its `playerId` is `"system"`, its type is no entry of `clientActions`, and `apply` checks `isSystemAction` before it plays it |
 | `beginOf(game, state, at)`, `deadlineOf(game, state)`, `deadlineIn(game, state, now)` | What the server reads through, never the hooks: the state once the game is live, the deadline of a game that has a valid one, and how long until it in whole milliseconds, never below 0 |

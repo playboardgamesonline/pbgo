@@ -281,7 +281,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   }
 
   // The look of Three seconds and Blind: the hourglass beside the Mission card, while the hands may be seen
-  const look = view.look?.seconds ? view.look.seconds : null
+  const look = view.look?.shown && view.look.seconds ? view.look.seconds : null
   const timer = timerSpot(chairs)
   const mission = view.mission
   // The Mission card prints pictures alone: held up, its words are written beside it (`CardNote`, drawn by the game's screen)

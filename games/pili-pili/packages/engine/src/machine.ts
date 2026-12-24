@@ -202,14 +202,14 @@ export const nextDealerOf = (s: Pick<State, "seats" | "dealer">): number => (s.d
 // --- Who the game waits for
 
 /**
- * Who the game waits for, in seat order: the player who bets; every player who has not chosen in a simultaneous step; the player of the turn (everybody who has not chosen with Together); the winner who picks a
+ * Who the game waits for, in seat order: the player who bets, nobody while the hands of Three seconds and Blind are being dealt; every player who has not chosen in a simultaneous step; the player of the turn (everybody who has not chosen with Together); the winner who picks a
  * player to swap with; between two rounds the next dealer when no clock runs; nobody once the game is over. Public: who has chosen is seen at the table, never what.
  */
 export function waitingFor(s: State): string[] {
   switch (s.stage) {
     case "bet": {
       const seat = nextBettorOf(s)
-      return seat === undefined ? [] : [playerAt(s.seats, seat)]
+      return seat === undefined || s.dealClock ? [] : [playerAt(s.seats, seat)]
     }
     case "pass":
       return pendingSubmissions(s.passes, s.seats)

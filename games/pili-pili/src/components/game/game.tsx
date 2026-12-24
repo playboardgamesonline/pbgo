@@ -276,7 +276,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
         timeline={timeline}
         playing={playing}
         busy={busy}
-        deadlineAt={view.look ? deadlineAt : null}
+        deadlineAt={view.look?.shown ? deadlineAt : null}
         held={held}
         onLoaded={onLoaded}
         onReadMission={setReadingMission}

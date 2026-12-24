@@ -30,8 +30,8 @@ import {
   playableOf,
   tricksToPlay,
 } from "./machine"
-import { afterBets, dealRound, endLook, place, resolveGives, resolvePartners, resolvePasses, resolveTogether, takeTrick } from "./round"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, HIDE, type PiliPiliStep, type State } from "./types"
+import { afterBets, dealRound, endLook, place, resolveGives, resolvePartners, resolvePasses, resolveTogether, showHands, takeTrick } from "./round"
+import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, HIDE, type PiliPiliStep, SHOW, type State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (`PILI_PILI_ERROR_CODES`): `step` works on a copy, so a refusal
@@ -40,10 +40,11 @@ import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, HIDE, type PiliPiliStep, ty
 
 /**
  * `seat` bets `amount` tricks on their turn (p. 4): a whole number from 0 to the tricks of the round, not what makes the total of the bets equal to the tricks when they bet last (p. 4), nor what the mission
- * forbids (pp. 14, 18). The bet is public at once. With no clock, the look of Three seconds and Blind ends with the first bet; the last bet ends it in any case, and the mission does what it does after the bets.
+ * forbids (pp. 14, 18). The bet is public at once. Nobody bets while the hands of Three seconds and Blind are being dealt. With no clock, their look ends with the first bet; the last bet ends it in any case, and the mission does what it does after the bets.
  */
 export function bet(ctx: Ctx, seat: number, amount: unknown): void {
   const { s } = ctx
+  if (s.dealClock) throw new EngineError("INVALID_PHASE", "The hands are being dealt")
   if (nextBettorOf(s) !== seat) throw new EngineError("NOT_YOUR_TURN", "It is not your turn to bet")
   if (amount === undefined) throw new EngineError("INVALID_ACTION", "A bet says how many tricks")
   const value = cleanNumber(amount, { min: 0, max: tricksToPlay(s) })
@@ -171,6 +172,12 @@ function nextRound(ctx: Ctx, at: number): void {
   dealRound(ctx, s.round + 1, nextDealerOf(s), at)
 }
 
+/** The hands of Three seconds or Blind are dealt: the clock shows them and the look starts (reading "The timers online"). */
+function show(ctx: Ctx, at: number): void {
+  if (!ctx.s.dealClock) throw new EngineError("INVALID_PHASE", "No hand is being dealt for a look")
+  showHands(ctx, at)
+}
+
 /** The look of Three seconds or Blind is over: the clock hides the hands (reading "The timers online"). */
 function hide(ctx: Ctx): void {
   if (!ctx.s.look) throw new EngineError("INVALID_PHASE", "No hand is being looked at")
@@ -228,6 +235,7 @@ export function step(state: State, action: Action): PiliPiliStep {
   const sent = action as PlayerAction | null
   const at = typeof sent === "object" && sent !== null && typeof sent.at === "number" ? sent.at : undefined
   if (typeof sent === "object" && sent !== null && isNextRound(sent) && at !== undefined) nextRound(ctx, at)
+  else if (typeof sent === "object" && sent !== null && sent.type === SHOW && isSystemAction(sent) && at !== undefined) show(ctx, at)
   else if (typeof sent === "object" && sent !== null && sent.type === HIDE && isSystemAction(sent)) hide(ctx)
   else perform(ctx, action)
   rest(ctx, at)
