@@ -141,7 +141,7 @@ export function GameRecord({ game, timeFormat = "auto", locale = "en" }: { game:
         ) : (
           hasResult && (
             <>
-              <Separator orientation="vertical" className="h-6 self-center" />
+              <Separator orientation="vertical" className="data-vertical:h-6 data-vertical:self-center" />
               {game.rank !== undefined ? (
                 <span className={PLACE}>{score === null ? placeOf(game.rank) : `${placeOf(game.rank)} ${score}`}</span>
               ) : (

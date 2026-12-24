@@ -3,7 +3,7 @@ import { continuePath, gamePath, seatedPath, tablePath } from "./site-url"
 
 describe("continuePath", () => {
   it("leads a member to their home, which is theirs and only theirs", () => {
-    expect(continuePath(true)).toBe("/home")
+    expect(continuePath(true)).toBe("/play")
   })
 
   it("leads a guest to the public home, since they have no home of their own", () => {

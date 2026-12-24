@@ -19,10 +19,10 @@ describe("the front page of a member", () => {
     session.signedIn = true
   })
 
-  it("sends a member from the front page in any language to /home", async () => {
+  it("sends a member from the front page in any language to /play", async () => {
     for (const path of ["/", ...PREFIXED_LOCALES.map((locale) => `/${locale}`)]) {
       const response = await proxy(request(path))
-      expect(response.headers.get("location"), path).toBe("https://playboardgamesonline.app/home")
+      expect(response.headers.get("location"), path).toBe("https://playboardgamesonline.app/play")
     }
   })
 
@@ -34,6 +34,12 @@ describe("the front page of a member", () => {
 
   it("does not take the other pages of a language for the front page", async () => {
     expect((await proxy(request("/fr/login"))).headers.get("location")).toBeNull()
+  })
+
+  it("sends a visitor who is not signed in from the career to the sign-in, which brings them back to it", async () => {
+    session.signedIn = false
+    expect((await proxy(request("/career?game=hanabi"))).headers.get("location")).toBe("https://playboardgamesonline.app/login?next=%2Fcareer%3Fgame%3Dhanabi")
+    expect(config.matcher).toContain("/career")
   })
 
   it("runs on the front page of every prefixed language", () => {

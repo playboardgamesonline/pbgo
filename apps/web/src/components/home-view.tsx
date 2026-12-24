@@ -44,7 +44,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
         {/* The site's name for search results (`siteJsonLd`) */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(siteJsonLd(SITE_URL, SITE_NAME, ["PBGO"])) }} />
         <main className="flex-1">
-          {/* The hero, the page of a visitor who is not signed in (a signed-in member is sent to their own home, `/home`, by the proxy): the title in two lines of the same size, in sentence case, in Geist
+          {/* The hero, the page of a visitor who is not signed in (a signed-in member is sent to their own home, `/play`, by the proxy): the title in two lines of the same size, in sentence case, in Geist
               at a weight of 720 and a tracking of -0.048em (`display-title`), in which some letters are pieces of a game table that move now and then (`TitlePiece`: a coin that spins, the suits of a deck in turn and a die that turns, for three "o", and two
               dark blue cards after "games", `TitleCards`), then what the platform is: its figures in pills (`LiveStats`, which keeps `Stats` alive: the players online now, with a green dot, members who are connected or guests who sit at a table, and the members, both counted in Supabase and
               refreshed in the browser every half minute, and the games of the catalog) and what costs nothing (`Perks`), and the search under them (`HomeSearch`: one glass box, the field on its first line, which suggests games as the visitor types, and on its second the filters at the left, the categories first, and the Search button at the right, which takes the visitor to the results on `/games`), on the page's black,

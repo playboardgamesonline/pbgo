@@ -58,7 +58,7 @@ const STAYS_ON = ["/legal", "/privacy", "/terms"]
 const withoutLanguage = (pathname: string) => pathname.replace(/^\/[a-z]{2}(?=\/)/, "")
 
 /** The pages where a member is left alone too while their game is being played: the profile of a player, which the seats of the table lead to, and the member's own pages (their profile, their career, their settings). A member who plays may look at them. */
-const STAYS_ON_WHILE_PLAYING = ["/player", "/me"]
+const STAYS_ON_WHILE_PLAYING = ["/player", "/me", "/career"]
 
 const onPage = (pathname: string, pages: readonly string[]) => pages.some((page) => pathname === page || pathname.startsWith(`${page}/`))
 
