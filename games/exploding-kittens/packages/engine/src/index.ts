@@ -1,6 +1,6 @@
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { step } from "./actions"
+export { step } from "./flow"
 export { type CardKey, type CardKind, type CardType, CARDS, type CatalogueRules, DECKS, type DeckEntry, buildCatalogue } from "./catalogue"
 export { EFFECTS } from "./effects"
 export { createGame, GAME } from "./game"

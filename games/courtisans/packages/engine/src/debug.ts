@@ -1,4 +1,4 @@
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { isOver, waitingFor } from "./machine"
 import type { State } from "./types"
 

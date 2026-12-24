@@ -1,4 +1,4 @@
-import { EngineError, type RoundsRule, type StepContext, closeStep, keyOfId, nextSeat, openStep, playerAt, roundsOutcome, sumRounds } from "@pbgo/engine-kit"
+import { type RoundsRule, type StepContext, EngineError, closeStep, keyOfId, nextSeat, openStep, playerAt, scoreOfRounds } from "@pbgo/engine-kit"
 import { type ActionEffect, CARDS, CATALOGUE, type CardType } from "./catalogue"
 import { DEFAULT_TARGET } from "./options"
 import { lineScore, numberValues } from "./scoring"
@@ -100,25 +100,11 @@ export function rulesOf(s: State): RoundsRule {
   return { target: targetOf(s), wins: "high", tie: "playOn" }
 }
 
-/** What each seat has banked in the finished rounds. */
-export function totalsOf(s: State): number[] {
-  return sumRounds(s.rounds, s.seats.length)
-}
-
-export function isOver(s: State): boolean {
-  return roundsOutcome(totalsOf(s), rulesOf(s)).over
-}
-
-/** How far the game has come, for the HUD: the best total over the target score, from 0 to 100 (the totals go past the target in a tie that plays on). The kit keeps it under 100 until the game is over (`progressOf`), so that tie stays at 99. */
-export function progress(s: State): number {
-  return Math.min(100, (100 * Math.max(...totalsOf(s))) / targetOf(s))
-}
-
-/** The winners of a finished game, in seat order; nobody while it goes on. */
-export function winnersOf(s: State): string[] {
-  const outcome = roundsOutcome(totalsOf(s), rulesOf(s))
-  return outcome.over ? outcome.winners.map((seat) => playerAt(s.seats, seat)) : []
-}
+/** The points of the finished rounds, computed and never stored: the total of each seat, whether the game is over, its winners, and how far it has come for the HUD (the best total over the one that ends the game). */
+export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
+  (s) => s.rounds,
+  (s) => rulesOf(s),
+)
 
 /**
  * Who the game waits for: the player of the turn or the holder of an action card, always one player. Nobody in the break between two rounds, which its clock ends (the next dealer, for a round that ended with no clock), and nobody once

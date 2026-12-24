@@ -16,5 +16,6 @@ What every game has, whatever its rules: players, turns and phases, actions, an 
 - [Events and the log](12-events-and-the-log.md): what each move says happened, how the platform keeps it and what a board does with it.
 - [Taking a move back](13-taking-a-move-back.md): which moves a player can undo, for how long, and what the platform does with it.
 - [Playing ahead](14-playing-ahead.md): picking a move before the turn comes, and what a board does with it.
+- [The flow of a move](15-the-flow.md): what the kit does around the rules of every engine, and what a game gives it.
 
 What lies on the table is in [Components](../02-components/index.md).

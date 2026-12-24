@@ -1,7 +1,6 @@
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { step } from "./actions"
-export { autoPlayFor, autoPlayStep } from "./autoplay"
+export { autoPlayFor, autoPlayStep, step } from "./flow"
 export { CARDS, CATALOGUE, COMPOSITION, FAMILIES, HAND_SIZE, MISSION_POINTS, ROLES, SET_ASIDE_CARDS, type CardKey, type CardType, type Family, type Role, cardKey, weight } from "./catalogue"
 export { GAME } from "./game"
 export { activePlayerId, availableZones, isOver, phaseOf, progress, waitingFor } from "./machine"

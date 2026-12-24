@@ -1,6 +1,6 @@
 import { playerAt } from "@pbgo/engine-kit"
 import { clue, discard, move, play, shift } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { CLUE_COLORS, type Color, type Face, TOP_VALUE, type Value, faceKey } from "./catalogue"
 import { type Ctx, canClue, close, colorOf, faceOf, fireworkOf, fits, handOf, heightOf, isOver, isTouched, newHeld, open, valueOf, waitingFor } from "./machine"
 import { colorsInPlay } from "./options"

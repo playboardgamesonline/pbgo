@@ -1,8 +1,8 @@
-import { EngineError, closeStep, seatOf } from "@pbgo/engine-kit"
-import { dealRound, discard, draw, flip, place, rest, reveal, take } from "./actions"
-import { type Ctx, gridOf, open, revealedCount, valueOf, waitingFor } from "./machine"
+import { seatOf } from "@pbgo/engine-kit"
+import { dealRound, discard, draw, flip, place, reveal, take } from "./actions"
+import { type Ctx, gridOf, revealedCount, valueOf } from "./machine"
 import { columnCells } from "./scoring"
-import { OPENING_FLIPS, type SkyjoStep, type State } from "./types"
+import { type State, OPENING_FLIPS } from "./types"
 
 /**
  * Playing for an absent player: legal, deterministic and complete (the whole turn, not one click), with a plain strategy that keeps the table
@@ -67,11 +67,9 @@ function firstHidden(s: State, seat: number): number {
 
 /**
  * Plays the current step for `playerId`, who is absent. Legal and complete: the step is over when this returns.
- * `NOT_WAITING` when the game is not waiting for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const { stage } = s
   switch (stage.kind) {
     case "reveal": {
@@ -110,17 +108,3 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
   const after = ctx.s.stage
   if (after.kind === "flip" && after.seat === seatOf(ctx.s.seats, playerId)) flip(ctx, playerId, firstHidden(ctx.s, after.seat))
 }
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string, at?: number): SkyjoStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  rest(ctx, at)
-  return closeStep(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string, at?: number): State {
-  return autoPlayStep(state, playerId, at).state
-}
-

@@ -1,7 +1,6 @@
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { step } from "./actions"
-export { autoPlayFor, autoPlayStep } from "./autoplay"
+export { autoPlayFor, autoPlayStep, step } from "./flow"
 export { CARDS, CATALOGUE, DECK, type ActionEffect, type CardKey, type CardKind, type CardType, type DeckEntry, cardType } from "./catalogue"
 export { GAME } from "./game"
 export { DEFAULT_TARGET, OPTIONS } from "./options"

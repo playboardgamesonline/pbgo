@@ -1,4 +1,4 @@
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { CARDS, GOAT } from "./catalogue"
 import { type Ctx, type Phase, close, handOf, isOver, keyOf, open, phaseOf, waitingFor } from "./machine"
 import type { State } from "./types"

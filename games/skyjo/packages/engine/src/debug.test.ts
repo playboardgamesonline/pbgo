@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { GAME } from "./game"
 import { debugCommands } from "./debug"
-import { step } from "./actions"
+import { step } from "./flow"
 import { gridUp, gridValues, kinds, newState, opened, problems, seedOf, take, values, waiting } from "./test-utils"
 import type { State } from "./types"
 

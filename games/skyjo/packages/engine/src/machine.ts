@@ -1,4 +1,4 @@
-import { type CardFace, EngineError, type RoundsRule, type StepContext, faceOfId, keyOfId, openStep, playerAt, roundsOutcome, sumRounds } from "@pbgo/engine-kit"
+import { type CardFace, type RoundsRule, type StepContext, faceOfId, keyOfId, openStep, playerAt, scoreOfRounds } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE } from "./catalogue"
 import { TARGET_SCORE } from "./options"
 import { sum } from "./scoring"
@@ -63,25 +63,11 @@ export function rulesOf(): RoundsRule {
   return { target: TARGET_SCORE, wins: "low", tie: "shared" }
 }
 
-/** What each seat has banked in the finished rounds. */
-export function totalsOf(s: State): number[] {
-  return sumRounds(s.rounds, s.seats.length)
-}
-
-export function isOver(s: State): boolean {
-  return roundsOutcome(totalsOf(s), rulesOf()).over
-}
-
-/** How far the game has come, for the HUD: the highest total over the target, from 0 to 100 (a negative total counts for nothing). */
-export function progress(s: State): number {
-  return Math.max(0, Math.min(100, (100 * Math.max(...totalsOf(s))) / TARGET_SCORE))
-}
-
-/** The winners of a finished game, in seat order; nobody while it goes on. */
-export function winnersOf(s: State): string[] {
-  const outcome = roundsOutcome(totalsOf(s), rulesOf())
-  return outcome.over ? outcome.winners.map((seat) => playerAt(s.seats, seat)) : []
-}
+/** The points of the finished rounds, computed and never stored: the total of each seat, whether the game is over, its winners, and how far it has come for the HUD (the best total over the one that ends the game). */
+export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
+  (s) => s.rounds,
+  () => rulesOf(),
+)
 
 /** The seats that still have to turn cards over to open the round, in seat order. */
 export function openingSeats(s: State): number[] {
@@ -97,9 +83,4 @@ export function waitingFor(s: State): string[] {
   if (stage.kind === "reveal") return openingSeats(s).map((seat) => playerAt(s.seats, seat))
   if (stage.kind === "between") return isOver(s) || stage.break ? [] : [playerAt(s.seats, s.dealer)]
   return [playerAt(s.seats, stage.seat)]
-}
-
-/** Gives the engine's own refusal for a step the current state does not allow. */
-export function refuse(what: string): EngineError {
-  return new EngineError("INVALID_PHASE", `You cannot ${what} now`)
 }

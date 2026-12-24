@@ -1,8 +1,7 @@
-import { EngineError, deal, issueIds, noteEvent, playerAt, shuffle, startBreak } from "@pbgo/engine-kit"
+import { deal, issueIds, noteEvent, playerAt, shuffle } from "@pbgo/engine-kit"
 import { HAND_SIZE } from "./catalogue"
-import { type Ctx, cardsInPlay, dealNumber, enderOf, isOver, keysOf, leftOf, placerOf, winnersOf } from "./machine"
+import { type Ctx, cardsInPlay, dealNumber, isOver, keysOf, leftOf, placerOf, winnersOf } from "./machine"
 import { handPoints } from "./scoring"
-import { COUNT_SECONDS } from "./types"
 
 /** How a deal goes, from the shuffle to the points (rulebook, p. 1). */
 
@@ -63,24 +62,4 @@ export function endDeal(ctx: Ctx, ender: number): void {
   s.turn = leftOf(s, s.starter)
   noteEvent(ctx, { kind: "end", by: playerAt(s.seats, ender), scores: [...points] })
   if (isOver(s)) noteEvent(ctx, { kind: "over", winners: winnersOf(s) })
-}
-
-/**
- * What follows the deal that just ended, in the step that ended it at the time `at`: the break between two deals (`startBreak`: the count the board plays, then the time to read it), which the clock ends by dealing. A step with no time
- * (a test, a debug command) deals the next deal at once. Nothing while a deal goes on, once the game is over, and for a break that runs already.
- */
-export function rest(ctx: Ctx, at: number | undefined): void {
-  const { s } = ctx
-  if (s.break || isOver(s) || enderOf(s) === null) return
-  const timer = startBreak(at, COUNT_SECONDS)
-  if (timer) s.break = timer
-  else startDeal(ctx, s.turn)
-}
-
-/** The break is over: the clock deals the next deal. */
-export function nextDeal(ctx: Ctx): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (enderOf(s) === null) throw new EngineError("INVALID_PHASE", "The deal is not over")
-  startDeal(ctx, s.turn)
 }

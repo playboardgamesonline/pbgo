@@ -1,4 +1,4 @@
-import { type PlayerResult, type Results, ranks } from "@pbgo/engine-kit"
+import { type Results, rankedResults } from "@pbgo/engine-kit"
 import { isOver, winnersOf } from "./machine"
 import type { State } from "./types"
 
@@ -12,11 +12,6 @@ export const SCORE_LINES = ["tokens", "rounds"] as const
  */
 export function results(s: State): Results | null {
   if (!isOver(s)) return null
-  const rank = ranks(s.won, "high")
   const line = s.seats.length === 2 ? "rounds" : "tokens"
-  const players: PlayerResult[] = s.seats
-    .map((playerId, seat) => ({ playerId, total: s.won[seat]!, rank: rank[seat]!, detail: [{ key: line, points: s.won[seat]! }] }))
-    // the sort is stable: a tie keeps the seat order
-    .sort((a, b) => a.rank - b.rank)
-  return { players, winners: winnersOf(s) }
+  return rankedResults({ seats: s.seats, totals: s.won, wins: "high", winners: winnersOf(s), detail: (seat) => [{ key: line, points: s.won[seat]! }] })
 }

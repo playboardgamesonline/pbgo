@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor, step } from "./flow"
 import { CARDS, CATALOGUE } from "./catalogue"
 import { debugCommands } from "./debug"
 import { GAME } from "./game"

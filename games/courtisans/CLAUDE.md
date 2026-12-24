@@ -23,7 +23,7 @@ Nothing of this game is served from `apps/web/public`: every picture file and ev
   - `src/conformance.test.ts` (the contract of an engine, played the way the server plays it), `src/takeover.test.ts` (absent players and the votes to play for them, on core's rig) and `src/error-codes.test.ts`
 
 ## Engine (`packages/engine/src`)
-- `types.ts` (`State`, `Action`, the events `CourtisansEvent`, the views, the results, `COURTISANS_ERROR_CODES`) · `catalogue.ts` (the 90 cards: `FAMILIES`, `ROLES`, `CARDS`, `CATALOGUE`, `weight`) · `missions.ts` (`MISSIONS`, the twenty missions with their rules, and `evaluateCondition`) · `machine.ts` (`open`/`close` of a step on the kit, the cards, `phaseOf`, `waitingFor`, `progress`) · `scoring.ts` · `results.ts` · `actions.ts` (`step`) · `setup.ts` · `view.ts` · `autoplay.ts` · `debug.ts` · `game.ts` (`GAME`) · `index.ts` (the kit's exports too)
+- `types.ts` (`State`, `Action`, the events `CourtisansEvent`, the views, the results, `COURTISANS_ERROR_CODES`) · `catalogue.ts` (the 90 cards: `FAMILIES`, `ROLES`, `CARDS`, `CATALOGUE`, `weight`) · `missions.ts` (`MISSIONS`, the twenty missions with their rules, and `evaluateCondition`) · `machine.ts` (`open`/`close` of a step on the kit, the cards, `phaseOf`, `waitingFor`, `progress`) · `scoring.ts` · `results.ts` · `actions.ts` (`perform`) · `flow.ts` (the moves on the flow of the kit, `defineFlow`: `step`, `autoPlayStep`, `autoPlayFor`) · `setup.ts` · `view.ts` · `autoplay.ts` · `debug.ts` · `game.ts` (`GAME`) · `index.ts` (the kit's exports too)
 - `test-utils.ts` — `layout` builds a rigged table from the names of the cards (`card("hare", "noble")`), `problems` checks the invariants of a state; not exported
 
 ### How a game goes

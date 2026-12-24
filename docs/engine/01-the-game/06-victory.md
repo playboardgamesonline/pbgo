@@ -55,22 +55,24 @@ Scores over several rounds: the game goes on until somebody reaches a target, th
 | `leaders(totals, wins)` | The seats that hold the best total, in seat order: all of them when tied, none when there is no seat | |
 | `ranks(totals, wins)` | The rank of each seat from 1: a tie shares a rank and the next ones are skipped (1, 2, 2, 4) | |
 | `roundsOutcome(totals, rule)` | `{ over: false }`, or `{ over: true, winners }` with the winning seats | |
+| `scoreOfRounds(rounds, rule)` | `{ totalsOf, isOver, winnersOf, progress }` of a state, from where it keeps its rounds and its rule: what a game over several rounds puts in its definition | |
+| `rankedResults({ seats, totals, wins, winners, detail })` | The `Results` ranked by total, the best first and a tie in seat order; `detail(seat)` gives the lines of a player's score | |
 
 - Store the scores of each round, `rounds[round][seat]`, and derive the totals with `sumRounds`, never store the totals as well ([Lean state](09-state.md#lean-state)).
 - The game is over once some total reaches the target or goes above it, and the winner is the best total, not necessarily that one. A tie for the best total is settled by `tie` (a tie for another place does not matter), and a game with no seat is never over.
-- `winners` and `leaders` are seats, not player ids: `Results.winners` are ids, so map them with the game's seats. `ranks` feeds `PlayerResult.rank`.
+- `winners` of `roundsOutcome` and `leaders` are seats, not player ids; `winnersOf` of `scoreOfRounds` gives the ids that `Results.winners` takes. `ranks` feeds `PlayerResult.rank`.
 
-From `games/flip-7/packages/engine/src/machine.ts`, where the rule comes from an option and the winners become player ids:
+From `games/flip-7/packages/engine/src/machine.ts`, where the rule comes from an option:
 
 ```ts
 export function rulesOf(s: State): RoundsRule {
   return { target: targetOf(s), wins: "high", tie: "playOn" }
 }
-// …
-export function winnersOf(s: State): string[] {
-  const outcome = roundsOutcome(totalsOf(s), rulesOf(s))
-  return outcome.over ? outcome.winners.map((seat) => playerAt(s.seats, seat)) : []
-}
+
+export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
+  (s) => s.rounds,
+  (s) => rulesOf(s),
+)
 ```
 
 ## Objectives

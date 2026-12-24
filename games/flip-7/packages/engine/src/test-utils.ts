@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, createRng, keyOfId } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, type CardKey, cardType } from "./catalogue"
 import { lineScore } from "./scoring"
 import { GAME } from "./game"

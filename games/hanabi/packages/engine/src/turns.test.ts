@@ -1,6 +1,6 @@
 import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { HANABI_ERROR_CODES } from "./types"
 import { cardIn, discardCard, layout, newState, playCard, problems, refusal, turnOf, waiting } from "./test-utils"

@@ -12,20 +12,21 @@ An engine is written from the data up to the definition: the box, the state, the
 | 4 | Options | `options.ts` | Data with no text, normalized by the kit ([Expansions and helpers](../01-the-game/07-parameters.md#expansions-and-helpers), [Options](../01-the-game/07-parameters.md#options)) |
 | 5 | Scoring | `scoring.ts` | Pure functions of the components, never of a state |
 | 6 | The machinery of a step | `machine.ts` | A step opens a private copy and closes it with the stream saved back (`openStep`, `closeStep` and `noteEvent` of the kit, a game gives them its types); the seats are `seatOf`, `playerAt` and `nextSeat`, a card's face `faceOfId`, a card out of a list `removeFrom`; `waitingFor`, `isOver` and the totals are computed from the state ([Nothing is mutated](../01-the-game/09-state.md#nothing-is-mutated), [Carrying a stream](../01-the-game/09-state.md#carrying-a-stream)) |
-| 7 | The rules of play | `round.ts`, `actions.ts` | Everything is checked before anything changes: an illegal move is an `EngineError`, a bug a plain error ([Two kinds of errors](../01-the-game/05-actions.md#two-kinds-of-errors)); piles are drawn with [Decks](../02-components/06-decks-and-piles.md) |
+| 7 | The rules of play | `round.ts`, `actions.ts` | `perform` plays one action, already checked by the flow. Everything is checked before anything changes: an illegal move is an `EngineError`, a bug a plain error ([Two kinds of errors](../01-the-game/05-actions.md#two-kinds-of-errors)); piles are drawn with [Decks](../02-components/06-decks-and-piles.md) |
 | 8 | Setup | `setup.ts` | A table the engine cannot play is refused with `INVALID_PLAYERS`; everything random comes from the seed, and cards get opaque ids ([Starting a game](../01-the-game/01-how-a-game-runs.md#starting-a-game), [Determinism](../01-the-game/09-state.md#determinism), [Random numbers](../01-the-game/09-state.md#random-numbers), [Opaque ids](../01-the-game/10-views.md#opaque-ids)) |
 | 9 | Results | `results.ts` | `Results` once the game is over and `null` before ([Results](../01-the-game/06-victory.md#victory-and-results), [Rounds](../01-the-game/06-victory.md#rounds)) |
 | 10 | The view | `view.ts` | A viewer sees what they may and nothing more, `null` included ([Hidden information](../01-the-game/10-views.md#hidden-information)) |
-| 11 | Absent players | `autoplay.ts` | One waiting player's step, legal and deterministic; `NOT_WAITING` for anybody else ([Playing for an absent player](../01-the-game/03-turns.md#playing-for-an-absent-player), [Turns](../01-the-game/03-turns.md)) |
-| 12 | Debug commands | `debug.ts` | Development only ([Debug commands](../01-the-game/11-the-contract.md#debug-commands)) |
-| 13 | The definition | `game.ts` | One `GameDefinition` exported as `GAME` |
-| 14 | The exports | `index.ts` | The kit and the engine's names |
+| 11 | Absent players | `autoplay.ts` | `autoPlay`, one waiting player's step, legal and deterministic; the flow refuses anybody else with `NOT_WAITING` ([Playing for an absent player](../01-the-game/03-turns.md#playing-for-an-absent-player), [Turns](../01-the-game/03-turns.md)) |
+| 12 | The flow | `flow.ts` | One `defineFlow` of the kit: the checks of an action, the step, the play for an absent player and the break between two rounds are its own ([The flow of a move](../01-the-game/15-the-flow.md)) |
+| 13 | Debug commands | `debug.ts` | Development only ([Debug commands](../01-the-game/11-the-contract.md#debug-commands)) |
+| 14 | The definition | `game.ts` | One `GameDefinition` exported as `GAME` |
+| 15 | The exports | `index.ts` | The kit and the engine's names |
 
 ## The `GAME` export
 
-- `game.ts` builds one `GameDefinition<State, Action, PlayerView>` and exports it as `GAME`. Every hook calls a part above, so the file holds no rule ([A minimal engine](../01-the-game/11-the-contract.md#a-minimal-engine)).
+- `game.ts` builds one `GameDefinition<State, Action, PlayerView>` and exports it as `GAME`. It spreads the flow and every other hook calls a part above, so the file holds no rule ([A minimal engine](../01-the-game/11-the-contract.md#a-minimal-engine)).
 - `index.ts` re-exports the kit with the engine's names, so the binding can import both from `@<slug>/engine`; a name the kit exports cannot be declared again by the engine.
-- A game that wants a history on the screen gives `step` and `autoPlayStep` (and `setupStep` when its setup plays moves) next to `apply` and `autoPlayFor`, and types its events as the last parameter of `GameDefinition`: the platform keeps what they say in the log of the table ([Events and the log](../01-the-game/12-events-and-the-log.md)). `apply` stays, as `step(state, action).state`.
+- The flow gives `step` and `autoPlayStep` next to `apply` and `autoPlayFor`; a game whose setup plays moves adds `setupStep`, and types its events as the last parameter of `GameDefinition`: the platform keeps what they say in the log of the table ([Events and the log](../01-the-game/12-events-and-the-log.md)).
 - The binding re-exports `GAME` ([Wiring the engine into the app](06-wiring-it-in.md)).
 
 From `games/flip-7/packages/engine/src/index.ts`:
@@ -33,7 +34,7 @@ From `games/flip-7/packages/engine/src/index.ts`:
 ```ts
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { step } from "./actions"
+export { autoPlayFor, autoPlayStep, step } from "./flow"
 // …
 export { GAME } from "./game"
 ```

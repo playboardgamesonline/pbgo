@@ -1,6 +1,6 @@
 import { type Rng, createRng, normalizeOptions, playFor, playOn } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { buildCatalogue } from "./catalogue"
 import { GAME, createGame } from "./game"
 import { type Effect, currentId, emit, facesOf, hasCards, livingIds, seatOf, startTurn } from "./machine"

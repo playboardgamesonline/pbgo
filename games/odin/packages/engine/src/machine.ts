@@ -1,6 +1,5 @@
-import { EngineError, type StepContext, closeStep, faceOfId, keyOfId, openStep, playerAt, roundsOutcome, sumRounds } from "@pbgo/engine-kit"
+import { type StepContext, closeStep, faceOfId, keyOfId, openStep, playerAt, scoreOfRounds } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE, COLORS, type CardKey, type ColorKey } from "./catalogue"
-import { TARGET_SCORE } from "./options"
 import { END_RULE } from "./scoring"
 import { readingOrder } from "./sets"
 import type { Face, OdinEvent, State } from "./types"
@@ -115,26 +114,11 @@ export function dealNumber(s: State): number {
 
 // --- Points and the end
 
-/** The points of each seat from the finished deals. Never stored. */
-export function totalsOf(s: State): number[] {
-  return sumRounds(s.scores, s.seats.length)
-}
-
-/** The game ends after the deal that leaves a total at 15 or more (p. 1). */
-export function isOver(s: State): boolean {
-  return roundsOutcome(totalsOf(s), END_RULE).over
-}
-
-/** The winners of a finished game, in seat order: the fewest points, a tie sharing the win (p. 1). Nobody while it goes on. */
-export function winnersOf(s: State): string[] {
-  const outcome = roundsOutcome(totalsOf(s), END_RULE)
-  return outcome.over ? outcome.winners.map((seat) => playerAt(s.seats, seat)) : []
-}
-
-/** How far the game has come, for the HUD: the highest total over the 15 points that end it, from 0 to 100. */
-export function progress(s: State): number {
-  return Math.min(100, (100 * Math.max(0, ...totalsOf(s))) / TARGET_SCORE)
-}
+/** The points of the finished rounds, computed and never stored: the total of each seat, whether the game is over, its winners, and how far it has come for the HUD (the best total over the one that ends the game). */
+export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
+  (s) => s.scores,
+  () => END_RULE,
+)
 
 /**
  * Who the game waits for. Public: the player of the turn; nobody in the break between two deals, which its clock ends, and nobody once the game is over. One
@@ -143,9 +127,4 @@ export function progress(s: State): number {
 export function waitingFor(s: State): string[] {
   if (isOver(s) || enderOf(s) !== null) return []
   return [playerAt(s.seats, s.turn)]
-}
-
-/** The engine's own refusal of an action that the current moment does not take. */
-export function refuse(what: string): EngineError {
-  return new EngineError("INVALID_PHASE", `You cannot ${what} now`)
 }

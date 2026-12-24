@@ -1,4 +1,4 @@
-import { EngineError, type StepContext, closeStep, keyOfId, nextSeat, openStep, playerAt } from "@pbgo/engine-kit"
+import { type StepContext, closeStep, keyOfId, nextSeat, openStep, playerAt } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE } from "./catalogue"
 import { tokensToWin } from "./options"
 import type { LoveLetterEvent, State } from "./types"
@@ -118,9 +118,4 @@ export function progress(s: State): number {
 export function waitingFor(s: State): string[] {
   if (isOver(s) || (s.stage.kind === "between" && s.stage.break)) return []
   return [playerAt(s.seats, s.turn)]
-}
-
-/** Gives the engine's own refusal for a step the current state does not allow. */
-export function refuse(what: string): EngineError {
-  return new EngineError("INVALID_PHASE", `You cannot ${what} now`)
 }

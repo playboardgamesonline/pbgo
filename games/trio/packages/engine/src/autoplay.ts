@@ -1,8 +1,7 @@
-import { EngineError } from "@pbgo/engine-kit"
 import { reveal } from "./actions"
 import { COPIES, type CardNumber, NUMBERS } from "./catalogue"
-import { type Ctx, close, failed, handOf, isOver, numberOf, open, putBack, shownNumbers, waitingFor } from "./machine"
-import { ENDS, type End, type State, type TrioStep } from "./types"
+import { type Ctx, failed, handOf, isOver, numberOf, putBack, shownNumbers } from "./machine"
+import { type End, type State, ENDS } from "./types"
 
 /**
  * Playing for a player who is away: their whole turn at once (one vote for a turn, not one for each card), legal, deterministic, and with what that player
@@ -79,10 +78,9 @@ function choose(ctx: Ctx, seat: number, known: ReadonlyMap<number, CardNumber>):
   return guess(ctx, open.length > 0 ? open : options)
 }
 
-/** Plays the rest of the turn of `playerId`, who is away. `NOT_WAITING` when the game does not wait for them. */
+/** Plays the rest of the turn of `playerId`, who is away. */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const seat = s.turn
   // What the player saw when their turn began: the cards of the turn that failed, before they go back (reading 6)
   const known = new Map<number, CardNumber>()
@@ -92,16 +90,4 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
     for (const card of handOf(s, seat)) known.set(card, numberOf(s, card))
     reveal(ctx, playerId, choose(ctx, seat, known).fields)
   }
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): TrioStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
 }

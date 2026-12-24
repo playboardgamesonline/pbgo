@@ -16,9 +16,9 @@ Exploding Kittens, served by `apps/web` at `/exploding-kittens`. The engine of t
 - `catalogue.ts` — `CARDS` (the card types), `DECKS`, `buildCatalogue`
 - `rules.ts` — `Rules` (cards, decks, effects, options, setup plan) and `ORIGINAL_RULES` · `options.ts` — `OPTIONS` · `effects.ts` — `EFFECTS`, what each action card does
 - `machine.ts` — what every rule is written with: `open` / `close` of a step, card and player helpers, the turn flow (`startTurn`, `endTurn`, `eliminate`…), `openWindow`, `emit`, the `known` bookkeeping
-- `setup.ts` — `setupGame` · `actions.ts` — `play`, `draw`, `defuse`, `give`, `pick` and `step(rules, state, action)`, the one entry point · `combos.ts` — pairs, triples, five different
+- `setup.ts` — `setupGame` · `actions.ts` — `play`, `draw`, `defuse`, `give`, `pick`, `admit` (who may act) and `perform` (plays one action) · `flow.ts` — the moves on the flow of the kit (`defineFlow`, made for the rules of a deck): `step(rules, state, action)` and `autoPlayFor` · `combos.ts` — pairs, triples, five different
 - `window.ts` — the Nope window: `nope`, `pass`, `closeWindow`, `resolveWindow`
-- `autoplay.ts` — `autoPlayFor` · `results.ts` — the ranking · `view.ts` — `playerView` · `debug.ts` — the debug panel
+- `autoplay.ts` — `autoPlay` · `results.ts` — the ranking · `view.ts` — `playerView` · `debug.ts` — the debug panel
 - `game.ts` — `createGame(rules)` gives a `GameDefinition`; `GAME` is `createGame(ORIGINAL_RULES)` · `index.ts` — the exports (`@pbgo/engine-kit` too)
 - `test-utils.ts` — helpers of the tests, not exported
 

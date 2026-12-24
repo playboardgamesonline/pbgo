@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { step } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor, step } from "./flow"
 import { GAME } from "./game"
 import { waitingFor } from "./machine"
 import { newState, players, seedOf } from "./test-utils"

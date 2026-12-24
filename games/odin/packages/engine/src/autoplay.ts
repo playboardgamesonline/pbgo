@@ -1,10 +1,7 @@
-import { EngineError } from "@pbgo/engine-kit"
 import { pass, play } from "./actions"
-import { rest } from "./deal"
 import { cardType } from "./catalogue"
-import { type Ctx, close, handOf, keyOf, keysOf, open, phaseOf, waitingFor } from "./machine"
+import { type Ctx, handOf, keyOf, keysOf, phaseOf } from "./machine"
 import { canLeadWhole, legalPlays, setValue } from "./sets"
-import type { OdinStep, State } from "./types"
 
 /**
  * Playing for an absent player: legal, deterministic and complete (the whole turn, not one click), with the plainest play that keeps the table moving. On a lead it plays the whole hand when it is all of one number or one colour (the deal ends and the player scores nothing), else the card of the
@@ -21,10 +18,9 @@ function lowestOf(ctx: Ctx, hand: readonly number[]): number {
   return choice
 }
 
-/** Plays the current step for `playerId`, who is absent. Legal and complete: the step is over when this returns. `NOT_WAITING` when the game is not waiting for them. */
+/** Plays the current step for `playerId`, who is absent. Legal and complete: the step is over when this returns. */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const phase = phaseOf(s)
   const hand = [...handOf(s, s.turn)]
   const keys = keysOf(s, hand)
@@ -39,17 +35,4 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
   const cards = best.map((index) => hand[index]!)
   // the middle is kept highest number first: its first card is the one taken back, unless the play empties the hand
   play(ctx, playerId, { cards, pick: cards.length === hand.length ? undefined : s.middle[0] })
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string, at?: number): OdinStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  rest(ctx, at)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string, at?: number): State {
-  return autoPlayStep(state, playerId, at).state
 }

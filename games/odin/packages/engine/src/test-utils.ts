@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, createRng, keyOfId, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CARDS, CATALOGUE, type CardKey, type ColorKey, type ExpansionKey, GOAT, HAND_SIZE, SPECIAL_POINTS, THOR, chosenSpecials } from "./catalogue"
 import { GAME } from "./game"
 import { isSet, legalPlays, readingOrder } from "./sets"

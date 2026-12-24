@@ -1,8 +1,7 @@
-import { EngineError, playerAt } from "@pbgo/engine-kit"
+import { playerAt } from "@pbgo/engine-kit"
 import { bonus, bonusChoices, clue, discard, pendingTile, play } from "./actions"
 import { CLUE_COLORS } from "./catalogue"
-import { type Ctx, canDiscard, close, colorOf, handOf, isTouched, open, provenPlayable, valueOf, waitingFor } from "./machine"
-import type { HanabiStep, State } from "./types"
+import { type Ctx, canDiscard, colorOf, handOf, isTouched, provenPlayable, valueOf } from "./machine"
 
 /**
  * Plays the turn of `playerId`, who is away: legal, complete, never a mistake, and deterministic, with no random number. It is a fallback that keeps the
@@ -13,11 +12,9 @@ import type { HanabiStep, State } from "./types"
  * - A bonus tile of 5 Flamboyants that waits for their choice: the information of the tile to the next player, about the rightmost card of their hand (its
  *   value; its colour when a colour may be named, else white); the first card of the discard pile the tile may take.
  *
- * `NOT_WAITING` when the game does not wait for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const next = (s.turn + 1) % s.seats.length
   const tile = pendingTile(s)
   if (tile !== null) {
@@ -38,16 +35,4 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
     return discard(ctx, playerId, { card: (untouched.at(-1) ?? hand.at(-1)!).id })
   }
   clue(ctx, playerId, { target: playerAt(s.seats, next), value: valueOf(s, handOf(s, next).at(-1)!.id) })
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): HanabiStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
 }

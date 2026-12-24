@@ -1,7 +1,7 @@
 import { defaultOptions, engineTextKeys, isSharedErrorCode, playOn, progressOf } from "@pbgo/engine-kit"
 import { reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { COLORS } from "./catalogue"
 import { GAME } from "./game"
 import { CLIENT_ACTIONS, HANABI_ERROR_CODES } from "./types"

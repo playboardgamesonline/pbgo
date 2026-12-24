@@ -1,5 +1,5 @@
 import { playOn, playUntil, removeFrom } from "@pbgo/engine-kit"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import type { CardType } from "./catalogue"
 import { type Ctx, close, isOver, numbersOf, open, typeOf, waitingFor } from "./machine"
 import { FLIP_7 } from "./scoring"

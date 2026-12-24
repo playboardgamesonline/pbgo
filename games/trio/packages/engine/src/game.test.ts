@@ -1,6 +1,6 @@
 import { engineTextKeys, isSharedErrorCode, progressOf } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { SPICY } from "./options"
 import { CLIENT_ACTIONS, TRIO_ERROR_CODES } from "./types"
