@@ -3,7 +3,7 @@
 import type { Face, PlayerView, PublicSeat } from "@dnup/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { useRoundMoment } from "@pbgo/core/lib/round-moment"
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import {
   ActionLabel,
   Aura,
@@ -387,8 +387,8 @@ type AreasProps = {
  * turn is pressed to play it there (A): the same invisible area, with no word, and the area a little brighter under the pointer. There is no other Play button
  */
 function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay, over = null }: AreasProps) {
-  // no area is lit for the turn while the table puts the last round away
-  const putAway = useRoundMoment()
+  // Nobody may play while the table opens, puts a round away or deals: no Play Area is lit then
+  const waiting = usePlayHeld()
   const phase = view.phase
   const [touches, setTouches] = useState<Record<number, Touch>>({})
   const [labels, setLabels] = useState<Record<number, Touch>>({})
@@ -403,7 +403,7 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
         const state: CardState | undefined = offer === "none" ? undefined : effectiveState("interactive", touch)
         const middle = pointInFrame(line.seat, centreOf(box))
         const play = onPlay && ofTurn ? onPlay : undefined
-        const glow = ofTurn && !putAway ? (turnMine ? (play && (touch.hovered || touch.focused) ? TURN_GLOW.aimed : TURN_GLOW.mine) : TURN_GLOW.theirs) : 0
+        const glow = ofTurn && !waiting ? (turnMine ? (play && (touch.hovered || touch.focused) ? TURN_GLOW.aimed : TURN_GLOW.mine) : TURN_GLOW.theirs) : 0
         const depth = CARD.height * line.area.scale
         return (
           <group key={area}>
