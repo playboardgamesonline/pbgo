@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { fitLabel, floorColours, isHex, LIFT_LEVELS, liftTarget, mix, padRadius, rimThickness, stepLift } from "./lift"
+import { fitLabel, floorColours, isHex, labelRoom, LIFT_LEVELS, liftTarget, mix, padRadius, rimThickness, stepLift } from "./lift"
 
 const idle = { hovered: false, focused: false, pressed: false, disabled: false }
 
@@ -125,6 +125,10 @@ describe("fitLabel", () => {
   })
   it("never goes to nothing for a pad with no room", () => {
     expect(fitLabel("Stay", 0, 0.5)).toBeGreaterThan(0)
+  })
+  it("gives a small pad's words nearly its whole width, and a large pad the air it had", () => {
+    expect(labelRoom(0.4, 0.016) / 0.4).toBeGreaterThan(0.8)
+    expect(labelRoom(4, 0.09)).toBeCloseTo(4 - 0.18 - 0.2)
   })
 })
 

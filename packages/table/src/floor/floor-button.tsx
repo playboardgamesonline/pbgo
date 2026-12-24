@@ -8,7 +8,7 @@ import { ExtrudeGeometry, type Group, type Mesh, type MeshBasicMaterial, Path, S
 import { shadowTexture } from "../card/textures"
 import { useLettering } from "../lettering"
 import { TableText, type TextStyle } from "../seat/table-text"
-import { fitLabel, floorColours, liftTarget, padRadius, rimThickness, stepLift } from "./lift"
+import { fitLabel, floorColours, labelRoom, liftTarget, padRadius, rimThickness, stepLift } from "./lift"
 import { useStandIn } from "./stand-in"
 import { type FloorTone, toneColour, useFloorTones } from "./tones"
 
@@ -177,7 +177,7 @@ export function FloorButton({ at, width, depth, tone, label, labelHeight = 0.55,
         </mesh>
       </group>
       <group ref={raised}>
-        <TableText text={label} style={lettering} height={fitLabel(label, width - 2 * border - 0.2, labelHeight)} position={[0, TEXT_Y, 0]} font={letters.display} opacity={disabled ? 0.55 : 1} layer={6} />
+        <TableText text={label} style={lettering} height={fitLabel(label, labelRoom(width, border), labelHeight)} position={[0, TEXT_Y, 0]} font={letters.display} opacity={disabled ? 0.55 : 1} layer={6} />
       </group>
       {/* What the pointer reaches: the whole pad, and a little past it, so that the edge is easy to find */}
       {pressable && (
