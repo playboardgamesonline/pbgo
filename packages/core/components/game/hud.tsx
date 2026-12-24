@@ -19,7 +19,7 @@ import { TablePlayers } from "./table-players"
 import { useSiteSettings } from "../settings-provider"
 import { useBinding } from "../../lib/binding-context"
 import { cornerLogoHeight } from "../../lib/corner-logo"
-import { RAIL } from "../../lib/rail"
+import { BOARD_ASIDE_VW, RAIL } from "../../lib/rail"
 import { RailContext, useRail } from "../../lib/use-rail"
 import { PromptHost } from "./prompt-host"
 import { useAidsSync } from "./aids"
@@ -63,7 +63,7 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
 
 /**
  * Standard game screen: the table (children) full screen. On a computer the right of it is the column of information (`lib/rail`), laid on the table with no card behind it: the social dock, the round, the players with their scores and the crown that turns beside the one who plays, the last turns of the
- * log, and the chat at its foot, a little wider than the column; the board is centred in the rest (`RailContext`), with the game's logo at the top left. The social panel opens over the column, never over the board: what the column says is put away meanwhile (`invisible`), so that nothing shows around the panel.
+ * log, and the chat at its foot, a little wider than the column; the board stands a hair to the left of the middle, clear of it (`RailContext`, `RAIL.centre`), with the game's logo at the top left. The social panel opens over the column, never over the board: what the column says is put away meanwhile (`invisible`), so that nothing shows around the panel.
  *
  * Where the window has no room for the column (a phone, a tablet held upright) the same parts stand in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),
  * in the game's look; top right the social dock, the one island in the platform's look, with the settings and the way out, and the players of the table with their scores under it; bottom right the chat of the table, which only shows when it has
@@ -97,7 +97,7 @@ export function GameHud({
   // tall as the window: the banner passes over them too and moves nothing (the owner's rule). The layer lets the pointer through to the table, and `contents` keeps the overlay's own pointer events
   return (
     <MotionConfig reducedMotion="user">
-      <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground" data-turned={turned || undefined} data-rail={rail > 0 || undefined} data-corners={rail === 0 || undefined} style={{ ...(turned && TURNED_STYLE), "--rail": `${rail}px` } as React.CSSProperties}>
+      <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground" data-turned={turned || undefined} data-rail={rail > 0 || undefined} data-corners={rail === 0 || undefined} style={{ ...(turned && TURNED_STYLE), "--rail": `${rail}px`, "--rail-mirror": rail > 0 ? `calc(${rail}px - ${BOARD_ASIDE_VW}vw)` : "0px" } as React.CSSProperties}>
         <div className="absolute inset-0">
           <RailContext.Provider value={rail}>{children}</RailContext.Provider>
         </div>

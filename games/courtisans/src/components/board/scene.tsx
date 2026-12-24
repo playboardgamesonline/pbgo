@@ -1,7 +1,7 @@
 "use client"
 
 import { FAMILIES, type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { Euler, Quaternion, Vector3 } from "three"
 import { useCourtisans } from "../game/context"
 import { useInteraction } from "../game/interaction"
@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration } from "@pbgo/table"
+import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration, useViewport } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import {
   CARD_SCALE,
@@ -729,7 +729,8 @@ export default function Scene3D(props: {
   // The table: the teal of the back of the courtiers, dark, with the lozenges of the back, empty, and a very small star of the back where their lines cross, tone on tone
   const { catalog, view } = useCourtisans()
   const back = useMatPicture(catalog.courtierBackUrl)
-  const camera = useMemo(() => cameraFor(view.players.length), [view.players.length])
+  const viewport = useDeferredValue(useViewport())
+  const camera = useMemo(() => cameraFor(view.players.length, viewport), [view.players.length, viewport])
   const surface = useMemo(
     () => gameCloth("#00282b", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.3 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.35 }], "velvet"),
     [back],

@@ -2,13 +2,14 @@
 
 import { useSyncExternalStore } from "react"
 import { isTurned, turnSize } from "@pbgo/core/lib/phone-turn"
-import { railWidth } from "@pbgo/core/lib/rail"
+import { boardAside, railWidth } from "@pbgo/core/lib/rail"
 import type { Viewport } from "./fit"
 
-/** The room the board has in a window: all of it but the column of information at its right (`lib/rail` of core) */
+/** The part of a window a board is centred in, and how much of it the column of information at its right covers (`lib/rail` of core) */
 function boardOf(size: { width: number; height: number }): Viewport {
   const rail = railWidth(size)
-  return { width: size.width - rail, height: size.height, rail }
+  const aside = boardAside(rail, size.width)
+  return { width: size.width - aside, height: size.height, rail: rail - aside }
 }
 
 /** What a window is taken to be before there is one: a laptop */
@@ -29,5 +30,5 @@ function snapshot(): Viewport {
   return last
 }
 
-/** The size of the part of the window a board is centred in, in pixels: the window, less the column of information at its right where there is one, followed as it is resized. Give it to `useDeferredValue` before fitting a camera to it, so that a window dragged to another size does not fit the camera at every step */
+/** The size of the part of the window a board is centred in, in pixels, with what the column of information covers of its right (`rail`), followed as it is resized. Give it to `useDeferredValue` before fitting a camera to it, so that a window dragged to another size does not fit the camera at every step */
 export const useViewport = (): Viewport => useSyncExternalStore(subscribe, snapshot, () => FALLBACK)

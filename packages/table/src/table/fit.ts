@@ -3,7 +3,7 @@ import { aspectScale, type CameraSettings } from "./camera"
 
 const RAD = Math.PI / 180
 
-/** The size of the part of the window a board is centred in, in pixels, and how much of the window the column of information takes beside it (`railWidth` of core; absent or 0: none, the information is in the corners, over the board) */
+/** The size of the part of the window a board is centred in, in pixels, and how much of its right the column of information covers (`rail`: the table is centred in the whole of it and kept clear of the column; absent or 0: none, the information is in the corners, over the board) */
 export type Viewport = { width: number; height: number; rail?: number }
 
 /** A rectangle of the window, in pixels from its top left corner */
@@ -166,7 +166,8 @@ export function fitCamera(
   { seen, reach = [], avoid = [], coverage = 0.04, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, headroom = 0, nearest = 13, leastUnit = 38 }: FitOptions,
 ): Fit {
   const edge = Math.max(gap, air * viewport.height)
-  const room: Rect = { left: gap, top: Math.max(edge, headroom * viewport.height), right: viewport.width - gap, bottom: viewport.height - edge }
+  const right = viewport.rail ? Math.max(gap, viewport.rail + PLATFORM_HUD.gap) : gap
+  const room: Rect = { left: gap, top: Math.max(edge, headroom * viewport.height), right: viewport.width - right, bottom: viewport.height - edge }
   const half = Math.tan((base.fov * RAD) / 2)
   const scale = aspectScale(viewport.width / viewport.height)
   const farthest = Math.max(nearest, viewport.height / 2 / (leastUnit * half))
@@ -210,6 +211,16 @@ export function fitCamera(
   // Out from under the boxes when that costs no more than `dodgeUnit`; otherwise as near as the window allows, and no farther than `dodgeUnit` for the boxes' sake
   return result(clearAt ?? Math.max(insideAt, dodgeLimit))
 }
+
+/** How much wider than the room beside the column a table framed with air at its sides may be taken to be (`clearScale`) */
+const COLUMN_AIR = 1.08
+
+/**
+ * How much farther a camera whose distance a board sets itself, and does not fit (`fitCamera`), has to stand for a table framed for 1.6 to be clear of the column of information: the rig backs it off for the window alone, not for what the column covers of its
+ * right. The air the framing leaves at the sides is not kept beside the column, which has its own (`COLUMN_AIR`). 1 for a window with no column
+ */
+export const clearScale = ({ width, height, rail = 0 }: Viewport): number =>
+  rail > 0 ? Math.max(1, aspectScale(((width - 2 * rail) * COLUMN_AIR) / height) / aspectScale(width / height)) : 1
 
 /** How far the camera really stands for a window: the `distance` of its settings, backed off by the rig on a narrow window */
 export const standingDistance = (camera: CameraSettings, { width, height }: Viewport) => camera.distance * aspectScale(width / height)

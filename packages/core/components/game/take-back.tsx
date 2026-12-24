@@ -60,7 +60,7 @@ export function TakeBack() {
         <AnimatePresence>{offered && <TakeBackButton key={`open-${version}`} code={game.code} inMs={shown.inMs} onUpdate={line.onUpdate} />}</AnimatePresence>
       </div>
       <NoticeShade show={!!taken} />
-      <div className="pointer-events-none absolute right-(--rail,0px) left-0 z-30 flex -translate-y-1/2 justify-center px-4" style={{ top: `${INFO_MOMENT.top * 100}%` }}>
+      <div className="pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) z-30 flex -translate-y-1/2 justify-center px-4" style={{ top: `${INFO_MOMENT.top * 100}%` }}>
         <AnimatePresence>
           {taken && (
             <InfoMomentView

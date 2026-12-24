@@ -22,7 +22,7 @@
   }
 }
 
-/* The screen of a game that has the column of information at its right (`lib/rail`): a computer, a tablet held sideways. `--rail` is how wide it is, 0px without it */
+/* The screen of a game that has the column of information at its right (`lib/rail`): a computer, a tablet held sideways. `--rail` is how wide it is, 0px without it, and `--rail-mirror` the room to leave at the left for what is drawn between the two to be centred on the board */
 @custom-variant rail {
   &:where([data-rail] *) {
     @slot;

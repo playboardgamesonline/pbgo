@@ -80,7 +80,7 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, label
 export function BetMoment({ open, className, ...row }: BetMomentProps & { open: boolean }) {
   const mode = useMotion()
   return (
-    <div className={cn("pointer-events-none absolute right-(--rail,0px) left-0 top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]", className)}>
+    <div className={cn("pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]", className)}>
       <AnimatePresence>{open && <BetMomentView key="bet" {...row} motion={mode} />}</AnimatePresence>
     </div>
   )

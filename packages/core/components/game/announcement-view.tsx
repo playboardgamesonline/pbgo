@@ -263,7 +263,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
       aria-hidden
       data-hud="announcement"
       className={cn(
-        "pointer-events-none absolute inset-0 flex justify-center rail:pr-(--rail)",
+        "pointer-events-none absolute inset-0 flex justify-center rail:pr-(--rail) rail:pl-(--rail-mirror)",
         // the shade of a notice lies on the table alone, under the corners of the HUD and the column of information; a full veil covers them
         !r.fadeGradient && "z-40",
         // the 9 % of the screen's height of `vh(9)`, written for Tailwind
