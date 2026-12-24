@@ -22,7 +22,7 @@ export type TermsUpdateTexts = {
 
 export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
   en: {
-    title: "Our terms are changing",
+    title: "The terms are changing",
     from: (date) => `The new terms apply from ${date}.`,
     required: "Accept the new terms to keep using your account.",
     optional: "Optional",
@@ -30,10 +30,10 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     later: "Later",
     signOut: "Sign out",
     deleteAccount: "Delete my account",
-    newsletterFailed: "The terms are accepted, but we couldn't sign you up for the newsletter. Try again in your notification settings.",
+    newsletterFailed: "The terms are accepted, but the newsletter sign-up didn't work. Try again in your notification settings.",
   },
   fr: {
-    title: "Nos conditions changent",
+    title: "Les conditions changent",
     from: (date) => `Les nouvelles conditions s'appliquent à partir du ${date}.`,
     required: "Accepte les nouvelles conditions pour continuer à utiliser ton compte.",
     optional: "Facultatif",
@@ -44,7 +44,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "Les conditions sont acceptées, mais ton inscription à la newsletter n'a pas marché. Réessaie dans tes paramètres de notification.",
   },
   es: {
-    title: "Nuestras condiciones cambian",
+    title: "Las condiciones cambian",
     from: (date) => `Las nuevas condiciones se aplican a partir del ${date}.`,
     required: "Acepta las nuevas condiciones para seguir usando tu cuenta.",
     optional: "Opcional",
@@ -52,10 +52,10 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     later: "Más tarde",
     signOut: "Cerrar sesión",
     deleteAccount: "Eliminar mi cuenta",
-    newsletterFailed: "Las condiciones están aceptadas, pero no pudimos suscribirte al boletín. Inténtalo de nuevo en tus ajustes de notificaciones.",
+    newsletterFailed: "Las condiciones están aceptadas, pero la suscripción al boletín no ha funcionado. Inténtalo de nuevo en tus ajustes de notificaciones.",
   },
   de: {
-    title: "Unsere Bedingungen ändern sich",
+    title: "Die Bedingungen ändern sich",
     from: (date) => `Die neuen Bedingungen gelten ab dem ${date}.`,
     required: "Akzeptiere die neuen Bedingungen, um dein Konto weiter zu nutzen.",
     optional: "Freiwillig",
@@ -66,7 +66,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "Die Bedingungen sind akzeptiert, aber die Anmeldung zum Newsletter hat nicht geklappt. Versuch es in deinen Benachrichtigungseinstellungen noch einmal.",
   },
   zh: {
-    title: "我们的条款有变更",
+    title: "条款有变更",
     from: (date) => `新条款自${date}起生效。`,
     required: "请接受新条款，以继续使用你的账户。",
     optional: "选填",
@@ -88,7 +88,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "規約への同意は完了しましたが、ニュースレターを登録できませんでした。通知設定からもう一度お試しください。",
   },
   ru: {
-    title: "Наши условия меняются",
+    title: "Условия меняются",
     from: (date) => `Новые условия вступают в силу ${date}.`,
     required: "Прими новые условия, чтобы и дальше пользоваться аккаунтом.",
     optional: "Необязательно",
@@ -99,7 +99,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "Условия приняты, но подписаться на рассылку не удалось. Попробуй ещё раз в настройках уведомлений.",
   },
   ar: {
-    title: "شروطنا تتغيّر",
+    title: "الشروط تتغيّر",
     from: (date) => `تسري الشروط الجديدة ابتداءً من ${date}.`,
     required: "اقبل الشروط الجديدة لمواصلة استخدام حسابك.",
     optional: "اختياري",
@@ -110,7 +110,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "تم قبول الشروط، لكن تعذّر اشتراكك في النشرة الإخبارية. حاول مجددًا من إعدادات الإشعارات.",
   },
   bn: {
-    title: "আমাদের শর্তাবলি বদলাচ্ছে",
+    title: "শর্তাবলি বদলাচ্ছে",
     from: (date) => `নতুন শর্তাবলি ${date} থেকে কার্যকর হবে।`,
     required: "তোমার অ্যাকাউন্ট ব্যবহার চালিয়ে যেতে নতুন শর্তাবলি মেনে নাও।",
     optional: "ঐচ্ছিক",
@@ -121,7 +121,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "শর্তাবলি মেনে নেওয়া হয়েছে, কিন্তু নিউজলেটারে সাবস্ক্রাইব করা যায়নি। নোটিফিকেশন সেটিংসে আবার চেষ্টা করো।",
   },
   hi: {
-    title: "हमारी शर्तें बदल रही हैं",
+    title: "शर्तें बदल रही हैं",
     from: (date) => `नई शर्तें ${date} से लागू होंगी।`,
     required: "अपना खाता इस्तेमाल करते रहने के लिए नई शर्तें स्वीकार करो।",
     optional: "वैकल्पिक",
@@ -132,7 +132,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     newsletterFailed: "शर्तें स्वीकार हो गई हैं, लेकिन न्यूज़लेटर की सदस्यता नहीं हो पाई। सूचना सेटिंग्स में फिर से कोशिश करो।",
   },
   pt: {
-    title: "Nossos termos vão mudar",
+    title: "Os termos vão mudar",
     from: (date) => `Os novos termos valem a partir de ${date}.`,
     required: "Aceite os novos termos para continuar usando sua conta.",
     optional: "Opcional",
@@ -140,7 +140,7 @@ export const TERMS_UPDATE_TEXTS: Record<SiteLocale, TermsUpdateTexts> = {
     later: "Mais tarde",
     signOut: "Sair",
     deleteAccount: "Excluir minha conta",
-    newsletterFailed: "Os termos foram aceitos, mas não conseguimos inscrever você na newsletter. Tente de novo nas configurações de notificação.",
+    newsletterFailed: "Os termos foram aceitos, mas a inscrição na newsletter não funcionou. Tente de novo nas configurações de notificação.",
   },
   ko: {
     title: "이용약관이 바뀌어요",
