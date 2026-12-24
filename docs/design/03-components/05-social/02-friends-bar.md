@@ -19,3 +19,11 @@ One card for all the chips, a `MovingCard` ([the card under the pointer](01-soci
 ```specimen
 friends-bar-panel
 ```
+
+## The friends in one button
+
+`FriendsButton` is the friends on the screen of a game, at the left of the pill of the dock: how many friends are connected after a green dot, the icon, and the first three as pictures that overlap, with the count of what waits for the visitor (messages, requests, invitations) on their corner. A press opens the social panel. With no friend connected it is the icon alone, which has the count.
+
+```specimen
+friends-button
+```

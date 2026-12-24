@@ -56,14 +56,14 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
     <div className={cn("flex flex-col items-end gap-8 short:gap-6 rail:contents", className)}>
       {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
       <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} fallback={guest} /> : guest}</div>
-      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-2" />
+      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-2" />
     </div>
   )
 }
 
 /**
  * Standard game screen: the table (children) full screen. On a computer the right of it is the column of information (`lib/rail`), laid on the table with no card behind it: the social dock, the round, the players with their scores and the crown that turns beside the one who plays, the last turns of the
- * log, and the chat at its foot, a little wider than the column; the board stands a hair to the left of the middle, clear of it (`RailContext`, `RAIL.centre`), with the game's logo at the top left. The social panel opens over the column, never over the board: what the column says is put away meanwhile (`invisible`), so that nothing shows around the panel.
+ * log, and the chat at its foot, a little wider than the column; the board stands a hair to the left of the middle, clear of it (`RailContext`, `RAIL.centre`), with the game's logo at the top left. The social panel opens over the column and the chat and moves nothing: the header goes over the chat while it is open, and what is under the panel is put away once it is covered (`invisible`, after the time the panel takes), so that nothing shows through it or around it.
  *
  * Where the window has no room for the column (a phone, a tablet held upright) the same parts stand in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),
  * in the game's look; top right the social dock, the one island in the platform's look, with the settings and the way out, and the players of the table with their scores under it; bottom right the chat of the table, which only shows when it has
@@ -105,11 +105,11 @@ export function GameHud({
           {rail > 0 && <CornerLogo />}
           <header
             className={cn(
-              "pointer-events-none absolute z-20 flex pt-[max(1.25rem,env(safe-area-inset-top))]",
+              "pointer-events-none absolute z-20 flex group-has-[[data-slot=social-dock][data-state=open]]/hud:z-40 pt-[max(1.25rem,env(safe-area-inset-top))]",
               // the foot of the column is the chat's: its field, and its last messages while they show
               rail > 0
-                ? "inset-y-0 right-0 flex-col pb-20 transition-[padding] duration-slow ease-standard motion-reduce:transition-none group-has-[[data-chat-shown]]/hud:pb-60"
-                : "inset-x-0 top-0 items-start justify-between gap-4 pr-[max(1.5rem,env(safe-area-inset-right))] pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] short:gap-2 short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]",
+                ? "inset-y-0 right-0 flex-col pb-20 [transition:padding_250ms_var(--ease-standard),z-index_0s_250ms] group-has-[[data-slot=social-dock][data-state=open]]/hud:[transition:padding_250ms_var(--ease-standard)] motion-reduce:[transition:z-index_0s_250ms] group-has-[[data-chat-shown]]/hud:pb-60"
+                : "inset-x-0 top-0 items-start justify-between gap-4 [transition:z-index_0s_250ms] group-has-[[data-slot=social-dock][data-state=open]]/hud:[transition:none] pr-[max(1.5rem,env(safe-area-inset-right))] pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] short:gap-2 short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]",
             )}
             style={rail > 0 ? { width: rail, paddingRight: RAIL.margin } : undefined}
           >

@@ -5,7 +5,7 @@ import { DEMO_ACCOUNT } from "@pbgo/accounts/demo"
 import { DEMO_AVATARS } from "@pbgo/accounts/demo-avatars"
 import { Avatar, AvatarCount, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { ChatWindow } from "@pbgo/ui/platform/chat-window"
-import { FriendsBar, FriendsBarList } from "@pbgo/ui/platform/friends-bar"
+import { FriendsBar, FriendsBarList, FriendsButton } from "@pbgo/ui/platform/friends-bar"
 import { PresenceDot } from "@pbgo/ui/platform/friends-panel"
 import { InvitationsCard } from "@pbgo/ui/platform/invitations-card"
 import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
@@ -79,6 +79,23 @@ export function BarSpecimen({ empty = false }: { empty?: boolean }) {
       <div className="glass flex h-14 items-center rounded-2xl border px-2 shadow-surface">
         <FriendsBar friends={empty ? [] : FRIENDS} gameIcon={gameIcon} onJoin={nothing} onShareLink={nothing} />
       </div>
+    </div>
+  )
+}
+
+/** The pill of a game's screen: the friends, which open the panel, a line, and the visitor's picture, which opens the menu. The buttons do nothing here. */
+export function FriendsButtonSpecimen() {
+  return (
+    <div className="flex h-14 items-center gap-1 rounded-full border glass pr-2.75 pl-2 shadow-surface">
+      <FriendsButton friends={FRIENDS} waiting={3} />
+      <Separator orientation="vertical" className="mr-2 data-vertical:h-6 data-vertical:self-center" />
+      <button type="button" aria-label="Account of Oré" className="flex rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+        <Avatar>
+          <AvatarImage src={DEMO_ACCOUNT.avatarUrl ?? undefined} alt="" />
+          <AvatarFallback>O</AvatarFallback>
+          <PresenceDot status="online" />
+        </Avatar>
+      </button>
     </div>
   )
 }
