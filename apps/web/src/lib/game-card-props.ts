@@ -82,7 +82,7 @@ export function durationShort(minutes: number | undefined | null): string | unde
 const SUGGESTION_PICTURE_WIDTH = 192
 
 /**
- * What a suggestion of the search field of the home draws of a game (`GameSearchBox`): its cover, else its background, filling a small 4:3 frame, else its logo or its icon contained on it (none: a
+ * What a suggestion of the search field of the home draws of a game (`HomeSearch`): its cover, else its background, filling a small 4:3 frame, else its logo or its icon contained on it (none: a
  * plain frame), its players, its duration and its age in one line ("2–8 players · 45 min · Ages 8+"), and a badge beside its name: "Coming soon" for a game to come, "Beta" for a live game whose registry
  * entry says `beta` (`isBetaGame`), even one just added, "New" for any other live game added in the last `NEW_GAME_DAYS` days (`isNewGame`, at `now`, the moment the page is rendered).
  */

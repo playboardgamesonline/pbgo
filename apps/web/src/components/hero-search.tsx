@@ -11,8 +11,8 @@ import { useHubTexts } from "@/lib/i18n/site-locale"
  * follows at once, so no button sends it. Enter takes the visitor down to the results, and a text sent that is the name of a category becomes that category (`searchAsCategory`), as from the home.
  */
 export function HeroSearch() {
-  const { categories, filter, pick, setQuery } = useGameSearch()
-  const { filters, clearAll } = useGameFilters()
+  const { categories, filter, pick, setQuery, shown } = useGameSearch()
+  const { filters, clearAll } = useGameFilters({ categories, filter, pick, found: shown.length })
   const t = useHubTexts().search
   return (
     <PageSearch

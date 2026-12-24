@@ -76,8 +76,8 @@ export function ListFilterSegments({ filters, onClearAll }: { filters: readonly 
   )
 }
 
-/** Every filter of the page in a sheet that comes up from the foot of a phone's screen, with, at its foot, the button that clears them and the one that shows what they leave (`showLabel`: "Show 12 games"). */
-export function ListFilterSheet({ open, onClose, filters, onClearAll, showLabel }: { open: boolean; onClose: () => void; filters: readonly ListFilter[]; onClearAll: () => void; showLabel: string }) {
+/** Every filter of the page in a sheet that comes up from the foot of a phone's screen, with, at its foot, the button that clears them and the one that shows what they leave (`showLabel`: "Show 12 games"): it closes the sheet, or leads to them (`onShow`) where they are on another page. */
+export function ListFilterSheet({ open, onClose, onShow = onClose, filters, onClearAll, showLabel }: { open: boolean; onClose: () => void; onShow?: () => void; filters: readonly ListFilter[]; onClearAll: () => void; showLabel: string }) {
   const t = useHubTexts().filters
   const none = filters.every((filter) => filter.value === undefined)
   return (
@@ -93,7 +93,7 @@ export function ListFilterSheet({ open, onClose, filters, onClearAll, showLabel 
         <Button type="button" variant="ghost" size="xl" disabled={none} onClick={onClearAll}>
           {t.clear}
         </Button>
-        <Button type="button" size="xl" className="flex-1" onClick={onClose}>
+        <Button type="button" size="xl" className="flex-1" onClick={onShow}>
           {showLabel}
         </Button>
       </div>

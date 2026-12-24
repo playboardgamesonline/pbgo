@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Cancel01Icon, FilterHorizontalIcon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, FilterHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type HugeiconsIconProps } from "@hugeicons/react"
 
 import { cn } from "../utils"
@@ -77,6 +77,16 @@ function FilterButton({ className, children, ...props }: React.ComponentProps<"b
     <button type="button" className={cn(ROUND, className)} {...props} data-slot="filter-button">
       <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
       {children}
+    </button>
+  )
+}
+
+/** The white button at the end of a bar whose results are on another page: it sends the search. It is the magnifier alone, round, until the bar has the room for its word (`lg`). */
+function FilterSubmit({ className, children, ...props }: Omit<React.ComponentProps<"button">, "children"> & { children: string }) {
+  return (
+    <button type="button" data-slot="filter-submit" aria-label={children} className={cn(PRESS, "ms-1.5 flex size-13 shrink-0 items-center justify-center bg-foreground text-base text-background hover:bg-foreground/85 lg:w-auto lg:px-6", className)} {...props}>
+      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 lg:hidden" aria-hidden="true" />
+      <span aria-hidden="true" className="max-lg:hidden">{children}</span>
     </button>
   )
 }
@@ -178,5 +188,5 @@ function DialFigure({ minutes, className }: { minutes: number; className?: strin
   )
 }
 
-export { FilterBar, FilterButton, FilterCount, FilterMore, FilterSection, FilterSegment, FilterTiles, SeatsFigure, DialFigure }
+export { FilterBar, FilterButton, FilterCount, FilterMore, FilterSection, FilterSegment, FilterSubmit, FilterTiles, SeatsFigure, DialFigure }
 export type { FilterSegmentProps, FilterTile }

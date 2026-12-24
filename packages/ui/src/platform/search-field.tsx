@@ -1,11 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Search01Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { cn } from "../utils"
-import { SearchBarClear } from "./search-bar"
+import { Badge } from "./badge"
+import { Button } from "./button"
 
 type SearchFieldProps = Omit<React.ComponentProps<"input">, "value" | "onChange" | "type" | "onSubmit"> & {
   /** What a screen reader hears of the search and of its field: "Search games". */
@@ -16,7 +17,7 @@ type SearchFieldProps = Omit<React.ComponentProps<"input">, "value" | "onChange"
   clearLabel: string
   /** The field inside a bar that has the background (`FilterBar`): it draws none of its own. */
   bare?: boolean
-  /** Enter in the field. The list follows the text as it is typed, so there is no button that sends it. */
+  /** Enter in the field: down to the list, which follows the text as it is typed, or to the page of the results. */
   onSearch?: () => void
 }
 
@@ -60,18 +61,93 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
         {...props}
       />
       {value !== "" && (
-        <SearchBarClear
+        <Button
+          data-slot="search-field-clear"
+          type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label={clearLabel}
-          className="rounded-full"
+          className="rounded-full text-muted-foreground"
           onClick={() => {
             onValueChange("")
             own.current?.focus()
           }}
-        />
+        >
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+        </Button>
       )}
     </form>
   )
 }
 
-export { SearchField }
-export type { SearchFieldProps }
+/**
+ * The suggestions of the field, under the bar and over the page (it is placed from the nearest `relative` box, the one round the bar): a list of what the text finds so far, each a link (`SearchSuggestion`), in a glass panel as wide as
+ * that box. The page owns what is suggested, which one is active (the arrow keys move it: the field keeps the focus, `aria-activedescendant`) and when the list shows. Give it the `id` the field's
+ * `aria-controls` names, and a `label`.
+ */
+function SearchSuggestions({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="search-suggestions"
+      role="listbox"
+      className={cn(
+        "absolute inset-x-0 top-full z-30 mt-2 flex flex-col gap-0.5 border glass [--glass-opacity:97%] nest-3xl/2 shadow-float animate-in fade-in-0 slide-in-from-top-1 duration-fast",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+type SearchSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"> & {
+  /** The picture that stands for it (a game's cover), in a small 4:3 frame, or nothing: a plain frame then. */
+  picture?: string
+  /** `cover` (the default): the picture fills the frame (a cover). `contain`: it sits whole on the plain frame (a logo, an icon). */
+  pictureFit?: "cover" | "contain"
+  /** What it is: the name of the game. */
+  title: string
+  /** A line under the title, dimmed: "2–8 players · 45 min". */
+  detail?: string
+  /** A word in a badge just after the title: "Coming soon", "New". */
+  badge?: string
+  /** The one the arrow keys are on: it is drawn as under the pointer, and Enter follows it. */
+  active?: boolean
+}
+
+/**
+ * One suggestion: a link with its picture at the left, 96px wide in a 4:3 frame (`rounded-tile`), then, from the left, its title with its badge just after it and a line under them. Its corner is
+ * the panel's less its padding (`rounded-nested`). It is grey under the pointer and while it is `active`.
+ */
+function SearchSuggestion({ className, picture, pictureFit = "cover", title, detail, badge, active = false, ...props }: SearchSuggestionProps) {
+  return (
+    <a
+      data-slot="search-suggestion"
+      role="option"
+      aria-selected={active}
+      data-active={active ? "" : undefined}
+      className={cn("flex items-center gap-4 rounded-nested p-2 text-left outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
+      {...props}
+    >
+      <span aria-hidden="true" className="flex aspect-4/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
+        {picture && (
+          // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
+          <img src={picture} alt="" className={cn("size-full", pictureFit === "cover" ? "object-cover" : "object-contain p-2")} />
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <span className="flex max-w-full items-center gap-2">
+          <span className="truncate text-base text-foreground">{title}</span>
+          {badge && (
+            <Badge variant="outline" className="shrink-0">
+              {badge}
+            </Badge>
+          )}
+        </span>
+        {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+      </span>
+    </a>
+  )
+}
+
+export { SearchField, SearchSuggestion, SearchSuggestions }
+export type { SearchFieldProps, SearchSuggestionProps }

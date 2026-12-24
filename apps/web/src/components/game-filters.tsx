@@ -1,10 +1,9 @@
 "use client"
 
 import { Brain02Icon, ChildIcon, GridViewIcon, HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
-import { AGE_LIMITS, ANY_AGE, ANY_COMPLEXITY, COMPLEXITY_LEVELS, MANY_PLAYERS, NO_FILTER, PLAYER_COUNTS } from "@pbgo/catalog/filter"
+import { AGE_LIMITS, ANY_AGE, ANY_COMPLEXITY, COMPLEXITY_LEVELS, MANY_PLAYERS, NO_FILTER, PLAYER_COUNTS, type GameFilter } from "@pbgo/catalog/filter"
 import { DialFigure, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filter-bar"
 import { cn } from "@pbgo/ui/utils"
-import { useGameSearch } from "@/components/game-search"
 import { TileIcon, type ListFilter } from "@/components/list-filters"
 import { categoryIcon } from "@/lib/category-icons"
 import { categoryName } from "@/lib/i18n/hub"
@@ -28,11 +27,11 @@ function Bars({ level }: { level: number }) {
 }
 
 /**
- * The filters of `/games`, for the bar of the page and the sheet of a phone (`ListFilter`): the players as seats round a table, the duration as a dial and the category with its icon are segments of the bar, the
- * complexity and the age stand behind its round button. Each filters the list at once and goes into the address (`GameSearch`). The rules are `@pbgo/catalog/filter`'s.
+ * The filters of a search of the games, for the bar and the sheet of a phone (`ListFilter`), from the picks and the way to change them: the players as seats round a table, the duration as a dial and the category
+ * with its icon are segments of the bar, the complexity and the age stand behind its round button. `/games` filters its list at once (`GameSearch`), the public home sends the picks there (`HomeSearch`). `found` is
+ * how many games they leave, which the button of the sheet says. The rules are `@pbgo/catalog/filter`'s.
  */
-export function useGameFilters(): { filters: ListFilter[]; clearAll: () => void; showLabel: string } {
-  const { categories, filter, pick, shown } = useGameSearch()
+export function useGameFilters({ categories, filter, pick, found }: { categories: readonly string[]; filter: GameFilter; pick: (next: GameFilter) => void; found: number }): { filters: ListFilter[]; clearAll: () => void; showLabel: string } {
   const words = useHubTexts()
   const t = words.filters
   const locale = useSiteLocale()
@@ -135,5 +134,5 @@ export function useGameFilters(): { filters: ListFilter[]; clearAll: () => void;
       tiles: () => <FilterTiles label={t.age} className="grid-cols-5" tiles={AGES.map((age) => ({ value: age, label: `${age}+` }))} picked={AGES.filter((age) => age === filter.age)} onToggle={(age) => pick({ ...filter, age: one(age, filter.age) })} />,
     },
   ]
-  return { filters, clearAll: () => pick({ ...NO_FILTER, query: filter.query }), showLabel: t.show(words.list.games(shown.length)) }
+  return { filters, clearAll: () => pick({ ...NO_FILTER, query: filter.query }), showLabel: t.show(words.list.games(found)) }
 }

@@ -2,7 +2,7 @@
 
 Modules: `@pbgo/ui/platform/search-field`, `@pbgo/ui/platform/filter-bar`
 
-The search of a list that follows what is typed, and its filters, in one capsule. There is no button that sends it, since the list under it is the answer.
+The search of the site and its filters, in one capsule. Over a list, the list follows what is typed, so no button sends it. On a page that leads to the results (the public home), a white button at the end does.
 
 ```specimen
 search-field-and-filters
@@ -15,4 +15,14 @@ search-field-and-filters
 - `FilterTiles` is what there is to pick, drawn: a figure over its label, or before it (`inline`). The picks are white, and a press on one takes it back. One pick or several is the page's choice.
 - `SeatsFigure` is a round table with its seats, `DialFigure` the part of an hour. An icon or a [cover tile](../04-surfaces/index.md) does as well.
 
-Use a segment for the two or three filters people ask for first, and the round button for the others. On a phone the bar has the field and `FilterButton`, which opens every filter in a [bottom sheet](../03-overlays/08-bottom-sheet.md). The search with its button, for a page that leads to the results, is the [search bar](03-search-bar.md).
+Use a segment for the two or three filters people ask for first, and the round button for the others. On a phone the bar has the field and `FilterButton`, which opens every filter in a [bottom sheet](../03-overlays/08-bottom-sheet.md).
+
+## Sending the search
+
+`FilterSubmit` is the button of a search whose results are on another page: the last thing in the bar, white, with its word from `lg` and the magnifier alone under it. On a phone the bar leaves it out: Enter sends the search, and so does the button at the foot of the sheet of filters.
+
+## The suggestions
+
+There, the field can suggest what its text finds, in `SearchSuggestions`: a glass panel 8px under the bar, over the page, placed from the nearest `relative` box. Each `SearchSuggestion` is a link: its picture in a 4:3 frame (a cover fills it, a logo sits whole on it with `pictureFit="contain"`), its title with a badge ("Coming soon", "New") and a dimmed line under them. It is grey under the pointer and while it is `active`.
+
+The field keeps the focus: it is a `combobox` whose `aria-controls` names the list and whose `aria-activedescendant` names the active suggestion. The arrow keys move the active one, Enter follows it (Enter with none active sends the search), Escape and leaving the field close the list. A press on a suggestion must not take the focus from the field first (`onMouseDown` prevents it), or the list would close before the link is followed.

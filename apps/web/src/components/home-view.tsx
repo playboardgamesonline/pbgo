@@ -47,15 +47,15 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
           {/* The hero, the page of a visitor who is not signed in (a signed-in member is sent to their own home, `/play`, by the proxy): the title in two lines of the same size, in sentence case, in Geist
               at a weight of 720 and a tracking of -0.048em (`display-title`), in which some letters are pieces of a game table that move now and then (`TitlePiece`: a coin that spins, the suits of a deck in turn and a die that turns, for three "o", and two
               dark blue cards after "games", `TitleCards`), then what the platform is: its figures in pills (`LiveStats`, which keeps `Stats` alive: the players online now, with a green dot, members who are connected or guests who sit at a table, and the members, both counted in Supabase and
-              refreshed in the browser every half minute, and the games of the catalog) and what costs nothing (`Perks`), and the search under them (`HomeSearch`: one glass box, the field on its first line, which suggests games as the visitor types, and on its second the filters at the left, the categories first, and the Search button at the right, which takes the visitor to the results on `/games`), on the page's black,
+              refreshed in the browser every half minute, and the games of the catalog) and what costs nothing (`Perks`), and the search under them (`HomeSearch`: the capsule of `/games`, the field, which suggests games as the visitor types, then the filters and the Search button, which takes the visitor to the results on `/games`), on the page's black,
               flat, and nothing else (no gradient, no table, no grid of thin lines, no game pieces) */}
           <section className="pt-navbar">
             <div className="mx-auto flex w-full max-w-page flex-col items-center px-gutter pt-20 pb-12 text-center sm:pt-28">
               <HomeTitle lines={t.home.title} />
               <LiveStats className="mt-8" initial={figures} games={games.length} />
               <Perks className="mt-6" items={t.home.perks} />
-              {/* 64px under what the platform is, which it covers none of; from `sm` no wider than the title (`max-w-hero-bar`) */}
-              <div className="mt-16 w-full max-w-3xl sm:max-w-hero-bar">
+              {/* 64px under what the platform is, which it covers none of */}
+              <div className="mt-16 w-full max-w-5xl">
                 <HomeSearch games={suggestions} categories={categoriesOf(games)} />
               </div>
             </div>

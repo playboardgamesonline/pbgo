@@ -7,8 +7,8 @@ import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /** The search screen of `/games` on a member's phone (`PhoneSearch`): the text and the filters of the page's search (`GameSearch`), and the games they find as rows, each leading to its page. */
 export function GamesPhoneSearch() {
-  const { filter, setQuery, shown } = useGameSearch()
-  const { filters, clearAll, showLabel } = useGameFilters()
+  const { categories, filter, pick, setQuery, shown } = useGameSearch()
+  const { filters, clearAll, showLabel } = useGameFilters({ categories, filter, pick, found: shown.length })
   const t = useHubTexts()
   return (
     <PhoneSearch label={t.search.label} placeholder={t.search.placeholder} query={filter.query} onQueryChange={setQuery} filters={filters} onClearAll={clearAll} showLabel={showLabel}>
