@@ -7,9 +7,6 @@ import { tableQuads } from "./layout"
  */
 export const CAMERA: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34, targetX: 0, targetZ: 0.8 }
 
-/** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
-export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, targetX: 0, targetZ: 0 }
-
 /**
  * The least a unit of the table may be at the point the camera looks at, in pixels (the kit's is 38): twelve cards a seat and eight seats must fit a tablet held across (1024 by 768), so the cards of the seats at the far side are small there (about 15 to 20 px wide at eight
  * seats). Below it the table is kept in the middle and `fits` is false. It is also how small the table may be made to get out from under the platform's boxes (`dodgeUnit`, which the kit holds at 6.5 % of the window's height unless told): a grid of twelve cards under the log of the turns

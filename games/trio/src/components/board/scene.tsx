@@ -42,7 +42,7 @@ import { useDeferredValue, useMemo, useState } from "react"
 import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { type Drawn, drawnOf, type Moment } from "./drawn"
 import { fanKeysFor, NO_FAN, type Returning } from "./fan"
 import {
@@ -378,7 +378,7 @@ export function Scene(props: SceneProps) {
     [back],
   )
   return (
-    <Table camera={camera} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

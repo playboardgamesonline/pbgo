@@ -58,7 +58,7 @@ import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { matOf } from "./mat"
 import { areaPoses, asidePoses, CARD, cardScaleOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses, seenHand } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
@@ -513,7 +513,7 @@ export function Scene(props: SceneProps) {
   const back = useMatPicture(props.catalog.backUrl)
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS, back), [theme.surface, theme.surfaceDark, theme.accent, back])
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

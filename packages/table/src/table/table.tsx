@@ -39,7 +39,7 @@ export type { Vignette } from "./table-vignette"
 const TableDebug = lazy(() => import("../debug/table-debug"))
 
 export type TableProps = {
-  /** DOM id of the canvas's wrapper; when no `photo` is set, the share image falls back to the pixels of the canvas inside it (default `TABLE_CANVAS_ID`) */
+  /** DOM id of the canvas's wrapper (default `TABLE_CANVAS_ID`) */
   id?: string
   /** Where the camera looks at the table from. Read on every frame, so a game can change it live */
   camera: CameraSettings
@@ -51,8 +51,6 @@ export type TableProps = {
   surface: SurfaceProps
   /** The lights: true for the defaults. A table of flat materials needs none */
   lights?: boolean | LightsProps
-  /** Where the share photo of the game over is taken from. Without it the share image is the pixels of the canvas */
-  photo?: CameraSettings
   /** How close the camera sees (default 0.1). Read once, when the canvas is created */
   near?: number
   /** How far the camera sees (default 300). Read once, when the canvas is created */
@@ -151,7 +149,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, photo, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
   const framed = useFramedTable()
   // The column of information at the right of a game's screen: the board is centred beside it, and the table goes on under it
   const rail = useContext(RailContext)
@@ -199,7 +197,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
               <GameEnd live={live} base={camera} celebration={celebration} />
               <CameraRig settings={live.current} intro={entrance} playIntro={(playIntro ?? true) && !reduced && redrawn === 0} held={held} rail={rail} />
               {lights && <Lights {...(lights === true ? {} : lights)} />}
-              {photo && <SharePhoto settings={photo} />}
+              <SharePhoto settings={camera} />
               <OpeningProvider held={held}>
                 <RailContext.Provider value={rail}>
                   <CameraSettingsContext.Provider value={camera}>
@@ -212,7 +210,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
               <Sweep to={sweepTo} round={round} />
               {debugging && (
                 <Suspense fallback={null}>
-                  <TableDebug camera={camera} intro={entrance} photo={photo} lights={lights} surface={surface} />
+                  <TableDebug camera={camera} intro={entrance} lights={lights} surface={surface} />
                 </Suspense>
               )}
               <Loaded onLoaded={onLoaded} />

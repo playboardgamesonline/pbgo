@@ -217,7 +217,7 @@ export const ENGINE_RULES: StepDefinition = {
     `When the rules spec \`docs/games/${game.slug}/rules.md\` exists it is the source: its open points were validated with it, so do not ask the owner for them again. When it does not (a game taken on without one), the rulebook is the source and every case it leaves open goes in your questions. The plan and each slice's pull request wait for the owner's go: stop with \`STATUS: questions\`.`,
   ],
   needsFolder: true,
-  check: { kind: "stage", gate: { stage: "engine" } },
+  check: { kind: "stage", gate: { stage: "engine", tests: true } },
 }
 
 export const ENGINE_BOARD: StepDefinition = {

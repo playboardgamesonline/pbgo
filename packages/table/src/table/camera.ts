@@ -19,7 +19,7 @@ export type CameraIntro = { enabled: boolean; duration: number; zoom: number; ro
 /** The defaults of the entrance. Copy it for a game's own knobs: the camera reads the object it is given on every frame */
 export const CAMERA_INTRO: CameraIntro = { enabled: true, duration: 2.6, zoom: 1.45, rotate: 22, tilt: 12 }
 
-/** The knobs a debug panel offers for a `CameraSettings`: the table's camera, and the camera of the share photo */
+/** The knobs a debug panel offers for a `CameraSettings` */
 export const CAMERA_FIELDS = {
   tilt: ["tilt °", 0, 85, 0.5],
   yaw: ["yaw °", -180, 180, 1],

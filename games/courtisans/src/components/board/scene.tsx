@@ -49,7 +49,7 @@ import {
   BUTTON_PAD,
 } from "./layout"
 import { PACE_SETTINGS } from "./pacing"
-import { cameraFor, INTRO, PHOTO } from "./camera"
+import { cameraFor, INTRO } from "./camera"
 import { type Textures, useTextures } from "./textures"
 
 /** The light of the table (`TABLE_LOOKS` of the kit) */
@@ -733,7 +733,7 @@ export default function Scene3D(props: {
     [back],
   )
   return (
-    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}

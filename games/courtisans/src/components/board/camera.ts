@@ -18,5 +18,3 @@ export function cameraFor(players: number, viewport: Viewport): CameraSettings {
 /** The entrance of the camera, when the opening begins: it starts farther, turned and tilted, and settles on `CAMERA`. */
 export const INTRO: CameraIntro = { enabled: true, duration: 2.6, zoom: 1.45, rotate: 22, tilt: 12 }
 
-/** The camera of the share photo of the finished table: farther, so that the whole table is in the picture. */
-export const PHOTO: CameraSettings = { tilt: 34, yaw: 0, distance: 50, fov: 28, targetX: 0, targetZ: -0.8 }

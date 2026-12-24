@@ -4,7 +4,7 @@ import { setPhotoCapture, setTableCapture } from "@pbgo/core/lib/photo"
 import { useThree } from "@react-three/fiber"
 import { useEffect } from "react"
 import { type Camera, type Object3D, PerspectiveCamera, type Scene, Vector2, type WebGLRenderer } from "three"
-import { type CameraSettings, placeCamera } from "./camera"
+import { aspectScale, type CameraSettings, placeCamera } from "./camera"
 
 type Still = {
   gl: WebGLRenderer
@@ -23,7 +23,7 @@ function takeStill({ gl, scene, camera, settings, width, height, hide }: Still):
   // The photo sees as near and as far as the live camera does
   const { near, far } = camera as PerspectiveCamera
   const photo = new PerspectiveCamera(settings.fov, width / height, near, far)
-  placeCamera(photo, settings)
+  placeCamera(photo, settings, { distanceScale: aspectScale(width / height) })
   photo.updateMatrixWorld()
 
   const masks: Object3D[] = []
@@ -52,11 +52,11 @@ function takeStill({ gl, scene, camera, settings, width, height, hide }: Still):
 }
 
 export type SharePhotoProps = {
-  /** Where the photo is taken from. Read when the photo is taken, so a game can change it live */
+  /** The camera of the board: the photo is what the players had in front of them. Read when the photo is taken */
   settings: CameraSettings
 }
 
-/** Registers the table's photo for the share card of the game over: the table seen by its own camera, at the size asked for. Anything with `userData.hiddenInPhoto` set is left out of it */
+/** Registers the table's photo for the share card of the game over: the table seen from where the board is, at the size asked for, a little farther when the photo is narrower than the board's window. Anything with `userData.hiddenInPhoto` set is left out of it */
 export function SharePhoto({ settings }: SharePhotoProps) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)

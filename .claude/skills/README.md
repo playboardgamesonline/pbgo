@@ -30,7 +30,7 @@ A game goes through six stages, and `pnpm check:game <slug>` says which it has r
 | The game's folder, its Sanity project and Studio | `game-new` | the Studio is open | written |
 | The Studio's forms, the seed | `game-sanity-create` | the drafts are seeded | written |
 | Game assets: the art of the game's own Sanity | `game-assets` (GAM-34) | the owner has handed the art over and looked at it | written |
-| The engine | `engine-rules` | `check:game --stage engine` exits 0 | written |
+| The engine | `engine-rules` | `check:game --stage engine --tests` exits 0 | written |
 | The binding and the board | `engine-board` | `check:game --stage board` exits 0 | written |
 | Content and go-live | `game-go-live` | `check:game --stage content` exits 0, then the switches are turned (`--stage live` exits 0) | written |
 
@@ -49,7 +49,7 @@ A game goes through six stages, and `pnpm check:game <slug>` says which it has r
 - `game-go-live` — put a finished game live: the gate `check:game --stage content`, what only a person can say, the preview, the two switches of the registry, the checks of production (`pnpm check:production <slug>`)
 
 ### ENGINE
-- `engine-rules` — write a game's engine from its rulebook: the plan first (rules as coded, the cases left open, who sees what, the blocks and the gaps), the slices, the tests and the contract suite, the gate `check:game --stage engine`
+- `engine-rules` — write a game's engine from its rulebook: the plan first (rules as coded, the cases left open, who sees what, the blocks and the gaps), the slices, the tests and the contract suite, the gate `check:game --stage engine --tests`
 - `engine-board` — (written by the engine lane, carried out by whoever mounts a board, usually the GAME agent) hand an engine to the app and draw its board on `@pbgo/table`: the binding and its three tests, the board from the blocks of the table, tuning, the checks in a browser (`pnpm check:board <slug>`: the windows, the controls pressed with the mouse, the cases of `GAME.debug` as frames, a reload, the start, a player who is away; two seats and a phone for the rest), the gate `check:game --stage board`
 
 ### PLATFORM

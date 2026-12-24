@@ -6,7 +6,7 @@ import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { type Landing, removalSequence, type RemovalState, restoredCells, type Stage, shownColumns } from "./columns"
 import { CARD, cardScaleOf, cellOrigin, cellPlace, cellPose, discardPose, flightFrom, heldPose, LAYOUT_FIELDS, LAYOUT_SETTINGS, landingOn, pilePlaces, plateSettings, seatsOf } from "./layout"
 import { cardKey, cellKey, type Entrance, HELD_KEY, type Origin, PACE_FIELDS, PACE_SETTINGS, type Removal } from "./pacing"
@@ -397,7 +397,7 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // The mat is data, from the colours of the game's settings: the table bakes the mosaic once and lights its middle
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} surface={SKYJO_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
