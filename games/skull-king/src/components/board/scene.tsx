@@ -17,6 +17,7 @@ import {
   useHandDrag,
   ZoneGlow,
   effectiveState,
+  HAND_ACTION_SETTINGS,
   HandAction,
   HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
@@ -82,6 +83,13 @@ import {
 import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
+
+/** The two buttons that say what the Tigress is played as: a little wider than the kit's, with larger words, since what they say is the whole choice */
+const DECLARATION_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.74, label: 0.12 }
+/** The same on a phone, whose hand is held small: buttons a finger finds, with words that are read */
+const DECLARATION_PHONE_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.92, depth: 0.29, label: 0.15 }
+/** The short side of a window, in pixels, under which it is a phone's */
+const PHONE = 500
 
 /** The light of the table (`TABLE_LOOKS` of the kit) */
 const LIGHT = tableLight("skull-king")
@@ -177,6 +185,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
+  const viewport = useViewport()
+  const declaration = Math.min(viewport.width, viewport.height) < PHONE ? DECLARATION_PHONE_SETTINGS : DECLARATION_SETTINGS
   const lettering = useLettering()
   const { theme } = useSiteSettings()
   const seatTheme = useSeatTheme()
@@ -391,8 +401,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
               {/* The Tigress picked: what she is played as, a Pirate or an Escape (p. 10), the two buttons just right of the hand, the one action of the hand that has no object */}
               {step.kind === "play" && choice.tigress !== null && (
                 <>
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={1} tone="primary" label={words.asPirate} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "pirate"))} />
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={0} tone="neutral" label={words.asEscape} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "escape"))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={declaration} index={1} tone="primary" label={words.asPirate} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "pirate"))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={declaration} index={0} tone="neutral" label={words.asEscape} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "escape"))} />
                 </>
               )}
             </>
