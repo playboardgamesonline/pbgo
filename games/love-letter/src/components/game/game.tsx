@@ -17,6 +17,7 @@ import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -121,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return

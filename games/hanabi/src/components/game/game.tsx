@@ -15,6 +15,7 @@ import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -121,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         const { score, rating } = view.results
         // the end takes the place of a turn or a last round that was still waiting for the move to play out
         if (rating === null) announce(t("defeatTitle"), "defeat", { subtitle: words.endMistakes, replace: ["turn", "round"] })
-        else announce(catalog.ratings[rating].label, "victory", { subtitle: `${t("pointsShort", { points: score })} · ${catalog.ratings[rating].line}`, sound: "victory", seats: seatsFor(view.hands.map((hand) => hand.playerId)), replace: ["turn", "round"] })
+        else announce(catalog.ratings[rating].label, "victory", { subtitle: `${t(pointsKey(score), { points: score })} · ${catalog.ratings[rating].line}`, sound: "victory", seats: seatsFor(view.hands.map((hand) => hand.playerId)), replace: ["turn", "round"] })
       }
       return
     }

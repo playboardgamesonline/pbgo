@@ -17,6 +17,7 @@ import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { PrimaryButton } from "@pbgo/core/components/home/screen"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
@@ -188,7 +189,7 @@ function BoardContent({
       "Banquet announcement": button(() => announce(catalog.banquetStartText, "start", { sound: "victory" })),
       "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { sound: "turn", seats: seatsFor(view.me ? [view.me.id] : []) })),
       "Victory announcement": button(() => {
-        const { phrase, detail, winners } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }))
+        const { phrase, detail, winners } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }))
         announce(phrase || t("winnerTitle"), "victory", {
           subtitle: detail || `${game.players[0]?.nickname ?? "?"} · 9 pts`,
           sound: "victory",
@@ -321,7 +322,7 @@ function BoardContent({
       ),
     [log],
   )
-  const victory = ending?.text && !ending.scoreboard ? winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points })) : null
+  const victory = ending?.text && !ending.scoreboard ? winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points })) : null
 
   // What another player did to the viewer, said on their screen alone (the kit's moments of information): an assassin that eliminated a card of their domain, shown since it is gone from the table
   const moments = useInfoMoments<CourtisansEvent>({
