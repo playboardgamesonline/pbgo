@@ -1,5 +1,5 @@
 import { playOn, playUntil } from "@pbgo/engine-kit"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { CATALOGUE, JOKER } from "./catalogue"
 import { type Ctx, close, isOver, nextBettorOf, nextDealerOf, nextToPlayOf, open, sortHand, totalsOf, waitingFor } from "./machine"
 import { MISSION_KEYS, type MissionKey } from "./missions"

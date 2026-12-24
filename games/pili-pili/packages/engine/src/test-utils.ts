@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, type Submissions, createRng, issueIds, keyOfId, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, type CardKey } from "./catalogue"
 import { GAME } from "./game"
 import { MISSIONS, MISSION_KEYS, type MissionKey } from "./missions"

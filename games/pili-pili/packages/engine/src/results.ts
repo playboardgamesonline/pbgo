@@ -1,4 +1,4 @@
-import { type PlayerResult, type Results, ranks } from "@pbgo/engine-kit"
+import { type Results, rankedResults } from "@pbgo/engine-kit"
 import { isOver, totalsOf, winnersOf } from "./machine"
 import type { State } from "./types"
 
@@ -12,22 +12,18 @@ export const SCORE_LINES = ["missed", "missions", "made"] as const
 export function results(s: State): Results | null {
   if (!isOver(s)) return null
   const totals = totalsOf(s)
-  const rank = ranks(totals, "low")
-  const players: PlayerResult[] = s.seats
-    .map((playerId, seat) => {
+  return rankedResults({
+    seats: s.seats,
+    totals,
+    wins: "low",
+    winners: winnersOf(s),
+    detail: (seat) => {
       const missed = s.sheet.reduce((sum, row) => sum + Math.abs(row.bets[seat]! - row.tricks[seat]!), 0)
-      return {
-        playerId,
-        total: totals[seat]!,
-        rank: rank[seat]!,
-        detail: [
-          { key: "missed", points: missed },
-          { key: "missions", points: totals[seat]! - missed },
-          { key: "made", points: s.sheet.filter((row) => row.bets[seat] === row.tricks[seat]).length },
-        ],
-      }
-    })
-    // the sort is stable: a tie keeps the seat order
-    .sort((a, b) => a.rank - b.rank)
-  return { players, winners: winnersOf(s) }
+      return [
+        { key: "missed", points: missed },
+        { key: "missions", points: totals[seat]! - missed },
+        { key: "made", points: s.sheet.filter((row) => row.bets[seat] === row.tricks[seat]).length },
+      ]
+    },
+  })
 }
