@@ -4,6 +4,7 @@ import {
   type Between,
   boxOfRect,
   byPlayers,
+  chairsOf,
   cornersOfArea,
   cornersOfBox,
   type Field,
@@ -11,11 +12,12 @@ import {
   HOTSPOT_HIT_Y,
   joinBoxes,
   onTable,
+  type Place,
   plateAbove,
   plateBoxOf,
-  type Pose,
   pointInFrame,
   polygonsOverlap,
+  type Pose,
   type Quad,
   RESTING_HEIGHT,
   row,
@@ -35,9 +37,6 @@ import {
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
-
-/** A place on the table, in world units: x to the right, z toward the viewer */
-export type Place = { x: number; z: number }
 
 /**
  * The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`). The seats stand all around the table like the chairs of a real one, the viewer in front, and everything of a seat lies in the
@@ -118,9 +117,6 @@ export function seatSpots(ids: readonly string[], meId: string | null): Map<stri
   })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
-
-/** The chairs of a table: its players, and one more for a spectator, who has none in front (the ring of `seats` is that of the table with one more player) */
-export const chairsOf = (players: number, seated = true): number => (seated ? players : players + 1)
 
 /** The chairs of the fullest table, for what is laid out for a table whose size is not said: the smallest cards */
 const FULL_TABLE = TABLE_PLAYERS[1]

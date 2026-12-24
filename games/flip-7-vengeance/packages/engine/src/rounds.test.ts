@@ -1,7 +1,6 @@
 import { NEXT_ROUND, ROUND_BREAK_SECONDS, SYSTEM_PLAYER } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
-import { autoPlayStep } from "./autoplay"
+import { autoPlayStep, step } from "./flow"
 import { GAME } from "./game"
 import { deal, deckTitles, discardTitles, give, hit, kinds, layout, lineTitles, problems, refusal, statusOf, stay, viewOf, waiting } from "./test-utils"
 import { COUNT_SECONDS, type State } from "./types"
@@ -182,7 +181,7 @@ describe("the end of the game", () => {
   })
 
   it("plays on, round after round, when the most points are tied (open point 19)", () => {
-    const tied = allStay(layout({ lines: { ana: ["number-10"], bob: ["number-12"], cleo: ["number-1"] }, rounds: [[200, 198, 50]] }))
+    const tied = allStay(layout({ lines: { ana: ["number-10"], bob: ["number-12"], cleo: ["number-1"] }, rounds: [[190, 188, 50]] }))
     expect(tied.rounds.at(-1)).toEqual([10, 12, 1])
     expect(GAME.isOver(tied)).toBe(false)
     expect(viewOf(tied, null).phase.kind).toBe("between")

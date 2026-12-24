@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { decisionOf, give, hit, kinds, layout, lineTitles, problems, refusal, statusOf, stay, viewOf, waiting } from "./test-utils"
 
 // "Modifier cards" (booklet pages 11 and 12): you may play a Modifier card on any player who hasn't busted, including those who have chosen to
