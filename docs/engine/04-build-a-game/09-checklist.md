@@ -30,7 +30,7 @@ One line per rule, each linking to the page that owns it. A line that is not tru
 - Every layer has its file, and `pnpm --filter @<slug>/engine test` and `typecheck` pass ([Testing the engine](07-testing.md)).
 - `src/takeover.test.ts` is adapted to the new engine ([Testing turns](07-testing.md#testing-turns)).
 - `src/conformance.test.ts` passes, with the `secretsFor` of the game ([The conformance test](07-testing.md#the-conformance-test)).
-- `pnpm check:game <slug> --stage engine` exits 0 ([How far a game has got](01-steps.md#how-far-a-game-has-got)).
+- `pnpm check:game <slug> --stage engine --tests` exits 0 ([How far a game has got](01-steps.md#how-far-a-game-has-got)).
 
 ## The binding
 
