@@ -185,7 +185,7 @@ scene-playmat
 At the game over, the share dialog makes an image of the finished table; the panel itself is the shared UI's ([Game over](../../design/04-in-game/07-game-over.md)). `Table` registers a capture function (`setPhotoCapture` of core) that renders the scene once from where the board's camera stands, at the size the dialog asks for: the photo is what the players had in front of them, in its light. A game sets nothing. Shared: `packages/table/src/table/share-photo.tsx`; the component `SharePhoto` is internal.
 
 - The photo has a camera of its own, placed by `placeCamera` from the `camera` of the table, with no entrance, and backed off by `aspectScale` for the shape of the photo: neither the entrance nor the move toward the winners changes it. It sees as near and as far as the live camera.
-- An object with `userData.hiddenInPhoto` set is left out of the picture: use it for what is not part of the table itself, such as a veil laid over the screen. Only objects visible at that moment are hidden, and they come back right after.
+- An object with `userData.hiddenInPhoto` set is left out of the picture: use it for what is not part of the table itself. The hand held on the screen and the dark that falls around the winners are. Only objects visible at that moment are hidden, and they come back right after.
 - The render goes through the live renderer, sized for the photo and not for the screen. The renderer's size, pixel ratio and live view are restored afterwards, even if the render throws.
 - The Share Photo folder of the table's debug panel has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/08-tuning.md)).
 
