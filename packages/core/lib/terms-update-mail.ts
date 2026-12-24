@@ -210,12 +210,12 @@ export function termsUpdateMailParts(site: Pick<MailSite, "contact">, vars: Term
       mailParagraph(vars.emails),
       mailParagraph(vars.changes),
       mailParagraph(vars.action),
-      mailButton(vars.button, vars.link),
       mailParagraph(SIGNATURE),
+      mailButton(vars.button, vars.link),
       mailRule(),
       mailParagraph(vars.why, { small: true, last: true }),
     ],
-    text: [vars.greeting, "", vars.news, "", vars.emails, "", vars.changes, "", vars.action, "", `${vars.button}: ${vars.link}`, "", SIGNATURE, "", vars.why, "", `${vars.questions} ${site.contact}`].join("\n"),
+    text: [vars.greeting, "", vars.news, "", vars.emails, "", vars.changes, "", vars.action, "", SIGNATURE, "", `${vars.button}: ${vars.link}`, "", vars.why, "", `${vars.questions} ${site.contact}`].join("\n"),
   }
 }
 

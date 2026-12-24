@@ -6,8 +6,8 @@
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.emails}</Text></Paragraph>
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.changes}</Text></Paragraph>
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">{data.action}</Text></Paragraph>
-<Button href="{data.link}" notrack="true" bgColor="#fafafa" textColor="#060606" borderRadius="12" innerXPadding="22" innerYPadding="13" fontSize="15" align="left">{data.button}</Button>
 <Paragraph fontSize="15" lineHeight="160"><Text textColor="#a1a1a1">oré ˖ ࣪⊹)</Text></Paragraph>
+<Button href="{data.link}" notrack="true" bgColor="#fafafa" textColor="#060606" borderRadius="12" innerXPadding="22" innerYPadding="13" fontSize="15" align="left">{data.button}</Button>
 <Divider color="#242424" paddingTop="16" paddingBottom="8" />
 <Paragraph fontSize="13" lineHeight="155"><Text textColor="#737373">{data.why}</Text></Paragraph>
 <Paragraph fontSize="12" lineHeight="150" paddingTop="24"><Text textColor="#737373">{data.questions} </Text><Link notrack="true" href="mailto:hey@playboardgamesonline.app">hey@playboardgamesonline.app</Link><Text textColor="#737373">.</Text><Br /><Link notrack="true" href="https://playboardgamesonline.app">Play Board Games Online · playboardgamesonline.app</Link></Paragraph>
