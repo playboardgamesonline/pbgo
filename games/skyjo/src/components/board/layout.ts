@@ -1,5 +1,5 @@
 import { COLUMNS, ROWS } from "@skyjo/engine"
-import { boxOfPoses, byPlayers, cornersOfBox, type Field, onAxis, onTable, type Place, plateAbove, plateBoxOf, type Pose, pointInFrame, SEAT_ARCS, SEAT_SETTINGS, type SeatSettings, seats, type Spot, type TableBox } from "@pbgo/table"
+import { boxOfPoses, byPlayers, chairsOf, cornersOfBox, type Field, onAxis, onTable, type Place, plateAbove, plateBoxOf, pointInFrame, type Pose, SEAT_ARCS, SEAT_SETTINGS, seats, type SeatSettings, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0, the one across at half a turn, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
@@ -61,9 +61,6 @@ export const CARD = { width: 1.2, height: 1.93, radius: (1.2 * 29.3) / 296 }
  * opponents would stand in the strip of the piles, and at seven and eight the grids next to the viewer's would lie over it, so those seats keep farther from the viewer
  */
 const FIRST_OPPONENT: Readonly<Record<number, number>> = { ...SEAT_ARCS, 3: 149, 7: 58, 8: 58 }
-
-/** The chairs of a table: its players, and one more for a spectator, who has none in front (the ring of `seats` is that of the table with one more player) */
-export const chairsOf = (players: number, seated = true) => (seated ? players : players + 1)
 
 /** The chairs of the fullest table that has a ring of its own, for what is laid out for a table whose size is not said: the smallest cards */
 const FULL_TABLE = 8

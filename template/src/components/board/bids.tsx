@@ -1,9 +1,9 @@
 "use client"
 
 import type { PlayerView } from "@template/engine"
-import { Zone, type ZoneCard } from "@pbgo/table"
+import { chairsOf, Zone, type ZoneCard } from "@pbgo/table"
 import { useEffect, useState } from "react"
-import { bidRowPose, chairsOf, dealtFrom } from "./layout"
+import { bidRowPose, dealtFrom } from "./layout"
 import { bidBackTexture, bidFaceTexture, CARD_SIZE } from "./textures"
 
 /** How long the row of bid cards stays on the table once the bids are in, so that it is seen going */

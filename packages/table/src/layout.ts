@@ -185,6 +185,9 @@ export function seatOnRect(angle: number, halfX: number, halfZ: number): Require
  */
 export const SEAT_ARCS: Readonly<Record<number, number>> = { 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45, 9: 40, 10: 36, 11: 360 / 11, 12: 30 }
 
+/** The chairs of a table: its players, and one more for a spectator (`seated` false), who has none in front: the ring of `seats` is then that of the table with one more player */
+export const chairsOf = (players: number, seated = true): number => (seated ? players : players + 1)
+
 export type SeatsOptions = {
   /** Half the width of the ring the seats stand on: a number, or its half-width at the fewest players and at the most (`players`), which it goes between in steps as the table fills. A table of two and a table of eight cannot share a ring */
   radiusX: number | Between

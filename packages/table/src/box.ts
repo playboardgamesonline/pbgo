@@ -128,6 +128,15 @@ export function cornersOfBox(box: TableBox, frame: Spot): { x: number; z: number
   ].map((point) => pointInFrame(frame, point))
 }
 
+/** The corners on the table of a box that is not in the frame of a seat (the middle of the table) */
+export const worldQuad = (box: TableBox): { x: number; z: number }[] => cornersOfBox(box, { x: 0, z: 0, yaw: 0 })
+
+/**
+ * The mirror image of every corner of `shapes`, across the line from the viewer to the far side of the table, one point each. Given to `fitCamera` with the shapes themselves, the scene is as wide on one side of that line as on the other, so the middle of the table stays
+ * in the middle of the window whatever lies in either half of it, and nothing is drawn where nothing is, which the platform's boxes would then be measured against.
+ */
+export const mirrorPoints = (shapes: readonly (readonly { x: number; z: number }[])[]): { x: number; z: number }[][] => shapes.flatMap((quad) => quad.map(({ x, z }) => [{ x: -x, z }]))
+
 /** The middle of a box */
 export const centreOf = (box: TableBox) => ({ x: (box.minX + box.maxX) / 2, z: (box.minZ + box.maxZ) / 2 })
 

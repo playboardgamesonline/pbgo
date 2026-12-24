@@ -1,9 +1,9 @@
 "use client"
 
 import { missing } from "@pbgo/core/lib/missing"
-import { type CardSize, faceResolution, gameCloth, standIn, type SurfaceProps } from "@pbgo/table"
+import { type CardSize, cardPicture, gameCloth, loadEach, pictureLoader, standIn, type SurfaceProps } from "@pbgo/table"
 import { use } from "react"
-import { CanvasTexture, SRGBColorSpace, type Texture } from "three"
+import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { CARD } from "./layout"
 
@@ -13,45 +13,10 @@ export const CARD_SIZE: CardSize = CARD
 /** Pixels across a face. The faces are SVG files, drawn at this size, so a card stays sharp however big it is on the screen, and the memory it costs stays small */
 const ACROSS = 640
 
-/** A picture of Sanity painted on a canvas, null when it cannot be loaded: the card then shows a stand-in with the key of what is missing, never a blank. */
-async function paint(url: string): Promise<Texture | null> {
-  try {
-    const image = new Image()
-    image.crossOrigin = "anonymous"
-    image.src = url
-    await image.decode()
-    const { width, height } = faceResolution(CARD_SIZE, ACROSS)
-    const canvas = document.createElement("canvas")
-    canvas.width = width
-    canvas.height = height
-    canvas.getContext("2d")!.drawImage(image, 0, 0, width, height)
-    const texture = new CanvasTexture(canvas)
-    texture.colorSpace = SRGBColorSpace
-    texture.anisotropy = 8
-    return texture
-  } catch (error) {
-    console.error(`[textures] ${url} could not be loaded`, error)
-    return null
-  }
-}
-
-type Pictures = { faces: Record<string, Texture | null>; back: Texture | null }
-
-const loading = new Map<string, Promise<Pictures>>()
-
-/** The pictures of a catalog, loaded once for the page: the same catalog asked for again gets the promise it had. */
-function load({ faces, backUrl }: ClientCatalog): Promise<Pictures> {
-  const key = JSON.stringify([faces, backUrl])
-  let promise = loading.get(key)
-  if (!promise) {
-    promise = (async () => {
-      const entries = await Promise.all(Object.entries(faces).map(async ([card, url]) => [card, url ? await paint(url) : null] as const))
-      return { faces: Object.fromEntries(entries), back: backUrl ? await paint(backUrl) : null }
-    })()
-    loading.set(key, promise)
-  }
-  return promise
-}
+const pictures = pictureLoader(async ({ faces, back }: { faces: ClientCatalog["faces"]; back: string | null }) => {
+  const [facePictures, backPicture] = await Promise.all([loadEach(Object.keys(faces), (key) => cardPicture(faces[key], CARD_SIZE, ACROSS)), cardPicture(back, CARD_SIZE, ACROSS)])
+  return { faces: facePictures, back: backPicture }
+})
 
 export type Faces = {
   /** The texture of the face of a card, by its key in the engine's catalogue: its picture from Sanity, or a stand-in that says `[missing: <key>]` */
@@ -65,10 +30,10 @@ export type Faces = {
  * Every picture Sanity does not have shows as a stand-in with its key on it, so the gap stays in sight.
  */
 export function useFaces(catalog: ClientCatalog): Faces {
-  const pictures = use(load(catalog))
+  const { faces, back } = use(pictures({ faces: catalog.faces, back: catalog.backUrl }))
   return {
-    face: (key) => pictures.faces[key] ?? standIn(key, CARD_SIZE, { label: missing(key) }),
-    back: pictures.back ?? standIn("back", CARD_SIZE, { label: missing("card back") }),
+    face: (key) => faces[key] ?? standIn(key, CARD_SIZE, { label: missing(key) }),
+    back: back ?? standIn("back", CARD_SIZE, { label: missing("card back") }),
   }
 }
 

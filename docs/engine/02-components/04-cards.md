@@ -136,6 +136,35 @@ A card shows two textures, and the package paints them. `paintFace` paints any f
 - The same key at the same size and resolution gives back the same texture, painted once and kept. Put in the key everything the picture depends on: a card's id for its face (the template's `faceTexture` paints each card once, under the key `card.id`), the colours for a back.
 - A missing picture is never a DOM card and never a blank: pass `standIn` the label `[missing: <key>]`, so the gap stays visible. A game's pictures come from its Sanity project; the template, a demo, paints its faces in code.
 
+### Loading the pictures
+
+The pictures of a game are loaded by the package, from the addresses the catalog gives. Shared: `packages/table/src/card/pictures.ts`.
+
+| Name | Role |
+| --- | --- |
+| `pictureLoader(load)` | The pictures of a board loaded once for the page: `load` is given the addresses (and whatever else is painted), and the same content gets the promise it had. The scene reads it with `use`, so it suspends until the pictures are all in and nothing shows a card half drawn |
+| `loadEach(keys, load)` | What `load` gives for each key, by key, loaded side by side: the faces of a catalogue |
+| `cardPicture(url, size, across?)` | A picture painted whole over a card, once for its address |
+| `flatPicture(url, across)` | A picture that is no card (a sticker, a pictogram, a mat) at its own proportions, with its `aspect`: a picture made of pixels is never enlarged, an SVG is drawn at `across` |
+| `decodePicture(url)` | The picture itself, for a face that has something painted over it with `paintFace` (Love Letter's names and texts, Hanabi's notes) |
+
+A picture is asked for twice before the board does without it. `null` is what each of them gives for a picture that is not there or cannot be loaded, and the game puts its stand-in in its place:
+
+```tsx
+const pictures = pictureLoader(async ({ faces, back }: { faces: ClientCatalog["faces"]; back: string | null }) => {
+  const [facePictures, backPicture] = await Promise.all([loadEach(NUMBERS, (number) => cardPicture(faces[number], CARD_SIZE, ACROSS)), cardPicture(back, CARD_SIZE, ACROSS)])
+  return { faces: facePictures, back: backPicture }
+})
+
+export function useFaces(catalog: ClientCatalog): Faces {
+  const { faces, back } = use(pictures({ faces: catalog.faces, back: catalog.backUrl }))
+  return {
+    face: (number) => faces[number] ?? standIn(`card-${number}`, CARD_SIZE, { label: missing(`card-${number}`) }),
+    back: back ?? standIn("back", CARD_SIZE, { label: missing("cardBack") }),
+  }
+}
+```
+
 ## From the view to the board
 
 - The board keys a card by the id the view gives it, as the `key` and the `id` of its `Card`, so the card keeps its identity from one render to the next and flies between zones ([Pose memory](05-poses-and-motion.md#pose-memory)). The id is a number or a string (`CardId`); a card that goes back into hiding gets a new one, so to the table it is another card.

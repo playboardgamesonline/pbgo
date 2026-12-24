@@ -9,11 +9,12 @@ import {
   CardFocus,
   CardLook,
   type CardState,
+  chairsOf,
   dropLit,
   effectiveState,
   gameCloth,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
@@ -44,12 +45,9 @@ import type { Texture } from "three"
 import { fill, WORDS } from "../../lib/words"
 import { Bids } from "./bids"
 import { cameraFor, PHOTO } from "./camera"
-import { cardScaleOf, chairsOf, dealtFrom, gatheredTo, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, plateSettingsOf, timerSpot, trickBox, trickPose } from "./layout"
+import { cardScaleOf, dealtFrom, gatheredTo, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, plateSettingsOf, timerSpot, trickBox, trickPose } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { backTexture, CARD_SIZE, faceTexture } from "./textures"
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** The zone of the trick, where a card of the hand is let go to play it */
 const TRICK_DROP = "trick"

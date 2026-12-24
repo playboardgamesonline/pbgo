@@ -1,15 +1,15 @@
-import { boxesOverlap, cornersOfBox, FACE_UP, onTable, polygonsOverlap, type TableBox } from "@pbgo/table"
+import { boxesOverlap, chairsOf, cornersOfBox, FACE_UP, onTable, polygonsOverlap, type TableBox } from "@pbgo/table"
 import { Quaternion, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { CARD, cardScaleOf, chairsOf, dealtFrom, LAYOUT_SETTINGS, type Line, MIDDLE, middleBoxes, pressBox, quadOf, setGap, setPoses, tableLines, turnedPose } from "./layout"
+import { CARD, cardScaleOf, dealtFrom, LAYOUT_SETTINGS, type Line, MIDDLE, middleBoxes, pressBox, setGap, setPoses, tableLines, turnedPose } from "./layout"
 
 const TABLES = [2, 3, 4, 5]
 
 /** The shapes of a line on the table: its plate (with the letter tokens), each of its Play Areas, and the hand of an opponent */
 const shapesOf = (line: Line, label: string) => [
-  { name: `${label} plate`, shape: quadOf(line.plateBox, line.seat) },
-  ...line.areas.map((box, area) => ({ name: `${label} area ${area + 1}`, shape: quadOf(box, line.seat) })),
-  ...(line.viewer ? [] : [{ name: `${label} hand`, shape: quadOf(line.hand, line.seat) }]),
+  { name: `${label} plate`, shape: cornersOfBox(line.plateBox, line.seat) },
+  ...line.areas.map((box, area) => ({ name: `${label} area ${area + 1}`, shape: cornersOfBox(box, line.seat) })),
+  ...(line.viewer ? [] : [{ name: `${label} hand`, shape: cornersOfBox(line.hand, line.seat) }]),
 ]
 
 /** Every shape of every seat of a table of `n` players, by seat */
@@ -69,7 +69,7 @@ describe("the seats", () => {
       lines.forEach((line, seat) => {
         if (line.viewer) return
         for (const box of line.areas) {
-          const press = quadOf(pressBox(box), line.seat)
+          const press = cornersOfBox(pressBox(box), line.seat)
           lines.forEach((other, at) => {
             if (at === seat) return
             for (const shape of shapesOf(other, `seat ${at}`)) expect(polygonsOverlap(press, shape.shape), `${n} players: the press of seat ${seat} and ${shape.name}`).toBe(false)

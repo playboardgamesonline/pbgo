@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration, useViewport } from "@pbgo/table"
+import { Aura, Card, type CardState, type DropTarget, effectiveState, FACE_DOWN, FloorButton, gameCloth, HELD_FAN_SETTINGS, HELD_HAND_FIELDS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, PlayerSeat, Playmat, type Pose, rectShape, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, type ScreenHandView, type ScreenPointer, sortHand, Table, TABLE_VIGNETTE, type TableCelebration, type Touch, useDropZones, useHandDrag, useMatPicture, useSettings, useSettingsVersion, useViewport, Veil, Zone, type ZoneCard, ZoneGlow } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import {
   CARD_SCALE,
@@ -107,9 +107,6 @@ const EMPTY: string[] = []
 
 /** Where the cards of a pile come in from, above it, when the pile is put on the mat: they are the size they land at */
 const PILE_ENTRY = (x: number, z: number, scale: number) => onTable(x, z, { y: 3, face: "down", scale })
-
-/** The knobs of the small fans of the others' hands but their card size: every card of the table is `CARD_SCALE`, the one number of the layout (`HELD_SETTINGS` of `layout.ts`) */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 function LayoutSettings() {
   // The viewer's hand is held at the bottom left of the screen: the Hand folder tunes it, as the Held hands folder tunes the small fans of the others

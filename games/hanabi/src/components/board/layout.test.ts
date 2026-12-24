@@ -1,11 +1,10 @@
-import { boxesOverlap, cornersOfBox, inFrame, pointInFrame, polygonsOverlap, type Pose, type TableBox } from "@pbgo/table"
+import { boxesOverlap, chairsOf, cornersOfBox, inFrame, pointInFrame, polygonsOverlap, type Pose, type TableBox } from "@pbgo/table"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import {
   bonusPlace,
   CARD,
   clueSpot,
-  chairsOf,
   deckPlace,
   discardPoses,
   discardPlace,
@@ -19,7 +18,6 @@ import {
   middleBoxes,
   middleCard,
   mistakesPlace,
-  quadOf,
   seats,
   tableLines,
   tokenSpot,
@@ -116,7 +114,7 @@ describe("the line of every player", () => {
   it("stands each plate clear of the cards of its player: the viewer's at the foot of their stand, another's on the middle's side of their cards", () => {
     for (const table of TABLES) {
       for (const line of tableLines(table.count, table.seated)) {
-        expect(polygonsOverlap(line.plateQuad, quadOf(line.hand, line.seat)), where(table)).toBe(false)
+        expect(polygonsOverlap(line.plateQuad, cornersOfBox(line.hand, line.seat)), where(table)).toBe(false)
         if (line.viewer) expect(line.plateBox.minZ, where(table)).toBeGreaterThan(line.over.maxZ)
         else expect(line.plateBox.maxZ, where(table)).toBeLessThan(line.hand.minZ)
       }
@@ -126,7 +124,7 @@ describe("the line of every player", () => {
   it("lays no plate, hand or press area of a player over another player's, nor over the middle of the table", () => {
     for (const table of TABLES) {
       const lines = tableLines(table.count, table.seated)
-      const shapes = lines.map((line) => ({ line, plate: line.plateQuad, hand: line.viewer ? null : quadOf(line.hand, line.seat), press: quadOf(line.press, line.seat) }))
+      const shapes = lines.map((line) => ({ line, plate: line.plateQuad, hand: line.viewer ? null : cornersOfBox(line.hand, line.seat), press: cornersOfBox(line.press, line.seat) }))
       for (const [i, a] of shapes.entries()) {
         for (const box of middleBoxes()) {
           const middle = world(box)
