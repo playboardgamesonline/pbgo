@@ -11,16 +11,12 @@ import {
   CardLook,
   type CardState,
   dropLit,
-  rectShape,
-  useDragState,
-  useDropZones,
-  useHandDrag,
-  ZoneGlow,
   effectiveState,
+  gameCloth,
   HAND_ACTION_SETTINGS,
   HandAction,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   joinBoxes,
@@ -31,19 +27,30 @@ import {
   Pile,
   PlayerSeat,
   type Pose,
+  rectShape,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   Seat,
+  sortHand,
   Table,
+  TABLE_VIGNETTE,
+  type TableCelebration,
   TableText,
   type Touch,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   useLettering,
+  useMatPicture,
   useSequence,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, sortHand, type TableCelebration } from "@pbgo/table"
+  type ZoneCard,
+  ZoneGlow,
+} from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
@@ -74,10 +81,10 @@ import {
   leadSpot,
   type Line,
   lines,
+  nextTrickPose,
   plateSettingsOf,
   trickBox,
   trickPose,
-  nextTrickPose,
   tricksPoses,
 } from "./layout"
 import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
@@ -94,9 +101,6 @@ const PHONE = 500
 /** The light of the table (`TABLE_LOOKS` of the kit) */
 const LIGHT = tableLight("skull-king")
 
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** A bid card face down lies crosswise, a quarter turn round, so that the crowned skull of its back reads upright, as in the booklet's picture (p. 6) */
 const BID_DOWN_YAW = Math.PI / 2
