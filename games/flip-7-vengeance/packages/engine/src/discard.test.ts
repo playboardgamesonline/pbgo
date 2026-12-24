@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { type Layout, cardIn, discardTitles, hit, kinds, layout, lineTitles, phaseOf, problems, refusal, remove, viewOf, waiting } from "./test-utils"
 
 // "Discard" (booklet page 10): force any player to discard one card, you decide which one. The player who flipped it chooses a player who has

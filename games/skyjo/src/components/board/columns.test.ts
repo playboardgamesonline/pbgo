@@ -1,9 +1,9 @@
-import { LEAN_MOST } from "@pbgo/table"
+import { chairsOf, LEAN_MOST } from "@pbgo/table"
 import type { CardFace, PublicCell } from "@skyjo/engine"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { flightAt, flightOf, removalSequence, restoredCells, shownColumns, STACK, stackAt, stackPlan, stackPoses, type Vec } from "./columns"
-import { cellSpot, chairsOf, columnSpot, landingOn, pitchOf, seatsOf, WHOLE_GRID } from "./layout"
+import { cellSpot, columnSpot, landingOn, pitchOf, seatsOf, WHOLE_GRID } from "./layout"
 import { type Removal, removalTiming } from "./pacing"
 
 const face = (id: number, type = "card-5"): CardFace => ({ id, type })

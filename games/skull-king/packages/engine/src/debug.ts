@@ -1,6 +1,6 @@
 import { playOn, playUntil } from "@pbgo/engine-kit"
 import { playCard } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import type { CardType, SpecialRole } from "./catalogue"
 import { type Ctx, close, firstLeaderOf, hasGhost, isOver, nextToPlayOf, open, playableOf, stageOf, typeOf, waitingFor } from "./machine"
 import { dealRound } from "./round"

@@ -10,23 +10,23 @@ import {
   CardFocus,
   CardLook,
   type CardState,
+  chairsOf,
   dropLit,
   effectiveState,
   gameCloth,
-  useMatPicture,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
   NO_TOUCH,
   PlayerSeat,
-  type SeatTally,
   type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   type ScreenHandView,
+  type SeatTally,
   Table,
   TABLE_VIGNETTE,
   Timer,
@@ -35,6 +35,7 @@ import {
   useDropZones,
   useHandDrag,
   useLettering,
+  useMatPicture,
   useSequence,
   useSettings,
   useUnplayable,
@@ -51,7 +52,6 @@ import { fill } from "../../lib/words"
 import { cameraFor, PHOTO } from "./camera"
 import {
   cardScaleOf,
-  chairsOf,
   dealtFrom,
   gatheredTo,
   HAND_SETTINGS,
@@ -72,9 +72,6 @@ import {
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, handState, hiddenJokerValue, NO_CHOICE, playReady, type Press, pressHand, pressPlayer, pressTrick, selectable, type Step, targetsOf, validChoice } from "./turn"
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 export type SceneProps = {
   view: PlayerView

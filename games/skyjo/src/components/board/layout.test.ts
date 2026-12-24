@@ -1,6 +1,6 @@
-import { cornersOfBox, type Place, polygonsOverlap, pointInFrame, SEAT_SETTINGS } from "@pbgo/table"
+import { chairsOf, cornersOfBox, type Place, pointInFrame, polygonsOverlap, SEAT_SETTINGS } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { CARD, cardScaleOf, cardSize, cellOrigin, cellPlace, cellPose, cellSpot, chairsOf, discardPose, flightFrom, floorPlan, LABEL_ROOM, gridBox, gridSize, heldPose, LAYOUT_SETTINGS, landingOn, PLATE_AIR, pilePlaces, pitchOf, plateBox, plateSettings, seatsOf, tableParts, tableQuads } from "./layout"
+import { CARD, cardScaleOf, cardSize, cellOrigin, cellPlace, cellPose, cellSpot, discardPose, flightFrom, floorPlan, LABEL_ROOM, gridBox, gridSize, heldPose, LAYOUT_SETTINGS, landingOn, PLATE_AIR, pilePlaces, pitchOf, plateBox, plateSettings, seatsOf, tableParts, tableQuads } from "./layout"
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`)
 const SIZES = [2, 3, 4, 5, 6, 7, 8]

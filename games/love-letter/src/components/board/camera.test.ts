@@ -1,7 +1,7 @@
-import { cornersOfBox, eyeOf, hudBoxes, PLATFORM_HUD, polygonsOverlap, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
+import { chairsOf, cornersOfBox, eyeOf, hudBoxes, PLATFORM_HUD, polygonsOverlap, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
-import { chairsOf, HAND_MAX, middleBoxes, reachQuads, seenHand, seenQuads, tableLines } from "./layout"
+import { HAND_MAX, middleBoxes, reachQuads, seenHand, seenQuads, tableLines } from "./layout"
 
 const PLAYERS = [2, 3, 4, 5, 6]
 /** Windows a laptop or a desktop has, the width and the height of the browser's own content */
