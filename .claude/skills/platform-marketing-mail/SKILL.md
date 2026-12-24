@@ -20,11 +20,13 @@ One e-mail, one idea, said in a sentence a friend would say out loud: "Pili Pili
 
 ## 3. The tone: cheerful, in the right dose
 
-More playful than a news: an e-mail is a friend who is happy to write to you. **What we wish the community, always, is to have fun**, together.
+More playful than a news: an e-mail is a friend who is happy to write to you. **The wish for the community, always, is to have fun**, together.
 
 - **Speak to people, about people**: friends, laughs, rematches, the evening ahead. Say what they will live, not what the platform allows.
 - **Invite, don't explain**: a verb that brings people together ("get together", "share", "take your revenge"), never a feature's argument ("a link is all you need").
 - **Images of the table**: dice that land on the right side, one last game that is never the last, a bluff that works. One or two per e-mail, concrete.
+- **No "we"**: one person is behind the platform, so no "we", « nous » or « on ». Turn the sentence to the reader or to the thing (« Pour ces fêtes, un seul souhait : que tu t'amuses ! »).
+- **No pathos**: a thank you is « Merci d'être là ! », never « ça nous touche vraiment ».
 - **Rich, not long**: each paragraph brings something of its own (the thanks, the wish, the invitation). A paragraph that could be in anybody's e-mail goes.
 
 The dose:
@@ -41,7 +43,7 @@ An example the owner corrected (the wishes of Christmas 2026):
 | --- | --- |
 | Too flat | « On te souhaite de belles fêtes et de bonnes parties autour de la table. Et si tes amis sont loin ce soir, un lien suffit pour jouer ensemble. » |
 | Too much | « WAOUH, c'est Noël !!! 🎉🎁🎄 Prépare-toi à vivre l'expérience de jeu la plus folle de l'année !!! » |
-| Right | « Pour les fêtes, on te souhaite surtout de bien t'amuser : des fous rires, des revanches et des dés qui tombent du bon côté 🎲 Et si tes amis sont loin en cette période de fêtes, rassemblez-vous et partagez de belles parties ! » |
+| Right | « Pour ces fêtes, un seul souhait : que tu t'amuses ! Des fous rires, des revanches et des dés qui tombent du bon côté 🎲 Et si tes amis sont loin en cette période de fêtes, rassemblez-vous et partagez de belles parties ! » |
 
 ## 4. The structure
 
@@ -51,7 +53,7 @@ An example the owner corrected (the wishes of Christmas 2026):
 4. **Title**: the idea in two to six words, in the lettering of the home, drawn in the visual (section 5). It is the picture's `alt` too, for a reader whose mail app hides pictures, and it is not written a second time under it.
 5. **Greeting**: « Salut ! », "Hi!".
 6. **Text**: two to four paragraphs of one or two sentences: a thank you or the news, what it changes or what we wish, the invitation.
-7. **One button**, a verb and the friends or the game in it ("Play with your friends", "Discover Pili Pili"), to the page that keeps the promise.
+7. **One button**, said by the reader, a verb and the friends or the game in it ("Play with my friends", "Discover Pili Pili"), to the page that keeps the promise. It looks like the site's: white, a large corner, Geist at 600, the play icon at its left. A Loops button has no icon, so it is a picture (3x, transparent, its words as `alt`), one per language.
 8. **Sign-off**: a last cheerful line, then `oré ˖ ࣪⊹)`, written exactly so.
 9. **Foot**, small and grey: why the reader gets it (true for this list: "you have an account" is not "you subscribed"), **one** unsubscribe link, the postal address.
 
@@ -59,14 +61,14 @@ Leave air: 8 to 12px above and below each paragraph, 20px before the foot. Writt
 
 ## 5. The visual
 
-Every marketing e-mail has one, made for it, and **it must be recognised as ours at a glance**, before a word is read. A pretty picture that any site could send is not enough (the owner turned down a first Christmas tree, green on green felt, for that reason).
+Every marketing e-mail has one, made for it, and **it must be recognised as ours at a glance** and look professional. One strong object on black does it; a busy scene does not (for Christmas 2026 the owner turned down a green felt, then meeples in Santa hats, a star and snow, and kept the tree of dice alone).
 
-- **The title in the brand's lettering**: Geist at 720, tracking -0.048em, in white, with the pieces of the home's title in place of its letters "o" (the engraved coin, the red heart, the ivory die) and the two navy cards after a word. The real ones (`display-title`, `title-piece` and `title-cards` of `packages/ui/src/styles/platform.css`): put the title's markup in a page of the site with Playwright and take the picture, never redraw them. Leave a gap between a word and the cards.
-- **The brand's black** (`#060606`) as the ground, and the colours of the pieces for the rest: ivory, gold, the heart's red, the cards' navy. The occasion comes from the objects (a star, Santa hats, snow), not from another palette.
-- **A scene of the table** under the title: dice, meeples, cards, rendered in three.js, or the news's crafted cover. Christmas 2026: a tree of dice with a star, meeples in Santa hats.
-- One picture per language, since it holds the title, each in its language's section. Check that the letters of every language are drawn in Geist (Cyrillic) and that no word is cut in two.
+- **The ground is the brand's black** (`#060606`), and the colours are those of the home's pieces: ivory, gold, the heart's red, the cards' navy. The occasion comes from the shape of the object (a tree of dice), not from accessories or another palette.
+- **One object of the table, rendered like a product photo**: real 3D with a path tracer (Blender's Cycles, which runs with no window through the `bpy` package), rounded edges, carved pips, soft studio lights, a faint reflection on the floor. No cartoon, no clip-art.
+- **The title in the lettering of the home**: Geist at 720, tracking -0.048em, in white, plain letters. The pieces that stand for letters on the home stay on the home.
+- One picture per language, since it holds the title, each in its language's section. Check that every alphabet is drawn in Geist (Cyrillic) and that no word is cut in two.
 - About 10:9, 1440px wide, a JPEG under 200 KB, nothing cropped at the edges, readable at 300px wide.
-- Official assets only when a game is shown, never a raw screenshot. A generic piece is drawn, not taken from a game.
+- Official assets only when a game is shown, never a raw screenshot.
 - Uploaded to Loops (`/v1/uploads`): Loops refuses other hosts.
 
 ## 6. The languages
@@ -98,7 +100,8 @@ The reader gets **one** language, the one of their account (`user_metadata.pbgo_
 - [ ] The recipients agreed, or the owner decided for this e-mail knowing who did not.
 - [ ] One idea, one button; the reader is wished some fun.
 - [ ] Read out loud: a friend, not a shop, not a notice. The dose is respected.
-- [ ] A visual made for it, recognised as ours at a glance: the home's lettering and pieces, the brand's black and colours, one per language, sharp on a phone.
+- [ ] No "we", no pathos.
+- [ ] A visual made for it, recognised as ours at a glance: one object in real 3D, the brand's black and colours, plain Geist letters, one per language, sharp on a phone.
 - [ ] One language per reader, down to the unsubscribe link, which is there once.
 - [ ] Signed `oré ˖ ࣪⊹)`; the reason at the foot is true.
 - [ ] Previews read in every language; the unsubscribe link tested; the owner said yes.
