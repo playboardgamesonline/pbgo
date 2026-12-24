@@ -5,7 +5,7 @@ import { Tick02Icon, UserAdd01Icon, UserMultipleIcon } from "@hugeicons/core-fre
 import { HugeiconsIcon } from "@hugeicons/react"
 import { connectedOf, gamesOf, initials, presenceWord, statusLine, tablesOf, type Friend, type GameFriends } from "../friends"
 import { cn } from "../utils"
-import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
+import { Avatar, AvatarCount, AvatarFallback, AvatarImage } from "./avatar"
 import { Button } from "./button"
 import { GameIcon, PresenceDot } from "./friends-panel"
 import { MovingCard, useMovingCard } from "./moving-card"
@@ -58,8 +58,6 @@ type FriendsBarProps = Omit<React.ComponentProps<"div">, "children"> & {
   onShareLink?: () => void
   /** What that button says: "Invite a friend", then, for a moment after it was pressed, what it did. */
   shareLabel?: string
-  /** The connected friends alone, without the games they are in: the bar of a game's screen, as wide as the column of information under it. */
-  facesOnly?: boolean
   /** Whether the link was just copied: the button shows a tick. */
   shared?: boolean
 }
@@ -167,14 +165,13 @@ function FriendsBar({
   onShareLink,
   shareLabel: givenLabel,
   shared = false,
-  facesOnly = false,
   className,
   ...props
 }: FriendsBarProps) {
   const s = useUiWords().social
   const shareLabel = givenLabel ?? s.inviteFriend
   // Kept for as long as the friends are the same ones: the panel below compares the game it draws with the one it drew before
-  const games = React.useMemo(() => (facesOnly ? [] : gamesOf(friends).slice(0, MAX_GAMES)), [friends, facesOnly])
+  const games = React.useMemo(() => gamesOf(friends).slice(0, MAX_GAMES), [friends])
   const bar = React.useRef<HTMLDivElement>(null)
   const touched = React.useRef(false)
   // One panel for all the pills: it moves from a game to the next and says what is about the one under the pointer. A press on the bar is not a press away from the panel: the pill decides
@@ -318,4 +315,53 @@ function FriendsBar({
   )
 }
 
-export { FriendsBar, FriendsBarList }
+type FriendsButtonProps = Omit<React.ComponentProps<"button">, "children"> & {
+  friends: readonly Friend[]
+  /** What waits for the visitor there: messages not read, requests and invitations to answer. */
+  waiting?: number
+}
+
+/**
+ * The friends in one button, for the dock of a game's screen, where it opens the social panel: their icon with the count of what waits for the visitor on its corner, how many friends are connected after a green dot, and
+ * the first of them as pictures that overlap (`MAX_FRIENDS`). With no friend connected it is the icon alone.
+ */
+function FriendsButton({ friends, waiting = 0, className, ...props }: FriendsButtonProps) {
+  const s = useUiWords().social
+  const connected = React.useMemo(() => connectedOf(friends), [friends])
+  return (
+    <button
+      type="button"
+      data-slot="friends-button"
+      aria-label={[s.friends, `${s.online}: ${connected.length}`, ...(waiting > 0 ? [`+${waiting}`] : [])].join(", ")}
+      title={s.openPanel}
+      className={cn(
+        "flex h-10 min-w-10 items-center justify-center gap-2.5 rounded-full px-2.5 text-foreground outline-none transition-colors [--cutout:var(--popover)] hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
+        className
+      )}
+      {...props}
+    >
+      <span className={cn("relative flex", waiting > 0 && "mr-1.5")}>
+        <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+        <AvatarCount count={waiting} className="-top-2 -right-2" />
+      </span>
+      {connected.length > 0 && (
+        <>
+          <span aria-hidden="true" className="flex items-center gap-1.5 text-sm tabular-nums">
+            <span className="size-2 rounded-full bg-presence-online" />
+            {connected.length}
+          </span>
+          <span aria-hidden="true" className="flex -space-x-2">
+            {connected.slice(0, MAX_FRIENDS).map((friend) => (
+              <Avatar key={friend.id} size="sm" className="ph-mask ring-2 ring-(color:--cutout)">
+                {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+                <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
+              </Avatar>
+            ))}
+          </span>
+        </>
+      )}
+    </button>
+  )
+}
+
+export { FriendsBar, FriendsBarList, FriendsButton }

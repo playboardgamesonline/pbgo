@@ -146,6 +146,8 @@ type SocialDockProps = {
   toggle: React.ReactNode
   /** Closed, the bar is a circle with the picture alone, no games and no button (the screen of a game on a phone): the panel is opened from elsewhere, the menu of the picture. Open, it is the same as ever, with the button that closes it. */
   pictureOnly?: boolean
+  /** Closed, the bar has no button of its own at its end: what is in `games` opens the panel (the pill of a game's screen: the friends, a line, the picture). Open, the button that closes it is there. */
+  toggleWhenOpen?: boolean
   /** The panel: what the dock shows under the bar while it is open. */
   children: React.ReactNode
   /** How high the open dock is, in px, where the window is not what it is measured against (the specimens of the design docs). */
@@ -153,7 +155,7 @@ type SocialDockProps = {
   className?: string
 }
 
-function SocialDock({ open, games, profile, toggle, pictureOnly = false, children, height, className }: SocialDockProps) {
+function SocialDock({ open, games, profile, toggle, pictureOnly = false, toggleWhenOpen = false, children, height, className }: SocialDockProps) {
   // Read again as the screen turns
   useScreenTurned()
   const room = React.useSyncExternalStore(subscribeToResize, readRoom, noRoom)
@@ -180,8 +182,8 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, childre
     const transition = reduced ? STILL : SLOW
     let cancelled = false
     if (open) {
-      // The picture alone is a circle; its bar already has the button of the open dock when it is measured here
-      const from = pictureOnly ? BAR_HEIGHT : element.offsetWidth
+      // A bar with no button already has the one of the open dock when it is measured here. The picture alone is a circle
+      const from = pictureOnly ? BAR_HEIGHT : element.offsetWidth - (toggleWhenOpen ? BUTTON + SPACER : 0)
       if (width.get() === "auto") {
         closedWidth.current = from
         holder.style.width = `${from}px`
@@ -208,7 +210,9 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, childre
       cancelled = true
       controls.stop()
     }
-  }, [open, pictureOnly, reduced, width])
+  }, [open, pictureOnly, toggleWhenOpen, reduced, width])
+
+  const hasToggle = open || !(pictureOnly || toggleWhenOpen)
 
   return (
     <MotionPreference>
@@ -236,9 +240,9 @@ function SocialDock({ open, games, profile, toggle, pictureOnly = false, childre
             >
               {!pictureOnly && <DockGames>{games}</DockGames>}
               {profile}
-              {(open || !pictureOnly) && <div aria-hidden="true" className="min-w-1 flex-1" />}
+              {hasToggle && <div aria-hidden="true" className="min-w-1 flex-1" />}
               {/* At the top of the bar, where it is when the dock is closed (7px under the top of the bar: its 40px centred in 54px), and it stays there when the header grows */}
-              {(open || !pictureOnly) && <div className="mt-1.75 self-start">{toggle}</div>}
+              {hasToggle && <div className="mt-1.75 self-start">{toggle}</div>}
             </motion.div>
             <AnimatePresence initial={false}>
               {open && (
