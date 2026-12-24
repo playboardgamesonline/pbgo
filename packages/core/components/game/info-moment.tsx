@@ -233,7 +233,7 @@ export function useInfoMoments<E>({
         middle={current?.place === "middle" ? INFO_MOMENT.middle : undefined}
       />
       <div
-        className="pointer-events-none absolute right-(--rail,0px) left-0 z-20 flex justify-center px-4"
+        className="pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) z-20 flex justify-center px-4"
         style={{
           top: `${placeTop(current?.place) * 100}%`,
           transform: "translateY(-50%)",

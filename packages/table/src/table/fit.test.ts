@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { type CameraSettings } from "./camera"
 import { placeCamera } from "./camera"
-import { fitCamera, hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "./fit"
+import { clearScale, fitCamera, hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "./fit"
 
 const BASE: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34, targetX: 0, targetZ: 0.8 }
 const WINDOWS: Viewport[] = [
@@ -241,5 +241,22 @@ describe("the boxes of the platform", () => {
     expect(column!.left).toBe(1280 - PLATFORM_HUD.column.right - PLATFORM_HUD.column.width - PLATFORM_HUD.gap)
     // a row more for each player
     expect(hudBoxes({ width: 1280, height: 800 }, 8)[1]!.bottom - column!.bottom).toBeCloseTo(4 * PLATFORM_HUD.column.row, 9)
+  })
+})
+
+describe("a window with the information column over its right", () => {
+  const viewport: Viewport = { width: 1382, height: 900, rail: 196 }
+  it("keeps the table in the middle of the board's part and clear of the column", () => {
+    const { camera, fits } = fitCamera(viewport, BASE, { seen: SEEN })
+    const rects = SEEN.map((quad) => windowRectOf(quad, standingDistance(camera, viewport), camera.targetX, camera.targetZ, camera, viewport))
+    const [left, right] = [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right))]
+    expect(fits).toBe(true)
+    expect((left + right) / 2).toBeCloseTo(viewport.width / 2, 3)
+    expect(right).toBeLessThanOrEqual(viewport.width - 196 - PLATFORM_HUD.gap + 1e-6)
+  })
+  it("backs off a camera that a board does not fit, and only then", () => {
+    expect(clearScale(viewport)).toBeGreaterThan(1)
+    expect(clearScale({ width: 1382, height: 900 })).toBe(1)
+    expect(clearScale({ width: 2458, height: 900, rail: 200 })).toBe(1)
   })
 })
