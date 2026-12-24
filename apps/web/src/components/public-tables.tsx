@@ -139,7 +139,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
   return (
     <>
       <ListPageHeader title={title} tab searchScreen>
-        <PageSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} filters={filters} onClearAll={clearAll} />
+        <PageSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} filters={filters} onClearAll={clearAll} showLabel={t.show(shown.length)} />
       </ListPageHeader>
       {/* On a member's phone the search is a screen of its own, opened from the top row: the tables its text finds, the same rows as the page's */}
       <PhoneSearch label={t.search} placeholder={t.placeholder} query={query} onQueryChange={setQuery} filters={filters} onClearAll={clearAll} showLabel={t.show(shown.length)}>

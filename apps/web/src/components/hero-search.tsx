@@ -8,11 +8,11 @@ import { useHubTexts } from "@/lib/i18n/site-locale"
 
 /**
  * The search of `/games`: the field and its filters in one bar (`PageSearch`, `useGameFilters`). It types and picks into the search of the page (`GameSearch`), and the list under it
- * follows at once, so no button sends it. Enter takes the visitor down to the results, and a text sent that is the name of a category becomes that category (`searchAsCategory`), as from the home.
+ * follows at once. Enter and the "Search" button take the visitor down to the results, and a text sent that is the name of a category becomes that category (`searchAsCategory`), as from the home.
  */
 export function HeroSearch() {
   const { categories, filter, pick, setQuery, shown } = useGameSearch()
-  const { filters, clearAll } = useGameFilters({ categories, filter, pick, found: shown.length })
+  const { filters, clearAll, showLabel } = useGameFilters({ categories, filter, pick, found: shown.length })
   const t = useHubTexts().search
   return (
     <PageSearch
@@ -22,6 +22,7 @@ export function HeroSearch() {
       onQueryChange={setQuery}
       filters={filters}
       onClearAll={clearAll}
+      showLabel={showLabel}
       onSearch={() => {
         const sent = searchAsCategory(filter, categories)
         if (sent !== filter) pick(sent)

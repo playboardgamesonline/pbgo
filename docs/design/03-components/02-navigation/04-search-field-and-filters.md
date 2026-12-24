@@ -2,7 +2,7 @@
 
 Modules: `@pbgo/ui/platform/search-field`, `@pbgo/ui/platform/filter-bar`
 
-The search of the site and its filters, in one capsule. Over a list, the list follows what is typed, so no button sends it. On a page that leads to the results (the public home), a white button at the end does.
+The search of the site and its filters, in one capsule. It ends with a white button, the same on every page. Over a list, the list follows what is typed and picked at once, and the button leads down to it. On a page that leads to the results (the public home), it sends the search.
 
 ```specimen
 search-field-and-filters
@@ -19,7 +19,9 @@ Use a segment for the two or three filters people ask for first, and the round b
 
 ## Sending the search
 
-`FilterSubmit` is the button of a search whose results are on another page: the last thing in the bar, white, with its word from `lg` and the magnifier alone under it. On a phone the bar leaves it out: Enter sends the search, and so does the button at the foot of the sheet of filters.
+`FilterSubmit` is the last thing in the bar, white, with its word from `lg` and the magnifier alone under it. On a phone the bar leaves it out: Enter does the same, and so does the button at the foot of the sheet of filters.
+
+A panel of one choice closes on it. A panel where several can be picked stays open, so it ends with a foot: the button that clears the picks at the start, and at the end the one that says what they leave ("Show 12 games"), which closes the panel and leads to the results. Its number follows each pick.
 
 ## The suggestions
 

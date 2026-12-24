@@ -81,7 +81,7 @@ function FilterButton({ className, children, ...props }: React.ComponentProps<"b
   )
 }
 
-/** The white button at the end of a bar whose results are on another page: it sends the search. It is the magnifier alone, round, until the bar has the room for its word (`lg`). */
+/** The white button at the end of every bar: it sends the search where the results are on another page, and leads down to them where they are under the bar. It is the magnifier alone, round, until the bar has the room for its word (`lg`). */
 function FilterSubmit({ className, children, ...props }: Omit<React.ComponentProps<"button">, "children"> & { children: string }) {
   return (
     <button type="button" data-slot="filter-submit" aria-label={children} className={cn(PRESS, "ms-1.5 flex size-13 shrink-0 items-center justify-center bg-foreground text-base text-background hover:bg-foreground/85 lg:w-auto lg:px-6", className)} {...props}>
@@ -91,17 +91,18 @@ function FilterSubmit({ className, children, ...props }: Omit<React.ComponentPro
   )
 }
 
-/** The round button of a wide bar with its panel, where the filters with no segment stand one under the other. */
-function FilterMore({ label, counts, children, className }: { label: string; counts?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/** The round button of a wide bar with its panel, where the filters with no segment stand one under the other. `children` is given what closes it. */
+function FilterMore({ label, counts, children, className }: { label: string; counts?: React.ReactNode; children: (close: () => void) => React.ReactNode; className?: string }) {
+  const [open, setOpen] = React.useState(false)
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <FilterButton aria-label={label} className={cn("ms-1.5", className)}>
           {counts}
         </FilterButton>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={16} aria-label={label} className="w-136 gap-6">
-        {children}
+        {children(() => setOpen(false))}
       </PopoverContent>
     </Popover>
   )

@@ -18,7 +18,7 @@ export type SuggestedGame = GameIndex & { picture?: string; pictureFills?: boole
 /**
  * The search of the public home, a real search of the whole catalog in the capsule of `/games` (`FilterBar`): the field, the filters (`useGameFilters`) and the "Search" button. While the visitor types, the field
  * suggests the games its text finds (`suggestGames`, six at most, the names that start with it first): a press on one, or Enter on the one the arrow keys are on, opens its page. Escape, or leaving the field, closes the
- * list. Nothing under the bar moves while the visitor types or picks: the search is sent by the button, by Enter or, on a phone, by the button of the sheet of the filters, and takes them to its results, `/games` with
+ * list. Nothing under the bar moves while the visitor types or picks: the search is sent by the button, by Enter or by the button at the foot of a panel of several picks and of the sheet of a phone, and takes them to its results, `/games` with
  * the text and the picks in its address (`searchParamsOf`; a text alone that names a shelf of the home leads to its page, `/games/party` (`shelfOfQuery`), and a text that is the name of a category is sent as that
  * category, `searchAsCategory`; the text is scrubbed from the analytics, `scrub.ts`), where the same bar goes on filtering the list. A search with nothing typed or picked opens the whole list.
  * `games` are every game of the catalog in its order; `categories` the ones they have (`categoriesOf`).
@@ -95,7 +95,7 @@ export function HomeSearch({ games, categories }: { games: readonly SuggestedGam
           aria-controls={shown ? listId : undefined}
           aria-activedescendant={activeGame ? optionId(activeGame.slug) : undefined}
         />
-        <ListFilterSegments filters={filters} onClearAll={clearAll} />
+        <ListFilterSegments filters={filters} onClearAll={clearAll} onShow={send} showLabel={showLabel} />
         <FilterButton aria-label={words.filters.filters} aria-haspopup="dialog" className="md:hidden" onClick={() => setSheet(true)}>
           <FilterCount count={filters.filter((one) => one.value !== undefined).length} />
         </FilterButton>

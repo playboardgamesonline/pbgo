@@ -88,7 +88,7 @@ export function useGameFilters({ categories, filter, pick, found }: { categories
       onClear: () => pick({ ...filter, categories: [] }),
       segment: "lg",
       panel: "w-184",
-      // Several at once, so the panel stays open
+      several: true,
       tiles: (done) =>
         categories.length > 0 ? (
           <FilterTiles

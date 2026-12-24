@@ -131,8 +131,9 @@ function SearchFieldAndFilters() {
     {(close) => <FilterTiles label="Players" className="grid-cols-4" tiles={tiles} picked={picked} onToggle={toggle} />}
   </FilterSegment>
   <FilterMore label="More filters">
-    <FilterSection icon={HourglassIcon} label="Duration">…</FilterSection>
+    {(close) => <FilterSection icon={HourglassIcon} label="Duration">…</FilterSection>}
   </FilterMore>
+  <FilterSubmit onClick={search}>Search</FilterSubmit>
 </FilterBar>`}>
       <FilterBarSpecimen />
     </Frame>
