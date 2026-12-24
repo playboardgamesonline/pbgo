@@ -148,14 +148,14 @@ export function TickerView({
   return (
     <div className="pointer-events-none flex w-full max-w-sm min-w-0 flex-col gap-3 font-sans text-foreground short:max-w-72 short:gap-2 rail:contents">
       <PromptLine prompt={prompt} />
-      {column && info && <div className="mb-3 has-[>div>div:empty]:hidden font-display text-[length:calc(0.9375rem*var(--display-scale,1))] leading-none group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-1"><OneLine className={INFO_ROWS}>{info}</OneLine></div>}
+      {column && info && <div className="mb-3 has-[>div>div:empty]:hidden font-display text-[length:calc(0.9375rem*var(--display-scale,1))] leading-none group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-1"><OneLine className={INFO_ROWS}>{info}</OneLine></div>}
       <motion.div
         key={headKey}
         initial={{ opacity: 0, y: -travel(motionMode, 6) }}
         animate={{ opacity: 1, y: 0 }}
         transition={enter}
         // the picture beside two lines; in the column of information the second one has its whole width, under the picture
-        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-3 rail:items-end rail:justify-end rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)] rail:grid-cols-[auto_fit-content(100%)]" : "flex flex-col items-start")}
+        className={cn("items-center gap-x-3 gap-y-2 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-3 rail:items-end rail:justify-end rail:gap-y-2.5 short:flex short:flex-col short:items-start short:gap-1.5", (!crowned || hasShownPrompt) && "rail:mt-5", avatar ? "grid grid-cols-[auto_minmax(0,1fr)] rail:grid-cols-[auto_fit-content(100%)]" : "flex flex-col items-start")}
       >
         {avatar && <div className={cn("short:hidden", crowned && "rail:hidden", (inHead || hasShownPrompt) && "row-span-2 rail:row-span-1")}>{avatar}</div>}
         <p className={cn("min-w-0 font-display text-2xl leading-none font-semibold tracking-[-0.015em] text-balance short:text-base rail:text-base rail:leading-tight", crowned && "rail:sr-only")}>{line}</p>
@@ -195,7 +195,7 @@ export function TickerView({
           tabIndex={0}
           role="region"
           aria-label={historyLabel}
-          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-[max(12rem,78%)] rail:self-end rail:max-w-full rail:shrink rail:border-t rail:border-accent-game/30 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
+          className={cn("pointer-events-auto w-fit max-w-72 overflow-y-auto pt-0.5 pb-6 transition-[max-height] duration-300 ease-standard outline-none [scrollbar-width:none] hover:max-h-72 focus-visible:max-h-72 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none short:max-h-20 short:pb-3 short:hover:max-h-40 short:focus-visible:max-h-40 [&::-webkit-scrollbar]:hidden", low ? "max-h-16" : "max-h-32 snug:max-h-16", "rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-4 rail:mt-5 rail:max-h-64 rail:min-h-0 rail:w-[max(12rem,78%)] rail:self-end rail:max-w-full rail:shrink rail:border-t rail:border-accent-game/30 rail:pt-4 rail:[--log-solid:60%] rail:hover:max-h-64 rail:focus-visible:max-h-64")}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           style={{ maskImage: fadeOf(scrolled), WebkitMaskImage: fadeOf(scrolled) }}
         >
