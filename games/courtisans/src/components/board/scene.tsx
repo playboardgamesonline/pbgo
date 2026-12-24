@@ -220,12 +220,16 @@ function World({
       const before = arrange(prevView, seats(prevView)).map
       // How many cards each opponent held before the move that is being drawn: the card they play leaves from the left end of that hand
       const held = new Map(prevView.players.map((j) => [j.id, j.handCount]))
+      // A turn played in one go (the server plays it for a player who left or is away) is seen card by card, as when its player plays them: each card sets out after the one before it, and what an assassin eliminates goes with its assassin
+      let played = 0
+      const setsOut = () => Math.max(0, played - 1) * PACE_SETTINGS.playStep
       log.filter((line) => line.v > prevV).forEach(({ v, event: e }, n) => {
         if (e.type === "cardPlayed" && e.playerId !== meId) {
           const seat = places.get(e.playerId)
           const count = held.get(e.playerId) ?? 0
           held.set(e.playerId, Math.max(0, count - 1))
-          if (seat) newOnes.set(e.card.id, heldFrom(seat, count))
+          played++
+          if (seat) newOnes.set(e.card.id, { ...heldFrom(seat, count), delay: setsOut() })
         }
         if (e.type === "cardEliminated") {
           const p = before.get(e.card.id)
@@ -238,7 +242,7 @@ function World({
             added.push({
               id: `x-${v}-${n}`,
               card: p.card,
-              origin: p.pose,
+              origin: { ...p.pose, delay: setsOut() },
               target,
             })
           }

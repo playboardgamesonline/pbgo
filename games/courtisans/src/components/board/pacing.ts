@@ -1,8 +1,12 @@
+import { PACE } from "@pbgo/core/lib/move-pace"
+
 /**
  * The pace of Courtisans' table, in seconds: when each thing sets out. The game is the oldest board and its opening is its own (the mat unrolls, the hands are dealt one card at a time, the missions come last), so most of these are its own numbers, kept in
- * one place as the other games keep theirs (`docs/engine/02-components/33-pace.md`). None of them is a beat of the kit's `PACE`: the game has no round to deal and no move that is played out by the timeline. The mat's unroll, the step of the deal and the delay of the missions button are knobs of the debug panel (`game.tsx`).
+ * one place as the other games keep theirs (`docs/engine/02-components/33-pace.md`). Only `playStep` is a beat of the kit's `PACE`: the game has no round to deal and no move that is played out by the timeline. The mat's unroll, the step of the deal and the delay of the missions button are knobs of the debug panel (`game.tsx`).
  */
 export const PACE_SETTINGS = {
+  /** The cards of a turn that comes in one go (played by the server for a player who left or is away): how long after a card the next one leaves the hand */
+  playStep: PACE.card,
   /** A card drawn at the end of a turn: how long after the turn the first one leaves the deck, and how long after it each next one does */
   drawWait: 0.35,
   drawStep: 0.28,
