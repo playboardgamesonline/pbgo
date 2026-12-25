@@ -686,6 +686,11 @@ html.platform {
   scrollbar-gutter: stable;
 }
 
+/* But under a picture that fills the window (`data-full-bleed`): the empty track would be a black band beside it */
+html.platform:has([data-full-bleed]) {
+  scrollbar-gutter: auto;
+}
+
 html.platform body[data-scroll-locked] {
   margin-right: 0 !important;
 }
