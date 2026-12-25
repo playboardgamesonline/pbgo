@@ -6,11 +6,11 @@ import { CoverDrift } from "@pbgo/ui/platform/cover-drift"
 const COVER_WIDTH = 352
 
 /**
- * What is behind the sign-in, the sign-up and the first page of an account, on the page's black: the covers of the games that can be played now, drifting slowly in tilted rows across the window and fading out toward the foot of the page (`CoverDrift`, as at the head of the window of a table), so that the page shows
+ * What is behind the sign-in, the sign-up and the first page of an account, on the page's black: the covers of the games that can be played now, dark enough to stay behind the card, drifting slowly in tilted rows across the window and fading out toward the foot of the page (`CoverDrift`, as at the head of the window of a table), so that the page shows
  * what the account is for. The shell lays it behind the page without knowing what it draws: this component is the one place to swap it. It is decorative and takes no pointer.
  */
 export async function AuthBackdrop() {
   const { entries } = await getCatalog()
   const covers = entries.flatMap(({ live, game }) => (live ? (pictureUrl(game, "cover", COVER_WIDTH) ?? []) : []))
-  return <CoverDrift covers={covers} size="lg" rows={15} className="absolute inset-x-0 top-0 -z-10 h-svh opacity-60" />
+  return <CoverDrift covers={covers} size="lg" rows={15} className="absolute inset-x-0 top-0 -z-10 h-svh opacity-30" />
 }

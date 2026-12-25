@@ -6,15 +6,15 @@ import { AFTER_SIGN_IN, signInProviderOf, type AnyProvider } from "@pbgo/account
 import { signInWith } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
-import { cn } from "@pbgo/ui/utils"
 import { AcceptTerms } from "@/components/accept-terms"
+import { AuthCard } from "@/components/auth-card"
 import { useEmailWayIn } from "@/components/email-way-in"
 import { ProviderRow } from "@/components/provider-row"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 
 /**
- * The sign-up, the card in the middle of the same page as the sign-in's (`AuthShell`), dressed like it: an e-mail address alone (`useEmailWayIn`: its code makes the account, or signs in a member who came here), a line about the Terms and the minimum age, then, under "or continue with", the
- * providers that the project has switched on (`providers`: a provider's sign-in makes an account too). The username and the rest come after, on the first page of the account (`/me/welcome`). Without a Supabase project (`enabled` is false) everything is off and says so, and `linkFailed` is
+ * The sign-up, the card in the middle of the same page as the sign-in's (`AuthShell`), dressed like it: an e-mail address alone (`useEmailWayIn`: its code makes the account, or signs in a member who came here), then, under "or continue with", the
+ * providers that the project has switched on (`providers`: a provider's sign-in makes an account too) and, at the foot, the line about the Terms and the minimum age. It asks nobody whether they have an account, since the code signs in both. The username and the rest come after, on the first page of the account (`/me/welcome`). Without a Supabase project (`enabled` is false) everything is off and says so, and `linkFailed` is
  * the page's way to tell a visitor that the link of the e-mail did not work (`/auth/confirm`).
  */
 export function SignupCard({ next, enabled, providers, linkFailed, className }: { next: string; enabled: boolean; providers: AnyProvider[]; linkFailed: boolean; className?: string }) {
@@ -49,15 +49,14 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
     }
   }
 
-  const card = cn("w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10", className)
-  if (email.after !== null) return <section className={card}>{email.after}</section>
+  if (email.after !== null) return <AuthCard className={className}>{email.after}</AuthCard>
   return (
-    <section aria-labelledby="signup-title" className={card}>
+    <AuthCard aria-labelledby="signup-title" className={className}>
       <div className="flex flex-col gap-2 text-center">
         <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
           {t.title}
         </h1>
-        <p className="text-balance text-muted-foreground">{words.tagline}</p>
+        <p className="text-balance text-muted-foreground">{t.promise}</p>
       </div>
 
       {error && (
@@ -67,19 +66,13 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
       )}
 
       <div className="mt-8">{email.form}</div>
-      <p className="mt-5 text-center text-xs text-balance text-muted-foreground">
-        <AcceptTerms age />
-      </p>
 
       <ProviderRow providers={providers} pending={pending} disabled={off} onSelect={start} />
       {!enabled && <p className="mt-4 text-center text-sm text-muted-foreground">{t.unavailable}</p>}
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        {t.already}{" "}
-        <Link href={loginHref} className="text-foreground underline underline-offset-4">
-          {t.signIn}
-        </Link>
+      <p className="mt-8 text-center text-xs text-balance text-muted-foreground">
+        <AcceptTerms age />
       </p>
-    </section>
+    </AuthCard>
   )
 }

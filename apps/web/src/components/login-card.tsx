@@ -10,8 +10,8 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
-import { cn } from "@pbgo/ui/utils"
 import { AcceptTerms } from "@/components/accept-terms"
+import { AuthCard } from "@/components/auth-card"
 import { useEmailWayIn } from "@/components/email-way-in"
 import { ProviderRow } from "@/components/provider-row"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
@@ -82,10 +82,9 @@ export function LoginCard({
     window.location.assign((await secondStepNeeded()) ? `${hrefIn("/login")}?next=${encodeURIComponent(target)}` : target)
   }
 
-  const card = cn("w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10", className)
-  if (email.after !== null) return <section className={card}>{email.after}</section>
+  if (email.after !== null) return <AuthCard className={className}>{email.after}</AuthCard>
   return (
-    <section aria-labelledby="login-title" className={card}>
+    <AuthCard aria-labelledby="login-title" className={className}>
       <div className="flex flex-col gap-2 text-center">
         <h1 id="login-title" className="font-heading text-3xl sm:text-4xl">
           {t.title}
@@ -144,6 +143,6 @@ export function LoginCard({
       <p className="mt-4 text-center text-xs text-muted-foreground">
         <AcceptTerms />
       </p>
-    </section>
+    </AuthCard>
   )
 }

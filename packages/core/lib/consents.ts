@@ -11,7 +11,7 @@ type ConsentTexts = Readonly<Record<ConsentLanguage, string>>
 /** The newsletter, next to the box of the sign-up and the switch of the settings: one sentence, two lines at the most, that says what they get and how. It promises no frequency (the owner, 2026-12-25); the Privacy Policy says how to take it back, and so does every newsletter. */
 export const NEWSLETTER_CONSENTS: ConsentTexts = {
   en: "I'd like to get the news of Play Board Games Online by e-mail.",
-  fr: "Je souhaite recevoir les nouveautés de Play Board Games Online par e-mail.",
+  fr: "Je souhaite être informé des nouveautés de Play Board Games Online par e-mail.",
   es: "Quiero recibir por correo las novedades de Play Board Games Online.",
   de: "Ich möchte Neuigkeiten von Play Board Games Online per E-Mail erhalten.",
   zh: "我想通过邮件接收 Play Board Games Online 的最新消息。",

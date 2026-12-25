@@ -152,8 +152,9 @@ export function LocationField({
         prompt={cityOnly?.prompt ?? t.typePlace}
         empty={failed ? t.citiesOff : (cityOnly?.none ?? t.noPlace)}
       />
+      {/* The credits that the free plan of Geoapify and the licence of OpenStreetMap ask for, in their own words */}
       <p className="text-xs text-muted-foreground">
-        {t.citiesBy}{" "}
+        Powered by{" "}
         <a className={LINK} href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">
           Geoapify
         </a>{" "}

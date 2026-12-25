@@ -27,14 +27,14 @@ export type AuthTexts = {
     failed: string
   }
   signUp: {
+    /** What an account opens, wider than the account itself (the owner, 2026-12-25). */
     title: string
+    promise: string
     metaTitle: string
     email: string
     /** How the sentence of the Terms (`accept`) ends where an account is made, in place of its last part: the visitor confirms their age. */
     age: string
     unavailable: string
-    already: string
-    signIn: string
     /** A link of the confirmation e-mail that did not work. */
     linkFailed: AroundLink
     linkFailedRest: string
@@ -85,13 +85,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Sign-in did not work. Try again.",
     },
     signUp: {
-      title: "Create an account",
+      title: "Join the game",
+      promise: "Play board games with your friends and with players all over the world.",
       metaTitle: "Create an account",
       email: "E-mail",
       age: ", and I confirm that I am 13 or older.",
       unavailable: "Creating an account is not available on this site yet.",
-      already: "Already have an account?",
-      signIn: "Sign in",
       linkFailed: ["That link has expired or was already used. If your address is confirmed, ", "sign in", "."],
       linkFailedRest: "If not, create the account again to get a new code.",
     },
@@ -136,13 +135,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "La connexion n'a pas marché. Réessaie.",
     },
     signUp: {
-      title: "Créer un compte",
+      title: "Rejoins la partie",
+      promise: "Joue à des jeux de société avec tes amis et des joueurs du monde entier.",
       metaTitle: "Créer un compte",
       email: "E-mail",
       age: ", et je certifie avoir 13 ans ou plus.",
       unavailable: "La création de compte n'est pas encore disponible sur ce site.",
-      already: "Tu as déjà un compte ?",
-      signIn: "Connecte-toi",
       linkFailed: ["Ce lien a expiré ou a déjà servi. Si ton adresse est confirmée, ", "connecte-toi", "."],
       linkFailedRest: "Sinon, crée le compte à nouveau pour recevoir un nouveau code.",
     },
@@ -187,13 +185,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "No se pudo iniciar sesión. Inténtalo de nuevo.",
     },
     signUp: {
-      title: "Crear una cuenta",
+      title: "Únete a la partida",
+      promise: "Juega a juegos de mesa con tus amigos y con gente de todo el mundo.",
       metaTitle: "Crear una cuenta",
       email: "Correo",
       age: " y confirmo que tengo 13 años o más.",
       unavailable: "Aún no se pueden crear cuentas en este sitio.",
-      already: "¿Ya tienes una cuenta?",
-      signIn: "Inicia sesión",
       linkFailed: ["Ese enlace ha caducado o ya se usó. Si tu dirección está confirmada, ", "inicia sesión", "."],
       linkFailedRest: "Si no, crea la cuenta de nuevo para recibir un código nuevo.",
     },
@@ -238,13 +235,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Die Anmeldung hat nicht geklappt. Versuch es noch einmal.",
     },
     signUp: {
-      title: "Konto erstellen",
+      title: "Spiel mit",
+      promise: "Spiele Brettspiele mit deinen Freunden und mit Leuten aus aller Welt.",
       metaTitle: "Konto erstellen",
       email: "E-Mail",
       age: " und bestätige, dass ich mindestens 13 Jahre alt bin.",
       unavailable: "Konten können auf dieser Seite noch nicht erstellt werden.",
-      already: "Du hast schon ein Konto?",
-      signIn: "Anmelden",
       linkFailed: ["Dieser Link ist abgelaufen oder wurde schon benutzt. Wenn deine Adresse bestätigt ist, ", "melde dich an", "."],
       linkFailedRest: "Wenn nicht, erstelle das Konto erneut, um einen neuen Code zu bekommen.",
     },
@@ -289,13 +285,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "登录失败，请重试。",
     },
     signUp: {
-      title: "创建账户",
+      title: "加入游戏",
+      promise: "和好友、和世界各地的玩家一起玩桌游。",
       metaTitle: "创建账户",
       email: "邮箱",
       age: "，并确认我已年满 13 岁。",
       unavailable: "本站暂不支持创建账户。",
-      already: "已有账户？",
-      signIn: "登录",
       linkFailed: ["该链接已过期或已被使用。如果你的地址已确认，请", "登录", "。"],
       linkFailedRest: "否则，请重新创建账户以获取新的验证码。",
     },
@@ -340,13 +335,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "ログインできませんでした。もう一度お試しください。",
     },
     signUp: {
-      title: "アカウントを作成",
+      title: "ゲームに参加しよう",
+      promise: "友だちや世界中のプレイヤーとボードゲームを楽しもう。",
       metaTitle: "アカウントを作成",
       email: "メールアドレス",
       age: "に同意し、13 歳以上であることを確認したものとみなされます。",
       unavailable: "このサイトではまだアカウントを作成できません。",
-      already: "アカウントをお持ちですか？",
-      signIn: "ログイン",
       linkFailed: ["このリンクは期限切れか、すでに使用されています。アドレスが確認済みなら", "ログイン", "してください。"],
       linkFailedRest: "未確認の場合は、もう一度アカウントを作成して新しいコードを受け取ってください。",
     },
@@ -391,13 +385,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Не удалось войти. Попробуй ещё раз.",
     },
     signUp: {
-      title: "Создать аккаунт",
+      title: "Присоединяйся к игре",
+      promise: "Играй в настольные игры с друзьями и с игроками со всего мира.",
       metaTitle: "Создать аккаунт",
       email: "E-mail",
       age: " и подтверждаю, что мне не меньше 13 лет.",
       unavailable: "Создание аккаунтов на этом сайте пока недоступно.",
-      already: "Уже есть аккаунт?",
-      signIn: "Войти",
       linkFailed: ["Срок действия ссылки истёк, или она уже использована. Если твой адрес подтверждён, ", "войди", "."],
       linkFailedRest: "Если нет, создай аккаунт ещё раз, чтобы получить новый код.",
     },
@@ -442,13 +435,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "تعذّر تسجيل الدخول. حاول مرة أخرى.",
     },
     signUp: {
-      title: "إنشاء حساب",
+      title: "انضم إلى اللعب",
+      promise: "العب ألعاب الطاولة مع أصدقائك ومع لاعبين من كل أنحاء العالم.",
       metaTitle: "إنشاء حساب",
       email: "البريد الإلكتروني",
       age: " وأؤكد أن عمري 13 عامًا أو أكثر.",
       unavailable: "إنشاء الحسابات غير متاح على هذا الموقع بعد.",
-      already: "لديك حساب بالفعل؟",
-      signIn: "سجّل الدخول",
       linkFailed: ["انتهت صلاحية هذا الرابط أو استُخدم من قبل. إن كان عنوانك مؤكدًا، ", "سجّل الدخول", "."],
       linkFailedRest: "وإلا فأنشئ الحساب من جديد لتحصل على رمز جديد.",
     },
@@ -493,13 +485,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "সাইন ইন হয়নি। আবার চেষ্টা করো।",
     },
     signUp: {
-      title: "অ্যাকাউন্ট তৈরি করো",
+      title: "খেলায় যোগ দাও",
+      promise: "বন্ধুদের আর সারা বিশ্বের খেলোয়াড়দের সঙ্গে বোর্ড গেম খেলো।",
       metaTitle: "অ্যাকাউন্ট তৈরি করো",
       email: "ই-মেইল",
       age: " মেনে নিচ্ছি এবং নিশ্চিত করছি যে আমার বয়স অন্তত ১৩ বছর।",
       unavailable: "এই সাইটে এখনো অ্যাকাউন্ট তৈরি করা যায় না।",
-      already: "আগে থেকেই অ্যাকাউন্ট আছে?",
-      signIn: "সাইন ইন করো",
       linkFailed: ["লিংকটির মেয়াদ শেষ বা আগেই ব্যবহার হয়েছে। তোমার ঠিকানা নিশ্চিত হয়ে থাকলে ", "সাইন ইন করো", "।"],
       linkFailedRest: "না হলে নতুন কোড পেতে আবার অ্যাকাউন্ট তৈরি করো।",
     },
@@ -544,13 +535,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "साइन इन नहीं हो सका। फिर से कोशिश करो।",
     },
     signUp: {
-      title: "खाता बनाओ",
+      title: "खेल में शामिल हो",
+      promise: "दोस्तों और दुनिया भर के खिलाड़ियों के साथ बोर्ड गेम खेलो।",
       metaTitle: "खाता बनाओ",
       email: "ई-मेल",
       age: " स्वीकार हैं और मेरी उम्र कम से कम 13 साल है।",
       unavailable: "इस साइट पर अभी खाता बनाना उपलब्ध नहीं है।",
-      already: "पहले से खाता है?",
-      signIn: "साइन इन करो",
       linkFailed: ["यह लिंक पुराना हो गया है या पहले ही इस्तेमाल हो चुका है। अगर तुम्हारा पता पक्का हो गया है, तो ", "साइन इन करो", "।"],
       linkFailedRest: "वरना नया कोड पाने के लिए खाता फिर से बनाओ।",
     },
@@ -595,13 +585,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Não foi possível entrar. Tente de novo.",
     },
     signUp: {
-      title: "Criar uma conta",
+      title: "Entre no jogo",
+      promise: "Jogue jogos de tabuleiro com seus amigos e com gente do mundo todo.",
       metaTitle: "Criar uma conta",
       email: "E-mail",
       age: " e confirmo que tenho 13 anos ou mais.",
       unavailable: "Ainda não é possível criar contas neste site.",
-      already: "Já tem uma conta?",
-      signIn: "Entre",
       linkFailed: ["Esse link expirou ou já foi usado. Se o seu endereço já está confirmado, ", "entre", "."],
       linkFailedRest: "Se não, crie a conta de novo para receber um novo código.",
     },
@@ -646,13 +635,12 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
     },
     signUp: {
-      title: "계정 만들기",
+      title: "게임에 함께해요",
+      promise: "친구들, 그리고 전 세계 플레이어들과 보드게임을 즐겨요.",
       metaTitle: "계정 만들기",
       email: "이메일",
       age: "에 동의하고 만 13세 이상임을 확인하는 것으로 간주됩니다.",
       unavailable: "이 사이트에서는 아직 계정을 만들 수 없습니다.",
-      already: "이미 계정이 있나요?",
-      signIn: "로그인",
       linkFailed: ["링크가 만료되었거나 이미 사용되었습니다. 주소가 확인되었다면 ", "로그인", "하세요."],
       linkFailedRest: "아니라면 계정을 다시 만들어 새 코드를 받으세요.",
     },

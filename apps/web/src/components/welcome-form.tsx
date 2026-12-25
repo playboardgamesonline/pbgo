@@ -15,6 +15,7 @@ import { Field, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { AuthCard } from "@/components/auth-card"
 import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
 import { EDIT_PROFILE_TEXTS, profileProblem } from "@/lib/i18n/edit-profile"
@@ -117,10 +118,13 @@ export function WelcomeForm({
   const optional = <span className="font-normal text-muted-foreground">{words.optional}</span>
 
   return (
-    <section aria-labelledby="welcome-title" className="w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10">
-      <h1 id="welcome-title" className="text-center font-heading text-3xl sm:text-4xl">
-        {words.title}
-      </h1>
+    <AuthCard aria-labelledby="welcome-title">
+      <div className="flex flex-col gap-1 text-center">
+        <h1 id="welcome-title" className="font-heading text-2xl">
+          {words.title}
+        </h1>
+        <p className="text-sm text-balance text-muted-foreground">{words.description}</p>
+      </div>
 
       {error && (
         <Alert variant="destructive" className="mt-6">
@@ -203,7 +207,7 @@ export function WelcomeForm({
           <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
         </Field>
         {newsletter && (
-          <div className="flex items-start gap-3">
+          <div className="mb-3 flex items-start gap-3">
             <Checkbox id="welcome-newsletter" checked={news} onCheckedChange={(value) => setNews(value === true)} disabled={pending} className="mt-0.5" />
             <Label htmlFor="welcome-newsletter" className="text-sm leading-snug font-normal text-muted-foreground">
               {consentIn(NEWSLETTER_CONSENTS, locale)}
@@ -215,6 +219,6 @@ export function WelcomeForm({
           {goOnLabel}
         </Button>
       </form>
-    </section>
+    </AuthCard>
   )
 }
