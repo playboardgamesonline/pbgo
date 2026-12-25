@@ -26,8 +26,8 @@ const ASK_DELAY = 20_000
 /** How long the thanks stay before the corner is empty again. */
 const THANKS_FOR = 2_000
 
-/** Whether a window is open over the page (the new terms, the settings): the question waits for another page. */
-const windowOpen = () => document.querySelector('[data-slot="dialog-content"]') !== null
+/** Whether a window is open over the page (the settings) or the card of the new terms holds the corner: the question waits for another page. */
+const windowOpen = () => document.querySelector('[data-slot="dialog-content"], [data-slot="terms-card"]') !== null
 /** On a phone the card would cover the foot of the home's play zone, its Play button: there it waits for another page. */
 const PHONE = "(max-width: 767px)"
 const coversPlay = (path: string) => path === "/play" && window.matchMedia(PHONE).matches
