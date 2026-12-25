@@ -3,7 +3,7 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { boxShape, Burst, CARD_BODY, CARD_MOTION, CardLook, type CardState, chairsOf, DiscardPeek, dropLit, effectiveState, FloorButton, gameCloth, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, plateScale, PlayerSeat, PointsPop, type Pose, Shake, type SurfaceProps, Table, type Touch, useCount, useDragState, useDropZones, useHandDrag, useLettering, usePeek, useSettings, useViewport, type Vignette, Zone, type ZoneCard } from "@pbgo/table"
+import { boxShape, Burst, CardFan, CARD_BODY, CARD_MOTION, CardLook, type CardState, chairsOf, DiscardPeek, dropLit, effectiveState, FloorButton, gameCloth, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, plateScale, PlayerSeat, PointsPop, type Pose, Shake, type SurfaceProps, Table, type Touch, useCount, useDragState, useDropZones, useHandDrag, useLettering, usePeek, useSettings, useViewport, type Vignette, Zone, type ZoneCard } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -19,11 +19,10 @@ import { CARD_SIZE, useFaces } from "./textures"
 /** The light of the table (`TABLE_LOOKS` of the kit) */
 const LIGHT = tableLight("flip-7")
 
-/**
- * The table: the teal of its box, a little deeper and calmer (#197c7d: the teal frame of its cover, #0aa5a7, at 85 % of its lightness and 75 % of its saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, on the fine weave of every game's table (`gameCloth`); the window
- * darkens evenly toward its edges (the owner's choices, 2026-12-13)
- */
-const TABLE_SURFACE: SurfaceProps = gameCloth("#197c7d", { kind: "fans", line: "#2a9294", across: 10, opacity: 0.24 })
+/** The table: the teal of the box, deeper, on the fine weave of every game's table, lit at its middle with the paler blue that the cover has there (the owner, 2026-12-25: the scales of small fans were "pas fou fou") */
+const TABLE_SURFACE: SurfaceProps = { ...gameCloth("#0b8588"), light: { center: "#4fa9ad", radius: 15, stretch: 1.5 } }
+/** The fan of seven cards of the logo, as wide as the table and held below the window, in tones of the cloth */
+const FAN = ["#0f8d90", "#2ba3a4", "#138589", "#3fb0ae", "#0e8286", "#2ba3a4", "#118a8d"]
 const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
@@ -277,6 +276,7 @@ export function Scene(props: SceneProps) {
   return (
     <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+        <CardFan colors={FAN} at={{ z: 10.5 }} length={21} width={6.4} open={150} opacity={0.3} />
         <World {...props} />
       </CardLook>
     </Table>

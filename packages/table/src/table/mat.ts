@@ -6,6 +6,7 @@ import { grainField, seeded } from "./grain-field"
 import { type WearOptions, wearField } from "./wear-field"
 import { WOOD_SEED, type WoodOptions, woodField } from "./wood-field"
 import { type MotifInk, motifInk } from "./motif-ink"
+import { DRAPE_PASSES, drapeFolds } from "./drape"
 import { latticeLines, mosaicAt, mosaicPoints } from "./mat-field"
 
 // The mat of a table as data. A game says its colour and what lies on it, layer by layer, from the bottom up; the table bakes that once into the seamless picture that repeats over the whole table (`Surface`). The numbers behind each layer are pure and
@@ -54,6 +55,11 @@ export type MatLayer =
   | ({ kind: "wood"; strength?: number; seed?: number; opacity?: number } & WoodOptions)
   /** Fans laid in rows of scales, each a half disc cut in five, as the fan of the cards of a game drawn in lines: `across` fans in one repeat (default 10), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low: a motif that is seen is too loud for a table. `accent` is the colour of a few of them, one in five, spread evenly */
   | ({ kind: "fans"; line: string; accent?: string; across?: number; width?: number } & Laid)
+  /**
+   * The folds of a cloth that hangs, as an illustrator draws them: long soft bands of light (`light`) that run down the repeat and thin away, dark hollows beside them (`dark`) and a few fine strokes of the pen (`line`), `folds` of them across one repeat
+   * (default 9). The cloth stays flat: it is a drawing on the table, not a relief
+   */
+  | ({ kind: "drape"; light: string; dark: string; line: string; folds?: number; seed?: number } & Laid)
   /** Targets in a quincunx, each a ring, a finer ring inside it and a dot at its centre, as the rings of a game's art: `across` targets in one repeat (default 8), `line` their colour. Keep `line` close to the colour of the mat and `opacity` low */
   | ({ kind: "rings"; line: string; across?: number; width?: number } & Laid)
   /** The wear of a table that has been played on: fine light scuffs, soft smudges and a faint ring, placed at random and never a pattern (`WearOptions`). `strength` 0 to 1 (default 0.5). It moves the colour, never the light of the table. Bake it large, with a big `tile`, so that no mark is seen twice */
@@ -345,6 +351,36 @@ function paint(ctx: CanvasRenderingContext2D, size: number, layer: MatLayer) {
           const color = layer.accent && (col + row * 2) % 5 === 0 ? layer.accent : layer.line
           for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fan(x + dx, y + dy, color)
         }
+      }
+      laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
+      return
+    }
+    case "drape": {
+      const [canvas, cloth] = scratch(size)
+      cloth.lineCap = "round"
+      for (const fold of drapeFolds(layer.folds ?? 9, layer.seed ?? 4)) {
+        const color = fold.kind === "light" ? layer.light : fold.kind === "dark" ? layer.dark : layer.line
+        const [r, g, b] = rgbOf(color)
+        for (const dx of [-size, 0, size])
+          for (const dy of [-size, 0, size]) {
+            const at = ({ x, y }: { x: number; y: number }) => [x * size + dx, y * size + dy] as const
+            const [a, c, d, e] = fold.spine.map(at) as [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]]
+            const fade = cloth.createLinearGradient(0, a[1], 0, e[1])
+            fade.addColorStop(0, `rgba(${r},${g},${b},0)`)
+            fade.addColorStop(0.35, `rgba(${r},${g},${b},${fold.strength})`)
+            fade.addColorStop(1, `rgba(${r},${g},${b},0)`)
+            cloth.strokeStyle = fade
+            // A soft band is the same stroke laid wider and wider, each pass faint: a blur that every browser draws alike
+            const passes = fold.kind === "line" ? 1 : DRAPE_PASSES
+            for (let k = 1; k <= passes; k++) {
+              cloth.globalAlpha = 1 / passes
+              cloth.lineWidth = fold.width * size * (k / passes)
+              cloth.beginPath()
+              cloth.moveTo(...a)
+              cloth.bezierCurveTo(...c, ...d, ...e)
+              cloth.stroke()
+            }
+          }
       }
       laid(ctx, layer, () => ctx.drawImage(canvas, 0, 0))
       return

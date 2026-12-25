@@ -86,9 +86,9 @@ import { CARD_SIZE, useFaces } from "./textures"
 /** The light of the table (`TABLE_LOOKS` of the kit) */
 const LIGHT = tableLight("flip-7-vengeance")
 
-/** The table: Flip 7's, the fans of its box on a linen weave, in a bluer teal with one fan in five in the red of the Vengeance box (the owner, 2026-12-23) */
-const TABLE_SURFACE = gameCloth("#14606b", { kind: "fans", line: "#2f98a6", accent: "#d2503f", across: 10, opacity: 0.15 })
-const TABLE_VIGNETTE = { strength: 0.6, reach: 0.4 }
+/** The table: the blue of the Vengeance box on the linen of every table, going to its navy toward the edges of the window in the grains of ink the box is shaded with (the owner, 2026-12-25) */
+const TABLE_SURFACE = gameCloth("#2592ab")
+const TABLE_VIGNETTE = { strength: 0.95, reach: 0.2, color: "#2a2580", stipple: 0.028 }
 
 export type SceneProps = {
   view: PlayerView

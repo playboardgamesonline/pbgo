@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, type DropTarget, effectiveState, FACE_DOWN, FloorButton, gameCloth, HELD_FAN_SETTINGS, HELD_HAND_FIELDS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, PlayerSeat, Playmat, type Pose, rectShape, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, type ScreenHandView, type ScreenPointer, sortHand, Table, TABLE_VIGNETTE, type TableCelebration, type Touch, useDropZones, useHandDrag, useMatPicture, useSettings, useSettingsVersion, useViewport, Veil, Zone, type ZoneCard, ZoneGlow } from "@pbgo/table"
+import { Aura, Card, type CardState, type DropTarget, effectiveState, FACE_DOWN, FloorButton, gameCloth, HELD_FAN_SETTINGS, HELD_HAND_FIELDS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, PlayerSeat, Playmat, type Pose, rectShape, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, type ScreenHandView, type ScreenPointer, sortHand, Table, TABLE_VIGNETTE, type TableCelebration, type Touch, useDropZones, useHandDrag, useSettings, useSettingsVersion, useViewport, Veil, Zone, type ZoneCard, ZoneGlow } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import {
   CARD_SCALE,
@@ -54,6 +54,9 @@ import { type Textures, useTextures } from "./textures"
 
 /** The light of the table (`TABLE_LOOKS` of the kit) */
 const LIGHT = tableLight("courtisans")
+
+/** The table: the cloth of the Queen's table as the mat draws it (the owner, 2026-12-25), its midnight blue with the teal light of its folds and the fine blue strokes of the pen. A drawing: the table stays flat */
+const TABLE_SURFACE = { ...gameCloth("#20475d", [{ kind: "drape", light: "#1a7286", dark: "#0f2230", line: "#63bce2", folds: 9, opacity: 1 }]), tile: 24 }
 
 type Placed = { card: VisibleCard; pose: Pose; playerId?: string }
 
@@ -727,17 +730,11 @@ export default function Scene3D(props: {
   onSkip: () => void
   settings: OpeningSettings
 }) {
-  // The table: the teal of the back of the courtiers, dark, with the lozenges of the back, empty, and a very small star of the back where their lines cross, tone on tone
-  const { catalog, view } = useCourtisans()
-  const back = useMatPicture(catalog.courtierBackUrl)
+  const { view } = useCourtisans()
   const viewport = useDeferredValue(useViewport())
   const camera = useMemo(() => cameraFor(view.players.length, viewport), [view.players.length, viewport])
-  const surface = useMemo(
-    () => gameCloth("#00282b", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.3 }, back && { kind: "motif", picture: back, line: "#345558", ink: "light", levels: [110, 180], crop: [156 / 472, 344 / 890, 160 / 472, 160 / 890], across: 4, rows: 8, offset: [-0.5, -0.5], scale: 0.18, opacity: 0.35 }], "velvet"),
-    [back],
-  )
   return (
-    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} ambience={LIGHT} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}
