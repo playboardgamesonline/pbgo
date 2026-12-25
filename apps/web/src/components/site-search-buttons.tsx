@@ -96,7 +96,7 @@ export function HomeSearchField() {
   }, [])
   return (
     <div ref={box} className="flex w-full max-w-72 md:max-w-md lg:max-w-xl">
-      <SearchFieldButton hint={keys} className="md:h-16 md:gap-3.5 md:px-6 md:text-lg md:hover:bg-secondary" />
+      <SearchFieldButton hint={keys} className="text-sm md:h-16 md:gap-3 md:px-6 md:hover:bg-secondary" />
     </div>
   )
 }
