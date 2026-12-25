@@ -1,6 +1,6 @@
-import { closeStep, noteEvent, restoreRng, openStep, openSubmissions, pendingSubmissions, type StepContext, startTimer } from "@pbgo/engine-kit"
-import { ROLE_KEYS, type RoleKey, type Winner, sideOf } from "./roles"
-import { type Cause, type Face, NIGHT_STEPS, NOBODY, type NightStep, type Phase, type State, type WerewolfEvent } from "./types"
+import { closeStep, noteEvent, openStep, openSubmissions, pendingSubmissions, restoreRng, type StepContext, startTimer } from "@pbgo/engine-kit"
+import { ROLE_KEYS, type RoleKey, type Special, type Winner, isWolfRole } from "./roles"
+import { BUILDINGS, type Building, type Cause, type Face, NIGHT_STEPS, NOBODY, type NightStep, type Phase, type State, VAGABOND, type WerewolfEvent } from "./types"
 
 /**
  * The flow of the game: the steps of the night and of the day, the deaths and what they set off, and the end. The actions (`actions.ts`) check what a player may do and call in here; nothing here checks a player.
@@ -16,6 +16,9 @@ export const WOLVES_SECONDS = 45
 export const ELECTION_SECONDS = 90
 export const VOTE_SECONDS = 45
 export const LAST_WORD_SECONDS = 30
+/** The Lord's pardon and the Devoted Servant's moment (readings "The Lord's pardon", "The Devoted Servant's moment"). */
+export const PARDON_SECONDS = 15
+export const SERVANT_SECONDS = 10
 /** A step of the night with nobody to act lasts between these, drawn for each step (reading "Hiding who is still alive at night"). */
 export const IDLE_SECONDS = { min: 5, max: 12 } as const
 /** The Little Girl is caught one night in this many that she spies (reading "Spying online"). */
@@ -26,10 +29,35 @@ export const CAUGHT_ONE_IN = 4
 export const roleOfCard = (s: State, card: number): RoleKey => ROLE_KEYS[s.cards[card]!]!
 export const roleOf = (s: State, seat: number): RoleKey => roleOfCard(s, s.held[seat]!)
 export const faceOf = (s: State, card: number): Face => ({ id: s.ids[card]!, type: roleOfCard(s, card) })
-export const isWolf = (s: State, seat: number): boolean => roleOf(s, seat) === "werewolf"
+/** A character the table plays with: its step is called whether its card is dealt or not. */
+export const has = (s: State, key: Special): boolean => s.specials.includes(key)
+/** A Werewolf: dealt one, or turned into one (the Wild Child, the Wolf-Hound, the infected). */
+export const isWolf = (s: State, seat: number): boolean => isWolfRole(roleOf(s, seat)) || s.turned[seat] === true
 export const living = (s: State): number[] => s.seats.flatMap((_, seat) => (s.alive[seat] ? [seat] : []))
 export const livingIds = (s: State): string[] => living(s).map((seat) => s.seats[seat]!)
 export const livingWolves = (s: State): number[] => living(s).filter((seat) => isWolf(s, seat))
+
+/** The Actor's card this night and day, as a character. */
+export const actingRole = (s: State): RoleKey | null => (s.acting === null ? null : roleOfCard(s, s.acting))
+
+/** The characters who win alone, whose powers the Elder's death does not take (Characters pp. 7, 15, 19; New Moon p. 28). */
+const LONERS: readonly RoleKey[] = ["piper", "angel", "manipulator", "whiteWerewolf"]
+
+/**
+ * `seat` holds the power of `role` now: alive, the card's (or the Actor's card of the night), and not lost: a Villager's power is gone once the village killed the Elder (New Moon p. 25); a Werewolf's and a loner's
+ * stay.
+ */
+export function hasPower(s: State, seat: number, role: RoleKey): boolean {
+  if (!s.alive[seat]) return false
+  const own = roleOf(s, seat)
+  if (own !== role && !(own === "actor" && actingRole(s) === role)) return false
+  return !s.disgrace || isWolf(s, seat) || LONERS.includes(role)
+}
+
+/** The living seats that hold the power of `role` now. */
+export const powerSeats = (s: State, role: RoleKey): number[] => living(s).filter((seat) => hasPower(s, seat, role))
+/** The first living seat that holds the power of `role`, or `null`. */
+export const powerSeat = (s: State, role: RoleKey): number | null => powerSeats(s, role)[0] ?? null
 
 /** The seat that holds the character `role`, alive or not, or `null` when it is in the middle or not played. */
 export function holderOf(s: State, role: RoleKey): number | null {
@@ -43,41 +71,123 @@ export function partnerOf(s: State, seat: number): number | null {
   return s.lovers[0] === seat ? s.lovers[1]! : s.lovers[0]!
 }
 
+/** The next living seat from `seat` in one direction: `1` is the left (the next seats), `-1` the right; `null` when nobody else lives. Only the living count (Characters p. 14). */
+export function nextLiving(s: State, seat: number, direction: 1 | -1, when: (other: number) => boolean = () => true): number | null {
+  const n = s.seats.length
+  for (let i = 1; i < n; i++) {
+    const other = (((seat + direction * i) % n) + n) % n
+    if (s.alive[other] && when(other)) return other
+  }
+  return null
+}
+
+/** The two living neighbours of `seat` (fewer when fewer live). */
+export function neighbours(s: State, seat: number): number[] {
+  const left = nextLiving(s, seat, 1)
+  const right = nextLiving(s, seat, -1)
+  return [...new Set([left, right].flatMap((other) => (other === null || other === seat ? [] : [other])))]
+}
+
+// --- The Village
+
+export const village = (s: State): boolean => s.homes.length > 0
+export const homeOf = (s: State, seat: number): Building | null => (village(s) && s.homes[seat]! >= 0 ? BUILDINGS[s.homes[seat]!]! : null)
+export const isVagabond = (s: State, seat: number): boolean => village(s) && s.homes[seat] === VAGABOND
+/** The living occupant of `building` (the first, for a Farm), or `null`. */
+export function occupant(s: State, building: Building): number | null {
+  const index = BUILDINGS.indexOf(building)
+  const seat = living(s).find((other) => s.homes[other] === index)
+  return seat ?? null
+}
+export const farmers = (s: State): number[] => living(s).filter((seat) => homeOf(s, seat) === "farm")
+/** The Innkeeper the Tavern protects (The Village p. 12), or `null`. */
+export const shelteredInnkeeper = (s: State): number | null => (s.immune ? occupant(s, "tavern") : null)
+
 /** Notes what only `to` may read: the others read nothing, not even that it happened, since that alone would tell who acts at night. */
 export function tell(ctx: Ctx, event: WerewolfEvent, to: readonly string[]): void {
   ctx.events.push({ event, to })
 }
+const idsOf = (s: State, seats: readonly number[]): string[] => s.seats.filter((_, seat) => seats.includes(seat))
 
 export const isOver = (s: State): boolean => s.phase === "over"
 export const isNight = (phase: Phase): phase is NightStep => (NIGHT_STEPS as readonly Phase[]).includes(phase)
 
 /**
- * The seats that act in a step of the night, which may be nobody: a character in the middle, dead, or a Witch with no potion left. Such a step is still called (reading "Hiding who is still alive at night").
+ * The seats that act in a step of the night, which may be nobody: a character in the middle, dead, or whose power is used. Such a step is still called (reading "Hiding who is still alive at night").
  */
 export function actorsOf(s: State, phase: Phase = s.phase): number[] {
-  const alive = (seat: number | null): number[] => (seat !== null && s.alive[seat] ? [seat] : [])
+  const living = (role: RoleKey) => powerSeats(s, role)
   switch (phase) {
     case "thief":
-      return s.thief !== null && s.middle.some((card) => roleOfCard(s, card) !== "thief") ? alive(s.thief) : []
+      return s.thief !== null && s.alive[s.thief] && s.middle.some((card) => roleOfCard(s, card) !== "thief") ? [s.thief] : []
     case "cupid":
-      return s.lovers.length === 0 ? alive(holderOf(s, "cupid")) : []
+      return s.lovers.length === 0 ? living("cupid") : []
+    case "sisters":
+      return living("sister")
+    case "brothers":
+      return living("brother")
+    case "wildChild":
+      return s.model === null ? living("wildChild") : []
+    case "wolfHound":
+      return s.houndChose ? [] : living("wolfHound")
+    case "actor":
+      return s.aside.length > 0 ? living("actor") : []
     case "seer":
-      return alive(holderOf(s, "seer"))
+      return living("seer")
+    case "fox":
+      return s.foxLost ? [] : living("fox")
+    case "defender":
+      return living("defender")
     case "wolves":
       return livingWolves(s)
+    case "bigBadWolf":
+      return s.wolfFallen ? [] : living("bigBadWolf")
+    case "infect":
+      return s.cursedUsed || s.victim === null ? [] : living("cursedWolfFather")
+    case "whiteWolf":
+      return livingWolves(s).length > 1 ? living("whiteWerewolf") : []
     case "witch":
-      return s.heal || s.poison ? alive(holderOf(s, "witch")) : []
+      return s.heal || s.poison ? living("witch") : []
+    case "raven":
+      return living("raven")
+    case "pyromaniac":
+      return s.pyroUsed ? [] : living("pyromaniac")
+    case "piper":
+      return living("piper").filter((piper) => living_(s).some((other) => other !== piper && !s.charmed[other]))
     default:
       return []
   }
 }
+const living_ = living
 
-/** The steps of this night, in order: the Thief and Cupid on the first night only, and each special character only when the table plays with it (p. 12). */
+/** The steps of this night, in order: each of a character the table plays with, on the nights the rulebooks call it (rules spec of the expansions, "How a game goes"). */
 export function stepsOf(s: State): NightStep[] {
+  const first = s.night === 1
+  const siblings = first || (s.options.siblingsWake === true && s.night >= 3 && s.night % 2 === 1)
   return NIGHT_STEPS.filter((phase) => {
-    if (phase === "thief" || phase === "cupid") return s.night === 1 && s.options[phase] === true
-    if (phase === "witch") return s.options.witch === true
-    return true
+    switch (phase) {
+      case "thief":
+      case "cupid":
+        return first && has(s, phase)
+      case "sisters":
+      case "brothers":
+        return siblings && has(s, phase)
+      case "wildChild":
+        return has(s, "wildChild") && (first || s.model === null)
+      case "wolfHound":
+        return has(s, "wolfHound") && (first || !s.houndChose)
+      case "seer":
+      case "wolves":
+        return true
+      case "bigBadWolf":
+        return has(s, "bigBadWolf")
+      case "infect":
+        return has(s, "cursedWolfFather")
+      case "whiteWolf":
+        return has(s, "whiteWerewolf") && s.night % 2 === 0
+      default:
+        return has(s, phase)
+    }
   })
 }
 
@@ -92,25 +202,26 @@ function idleSeconds(s: State): number {
 
 /** How long the step the game is on lasts. */
 export function secondsOf(s: State): number {
+  if (isNight(s.phase)) {
+    if (s.phase === "wolves") return WOLVES_SECONDS
+    return actorsOf(s).length === 0 ? idleSeconds(s) : NIGHT_SECONDS
+  }
   switch (s.phase) {
-    case "thief":
-    case "cupid":
-    case "seer":
-    case "witch":
-      return actorsOf(s).length === 0 ? idleSeconds(s) : NIGHT_SECONDS
-    case "wolves":
-      return WOLVES_SECONDS
     case "election":
+    case "captain":
       return ELECTION_SECONDS
     case "debate":
       return Number(s.options.debateSeconds)
     case "vote":
       return VOTE_SECONDS
-    case "hunter":
-    case "succession":
-      return LAST_WORD_SECONDS
+    case "pardon":
+      return PARDON_SECONDS
+    case "servant":
+      return SERVANT_SECONDS
     case "over":
       return 0
+    default:
+      return LAST_WORD_SECONDS
   }
 }
 
@@ -119,10 +230,14 @@ export function clock(s: State, at: number | undefined): void {
   s.timer = at === undefined || s.phase === "over" ? null : startTimer(at, secondsOf(s))
 }
 
-/** Who the game waits for: the living who have not voted or are not ready, the dead Hunter, the dead Sheriff. Nobody at night: who acts then is a secret, and the clock ends each step. */
+/**
+ * Who the game waits for: the voters who have not voted, the living who are not ready, the dead who have a last choice, the Bailiff. Nobody at night, nor in the Lord's and the Devoted Servant's moments: who acts
+ * then is a secret, or may not act at all, and the clock ends those steps.
+ */
 export function waitingFor(s: State): string[] {
   switch (s.phase) {
     case "election":
+    case "captain":
     case "vote":
       return pendingSubmissions(s.votes, s.seats)
     case "debate":
@@ -131,32 +246,87 @@ export function waitingFor(s: State): string[] {
       return [s.seats[s.shooters[0]!]!]
     case "succession":
       return [s.seats[s.successor!]!]
+    case "captainSuccession":
+      return [s.seats[s.captainSuccessor!]!]
+    case "scapegoat":
+      return [s.seats[s.scapegoat!]!]
+    case "bailiff": {
+      const bailiff = occupant(s, "bailiff")
+      return bailiff === null ? [] : [s.seats[bailiff]!]
+    }
     default:
       return []
   }
 }
 
-/** Who won, once nobody is left of a side, or `null` while the game goes on (p. 18, readings "Nobody left"). */
+/** The seats that may vote in the village's vote: the living, but the revealed Idiot, the Schoolteacher and the players they forbid, and those the dead Scapegoat did not choose (New Moon pp. 24, 26; The Village p. 9). */
+export function votersOf(s: State): number[] {
+  const teacher = occupant(s, "school")
+  return living(s).filter((seat) => seat !== s.idiot && seat !== teacher && !s.forbidden.includes(seat) && (s.voters === null || s.voters.includes(seat)))
+}
+
+/** Whom `voter` may vote against: another living player, never their lover (p. 6), never the Innkeeper the Tavern protects (The Village p. 12). */
+export function canAccuse(s: State, voter: number, target: number): boolean {
+  return s.alive[target] === true && target !== voter && partnerOf(s, voter) !== target && target !== shelteredInnkeeper(s)
+}
+
+/**
+ * The Werewolves may point at a living player who is not a Werewolf, not their own lover (reading "Who the Werewolves may choose"), and not the Innkeeper the Tavern protects (The Village p. 12), unless the
+ * Innkeeper is the last one they could choose (reading "The last guest of the Tavern").
+ */
+export function canBite(s: State, wolf: number, target: number): boolean {
+  if (s.alive[target] !== true || isWolf(s, target) || partnerOf(s, wolf) === target) return false
+  const innkeeper = shelteredInnkeeper(s)
+  if (target !== innkeeper) return true
+  return !living(s).some((other) => other !== innkeeper && !isWolf(s, other) && partnerOf(s, wolf) !== other)
+}
+
+/** The two lovers belong to the two sides. */
+function mixedLovers(s: State): boolean {
+  const [a, b] = s.lovers
+  return a !== undefined && b !== undefined && isWolf(s, a) !== isWolf(s, b)
+}
+
+/**
+ * Who won, or `null` while the game goes on (p. 18; Characters pp. 7, 19; New Moon p. 28; reading "Nobody left"): the Angel; nobody; the Piper once every other living player is charmed; a pair of lovers of the
+ * two sides, last two alive; the White Werewolf, last one alive; the Villagers once no Werewolf, Piper or White Werewolf lives; the Werewolves once only Werewolves live.
+ */
 export function winnerOf(s: State): Winner | null {
+  if (s.angelWon) return "angel"
   const alive = living(s)
   if (alive.length === 0) return "nobody"
+  const piper = powerSeat(s, "piper")
+  if (piper !== null && alive.every((seat) => seat === piper || s.charmed[seat])) return "piper"
   const [a, b] = s.lovers
-  const mixed = a !== undefined && b !== undefined && sideOf(roleOf(s, a)) !== sideOf(roleOf(s, b))
-  if (mixed && alive.length === 2 && alive.includes(a) && alive.includes(b)) return "lovers"
+  if (mixedLovers(s) && alive.length === 2 && alive.includes(a!) && alive.includes(b!)) return "lovers"
+  if (alive.length === 1 && roleOf(s, alive[0]!) === "whiteWerewolf") return "whiteWerewolf"
   const wolves = alive.filter((seat) => isWolf(s, seat)).length
-  if (wolves === 0) return "villagers"
+  if (wolves === 0 && piper === null) return "villagers"
+  // Once only Werewolves live, the Werewolves win; a White Werewolf among them has not won alone, and is not among the winners (reading "The White Werewolf among the last Werewolves")
   if (wolves === alive.length) return "werewolves"
   return null
 }
 
-/** The seats that won: the side, but a lover of a pair of the two sides, who wins only with the other lover (p. 18). */
+/**
+ * The seats that won: the loner or the side, but a lover of a pair of the two sides, who wins only with the other lover (p. 18), and the loners, who never win with a side; the Prejudiced Manipulator who won
+ * during the game too (Characters p. 15).
+ */
 export function winnersOf(s: State): number[] {
   const winner = s.winner
-  if (winner === null || winner === "nobody") return []
-  if (winner === "lovers") return [...s.lovers]
-  const [a, b] = s.lovers
-  const mixed = a !== undefined && b !== undefined && sideOf(roleOf(s, a)) !== sideOf(roleOf(s, b))
-  return s.seats.flatMap((_, seat) => (sideOf(roleOf(s, seat)) === winner && !(mixed && s.lovers.includes(seat)) ? [seat] : []))
+  const solo = [...s.solo]
+  if (winner === null || winner === "nobody") return solo
+  const loner = (role: RoleKey) => s.seats.flatMap((_, seat) => (roleOf(s, seat) === role ? [seat] : []))
+  if (winner === "angel" || winner === "piper" || winner === "whiteWerewolf") return [...new Set([...loner(winner), ...solo])]
+  if (winner === "lovers") return [...new Set([...s.lovers, ...solo])]
+  const mixed = mixedLovers(s)
+  const side = s.seats.flatMap((_, seat) => {
+    if (mixed && s.lovers.includes(seat)) return []
+    const role = roleOf(s, seat)
+    if (role === "whiteWerewolf" || role === "piper" || (role === "manipulator" && !s.infected[seat])) return []
+    if (role === "angel" && !s.lovers.includes(seat) && s.day < 2) return []
+    return (winner === "werewolves") === isWolf(s, seat) ? [seat] : []
+  })
+  return [...new Set([...side, ...solo])]
 }
 
 /** How far the game has come: the share of the players who died, of those who may (a side keeps one at least). */
@@ -173,19 +343,28 @@ export function enter(ctx: Ctx, phase: Phase, at: number | undefined): void {
   const { s } = ctx
   s.phase = phase
   s.picks = phase === "wolves" ? openSubmissions(livingWolves(s).map((seat) => s.seats[seat]!)) : {}
-  s.votes = phase === "election" || phase === "vote" ? openSubmissions(livingIds(s)) : {}
+  const voters = phase === "election" ? living(s).filter((seat) => seat !== s.idiot) : phase === "captain" ? farmers(s) : phase === "vote" ? votersOf(s) : []
+  s.votes = openSubmissions(voters.map((seat) => s.seats[seat]!))
   s.ready = phase === "debate" ? openSubmissions(livingIds(s)) : {}
   if (phase !== "wolves") s.spied = false
   clock(s, at)
 }
 
-/** A night begins with its first step (p. 11). */
+/** A night begins with its first step (p. 11): what the night before chose is forgotten, the Actor's card too (Characters p. 10). */
 export function startNight(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
   s.night += 1
   s.victim = null
+  s.caught = false
+  s.second = null
+  s.betrayed = null
   s.healed = false
   s.poisoned = null
+  s.lastShielded = s.shielded
+  s.shielded = null
+  s.infecting = null
+  s.burning = null
+  s.acting = null
   noteEvent(ctx, { type: "night", night: s.night })
   enter(ctx, stepsOf(s)[0]!, at)
 }
@@ -215,16 +394,17 @@ export function endWolves(ctx: Ctx): void {
   const best = Math.max(0, ...counts.values())
   const top = s.seats.flatMap((_, seat) => (best > 0 && counts.get(seat) === best ? [seat] : []))
   if (top.length === 1) victim = top[0]!
-  else if (counts.size === 0) {
+  else if (counts.size === 0 && wolves.length > 0) {
     // Nobody pointed at all: the Werewolves are away, and the night still has its victim, drawn among the players they may choose
-    const prey = living(s).filter((seat) => !isWolf(s, seat) && wolves.some((wolf) => partnerOf(s, wolf) !== seat))
+    const prey = living(s).filter((seat) => wolves.some((wolf) => canBite(s, wolf, seat)))
     if (prey.length > 0) victim = anyOf(ctx, prey)
   }
-  const wolfIds = wolves.map((seat) => s.seats[seat]!)
-  tell(ctx, { type: "victim", seat: victim }, wolfIds)
-  const girl = holderOf(s, "littleGirl")
-  if (s.spied && girl !== null && s.alive[girl] && ctx.rng() * CAUGHT_ONE_IN < 1) {
+  const wolfIds = idsOf(s, wolves)
+  if (wolves.length > 0) tell(ctx, { type: "victim", seat: victim }, wolfIds)
+  const girl = powerSeat(s, "littleGirl")
+  if (s.spied && girl !== null && ctx.rng() * CAUGHT_ONE_IN < 1) {
     victim = girl
+    s.caught = true
     tell(ctx, { type: "caught", seat: girl }, s.seats.filter((id, seat) => seat === girl || wolfIds.includes(id)))
   }
   s.victim = victim
@@ -232,47 +412,170 @@ export function endWolves(ctx: Ctx): void {
   s.spied = false
 }
 
-/** The village wakes: the night's dead are revealed (p. 15), then their last words, then the election or the debate. */
+/** The Werewolves attack `seat`: the Defender's protection, then the Elder's first life, keep them alive (New Moon pp. 25, 27). Whether they die. */
+function attacked(s: State, seat: number): boolean {
+  if (s.shielded === seat) return false
+  if (roleOf(s, seat) === "elder" && hasPower(s, seat, "elder") && !s.elderHit) {
+    s.elderHit = true
+    return false
+  }
+  return true
+}
+
+/**
+ * The village wakes (p. 15): the fire, the night's dead (the Werewolves' victims but those protected, healed or infected, the White Werewolf's, the poisoned, the Werewolf the Knight wounded the night before), then
+ * the bear and the Raven's poster, then their last words, then the morning (Characters pp. 9, 14; The Village pp. 16–17).
+ */
 export function dawn(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
   s.day += 1
+  s.forbidden = []
   noteEvent(ctx, { type: "day", day: s.day })
-  const dead: number[] = []
-  if (s.victim !== null && !s.healed) dead.push(s.victim)
-  if (s.poisoned !== null && !dead.includes(s.poisoned)) dead.push(s.poisoned)
+  const dead: { seat: number; how: "wolves" | "poison" | "other"; cause: Cause }[] = []
+  const add = (seat: number, how: "wolves" | "poison" | "other", cause: Cause) => {
+    if (!dead.some((entry) => entry.seat === seat)) dead.push({ seat, how, cause })
+  }
+  let victim = s.victim
+  if (s.burning !== null) {
+    const seat = s.burning
+    const building = s.homes[seat]!
+    s.homes[seat] = VAGABOND
+    s.used[seat] = false
+    noteEvent(ctx, { type: "fire", seat, building })
+    if (victim === seat && !s.caught) {
+      // The victim flees the flames; the first Werewolf at the right of the building dies in the fire (The Village p. 16)
+      victim = null
+      const wolf = nextLiving(s, seat, -1, (other) => isWolf(s, other))
+      if (wolf !== null) add(wolf, "other", "fire")
+    }
+  }
+  if (s.wounded !== null && s.alive[s.wounded]) add(s.wounded, "other", "disease")
+  s.wounded = null
+  if (victim !== null && (s.caught || (!s.healed && attacked(s, victim)))) add(victim, "wolves", "night")
+  if (s.second !== null && attacked(s, s.second)) add(s.second, "wolves", "night")
+  if (s.betrayed !== null && s.shielded !== s.betrayed) add(s.betrayed, "other", "night")
+  if (s.poisoned !== null) add(s.poisoned, "poison", "night")
   if (dead.length === 0) noteEvent(ctx, { type: "calm" })
-  for (const seat of dead) kill(ctx, seat, "night")
+  for (const { seat, how, cause } of dead) {
+    // The Knight's rusty sword: the first Werewolf at their left dies at the next dawn (Characters p. 9)
+    if (how === "wolves" && hasPower(s, seat, "knight")) s.wounded = nextLiving(s, seat, 1, (other) => isWolf(s, other))
+    kill(ctx, seat, cause, how === "poison")
+  }
+  const tamer = powerSeat(s, "bearTamer")
+  if (tamer !== null && (s.infected[tamer] || neighbours(s, tamer).some((other) => isWolf(s, other)))) noteEvent(ctx, { type: "growl" })
+  if (s.raven !== null) {
+    if (s.alive[s.raven]) noteEvent(ctx, { type: "poster", seat: s.raven })
+    else s.raven = null
+  }
   s.victim = null
+  s.caught = false
+  s.second = null
+  s.betrayed = null
   s.healed = false
   s.poisoned = null
+  s.burning = null
+  s.infecting = null
   s.after = "morning"
   settle(ctx, at)
 }
 
-/** `seat` dies and their card is revealed; a Hunter will shoot, a Sheriff will name a successor, a lover takes the other along (pp. 5, 6, 9, 15). */
-export function kill(ctx: Ctx, seat: number, cause: Cause): void {
+/**
+ * `seat` dies and their card is revealed; what follows: a Hunter will shoot, a Sheriff or a Captain will name a successor, the Elder killed by the village takes the Villagers' powers, the Wild Child's model sets
+ * them free, a building is left empty, the Angel wins, a lover takes the other along (pp. 5, 6, 9, 15; New Moon p. 25; Characters pp. 7, 16; The Village p. 5).
+ */
+export function kill(ctx: Ctx, seat: number, cause: Cause, poisoned = false): void {
   const { s } = ctx
   if (!s.alive[seat]) return
+  const hunter = hasPower(s, seat, "hunter")
+  const elder = hasPower(s, seat, "elder")
+  const angel = roleOf(s, seat) === "angel" && !s.lovers.includes(seat) && s.day <= 2 && (s.night === 0 || (s.night === 1 && cause !== "lynch" && cause !== "shot" && cause !== "razor"))
   s.alive[seat] = false
   noteEvent(ctx, { type: "death", seat, card: faceOf(s, s.held[seat]!), cause })
-  if (roleOf(s, seat) === "hunter") s.shooters.push(seat)
+  if (hunter) s.shooters.push(seat)
   if (s.sheriff === seat) {
     s.sheriff = null
     s.successor = seat
   }
+  if (s.captain === seat) {
+    s.captain = null
+    if (farmers(s).length > 0) s.captainSuccessor = seat
+  }
+  if (elder && !s.disgrace && (cause === "lynch" || cause === "shot" || poisoned)) {
+    s.disgrace = true
+    noteEvent(ctx, { type: "disgrace" })
+  }
+  const role = roleOf(s, seat)
+  if (isWolf(s, seat) || role === "wildChild" || role === "wolfHound") s.wolfFallen = true
+  if (s.model === seat) {
+    const child = holderOf(s, "wildChild")
+    if (child !== null && s.alive[child] && !s.turned[child]) {
+      s.turned[child] = true
+      tell(ctx, { type: "turned", seat: child }, idsOf(s, [child, ...livingWolves(s)]))
+    }
+  }
+  if (village(s) && s.homes[seat]! >= 0) {
+    s.vacant.push(s.homes[seat]!)
+    s.homes[seat] = VAGABOND
+  }
+  if (angel) s.angelWon = true
   const partner = partnerOf(s, seat)
   if (partner !== null) kill(ctx, partner, "grief")
 }
 
-/** The deaths of the moment are told: the Hunters shoot, then the game ends or the Sheriff names a successor, then the game goes on where it was going. */
+/** The Prejudiced Manipulator wins once every player of the other group is dead, and leaves the game (Characters p. 15); infected, they are a simple Werewolf. */
+function manipulatorWins(ctx: Ctx): void {
+  const { s } = ctx
+  if (s.groups.length === 0) return
+  for (const seat of living(s)) {
+    if (roleOf(s, seat) !== "manipulator" || s.infected[seat]) continue
+    const others = s.seats.flatMap((_, other) => (s.groups[other] !== s.groups[seat] ? [other] : []))
+    if (others.length > 0 && others.every((other) => !s.alive[other])) {
+      s.solo.push(seat)
+      noteEvent(ctx, { type: "solo", seat })
+      kill(ctx, seat, "left")
+    }
+  }
+}
+
+/**
+ * The deaths of the moment are told: the Manipulator may win, the Hunters shoot, then the game ends or the dead name their successors and the Scapegoat chooses, then the game goes on where it was going: the
+ * Judge's second vote or the night after a vote, the debate after the Barber, and in the morning the Bailiff, the election of the Sheriff, the Farmers' Captain and the debate.
+ */
 export function settle(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
+  manipulatorWins(ctx)
   if (s.shooters.length > 0) return enter(ctx, "hunter", at)
   const winner = winnerOf(s)
   if (winner !== null) return finish(ctx, winner)
   if (s.successor !== null) return enter(ctx, "succession", at)
-  if (s.after === "night") return startNight(ctx, at)
-  enter(ctx, s.day === 1 && s.options.sheriff === true && s.sheriff === null ? "election" : "debate", at)
+  if (s.captainSuccessor !== null) return enter(ctx, "captainSuccession", at)
+  if (s.scapegoat !== null) return enter(ctx, "scapegoat", at)
+  if (s.after === "night") {
+    if (s.judgeCalled) {
+      s.judgeCalled = false
+      s.judgeUsed = true
+      noteEvent(ctx, { type: "judge" })
+      return enter(ctx, "vote", at)
+    }
+    return startNight(ctx, at)
+  }
+  if (s.after === "debate") return enter(ctx, "debate", at)
+  if (s.vacant.length > 0) {
+    if (occupant(s, "bailiff") !== null && living(s).some((seat) => isVagabond(s, seat))) return enter(ctx, "bailiff", at)
+    // Nobody gives the empty houses (The Village p. 13)
+    s.vacant = []
+  }
+  if (!s.elected && s.options.sheriff === true && s.sheriff === null && !s.sheriffGone) return enter(ctx, "election", at)
+  if (!s.captainElected && village(s) && s.day >= 2 && s.captain === null) {
+    const farms = farmers(s)
+    if (farms.length > 1) return enter(ctx, "captain", at)
+    s.captainElected = true
+    if (farms.length === 1) {
+      s.captain = farms[0]!
+      noteEvent(ctx, { type: "captain", seat: s.captain, by: "election" })
+    }
+  }
+  enter(ctx, "debate", at)
 }
 
 export function finish(ctx: Ctx, winner: Winner): void {
@@ -285,6 +588,9 @@ export function finish(ctx: Ctx, winner: Winner): void {
   s.ready = {}
   s.shooters = []
   s.successor = null
+  s.captainSuccessor = null
+  s.scapegoat = null
+  s.condemned = null
   noteEvent(ctx, { type: "end", winner })
 }
 
@@ -293,36 +599,115 @@ export function anyOf(ctx: Ctx, seats: readonly number[]): number {
   return seats[Math.floor(ctx.rng() * seats.length)]!
 }
 
-/** The votes by seat, `NOBODY` for none and for the dead. */
+/** The votes by seat, `NOBODY` for none and for who may not vote. */
 const votesBySeat = (s: State): number[] => s.seats.map((id) => s.votes[id] ?? NOBODY)
 
-/** The election ends: the player with the most votes is Sheriff, a tie (or no vote at all) settled at random (reading "When the Sheriff is elected"); then the debate. */
+/** The election of the Sheriff, or of the Farmers' Captain, ends: the player with the most votes, a tie (or no vote at all) settled at random (reading "When the Sheriff is elected"); then the morning goes on. */
 export function endElection(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
+  const captain = s.phase === "captain"
   const votes = votesBySeat(s)
+  const pool = captain ? farmers(s) : living(s)
   const counts = s.seats.map((_, seat) => votes.filter((target) => target === seat).length)
-  const best = Math.max(...living(s).map((seat) => counts[seat]!))
-  const tied = living(s).filter((seat) => counts[seat] === best)
-  const sheriff = anyOf(ctx, tied)
-  s.sheriff = sheriff
-  noteEvent(ctx, { type: "votes", kind: "election", votes, chosen: sheriff })
-  noteEvent(ctx, { type: "sheriff", seat: sheriff, by: "election" })
-  enter(ctx, "debate", at)
+  const best = Math.max(...pool.map((seat) => counts[seat]!))
+  const chosen = anyOf(ctx, pool.filter((seat) => counts[seat] === best))
+  noteEvent(ctx, { type: "votes", kind: captain ? "captain" : "election", votes, chosen })
+  if (captain) {
+    s.captain = chosen
+    s.captainElected = true
+    noteEvent(ctx, { type: "captain", seat: chosen, by: "election" })
+  } else {
+    s.sheriff = chosen
+    s.elected = true
+    noteEvent(ctx, { type: "sheriff", seat: chosen, by: "election" })
+  }
+  s.after = "morning"
+  settle(ctx, at)
 }
 
-/** The vote ends: the player with the most votes, the Sheriff's counting twice, is eliminated; a tie eliminates nobody (pp. 9, 17). Then the night, once the deaths are settled. */
+/**
+ * The vote ends (pp. 9, 17): each vote counts one, the Sheriff's and the Farmers' Captain's one more (reading "The Farmers' Captain"), and the Raven's poster gives two against its player (The Village p. 17); the
+ * player with the most is condemned. A tie condemns the Scapegoat (New Moon p. 26), or nobody without one. The Innkeeper whose vote condemns loses the Tavern's protection (The Village p. 12).
+ */
 export function endVote(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
   const votes = votesBySeat(s)
   const counts = s.seats.map(() => 0)
   votes.forEach((target, voter) => {
-    if (target !== NOBODY) counts[target]! += voter === s.sheriff ? 2 : 1
+    if (target !== NOBODY) counts[target]! += 1 + (voter === s.sheriff ? 1 : 0) + (voter === s.captain ? 1 : 0)
   })
+  if (s.raven !== null && s.alive[s.raven]) counts[s.raven]! += 2
   const best = Math.max(...counts)
   const top = counts.flatMap((count, seat) => (count === best ? [seat] : []))
-  const chosen = best > 0 && top.length === 1 ? top[0]! : null
+  let chosen = best > 0 && top.length === 1 ? top[0]! : null
+  const goat = best > 0 && top.length > 1 ? powerSeat(s, "scapegoat") : null
+  if (goat !== null) chosen = goat
   noteEvent(ctx, { type: "votes", kind: "lynch", votes, chosen })
-  if (chosen !== null) kill(ctx, chosen, "lynch")
+  s.raven = null
+  // The Scapegoat's choice held for this vote (and the Judge's second one); a Scapegoat who dies now chooses anew
+  if (!s.judgeCalled) s.voters = null
+  const innkeeper = shelteredInnkeeper(s)
+  if (innkeeper !== null && chosen !== null && votes[innkeeper] === chosen) s.immune = false
+  if (chosen === null) {
+    s.after = "night"
+    return settle(ctx, at)
+  }
+  if (goat !== null) s.scapegoat = goat
+  condemn(ctx, chosen, at)
+}
+
+/**
+ * The village condemns `seat`: the Village Idiot is revealed and spared (New Moon p. 24); else the Lord may pardon, then the Devoted Servant may take the card, then the player dies (The Village p. 14, Characters
+ * p. 11).
+ */
+export function condemn(ctx: Ctx, seat: number, at: number | undefined): void {
+  const { s } = ctx
+  if (s.idiot === null && hasPower(s, seat, "villageIdiot")) {
+    s.idiot = seat
+    s.scapegoat = null
+    noteEvent(ctx, { type: "idiot", seat, card: faceOf(s, s.held[seat]!) })
+    if (s.sheriff === seat) {
+      s.sheriff = null
+      s.sheriffGone = true
+    }
+    s.after = "night"
+    return settle(ctx, at)
+  }
+  s.condemned = seat
+  s.pleaded = false
+  const lord = occupant(s, "manor")
+  if (lord !== null && !s.used[lord]) return enter(ctx, "pardon", at)
+  toServant(ctx, at)
+}
+
+/** After the Lord: the Devoted Servant's moment, which comes whether a Servant plays or not (reading "The Devoted Servant's moment"), or the death. */
+export function toServant(ctx: Ctx, at: number | undefined): void {
+  if (has(ctx.s, "servant")) return enter(ctx, "servant", at)
+  execute(ctx, at)
+}
+
+/** The condemned player dies; the Scapegoat who died for a tie chooses who votes tomorrow (New Moon p. 26). */
+export function execute(ctx: Ctx, at: number | undefined): void {
+  const { s } = ctx
+  const seat = s.condemned!
+  s.condemned = null
+  s.pleaded = false
+  kill(ctx, seat, "lynch")
+  if (s.scapegoat !== seat) s.scapegoat = null
+  s.after = "night"
+  settle(ctx, at)
+}
+
+/** The Lord pardons the condemned player, or not; the pardoned player keeps their card hidden (The Village p. 14). */
+export function pardonNow(ctx: Ctx, pardon: boolean, at: number | undefined): void {
+  const { s } = ctx
+  if (!pardon) return toServant(ctx, at)
+  const lord = occupant(s, "manor")!
+  s.used[lord] = true
+  noteEvent(ctx, { type: "pardoned", seat: s.condemned! })
+  s.condemned = null
+  s.pleaded = false
+  s.scapegoat = null
   s.after = "night"
   settle(ctx, at)
 }
@@ -342,5 +727,37 @@ export function nameNow(ctx: Ctx, target: number, at: number | undefined): void 
   s.sheriff = target
   s.successor = null
   noteEvent(ctx, { type: "sheriff", seat: target, by: "succession" })
+  settle(ctx, at)
+}
+
+/** The dead Captain names a living Farmer (The Village p. 6); then the game goes on. */
+export function nameCaptainNow(ctx: Ctx, target: number, at: number | undefined): void {
+  const { s } = ctx
+  s.captain = target
+  s.captainSuccessor = null
+  noteEvent(ctx, { type: "captain", seat: target, by: "succession" })
+  settle(ctx, at)
+}
+
+/** The dead Scapegoat chooses who votes tomorrow, or gives it up (`null`: everybody votes). */
+export function chooseNow(ctx: Ctx, voters: number[] | null, at: number | undefined): void {
+  const { s } = ctx
+  s.scapegoat = null
+  s.voters = voters
+  if (voters !== null) noteEvent(ctx, { type: "voters", seats: [...voters] })
+  settle(ctx, at)
+}
+
+/** The Bailiff gives the first empty building to `target`, a Vagabond, or leaves it empty for good (`null`) (The Village p. 13); then the next, or the morning goes on. */
+export function lodgeNow(ctx: Ctx, target: number | null, at: number | undefined): void {
+  const { s } = ctx
+  const building = s.vacant.shift()!
+  if (target !== null) {
+    s.homes[target] = building
+    s.used[target] = false
+    noteEvent(ctx, { type: "lodged", seat: target, building })
+  }
+  if (s.vacant.length > 0 && living(s).some((seat) => isVagabond(s, seat))) return enter(ctx, "bailiff", at)
+  s.vacant = []
   settle(ctx, at)
 }

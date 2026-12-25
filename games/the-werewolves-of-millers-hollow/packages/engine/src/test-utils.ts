@@ -1,7 +1,7 @@
 import type { OptionValues, PlayerInfo } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { GAME } from "./game"
-import { ROLE_KEYS, type RoleKey } from "./roles"
+import { CHARACTERS, ROLE_KEYS, type RoleKey } from "./roles"
 import { setupGame } from "./setup"
 import type { Action, State, WerewolfStep } from "./types"
 
@@ -29,11 +29,24 @@ export function newGame(n: number, options: OptionValues = {}, seed = seedOf(0))
  */
 export function rigged(roles: readonly RoleKey[], options: OptionValues = {}): State {
   const count = roles.includes("thief") ? roles.length - 2 : roles.length
-  const switches = { thief: roles.includes("thief"), cupid: roles.includes("cupid"), littleGirl: roles.includes("littleGirl"), witch: roles.includes("witch"), hunter: roles.includes("hunter"), sheriff: false }
-  const base = setupGame({ players: players(count), options: { ...switches, ...options }, seed: seedOf(count) })
-  const cards = roles.map((role) => ROLE_KEYS.indexOf(role))
+  const switches = Object.fromEntries(CHARACTERS.map((character) => [character.key, roles.includes(character.role)]))
+  const base = setupGame({ players: players(count), options: { ...switches, sheriff: false, ...options }, seed: seedOf(count) })
+  const asideRoles = base.aside.map((card) => ROLE_KEYS[base.cards[card]!]!)
+  const all = [...roles, ...asideRoles]
+  const cards = all.map((role) => ROLE_KEYS.indexOf(role))
   const thief = roles.slice(0, count).indexOf("thief")
-  return GAME.begin!({ ...base, cards, ids: roles.map((_, i) => base.ids[i] ?? 9_000 + i), held: roles.slice(0, count).map((_, i) => i), middle: roles.slice(count).map((_, i) => count + i), thief: thief < 0 ? null : thief }, T0)
+  return GAME.begin!(
+    {
+      ...base,
+      cards,
+      ids: all.map((_, i) => base.ids[i] ?? 9_000 + i),
+      held: roles.slice(0, count).map((_, i) => i),
+      middle: roles.slice(count).map((_, i) => count + i),
+      aside: asideRoles.map((_, i) => roles.length + i),
+      thief: thief < 0 ? null : thief,
+    },
+    T0,
+  )
 }
 
 /** The time of a move in the step the game is on: a second after it began. */

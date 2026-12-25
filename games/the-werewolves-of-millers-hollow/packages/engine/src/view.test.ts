@@ -11,9 +11,9 @@ describe("who sees what", () => {
     expect(view.players.filter((seat) => seat.card !== null).map((seat) => seat.id)).toEqual([id(s, 2)])
   })
 
-  it("shows the Werewolves one another", () => {
+  it("shows the Werewolves who the others are, not their cards", () => {
     const view = playerView(s, id(s, 0))
-    expect(view.players.filter((seat) => seat.card !== null).map((seat) => seat.id)).toEqual([id(s, 0), id(s, 1)])
+    expect(view.players.filter((seat) => seat.card !== null).map((seat) => seat.id)).toEqual([id(s, 0)])
     expect(view.me?.wolves).toEqual([id(s, 1)])
   })
 
@@ -35,14 +35,14 @@ describe("who sees what", () => {
   })
 
   it("says what the table plays with", () => {
-    expect(playerView(newGame(8), null).mix).toEqual({ wolves: 2, specials: ["thief", "cupid", "littleGirl", "witch", "hunter"], sheriff: true, thief: true })
+    expect(playerView(newGame(8), null).mix).toEqual({ wolves: 2, specials: ["thief", "cupid", "littleGirl", "witch", "hunter"], sheriff: true, thief: true, village: false })
   })
 
   it("tells a player when it is their step at night", () => {
     const seer = until(s, "seer")
-    expect(playerView(seer, id(s, 2)).me?.acting).toBe(true)
-    expect(playerView(seer, id(s, 3)).me?.acting).toBe(false)
+    expect(playerView(seer, id(s, 2)).me?.turn).toBe(true)
+    expect(playerView(seer, id(s, 3)).me?.turn).toBe(false)
     const witch = until(act(act(until(s, "wolves"), { type: "bite", playerId: id(s, 0), target: id(s, 3) }), { type: "bite", playerId: id(s, 1), target: id(s, 3) }), "witch")
-    expect(playerView(witch, id(s, 4)).me?.acting).toBe(true)
+    expect(playerView(witch, id(s, 4)).me?.turn).toBe(true)
   })
 })

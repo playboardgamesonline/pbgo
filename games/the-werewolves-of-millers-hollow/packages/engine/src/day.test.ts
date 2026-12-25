@@ -115,7 +115,7 @@ describe("the vote (p. 17)", () => {
     expect(() => act(vote, { type: "vote", playerId: id(vote, 2), target: id(vote, 2) })).toThrow("INVALID_TARGET")
     expect(() => act(vote, { type: "vote", playerId: id(vote, 2), target: id(vote, 5) })).toThrow("INVALID_TARGET")
     expect(() => act({ ...vote, lovers: [2, 3] }, { type: "vote", playerId: id(vote, 2), target: id(vote, 3) })).toThrow("PARTNER_VOTE")
-    expect(() => act(vote, { type: "vote", playerId: id(vote, 5), target: id(vote, 0) })).toThrow("NOT_YOUR_TURN")
+    expect(() => act(vote, { type: "vote", playerId: id(vote, 5), target: id(vote, 0) })).toThrow("CANNOT_VOTE")
   })
 
   it("is given up by a player who is away", () => {

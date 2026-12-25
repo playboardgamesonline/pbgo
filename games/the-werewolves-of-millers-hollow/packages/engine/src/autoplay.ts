@@ -1,11 +1,11 @@
 import { EngineError } from "@pbgo/engine-kit"
-import { name, ready, shoot, vote } from "./actions"
-import { type Ctx, close, living, open, waitingFor } from "./machine"
+import { choose, lodge, name, ready, shoot, vote } from "./actions"
+import { type Ctx, anyOf, close, farmers, living, open, waitingFor } from "./machine"
 import { NOBODY, type State, type WerewolfStep } from "./types"
 
 /**
  * Playing for a player who is away: what they would give up by not acting (reading "Choices not made in time"), never a choice made for them. A fallback that keeps the table moving, not an opponent (there
- * are no bots): no vote, ready to vote, a Hunter who shoots nobody, a successor drawn. Nobody is waited for at night: the clock ends those steps.
+ * are no bots): no vote, ready to vote, a Hunter who shoots nobody, a successor drawn, a Scapegoat who lets everybody vote, a Bailiff who gives nothing. Nobody is waited for at night: the clock ends those steps.
  */
 export function autoPlay(ctx: Ctx, playerId: string, at?: number): void {
   const { s } = ctx
@@ -13,16 +13,21 @@ export function autoPlay(ctx: Ctx, playerId: string, at?: number): void {
   const seat = s.seats.indexOf(playerId)
   switch (s.phase) {
     case "election":
+    case "captain":
     case "vote":
       return vote(ctx, seat, NOBODY, at)
     case "debate":
       return ready(ctx, seat, at)
     case "hunter":
       return shoot(ctx, seat, NOBODY, at)
-    case "succession": {
-      const alive = living(s)
-      return name(ctx, seat, alive[Math.floor(ctx.rng() * alive.length)]!, at)
-    }
+    case "succession":
+      return name(ctx, seat, anyOf(ctx, living(s)), at)
+    case "captainSuccession":
+      return name(ctx, seat, anyOf(ctx, farmers(s)), at)
+    case "scapegoat":
+      return choose(ctx, seat, living(s), at)
+    case "bailiff":
+      return lodge(ctx, seat, null, at)
     default:
       throw new EngineError("NOT_WAITING")
   }

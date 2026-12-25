@@ -40,7 +40,7 @@ function randomMove(s: State, rand: () => number): Action | null {
       return { type: "shoot", playerId: idOf(s.shooters[0]!), target: rand() < 0.5 ? idOf(pick(alive)) : null, at }
     case "succession":
       return { type: "name", playerId: idOf(s.successor!), target: idOf(pick(alive)), at }
-    case "over":
+    default:
       return null
   }
 }

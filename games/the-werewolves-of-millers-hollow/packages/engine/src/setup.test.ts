@@ -4,7 +4,10 @@ import { ROLE_KEYS, deckFor, wolvesFor } from "./roles"
 import { setupGame } from "./setup"
 import { players, seedOf } from "./test-utils"
 
-const roleCounts = (roles: readonly string[]) => Object.fromEntries(ROLE_KEYS.map((key) => [key, roles.filter((role) => role === key).length]))
+const roleCounts = (roles: readonly string[]) => Object.fromEntries(ROLE_KEYS.flatMap((key) => {
+  const count = roles.filter((role) => role === key).length
+  return count > 0 ? [[key, count]] : []
+}))
 
 describe("the deck (pp. 9–10)", () => {
   it("has the Werewolves of the chart: 2 up to 11 players, 3 from 12", () => {

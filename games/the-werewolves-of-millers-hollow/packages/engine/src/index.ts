@@ -1,7 +1,7 @@
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { ROLE_KEYS, SPECIALS, deckFor, sideOf, specialsOf, wolvesFor, type RoleKey, type Side, type Special, type Winner } from "./roles"
-export { step, canBite } from "./actions"
+export { ACTOR_ROLES, CHARACTERS, ROLE_KEYS, SPECIALS, WOLF_ROLES, dealtSpecials, deckFor, isWolfRole, specialsOf, wolfCount, wolvesFor, type RoleKey, type Side, type Special, type Winner } from "./roles"
+export { step } from "./actions"
 export { autoPlayFor, autoPlayStep } from "./autoplay"
 export { debugCommands } from "./debug"
 export { GAME } from "./game"
@@ -13,7 +13,15 @@ export {
   NIGHT_SECONDS,
   VOTE_SECONDS,
   WOLVES_SECONDS,
+  PARDON_SECONDS,
+  SERVANT_SECONDS,
   actorsOf,
+  canAccuse,
+  canBite,
+  farmers,
+  homeOf,
+  isWolf,
+  votersOf,
   holderOf,
   isOver,
   living,
@@ -25,5 +33,5 @@ export {
 } from "./machine"
 export { DEBATE_SECONDS, OPTIONS } from "./options"
 export { SCORE_LINES, results } from "./results"
-export { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
-export { knows, playerView, seesMiddle } from "./view"
+export { FARMS, MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
+export { chatOf, knows, playerView, seesAside, seesMiddle } from "./view"

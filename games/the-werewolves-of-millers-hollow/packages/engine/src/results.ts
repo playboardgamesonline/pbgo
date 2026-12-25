@@ -19,5 +19,7 @@ export function results(s: State): Results | null {
       detail: [{ key: "alive", points: s.alive[seat] ? 1 : 0 }],
     }))
     .sort((a, b) => a.rank - b.rank)
+  // Nobody won (everybody died): the table lost together
+  if (won.length === 0) return { players, winners: [], coop: "lost" }
   return { players, winners: won.map((seat) => s.seats[seat]!) }
 }

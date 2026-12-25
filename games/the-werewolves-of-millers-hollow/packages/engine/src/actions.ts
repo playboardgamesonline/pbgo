@@ -1,23 +1,40 @@
 import { EngineError, allSubmitted, isSystemAction, submit } from "@pbgo/engine-kit"
+import { isWolfRole } from "./roles"
 import {
   type Ctx,
   actorsOf,
   anyOf,
+  canAccuse,
+  canBite,
+  chooseNow,
   close,
   endElection,
   endVote,
   endWolves,
   enter,
+  execute,
   faceOf,
-  holderOf,
+  farmers,
+  homeOf,
+  hasPower,
+  isVagabond,
   isWolf,
+  kill,
+  lodgeNow,
   living,
   livingWolves,
+  nameCaptainNow,
   nameNow,
+  neighbours,
   nextNightStep,
+  occupant,
   open,
+  pardonNow,
   partnerOf,
+  powerSeat,
+  roleOf,
   roleOfCard,
+  settle,
   shootNow,
   tell,
 } from "./machine"
@@ -35,11 +52,19 @@ function seatOf(s: State, playerId: string): number {
   return seat
 }
 
-/** A living player other than nobody, named by id, or `INVALID_TARGET`. */
+/** A living player, named by id, or `INVALID_TARGET`. */
 function livingTarget(s: State, playerId: string | null | undefined): number {
   const seat = typeof playerId === "string" ? s.seats.indexOf(playerId) : -1
   if (seat < 0 || !s.alive[seat]) throw new EngineError("INVALID_TARGET")
   return seat
+}
+
+/** Living players, named by ids, each once, or `INVALID_TARGET`. */
+function livingTargets(s: State, playerIds: unknown): number[] {
+  if (!Array.isArray(playerIds)) throw new EngineError("INVALID_ACTION")
+  const seats = playerIds.map((id: unknown) => livingTarget(s, typeof id === "string" ? id : null))
+  if (new Set(seats).size !== seats.length) throw new EngineError("INVALID_TARGET")
+  return seats
 }
 
 function expect(s: State, phase: Phase): void {
@@ -52,11 +77,20 @@ function actor(s: State, phase: Phase, seat: number): void {
   if (!actorsOf(s).includes(seat)) throw new EngineError("NOT_YOUR_TURN")
 }
 
+/** The player holds a building's power by day: they live in it, alive, and its single power is not used (`once`), or `NOT_YOUR_TURN` / `POWER_USED`. */
+function dweller(s: State, seat: number, building: "church" | "hovel" | "school" | "barber", once: boolean): void {
+  if (s.phase !== "debate" && s.phase !== "vote") throw new EngineError("INVALID_PHASE")
+  if (occupant(s, building) !== seat) throw new EngineError("NOT_YOUR_TURN")
+  if (once && s.used[seat]) throw new EngineError("POWER_USED")
+}
+
+// --- The night of the base game
+
 /** The Thief keeps their card or takes one of the middle, and must take a Werewolf when both are (p. 9). */
 export function steal(ctx: Ctx, seat: number, cardId: number | null, at?: number): void {
   const { s } = ctx
   actor(s, "thief", seat)
-  const bothWolves = s.middle.every((card) => roleOfCard(s, card) === "werewolf")
+  const bothWolves = s.middle.every((card) => isWolfRole(roleOfCard(s, card)))
   if (cardId === null) {
     if (bothWolves) throw new EngineError("MUST_TAKE_WEREWOLF")
   } else {
@@ -92,11 +126,6 @@ export function see(ctx: Ctx, seat: number, target: number, at?: number): void {
   nextNightStep(ctx, at)
 }
 
-/** The Werewolves may point at a living player who is not a Werewolf, and not at their own lover (reading "Who the Werewolves may choose"). */
-export function canBite(s: State, wolf: number, target: number): boolean {
-  return s.alive[target] === true && !isWolf(s, target) && partnerOf(s, wolf) !== target
-}
-
 /** A Werewolf points at `target`; the step ends at once when every living Werewolf points at the same player, or when the time is not known and they all have pointed. */
 export function bite(ctx: Ctx, seat: number, target: number, at?: number): void {
   const { s } = ctx
@@ -115,8 +144,7 @@ export function bite(ctx: Ctx, seat: number, target: number, at?: number): void 
 export function spy(ctx: Ctx, seat: number): void {
   const { s } = ctx
   expect(s, "wolves")
-  const girl = holderOf(s, "littleGirl")
-  if (girl !== seat || !s.alive[seat] || s.spied) throw new EngineError("NOT_YOUR_TURN")
+  if (!hasPower(s, seat, "littleGirl") || s.spied) throw new EngineError("NOT_YOUR_TURN")
   s.spied = true
 }
 
@@ -138,6 +166,135 @@ export function brew(ctx: Ctx, seat: number, heal: boolean, poison: number | nul
   nextNightStep(ctx, at)
 }
 
+// --- The night of the expansions
+
+/** The Wild Child chooses another player as their model (Characters p. 16). */
+export function model(ctx: Ctx, seat: number, target: number, at?: number): void {
+  const { s } = ctx
+  actor(s, "wildChild", seat)
+  if (target === seat) throw new EngineError("INVALID_TARGET")
+  s.model = target
+  tell(ctx, { type: "model", seat: target }, [s.seats[seat]!])
+  nextNightStep(ctx, at)
+}
+
+/** The Wolf-Hound chooses their side, for good (Characters p. 18); a Werewolf now, the Werewolves learn it. */
+export function side(ctx: Ctx, seat: number, wolf: boolean, at?: number): void {
+  const { s } = ctx
+  actor(s, "wolfHound", seat)
+  s.houndChose = true
+  tell(ctx, { type: "hound", wolf }, [s.seats[seat]!])
+  if (wolf) {
+    s.turned[seat] = true
+    tell(ctx, { type: "turned", seat }, s.seats.filter((_, other) => other === seat || (s.alive[other] && isWolf(s, other))))
+  }
+  nextNightStep(ctx, at)
+}
+
+/** The Actor takes one of the cards aside, whose power they hold until the next night, or none (Characters p. 10). */
+export function play(ctx: Ctx, seat: number, cardId: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "actor", seat)
+  if (cardId !== null) {
+    const index = s.aside.findIndex((card) => s.ids[card] === cardId)
+    if (index < 0) throw new EngineError("UNKNOWN_CARD")
+    s.acting = s.aside[index]!
+    s.aside.splice(index, 1)
+  }
+  tell(ctx, { type: "acted", card: s.acting === null ? null : faceOf(s, s.acting) }, [s.seats[seat]!])
+  nextNightStep(ctx, at)
+}
+
+/** The Fox points at a player: is a Werewolf among them and their two living neighbours? A no takes the power (Characters p. 13; reading "The Fox's group"). */
+export function sniff(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "fox", seat)
+  if (target !== null) {
+    const wolf = [target, ...neighbours(s, target)].some((other) => isWolf(s, other))
+    if (!wolf) s.foxLost = true
+    tell(ctx, { type: "sniffed", seat: target, wolf }, [s.seats[seat]!])
+  }
+  nextNightStep(ctx, at)
+}
+
+/** The Defender protects a player, themselves possibly, never the one of the night before (New Moon p. 27). */
+export function shield(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "defender", seat)
+  if (target !== null && target === s.lastShielded) throw new EngineError("SAME_PROTECTION")
+  s.shielded = target
+  nextNightStep(ctx, at)
+}
+
+/** The Big Bad Wolf devours a second victim, not a Werewolf (Characters p. 19). */
+export function devour(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "bigBadWolf", seat)
+  if (target !== null && (!canBite(s, seat, target) || target === s.victim)) throw new EngineError("INVALID_TARGET")
+  s.second = target
+  nextNightStep(ctx, at)
+}
+
+/** The Cursed Wolf-Father infects the Werewolves' victim instead of devouring them, once in the game: they are a Werewolf now and keep their power (Characters p. 20). */
+export function infect(ctx: Ctx, seat: number, yes: boolean, at?: number): void {
+  const { s } = ctx
+  actor(s, "infect", seat)
+  if (yes) {
+    const victim = s.victim!
+    s.cursedUsed = true
+    s.infecting = victim
+    s.infected[victim] = true
+    s.turned[victim] = true
+    s.victim = null
+    tell(ctx, { type: "infected", seat: victim }, s.seats.filter((_, other) => s.alive[other] && isWolf(s, other)))
+  }
+  nextNightStep(ctx, at)
+}
+
+/** The White Werewolf kills another Werewolf, every other night (Characters p. 19). */
+export function betray(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "whiteWolf", seat)
+  if (target !== null && (target === seat || !isWolf(s, target))) throw new EngineError("INVALID_TARGET")
+  s.betrayed = target
+  nextNightStep(ctx, at)
+}
+
+/** The Raven puts up a poster against a player, never a Vagabond: two votes against them tomorrow (The Village p. 17). */
+export function post(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "raven", seat)
+  if (target !== null && isVagabond(s, target)) throw new EngineError("INVALID_TARGET")
+  s.raven = target
+  nextNightStep(ctx, at)
+}
+
+/** The Pyromaniac sets fire to a player's building, once in the game (The Village p. 16). */
+export function burn(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  actor(s, "pyromaniac", seat)
+  if (target !== null) {
+    if (homeOf(s, target) === null) throw new EngineError("INVALID_TARGET")
+    s.pyroUsed = true
+    s.burning = target
+  }
+  nextNightStep(ctx, at)
+}
+
+/** The Piper charms two players, or one when only one is left; then the charmed learn who is charmed (New Moon p. 28). */
+export function charm(ctx: Ctx, seat: number, targets: readonly number[], at?: number): void {
+  const { s } = ctx
+  actor(s, "piper", seat)
+  const free = living(s).filter((other) => other !== seat && !s.charmed[other])
+  if (targets.length !== Math.min(2, free.length) || targets.some((target) => !free.includes(target))) throw new EngineError("INVALID_TARGET")
+  for (const target of targets) s.charmed[target] = true
+  const charmed = s.seats.flatMap((_, other) => (s.charmed[other] ? [other] : []))
+  tell(ctx, { type: "charmed", seats: charmed }, s.seats.filter((_, other) => other === seat || (s.charmed[other] && s.alive[other])))
+  nextNightStep(ctx, at)
+}
+
+// --- The day
+
 /** A living player is ready to vote; the debate ends when every living player is. */
 export function ready(ctx: Ctx, seat: number, at?: number): void {
   const { s } = ctx
@@ -148,22 +305,138 @@ export function ready(ctx: Ctx, seat: number, at?: number): void {
 }
 
 /**
- * A living player votes, or votes for nobody (`NOBODY`), and may vote again until the vote is counted. In the election anybody may be chosen, oneself included (p. 21); in the vote, another player, never a
- * lover's partner (p. 6, reading "Voting for oneself"). The vote is counted once everybody has voted.
+ * A voter votes, or votes for nobody (`NOBODY`), and may vote again until the vote is counted. In the election anybody living may be chosen, oneself included (p. 21); in the Farmers' election, a Farmer; in the
+ * vote, a player one may accuse. The vote is counted once everybody has voted.
  */
 export function vote(ctx: Ctx, seat: number, target: number, at?: number): void {
   const { s } = ctx
-  if (s.phase !== "election" && s.phase !== "vote") throw new EngineError("INVALID_PHASE")
-  if (!s.alive[seat]) throw new EngineError("NOT_YOUR_TURN")
+  if (s.phase !== "election" && s.phase !== "captain" && s.phase !== "vote") throw new EngineError("INVALID_PHASE")
+  if (!(s.seats[seat]! in s.votes)) throw new EngineError("CANNOT_VOTE")
   if (target !== NOBODY) {
     if (!s.alive[target]) throw new EngineError("INVALID_TARGET")
-    if (s.phase === "vote" && target === seat) throw new EngineError("INVALID_TARGET")
+    if (s.phase === "captain" && !farmers(s).includes(target)) throw new EngineError("INVALID_TARGET")
     if (s.phase === "vote" && partnerOf(s, seat) === target) throw new EngineError("PARTNER_VOTE")
+    if (s.phase === "vote" && !canAccuse(s, seat, target)) throw new EngineError("INVALID_TARGET")
   }
   s.votes = submit(s.votes, s.seats[seat]!, target)
   if (!allSubmitted(s.votes)) return
-  if (s.phase === "election") endElection(ctx, at)
-  else endVote(ctx, at)
+  if (s.phase === "vote") endVote(ctx, at)
+  else endElection(ctx, at)
+}
+
+/** The Wandering Judge calls a second vote, once in the game; nobody learns it before the first vote is over (Characters p. 8, reading "The Wandering Judge's signal"). */
+export function judge(ctx: Ctx, seat: number): void {
+  const { s } = ctx
+  expect(s, "vote")
+  if (!hasPower(s, seat, "judge")) throw new EngineError("NOT_YOUR_TURN")
+  if (s.judgeUsed || s.judgeCalled) throw new EngineError("POWER_USED")
+  s.judgeCalled = true
+}
+
+/** The condemned player asks the Lord for a pardon (reading "The Lord's pardon"). */
+export function plead(ctx: Ctx, seat: number): void {
+  const { s } = ctx
+  expect(s, "pardon")
+  if (s.condemned !== seat) throw new EngineError("NOT_YOUR_TURN")
+  s.pleaded = true
+}
+
+/** The Lord pardons the condemned player who asked, or lets the vote stand (The Village p. 14). */
+export function pardon(ctx: Ctx, seat: number, yes: boolean, at?: number): void {
+  const { s } = ctx
+  expect(s, "pardon")
+  if (occupant(s, "manor") !== seat) throw new EngineError("NOT_YOUR_TURN")
+  if (yes && !s.pleaded) throw new EngineError("NOT_ASKED")
+  pardonNow(ctx, yes, at)
+}
+
+/**
+ * The Devoted Servant takes the condemned player's card, unseen, and gives theirs to die with (Characters p. 11): the new character's powers are whole again (pp. 27–30), what touched the condemned player stays
+ * with them. A lover may not; a Sheriff Servant is Sheriff no more and names a successor.
+ */
+export function serve(ctx: Ctx, seat: number, at?: number): void {
+  const { s } = ctx
+  expect(s, "servant")
+  const condemned = s.condemned!
+  if (!hasPower(s, seat, "servant") || seat === condemned || s.lovers.includes(seat)) throw new EngineError("NOT_YOUR_TURN")
+  const card = s.held[condemned]!
+  s.held[condemned] = s.held[seat]!
+  s.held[seat] = card
+  noteServed(ctx, seat)
+  const role = roleOf(s, seat)
+  if (role === "witch") {
+    s.heal = true
+    s.poison = true
+  }
+  if (role === "fox") s.foxLost = false
+  if (role === "elder") s.elderHit = false
+  if (role === "judge") s.judgeUsed = false
+  if (role === "wildChild") s.model = null
+  if (role === "wolfHound") s.houndChose = false
+  if (s.sheriff === seat) {
+    s.sheriff = null
+    s.successor = seat
+  }
+  execute(ctx, at)
+}
+
+function noteServed(ctx: Ctx, seat: number): void {
+  const { s } = ctx
+  // Everybody sees the Servant reveal themselves; only they learn the card they take
+  ctx.events.push({ event: { type: "served", seat, card: faceOf(s, s.held[s.condemned!]!) } })
+  tell(ctx, { type: "seen", seat, card: faceOf(s, s.held[seat]!) }, [s.seats[seat]!])
+}
+
+/** The Schoolteacher forbids up to two players to vote today, never a Vagabond (The Village p. 9). */
+export function forbid(ctx: Ctx, seat: number, targets: readonly number[]): void {
+  const { s } = ctx
+  dweller(s, seat, "school", false)
+  if (s.phase !== "debate") throw new EngineError("INVALID_PHASE")
+  if (targets.length > 2 || targets.some((target) => target === seat || isVagabond(s, target))) throw new EngineError("INVALID_TARGET")
+  s.forbidden = [...targets]
+  ctx.events.push({ event: { type: "forbidden", seats: [...targets] } })
+}
+
+/** The Confessor sees the card of a player, once in the game (The Village p. 7). */
+export function confess(ctx: Ctx, seat: number, target: number): void {
+  const { s } = ctx
+  dweller(s, seat, "church", true)
+  if (target === seat) throw new EngineError("INVALID_TARGET")
+  s.used[seat] = true
+  tell(ctx, { type: "confessed", seat: target, card: faceOf(s, s.held[target]!) }, [s.seats[seat]!])
+}
+
+/** The Bonesetter gives a player back the single power of their building, once in the game (The Village p. 8). */
+export function mend(ctx: Ctx, seat: number, target: number): void {
+  const { s } = ctx
+  dweller(s, seat, "hovel", true)
+  if (target === seat || !s.used[target] || homeOf(s, target) === null) throw new EngineError("INVALID_TARGET")
+  s.used[seat] = true
+  s.used[target] = false
+  ctx.events.push({ event: { type: "mended", seat: target } })
+}
+
+/** The Barber kills a player, never a Vagabond, once in the game; when it was not a Werewolf, the Barber dies too (The Village p. 11). */
+export function shave(ctx: Ctx, seat: number, target: number, at?: number): void {
+  const { s } = ctx
+  dweller(s, seat, "barber", true)
+  if (s.phase !== "debate") throw new EngineError("INVALID_PHASE")
+  if (target === seat || isVagabond(s, target)) throw new EngineError("INVALID_TARGET")
+  s.used[seat] = true
+  const wolf = isWolfRole(roleOf(s, target))
+  kill(ctx, target, "razor")
+  if (!wolf) kill(ctx, seat, "razor")
+  s.after = "debate"
+  settle(ctx, at)
+}
+
+/** The Bailiff gives the first empty building to a living Vagabond, or leaves it empty (The Village p. 13). */
+export function lodge(ctx: Ctx, seat: number, target: number | null, at?: number): void {
+  const { s } = ctx
+  expect(s, "bailiff")
+  if (occupant(s, "bailiff") !== seat) throw new EngineError("NOT_YOUR_TURN")
+  if (target !== null && !isVagabond(s, target)) throw new EngineError("INVALID_TARGET")
+  lodgeNow(ctx, target, at)
 }
 
 /** The dead Hunter shoots another living player, or nobody (p. 5). */
@@ -174,17 +447,30 @@ export function shoot(ctx: Ctx, seat: number, target: number, at?: number): void
   shootNow(ctx, target === NOBODY ? null : target, at)
 }
 
-/** The dead Sheriff names a living successor (p. 9). */
+/** The dead Sheriff names a living successor (p. 9); the dead Captain, a living Farmer (The Village p. 6). */
 export function name(ctx: Ctx, seat: number, target: number, at?: number): void {
   const { s } = ctx
+  if (s.phase === "captainSuccession") {
+    if (s.captainSuccessor !== seat) throw new EngineError("NOT_YOUR_TURN")
+    if (!farmers(s).includes(target)) throw new EngineError("INVALID_TARGET")
+    return nameCaptainNow(ctx, target, at)
+  }
   expect(s, "succession")
   if (s.successor !== seat) throw new EngineError("NOT_YOUR_TURN")
   nameNow(ctx, target, at)
 }
 
+/** The dead Scapegoat chooses who may vote tomorrow (New Moon p. 26). */
+export function choose(ctx: Ctx, seat: number, targets: readonly number[], at?: number): void {
+  const { s } = ctx
+  expect(s, "scapegoat")
+  if (s.scapegoat !== seat) throw new EngineError("NOT_YOUR_TURN")
+  chooseNow(ctx, [...targets].sort((a, b) => a - b), at)
+}
+
 /**
- * The clock ran out on the step (reading "Choices not made in time"): the Thief keeps their card or takes a Werewolf at random when both are, Cupid's lovers are drawn, the Werewolves' choice is counted, the
- * votes are counted, the debate gives way to the vote, the Hunter shoots nobody and a Sheriff is drawn; a step nobody acts in simply ends.
+ * The clock ran out on the step (reading "Choices not made in time"): a choice not made gives the power up, but where the rules want one: the Thief takes a Werewolf when both are, Cupid's lovers and the Wild
+ * Child's model are drawn, the Werewolves' choice is counted, the Wolf-Hound stays a Villager, the votes are counted, the debate gives way to the vote, a Sheriff or a Captain is drawn.
  */
 export function timeout(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
@@ -192,7 +478,7 @@ export function timeout(ctx: Ctx, at: number | undefined): void {
   switch (s.phase) {
     case "thief":
       if (actors.length > 0) {
-        const wolves = s.middle.every((card) => roleOfCard(s, card) === "werewolf")
+        const wolves = s.middle.every((card) => isWolfRole(roleOfCard(s, card)))
         return steal(ctx, actors[0]!, wolves ? s.ids[s.middle[anyOf(ctx, [0, 1])]!]! : null, at)
       }
       return nextNightStep(ctx, at)
@@ -203,30 +489,51 @@ export function timeout(ctx: Ctx, at: number | undefined): void {
         return couple(ctx, actors[0]!, [first, second], at)
       }
       return nextNightStep(ctx, at)
+    case "wildChild":
+      if (actors.length > 0) return model(ctx, actors[0]!, anyOf(ctx, living(s).filter((seat) => seat !== actors[0])), at)
+      return nextNightStep(ctx, at)
+    case "wolfHound":
+      if (actors.length > 0) return side(ctx, actors[0]!, false, at)
+      return nextNightStep(ctx, at)
     case "wolves":
       endWolves(ctx)
       return nextNightStep(ctx, at)
-    case "seer":
-    case "witch":
-      return nextNightStep(ctx, at)
     case "election":
+    case "captain":
       return endElection(ctx, at)
     case "debate":
       return enter(ctx, "vote", at)
     case "vote":
       return endVote(ctx, at)
+    case "pardon":
+      return pardonNow(ctx, false, at)
+    case "servant":
+      return execute(ctx, at)
     case "hunter":
       return shootNow(ctx, null, at)
     case "succession":
       return nameNow(ctx, anyOf(ctx, living(s)), at)
+    case "captainSuccession":
+      return nameCaptainNow(ctx, anyOf(ctx, farmers(s)), at)
+    case "scapegoat":
+      return chooseNow(ctx, null, at)
+    case "bailiff":
+      return lodgeNow(ctx, null, at)
     case "over":
       throw new EngineError("GAME_OVER")
+    default:
+      return nextNightStep(ctx, at)
   }
 }
 
 /** A player names somebody, or nobody (`null`): a seat, or `NOBODY`. */
 function targetOrNobody(s: State, playerId: string | null): number {
   return playerId === null ? NOBODY : livingTarget(s, playerId)
+}
+
+/** A player names somebody, or nobody: a seat, or `null`. */
+function targetOrNull(s: State, playerId: string | null): number | null {
+  return playerId === null ? null : livingTarget(s, playerId)
 }
 
 /** Plays an action and says what it did. */
@@ -247,9 +554,8 @@ export function step(state: State, action: Action): WerewolfStep {
       steal(ctx, seat, action.card, at)
       break
     case "couple":
-      if (!Array.isArray(action.targets)) throw new EngineError("INVALID_ACTION")
       expect(s, "cupid")
-      couple(ctx, seat, action.targets.map((id) => livingTarget(s, id)), at)
+      couple(ctx, seat, livingTargets(s, action.targets), at)
       break
     case "see":
       expect(s, "seer")
@@ -265,7 +571,51 @@ export function step(state: State, action: Action): WerewolfStep {
     case "potion":
       expect(s, "witch")
       if (typeof action.heal !== "boolean") throw new EngineError("INVALID_ACTION")
-      brew(ctx, seat, action.heal, action.poison === null ? null : livingTarget(s, action.poison), at)
+      brew(ctx, seat, action.heal, targetOrNull(s, action.poison), at)
+      break
+    case "model":
+      expect(s, "wildChild")
+      model(ctx, seat, livingTarget(s, action.target), at)
+      break
+    case "side":
+      if (typeof action.wolf !== "boolean") throw new EngineError("INVALID_ACTION")
+      side(ctx, seat, action.wolf, at)
+      break
+    case "play":
+      if (action.card !== null && typeof action.card !== "number") throw new EngineError("INVALID_ACTION")
+      play(ctx, seat, action.card, at)
+      break
+    case "sniff":
+      expect(s, "fox")
+      sniff(ctx, seat, targetOrNull(s, action.target), at)
+      break
+    case "shield":
+      expect(s, "defender")
+      shield(ctx, seat, targetOrNull(s, action.target), at)
+      break
+    case "devour":
+      expect(s, "bigBadWolf")
+      devour(ctx, seat, targetOrNull(s, action.target), at)
+      break
+    case "infect":
+      if (typeof action.infect !== "boolean") throw new EngineError("INVALID_ACTION")
+      infect(ctx, seat, action.infect, at)
+      break
+    case "betray":
+      expect(s, "whiteWolf")
+      betray(ctx, seat, targetOrNull(s, action.target), at)
+      break
+    case "post":
+      expect(s, "raven")
+      post(ctx, seat, targetOrNull(s, action.target), at)
+      break
+    case "burn":
+      expect(s, "pyromaniac")
+      burn(ctx, seat, targetOrNull(s, action.target), at)
+      break
+    case "charm":
+      expect(s, "piper")
+      charm(ctx, seat, livingTargets(s, action.targets), at)
       break
     case "ready":
       ready(ctx, seat, at)
@@ -273,16 +623,51 @@ export function step(state: State, action: Action): WerewolfStep {
     case "vote":
       vote(ctx, seat, targetOrNobody(s, action.target), at)
       break
+    case "judge":
+      judge(ctx, seat)
+      break
+    case "plead":
+      plead(ctx, seat)
+      break
+    case "pardon":
+      if (typeof action.pardon !== "boolean") throw new EngineError("INVALID_ACTION")
+      pardon(ctx, seat, action.pardon, at)
+      break
+    case "serve":
+      serve(ctx, seat, at)
+      break
+    case "forbid":
+      forbid(ctx, seat, livingTargets(s, action.targets))
+      break
+    case "confess":
+      confess(ctx, seat, livingTarget(s, action.target))
+      break
+    case "mend":
+      mend(ctx, seat, livingTarget(s, action.target))
+      break
+    case "shave":
+      shave(ctx, seat, livingTarget(s, action.target), at)
+      break
+    case "lodge":
+      expect(s, "bailiff")
+      lodge(ctx, seat, targetOrNull(s, action.target), at)
+      break
     case "shoot":
       expect(s, "hunter")
       shoot(ctx, seat, targetOrNobody(s, action.target), at)
       break
     case "name":
-      expect(s, "succession")
+      if (s.phase !== "succession" && s.phase !== "captainSuccession") throw new EngineError("INVALID_PHASE")
       name(ctx, seat, livingTarget(s, action.target), at)
+      break
+    case "choose":
+      expect(s, "scapegoat")
+      choose(ctx, seat, livingTargets(s, action.targets), at)
       break
     default:
       throw new EngineError("INVALID_ACTION")
   }
   return close(ctx)
 }
+
+export { powerSeat }
