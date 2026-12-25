@@ -57,6 +57,7 @@ function stubDocument() {
     },
   )
   vi.stubGlobal("document", { fonts: { load: async () => [] }, createElement: () => canvas, querySelector: () => null })
+  vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900 })
   return drawn
 }
 
