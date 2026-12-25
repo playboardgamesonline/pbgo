@@ -29,7 +29,6 @@ export type AuthTexts = {
   signUp: {
     /** What an account opens, wider than the account itself (the owner, 2026-12-25). */
     title: string
-    promise: string
     metaTitle: string
     /** The way to the sign-in from the panel of a guest at a table (`GuestSocial`); the page itself has no such line */
     already: string
@@ -89,7 +88,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "Your friends, your favorite games, one table",
-      promise: "Play online for free, with them or with players all over the world.",
       metaTitle: "Create an account",
       already: "Already have an account?",
       signIn: "Sign in",
@@ -141,7 +139,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "Tes amis, tes jeux préférés, une seule table",
-      promise: "Joue gratuitement en ligne, avec eux ou avec des joueurs du monde entier.",
       metaTitle: "Créer un compte",
       already: "Tu as déjà un compte ?",
       signIn: "Connecte-toi",
@@ -193,7 +190,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "Tus amigos, tus juegos favoritos, una sola mesa",
-      promise: "Juega gratis en línea, con ellos o con gente de todo el mundo.",
       metaTitle: "Crear una cuenta",
       already: "¿Ya tienes una cuenta?",
       signIn: "Inicia sesión",
@@ -245,7 +241,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "Deine Freunde, deine Lieblingsspiele, ein Tisch",
-      promise: "Spiel kostenlos online, mit ihnen oder mit Leuten aus aller Welt.",
       metaTitle: "Konto erstellen",
       already: "Du hast schon ein Konto?",
       signIn: "Anmelden",
@@ -297,7 +292,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "好友、爱玩的桌游，都在同一张桌上",
-      promise: "免费在线玩，和好友一起，或和世界各地的玩家一起。",
       metaTitle: "创建账户",
       already: "已有账户？",
       signIn: "登录",
@@ -349,7 +343,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "友だちも、好きなゲームも、ひとつのテーブルに",
-      promise: "オンラインで無料。友だちとも、世界中のプレイヤーとも遊べる。",
       metaTitle: "アカウントを作成",
       already: "アカウントをお持ちですか？",
       signIn: "ログイン",
@@ -401,7 +394,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "Твои друзья, любимые игры, один стол",
-      promise: "Играй онлайн бесплатно, с ними или с игроками со всего мира.",
       metaTitle: "Создать аккаунт",
       already: "Уже есть аккаунт?",
       signIn: "Войти",
@@ -453,7 +445,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "أصدقاؤك وألعابك المفضلة حول طاولة واحدة",
-      promise: "العب مجانًا عبر الإنترنت، معهم أو مع لاعبين من كل أنحاء العالم.",
       metaTitle: "إنشاء حساب",
       already: "لديك حساب بالفعل؟",
       signIn: "سجّل الدخول",
@@ -505,7 +496,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "তোমার বন্ধুরা, তোমার প্রিয় গেম, একটাই টেবিল",
-      promise: "অনলাইনে বিনামূল্যে খেলো, তাদের সঙ্গে বা সারা বিশ্বের খেলোয়াড়দের সঙ্গে।",
       metaTitle: "অ্যাকাউন্ট তৈরি করো",
       already: "আগে থেকেই অ্যাকাউন্ট আছে?",
       signIn: "সাইন ইন করো",
@@ -557,7 +547,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "तुम्हारे दोस्त, तुम्हारे पसंदीदा गेम, एक ही टेबल",
-      promise: "ऑनलाइन मुफ़्त खेलो, उनके साथ या दुनिया भर के खिलाड़ियों के साथ।",
       metaTitle: "खाता बनाओ",
       already: "पहले से खाता है?",
       signIn: "साइन इन करो",
@@ -609,7 +598,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "Seus amigos, seus jogos favoritos, uma só mesa",
-      promise: "Jogue online de graça, com eles ou com gente do mundo todo.",
       metaTitle: "Criar uma conta",
       already: "Já tem uma conta?",
       signIn: "Entre",
@@ -661,7 +649,6 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     signUp: {
       title: "친구들과 좋아하는 게임을 한 테이블에서",
-      promise: "온라인에서 무료로, 친구들은 물론 전 세계 플레이어와 함께 즐겨요.",
       metaTitle: "계정 만들기",
       already: "이미 계정이 있나요?",
       signIn: "로그인",
