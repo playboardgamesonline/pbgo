@@ -7,17 +7,21 @@ import { resendSignupCode, verifySignupCode } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
+import { DialogDescription, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 import { claimNewsletterAtSignup } from "@/lib/newsletter"
 
+const HELP = "signup-code-help"
+
 /**
  * The second step of the sign-up: the code of the e-mail. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
  * confirms the address and signs the visitor in, and a whole page load takes them on to `next` (the cookies hold the session, so the proxy and the server see it). A code that does not is cleared, and the field is ready again. The
+ * Its title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
  * visitor can ask for another code once the minute is over (`waiting` counts it, and the card starts it each time an e-mail goes out), or go back and correct the address. The address is on the screen, so it is masked in recordings.
  */
-export function SignupCode({ email, next, newsletter = false, waiting, onSent, onBack }: { email: string; next: string; newsletter?: boolean; waiting: number; onSent: () => void; onBack: () => void }) {
+export function SignupCode({ email, next, newsletter = false, waiting, inWindow = false, onSent, onBack }: { email: string; next: string; newsletter?: boolean; waiting: number; inWindow?: boolean; onSent: () => void; onBack: () => void }) {
   const t = useAuthTexts().code
   const hrefIn = useHrefIn()
   const [code, setCode] = useState("")
@@ -26,6 +30,8 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState<"code" | "resend" | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const Title = inWindow ? DialogTitle : "h1"
+  const Help = inWindow ? DialogDescription : "p"
 
   // The field has the focus when the step opens and each time what was on its way is over: a wrong code, a new one asked for
   useEffect(() => {
@@ -73,14 +79,14 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
   return (
     <>
       <div className="flex flex-col gap-2 text-center">
-        <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
+        <Title id={inWindow ? undefined : "signup-title"} className={inWindow ? "font-heading text-3xl" : "font-heading text-3xl sm:text-4xl"}>
           {t.title}
-        </h1>
-        <p id="signup-code-help" className="text-balance text-muted-foreground">
+        </Title>
+        <Help id={HELP} className="text-balance text-muted-foreground">
           {t.sent(CODE_LENGTH)[0]}
           <span className="ph-mask text-foreground">{email}</span>
           {t.sent(CODE_LENGTH)[1]}
-        </p>
+        </Help>
       </div>
 
       {error && (
@@ -114,7 +120,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
           onComplete={verify}
           disabled={pending === "code"}
           aria-label={t.label}
-          aria-describedby="signup-code-help"
+          aria-describedby={HELP}
           aria-invalid={wrong ? true : undefined}
           containerClassName="w-full"
         >
