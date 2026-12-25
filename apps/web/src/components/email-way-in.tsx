@@ -74,12 +74,14 @@ export function useEmailWayIn({
         </Alert>
       )}
       <Field>
-        <FieldLabel htmlFor="way-in-email">{words.signUp.email}</FieldLabel>
+        {/* The one field of the form names itself, so the label is for a screen reader */}
+        <FieldLabel htmlFor="way-in-email" className="sr-only">{words.signUp.email}</FieldLabel>
         <Input
           id="way-in-email"
           name="email"
           type="email"
           autoComplete="email"
+          placeholder={words.signUp.email}
           autoCapitalize="none"
           spellCheck={false}
           required
