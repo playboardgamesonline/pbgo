@@ -66,6 +66,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   app_install_clicked: { platform: "mobile", way: "ios" },
   app_installed: { platform: "windows" },
   auth_started: { flow: "signup", method: "password" },
+  table_account_asked: { game: "courtisans", step: "signup", method: "google" },
   signup_code_sent: { resent: false },
   signed_in: { method: "email_code", new_account: true },
   account_changed: { change: "provider_unlinked", service: "twitch" },
@@ -77,7 +78,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   language_changed: { from: "en", to: "fr" },
   cookie_consent: { choice: "accepted", marketing: false },
   profile_viewed: { own: false, hidden: false, from: "leaderboard" },
-  profile_updated: { nickname: true, tag: false, pronouns: false, country: true, city: true, favorites: true, bio: false, languages: true },
+  profile_updated: { from: "welcome", nickname: true, tag: false, pronouns: false, country: true, city: true, favorites: true, bio: false, languages: true },
   profile_update_refused: { reason: "taken" },
   profile_history_hidden: { hidden: true },
 }

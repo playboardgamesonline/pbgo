@@ -179,6 +179,7 @@ export function EditProfileDialog({
       if (session.status === "signed-in") rememberOwnHandle(session.account.id, { nickname: next.nickname, tag: next.tag })
     }
     trackClient("profile_updated", {
+      from: "editor",
       nickname: edit.nickname !== undefined,
       tag: edit.tag !== undefined,
       pronouns: edit.pronouns !== undefined,

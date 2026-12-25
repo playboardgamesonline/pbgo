@@ -12,7 +12,7 @@ export type AuthTexts = {
   /** What an account is for, under the title of both cards. */
   tagline: string
   /** "By continuing you accept the Terms of Use and the Privacy Policy.": before the first link, between the two and after the second (the links are the footer's names of the pages). */
-  accept: { signIn: readonly [before: string, between: string, after: string]; signUp: readonly [before: string, between: string, after: string] }
+  accept: readonly [before: string, between: string, after: string]
   signIn: {
     title: string
     /** The `<title>` of the page. */
@@ -27,20 +27,16 @@ export type AuthTexts = {
     failed: string
   }
   signUp: {
+    /** What an account opens, wider than the account itself (the owner, 2026-12-25). */
     title: string
     metaTitle: string
-    email: string
-    password: string
-    passwordHelp: (min: number) => string
-    name: string
-    optional: string
-    nameHelp: (max: number) => string
-    submit: string
-    /** Who may make an account, after the sentence of the Terms. */
-    age: string
-    unavailable: string
+    /** The way to the sign-in from the panel of a guest at a table (`GuestSocial`); the page itself has no such line */
     already: string
     signIn: string
+    email: string
+    /** How the sentence of the Terms (`accept`) ends where an account is made, in place of its last part: the visitor confirms their age. */
+    age: string
+    unavailable: string
     /** A link of the confirmation e-mail that did not work. */
     linkFailed: AroundLink
     linkFailedRest: string
@@ -55,8 +51,10 @@ export type AuthTexts = {
     resendIn: (seconds: number) => string
     resent: string
     other: string
-    spam: AroundLink
+    spam: string
   }
+  /** The one way in for a member and a newcomer: an address, then the code it receives. `password` goes back to the password, on the sign-in. */
+  byEmail: { submit: string; password: string }
   mfa: {
     title: string
     help: (length: number, site: string) => string
@@ -75,7 +73,7 @@ export type AuthTexts = {
 export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   en: {
     tagline: "Keep your games, your friends and your stats on every device.",
-    accept: { signIn: ["By continuing you accept the ", " and the ", "."], signUp: ["By creating an account you accept the ", " and the ", "."] },
+    accept: ["By continuing I accept the ", " and the ", "."],
     signIn: {
       title: "Sign in",
       metaTitle: "Sign in",
@@ -89,19 +87,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Sign-in did not work. Try again.",
     },
     signUp: {
-      title: "Create an account",
+      title: "Your friends, your favorite games, one table",
       metaTitle: "Create an account",
-      email: "E-mail",
-      password: "Password",
-      passwordHelp: (min) => `At least ${min} characters.`,
-      name: "Display name",
-      optional: "(optional)",
-      nameHelp: (max) => `The name the other players see, ${max} characters at most. Without one, it is the start of your e-mail address.`,
-      submit: "Create account",
-      age: "You must be 13 or older.",
-      unavailable: "Creating an account is not available on this site yet.",
       already: "Already have an account?",
       signIn: "Sign in",
+      email: "E-mail",
+      age: ", and I confirm that I am 13 or older.",
+      unavailable: "Creating an account is not available on this site yet.",
       linkFailed: ["That link has expired or was already used. If your address is confirmed, ", "sign in", "."],
       linkFailedRest: "If not, create the account again to get a new code.",
     },
@@ -114,8 +106,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `Send a new code in ${s} s`,
       resent: "A new code is on its way.",
       other: "Use another e-mail address",
-      spam: ["Nothing yet? Look in your spam folder. If you already have an account, ", "sign in", " instead."],
+      spam: "Nothing yet? Look in your spam folder.",
     },
+    byEmail: { submit: "Continue with my e-mail", password: "Use my password" },
     mfa: {
       title: "Enter your code",
       help: (n, site) => `Open your authenticator app and enter the ${n}-digit code it shows for ${site}.`,
@@ -131,7 +124,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   fr: {
     tagline: "Garde tes parties, tes amis et tes stats sur tous tes appareils.",
-    accept: { signIn: ["En continuant, tu acceptes les ", " et la ", "."], signUp: ["En créant un compte, tu acceptes les ", " et la ", "."] },
+    accept: ["En continuant, j'accepte les ", " et la ", "."],
     signIn: {
       title: "Connexion",
       metaTitle: "Connexion",
@@ -145,33 +138,28 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "La connexion n'a pas marché. Réessaie.",
     },
     signUp: {
-      title: "Créer un compte",
+      title: "Tes amis, tes jeux préférés, une seule table",
       metaTitle: "Créer un compte",
-      email: "E-mail",
-      password: "Mot de passe",
-      passwordHelp: (min) => `Au moins ${min} caractères.`,
-      name: "Nom affiché",
-      optional: "(facultatif)",
-      nameHelp: (max) => `Le nom que voient les autres joueurs, ${max} caractères au plus. Sans nom, c'est le début de ton adresse e-mail.`,
-      submit: "Créer mon compte",
-      age: "Tu dois avoir 13 ans ou plus.",
-      unavailable: "La création de compte n'est pas encore disponible sur ce site.",
       already: "Tu as déjà un compte ?",
       signIn: "Connecte-toi",
+      email: "E-mail",
+      age: ", et je certifie avoir 13 ans ou plus.",
+      unavailable: "La création de compte n'est pas encore disponible sur ce site.",
       linkFailed: ["Ce lien a expiré ou a déjà servi. Si ton adresse est confirmée, ", "connecte-toi", "."],
       linkFailedRest: "Sinon, crée le compte à nouveau pour recevoir un nouveau code.",
     },
     code: {
       title: "Regarde tes e-mails",
-      sent: (n) => [`On a envoyé un code à ${n} chiffres à `, ". Saisis-le ci-dessous ou suis le lien de l'e-mail."],
+      sent: (n) => [`On a envoyé un code à ${n} chiffres à `, ". Saisis-le ci‑dessous ou suis le lien de l'e-mail."],
       label: "Code de confirmation",
       confirm: "Confirmer",
       resend: "Envoyer un nouveau code",
       resendIn: (s) => `Nouveau code dans ${s} s`,
       resent: "Un nouveau code arrive.",
       other: "Utiliser une autre adresse",
-      spam: ["Toujours rien ? Regarde dans tes spams. Si tu as déjà un compte, ", "connecte-toi", " plutôt."],
+      spam: "Toujours rien ? Regarde dans tes spams.",
     },
+    byEmail: { submit: "Continuer avec mon e-mail", password: "Utiliser mon mot de passe" },
     mfa: {
       title: "Saisis ton code",
       help: (n, site) => `Ouvre ton application d'authentification et saisis le code à ${n} chiffres qu'elle affiche pour ${site}.`,
@@ -187,7 +175,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   es: {
     tagline: "Guarda tus partidas, tus amigos y tus estadísticas en todos tus dispositivos.",
-    accept: { signIn: ["Al continuar aceptas los ", " y la ", "."], signUp: ["Al crear una cuenta aceptas los ", " y la ", "."] },
+    accept: ["Al continuar, acepto las ", " y la ", "."],
     signIn: {
       title: "Iniciar sesión",
       metaTitle: "Iniciar sesión",
@@ -201,19 +189,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "No se pudo iniciar sesión. Inténtalo de nuevo.",
     },
     signUp: {
-      title: "Crear una cuenta",
+      title: "Tus amigos, tus juegos favoritos, una sola mesa",
       metaTitle: "Crear una cuenta",
-      email: "Correo",
-      password: "Contraseña",
-      passwordHelp: (min) => `Al menos ${min} caracteres.`,
-      name: "Nombre visible",
-      optional: "(opcional)",
-      nameHelp: (max) => `El nombre que ven los demás jugadores, ${max} caracteres como máximo. Sin él, es el principio de tu correo.`,
-      submit: "Crear cuenta",
-      age: "Debes tener 13 años o más.",
-      unavailable: "Aún no se pueden crear cuentas en este sitio.",
       already: "¿Ya tienes una cuenta?",
       signIn: "Inicia sesión",
+      email: "Correo",
+      age: " y confirmo que tengo 13 años o más.",
+      unavailable: "Aún no se pueden crear cuentas en este sitio.",
       linkFailed: ["Ese enlace ha caducado o ya se usó. Si tu dirección está confirmada, ", "inicia sesión", "."],
       linkFailedRest: "Si no, crea la cuenta de nuevo para recibir un código nuevo.",
     },
@@ -226,8 +208,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `Nuevo código en ${s} s`,
       resent: "Un código nuevo va en camino.",
       other: "Usar otra dirección de correo",
-      spam: ["¿Nada todavía? Mira en la carpeta de spam. Si ya tienes una cuenta, ", "inicia sesión", "."],
+      spam: "¿Nada todavía? Mira en la carpeta de spam.",
     },
+    byEmail: { submit: "Continuar con mi correo", password: "Usar mi contraseña" },
     mfa: {
       title: "Introduce tu código",
       help: (n, site) => `Abre tu app de autenticación e introduce el código de ${n} dígitos que muestra para ${site}.`,
@@ -243,7 +226,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   de: {
     tagline: "Behalte deine Partien, Freunde und Statistiken auf jedem Gerät.",
-    accept: { signIn: ["Mit dem Fortfahren akzeptierst du die ", " und die ", "."], signUp: ["Mit dem Erstellen eines Kontos akzeptierst du die ", " und die ", "."] },
+    accept: ["Mit dem Fortfahren akzeptiere ich die ", " und die ", "."],
     signIn: {
       title: "Anmelden",
       metaTitle: "Anmelden",
@@ -257,19 +240,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Die Anmeldung hat nicht geklappt. Versuch es noch einmal.",
     },
     signUp: {
-      title: "Konto erstellen",
+      title: "Deine Freunde, deine Lieblingsspiele, ein Tisch",
       metaTitle: "Konto erstellen",
-      email: "E-Mail",
-      password: "Passwort",
-      passwordHelp: (min) => `Mindestens ${min} Zeichen.`,
-      name: "Anzeigename",
-      optional: "(optional)",
-      nameHelp: (max) => `Der Name, den die anderen Spieler sehen, höchstens ${max} Zeichen. Ohne ihn ist es der Anfang deiner E-Mail-Adresse.`,
-      submit: "Konto erstellen",
-      age: "Du musst mindestens 13 Jahre alt sein.",
-      unavailable: "Konten können auf dieser Seite noch nicht erstellt werden.",
       already: "Du hast schon ein Konto?",
       signIn: "Anmelden",
+      email: "E-Mail",
+      age: " und bestätige, dass ich mindestens 13 Jahre alt bin.",
+      unavailable: "Konten können auf dieser Seite noch nicht erstellt werden.",
       linkFailed: ["Dieser Link ist abgelaufen oder wurde schon benutzt. Wenn deine Adresse bestätigt ist, ", "melde dich an", "."],
       linkFailedRest: "Wenn nicht, erstelle das Konto erneut, um einen neuen Code zu bekommen.",
     },
@@ -282,8 +259,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `Neuer Code in ${s} s`,
       resent: "Ein neuer Code ist unterwegs.",
       other: "Andere E-Mail-Adresse verwenden",
-      spam: ["Noch nichts da? Schau im Spam-Ordner nach. Wenn du schon ein Konto hast, ", "melde dich an", "."],
+      spam: "Noch nichts da? Schau im Spam-Ordner nach.",
     },
+    byEmail: { submit: "Mit meiner E-Mail fortfahren", password: "Mein Passwort verwenden" },
     mfa: {
       title: "Gib deinen Code ein",
       help: (n, site) => `Öffne deine Authenticator-App und gib den ${n}-stelligen Code ein, den sie für ${site} anzeigt.`,
@@ -299,7 +277,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   zh: {
     tagline: "在所有设备上保留你的对局、好友和数据。",
-    accept: { signIn: ["继续即表示你接受", "和", "。"], signUp: ["创建账户即表示你接受", "和", "。"] },
+    accept: ["继续即表示我接受", "和", "。"],
     signIn: {
       title: "登录",
       metaTitle: "登录",
@@ -313,19 +291,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "登录失败，请重试。",
     },
     signUp: {
-      title: "创建账户",
+      title: "好友、爱玩的桌游，都在同一张桌上",
       metaTitle: "创建账户",
-      email: "邮箱",
-      password: "密码",
-      passwordHelp: (min) => `至少 ${min} 个字符。`,
-      name: "显示名称",
-      optional: "（可选）",
-      nameHelp: (max) => `其他玩家看到的名字，最多 ${max} 个字符。不填则使用你邮箱地址的开头部分。`,
-      submit: "创建账户",
-      age: "你必须年满 13 岁。",
-      unavailable: "本站暂不支持创建账户。",
       already: "已有账户？",
       signIn: "登录",
+      email: "邮箱",
+      age: "，并确认我已年满 13 岁。",
+      unavailable: "本站暂不支持创建账户。",
       linkFailed: ["该链接已过期或已被使用。如果你的地址已确认，请", "登录", "。"],
       linkFailedRest: "否则，请重新创建账户以获取新的验证码。",
     },
@@ -338,8 +310,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `${s} 秒后可重新发送`,
       resent: "新的验证码已发出。",
       other: "使用其他邮箱地址",
-      spam: ["还没收到？请查看垃圾邮件。如果你已有账户，请直接", "登录", "。"],
+      spam: "还没收到？请查看垃圾邮件。",
     },
+    byEmail: { submit: "使用我的邮箱继续", password: "使用我的密码" },
     mfa: {
       title: "输入验证码",
       help: (n, site) => `打开你的身份验证器应用，输入它为 ${site} 显示的 ${n} 位验证码。`,
@@ -355,7 +328,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   ja: {
     tagline: "対戦、フレンド、成績をすべてのデバイスで。",
-    accept: { signIn: ["続行すると、", "と", "に同意したものとみなされます。"], signUp: ["アカウントを作成すると、", "と", "に同意したものとみなされます。"] },
+    accept: ["続行すると、", "と", "に同意したものとみなされます。"],
     signIn: {
       title: "ログイン",
       metaTitle: "ログイン",
@@ -369,19 +342,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "ログインできませんでした。もう一度お試しください。",
     },
     signUp: {
-      title: "アカウントを作成",
+      title: "友だちも、好きなゲームも、ひとつのテーブルに",
       metaTitle: "アカウントを作成",
-      email: "メールアドレス",
-      password: "パスワード",
-      passwordHelp: (min) => `${min} 文字以上。`,
-      name: "表示名",
-      optional: "（任意）",
-      nameHelp: (max) => `ほかのプレイヤーに表示される名前です（${max} 文字まで）。未入力の場合はメールアドレスの先頭部分になります。`,
-      submit: "アカウントを作成",
-      age: "13 歳以上である必要があります。",
-      unavailable: "このサイトではまだアカウントを作成できません。",
       already: "アカウントをお持ちですか？",
       signIn: "ログイン",
+      email: "メールアドレス",
+      age: "に同意し、13 歳以上であることを確認したものとみなされます。",
+      unavailable: "このサイトではまだアカウントを作成できません。",
       linkFailed: ["このリンクは期限切れか、すでに使用されています。アドレスが確認済みなら", "ログイン", "してください。"],
       linkFailedRest: "未確認の場合は、もう一度アカウントを作成して新しいコードを受け取ってください。",
     },
@@ -394,8 +361,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `${s} 秒後に再送信できます`,
       resent: "新しいコードを送りました。",
       other: "別のメールアドレスを使う",
-      spam: ["届いていませんか？迷惑メールフォルダを確認してください。すでにアカウントをお持ちなら、", "ログイン", "してください。"],
+      spam: "届いていませんか？迷惑メールフォルダを確認してください。",
     },
+    byEmail: { submit: "メールアドレスで続ける", password: "パスワードを使う" },
     mfa: {
       title: "コードを入力",
       help: (n, site) => `認証アプリを開き、${site} 用に表示される ${n} 桁のコードを入力してください。`,
@@ -411,7 +379,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   ru: {
     tagline: "Сохраняй партии, друзей и статистику на всех устройствах.",
-    accept: { signIn: ["Продолжая, ты принимаешь ", " и ", "."], signUp: ["Создавая аккаунт, ты принимаешь ", " и ", "."] },
+    accept: ["Продолжая, я принимаю ", " и ", "."],
     signIn: {
       title: "Вход",
       metaTitle: "Вход",
@@ -425,19 +393,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Не удалось войти. Попробуй ещё раз.",
     },
     signUp: {
-      title: "Создать аккаунт",
+      title: "Твои друзья, любимые игры, один стол",
       metaTitle: "Создать аккаунт",
-      email: "E-mail",
-      password: "Пароль",
-      passwordHelp: (min) => `Не меньше ${min} символов.`,
-      name: "Отображаемое имя",
-      optional: "(необязательно)",
-      nameHelp: (max) => `Имя, которое видят другие игроки, не длиннее ${max} символов. Без него используется начало твоего e-mail.`,
-      submit: "Создать аккаунт",
-      age: "Тебе должно быть не меньше 13 лет.",
-      unavailable: "Создание аккаунтов на этом сайте пока недоступно.",
       already: "Уже есть аккаунт?",
       signIn: "Войти",
+      email: "E-mail",
+      age: " и подтверждаю, что мне не меньше 13 лет.",
+      unavailable: "Создание аккаунтов на этом сайте пока недоступно.",
       linkFailed: ["Срок действия ссылки истёк, или она уже использована. Если твой адрес подтверждён, ", "войди", "."],
       linkFailedRest: "Если нет, создай аккаунт ещё раз, чтобы получить новый код.",
     },
@@ -450,8 +412,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `Новый код через ${s} с`,
       resent: "Новый код уже в пути.",
       other: "Указать другой адрес",
-      spam: ["Ничего не пришло? Проверь папку «Спам». Если у тебя уже есть аккаунт, лучше ", "войди", "."],
+      spam: "Ничего не пришло? Проверь папку «Спам».",
     },
+    byEmail: { submit: "Продолжить с моей почтой", password: "Войти с паролем" },
     mfa: {
       title: "Введи код",
       help: (n, site) => `Открой приложение-аутентификатор и введи ${n}-значный код, который оно показывает для ${site}.`,
@@ -467,7 +430,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   ar: {
     tagline: "احتفظ بألعابك وأصدقائك وإحصاءاتك على كل أجهزتك.",
-    accept: { signIn: ["بالمتابعة فإنك توافق على ", " و", "."], signUp: ["بإنشاء حساب فإنك توافق على ", " و", "."] },
+    accept: ["بالمتابعة أوافق على ", " و", "."],
     signIn: {
       title: "تسجيل الدخول",
       metaTitle: "تسجيل الدخول",
@@ -481,19 +444,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "تعذّر تسجيل الدخول. حاول مرة أخرى.",
     },
     signUp: {
-      title: "إنشاء حساب",
+      title: "أصدقاؤك وألعابك المفضلة حول طاولة واحدة",
       metaTitle: "إنشاء حساب",
-      email: "البريد الإلكتروني",
-      password: "كلمة المرور",
-      passwordHelp: (min) => `${min} أحرف على الأقل.`,
-      name: "الاسم الظاهر",
-      optional: "(اختياري)",
-      nameHelp: (max) => `الاسم الذي يراه اللاعبون الآخرون، ${max} حرفًا على الأكثر. إن تركته فارغًا فسيكون بداية بريدك الإلكتروني.`,
-      submit: "إنشاء الحساب",
-      age: "يجب أن يكون عمرك 13 عامًا أو أكثر.",
-      unavailable: "إنشاء الحسابات غير متاح على هذا الموقع بعد.",
       already: "لديك حساب بالفعل؟",
       signIn: "سجّل الدخول",
+      email: "البريد الإلكتروني",
+      age: " وأؤكد أن عمري 13 عامًا أو أكثر.",
+      unavailable: "إنشاء الحسابات غير متاح على هذا الموقع بعد.",
       linkFailed: ["انتهت صلاحية هذا الرابط أو استُخدم من قبل. إن كان عنوانك مؤكدًا، ", "سجّل الدخول", "."],
       linkFailedRest: "وإلا فأنشئ الحساب من جديد لتحصل على رمز جديد.",
     },
@@ -506,8 +463,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `رمز جديد بعد ${s} ث`,
       resent: "رمز جديد في الطريق.",
       other: "استخدام بريد إلكتروني آخر",
-      spam: ["لم يصلك شيء؟ تحقق من مجلد الرسائل غير المرغوب فيها. إن كان لديك حساب، ", "سجّل الدخول", " بدلًا من ذلك."],
+      spam: "لم يصلك شيء؟ تحقق من مجلد الرسائل غير المرغوب فيها.",
     },
+    byEmail: { submit: "المتابعة ببريدي الإلكتروني", password: "استخدام كلمة المرور" },
     mfa: {
       title: "أدخل رمزك",
       help: (n, site) => `افتح تطبيق المصادقة وأدخل الرمز المكوّن من ${n} أرقام الذي يعرضه لـ ${site}.`,
@@ -523,7 +481,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   bn: {
     tagline: "তোমার খেলা, বন্ধু আর পরিসংখ্যান রাখো সব ডিভাইসে।",
-    accept: { signIn: ["চালিয়ে গেলে তুমি ", " ও ", " মেনে নিচ্ছ।"], signUp: ["অ্যাকাউন্ট তৈরি করলে তুমি ", " ও ", " মেনে নিচ্ছ।"] },
+    accept: ["চালিয়ে গেলে আমি ", " ও ", " মেনে নিচ্ছি।"],
     signIn: {
       title: "সাইন ইন",
       metaTitle: "সাইন ইন",
@@ -537,19 +495,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "সাইন ইন হয়নি। আবার চেষ্টা করো।",
     },
     signUp: {
-      title: "অ্যাকাউন্ট তৈরি করো",
+      title: "তোমার বন্ধুরা, তোমার প্রিয় গেম, একটাই টেবিল",
       metaTitle: "অ্যাকাউন্ট তৈরি করো",
-      email: "ই-মেইল",
-      password: "পাসওয়ার্ড",
-      passwordHelp: (min) => `অন্তত ${min}টি অক্ষর।`,
-      name: "প্রদর্শিত নাম",
-      optional: "(ঐচ্ছিক)",
-      nameHelp: (max) => `অন্য খেলোয়াড়েরা যে নাম দেখে, সর্বোচ্চ ${max}টি অক্ষর। না দিলে তোমার ই-মেইলের শুরুর অংশটি দেখানো হবে।`,
-      submit: "অ্যাকাউন্ট তৈরি করো",
-      age: "তোমার বয়স অন্তত ১৩ বছর হতে হবে।",
-      unavailable: "এই সাইটে এখনো অ্যাকাউন্ট তৈরি করা যায় না।",
       already: "আগে থেকেই অ্যাকাউন্ট আছে?",
       signIn: "সাইন ইন করো",
+      email: "ই-মেইল",
+      age: " মেনে নিচ্ছি এবং নিশ্চিত করছি যে আমার বয়স অন্তত ১৩ বছর।",
+      unavailable: "এই সাইটে এখনো অ্যাকাউন্ট তৈরি করা যায় না।",
       linkFailed: ["লিংকটির মেয়াদ শেষ বা আগেই ব্যবহার হয়েছে। তোমার ঠিকানা নিশ্চিত হয়ে থাকলে ", "সাইন ইন করো", "।"],
       linkFailedRest: "না হলে নতুন কোড পেতে আবার অ্যাকাউন্ট তৈরি করো।",
     },
@@ -562,8 +514,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `${s} সেকেন্ড পরে নতুন কোড`,
       resent: "নতুন কোড পাঠানো হয়েছে।",
       other: "অন্য ই-মেইল ঠিকানা ব্যবহার করো",
-      spam: ["এখনো কিছু আসেনি? স্প্যাম ফোল্ডার দেখো। আগে থেকে অ্যাকাউন্ট থাকলে বরং ", "সাইন ইন করো", "।"],
+      spam: "এখনো কিছু আসেনি? স্প্যাম ফোল্ডার দেখো।",
     },
+    byEmail: { submit: "আমার ই-মেইল দিয়ে চালিয়ে যাও", password: "আমার পাসওয়ার্ড ব্যবহার করো" },
     mfa: {
       title: "তোমার কোড লেখো",
       help: (n, site) => `তোমার অথেনটিকেটর অ্যাপ খোলো এবং ${site}-এর জন্য দেখানো ${n} সংখ্যার কোডটি লেখো।`,
@@ -579,7 +532,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   hi: {
     tagline: "अपने गेम, दोस्त और आँकड़े हर डिवाइस पर साथ रखो।",
-    accept: { signIn: ["आगे बढ़कर तुम ", " और ", " स्वीकार करते हो।"], signUp: ["खाता बनाकर तुम ", " और ", " स्वीकार करते हो।"] },
+    accept: ["आगे बढ़ने पर मुझे ", " और ", " स्वीकार हैं।"],
     signIn: {
       title: "साइन इन",
       metaTitle: "साइन इन",
@@ -593,19 +546,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "साइन इन नहीं हो सका। फिर से कोशिश करो।",
     },
     signUp: {
-      title: "खाता बनाओ",
+      title: "तुम्हारे दोस्त, तुम्हारे पसंदीदा गेम, एक ही टेबल",
       metaTitle: "खाता बनाओ",
-      email: "ई-मेल",
-      password: "पासवर्ड",
-      passwordHelp: (min) => `कम से कम ${min} अक्षर।`,
-      name: "दिखने वाला नाम",
-      optional: "(वैकल्पिक)",
-      nameHelp: (max) => `वह नाम जो दूसरे खिलाड़ी देखते हैं, ज़्यादा से ज़्यादा ${max} अक्षर। न दो तो यह तुम्हारे ई-मेल पते का शुरुआती हिस्सा होगा।`,
-      submit: "खाता बनाओ",
-      age: "तुम्हारी उम्र कम से कम 13 साल होनी चाहिए।",
-      unavailable: "इस साइट पर अभी खाता बनाना उपलब्ध नहीं है।",
       already: "पहले से खाता है?",
       signIn: "साइन इन करो",
+      email: "ई-मेल",
+      age: " स्वीकार हैं और मेरी उम्र कम से कम 13 साल है।",
+      unavailable: "इस साइट पर अभी खाता बनाना उपलब्ध नहीं है।",
       linkFailed: ["यह लिंक पुराना हो गया है या पहले ही इस्तेमाल हो चुका है। अगर तुम्हारा पता पक्का हो गया है, तो ", "साइन इन करो", "।"],
       linkFailedRest: "वरना नया कोड पाने के लिए खाता फिर से बनाओ।",
     },
@@ -618,8 +565,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `${s} सेकंड में नया कोड`,
       resent: "नया कोड आ रहा है।",
       other: "दूसरा ई-मेल पता इस्तेमाल करो",
-      spam: ["अभी तक कुछ नहीं आया? स्पैम फ़ोल्डर देखो। अगर पहले से खाता है, तो इसके बजाय ", "साइन इन करो", "।"],
+      spam: "अभी तक कुछ नहीं आया? स्पैम फ़ोल्डर देखो।",
     },
+    byEmail: { submit: "अपने ई-मेल से जारी रखो", password: "अपना पासवर्ड इस्तेमाल करो" },
     mfa: {
       title: "अपना कोड डालो",
       help: (n, site) => `अपना ऑथेंटिकेटर ऐप खोलो और ${site} के लिए दिख रहा ${n} अंकों का कोड डालो।`,
@@ -635,7 +583,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   pt: {
     tagline: "Guarde suas partidas, seus amigos e suas estatísticas em todos os dispositivos.",
-    accept: { signIn: ["Ao continuar, você aceita os ", " e a ", "."], signUp: ["Ao criar uma conta, você aceita os ", " e a ", "."] },
+    accept: ["Ao continuar, aceito os ", " e a ", "."],
     signIn: {
       title: "Entrar",
       metaTitle: "Entrar",
@@ -649,19 +597,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "Não foi possível entrar. Tente de novo.",
     },
     signUp: {
-      title: "Criar uma conta",
+      title: "Seus amigos, seus jogos favoritos, uma só mesa",
       metaTitle: "Criar uma conta",
-      email: "E-mail",
-      password: "Senha",
-      passwordHelp: (min) => `Pelo menos ${min} caracteres.`,
-      name: "Nome de exibição",
-      optional: "(opcional)",
-      nameHelp: (max) => `O nome que os outros jogadores veem, no máximo ${max} caracteres. Sem ele, é o início do seu e-mail.`,
-      submit: "Criar conta",
-      age: "Você precisa ter 13 anos ou mais.",
-      unavailable: "Ainda não é possível criar contas neste site.",
       already: "Já tem uma conta?",
       signIn: "Entre",
+      email: "E-mail",
+      age: " e confirmo que tenho 13 anos ou mais.",
+      unavailable: "Ainda não é possível criar contas neste site.",
       linkFailed: ["Esse link expirou ou já foi usado. Se o seu endereço já está confirmado, ", "entre", "."],
       linkFailedRest: "Se não, crie a conta de novo para receber um novo código.",
     },
@@ -674,8 +616,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `Novo código em ${s} s`,
       resent: "Um novo código está a caminho.",
       other: "Usar outro e-mail",
-      spam: ["Nada ainda? Olhe na pasta de spam. Se você já tem uma conta, ", "entre", "."],
+      spam: "Nada ainda? Olhe na pasta de spam.",
     },
+    byEmail: { submit: "Continuar com meu e-mail", password: "Usar minha senha" },
     mfa: {
       title: "Digite seu código",
       help: (n, site) => `Abra seu app autenticador e digite o código de ${n} dígitos que ele mostra para ${site}.`,
@@ -691,7 +634,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   ko: {
     tagline: "게임, 친구, 기록을 모든 기기에서 그대로.",
-    accept: { signIn: ["계속하면 ", " 및 ", "에 동의하는 것으로 간주됩니다."], signUp: ["계정을 만들면 ", " 및 ", "에 동의하는 것으로 간주됩니다."] },
+    accept: ["계속하면 ", " 및 ", "에 동의하는 것으로 간주됩니다."],
     signIn: {
       title: "로그인",
       metaTitle: "로그인",
@@ -705,19 +648,13 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
     },
     signUp: {
-      title: "계정 만들기",
+      title: "친구들과 좋아하는 게임을 한 테이블에서",
       metaTitle: "계정 만들기",
-      email: "이메일",
-      password: "비밀번호",
-      passwordHelp: (min) => `${min}자 이상.`,
-      name: "표시 이름",
-      optional: "(선택)",
-      nameHelp: (max) => `다른 플레이어에게 보이는 이름으로, 최대 ${max}자입니다. 비워 두면 이메일 주소의 앞부분이 쓰입니다.`,
-      submit: "계정 만들기",
-      age: "13세 이상이어야 합니다.",
-      unavailable: "이 사이트에서는 아직 계정을 만들 수 없습니다.",
       already: "이미 계정이 있나요?",
       signIn: "로그인",
+      email: "이메일",
+      age: "에 동의하고 만 13세 이상임을 확인하는 것으로 간주됩니다.",
+      unavailable: "이 사이트에서는 아직 계정을 만들 수 없습니다.",
       linkFailed: ["링크가 만료되었거나 이미 사용되었습니다. 주소가 확인되었다면 ", "로그인", "하세요."],
       linkFailedRest: "아니라면 계정을 다시 만들어 새 코드를 받으세요.",
     },
@@ -730,8 +667,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resendIn: (s) => `${s}초 후 새 코드`,
       resent: "새 코드를 보냈습니다.",
       other: "다른 이메일 주소 사용",
-      spam: ["아직 안 왔나요? 스팸함을 확인하세요. 이미 계정이 있다면 대신 ", "로그인", "하세요."],
+      spam: "아직 안 왔나요? 스팸함을 확인하세요.",
     },
+    byEmail: { submit: "내 이메일로 계속하기", password: "내 비밀번호 사용" },
     mfa: {
       title: "코드를 입력하세요",
       help: (n, site) => `인증 앱을 열고 ${site}에 표시된 ${n}자리 코드를 입력하세요.`,

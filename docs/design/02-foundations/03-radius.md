@@ -28,7 +28,7 @@ A box takes the step of its role, whatever its size.
 | Tag | `rounded-sm` | Badge, checkbox |
 | Tile | `rounded-tile` | The picture of a game in a row, a cover, a favourite: one shape at any size |
 | Inside | `rounded-nested` | A box in a padded container: the container's corner less its padding |
-| Circle | `rounded-full` | The picture of a person (`Avatar`) and its dot; the track and the thumb of a switch, a slider and a progress bar; the cross that takes a game out of a search |
+| Circle | `rounded-full` | The picture of a person (`Avatar`) and its dot; the track and the thumb of a switch, a slider and a progress bar; the cross that takes a game out of a search, and the one that closes a window |
 
 - A surface is the roundest box: nothing is rounder than `rounded-4xl`. A bar is `rounded-3xl`, since at `rounded-4xl` it would be a capsule.
 - A list is as round as its rows: a table, or a stack of rows, takes the row step and never the surface's.

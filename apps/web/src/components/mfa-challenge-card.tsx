@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { AuthCard } from "@/components/auth-card"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 import { CONTACT, SITE_NAME } from "@/site"
 
@@ -54,7 +55,7 @@ export function MfaChallengeCard({ next }: { next: string }) {
   }
 
   return (
-    <section aria-labelledby="mfa-title" className="w-full max-w-md rounded-4xl border glass p-8 shadow-float sm:p-10">
+    <AuthCard aria-labelledby="mfa-title">
       <div className="flex flex-col gap-2 text-center">
         <h1 id="mfa-title" className="font-heading text-3xl sm:text-4xl">
           {t.title}
@@ -135,6 +136,6 @@ export function MfaChallengeCard({ next }: { next: string }) {
           )}
         </>
       )}
-    </section>
+    </AuthCard>
   )
 }

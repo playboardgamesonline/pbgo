@@ -1,9 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import type { AnyProvider } from "@pbgo/accounts"
+import { trackClient } from "@pbgo/analytics/client"
 import { createApi } from "@pbgo/core/lib/api"
 import { engineOptionsOf } from "@pbgo/core/lib/table-options"
 import { creationSettings, OPEN_TO_ANYONE, type AccessChoice } from "@pbgo/core/lib/table-settings"
@@ -14,15 +16,18 @@ import { LobbyPanel } from "@pbgo/ui/platform/lobby-panel"
 import { LobbyPlayers } from "@pbgo/ui/platform/lobby-players"
 import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySettingsValue, type ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { defaultSeats } from "@pbgo/ui/tables"
+import { showLobby } from "@/lib/create-table"
 import { ageRefusalOf } from "@/lib/expansion-locks"
+import { takeDraft, type TableDraft } from "@/lib/table-ask"
 import { useAgeGate } from "./age-gate"
 import { ComingSoonAsk } from "./coming-soon-ask"
+import { useAccountAsk } from "./create-account-dialog"
 import { useSitDown } from "./sit-down"
 import { useGamePageTexts } from "@/lib/i18n/site-locale"
 
 // The space to open a table, in the panel beside the open tables, for a visitor who sits at none (PLT-106). The number of players, who may join and the settings of the game are drawn as the lobby that follows has them (`LobbyPlayers`, `LobbyAccess`, `LobbySettings`), and
 // the one button opens the table: the game's own route creates it (`POST /api/<slug>/games`, which sits the visitor down as their account, or under the nickname a guest is asked for first) with what the host chose of who may join, the speed and the number of
-// players (PLT-21, `creationSettings`), the settings that the game's engine keeps are sent right after it (the options route, `engineOptionsOf`), then the page asks again where the visitor sits and the panel becomes their lobby. A game that is not live has the same space, as it is for the others, and a button that asks for it and says "Coming soon" under its label (`ComingSoonAsk`: a member asks to be e-mailed when it is live, a guest says they want it).
+// players (PLT-21, `creationSettings`), once a guest was offered an account (`useAccountAsk`), the settings that the game's engine keeps are sent right after it (the options route, `engineOptionsOf`), then the page asks again where the visitor sits and the panel becomes their lobby. A game that is not live has the same space, as it is for the others, and a button that asks for it and says "Coming soon" under its label (`ComingSoonAsk`: a member asks to be e-mailed when it is live, a guest says they want it).
 
 const TITLE = "text-3xl md:text-4xl"
 
@@ -35,6 +40,7 @@ export function TableCreator({
   modes = [],
   languages,
   signedIn,
+  providers = null,
   flat = false,
   sheet = false,
   bare = false,
@@ -51,6 +57,8 @@ export function TableCreator({
   languages: readonly LanguageOption[]
   /** Whether the visitor is signed in: the server sits them down as their account, and no nickname is asked. */
   signedIn: boolean
+  /** What the sign-in offers, for the window that offers an account to a guest who opens a table (`useAccountAsk`). None: there are no accounts here, and nobody is asked. */
+  providers?: readonly AnyProvider[] | null
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean
   /** The space is alone in a sheet, on a phone (`CreateSheet`), which leaves once the table is open (`LeaveCreate`): the button that opens it, a big one, stays at the foot of the sheet. */
@@ -60,6 +68,7 @@ export function TableCreator({
   className?: string
 }) {
   const router = useRouter()
+  const { ask, dialog: accountDialog } = useAccountAsk(slug, signedIn, providers)
   const { sitDown, dialog } = useSitDown(slug, signedIn)
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
   const [settings, setSettings] = useState<LobbySettingsValue | null>(null)
@@ -69,7 +78,7 @@ export function TableCreator({
   const [seats, setSeats] = useState<number | null>(null)
   const [opening, setOpening] = useState(false)
 
-  async function open() {
+  async function open({ access, seats, settings }: TableDraft) {
     const who = await sitDown()
     if (!who) return
     setOpening(true)
@@ -86,6 +95,24 @@ export function TableCreator({
       setOpening(false)
     }
   }
+
+  async function press() {
+    const draft = { slug, access, seats, settings }
+    if (await ask(draft)) await open(draft)
+  }
+
+  // The visitor left to make their account or to sign in, and is back: the table they were opening opens as they had set it
+  useEffect(() => {
+    if (!signedIn || !live) return
+    const draft = takeDraft(slug)
+    if (!draft) return
+    trackClient("table_account_asked", { game: slug, step: "returned" })
+    // The page is drawn from its top: the space where the lobby comes is brought into view. In a sheet, the sheet leads there
+    if (!sheet) showLobby()
+    // Once the page is drawn, and once: what `open` reads is the draft
+    queueMicrotask(() => void open(draft))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is taken once, and running this again for a new `open` would do nothing
+  }, [])
 
   const who = <LobbyAccess languages={languages} onChange={setAccess} />
   const label = (
@@ -111,13 +138,14 @@ export function TableCreator({
       </CardContent>
       <CardFooter className={sheet ? "sticky bottom-0 z-10 bg-linear-to-t from-background from-60% to-transparent pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]" : undefined}>
         {live ? (
-          <Button size={sheet ? "2xl" : "xl"} className="w-full" disabled={opening} onClick={open}>
+          <Button size={sheet ? "2xl" : "xl"} className="w-full" disabled={opening} onClick={press}>
             {label}
           </Button>
         ) : (
           <ComingSoonAsk slug={slug} signedIn={signedIn} />
         )}
       </CardFooter>
+      {accountDialog}
       {dialog}
       {ageDialog}
     </LobbyPanel>

@@ -5,8 +5,11 @@
 /** Where a visitor lands when nothing says where they came from: their own page, their profile. */
 export const AFTER_SIGN_IN = "/me/profile"
 
+/** The page that a new account sees once, before the page it was going to: its username, and what else it wants to say of itself. */
+export const WELCOME_PATH = "/me/welcome"
+
 /** The paths that are the way in and out themselves: going back to one of them would loop. */
-const SIGN_IN_PATHS = ["/login", "/signup", "/logout", "/auth"]
+const SIGN_IN_PATHS = ["/login", "/signup", "/logout", "/auth", WELCOME_PATH]
 
 /**
  * The path to go back to: `value` when it is a path of this site (it starts with a single slash, holds no backslash and no control character, and is
@@ -17,4 +20,9 @@ export function safeNext(value: string | null | undefined, fallback: string = AF
   const path = value.split(/[?#]/)[0] ?? value
   if (SIGN_IN_PATHS.some((own) => path === own || path.startsWith(`${own}/`))) return fallback
   return value
+}
+
+/** Where a sign-in that made an account leads: the page of its first steps, which goes on to `next`. */
+export function welcomePath(next: string): string {
+  return `${WELCOME_PATH}?next=${encodeURIComponent(safeNext(next))}`
 }

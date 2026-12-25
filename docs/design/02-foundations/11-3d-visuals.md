@@ -103,6 +103,8 @@ visual-title-pieces
 
 - A clip is short, starts and ends on the same still pose, and plays now and then or under the pointer, never in a loop. With less motion the still is all there is ([Motion](07-motion.md)).
 - `scripts/visuals/title.py` draws them, one picture a frame, blurred by their own speed. `scripts/visuals/title.sh` draws the four and packs them.
+- `scripts/visuals/signup.py` stands the two cards of the home's title, a bag, dice, pawns, tokens and its gold coin on a table of grey felt that fades out, in one still on a transparent ground: the picture over the title of the sign-up.
+- `scripts/visuals/lights.py` cuts the lights of a scene (bulbs, a star) into small pictures that the page fades over the scene with everything out: the fir behind the sign-up during the holidays. A page moves a light by its opacity alone, never with a layer as large as the window: that halves its frame rate.
 - What is thrown is thrown for real: `scripts/visuals/throw.py` drops hundreds of dice with Blender's physics and keeps the best throw. A fall, a bounce or a roll drawn by hand looks wrong.
 - The site plays a sheet of pictures and not a video file: no one video format keeps its transparency in Chrome, Safari and Firefox alike. The script also writes each clip as a WebM and a MOV with transparency, for a montage.
 - `title-clips.ts` says how many pictures a sheet has and their size. `title-clips.test.ts` fails when the files do not match it, or are too heavy for a front page.
