@@ -5,6 +5,7 @@ import { FEEDBACK_FIXED_VARIABLES, feedbackFixedMailParts } from "./feedback-fix
 import { FRIEND_REQUEST_VARIABLES, friendRequestMailParts } from "./friend-request-mail"
 import { LAUNCH_VARIABLES, launchMailParts } from "./launch-mail"
 import { mailLmx, type MailFrame, type MailSite, type MailTemplateName } from "./mail-layout"
+import { TERMS_UPDATE_VARIABLES, termsUpdateMailParts } from "./terms-update-mail"
 import ids from "./mail-template-ids.json"
 
 // Every e-mail of the site is sent by Loops (docs/accounts.md, "The e-mails"), from a template that Loops holds: a transactional e-mail whose body is the LMX that this module writes from the very words of the e-mail (`emails/loops/<name>.lmx`),
@@ -51,6 +52,7 @@ export const loopsTemplates = (site: TemplateSite): LoopsTemplate[] => [
   template("game-launch", "Game is live", "site", site, LAUNCH_VARIABLES, (vars) => launchMailParts(site, vars as never)),
   template("feedback-fixed", "Reported bug fixed", "site", site, FEEDBACK_FIXED_VARIABLES, (vars) => feedbackFixedMailParts(site, vars as never)),
   template("friend-request", "Friend request", "site", site, FRIEND_REQUEST_VARIABLES, (vars) => friendRequestMailParts(site, vars as never)),
+  template("terms-update", "New terms", "site", site, TERMS_UPDATE_VARIABLES, (vars) => termsUpdateMailParts(site, vars as never)),
   template("confirm-signup", "Confirm signup", "supabase", site, CONFIRM_SIGNUP_VARIABLES, (vars) => confirmSignupParts(site, vars as never)),
   template("change-email", "Change email address", "supabase", site, CHANGE_EMAIL_VARIABLES, (vars) => changeEmailParts(site, vars as never)),
 ]

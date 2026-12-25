@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pictureUrl, registryRow } from "./catalog"
-import { gameJsonLd, gameMetadata, gameSeo, isIndexable, localePath, metaDescription, playLead, playLine, playTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo } from "./seo"
+import { gameJsonLd, gameMetadata, gameSeo, isIndexable, localePath, metaDescription, PAGE_LOCALES, playLead, playLine, playTitle, searchTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo } from "./seo"
 import { SHELF_PAGES } from "./shelves"
 import { catalogEntry, cdn, registryGame } from "./testing"
 
@@ -260,10 +260,22 @@ describe("playTitle, playLead and playLine", () => {
   })
 })
 
+describe("searchTitle", () => {
+  it("says free for a live game alone, in every language, and always names the game", () => {
+    for (const locale of PAGE_LOCALES) {
+      const live = searchTitle({ name: "Skyjo", live: true }, locale)
+      expect(live).toContain("Skyjo")
+      expect(live).not.toBe(playTitle("Skyjo", locale))
+      expect(searchTitle({ name: "Skyjo", live: false }, locale)).toBe(playTitle("Skyjo", locale))
+    }
+    expect(searchTitle({ name: "Skyjo", live: true }, "de")).toBe("Skyjo kostenlos online spielen")
+  })
+})
+
 describe("gameMetadata", () => {
   it("is the page's title, description, canonical, robots, Open Graph and Twitter card", () => {
     expect(gameMetadata(seo(), site)).toEqual({
-      title: "Play The Mind online",
+      title: "Play The Mind online for free",
       description: "Play The Mind online for free, no download, with friends and players from around the world. A cooperative game of silence.",
       alternates: { canonical: `${SITE}/game/the-mind` },
       robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
@@ -271,23 +283,23 @@ describe("gameMetadata", () => {
         type: "website",
         siteName: "Play Board Games Online",
         url: `${SITE}/game/the-mind`,
-        title: "Play The Mind online · Play Board Games Online",
+        title: "Play The Mind online for free · Play Board Games Online",
         description: "Play The Mind online for free, no download, with friends and players from around the world. A cooperative game of silence.",
         locale: "en_US",
         images: [{ url: `${SITE}/api/catalog/the-mind/background?v=abc` }],
       },
       twitter: {
         card: "summary_large_image",
-        title: "Play The Mind online · Play Board Games Online",
+        title: "Play The Mind online for free · Play Board Games Online",
         description: "Play The Mind online for free, no download, with friends and players from around the world. A cooperative game of silence.",
         images: [`${SITE}/api/catalog/the-mind/background?v=abc`],
       },
     })
   })
 
-  it("is found by the phrase: the title is \"Play <name> online\" and the description starts with the lead", () => {
+  it("is found by the phrase: the title is \"Play <name> online for free\" and the description starts with the lead", () => {
     const metadata = gameMetadata(seo(), site)
-    expect(metadata.title).toBe("Play The Mind online")
+    expect(metadata.title).toBe("Play The Mind online for free")
     expect(String(metadata.description).startsWith("Play The Mind online for free, no download, with friends and players from around the world. ")).toBe(true)
   })
 
@@ -543,9 +555,9 @@ describe("the French page of a game (`/fr/game/<slug>`)", () => {
     expect(playLine({ name: "Skyjo", players: { min: 2, max: 8 }, locale: "fr" })).toBe("Jouez à Skyjo en ligne avec vos amis et des joueurs du monde entier, de 2 à 8 joueurs, gratuitement dans votre navigateur.")
     expect(playLine({ name: "Flip 7", players: { min: 3, max: null }, locale: "fr" })).toBe("Jouez à Flip 7 en ligne avec vos amis et des joueurs du monde entier, à partir de 3 joueurs, gratuitement dans votre navigateur.")
     const metadata = gameMetadata(french, site)
-    expect(metadata.title).toBe("Jouer à The Mind en ligne")
+    expect(metadata.title).toBe("Jouer à The Mind en ligne gratuitement")
     expect(metadata.description).toBe("Jouez à The Mind en ligne gratuitement et sans téléchargement, avec vos amis et des joueurs du monde entier. Un jeu coopératif de silence.")
-    expect(metadata.openGraph).toMatchObject({ url: `${SITE}/fr/game/the-mind`, locale: "fr_FR", title: "Jouer à The Mind en ligne · Play Board Games Online" })
+    expect(metadata.openGraph).toMatchObject({ url: `${SITE}/fr/game/the-mind`, locale: "fr_FR", title: "Jouer à The Mind en ligne gratuitement · Play Board Games Online" })
   })
 
   it("is its own canonical, and names the English page and itself as alternates, English being the default", () => {

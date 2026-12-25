@@ -59,6 +59,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   game_wanted: { game: "dixit" },
   game_alert_set: { game: "root", on: true },
   newsletter_set: { on: true },
+  terms_accepted: { required: false },
   launch_notice_opened: { game: "root" },
   launch_notice_closed: { game: "root" },
   rules_opened: { game: "courtisans" },

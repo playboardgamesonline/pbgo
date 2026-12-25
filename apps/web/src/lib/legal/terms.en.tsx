@@ -10,8 +10,8 @@ import { PUBLISHER, SITE_NAME } from "@/site"
 export const TERMS_EN: LegalDoc = {
   title: "Terms of Use",
   description: `The rules for using ${SITE_NAME}, as a guest or with an account.`,
-  updated: "2026-12-17",
-  draft: true,
+  updated: "2026-12-28",
+  draft: false,
   intro: (
     <P>
       These terms are the rules for using {SITE_NAME}, as a guest or with an account. By using the site you accept them; if you do not, please do not use it. How we handle your data is in the{" "}
@@ -60,6 +60,10 @@ export const TERMS_EN: LegalDoc = {
           <P>
             Your name and picture are seen at your table, and your profile by every visitor. Do not use someone else&apos;s name, or a name, picture or bio that is offensive, hateful or illegal. We may
             change a nickname, empty a bio or refuse a picture that breaks this rule.
+          </P>
+          <P>
+            If your account has an e-mail address, we write to it about what the account needs: signing in, security, closing it, and changes to these terms. Our news is separate: you get it only if you agree to it, and you can
+            stop it at any time.
           </P>
         </>
       ),
@@ -151,7 +155,7 @@ export const TERMS_EN: LegalDoc = {
     {
       id: "changes",
       title: "Changes to these terms",
-      body: <P>We may update these terms as the site evolves. If a change matters to you, we say so on the site before it applies. If you keep using the site after that, you accept the new terms.</P>,
+      body: <P>We may update these terms as the site evolves. If a change matters to you, we say so on the site before it applies. If you have an account, we also tell you by e-mail, when we have your address, and ask you to accept the new terms to keep using it. Without an account, if you keep using the site after that, you accept them.</P>,
     },
     {
       id: "contact",

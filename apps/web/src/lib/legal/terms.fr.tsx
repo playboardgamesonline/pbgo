@@ -6,8 +6,8 @@ import { PUBLISHER, SITE_NAME } from "@/site"
 export const TERMS_FR: LegalDoc = {
   title: "Conditions d'utilisation",
   description: `Les règles pour utiliser ${SITE_NAME}, en invité ou avec un compte.`,
-  updated: "2026-12-17",
-  draft: true,
+  updated: "2026-12-28",
+  draft: false,
   intro: (
     <P>
       Ces conditions sont les règles pour utiliser {SITE_NAME}, en invité ou avec un compte. En utilisant le site, vous les acceptez ; sinon, merci de ne pas l&apos;utiliser. Ce que nous faisons de vos
@@ -57,6 +57,10 @@ export const TERMS_FR: LegalDoc = {
           <P>
             Votre nom et votre photo sont vus à votre table, et votre profil par tous les visiteurs. N&apos;utilisez pas le nom de quelqu&apos;un d&apos;autre, ni un nom, une photo ou une bio offensants, haineux
             ou illégaux. Nous pouvons changer un pseudo, vider une bio ou refuser une photo qui enfreint cette règle.
+          </P>
+          <P>
+            Si votre compte a une adresse e-mail, nous y écrivons pour ce dont le compte a besoin : la connexion, la sécurité, sa fermeture et les changements de ces conditions. Nos actualités sont à part : vous ne les recevez
+            que si vous les acceptez, et vous pouvez les arrêter à tout moment.
           </P>
         </>
       ),
@@ -149,7 +153,7 @@ export const TERMS_FR: LegalDoc = {
     {
       id: "changes",
       title: "Modifications",
-      body: <P>Nous pouvons mettre à jour ces conditions quand le site évolue. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique. Si vous continuez à utiliser le site ensuite, vous acceptez les nouvelles conditions.</P>,
+      body: <P>Nous pouvons mettre à jour ces conditions quand le site évolue. Si un changement vous concerne, nous le disons sur le site avant qu&apos;il s&apos;applique. Si vous avez un compte, nous vous le disons aussi par e-mail, quand nous avons votre adresse, et nous vous demandons d&apos;accepter les nouvelles conditions pour continuer à l&apos;utiliser. Sans compte, si vous continuez à utiliser le site ensuite, vous les acceptez.</P>,
     },
     {
       id: "contact",

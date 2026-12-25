@@ -139,11 +139,13 @@ describe("pageChecks", () => {
     expect(failing(pageChecks(notIndexable, SITE, "/skyjo", pageAnswer(seo())))).toEqual(["/skyjo: robots meta keeps search engines out (the game is not indexable)"])
   })
 
-  it("fails the page of a game that is not live: its description, its badge, its table space and its disabled buttons say so", () => {
+  it("fails the page of a game that is not live: its title, its description, its badge, its table space and its disabled buttons say so", () => {
     const soon = pageChecks(GAME, SITE, "/game/skyjo", pageAnswer(seo({ live: false }), { badge: true, tablesComing: true, disabled: true }))
     expect(failing(soon)).toEqual([
+      '/game/skyjo: title starts with "Play Skyjo online for free"',
       `/game/skyjo: description starts with the lead of a live game ("${playLead({ name: "Skyjo", live: true })}")`,
       "/game/skyjo: description is not the coming-soon one",
+      "/game/skyjo: Open Graph title and image",
       '/game/skyjo: the head has no "Coming soon" badge',
       "/game/skyjo: the table space does not say that tables are coming",
       "/game/skyjo: a table can be opened (a Play button that is not disabled, a Create a table link)",
@@ -164,15 +166,15 @@ describe("pageChecks", () => {
     const noLink = pageChecks(GAME, SITE, "/skyjo", pageAnswer(seo(), { noCreateLink: true }))
     expect(failing(noLink)).toEqual([open])
     expect(labelled(noLink, "a table can be opened")?.detail).toBe("Play, no Create a table link")
-    // the description alone: a stale cache of the page of a game to come
+    // the title and the description alone: a stale cache of the page of a game to come
     const stale = pageChecks(GAME, SITE, "/skyjo", pageAnswer(seo({ live: false })))
-    expect(failing(stale)).toEqual([`/skyjo: description starts with the lead of a live game ("${playLead({ name: "Skyjo", live: true })}")`, "/skyjo: description is not the coming-soon one"])
+    expect(failing(stale)).toEqual([`/skyjo: title starts with "Play Skyjo online for free"`, `/skyjo: description starts with the lead of a live game ("${playLead({ name: "Skyjo", live: true })}")`, "/skyjo: description is not the coming-soon one", "/skyjo: Open Graph title and image"])
   })
 
   it("fails a title, a canonical address, an Open Graph card and a JSON-LD that are not the game's", () => {
     const page = html(seo())
     const wrongTitle = page.replace("<title>Play Skyjo online", "<title>Home")
-    expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(wrongTitle)))).toEqual([`/skyjo: title starts with "Play Skyjo online"`])
+    expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(wrongTitle)))).toEqual([`/skyjo: title starts with "Play Skyjo online for free"`])
     const preview = page.replace(`href="${SITE}/game/skyjo"`, 'href="https://pbgo-git-x.vercel.app/game/skyjo"')
     expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(preview)))).toEqual(["/skyjo: canonical is /game/skyjo"])
     const noImage = page.replace(/<meta property="og:image"[^>]*>/, "")

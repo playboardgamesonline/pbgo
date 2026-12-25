@@ -139,7 +139,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
     title: t.title,
     description: t.description.replaceAll("{site}", SITE_NAME),
     updated,
-    draft: true,
+    draft: false,
     intro: <P>{r(t.intro)}</P>,
     sections: [
       { id: "who-we-are", title: t.whoWeAre.title, body: <P>{r(t.whoWeAre.text)}</P> },
@@ -268,7 +268,7 @@ export type TermsWords = {
   intro: string
   service: { title: string; text: string; changes: string }
   who: { title: string; age: string; older: string }
-  accounts: { title: string; text: string; names: string }
+  accounts: { title: string; text: string; names: string; mail: string }
   fair: { title: string; intro: string; items: readonly string[]; outro: string }
   games: { title: string; text: string; rights: string }
   ownership: { title: string; site: string; yours: string; cities: string }
@@ -286,12 +286,12 @@ export function termsDoc(locale: LegalLocale, t: TermsWords, units: Units, updat
     title: t.title,
     description: t.description.replaceAll("{site}", SITE_NAME),
     updated,
-    draft: true,
+    draft: false,
     intro: <P>{r(t.intro)}</P>,
     sections: [
       { id: "the-service", title: t.service.title, body: <><P>{r(t.service.text)}</P><P>{r(t.service.changes)}</P></> },
       { id: "who-can-use-it", title: t.who.title, body: <><P>{r(t.who.age)}</P><P>{r(t.who.older)}</P></> },
-      { id: "accounts", title: t.accounts.title, body: <><P>{r(t.accounts.text)}</P><P>{r(t.accounts.names)}</P></> },
+      { id: "accounts", title: t.accounts.title, body: <><P>{r(t.accounts.text)}</P><P>{r(t.accounts.names)}</P><P>{r(t.accounts.mail)}</P></> },
       {
         id: "playing-fair",
         title: t.fair.title,
