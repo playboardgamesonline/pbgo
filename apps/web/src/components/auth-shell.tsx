@@ -22,14 +22,14 @@ export function AuthShell({ children, locale = "en" }: { children: ReactNode; lo
       <div className="relative flex flex-1 flex-col">
         {/* The night stops over the foot of the page where that is under the card: its small text is not read on snow */}
         {festive && <ChristmasNight />}
-        {/* On a computer the logo is beside the card and, from `xl`, so is the foot, in a narrow column: they take no height, and the card is in the middle of the window */}
+        {/* On a computer the logo is beside the card and, from `xl`, so is the foot, in a narrow column: they take no height, and the card has the height of the window */}
         <header className="px-gutter pt-gutter lg:absolute lg:start-0 lg:top-0">
           <Link href={hrefIn("/", locale)} aria-label={SITE_NAME} className="inline-flex rounded-lg text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
             <Logo className="h-10" />
           </Link>
         </header>
-        {/* Upright, the fir is under the card, which leaves it some room */}
-        <main className={cn("flex flex-1 items-center justify-center px-gutter py-6", festive && "max-xl:portrait:pb-48")}>{children}</main>
+        {/* The card is a little above the middle: of the height it leaves, three parts are over it and five under it. Upright, the fir is under the card, which leaves it some room */}
+        <main className={cn("flex flex-1 flex-col items-center px-gutter py-6 before:flex-3 after:flex-5", festive && "max-xl:portrait:pb-48")}>{children}</main>
       </div>
       <div className={cn("xl:absolute xl:start-0 xl:bottom-0 xl:max-w-sm", festive && "max-xl:pt-4")}>
         <AuthFooter locale={locale} />
