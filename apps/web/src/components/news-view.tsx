@@ -274,7 +274,8 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                     <Media section={section} locale={locale} inline />
                   </div>
                 ) : section.kind === "contact" ? (
-                  <NewsContact key={section.key || i} words={t.contact} />
+                  // In the close, the heading above it asks the question: the button alone
+                  <NewsContact key={section.key || i} words={t.contact} bare />
                 ) : (
                   <GamesRow key={section.key || i} games={section.games} locale={locale} className="w-full" />
                 ),
