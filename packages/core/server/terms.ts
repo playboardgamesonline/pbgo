@@ -2,7 +2,7 @@ import "server-only"
 import { TERMS_VERSION } from "../lib/terms"
 import { supabaseAdmin } from "./supabase"
 
-// The versions of the Terms of Use a member accepted (`terms_acceptances`, migration 0038), kept where only the server reads them.
+// The versions of the Terms of Use a member accepted (`terms_acceptances`, migration 0039), kept where only the server reads them.
 
 /** Whether the member accepted the version in force. */
 export async function hasAcceptedTerms(userId: string): Promise<boolean> {

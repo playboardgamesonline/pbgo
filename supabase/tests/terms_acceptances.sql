@@ -1,4 +1,4 @@
--- The versions of the terms a member accepted (migration 0038): what the table accepts and refuses, who may read it, and that it goes with the account.
+-- The versions of the terms a member accepted (migration 0039): what the table accepts and refuses, who may read it, and that it goes with the account.
 --
 -- Run it on `pbgo-preview` once the migrations are applied (the Supabase MCP's `execute_sql`, or the SQL editor). It is one `DO` block that ends with `RAISE EXCEPTION 'RESULT …'`: everything it writes is rolled back with the block, and the message is the answer. Every check prints `ok` or `FAIL`. Never on production.
 

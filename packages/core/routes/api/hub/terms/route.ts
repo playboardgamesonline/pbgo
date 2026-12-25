@@ -31,7 +31,7 @@ export const GET = handle(async (request: Request) => {
 
 /**
  * `POST /api/hub/terms` `{ "version": "2026-12-28", "locale": "fr" }`: the member accepts the version they read, which must be the one in force (409 `TERMS_OUTDATED`: a tab left open). It never subscribes them to the newsletter. Origin
- * check, 401 `NOT_SIGNED_IN`, 503 `TERMS_UNAVAILABLE` where migration 0038 is not applied; the demo account writes nothing.
+ * check, 401 `NOT_SIGNED_IN`, 503 `TERMS_UNAVAILABLE` where migration 0039 is not applied; the demo account writes nothing.
  */
 export const POST = handle(async (request: Request) => {
   assertSameOrigin(request)
