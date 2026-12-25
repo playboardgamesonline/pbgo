@@ -76,6 +76,10 @@ export const RATE_LIMITS = {
   newsletter: { limit: 30, windowMs: 10 * 60_000, by: "ip" },
   /** Whether a member gets the newsletter (`GET /api/hub/newsletter`): once per visit of the settings, per IP */
   newsletterRead: { limit: 120, windowMs: 60_000, by: "ip" },
+  /** Whether a member is asked to accept the terms in force (`GET /api/hub/terms`): once per page load of the hub, per IP */
+  termsRead: { limit: 120, windowMs: 60_000, by: "ip" },
+  /** A member accepting them (`POST /api/hub/terms`): once, per IP, with room for several members behind one address */
+  termsAccept: { limit: 30, windowMs: 10 * 60_000, by: "ip" },
   /** The events Loops sends to its webhook (`POST /api/hub/loops-webhook`): signed, from Loops' few addresses, in bursts when a campaign goes out */
   loopsWebhook: { limit: 600, windowMs: 60_000, by: "ip" },
   /** The e-mails Supabase Auth asks the site to send (`POST /api/hub/auth-mail`, its Send Email hook): signed, from Supabase's servers, one per sign-up or change of address */

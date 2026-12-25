@@ -19,8 +19,8 @@ const jours = (n: number) => `${n} ${n === 1 ? "jour" : "jours"}`
 export const PRIVACY_FR: LegalDoc = {
   title: "Politique de confidentialité",
   description: `Les données personnelles que ${SITE_NAME} collecte, pourquoi, qui les voit, combien de temps elles sont gardées et ce que vous pouvez y faire.`,
-  updated: "2026-12-23",
-  draft: true,
+  updated: "2026-12-28",
+  draft: false,
   intro: (
     <P>
       Cette politique explique quelles données personnelles {SITE_NAME} collecte quand vous utilisez le site, pourquoi, qui les voit, combien de temps nous les gardons et ce que vous pouvez y faire. Ce que le
@@ -66,7 +66,7 @@ export const PRIVACY_FR: LegalDoc = {
               </>,
               <>
                 <Lead>Vos paramètres.</Lead> Vos préférences et, si vous les donnez, votre pays et votre date de naissance. Votre date de naissance n&apos;est demandée que pour les jeux qui ont une limite
-                d&apos;âge, et elle n&apos;est jamais montrée aux autres joueurs.
+                d&apos;âge, et elle n&apos;est jamais montrée aux autres joueurs. Nous gardons aussi la version de nos conditions que vous avez acceptée, et quand.
               </>,
               <>
                 <Lead>Amis et messages.</Lead> Vos amis, vos groupes et vos messages. Seuls votre ami et vous voyez un message, mais les messages ne sont pas chiffrés de bout en bout.
@@ -81,7 +81,7 @@ export const PRIVACY_FR: LegalDoc = {
           />
 
           <Sub>E-mails</Sub>
-          <P>Ce dont votre compte a besoin et, seulement si vous l&apos;acceptez, la newsletter ou l&apos;annonce de la sortie d&apos;un jeu que vous attendez.</P>
+          <P>Ce dont votre compte a besoin, les changements de nos conditions et, seulement si vous l&apos;acceptez, la newsletter ou l&apos;annonce de la sortie d&apos;un jeu que vous attendez.</P>
 
           <Sub>Retours</Sub>
           <P>Ce que vous envoyez avec le bouton de retour ou un sondage : votre message et, si vous les ajoutez, votre adresse e-mail et une capture d&apos;écran.</P>
