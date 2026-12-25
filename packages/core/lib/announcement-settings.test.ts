@@ -115,8 +115,8 @@ describe("the shared presets", () => {
     expect(round).toMatchObject({ ...NOTICE_SHADE, above: true, lines: false })
   })
 
-  it("the end of a game is centred and reads from the top down: the small line, the medallion, the winner", () => {
-    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory)).toMatchObject({ kicker: true, offsetY: 0, lines: false, seat: "hero" })
+  it("the end of a game is centred, a little above the middle, and reads from the top down: the small line, the medallion, the winner", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory)).toMatchObject({ kicker: true, offsetY: -4, lines: false, seat: "hero" })
     expect(announcementSettings(ANNOUNCEMENT_PRESETS.defeat)).toMatchObject({ kicker: false, offsetY: 0 })
   })
 

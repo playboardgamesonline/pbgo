@@ -1,10 +1,10 @@
 "use client"
 
 import type { PlayerResult } from "@pbgo/engine-kit"
-import { CrownIcon } from "lucide-react"
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
 import { CREST_COLOURS } from "@pbgo/ui/crest-colours"
+import { TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
@@ -197,7 +197,7 @@ export function GameOver({
               shareImage={shot ?? imageUrl}
               pointsOf={pointsOf}
               game={title}
-              crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
+              crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <TurnCrown still className={size} />)}
               summary={summaryOf(results, game.meId, words)}
               places={places}
               winners={results.winners}
@@ -210,7 +210,7 @@ export function GameOver({
               voting={voting}
               onRematch={() => void vote()}
               onContinue={goOn ?? undefined}
-              signUpHref={me && !me.tag ? `/signup?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
+              signInHref={me && !me.tag ? `/login?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
               onShare={image ? () => setPreview(true) : undefined}
               renderDetail={renderDetail}
               onClose={() => setOpen(false)}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import type { LogLine } from "../../lib/game-types"
 import { createMoveClock, type MoveClock, type Pace, toldLines } from "../../lib/move-pace"
 import { useDealWaits, usePlayHeld } from "../../lib/round-moment"
@@ -21,6 +21,7 @@ import { useDealWaits, usePlayHeld } from "../../lib/round-moment"
  */
 /**
  * Whether a board of the page is still playing a move out, for what plays without a person: the made-up players of the preview (`sandbox.tsx`) wait for it, so that a reveal is read to its end before the next move takes it off the table, as a person would.
+ * The end of the game on the table waits for it too (`GameEnd` of `@pbgo/table`): the camera does not go to the winner while the last move, or the count of the points, still plays
  */
 let boardsBusy = 0
 const listeners = new Set<() => void>()
@@ -32,6 +33,20 @@ const subscribe = (listener: () => void) => {
 export function useBoardBusy(): boolean {
   const held = usePlayHeld()
   return useSyncExternalStore(subscribe, () => boardsBusy > 0, () => false) || held
+}
+
+/** Says that the board still plays something out while `busy`. `useMoveClock` says it for a move; a board that plays its end step by step (Courtisans counts the points on the table) says it itself, until its winner is known */
+export function useBoardPlaying(busy: boolean): void {
+  // Before the browser draws: the table reads it in the very update that ends the game
+  useLayoutEffect(() => {
+    if (!busy) return
+    boardsBusy += 1
+    tell()
+    return () => {
+      boardsBusy -= 1
+      tell()
+    }
+  }, [busy])
 }
 
 export function useMoveClock(pace: Pace, held = false): { busy: boolean; playing: boolean; openedAt: number } {
@@ -54,15 +69,7 @@ export function useMoveClock(pace: Pace, held = false): { busy: boolean; playing
   }, [pace.v, pace.settle, held])
 
   const busy = played < pace.v
-  useEffect(() => {
-    if (!busy) return
-    boardsBusy += 1
-    tell()
-    return () => {
-      boardsBusy -= 1
-      tell()
-    }
-  }, [busy])
+  useBoardPlaying(busy)
 
   return { busy, playing: pace.v > opened, openedAt: opened }
 }

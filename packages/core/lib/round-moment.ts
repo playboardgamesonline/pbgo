@@ -82,6 +82,9 @@ export function usePlayHeld(): boolean {
   return useSyncExternalStore(subscribe, playHeld, () => false)
 }
 
+/** For how many seconds more the play is held by the cards that were dealt: until the last one has landed */
+export const playHeldFor = (): number => Math.max(0, (heldUntil - Date.now()) / 1000)
+
 /** Runs `run` once the play is open (no opening, no end of a round, no deal playing), at once when it is. Gives what calls it off */
 export function afterRoundMoment(run: () => void): () => void {
   if (!playHeld()) {

@@ -245,9 +245,7 @@ export type Texts = {
     copyFailed?: LocaleString;
     shareFailed?: LocaleString;
     missionsWaiting?: LocaleString;
-    missionsSkipPrompt?: LocaleString;
-    missionsSkipButton?: LocaleString;
-    winsWith?: LocaleString;
+        winsWith?: LocaleString;
     shareHeadline?: LocaleString;
     defeatTitle?: LocaleString;
     shareHeadlineDefeat?: LocaleString;
@@ -332,9 +330,8 @@ export type Texts = {
     rankPointsOf?: LocaleString;
     rewards?: LocaleString;
     results?: LocaleString;
-    signUpProgress?: LocaleString;
-    signUpPerks?: LocaleString;
-    signUp?: LocaleString;
+    signInToSave?: LocaleString;
+    signIn?: LocaleString;
     firstPlace?: LocaleString;
     yourPlace?: LocaleString;
     closeResult?: LocaleString;

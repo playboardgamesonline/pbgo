@@ -1,22 +1,9 @@
-"use client"
-
-import { CrownIcon } from "lucide-react"
 import { useSkin, useText } from "../skin-provider"
 
-/**
- * Host pictogram: the skin's image (a mask tinted with the current color), else a crown. `className` replaces the default
- * classes; `size` only swaps the default size (a `size-*` class). Drawn by the game over and by the start announcement.
- */
-export function HostIcon({ className, size }: { className?: string; size?: string }) {
+/** The mark a game gives its winners in place of the crown (`hostIcon` of its skin): an image used as a mask, in the colour of the text around it. Nothing for a game that gives none. Drawn by the end screen */
+export function HostIcon({ className }: { className?: string }) {
   const { hostIcon } = useSkin()
   const t = useText()
-  if (!hostIcon) return <CrownIcon aria-label={t("host")} className={className ?? size ?? "size-6"} />
-  return (
-    <span
-      aria-label={t("host")}
-      role="img"
-      className={className ?? `inline-block ${size ?? "size-7"} shrink-0 bg-current`}
-      style={{ maskImage: `url(${hostIcon})`, maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }}
-    />
-  )
+  if (!hostIcon) return null
+  return <span aria-label={t("host")} role="img" className={className} style={{ maskImage: `url(${hostIcon})`, maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }} />
 }

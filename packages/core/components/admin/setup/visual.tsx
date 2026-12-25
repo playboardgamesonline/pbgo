@@ -24,7 +24,7 @@ const IMAGES: Record<VisualSlot, { label: string; hint: string; aspect: string }
   hero: { label: "Character", hint: "Standing on the bottom decoration", aspect: "aspect-5/2" },
   background: { label: "Background", hint: "Full-screen image behind everything", aspect: "aspect-16/10" },
   pattern: { label: "Texture", hint: "Tiled over the background (≈ 512 px)", aspect: "aspect-16/10" },
-  hostIcon: { label: "Host pictogram", hint: "Next to the host, at the end of a game and when it starts (SVG or PNG, used as a mask)", aspect: "aspect-16/10" },
+  hostIcon: { label: "Host pictogram", hint: "Beside the winner on the end screen, in place of the crown (SVG or PNG, used as a mask)", aspect: "aspect-16/10" },
 }
 
 /** `defaultTheme`: the colors the game ships with (`defaultTheme(binding)`), for the « Default » button. */

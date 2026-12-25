@@ -21,7 +21,6 @@ import { NoticeShade } from "./notice-shade"
  * for (`game.takeovers`, from `GAME.waitingFor`): one button votes for all of them at once, and they are played for as soon as
  * every PRESENT player has voted, an absent one never blocks.
  *
- * `labels` replaces the default texts of a phase that needs its own wording (Courtisans' opening: "start without waiting").
  * `{names}` (everybody the game waits for) and `{name}` (the first one) are filled in.
  *
  * A line at the top of the screen, centred, on the shade of every notice (`NoticeShade`) with no pill behind it; on a short viewport it moves next to the logo, clear of the ticker. It cannot grow
@@ -29,12 +28,10 @@ import { NoticeShade } from "./notice-shade"
  */
 export function StalledTurn({
   onUpdate,
-  labels,
 }: {
   onUpdate: (g: PublicGame) => void
   /** @deprecated ignored: the players come from `game.takeovers`, which the server computes from `GAME.waitingFor` */
   activePlayerId?: string | null
-  labels?: { prompt?: string; button?: string }
 }) {
   const t = useText()
   const api = useApi()
@@ -85,8 +82,8 @@ export function StalledTurn({
   }, [api, game.code, idsKey, complete, onUpdate, stalled])
 
   const names = targets.map((target) => nickname(target.playerId)).join(", ")
-  const prompt = fill(labels?.prompt ?? (targets.length > 1 ? t("waitingFor") : t("takeoverPrompt")), { names, name: first ? nickname(first.playerId) : "" })
-  const label = labels?.button ?? t("takeoverButton")
+  const prompt = fill(targets.length > 1 ? t("waitingFor") : t("takeoverPrompt"), { names, name: first ? nickname(first.playerId) : "" })
+  const label = t("takeoverButton")
   const votes = first?.votes.length ?? 0
   const total = first?.voters.length ?? 0
 

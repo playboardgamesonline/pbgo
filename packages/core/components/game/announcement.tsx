@@ -1,5 +1,6 @@
 "use client"
 
+import { TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import {
   ANNOUNCEMENT_LABELS,
@@ -12,7 +13,6 @@ import { useOptionalBinding } from "../../lib/binding-context"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
 import { playSound } from "../../lib/sound"
 import { useMotion } from "../../lib/use-motion"
-import { HostIcon } from "./host-icon"
 import { AnnouncementView } from "./announcement-view"
 import type * as Leva from "leva"
 import { copyButton } from "./debug-controls"
@@ -174,7 +174,7 @@ export function Announcement({
         motion={motion}
         seats={seats}
         seatTheme={seatTheme}
-        crown={settings.seat === "hero" && settings.crown ? <HostIcon size="size-[1em]" /> : undefined}
+        crown={settings.seat === "hero" && settings.crown ? <TurnCrown still={motion === "reduced"} className="size-[1em]" /> : undefined}
       />
       {live && (
         <div role="status" aria-live="polite" className="ph-mask sr-only">
