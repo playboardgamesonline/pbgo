@@ -64,61 +64,35 @@ def centred(piece, height):
     return holder
 
 
-# The picture of the die: its side, and how far its middle is from the die, to the left and up, for the room of the throw (`--clip` and `--clip-aside` of the site).
-DIE_SIDE, DIE_ASIDE = 5.0, 1.4
+# The picture of the die: its side, and how far its middle is from the die, to the left then up, for the room of the throw (`--clip`, `--clip-left` and `--clip-up` of the site).
+DIE_SIDE, DIE_ASIDE = 4.8, (0.9, 1.65)
 
 # The die sees the page as a table looked at from above: `right` and `up` on the page, and the reader over it.
 RIGHT, UP, READER = X, Z, -Y
 
 
-def _hatch():
-    """The trapdoor under the die, level with the page: a dark well and the two leaves that close it. Gives the hinges, the one at the left first."""
-    dark, leaf = kit._principled("well", "#0c0c0f", 0.7), kit._principled("leaf", "#1d1e23", 0.4, 0.0, 0.3)
-    side, deep, corner = 1.03, 2.2, 0.17
-    stand = turn(X, 90)
-    ring = kit._flat("well", [kit._rounded(side + 0.03, side + 0.03, corner), kit._rounded(side, side, corner)], dark, deep / 2)
-    floor = kit._flat("well floor", [kit._rounded(side, side, corner)], dark, 0.01)
-    for part, depth in ((ring, deep / 2 + 0.03), (floor, deep)):
-        part.rotation_mode, part.rotation_quaternion = "QUATERNION", stand
-        part.location = (0, 0.5 + depth, 0)
-    hinges = []
-    outline = kit._rounded(side - 0.012, side - 0.012, corner)
-    for hand in (-1, 1):
-        half = [(x, y) for x, y in outline if x * hand > 0]
-        middle = 0.004 * hand
-        half = sorted(half, key=lambda point: math.atan2(point[1], point[0] * hand))
-        half = [(middle, half[0][1])] + half + [(middle, half[-1][1])]
-        made = kit._flat("leaf", [[(x - hand * side / 2, y) for x, y in half]], leaf, 0.006, 0.004)
-        made.rotation_mode, made.rotation_quaternion = "QUATERNION", stand
-        hinge = kit._group("hinge", [made])
-        hinge.location = (hand * side / 2, 0.52, 0)
-        hinges.append(hinge)
-    return hinges
-
-
 def _bounce(t):
-    """The height of a thing thrown on a table, `t` from 0 to 1: it falls, and jumps three times, less and less."""
-    if t < 0.2:
-        return 1.5 * (1 - (t / 0.2) ** 2)
-    for start, end, top in ((0.2, 0.5, 0.95), (0.5, 0.74, 0.42), (0.74, 0.9, 0.13)):
+    """The height of a thing thrown on a table, `t` from 0 to 1: it falls, jumps twice, less and less, then only rolls."""
+    if t < 0.12:
+        return 1.1 * (1 - (t / 0.12) ** 2)
+    for start, end, top in ((0.12, 0.34, 0.5), (0.34, 0.5, 0.14)):
         if t < end:
             return top * (1 - (2 * (t - start) / (end - start) - 1) ** 2)
     return 0
 
 
 def die():
-    """Flat on its six, it falls through a trapdoor that opens under it, then comes back, thrown from the top left: it rolls and jumps along the diagonal, over the letters, to its place and its six."""
+    """Flat on its six, it drops out of sight, then comes back, thrown from above and a little from the left: it rolls over the letters, side after side, to its place and its six."""
     cube = bpy.data.objects.new("die", kit._die_mesh("pure"))
     bpy.context.scene.collection.objects.link(cube)
     holder = centred(cube, 0)
     # The six faces the camera (-y), its pips in two columns.
     cube.rotation_mode = "QUATERNION"
     cube.rotation_quaternion = turn(X, -90)
-    left, right = _hatch()
-    wait, fall, shut, away, throw, rock = 4, 11, 5, 3, 32, 9
-    out = wait + fall + shut + away
+    wait, fall, away, throw, rock = 3, 11, 3, 46, 9
+    out = wait + fall + away
     total = out + throw + rock
-    heading, far = (RIGHT - UP).normalized(), 6.4
+    heading, far = (RIGHT * 0.5 - UP).normalized(), 5.6
     axis = READER.cross(heading)
 
     def standing(spin, above=0.0):
@@ -129,15 +103,15 @@ def die():
     for i in range(total):
         size = 1
         if i < out:
-            t = max(0, i - wait) / fall
-            spin, place = turn(X, 16 * t * t), Vector((0, 3.0 * t * t, 0))
-            if t >= 0.86:
-                size = 0.001
+            # It gets smaller as it falls behind the page, and turns
+            t = min(1, max(0, i - wait) / fall)
+            spin, place = turn(READER, 100 * t * t) @ turn(X, 150 * t * t), Vector((0, 6 * t * t, 0))
+            size = max(0.001, 1 - t**2.2)
         elif i < out + throw:
             t = (i - out) / throw
-            left_over = far * (1 - t) ** 1.45
-            # It rolls without sliding, a turn for four of its sides, and swings round as it goes
-            spin = turn(READER, 34 * left_over) @ turn(axis, -90 * left_over)
+            left_over = far * (1 - t) ** 1.35
+            # It rolls without sliding, a turn for four of its sides, and swings round a little as it goes
+            spin = turn(READER, 9 * left_over) @ turn(axis, -90 * left_over)
             place = -heading * left_over + standing(spin, _bounce(t))
         else:
             # It nearly goes over its far edge, and falls back
@@ -145,10 +119,6 @@ def die():
             spin = turn(axis, 13 * math.sin(math.pi * t) * (1 - 0.4 * t))
             place = standing(spin)
         key(holder, i, spin, place, size)
-        # The leaves drop under the die and close on the empty well
-        wide = ease((i - wait + 3) / 5, 2) * (1 - ease((i - wait - fall + 1) / shut, 2))
-        key(left, i, turn(Z, 88 * wide), left.location)
-        key(right, i, turn(Z, -88 * wide), right.location)
     return total
 
 
@@ -176,8 +146,6 @@ A = [
     [(-0.36, -0.5), (-0.11, 0.5), (0.11, 0.5), (0.36, -0.5), (0.18, -0.5), (0.125, -0.25), (-0.125, -0.25), (-0.18, -0.5)],
     [(-0.087, -0.10), (0.087, -0.10), (0, 0.29)],
 ]
-
-FINE = 6
 
 
 def _picture(name, values):
@@ -248,43 +216,9 @@ def _face(made_of, field, reach, around=128, rings=24):
     return kit._link("face", mesh)
 
 
-def _unicorn():
-    """The heights of the tails: a unicorn, flattened from a horse's head of Poly Haven (CC0) that was given a horn (`unicorn.png`, on a sheet 100 wide and 110 high)."""
-    return np.asarray(Image.open(Path(__file__).with_name("unicorn.png")), float) / 65535 * 1.1
-
-
-def _relief(height, made_of, tall, deep, field):
-    """Heights struck on a coin: the sheet is `tall` units high, the relief `deep` over the `field`, which is a height at a distance of the middle."""
-    height = np.clip(height, 0, None)
-    kernel = np.exp(-np.arange(-5, 6) ** 2 / (2 * 1.6**2))
-    for axis in (0, 1):
-        height = np.apply_along_axis(lambda row: np.convolve(row, kernel / kernel.sum(), "same"), axis, height)
-    unit, step = tall / 110, 1 / FINE
-    middle = 50 * FINE, 55 * FINE
-    vertices, faces, index = [], [], {}
-
-    def corner(row, column):
-        if (row, column) not in index:
-            x, y = (column - middle[0]) * step * unit, (middle[1] - row) * step * unit
-            index[row, column] = len(vertices)
-            vertices.append((x, y, field(math.hypot(x, y)) + float(height[row, column]) * deep - 0.0005))
-        return index[row, column]
-
-    for row in range(height.shape[0] - 1):
-        for column in range(height.shape[1] - 1):
-            if height[row : row + 2, column : column + 2].max() > 0.002:
-                faces.append((corner(row + 1, column), corner(row + 1, column + 1), corner(row, column + 1), corner(row, column)))
-    mesh = bpy.data.meshes.new("relief")
-    mesh.from_pydata(vertices, [], faces)
-    mesh.materials.append(made_of)
-    for face in mesh.polygons:
-        face.use_smooth = True
-    return kit._link("relief", mesh)
-
-
 def coin():
-    """A gold coin with a milled edge, a star on its heads and a unicorn on its tails, tossed towards the camera for two turns."""
-    gold, polished = _metal("coin gold", "#e3b02a", 0.32, 0.24), _metal("coin relief", "#fbd05c", 0.22, 0.08)
+    """A gold coin with a milled edge, a star on its heads and a horse on its tails, tossed towards the camera for two turns."""
+    gold, polished = _metal("coin gold", "#e3b02a", 0.32, 0.24), _metal("coin rim", "#fbd05c", 0.22, 0.08)
     rim, thick, reeds, dish = 0.60, 0.075, 96, 0.5
 
     def milled(radius, height, angle):
@@ -300,18 +234,16 @@ def coin():
     edge = [(0.518, thick - 0.014), (0.532, thick - 0.004), (0.545, thick), (rim - 0.016, thick), (rim - 0.004, thick - 0.008)]
     half = ground + edge + [(rim, thick - 0.018)]
     body = kit._lathe("coin", [(r, -z) for r, z in half] + [(r, z) for r, z in reversed(half)], gold, reeds * 8, milled, True)
-    # The rim and the edge are polished, as the relief is, and the field is not
+    # The rim and the edge are polished, and the field is not
     body.data.materials.append(polished)
     for face in body.data.polygons:
         if min(math.hypot(*body.data.vertices[v].co[:2]) for v in face.vertices) > dish - 0.001:
             face.material_index = 1
     # The ground of the faces is a deeper gold than the rim, so that the star reads at the size of a letter
     heads = _face(_engraved(_metal("coin heads", "#bf9620", 0.36, 0.24), *engraving.star()), field, dish - 0.004)
-    tails = _relief(_unicorn(), polished, 0.88, 0.024, field)
-    ring = _face(_engraved(_metal("coin tails", "#bf9620", 0.36, 0.24), *engraving.border()), field, dish - 0.004)
-    for side in (tails, ring):
-        side.matrix_basis = Matrix.Rotation(math.pi, 4, "X")
-    parts = [body, heads, tails, ring]
+    tails = _face(_engraved(_metal("coin tails", "#bf9620", 0.36, 0.24), *engraving.horse()), field, dish - 0.004)
+    tails.matrix_basis = Matrix.Rotation(math.pi, 4, "X")
+    parts = [body, heads, tails]
     holder = kit._group("coin", parts)
     # Its heads face the camera, turned enough to show the edge and up enough to take the light.
     stand = turn(X, 90)
@@ -456,11 +388,11 @@ if __name__ == "__main__":
         kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
         kit._area("front", (-3, -22, 1), (0, 0, 0), 12, 2200, (1, 0.97, 0.92))
     if name == "die":
-        kit.cutout(DIE_SIDE, DIE_ASIDE)
+        kit.cutout(DIE_SIDE, *DIE_ASIDE)
     else:
         kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
-    kit.frames(folder, first, last, size, samples, shutter=1.0 if name == "suits" else 0.5)
+    kit.frames(folder, first, last, size, samples, shutter={"suits": 1.0, "die": 0.35}.get(name, 0.5))
     if name == "suits":
         soften(folder, first, last, 0.16, ("top", "bottom"))
     elif name == "die":

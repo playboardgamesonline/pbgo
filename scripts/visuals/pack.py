@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image
 
-CELL = {"die": 450, "coin": 304, "suits": 256, "cards": 256}
+CELL = {"die": 432, "coin": 304, "suits": 256, "cards": 256}
 # The two with the most to draw: the blur of the suits, the print of the cards.
 QUALITY = {"suits": 60, "cards": 66}
 COLUMNS = 8
