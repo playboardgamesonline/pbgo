@@ -114,7 +114,7 @@ Each player sees their own card only. The Werewolves know one another from the f
 - Tables of 13 to 18 players, whose deck has 3 or 4 Werewolves (p. 10): the platform seats 12 at the most for now.
 - A moderator who also plays, for small groups (p. 20).
 - The optional rules of the publisher's website (p. 20).
-- The expansions New Moon, The Village and Characters, and The Pact.
+- The expansions New Moon, The Village and Characters, and The Pact: they have a page of their own beside this one.
 
 ## Open points
 
