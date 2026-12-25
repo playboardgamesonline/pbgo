@@ -102,7 +102,9 @@ describe("whole games (leaflet pp. 2–5)", () => {
           for (const id of state.seats) {
             expect(goalAgain(trioNumbersOf(state, id), spicy) !== null, id).toBe(id === winner)
             const row = final.players.find((player) => player.playerId === id)!
-            expect(row.rank).toBe(id === winner ? 1 : 2)
+            // the winner first, then the others by the trios they won, a tie sharing a place
+            const ahead = state.seats.filter((other) => other === winner || trioNumbersOf(state, other).length > trioNumbersOf(state, id).length).length
+            expect(row.rank).toBe(id === winner ? 1 : 1 + ahead)
             expect(row.total).toBe(trioNumbersOf(state, id).length)
             expect(row.detail.map((line) => line.values?.number)).toEqual(trioNumbersOf(state, id))
             expect(handNumbers(state, id)).toEqual([...handNumbers(state, id)].sort((a, b) => a - b))
