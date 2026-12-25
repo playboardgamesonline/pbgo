@@ -239,7 +239,7 @@ export function EditProfileDialog({
               </Alert>
             )}
             <div className="grid gap-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div className="flex items-start gap-4">
                 <AvatarField
                   value={picture}
                   own={ownPicture}
@@ -249,12 +249,14 @@ export function EditProfileDialog({
                     setError(null)
                   }}
                   disabled={pending}
+                  className="size-16 sm:size-20"
                 />
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <Field className="min-w-0 flex-1" data-invalid={nameProblem ? true : undefined}>
                     <div className="flex items-center justify-between gap-3">
                       <FieldLabel htmlFor="profile-name">{t.username}</FieldLabel>
-                      <span className={left < 0 ? "text-xs tabular-nums text-destructive" : "text-xs tabular-nums text-muted-foreground"}>
+                      {/* On a phone the picture takes the room: the counter comes only once the name is too long */}
+                      <span className={left < 0 ? "text-xs tabular-nums text-destructive" : "text-xs tabular-nums text-muted-foreground max-sm:sr-only"}>
                         {left}
                         <span className="sr-only"> {t.charactersLeft}</span>
                       </span>
@@ -279,7 +281,7 @@ export function EditProfileDialog({
                     />
                     <FieldError id="profile-name-error">{nameProblem}</FieldError>
                   </Field>
-                  <Field className="w-28 shrink-0" data-invalid={tagProblem ? true : undefined}>
+                  <Field className="w-20 shrink-0 sm:w-28" data-invalid={tagProblem ? true : undefined}>
                     <FieldLabel htmlFor="profile-tag">{t.tag}</FieldLabel>
                     <Input
                       id="profile-tag"

@@ -26,7 +26,7 @@ export const GET = handle(async (request: Request) => {
 })
 
 /**
- * `POST /api/hub/newsletter`: a signed-in member turns the newsletter on (`{ "on": true, "source": "settings" }`, the switch of the settings, or `"source": "signup"`, the box of the page that a new account sees first) or off (`"on": false`). The
+ * `POST /api/hub/newsletter`: a signed-in member turns the newsletter on (`{ "on": true, "source": "settings" }`, the switch of the settings, or `"source": "signup"`, the box that the first page of a new account had, which no page sends now) or off (`"on": false`). The
  * request must come from this site, and the words agreed to are the server's (`NEWSLETTER_CONSENTS`, in the language of the page: `locale`), never the browser's. An account with no confirmed address cannot get it (409 `NEWSLETTER_NO_EMAIL`). 401 `NOT_SIGNED_IN`, 503
  * `NEWSLETTER_UNAVAILABLE` where migration 0031 is not applied; the demo account writes nothing. The answer is `{ "on": true | false }`.
  */

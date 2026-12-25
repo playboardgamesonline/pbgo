@@ -35,9 +35,6 @@ const LINK = "underline underline-offset-4 hover:text-foreground"
 /** Where a member is, as the field says it: a city with its country, or a country alone, or nothing. */
 export type Place = { country: string | null; city: ProfileCity | null }
 
-/** The words of a field that asks for a city alone. */
-export type CityWords = { label: string; search: string; prompt: string; none: string }
-
 // What names an option of the list: a country by its code, a city by its country, its name and its division (two cities of one name in one country are told apart by it: Springfield, Illinois and Springfield, Missouri)
 const countryKey = (code: string) => `country|${code}`
 const cityKey = (found: Found) => `city|${found.country}|${found.name}|${found.region ?? ""}`
@@ -45,7 +42,7 @@ const cityKey = (found: Found) => `city|${found.country}|${found.name}|${found.r
 /**
  * The Location field of the Edit profile window: one search for where a member is, which holds a city or a country alone. What is typed is looked for in the countries (here, at once: three at most, above) and among the cities Geoapify finds (`GET /api/hub/cities`: our server asks Geoapify,
  * so a browser never talks to it and Geoapify gets the first letters, never a member). The member only ever picks: a city, which comes with its country, or a country, which leaves no city; the server checks the city again when it is saved. Where the search of a city is off (`cities` is
- * false: the server has no key) the field is a search among the countries. The last answer is forgotten each time the panel opens, as the free plan of Geoapify asks. With `cityOnly` it asks for a city alone (the first page of an account, which draws it only where cities can be searched).
+ * false: the server has no key) the field is a search among the countries. The last answer is forgotten each time the panel opens, as the free plan of Geoapify asks.
  */
 export function LocationField({
   id,
@@ -54,7 +51,6 @@ export function LocationField({
   countries,
   cities,
   disabled,
-  cityOnly,
   onChange,
 }: {
   id: string
@@ -63,8 +59,6 @@ export function LocationField({
   countries: readonly { code: string; name: string }[]
   cities: boolean
   disabled: boolean
-  /** The field asks for a city, which brings its country, and offers no country alone: its words. */
-  cityOnly?: CityWords
   onChange: (place: Place) => void
 }) {
   const locale = useSiteLocale()
@@ -132,12 +126,12 @@ export function LocationField({
     if (found) onChange({ country: found.country, city: { name: found.name, country: found.country } })
   }
 
-  const common = { id, className: "ph-mask", selectedLabel: here, value, onValueChange: pick, placeholder: t.notSet, clearLabel: t.clear, disabled, "aria-label": cityOnly?.label ?? t.location }
+  const common = { id, className: "ph-mask", selectedLabel: here, value, onValueChange: pick, placeholder: t.notSet, clearLabel: t.clear, disabled, "aria-label": t.location }
 
   // Without the search of a city the field is a search among the countries, which the list filters itself
   if (!cities) return <SearchSelect {...common} options={countryOptions(countries, false)} searchPlaceholder={t.searchCountries} empty={t.noCountry} />
 
-  const matching = cityOnly || query.trim() === "" ? [] : countries.filter((entry) => optionMatches(entry.name, query)).slice(0, COUNTRIES_SHOWN)
+  const matching = query.trim() === "" ? [] : countries.filter((entry) => optionMatches(entry.name, query)).slice(0, COUNTRIES_SHOWN)
   return (
     <div className="flex flex-col gap-2">
       <SearchSelect
@@ -148,9 +142,9 @@ export function LocationField({
         ]}
         onQueryChange={search}
         loading={loading}
-        searchPlaceholder={cityOnly?.search ?? t.searchPlaces}
-        prompt={cityOnly?.prompt ?? t.typePlace}
-        empty={failed ? t.citiesOff : (cityOnly?.none ?? t.noPlace)}
+        searchPlaceholder={t.searchPlaces}
+        prompt={t.typePlace}
+        empty={failed ? t.citiesOff : t.noPlace}
       />
       {/* The credits that the free plan of Geoapify and the licence of OpenStreetMap ask for, in their own words */}
       <p className="text-xs text-muted-foreground">

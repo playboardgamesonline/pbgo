@@ -73,11 +73,14 @@ function AvatarShuffle({ options, value, onValueChange, label, disabled = false,
           {reel.map((shown, index) => frame(shown, index))}
         </motion.div>
       </Avatar>
-      <Button type="button" variant="secondary" size="icon-xs" aria-label={label} title={label} aria-disabled={rolling || undefined} disabled={disabled} onClick={draw} className="absolute -top-1 -right-1 z-10 size-7 rounded-full ring-2 ring-(color:--cutout) after:absolute after:-inset-2">
-        <motion.span initial={false} animate={{ rotate: spin.count * 360 }} transition={{ duration: SPIN_SECONDS, ease: EASE_STANDARD }} className="flex">
-          <HugeiconsIcon icon={RotateCwIcon} strokeWidth={2} className="size-3.5" />
-        </motion.span>
-      </Button>
+      {/* Its middle is on the edge of the circle, at an eighth of a turn, whatever the size of the picture */}
+      <span className="absolute top-[14.6%] right-[14.6%] z-10 flex translate-x-1/2 -translate-y-1/2">
+        <Button type="button" variant="secondary" size="icon-xs" aria-label={label} title={label} aria-disabled={rolling || undefined} disabled={disabled} onClick={draw} className="size-7 rounded-full ring-2 ring-(color:--cutout) after:absolute after:-inset-2">
+          <motion.span initial={false} animate={{ rotate: spin.count * 360 }} transition={{ duration: SPIN_SECONDS, ease: EASE_STANDARD }} className="flex">
+            <HugeiconsIcon icon={RotateCwIcon} strokeWidth={2} className="size-3.5" />
+          </motion.span>
+        </Button>
+      </span>
       <span className="sr-only" aria-live="polite">
         {spin.count > 0 && !rolling ? current?.label : null}
       </span>
