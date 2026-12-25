@@ -63,25 +63,94 @@ def centred(piece, height):
     return holder
 
 
+# The die sees the page as a table looked at from above: `right` and `up` on the page, and the reader over it.
+RIGHT, UP, READER = X, Z, -Y
+
+
+def _hatch():
+    """The trapdoor under the die, level with the page: a dark well and the two leaves that close it. Gives the hinges, the one at the left first."""
+    dark, leaf = kit._principled("well", "#0c0c0f", 0.7), kit._principled("leaf", "#1d1e23", 0.4, 0.0, 0.3)
+    side, deep, corner = 1.03, 2.2, 0.17
+    stand = turn(X, 90)
+    ring = kit._flat("well", [kit._rounded(side + 0.03, side + 0.03, corner), kit._rounded(side, side, corner)], dark, deep / 2)
+    floor = kit._flat("well floor", [kit._rounded(side, side, corner)], dark, 0.01)
+    for part, depth in ((ring, deep / 2 + 0.03), (floor, deep)):
+        part.rotation_mode, part.rotation_quaternion = "QUATERNION", stand
+        part.location = (0, 0.5 + depth, 0)
+    hinges = []
+    outline = kit._rounded(side - 0.012, side - 0.012, corner)
+    for hand in (-1, 1):
+        half = [(x, y) for x, y in outline if x * hand > 0]
+        middle = 0.004 * hand
+        half = sorted(half, key=lambda point: math.atan2(point[1], point[0] * hand))
+        half = [(middle, half[0][1])] + half + [(middle, half[-1][1])]
+        made = kit._flat("leaf", [[(x - hand * side / 2, y) for x, y in half]], leaf, 0.006, 0.004)
+        made.rotation_mode, made.rotation_quaternion = "QUATERNION", stand
+        hinge = kit._group("hinge", [made])
+        hinge.location = (hand * side / 2, 0.52, 0)
+        hinges.append(hinge)
+    return hinges
+
+
 def die():
-    """Flat on its six, it leaps at the camera, spinning, over the letters next to it, falls back, turns once more and stops on the six."""
-    cube = bpy.data.objects.new("die", kit._die_mesh("white"))
+    """Flat on its six, it rolls round its place, a face at a time, over the letters next to it, comes home, falls through a trapdoor that opens under it, and is thrown back out of it on its six."""
+    cube = bpy.data.objects.new("die", kit._die_mesh("pure"))
     bpy.context.scene.collection.objects.link(cube)
     holder = centred(cube, 0)
     # The six faces the camera (-y), its pips in two columns.
     cube.rotation_mode = "QUATERNION"
     cube.rotation_quaternion = turn(X, -90)
-    air, land = 46, 18
-    for i in range(air + land):
-        s = ease(i / air, 2.0)
-        up = math.sin(math.pi * min(1, i / air)) ** 1.25
-        # It tips over backwards twice and whirls round itself three times, the last quarter of a turn on the ground
-        whirl = 1080 * s - 80 * (1 - spring((i - air * 0.9) / FPS, 11, 7)) * s
-        if i in (0, air + land - 1):
-            whirl = 0
-        spin = turn(X, -720 * s) @ turn(Z, whirl)
-        key(holder, i, spin, (0, 0, 0.42 * up), 1 + 0.95 * up)
-    return air + land
+    left, right = _hatch()
+    way = [RIGHT, UP, -RIGHT, -RIGHT, -UP, RIGHT]
+    wait, roll, rest, fall, shut, rise = 2, 44, 3, 11, 5, 21
+    down = wait + roll + rest
+    out = down + fall + shut
+    total = out + rise
+
+    def rolled(p):
+        """Where the die is after `p` faces: it turns on the edge that touches the page."""
+        spin, place = Quaternion(), Vector()
+        for step in way[: int(p)]:
+            spin, place = turn(READER.cross(step), 90) @ spin, place + step
+        if p < len(way) and p % 1:
+            step = way[int(p)]
+            tip = turn(READER.cross(step), 90 * (p % 1))
+            edge = place + step * 0.5 - READER * 0.5
+            place, spin = edge + tip @ (place - edge), tip @ spin
+        return spin, place
+
+    for i in range(total):
+        if i < down:
+            t = min(1, max(0, i - wait) / roll)
+            # Off at once, then slower and slower, down to the last face it falls on
+            spin, place = rolled(min(len(way), len(way) * (1 - (1 - t) ** 1.7) if t < 1 else len(way)))
+            size = 1
+        elif i < out:
+            t = min(1, (i - down) / fall)
+            spin, place = rolled(len(way))
+            spin, place = turn(X, 16 * t * t) @ spin, Vector((0, 3.0 * t * t, 0)) if t < 0.86 else Vector((0, 60, 0))
+            size = 1 if t < 0.86 else 0.001
+        else:
+            t = (i - out) / (rise - 1)
+            # Thrown up at the reader, it falls back on the page and gives a little
+            up = math.sin(math.pi * min(1, t / 0.72))
+            if t < 0.72:
+                deep = max(0, 1 - t / 0.16)
+                place = Vector((0, 2.2 * deep - 1.5 * up, 0))
+                spin = turn(X, -360 * (1 - t / 0.72) ** 1.5) @ turn(Y, 90 * (1 - t / 0.72))
+            else:
+                place = Vector((0, -0.10 * math.sin(math.pi * (t - 0.72) / 0.28), 0))
+                spin = Quaternion()
+            size = 1
+        key(holder, i, spin, place, size)
+        # The leaves drop under the die, close on the empty well, and are pushed open again
+        if i < out:
+            wide = ease((i - down + 3) / 5, 2) * (1 - ease((i - down - fall + 1) / shut, 2))
+        else:
+            wide = ease((i - out + 2) / 3, 2) * (1 - ease((i - out - 6) / 6, 2))
+        key(left, i, turn(Z, 88 * wide), left.location)
+        key(right, i, turn(Z, -88 * wide), right.location)
+    return total
 
 
 def _metal(name, colour, roughness, grain):
@@ -267,7 +336,7 @@ def _pillow(shapes, made_of):
 def suits():
     """The wheel of the four suits goes round three times, as a slot machine does, from the heart to the heart, a little past it and back."""
     pieces = []
-    for name, colour in (("heart", "red"), ("spade", "white"), ("diamond", "red"), ("club", "white")):
+    for name, colour in (("heart", "red"), ("spade", "pure"), ("diamond", "red"), ("club", "pure")):
         size = {"heart": 0.63, "spade": 0.60, "diamond": 0.60, "club": 0.68}[name]
         parts = [_pillow(kit._suit(name, size), kit.material(colour))]
         pieces.append(kit._group(name, parts))
@@ -306,7 +375,7 @@ def _ace(suit):
 
 def _back(colour):
     """The back of a card: a panel in a white border, and a field of small diamonds in a thin frame."""
-    white = kit.material("white")
+    white = kit.material("pure")
     panel = kit._principled(f"card back {colour}", colour, 0.55)
     parts = [kit._flat("card panel", [kit._rounded(0.87, 1.32, 0.07)], panel, 0.002)]
     step, diamonds = 0.118, []
@@ -326,7 +395,7 @@ def cards():
     """A small fan, one card showing its face and the other its back: it closes and opens again on a spring."""
     holders = []
     for side in ("face", "back"):
-        parts = [kit._flat("card", [kit._rounded(1, 1.45, 0.11)], kit.material("white"), 0.010, 0.006)]
+        parts = [kit._flat("card", [kit._rounded(1, 1.45, 0.11)], kit.material("pure"), 0.010, 0.006)]
         for part in _ace("spade") if side == "face" else _back("#143a9c"):
             part.location.z += 0.018
             parts.append(part)
@@ -366,11 +435,13 @@ if __name__ == "__main__":
     first, last = (int(v) for v in (sys.argv[5:7] + ["0", str(total - 1)][len(sys.argv[5:7]) :]))
     if name == "coin":
         kit.studio()
+    elif name in ("die", "cards"):
+        kit.daylight()
     else:
         kit.light(target=(0, 0, 0), power=1.9)
         # A piece alone has nothing round it to reflect: two soft panels, over the camera and behind it, draw its shape.
         kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
-        kit._area("front", (-3, -22, 1), (0, 0, 0), 12, 500 if name == "cards" else 2200, (1, 0.97, 0.92))
+        kit._area("front", (-3, -22, 1), (0, 0, 0), 12, 2200, (1, 0.97, 0.92))
     kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
     kit.frames(folder, first, last, size, samples, shutter=1.0 if name == "suits" else 0.5)

@@ -21,6 +21,7 @@ PALETTE = {
     "blue": ("#1f4fc0", 0.30, 0.0, 0.4),
     "green": ("#0f7a4a", 0.30, 0.0, 0.4),
     "white": ("#fbf1dc", 0.32, 0.0, 0.4),
+    "pure": ("#ffffff", 0.32, 0.0, 0.4),
     "black": ("#17181c", 0.28, 0.0, 0.5),
     "gold": ("#f3c969", 0.30, 0.85, 0.3),
     "silver": ("#cfd6de", 0.28, 0.85, 0.3),
@@ -31,7 +32,7 @@ PALETTE = {
     "logo-white": ("#f7f6f2", 0.35, 0.0, 0.3),
 }
 # The pips of a die and the print of a card, on each body.
-MARK = {"red": "milk", "blue": "milk", "green": "milk", "black": "milk", "white": "ink", "gold": "ink", "silver": "ink"}
+MARK = {"red": "milk", "blue": "milk", "green": "milk", "black": "milk", "white": "ink", "pure": "ink", "gold": "ink", "silver": "ink"}
 CARD = {"spade": ("black", "white"), "heart": ("white", "red"), "club": ("blue", "white"), "diamond": ("red", "white")}
 
 WARM = (1.0, 0.92, 0.82)
@@ -42,6 +43,8 @@ def start(seed=5):
     """An empty scene. Call it first: the same seed gives the same picture."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(seed)
+    view = bpy.context.scene.view_settings
+    view.view_transform, view.look = "AgX", "AgX - Medium High Contrast"
 
 
 # Materials
@@ -543,6 +546,20 @@ def light(target=(0, 0, 1), power=1.0):
     _area("far", (x - 14, y + 20, z + 14), (x, y + 26, 0), 14, 1500 * power, (0.42, 0.58, 1.0))
 
 
+def daylight():
+    """The light of a white piece seen close, on the black of the site: neutral, from everywhere, with a lamp at the left that keeps its edges round."""
+    room = bpy.data.worlds.new("daylight")
+    room.use_nodes = True
+    slots = room.node_tree.nodes["Background"].inputs
+    slots["Color"].default_value, slots["Strength"].default_value = (1, 1, 1, 1), 0.5
+    bpy.context.scene.world = room
+    _area("key", (-6, -9, 8), (0, 0, 0), 4, 720, (1, 1, 1))
+    _area("front", (-2, -20, 2), (0, 0, 0), 10, 1350, (1, 1, 1))
+    # Keeps a white white and a blue blue, where the look of the scenes would turn them grey
+    view = bpy.context.scene.view_settings
+    view.look, view.view_transform = "None", "Khronos PBR Neutral"
+
+
 def studio():
     """The light of bare metal seen close, which shows only what is round it: a room that goes softly from a warm white over the piece to a brown floor, a large soft lamp, and two thin ones that draw its edges."""
     room = bpy.data.worlds.new("studio")
@@ -595,8 +612,6 @@ def _prepare(samples):
         scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
     scene.render.engine = "CYCLES"
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.adaptive_threshold = samples, True, 0.03
-    scene.view_settings.view_transform = "AgX"
-    scene.view_settings.look = "AgX - Medium High Contrast"
     scene.render.image_settings.file_format = "PNG"
     return scene
 

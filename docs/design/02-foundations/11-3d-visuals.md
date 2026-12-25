@@ -21,7 +21,7 @@ It is not for an empty state, which has a drawing ([Illustrations](10-illustrati
 Blue, red, white, black, green, silver and gold, each with one material (`PALETTE` of the kit). Two or three lead, the others are accents.
 
 - Gold is an accent: a coin, one die of ten. Never the main colour.
-- White is warm, like ivory. Black is lacquered, so that its edges show at night.
+- White is warm, like ivory, in a scene. A white piece seen close on the black of the site is pure and neutral (`pure`), in a light of its own, `daylight()`: it stands beside the white of the letters. Black is lacquered, so that its edges show at night.
 - No colour out of the palette but what the scene is made of (snow, a fir, a cord).
 
 ## The pieces

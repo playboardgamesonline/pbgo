@@ -4,7 +4,7 @@ import { TitleClip } from "./title-clip"
 
 // What stands for a letter or an ornament in the home's title, in the pieces of a game table (the utilities `title-piece` and `title-cards` of `styles/platform.css`, sized in `em` so they follow the title and set on its
 // baseline): a die, a coin or the suits of a deck for an "o", and two playing cards between two words. They are the platform's 3D pieces (`docs/design/02-foundations/11-3d-visuals.md`), each a short clip on a transparent
-// ground, and they play, not often: the die leaps at the reader, over the letters next to it, and falls back on its six, the wheel of the suits goes round and stops on the heart, the coin is tossed, and the fan of the two cards closes and opens again
+// ground, and they play, not often: the die rolls round its place, over the letters next to it, falls through a trapdoor and is thrown back out of it on its six, the wheel of the suits goes round and stops on the heart, the coin is tossed, and the fan of the two cards closes and opens again
 // (`TitleClip`). The letter a piece stands for stays in the page, for a screen reader and a search engine (`sr-only`), so the title reads as it is written; the cards stand for no letter, so they are `aria-hidden`.
 
 type TitlePieceKind = "die" | "coin" | "suits"
